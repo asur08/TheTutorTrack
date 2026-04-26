@@ -18,7 +18,10 @@
     </div>
 
     <div>
-      <label for="password" class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Password</label>
+      <div class="flex items-center justify-between mb-2">
+        <label for="password" class="font-label-sm text-label-sm text-secondary uppercase tracking-widest">Password</label>
+        <a href="{{ url_for('forgot_password') }}" class="font-body-sm text-body-sm text-primary hover:underline">Forgot password?</a>
+      </div>
       <input type="password" id="password" name="password" required
         class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md"
         placeholder="••••••••"/>

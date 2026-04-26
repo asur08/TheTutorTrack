@@ -3,6 +3,7 @@ import datetime
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash
+from itsdangerous import URLSafeTimedSerializer, SignatureExpired, BadSignature
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from flask_sqlalchemy import SQLAlchemy
 from flask_mail import Mail, Message
@@ -36,6 +37,7 @@ app.config['MAIL_DEFAULT_SENDER'] = os.environ.get('MAIL_USERNAME', 'noreply@tut
 
 mail = Mail(app)
 db = SQLAlchemy(app)
+ts = URLSafeTimedSerializer(app.secret_key)
 
 # Login Manager
 login_manager = LoginManager()
@@ -61,6 +63,7 @@ class User(UserMixin, db.Model):
     is_suspended = db.Column(db.Boolean, default=False)
     account_status = db.Column(db.String(20), default='active')  # active, deleted
     upi_id = db.Column(db.String(100), nullable=True)
+    institute_name = db.Column(db.String(150), nullable=True)
     tickets = db.relationship('SupportTicket', backref='user', lazy=True, cascade="all, delete-orphan")
 
 class SupportTicket(db.Model):
@@ -176,6 +179,7 @@ with app.app_context():
             'is_suspended': "ALTER TABLE users ADD COLUMN is_suspended BOOLEAN DEFAULT FALSE",
             'account_status': "ALTER TABLE users ADD COLUMN account_status VARCHAR(20) DEFAULT 'active'",
             'upi_id': "ALTER TABLE users ADD COLUMN upi_id VARCHAR(100)",
+            'institute_name': "ALTER TABLE users ADD COLUMN institute_name VARCHAR(150)",
         }
         
         for col_name, alter_sql in migrations.items():
@@ -225,6 +229,26 @@ with app.app_context():
             for t in topics:
                 db.session.add(MasterSyllabus(grade_level=grade, subject='Science', topic_name=t))
         db.session.commit()
+
+
+# --- Helpers ---
+def send_reset_email(user):
+    token = ts.dumps(user.username, salt='password-reset-salt')
+    reset_url = url_for('reset_password', token=token, _external=True)
+    msg = Message(
+        subject="Password Reset Request - TutorTrack AI",
+        sender='tutortrackerai@gmail.com',
+        recipients=[user.username],
+        body=(
+            f"Hi,\n\n"
+            f"We received a request to reset your TutorTrack AI password.\n\n"
+            f"Click the link below to reset your password (valid for 1 hour):\n"
+            f"{reset_url}\n\n"
+            f"If you did not request this, you can safely ignore this email.\n\n"
+            f"— TutorTrack AI Team"
+        )
+    )
+    mail.send(msg)
 
 
 # --- Auth Routes ---
@@ -350,6 +374,48 @@ def login():
 def logout():
     logout_user()
     return redirect(url_for('login'))
+
+@app.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+    if request.method == 'POST':
+        email = request.form.get('email', '').strip()
+        user = User.query.filter_by(username=email).first()
+        if user:
+            try:
+                send_reset_email(user)
+            except Exception:
+                pass  # Don't leak mail errors to user
+        flash('If an account exists with that email, a reset link has been sent.', 'info')
+        return redirect(url_for('forgot_password'))
+    return render_template('forgot_password.html')
+
+@app.route('/reset-password/<token>', methods=['GET', 'POST'])
+def reset_password(token):
+    try:
+        email = ts.loads(token, salt='password-reset-salt', max_age=3600)
+    except SignatureExpired:
+        flash('Reset link has expired. Please request a new one.', 'error')
+        return redirect(url_for('login'))
+    except BadSignature:
+        flash('Invalid reset link.', 'error')
+        return redirect(url_for('login'))
+
+    if request.method == 'POST':
+        new_password = request.form.get('password', '')
+        confirm_password = request.form.get('confirm_password', '')
+        if not new_password or new_password != confirm_password:
+            flash('Passwords do not match.', 'error')
+            return render_template('reset_password.html', token=token)
+        user = User.query.filter_by(username=email).first()
+        if not user:
+            flash('Account not found.', 'error')
+            return redirect(url_for('login'))
+        user.password_hash = generate_password_hash(new_password, method='pbkdf2:sha256')
+        db.session.commit()
+        flash('Password updated successfully. Please sign in.', 'success')
+        return redirect(url_for('login'))
+
+    return render_template('reset_password.html', token=token)
 
 from functools import wraps
 
