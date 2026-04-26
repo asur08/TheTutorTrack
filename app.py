@@ -341,8 +341,16 @@ def login():
         password = request.form.get('password')
         
         user = User.query.filter_by(username=username).first()
-        
-        if user and check_password_hash(user.password_hash, password):
+
+        try:
+            password_valid = user and check_password_hash(user.password_hash, password)
+        except Exception:
+            # Hash was created with scrypt (unsupported on this Python/OpenSSL build).
+            # Force user to reset via forgot-password flow.
+            flash('Your account requires a password reset. Please use "Forgot password?" to set a new one.', 'error')
+            return redirect(url_for('login'))
+
+        if password_valid:
             # Block suspended or soft-deleted accounts
             if user.is_suspended or (hasattr(user, 'account_status') and user.account_status == 'deleted'):
                 flash('This account has been suspended or deleted. Please contact support.', 'error')
