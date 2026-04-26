@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TutorTrack AI{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/icon-192x192.png') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body class="landing-page">
+    <div class="split-layout">
+        <!-- Left Hero Section -->
+        <div class="hero-section">
+            <div class="hero-content">
+                <h1>TutorTrack <span>AI</span></h1>
+                <p class="hero-subtitle">Empower your teaching with AI-driven insights. Manage classes, track
+                    performance, and automate syllabus tracking seamlessly.</p>
+                <ul class="hero-features">
+                    <li>✨ Automated NCERT Syllabus Tracking</li>
+                    <li>📊 Advanced Performance Analytics</li>
+                    <li>🤖 Smart Teaching Suggestions via Gemini</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Right Auth Section -->
+        <div class="auth-section">
+            <div class="auth-container glass-card">
+                {% block auth_header %}
+                <div class="auth-header">
+                    <h2>{% block auth_heading %}Welcome{% endblock %}</h2>
+                    <p>{% block auth_subheading %}{% endblock %}</p>
+                </div>
+                {% endblock %}
+
+                {% block flash_messages %}
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% endwith %}
+                {% endblock %}
+
+                {% block auth_content %}{% endblock %}
+
+                {% block auth_footer %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    <footer class="global-footer">
+        <p>&copy; 2026 TutorTrack AI. All rights reserved. | <a href="mailto:tutortrackerai@gmail.com">Contact Us</a>
+        </p>
+    </footer>
+
+    {% block extra_scripts %}
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('{{ url_for('static', filename='sw.js') }}');
+            });
+        }
+    </script>
+    {% endblock %}
+</body>
+
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TutorTrack AI{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/icon-192x192.png') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body class="{% block body_class %}{% endblock %}">
+    {% block page_wrapper %}
+    <div class="container">
+        {% block header %}
+        <header class="header">
+            <div class="header-content glass-card">
+                <div class="header-title">
+                    {% block header_title %}
+                    <h1>TutorTrack <span>AI</span></h1>
+                    {% endblock %}
+                </div>
+                <div class="header-actions">
+                    {% block header_actions %}
+                    <a href="{{ url_for('settings') }}" class="btn btn-secondary btn-sm" style="margin-right: 0.5rem;">⚙
+                        Settings</a>
+                    <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">Logout</a>
+                    {% endblock %}
+                </div>
+            </div>
+        </header>
+        {% endblock %}
+
+        {% block flash_messages %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+        {% endblock %}
+
+        {% block content %}{% endblock %}
+    </div>
+    {% endblock %}
+
+    {% block after_container %}{% endblock %}
+
+    {% block footer %}
+    <footer class="global-footer">
+        <p>&copy; 2026 TutorTrack AI. All rights reserved. | <a href="mailto:tutortrackerai@gmail.com">Contact Us</a>
+        </p>
+    </footer>
+    {% endblock %}
+
+    {% block extra_scripts %}
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('{{ url_for('static', filename='sw.js') }}');
+            });
+        }
+    </script>
+    {% endblock %}
+</body>
+
+</html>

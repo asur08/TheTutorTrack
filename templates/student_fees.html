@@ -1,221 +1,241 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Fees - TutorTrack AI</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
+{% extends "base.html" %}
+
+{% block title %}My Fees - TutorTrack AI{% endblock %}
+
+{% block extra_head %}
+<style>
+    .fee-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 1.25rem;
+        margin-top: 1.5rem;
+    }
+
+    .fee-card {
+        background: white;
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+        overflow: hidden;
+        transition: box-shadow 0.2s;
+    }
+
+    .fee-card:hover {
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    .fee-card-header {
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .fee-card-header h3 {
+        font-size: 0.95rem;
+    }
+
+    .fee-card-header .month {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+    }
+
+    .fee-card-body {
+        padding: 1.5rem;
+    }
+
+    .fee-amount {
+        font-size: 2.25rem;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        margin-bottom: 0.5rem;
+    }
+
+    /* Status Tags */
+    .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.3rem 0.85rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .tag-due {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .tag-verifying {
+        background: #fef3c7;
+        color: #d97706;
+    }
+
+    .tag-paid {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    /* UPI Display */
+    .upi-block {
+        margin-top: 1.25rem;
+        padding: 1rem 1.25rem;
+        background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+        border-radius: 12px;
+        border: 1px solid #bae6fd;
+    }
+
+    .upi-block label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #0369a1;
+        margin-bottom: 0.3rem;
+    }
+
+    .upi-id {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #0c4a6e;
+        font-family: 'SF Mono', 'Fira Code', monospace;
+        word-break: break-all;
+    }
+
+    .btn-pay-claim {
+        display: block;
+        width: 100%;
+        margin-top: 1.25rem;
+        padding: 0.85rem;
+        background: var(--primary-color);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-family: inherit;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-align: center;
+    }
+
+    .btn-pay-claim:hover {
+        background: var(--primary-hover);
+        transform: scale(0.98);
+    }
+
+    .verification-state {
+        margin-top: 1.25rem;
+        padding: 1rem;
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-radius: 12px;
+        text-align: center;
+    }
+
+    .verification-state p {
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: #92400e;
+    }
+
+    .confirmed-state {
+        margin-top: 1.25rem;
+        padding: 1rem;
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        border-radius: 12px;
+        text-align: center;
+    }
+
+    .confirmed-state p {
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: #065f46;
+    }
+
+    .empty-fees {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--text-muted);
+    }
+
+    .empty-fees h3 {
+        font-size: 1.1rem;
+        margin-bottom: 0.5rem;
+        color: var(--text-main);
+    }
+
+    @media (max-width: 768px) {
         .fee-cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-            gap: 1.25rem;
-            margin-top: 1.5rem;
+            grid-template-columns: 1fr;
         }
-        .fee-card {
-            background: white;
-            border-radius: 16px;
-            border: 1px solid var(--border-color);
-            overflow: hidden;
-            transition: box-shadow 0.2s;
-        }
-        .fee-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.06); }
+    }
+</style>
+{% endblock %}
 
-        .fee-card-header {
-            padding: 1.25rem 1.5rem;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .fee-card-header h3 { font-size: 0.95rem; }
-        .fee-card-header .month { font-size: 0.8rem; color: var(--text-muted); }
+{% block header_title %}
+<a href="{{ url_for('dashboard') }}" style="text-decoration: none; color: var(--text-muted); font-size: 0.85rem;">←
+    Dashboard</a>
+<h1>My <span>Fees</span></h1>
+{% endblock %}
 
-        .fee-card-body { padding: 1.5rem; }
+{% block header_actions %}
+<a href="{{ url_for('settings') }}" class="btn btn-secondary btn-sm" style="margin-right: 0.5rem;">⚙ Settings</a>
+<a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">Logout</a>
+{% endblock %}
 
-        .fee-amount {
-            font-size: 2.25rem;
-            font-weight: 800;
-            letter-spacing: -0.03em;
-            margin-bottom: 0.5rem;
-        }
-
-        /* Status Tags */
-        .tag {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.3rem;
-            padding: 0.3rem 0.85rem;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: 600;
-        }
-        .tag-due { background: #fee2e2; color: #dc2626; }
-        .tag-verifying { background: #fef3c7; color: #d97706; }
-        .tag-paid { background: #d1fae5; color: #065f46; }
-
-        /* UPI Display */
-        .upi-block {
-            margin-top: 1.25rem;
-            padding: 1rem 1.25rem;
-            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-            border-radius: 12px;
-            border: 1px solid #bae6fd;
-        }
-        .upi-block label {
-            font-size: 0.7rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: #0369a1;
-            margin-bottom: 0.3rem;
-        }
-        .upi-id {
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: #0c4a6e;
-            font-family: 'SF Mono', 'Fira Code', monospace;
-            word-break: break-all;
-        }
-
-        .btn-pay-claim {
-            display: block;
-            width: 100%;
-            margin-top: 1.25rem;
-            padding: 0.85rem;
-            background: var(--primary-color);
-            color: white;
-            border: none;
-            border-radius: 12px;
-            font-family: inherit;
-            font-size: 0.95rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            text-align: center;
-        }
-        .btn-pay-claim:hover { background: var(--primary-hover); transform: scale(0.98); }
-
-        .verification-state {
-            margin-top: 1.25rem;
-            padding: 1rem;
-            background: #fffbeb;
-            border: 1px solid #fde68a;
-            border-radius: 12px;
-            text-align: center;
-        }
-        .verification-state p {
-            font-size: 0.9rem;
-            font-weight: 500;
-            color: #92400e;
-        }
-
-        .confirmed-state {
-            margin-top: 1.25rem;
-            padding: 1rem;
-            background: #ecfdf5;
-            border: 1px solid #a7f3d0;
-            border-radius: 12px;
-            text-align: center;
-        }
-        .confirmed-state p {
-            font-size: 0.9rem;
-            font-weight: 500;
-            color: #065f46;
-        }
-
-        .empty-fees {
-            text-align: center;
-            padding: 4rem 2rem;
-            color: var(--text-muted);
-        }
-        .empty-fees h3 {
-            font-size: 1.1rem;
-            margin-bottom: 0.5rem;
-            color: var(--text-main);
-        }
-
-        @media (max-width: 768px) {
-            .fee-cards { grid-template-columns: 1fr; }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <header class="header">
-            <div class="header-content glass-card">
-                <div class="header-title">
-                    <a href="{{ url_for('dashboard') }}" style="text-decoration: none; color: var(--text-muted); font-size: 0.85rem;">← Dashboard</a>
-                    <h1>My <span>Fees</span></h1>
-                </div>
-                <div class="header-actions">
-                    <a href="{{ url_for('settings') }}" class="btn btn-secondary btn-sm" style="margin-right: 0.5rem;">⚙ Settings</a>
-                    <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">Logout</a>
-                </div>
+{% block content %}
+<main class="dashboard-content single-column">
+    {% if records %}
+    <div class="fee-cards">
+        {% for record in records %}
+        <div class="fee-card">
+            <div class="fee-card-header">
+                <h3>Class {{ record.course.grade_level }} {{ record.course.subject }}</h3>
+                <span class="month">{{ record.month_year }}</span>
             </div>
-        </header>
+            <div class="fee-card-body">
+                <div class="fee-amount">₹{{ record.amount_due }}</div>
+                {% if record.status == 'unpaid' %}
+                <span class="tag tag-due">● Due</span>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div class="flash-messages">
-                    {% for category, message in messages %}
-                        <div class="flash {{ category }}">{{ message }}</div>
-                    {% endfor %}
+                {% if record.course.tutor.upi_id %}
+                <div class="upi-block">
+                    <label>Pay via UPI to</label>
+                    <div class="upi-id">{{ record.course.tutor.upi_id }}</div>
                 </div>
-            {% endif %}
-        {% endwith %}
+                {% endif %}
 
-        <main class="dashboard-content single-column">
-            {% if records %}
-            <div class="fee-cards">
-                {% for record in records %}
-                <div class="fee-card">
-                    <div class="fee-card-header">
-                        <h3>Class {{ record.course.grade_level }} {{ record.course.subject }}</h3>
-                        <span class="month">{{ record.month_year }}</span>
-                    </div>
-                    <div class="fee-card-body">
-                        <div class="fee-amount">₹{{ record.amount_due }}</div>
-                        {% if record.status == 'unpaid' %}
-                            <span class="tag tag-due">● Due</span>
+                <form action="{{ url_for('claim_paid', ledger_id=record.id) }}" method="POST">
+                    <button type="submit" class="btn-pay-claim"
+                        onclick="return confirm('Confirm that you have completed the UPI payment?')">
+                        ✓ I have paid via UPI
+                    </button>
+                </form>
 
-                            {% if record.course.tutor.upi_id %}
-                            <div class="upi-block">
-                                <label>Pay via UPI to</label>
-                                <div class="upi-id">{{ record.course.tutor.upi_id }}</div>
-                            </div>
-                            {% endif %}
-
-                            <form action="{{ url_for('claim_paid', ledger_id=record.id) }}" method="POST">
-                                <button type="submit" class="btn-pay-claim" onclick="return confirm('Confirm that you have completed the UPI payment?')">
-                                    ✓ I have paid via UPI
-                                </button>
-                            </form>
-
-                        {% elif record.status == 'claimed_paid' %}
-                            <span class="tag tag-verifying">● Verifying</span>
-                            <div class="verification-state">
-                                <p>⏳ Pending Teacher Verification</p>
-                            </div>
-
-                        {% elif record.status == 'confirmed' %}
-                            <span class="tag tag-paid">● Paid</span>
-                            <div class="confirmed-state">
-                                <p>✅ Payment Confirmed by Teacher</p>
-                            </div>
-                        {% endif %}
-                    </div>
+                {% elif record.status == 'claimed_paid' %}
+                <span class="tag tag-verifying">● Verifying</span>
+                <div class="verification-state">
+                    <p>⏳ Pending Teacher Verification</p>
                 </div>
-                {% endfor %}
+
+                {% elif record.status == 'confirmed' %}
+                <span class="tag tag-paid">● Paid</span>
+                <div class="confirmed-state">
+                    <p>✅ Payment Confirmed by Teacher</p>
+                </div>
+                {% endif %}
             </div>
-            {% else %}
-            <div class="empty-fees glass-card">
-                <h3>No fee records yet</h3>
-                <p>Your teacher hasn't generated dues for your classes yet. Check back later!</p>
-            </div>
-            {% endif %}
-        </main>
+        </div>
+        {% endfor %}
     </div>
-</body>
-</html>
+    {% else %}
+    <div class="empty-fees glass-card">
+        <h3>No fee records yet</h3>
+        <p>Your teacher hasn't generated dues for your classes yet. Check back later!</p>
+    </div>
+    {% endif %}
+</main>
+{% endblock %}

@@ -1,298 +1,293 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Class {{ course.grade_level }} {{ course.subject }} - TutorTrack AI</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="manifest" href="/static/manifest.json">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="apple-touch-icon" href="/static/images/icon-192x192.png">
-</head>
-<body>
-    <div class="container">
-        <header class="header">
-            <div class="header-content glass-card">
-                <div class="header-title">
-                    <p class="breadcrumbs"><a href="{{ url_for('dashboard') }}">← Back to Dashboard</a></p>
-                    <h1>Class {{ course.grade_level }} <span>{{ course.subject }}</span></h1>
+{% extends "base.html" %}
+
+{% block title %}Class {{ course.grade_level }} {{ course.subject }} - TutorTrack AI{% endblock %}
+
+{% block header_title %}
+<p class="breadcrumbs"><a href="{{ url_for('dashboard') }}">← Back to Dashboard</a></p>
+<h1>Class {{ course.grade_level }} <span>{{ course.subject }}</span></h1>
+{% endblock %}
+
+{% block header_actions %}
+<div class="header-actions analytics-pill">
+    Class Average: <strong>{{ "%.1f"|format(class_average) }}%</strong>
+</div>
+{% endblock %}
+
+{% block content %}
+<main class="course-content">
+    <!-- Left Column: Syllabus -->
+    <div class="left-col">
+        <section class="card glass-card">
+            <h2>Syllabus Manager</h2>
+            {% if current_user.role == 'teacher' %}
+            <form action="{{ url_for('add_topic', course_id=course.id) }}" method="POST" class="add-topic-form">
+                <div class="topic-input-group">
+                    <input type="text" name="topic_name" placeholder="Add custom topic..." required>
+                    <button type="submit" class="btn btn-primary">Add</button>
                 </div>
-                <div class="header-actions analytics-pill">
-                    Class Average: <strong>{{ "%.1f"|format(class_average) }}%</strong>
+            </form>
+            {% endif %}
+
+            <div class="syllabus-columns">
+                <div class="syllabus-col">
+                    <h3>Pending ({{ pending_topics|length }})</h3>
+                    <ul class="topic-list">
+                        {% for topic in pending_topics %}
+                        <li class="topic-item">
+                            <span class="topic-name">{{ topic.name }} {% if topic.is_custom %}<small>(Custom)</small>{%
+                                endif %}</span>
+                            {% if current_user.role == 'teacher' %}
+                            <div class="topic-actions">
+                                <form action="{{ url_for('toggle_topic', topic_id=topic.id) }}" method="POST">
+                                    <button type="submit" class="btn-action check" title="Mark Completed">✓</button>
+                                </form>
+                                <form action="{{ url_for('delete_topic', topic_id=topic.id) }}" method="POST">
+                                    <button type="submit" class="btn-action delete" title="Remove Topic">✕</button>
+                                </form>
+                            </div>
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="syllabus-col">
+                    <h3>Completed ({{ covered_topics|length }})</h3>
+                    <ul class="topic-list">
+                        {% for topic in covered_topics %}
+                        <li class="topic-item covered">
+                            <span class="topic-name">{{ topic.name }}</span>
+                            {% if current_user.role == 'teacher' %}
+                            <div class="topic-actions">
+                                <form action="{{ url_for('toggle_topic', topic_id=topic.id) }}" method="POST">
+                                    <button type="submit" class="btn-action undo" title="Mark Pending">↺</button>
+                                </form>
+                            </div>
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
                 </div>
             </div>
-        </header>
+        </section>
 
-        <main class="course-content">
-            
-            <!-- Left Column: Syllabus -->
-            <div class="left-col">
-                <section class="card glass-card">
-                    <h2>Syllabus Manager</h2>
-                    {% if current_user.role == 'teacher' %}
-                    <form action="{{ url_for('add_topic', course_id=course.id) }}" method="POST" class="add-topic-form">
-                        <div class="topic-input-group">
-                            <input type="text" name="topic_name" placeholder="Add custom topic..." required>
-                            <button type="submit" class="btn btn-primary">Add</button>
-                        </div>
-                    </form>
-                    {% endif %}
-
-                    <div class="syllabus-columns">
-                        <div class="syllabus-col">
-                            <h3>Pending ({{ pending_topics|length }})</h3>
-                            <ul class="topic-list">
-                                {% for topic in pending_topics %}
-                                    <li class="topic-item">
-                                        <span class="topic-name">{{ topic.name }} {% if topic.is_custom %}<small>(Custom)</small>{% endif %}</span>
-                                        {% if current_user.role == 'teacher' %}
-                                        <div class="topic-actions">
-                                            <form action="{{ url_for('toggle_topic', topic_id=topic.id) }}" method="POST">
-                                                <button type="submit" class="btn-action check" title="Mark Completed">✓</button>
-                                            </form>
-                                            <form action="{{ url_for('delete_topic', topic_id=topic.id) }}" method="POST">
-                                                <button type="submit" class="btn-action delete" title="Remove Topic">✕</button>
-                                            </form>
-                                        </div>
-                                        {% endif %}
-                                    </li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                        <div class="syllabus-col">
-                            <h3>Completed ({{ covered_topics|length }})</h3>
-                            <ul class="topic-list">
-                                {% for topic in covered_topics %}
-                                    <li class="topic-item covered">
-                                        <span class="topic-name">{{ topic.name }}</span>
-                                        {% if current_user.role == 'teacher' %}
-                                        <div class="topic-actions">
-                                            <form action="{{ url_for('toggle_topic', topic_id=topic.id) }}" method="POST">
-                                                <button type="submit" class="btn-action undo" title="Mark Pending">↺</button>
-                                            </form>
-                                        </div>
-                                        {% endif %}
-                                    </li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                    </div>
-                </section>
-                
-                <!-- Analytics Section -->
-                <section class="card glass-card mt-2">
-                    <h2>Performance Analytics</h2>
-                    <div class="analytics-wrapper">
-                        <div class="analytics-grid" {% if is_trial_expired %}style="filter: blur(4px); pointer-events: none;"{% endif %}>
-                            <div class="analytics-box needs-support">
-                                <h3>Needs Support</h3>
-                                {% if needs_support %}
-                                    <ul>
-                                        {% for s in needs_support %}
-                                            <li>{{ s.name }} ({{ "%.1f"|format(s.average_percentage) }}%)</li>
-                                        {% endfor %}
-                                    </ul>
-                                {% else %}
-                                    <p class="muted">No students currently flagged.</p>
-                                {% endif %}
-                            </div>
-                            <div class="analytics-box top-performers">
-                                <h3>Top Performers</h3>
-                                {% if top_performers %}
-                                    <ul>
-                                        {% for s in top_performers %}
-                                            <li>{{ s.name }} ({{ "%.1f"|format(s.average_percentage) }}%)</li>
-                                        {% endfor %}
-                                    </ul>
-                                {% else %}
-                                    <p class="muted">Need more data.</p>
-                                {% endif %}
-                            </div>
-                        </div>
-                        {% if is_trial_expired %}
-                        <div class="paywall-overlay">
-                            <h3>Analytics Locked</h3>
-                            <p>Your 30-day trial has expired. Upgrade your plan to unlock advanced analytics and AI insights.</p>
-                            <button class="btn btn-primary" onclick="alert('Razorpay integration coming soon!')">Upgrade via Razorpay</button>
-                        </div>
+        <!-- Analytics Section -->
+        <section class="card glass-card mt-2">
+            <h2>Performance Analytics</h2>
+            <div class="analytics-wrapper">
+                <div class="analytics-grid" {% if is_trial_expired %}style="filter: blur(4px); pointer-events: none;" {%
+                    endif %}>
+                    <div class="analytics-box needs-support">
+                        <h3>Needs Support</h3>
+                        {% if needs_support %}
+                        <ul>
+                            {% for s in needs_support %}
+                            <li>{{ s.name }} ({{ "%.1f"|format(s.average_percentage) }}%)</li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <p class="muted">No students currently flagged.</p>
                         {% endif %}
                     </div>
-                </section>
-            </div>
-
-            <!-- Right Column: Students -->
-            <div class="right-col">
-                <section class="card glass-card">
-                    <h2>Students & Marks</h2>
-                    {% if current_user.role == 'teacher' %}
-                    <form action="{{ url_for('add_student', course_id=course.id) }}" method="POST" class="add-student-form">
-                        <div class="form-row">
-                            <div style="flex: 1;">
-                                <input type="text" name="student_name" placeholder="Student Name" required style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;">
-                            </div>
-                            <div style="flex: 1;">
-                                <input type="text" name="roll_number" placeholder="Roll No." style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;">
-                            </div>
-                        </div>
-                        <div class="form-row" style="margin-top: 0.5rem;">
-                            <div style="flex: 2;">
-                                <input type="text" name="parent_phone" placeholder="Parent WhatsApp (e.g. 1234567890)" style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;">
-                            </div>
-                            <button type="submit" class="btn btn-primary btn-sm" style="flex: 1;">Add Student</button>
-                        </div>
-                    </form>
-
-                    <hr class="divider">
-                    {% endif %}
-
-                    {% if students %}
-                        <div class="students-accordion">
-                            {% for student in students %}
-                                <div class="student-block">
-                                    <div class="student-header">
-                                        <h4>{{ student.name }} <span class="roll-badge">{{ student.roll_number or 'N/A' }}</span></h4>
-                                        <div class="student-header-actions">
-                                            <span class="avg-badge {% if student in needs_support %}badge-red{% elif student in top_performers %}badge-green{% else %}badge-blue{% endif %}">
-                                                Avg: {{ "%.1f"|format(student.average_percentage) }}%
-                                            </span>
-                                            {% if current_user.role == 'teacher' %}
-                                            <button onclick="getAIInsight('{{ student.id }}')" class="btn btn-primary btn-sm ai-btn">✨ AI Insight</button>
-                                            {% if student.parent_phone %}
-                                            <a href="https://wa.me/{{ student.parent_phone }}?text={{ ('Hello! Here is the latest progress update for ' ~ student.name ~ ' from TutorTrack. Avg: ' ~ '%.1f'|format(student.average_percentage) ~ '%. View Dashboard: ' ~ request.host_url ~ 'course/' ~ course.id)|urlencode }}" target="_blank" class="btn btn-sm" style="background-color: #25D366; color: white; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; padding: 0.25rem 0.75rem; border-radius: 6px; font-size: 0.875rem;">WhatsApp</a>
-                                            {% endif %}
-                                            {% endif %}
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="test-records-list">
-                                        {% if student.test_records %}
-                                            <table class="minimal-table">
-                                                <tr>
-                                                    <th>Date</th>
-                                                    <th>Topic</th>
-                                                    <th>Score</th>
-                                                </tr>
-                                                {% for record in student.test_records|reverse %}
-                                                <tr>
-                                                    <td>{{ record.test_date.strftime('%Y-%m-%d') }}</td>
-                                                    <td>{{ record.topic_name or 'N/A' }}</td>
-                                                    <td><strong>{{ record.marks_obtained }}</strong>/{{ record.total_marks }}</td>
-                                                </tr>
-                                                {% endfor %}
-                                            </table>
-                                        {% else %}
-                                            <p class="muted small">No test records yet.</p>
-                                        {% endif %}
-                                    </div>
-
-                                    {% if current_user.role == 'teacher' %}
-                                    <form action="{{ url_for('add_marks', student_id=student.id) }}" method="POST" class="add-marks-form">
-                                        <input type="text" name="topic_name" placeholder="Test Topic" required class="sm-input">
-                                        <input type="number" name="marks_obtained" placeholder="Marks" required class="sm-input">
-                                        <input type="number" name="total_marks" value="100" placeholder="Total" class="sm-input">
-                                        <input type="date" name="test_date" required class="sm-input">
-                                        <button type="submit" class="btn btn-secondary btn-sm">Add</button>
-                                    </form>
-                                    {% endif %}
-                                </div>
+                    <div class="analytics-box top-performers">
+                        <h3>Top Performers</h3>
+                        {% if top_performers %}
+                        <ul>
+                            {% for s in top_performers %}
+                            <li>{{ s.name }} ({{ "%.1f"|format(s.average_percentage) }}%)</li>
                             {% endfor %}
-                        </div>
-                    {% else %}
-                        <div class="empty-state">
-                            <p>No students in this class. Add one above!</p>
-                        </div>
-                    {% endif %}
-                </section>
+                        </ul>
+                        {% else %}
+                        <p class="muted">Need more data.</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if is_trial_expired %}
+                <div class="paywall-overlay">
+                    <h3>Analytics Locked</h3>
+                    <p>Your 30-day trial has expired. Upgrade your plan to unlock advanced analytics and AI insights.
+                    </p>
+                    <button class="btn btn-primary" onclick="alert('Razorpay integration coming soon!')">Upgrade via
+                        Razorpay</button>
+                </div>
+                {% endif %}
             </div>
-        </main>
-        
-        <div class="bottom-right-action">
-            <button class="btn btn-secondary" onclick="document.getElementById('ticketModal').style.display='flex'">Raise a Ticket</button>
-        </div>
+        </section>
     </div>
-    
-    <!-- Ticket Modal -->
-    <div id="ticketModal" class="modal">
-        <div class="modal-content glass-card" style="position: relative;">
-            <span class="close-modal" onclick="document.getElementById('ticketModal').style.display='none'">&times;</span>
-            <h2 style="margin-bottom: 1rem;">Contact Support</h2>
-            <form action="{{ url_for('submit_ticket') }}" method="POST">
-                <div class="form-group">
-                    <label for="ticket_subject">Subject</label>
-                    <input type="text" id="ticket_subject" name="subject" required>
+
+    <!-- Right Column: Students -->
+    <div class="right-col">
+        <section class="card glass-card">
+            <h2>Students & Marks</h2>
+            {% if current_user.role == 'teacher' %}
+            <form action="{{ url_for('add_student', course_id=course.id) }}" method="POST" class="add-student-form">
+                <div class="form-row">
+                    <div style="flex: 1;">
+                        <input type="text" name="student_name" placeholder="Student Name" required
+                            style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                    <div style="flex: 1;">
+                        <input type="text" name="roll_number" placeholder="Roll No."
+                            style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label for="ticket_message">Description</label>
-                    <textarea id="ticket_message" name="message" rows="4" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 10px; font-family: inherit; outline: none; transition: all 0.2s;" required></textarea>
+                <div class="form-row" style="margin-top: 0.5rem;">
+                    <div style="flex: 2;">
+                        <input type="text" name="parent_phone" placeholder="Parent WhatsApp (e.g. 1234567890)"
+                            style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm" style="flex: 1;">Add Student</button>
                 </div>
-                <button type="submit" class="btn btn-primary block-btn">Submit Ticket</button>
             </form>
-        </div>
-    </div>
-    
-    <footer class="global-footer">
-        <p>&copy; 2026 TutorTrack AI. All rights reserved. | <a href="mailto:tutortrackerai@gmail.com">Contact Us</a></p>
-    </footer>
 
-    <!-- AI Insight Modal -->
-    <div id="aiModal" class="modal">
-        <div class="modal-content glass-card">
-            <span class="close-modal" onclick="closeModal()">&times;</span>
-            <h2 class="modal-title">✨ AI Teaching Insight</h2>
-            <div id="aiLoading" style="display:none;" class="ai-loading">
-                <p>Analyzing recent scores with Gemini AI...</p>
-                <div class="spinner"></div>
+            <hr class="divider">
+            {% endif %}
+
+            {% if students %}
+            <div class="students-accordion">
+                {% for student in students %}
+                <div class="student-block">
+                    <div class="student-header">
+                        <h4>{{ student.name }} <span class="roll-badge">{{ student.roll_number or 'N/A' }}</span></h4>
+                        <div class="student-header-actions">
+                            <span
+                                class="avg-badge {% if student in needs_support %}badge-red{% elif student in top_performers %}badge-green{% else %}badge-blue{% endif %}">
+                                Avg: {{ "%.1f"|format(student.average_percentage) }}%
+                            </span>
+                            {% if current_user.role == 'teacher' %}
+                            <button onclick="getAIInsight('{{ student.id }}')" class="btn btn-primary btn-sm ai-btn">✨
+                                AI Insight</button>
+                            {% if student.parent_phone %}
+                            <a href="https://wa.me/{{ student.parent_phone }}?text={{ ('Hello! Here is the latest progress update for ' ~ student.name ~ ' from TutorTrack. Avg: ' ~ '%.1f'|format(student.average_percentage) ~ '%. View Dashboard: ' ~ request.host_url ~ 'course/' ~ course.id)|urlencode }}"
+                                target="_blank" class="btn btn-sm"
+                                style="background-color: #25D366; color: white; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; padding: 0.25rem 0.75rem; border-radius: 6px; font-size: 0.875rem;">WhatsApp</a>
+                            {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="test-records-list">
+                        {% if student.test_records %}
+                        <table class="minimal-table">
+                            <tr>
+                                <th>Date</th>
+                                <th>Topic</th>
+                                <th>Score</th>
+                            </tr>
+                            {% for record in student.test_records|reverse %}
+                            <tr>
+                                <td>{{ record.test_date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ record.topic_name or 'N/A' }}</td>
+                                <td><strong>{{ record.marks_obtained }}</strong>/{{ record.total_marks }}</td>
+                            </tr>
+                            {% endfor %}
+                        </table>
+                        {% else %}
+                        <p class="muted small">No test records yet.</p>
+                        {% endif %}
+                    </div>
+
+                    {% if current_user.role == 'teacher' %}
+                    <form action="{{ url_for('add_marks', student_id=student.id) }}" method="POST"
+                        class="add-marks-form">
+                        <input type="text" name="topic_name" placeholder="Test Topic" required class="sm-input">
+                        <input type="number" name="marks_obtained" placeholder="Marks" required class="sm-input">
+                        <input type="number" name="total_marks" value="100" placeholder="Total" class="sm-input">
+                        <input type="date" name="test_date" required class="sm-input">
+                        <button type="submit" class="btn btn-secondary btn-sm">Add</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
             </div>
-            <div id="aiResult"></div>
-        </div>
+            {% else %}
+            <div class="empty-state">
+                <p>No students in this class. Add one above!</p>
+            </div>
+            {% endif %}
+        </section>
     </div>
+</main>
+{% endblock %}
 
-    <script>
-        function getAIInsight(studentId) {
-            const modal = document.getElementById('aiModal');
-            const loading = document.getElementById('aiLoading');
-            const result = document.getElementById('aiResult');
-            
-            modal.style.display = 'flex';
-            loading.style.display = 'flex';
-            result.innerHTML = '';
-            
-            fetch(`/ai_insight/${studentId}`)
-                .then(response => response.json())
-                .then(data => {
-                    loading.style.display = 'none';
-                    if (data.error) {
-                        result.innerHTML = `<p class="error-text">${data.error}</p>`;
-                    } else {
-                        const formattedText = data.insight.replace(/\n/g, '<br>');
-                        result.innerHTML = `<p class="insight-text">${formattedText}</p>`;
-                    }
-                })
-                .catch(err => {
-                    loading.style.display = 'none';
-                    result.innerHTML = `<p class="error-text">Network error occurred while fetching insights.</p>`;
-                });
-        }
-        
-        function closeModal() {
-            document.getElementById('aiModal').style.display = 'none';
-        }
-        
-        window.onclick = function(event) {
-            const modal = document.getElementById('aiModal');
-            if (event.target == modal) {
-                closeModal();
-            }
-        }
-    </script>
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/static/sw.js');
+{% block after_container %}
+<div class="bottom-right-action">
+    <button class="btn btn-secondary" onclick="document.getElementById('ticketModal').style.display='flex'">Raise a
+        Ticket</button>
+</div>
+
+<!-- Ticket Modal -->
+<div id="ticketModal" class="modal">
+    <div class="modal-content glass-card" style="position: relative;">
+        <span class="close-modal" onclick="document.getElementById('ticketModal').style.display='none'">&times;</span>
+        <h2 style="margin-bottom: 1rem;">Contact Support</h2>
+        <form action="{{ url_for('submit_ticket') }}" method="POST">
+            <div class="form-group">
+                <label for="ticket_subject">Subject</label>
+                <input type="text" id="ticket_subject" name="subject" required>
+            </div>
+            <div class="form-group">
+                <label for="ticket_message">Description</label>
+                <textarea id="ticket_message" name="message" rows="4"
+                    style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 10px; font-family: inherit; outline: none; transition: all 0.2s;"
+                    required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary block-btn">Submit Ticket</button>
+        </form>
+    </div>
+</div>
+
+<!-- AI Insight Modal -->
+<div id="aiModal" class="modal">
+    <div class="modal-content glass-card">
+        <span class="close-modal" onclick="closeModal()">&times;</span>
+        <h2 class="modal-title">✨ AI Teaching Insight</h2>
+        <div id="aiLoading" style="display:none;" class="ai-loading">
+            <p>Analyzing recent scores with Gemini AI...</p>
+            <div class="spinner"></div>
+        </div>
+        <div id="aiResult"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{{ super() }}
+<script>
+    function getAIInsight(studentId) {
+        const modal = document.getElementById('aiModal');
+        const loading = document.getElementById('aiLoading');
+        const result = document.getElementById('aiResult');
+
+        modal.style.display = 'flex';
+        loading.style.display = 'flex';
+        result.innerHTML = '';
+
+        fetch(`/ai_insight/${studentId}`)
+            .then(response => response.json())
+            .then(data => {
+                loading.style.display = 'none';
+                if (data.error) {
+                    result.innerHTML = `<p class="error-text">${data.error}</p>`;
+                } else {
+                    const formattedText = data.insight.replace(/\n/g, '<br>');
+                    result.innerHTML = `<p class="insight-text">${formattedText}</p>`;
+                }
+            })
+            .catch(err => {
+                loading.style.display = 'none';
+                result.innerHTML = `<p class="error-text">Network error occurred while fetching insights.</p>`;
             });
+    }
+
+    function closeModal() {
+        document.getElementById('aiModal').style.display = 'none';
+    }
+
+    window.onclick = function (event) {
+        const modal = document.getElementById('aiModal');
+        if (event.target == modal) {
+            closeModal();
         }
-    </script>
-</body>
-</html>
+    }
+</script>
+{% endblock %}

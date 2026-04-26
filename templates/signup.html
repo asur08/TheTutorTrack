@@ -1,92 +1,43 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign Up - TutorTrack AI</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="manifest" href="/static/manifest.json">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="apple-touch-icon" href="/static/images/icon-192x192.png">
-</head>
-<body class="landing-page">
-    <div class="split-layout">
-        <!-- Left Hero Section -->
-        <div class="hero-section">
-            <div class="hero-content">
-                <h1>TutorTrack <span>AI</span></h1>
-                <p class="hero-subtitle">Empower your teaching with AI-driven insights. Manage classes, track performance, and automate syllabus tracking seamlessly.</p>
-                <ul class="hero-features">
-                    <li>✨ Automated NCERT Syllabus Tracking</li>
-                    <li>📊 Advanced Performance Analytics</li>
-                    <li>🤖 Smart Teaching Suggestions via Gemini</li>
-                </ul>
-            </div>
-        </div>
+{% extends "base_auth.html" %}
 
-        <!-- Right Auth Section -->
-        <div class="auth-section">
-            <div class="auth-container glass-card">
-                <div class="auth-header">
-                    <h2>Create an Account</h2>
-                    <p>Start tracking student performance today.</p>
-                </div>
+{% block title %}Sign Up - TutorTrack AI{% endblock %}
 
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        <div class="flash-messages">
-                            {% for category, message in messages %}
-                                <div class="flash {{ category }}">{{ message }}</div>
-                            {% endfor %}
-                        </div>
-                    {% endif %}
-                {% endwith %}
+{% block auth_heading %}Create an Account{% endblock %}
+{% block auth_subheading %}Start tracking student performance today.{% endblock %}
 
-                <form action="{{ url_for('signup') }}" method="POST" class="auth-form">
-                    <div class="form-group">
-                        <label for="username">Email Address</label>
-                        <input type="text" id="username" name="username" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="password">Password</label>
-                        <input type="password" id="password" name="password" required>
-                    </div>
-                    <div class="form-group" style="margin-top: 1rem;">
-                        <label>Role</label>
-                        <div style="display: flex; gap: 1rem; margin-top: 0.5rem;">
-                            <label style="display: flex; align-items: center; gap: 0.5rem;">
-                                <input type="radio" name="role" value="student" checked onchange="document.getElementById('referral-group').style.display='none'"> I am a Student
-                            </label>
-                            <label style="display: flex; align-items: center; gap: 0.5rem;">
-                                <input type="radio" name="role" value="teacher" onchange="document.getElementById('referral-group').style.display='block'"> I am a Teacher
-                            </label>
-                        </div>
-                    </div>
-                    <div class="form-group" id="referral-group" style="display: none; margin-top: 1rem;">
-                        <label for="referred_by">Referral Code (Optional)</label>
-                        <input type="text" id="referred_by" name="referred_by" placeholder="e.g. TCH-123456">
-                    </div>
-                    <button type="submit" class="btn btn-primary block-btn" style="margin-top: 1rem;">Sign Up</button>
-                </form>
-
-                <div class="auth-footer">
-                    <p>Already have an account? <a href="{{ url_for('login') }}">Login</a></p>
-                </div>
-            </div>
+{% block auth_content %}
+<form action="{{ url_for('signup') }}" method="POST" class="auth-form">
+    <div class="form-group">
+        <label for="username">Email Address</label>
+        <input type="text" id="username" name="username" required>
+    </div>
+    <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required>
+    </div>
+    <div class="form-group" style="margin-top: 1rem;">
+        <label>Role</label>
+        <div style="display: flex; gap: 1rem; margin-top: 0.5rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem;">
+                <input type="radio" name="role" value="student" checked
+                    onchange="document.getElementById('referral-group').style.display='none'"> I am a Student
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem;">
+                <input type="radio" name="role" value="teacher"
+                    onchange="document.getElementById('referral-group').style.display='block'"> I am a Teacher
+            </label>
         </div>
     </div>
-    
-    <footer class="global-footer">
-        <p>&copy; 2026 TutorTrack AI. All rights reserved. | <a href="mailto:tutortrackerai@gmail.com">Contact Us</a></p>
-    </footer>
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/static/sw.js');
-            });
-        }
-    </script>
-</body>
-</html>
+    <div class="form-group" id="referral-group" style="display: none; margin-top: 1rem;">
+        <label for="referred_by">Referral Code (Optional)</label>
+        <input type="text" id="referred_by" name="referred_by" placeholder="e.g. TCH-123456">
+    </div>
+    <button type="submit" class="btn btn-primary block-btn" style="margin-top: 1rem;">Sign Up</button>
+</form>
+{% endblock %}
+
+{% block auth_footer %}
+<div class="auth-footer">
+    <p>Already have an account? <a href="{{ url_for('login') }}">Login</a></p>
+</div>
+{% endblock %}

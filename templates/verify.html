@@ -1,73 +1,22 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verify Account - TutorTrack AI</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="manifest" href="/static/manifest.json">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="apple-touch-icon" href="/static/images/icon-192x192.png">
-</head>
-<body class="landing-page">
-    <div class="split-layout">
-        <!-- Left Hero Section -->
-        <div class="hero-section">
-            <div class="hero-content">
-                <h1>TutorTrack <span>AI</span></h1>
-                <p class="hero-subtitle">Empower your teaching with AI-driven insights. Manage classes, track performance, and automate syllabus tracking seamlessly.</p>
-                <ul class="hero-features">
-                    <li>✨ Automated NCERT Syllabus Tracking</li>
-                    <li>📊 Advanced Performance Analytics</li>
-                    <li>🤖 Smart Teaching Suggestions via Gemini</li>
-                </ul>
-            </div>
-        </div>
+{% extends "base_auth.html" %}
 
-        <!-- Right Auth Section -->
-        <div class="auth-section">
-            <div class="auth-container glass-card">
-                <div class="auth-header">
-                    <h2>Verify Your Account</h2>
-                    <p>Enter the 6-digit code sent to your email.</p>
-                </div>
+{% block title %}Verify Account - TutorTrack AI{% endblock %}
 
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        <div class="flash-messages">
-                            {% for category, message in messages %}
-                                <div class="flash {{ category }}">{{ message }}</div>
-                            {% endfor %}
-                        </div>
-                    {% endif %}
-                {% endwith %}
+{% block auth_heading %}Verify Your Account{% endblock %}
+{% block auth_subheading %}Enter the 6-digit code sent to your email.{% endblock %}
 
-                <form action="{{ url_for('verify', user_id=user_id) }}" method="POST" class="auth-form">
-                    <div class="form-group">
-                        <label for="otp">6-Digit Code</label>
-                        <input type="text" id="otp" name="otp" pattern="\d{6}" title="Please enter exactly 6 digits" required>
-                    </div>
-                    <button type="submit" class="btn btn-primary block-btn" style="margin-top: 1rem;">Verify Account</button>
-                </form>
-
-                <div class="auth-footer">
-                    <p>Didn't receive a code? <a href="{{ url_for('login') }}">Back to Login</a></p>
-                </div>
-            </div>
-        </div>
+{% block auth_content %}
+<form action="{{ url_for('verify', user_id=user_id) }}" method="POST" class="auth-form">
+    <div class="form-group">
+        <label for="otp">6-Digit Code</label>
+        <input type="text" id="otp" name="otp" pattern="\d{6}" title="Please enter exactly 6 digits" required>
     </div>
-    
-    <footer class="global-footer">
-        <p>&copy; 2026 TutorTrack AI. All rights reserved. | <a href="mailto:tutortrackerai@gmail.com">Contact Us</a></p>
-    </footer>
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/static/sw.js');
-            });
-        }
-    </script>
-</body>
-</html>
+    <button type="submit" class="btn btn-primary block-btn" style="margin-top: 1rem;">Verify Account</button>
+</form>
+{% endblock %}
+
+{% block auth_footer %}
+<div class="auth-footer">
+    <p>Didn't receive a code? <a href="{{ url_for('login') }}">Back to Login</a></p>
+</div>
+{% endblock %}
