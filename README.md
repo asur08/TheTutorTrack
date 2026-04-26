@@ -1,0 +1,151 @@
+# TutorTrack AI
+
+A Flask web application for independent tutors to manage courses, students, attendance, fees, and AI-powered student insights.
+
+---
+
+## Features
+
+| Area | Details |
+|---|---|
+| **Auth** | Email/OTP signup, login, forgot-password with timed tokens, admin approval queue |
+| **Courses** | Create courses, invite students, track topics and attendance |
+| **Fee Ledger** | Per-student fee settings, auto due generation, UPI payment tracking, teacher confirmation flow |
+| **Student Portal** | Students view their own fee dues, claim payments |
+| **Admin Dashboard** | User management, role assignment, teacher approval, account suspension/deletion, support tickets |
+| **AI Insights** | Gemini-powered student performance analysis per course |
+| **Settings** | Profile management, UPI ID, self-delete account |
+
+---
+
+## Tech Stack
+
+- **Backend:** Python 3.9 · Flask 3 · Flask-Login · Flask-SQLAlchemy · Flask-Mail
+- **Auth tokens:** `itsdangerous` URLSafeTimedSerializer (password reset)
+- **AI:** Google Gemini API (`google-generativeai`)
+- **Database:** SQLite (local) · PostgreSQL (production via `DATABASE_URL`)
+- **Frontend:** Jinja2 templates · Tailwind CSS (CDN) · Material Design 3 icons
+- **Deployment:** Gunicorn · Render
+
+---
+
+## Project Structure
+
+```
+app.py                  # Main Flask application — models, routes, business logic
+ncert_data.py           # NCERT syllabus reference data for AI insights
+gunicorn_config.py      # Gunicorn worker config for production
+requirements.txt        # Python dependencies
+.env.example            # Environment variable reference
+
+templates/
+  base.html             # Dashboard shell (sidebar + topbar)
+  base_auth.html        # Auth page shell (centered card)
+  base_student.html     # Student portal shell
+  index.html            # Teacher dashboard (courses overview)
+  course.html           # Course detail (students, marks, topics)
+  teacher_ledger.html   # Fee ledger for teachers
+  student_portal.html   # Student home
+  student_fees.html     # Student fee dues view
+  admin_dashboard.html  # Admin control panel
+  settings.html         # User settings
+  login.html            # Login
+  signup.html           # Sign up
+  verify.html           # OTP verification
+  forgot_password.html  # Forgot password — request reset link
+  reset_password.html   # Reset password — set new password via token
+
+static/
+  manifest.json         # PWA manifest
+  sw.js                 # Service worker
+  icons/                # App icons
+```
+
+---
+
+## Local Setup
+
+```bash
+# 1. Clone
+git clone https://github.com/asur08/tutortrack-ai.git
+cd tutortrack-ai
+
+# 2. Create virtual environment
+python3 -m venv venv
+source venv/bin/activate
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# 4. Configure environment
+cp .env.example .env
+# Edit .env — set FLASK_SECRET_KEY and GEMINI_API_KEY at minimum
+
+# 5. Run
+flask run
+# or
+python app.py
+```
+
+App will auto-create `instance/tutortrack.db` (SQLite) on first run and run schema migrations.
+
+---
+
+## Environment Variables
+
+| Variable | Required | Description |
+|---|---|---|
+| `FLASK_SECRET_KEY` | Yes | Secret key for session signing and password reset tokens |
+| `GEMINI_API_KEY` | Yes | Google Gemini API key for AI student insights |
+| `DATABASE_URL` | No | PostgreSQL URL — falls back to SQLite if not set |
+| `MAIL_SERVER` | No | SMTP server (default: `smtp.gmail.com`) |
+| `MAIL_PORT` | No | SMTP port (default: `587`) |
+| `MAIL_USE_TLS` | No | TLS flag (default: `true`) |
+| `MAIL_USERNAME` | No | SMTP login email |
+| `MAIL_PASSWORD` | No | SMTP app password |
+
+---
+
+## User Roles
+
+| Role | Access |
+|---|---|
+| `admin` | Full access — user management, approvals, all dashboards |
+| `teacher` | Course management, fee ledger, AI insights (requires admin approval) |
+| `student` | Student portal and fee dues only |
+
+The first registered user is automatically promoted to master admin.
+
+---
+
+## Password Reset Flow
+
+1. User visits `/forgot-password` and submits their email.
+2. If the account exists, a signed time-limited token (valid 1 hour) is emailed via Flask-Mail.
+3. User clicks the link → `/reset-password/<token>`.
+4. Token is verified; on success, user sets a new password (hashed with `pbkdf2:sha256`).
+5. The form always shows the same flash message on submission to prevent email enumeration.
+
+---
+
+## Deployment (Render)
+
+1. Push to GitHub — Render auto-deploys on push to `main`.
+2. Set all required environment variables in the Render dashboard.
+3. Set `DATABASE_URL` to your Render PostgreSQL instance URL.
+4. Build command: `pip install -r requirements.txt`
+5. Start command: `gunicorn app:app`
+
+---
+
+## Changelog
+
+### 2026-04-26
+- Added `institute_name` field to User model (optional, for future enterprise grouping)
+- Implemented secure forgot-password / reset-password flow using `itsdangerous` timed tokens
+- Added "Forgot password?" link on login page
+- Fixed login 500: catch `AttributeError` from legacy `scrypt` password hashes unsupported on Python 3.9 + LibreSSL; affected users are directed to reset their password
+- Fixed deploy 500: added missing `itsdangerous` to `requirements.txt`
+- Migrated all templates to Tailwind CSS + Material Design 3
+- Added automated fee ledger with UPI tracking and teacher verification queue
+- Added admin user management, role dropdown, settings page with self-delete
