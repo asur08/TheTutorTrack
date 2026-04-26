@@ -2,255 +2,95 @@
 
 {% block title %}Settings - TutorTrack AI{% endblock %}
 
-{% block extra_head %}
-<style>
-    .settings-section {
-        padding: 2rem;
-        margin-bottom: 1.5rem;
-    }
-
-    .settings-section h2 {
-        font-size: 1.25rem;
-        margin-bottom: 1.25rem;
-    }
-
-    .profile-row {
-        display: flex;
-        align-items: center;
-        gap: 1.5rem;
-        margin-bottom: 1.5rem;
-    }
-
-    .profile-avatar {
-        width: 64px;
-        height: 64px;
-        border-radius: 50%;
-        background: var(--primary-color);
-        color: white;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.5rem;
-        font-weight: 700;
-        flex-shrink: 0;
-    }
-
-    .profile-info h3 {
-        font-size: 1.1rem;
-        margin-bottom: 0.25rem;
-    }
-
-    .profile-info p {
-        font-size: 0.9rem;
-        color: var(--text-muted);
-    }
-
-    .info-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1rem;
-        margin-top: 1rem;
-    }
-
-    .info-item label {
-        display: block;
-        font-size: 0.8rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: var(--text-muted);
-        margin-bottom: 0.3rem;
-    }
-
-    .info-item span {
-        font-size: 0.95rem;
-        color: var(--text-main);
-    }
-
-    /* Danger Zone */
-    .danger-zone {
-        border: 1px solid #fecaca;
-        border-radius: 16px;
-        padding: 2rem;
-        background: #fef2f2;
-    }
-
-    .danger-zone h2 {
-        color: #dc2626;
-        font-size: 1.15rem;
-        margin-bottom: 0.5rem;
-    }
-
-    .danger-zone p {
-        font-size: 0.9rem;
-        color: #991b1b;
-        margin-bottom: 1.5rem;
-        line-height: 1.6;
-    }
-
-    .btn-delete-account {
-        background-color: #dc2626;
-        color: white;
-        padding: 0.75rem 1.5rem;
-        border: none;
-        border-radius: 10px;
-        font-family: inherit;
-        font-size: 0.95rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-
-    .btn-delete-account:hover {
-        background-color: #b91c1c;
-        transform: scale(0.98);
-    }
-
-    /* Confirmation Modal */
-    .confirm-overlay {
-        display: none;
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(0, 0, 0, 0.4);
-        backdrop-filter: blur(6px);
-        z-index: 2000;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .confirm-overlay.visible {
-        display: flex;
-    }
-
-    .confirm-box {
-        background: white;
-        border-radius: 18px;
-        padding: 2.5rem;
-        max-width: 420px;
-        width: 90%;
-        text-align: center;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
-        animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .confirm-box h3 {
-        font-size: 1.25rem;
-        margin-bottom: 0.75rem;
-        color: #dc2626;
-    }
-
-    .confirm-box p {
-        font-size: 0.9rem;
-        color: var(--text-muted);
-        margin-bottom: 2rem;
-        line-height: 1.6;
-    }
-
-    .confirm-actions {
-        display: flex;
-        gap: 1rem;
-        justify-content: center;
-    }
-
-    .confirm-actions .btn-cancel {
-        background: var(--secondary-color);
-        color: var(--text-main);
-        padding: 0.7rem 1.5rem;
-        border: none;
-        border-radius: 10px;
-        font-family: inherit;
-        font-size: 0.9rem;
-        font-weight: 500;
-        cursor: pointer;
-    }
-</style>
-{% endblock %}
-
-{% block header_title %}
-<a href="{{ url_for('dashboard') }}" class="breadcrumbs" style="text-decoration: none;">← Back to Dashboard</a>
-<h1>Account <span>Settings</span></h1>
-{% endblock %}
-
-{% block header_actions %}
-<a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">Logout</a>
-{% endblock %}
+{% block page_title %}Account Settings{% endblock %}
 
 {% block content %}
-<main class="dashboard-content single-column">
-    <!-- Profile Section -->
-    <section class="settings-section glass-card">
-        <h2>Profile</h2>
-        <div class="profile-row">
-            <div class="profile-avatar">{{ current_user.username[0]|upper }}</div>
-            <div class="profile-info">
-                <h3>{{ current_user.username }}</h3>
-                <p>{{ current_user.role|capitalize }}</p>
-            </div>
-        </div>
-        <div class="info-grid">
-            <div class="info-item">
-                <label>Email</label>
-                <span>{{ current_user.username }}</span>
-            </div>
-            <div class="info-item">
-                <label>Role</label>
-                <span>{{ current_user.role|capitalize }}</span>
-            </div>
-            <div class="info-item">
-                <label>Verified</label>
-                <span>{{ 'Yes' if current_user.is_verified else 'No' }}</span>
-            </div>
-            <div class="info-item">
-                <label>Referral Code</label>
-                <span>{{ current_user.referral_code or '—' }}</span>
-            </div>
-        </div>
-    </section>
+<div class="max-w-2xl space-y-6">
 
-    <!-- Danger Zone -->
-    {% if not current_user.is_superadmin %}
-    <section class="danger-zone">
-        <h2>⚠ Danger Zone</h2>
-        <p>Deleting your account is permanent. All your classes, students, and data will become inaccessible. This
-            action cannot be undone.</p>
-        <button type="button" class="btn-delete-account" onclick="showDeleteModal()">Delete My Account</button>
-    </section>
-    {% endif %}
-</main>
+  <!-- Profile Section -->
+  <div class="bg-white border border-outline-variant rounded-xl p-6 stripe-shadow">
+    <h2 class="text-h2 text-on-background mb-5">Profile</h2>
+    <div class="flex items-center gap-4 mb-6">
+      <div class="h-16 w-16 rounded-full bg-primary flex items-center justify-center text-white text-2xl font-bold flex-shrink-0">
+        {{ current_user.username[0]|upper }}
+      </div>
+      <div>
+        <p class="text-h3 text-on-background">{{ current_user.username }}</p>
+        <p class="text-body-sm text-on-surface-variant capitalize">{{ current_user.role }}</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-1">Email</p>
+        <p class="text-body-sm text-on-background">{{ current_user.username }}</p>
+      </div>
+      <div>
+        <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-1">Role</p>
+        <p class="text-body-sm text-on-background capitalize">{{ current_user.role }}</p>
+      </div>
+      <div>
+        <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-1">Verified</p>
+        <p class="text-body-sm text-on-background">{{ 'Yes' if current_user.is_verified else 'No' }}</p>
+      </div>
+      <div>
+        <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-1">Referral Code</p>
+        <p class="text-body-sm text-on-background">{{ current_user.referral_code or '—' }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Danger Zone -->
+  {% if not current_user.is_superadmin %}
+  <div class="border border-red-200 rounded-xl p-6 bg-red-50">
+    <h2 class="text-h3 text-red-700 mb-2">Danger Zone</h2>
+    <p class="text-body-sm text-red-600 mb-5 leading-relaxed">
+      Deleting your account is permanent. All your classes, students, and data will become inaccessible. This action cannot be undone.
+    </p>
+    <button type="button" onclick="showDeleteModal()"
+      class="px-5 py-2.5 bg-red-600 text-white text-label-md rounded-lg hover:bg-red-700 active:scale-95 transition-all">
+      Delete My Account
+    </button>
+  </div>
+  {% endif %}
+
+</div>
 {% endblock %}
 
-{% block after_container %}
+{% block after_main %}
 <!-- Delete Confirmation Modal -->
-<div class="confirm-overlay" id="deleteModal">
-    <div class="confirm-box">
-        <h3>Delete Your Account?</h3>
-        <p>Are you sure? This action cannot be undone. All your data, classes, and student records will be permanently
-            removed.</p>
-        <div class="confirm-actions">
-            <button class="btn-cancel" onclick="hideDeleteModal()">Cancel</button>
-            <form action="{{ url_for('delete_my_account') }}" method="POST" style="margin: 0;">
-                <button type="submit" class="btn-delete-account">Yes, Delete My Account</button>
-            </form>
-        </div>
+<div id="deleteModal" style="display:none"
+  class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+  <div class="bg-white rounded-2xl p-8 max-w-sm w-11/12 text-center stripe-shadow">
+    <h3 class="text-h3 text-red-700 mb-3">Delete Your Account?</h3>
+    <p class="text-body-sm text-on-surface-variant mb-8 leading-relaxed">
+      Are you sure? This action cannot be undone. All your data, classes, and student records will be permanently removed.
+    </p>
+    <div class="flex gap-3 justify-center">
+      <button onclick="hideDeleteModal()"
+        class="px-5 py-2.5 bg-surface-container text-on-background text-label-md rounded-lg hover:bg-surface-container-high transition-colors">
+        Cancel
+      </button>
+      <form action="{{ url_for('delete_my_account') }}" method="POST">
+        <button type="submit"
+          class="px-5 py-2.5 bg-red-600 text-white text-label-md rounded-lg hover:bg-red-700 transition-colors">
+          Yes, Delete My Account
+        </button>
+      </form>
     </div>
+  </div>
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
-{{ super() }}
 <script>
-    function showDeleteModal() {
-        document.getElementById('deleteModal').classList.add('visible');
-    }
-    function hideDeleteModal() {
-        document.getElementById('deleteModal').classList.remove('visible');
-    }
-    // Close on overlay click
-    document.getElementById('deleteModal').addEventListener('click', function (e) {
-        if (e.target === this) hideDeleteModal();
-    });
+  function showDeleteModal() {
+    document.getElementById('deleteModal').style.display = 'flex';
+  }
+  function hideDeleteModal() {
+    document.getElementById('deleteModal').style.display = 'none';
+  }
+  document.getElementById('deleteModal').addEventListener('click', function(e) {
+    if (e.target === this) hideDeleteModal();
+  });
 </script>
 {% endblock %}

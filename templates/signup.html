@@ -2,42 +2,80 @@
 
 {% block title %}Sign Up - TutorTrack AI{% endblock %}
 
-{% block auth_heading %}Create an Account{% endblock %}
-{% block auth_subheading %}Start tracking student performance today.{% endblock %}
+{% block content %}
+<div class="bg-white rounded-2xl p-8 stripe-shadow">
+  <div class="mb-8">
+    <h2 class="font-h1 text-h1 text-on-background mb-2">Create account</h2>
+    <p class="font-body-md text-body-md text-on-surface-variant">Start tracking student performance today</p>
+  </div>
 
-{% block auth_content %}
-<form action="{{ url_for('signup') }}" method="POST" class="auth-form">
-    <div class="form-group">
-        <label for="username">Email Address</label>
-        <input type="text" id="username" name="username" required>
+  <form action="{{ url_for('signup') }}" method="POST" class="space-y-5" id="signup-form">
+    <div>
+      <label for="username" class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Email Address</label>
+      <input type="email" id="username" name="username" required
+        class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md"
+        placeholder="you@example.com"/>
     </div>
-    <div class="form-group">
-        <label for="password">Password</label>
-        <input type="password" id="password" name="password" required>
+
+    <div>
+      <label for="password" class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Password</label>
+      <input type="password" id="password" name="password" required
+        class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md"
+        placeholder="Create a password"/>
     </div>
-    <div class="form-group" style="margin-top: 1rem;">
-        <label>Role</label>
-        <div style="display: flex; gap: 1rem; margin-top: 0.5rem;">
-            <label style="display: flex; align-items: center; gap: 0.5rem;">
-                <input type="radio" name="role" value="student" checked
-                    onchange="document.getElementById('referral-group').style.display='none'"> I am a Student
-            </label>
-            <label style="display: flex; align-items: center; gap: 0.5rem;">
-                <input type="radio" name="role" value="teacher"
-                    onchange="document.getElementById('referral-group').style.display='block'"> I am a Teacher
-            </label>
-        </div>
+
+    <div>
+      <label class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-3">I am a</label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="role-option flex items-center gap-3 p-4 rounded-xl border-2 border-zinc-200 cursor-pointer transition-all hover:border-primary/40" data-role="student">
+          <input type="radio" name="role" value="student" class="sr-only" checked/>
+          <span class="material-symbols-outlined text-zinc-400 text-[22px]">school</span>
+          <span class="font-label-md text-label-md text-zinc-700">Student</span>
+        </label>
+        <label class="role-option flex items-center gap-3 p-4 rounded-xl border-2 border-zinc-200 cursor-pointer transition-all hover:border-primary/40" data-role="teacher">
+          <input type="radio" name="role" value="teacher" class="sr-only"/>
+          <span class="material-symbols-outlined text-zinc-400 text-[22px]">cast_for_education</span>
+          <span class="font-label-md text-label-md text-zinc-700">Teacher</span>
+        </label>
+      </div>
     </div>
-    <div class="form-group" id="referral-group" style="display: none; margin-top: 1rem;">
-        <label for="referred_by">Referral Code (Optional)</label>
-        <input type="text" id="referred_by" name="referred_by" placeholder="e.g. TCH-123456">
+
+    <div id="referral-group" class="hidden">
+      <label for="referred_by" class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Referral Code <span class="normal-case text-zinc-400">(optional)</span></label>
+      <input type="text" id="referred_by" name="referred_by"
+        class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md"
+        placeholder="e.g. TCH-123456"/>
     </div>
-    <button type="submit" class="btn btn-primary block-btn" style="margin-top: 1rem;">Sign Up</button>
-</form>
+
+    <button type="submit"
+      class="w-full h-12 bg-primary hover:bg-primary/90 text-white font-label-md text-label-md rounded-xl transition-all active:scale-[0.98] mt-2">
+      Create Account
+    </button>
+  </form>
+
+  <p class="mt-6 text-center font-body-sm text-body-sm text-secondary">
+    Already have an account?
+    <a href="{{ url_for('login') }}" class="text-primary font-semibold hover:underline">Sign In</a>
+  </p>
+</div>
 {% endblock %}
 
-{% block auth_footer %}
-<div class="auth-footer">
-    <p>Already have an account? <a href="{{ url_for('login') }}">Login</a></p>
-</div>
+{% block extra_scripts %}
+<script>
+const roleOptions = document.querySelectorAll('.role-option');
+const referralGroup = document.getElementById('referral-group');
+
+roleOptions.forEach(option => {
+  option.addEventListener('click', () => {
+    const radio = option.querySelector('input[type="radio"]');
+    radio.checked = true;
+    roleOptions.forEach(o => o.classList.remove('border-primary', 'bg-primary/5'));
+    option.classList.add('border-primary', 'bg-primary/5');
+    referralGroup.classList.toggle('hidden', radio.value !== 'teacher');
+  });
+});
+
+// Set initial active state for student
+document.querySelector('[data-role="student"]').classList.add('border-primary', 'bg-primary/5');
+</script>
 {% endblock %}

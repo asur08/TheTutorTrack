@@ -1,0 +1,182 @@
+{% extends "base_student.html" %}
+
+{% block title %}Dashboard - TutorTrack AI{% endblock %}
+
+{% block topbar_actions %}
+<span class="font-body-sm text-body-sm text-secondary">{{ current_date }}</span>
+{% endblock %}
+
+{% block content %}
+<main class="max-w-[800px] mx-auto px-6 pb-24">
+
+  <!-- Hero / Welcome -->
+  <div class="pt-12 pb-10 flex flex-col items-center text-center">
+    <div class="mb-8">
+      <h1 class="font-h1 text-h1 text-on-background mb-2">Welcome back, {{ current_user.username.split('@')[0]|title }}</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Ready to continue your learning journey today?</p>
+    </div>
+
+    <!-- Join Class Card -->
+    <div class="w-full bg-white rounded-xl p-8 stripe-shadow">
+      <form action="{{ url_for('join_class') }}" method="POST">
+        <div class="flex flex-col gap-4">
+          <div class="flex flex-col gap-2 text-left">
+            <label class="font-label-sm text-label-sm text-secondary uppercase tracking-widest">Classroom Access</label>
+            <div class="relative flex items-center">
+              <input type="text" name="class_code" maxlength="6" required
+                class="w-full h-14 pl-4 pr-36 rounded-xl border border-zinc-200 focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-body-md text-body-md outline-none uppercase tracking-widest"
+                placeholder="Enter 6-Digit Classroom Key"/>
+              <button type="submit"
+                class="absolute right-2 bg-primary hover:bg-primary/90 text-white font-label-md text-label-md py-2.5 px-5 rounded-lg transition-all active:scale-95">
+                Join Class
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 text-secondary">
+            <span class="material-symbols-outlined text-[16px]">info</span>
+            <span class="font-label-sm text-label-sm">Key provided by your instructor or center manager</span>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- My Classes / Progress -->
+  {% if enrollments %}
+  <section class="mt-4">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="font-h2 text-h2 text-on-background">My Progress</h2>
+      <span class="font-label-sm text-label-sm text-secondary uppercase tracking-widest">{{ current_date }}</span>
+    </div>
+
+    {% for enrollment in enrollments %}
+    {% if enrollment.status == 'approved' %}
+    {% set course = enrollment.course %}
+    {% set total_topics = course.topics|length %}
+    {% set covered = course.topics|selectattr("is_completed", "equalto", true)|list|length %}
+    {% set progress = (covered / total_topics * 100)|round(0)|int if total_topics > 0 else 0 %}
+
+    <div class="bg-white rounded-xl stripe-shadow overflow-hidden mb-6">
+      <!-- Syllabus Progress -->
+      <div class="p-8 border-b border-zinc-100">
+        <div class="flex justify-between items-end mb-6">
+          <div>
+            <span class="font-label-sm text-label-sm text-secondary block mb-1 uppercase tracking-widest">Current Syllabus</span>
+            <h3 class="font-h3 text-h3 text-on-background">Class {{ course.grade_level }} — {{ course.subject }}</h3>
+          </div>
+          <div class="text-right">
+            <span class="font-display-sm text-display-sm text-primary">{{ progress }}%</span>
+            <span class="font-label-sm text-label-sm text-secondary block uppercase tracking-wider">Completed</span>
+          </div>
+        </div>
+        <div class="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+          <div class="h-full bg-primary-container rounded-full transition-all" style="width: {{ progress }}%;"></div>
+        </div>
+        <div class="mt-4 flex justify-between">
+          <span class="font-body-sm text-body-sm text-secondary">{{ covered }} of {{ total_topics }} topics finished</span>
+          <span class="font-label-sm text-label-sm text-secondary font-mono tracking-widest">{{ course.class_code }}</span>
+        </div>
+      </div>
+
+      <!-- Latest Test Marks -->
+      {% set student_record = course.students|selectattr("name", "equalto", current_user.username)|first %}
+      {% if student_record and student_record.test_records %}
+      {% set latest_test = student_record.test_records|sort(attribute='test_date')|last %}
+      {% set score_pct = ((latest_test.marks_obtained / latest_test.total_marks) * 100)|round(0)|int %}
+      <div class="p-8 bg-surface-container-lowest">
+        <div class="flex items-start gap-6">
+          <div class="h-16 w-16 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+            <span class="material-symbols-outlined text-primary text-[32px]">workspace_premium</span>
+          </div>
+          <div class="flex-1">
+            <span class="font-label-sm text-label-sm text-secondary block mb-1 uppercase tracking-widest">Latest Test Result</span>
+            <div class="flex items-baseline gap-3 mb-3 flex-wrap">
+              <h4 class="font-h3 text-h3 text-on-background">{{ latest_test.topic_name or 'Class Test' }}</h4>
+              <span class="font-h3 text-h3 text-primary">{{ latest_test.marks_obtained }}/{{ latest_test.total_marks }}</span>
+            </div>
+            <div class="bg-primary/5 border border-primary/10 rounded-lg p-3 inline-flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary text-[16px]" style="font-variation-settings: 'FILL' 1">stars</span>
+              <p class="font-body-sm text-body-sm text-primary">
+                {% if score_pct >= 90 %}Outstanding work! You're in the top tier.
+                {% elif score_pct >= 75 %}Good effort — keep pushing for excellence.
+                {% elif score_pct >= 60 %}Decent score. Review the missed topics to improve.
+                {% else %}Focus on your weak areas and try again — you've got this!
+                {% endif %}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="p-8 bg-surface-container-lowest">
+        <div class="flex items-center gap-3 text-secondary">
+          <span class="material-symbols-outlined text-[20px]">pending_actions</span>
+          <p class="font-body-sm text-body-sm">No test records yet for this class.</p>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    {% elif enrollment.status == 'pending' %}
+    <div class="bg-white rounded-xl p-6 stripe-shadow mb-4 flex items-center gap-4">
+      <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center flex-shrink-0">
+        <span class="material-symbols-outlined text-amber-500 text-[20px]">hourglass_top</span>
+      </div>
+      <div>
+        <p class="font-label-md text-label-md text-on-background">Join request pending approval</p>
+        <p class="font-body-sm text-body-sm text-secondary mt-0.5">Class {{ enrollment.course.grade_level }} {{ enrollment.course.subject }} — waiting for teacher to approve</p>
+      </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </section>
+
+  <!-- Bento Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+    <!-- Fee Status shortcut -->
+    <a href="{{ url_for('student_fees') }}"
+      class="bg-white p-6 rounded-xl stripe-shadow border border-transparent hover:border-primary/20 transition-all group block">
+      <div class="flex justify-between items-start mb-4">
+        <div class="p-2 bg-surface-container-low rounded-lg">
+          <span class="material-symbols-outlined text-secondary">receipt_long</span>
+        </div>
+      </div>
+      <h4 class="font-label-md text-label-md text-secondary mb-1 uppercase tracking-widest">Fee Status</h4>
+      <p class="font-h3 text-h3 text-on-background mb-2">View Payments</p>
+      <p class="font-body-sm text-body-sm text-secondary">Check dues and payment history</p>
+    </a>
+
+    <!-- Settings shortcut -->
+    <a href="{{ url_for('settings') }}"
+      class="bg-white p-6 rounded-xl stripe-shadow border border-transparent hover:border-primary/20 transition-all group block">
+      <div class="flex justify-between items-start mb-4">
+        <div class="p-2 bg-surface-container-low rounded-lg">
+          <span class="material-symbols-outlined text-secondary">manage_accounts</span>
+        </div>
+      </div>
+      <h4 class="font-label-md text-label-md text-secondary mb-1 uppercase tracking-widest">Account</h4>
+      <p class="font-h3 text-h3 text-on-background mb-2">Settings</p>
+      <p class="font-body-sm text-body-sm text-secondary">Update your profile and preferences</p>
+    </a>
+  </div>
+
+  {% else %}
+  <!-- No enrollments state -->
+  <div class="mt-4 bg-white rounded-xl p-12 stripe-shadow text-center">
+    <span class="material-symbols-outlined text-zinc-300 text-[48px] block mb-4">school</span>
+    <p class="font-h3 text-h3 text-on-background mb-2">No classes yet</p>
+    <p class="font-body-md text-body-md text-secondary">Enter a classroom key above to join your first class.</p>
+  </div>
+  {% endif %}
+
+  <!-- Footer -->
+  <footer class="mt-20 pt-10 border-t border-zinc-100 flex flex-col items-center gap-4">
+    <div class="flex gap-8">
+      <a href="#" class="font-label-md text-label-md text-zinc-400 hover:text-primary transition-colors">Help Center</a>
+      <a href="#" class="font-label-md text-label-md text-zinc-400 hover:text-primary transition-colors">Privacy Policy</a>
+    </div>
+    <p class="font-label-sm text-label-sm text-zinc-400">© 2026 TutorTrack AI Academic Management. All rights reserved.</p>
+  </footer>
+
+</main>
+{% endblock %}

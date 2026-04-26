@@ -641,7 +641,7 @@ def dashboard():
         return render_template('index.html', courses=courses, pending_requests=pending_requests, all_students=all_students, current_date=current_date)
     else:
         enrollments = Enrollment.query.filter_by(student_id=current_user.id).all()
-        return render_template('index.html', enrollments=enrollments, current_date=current_date)
+        return render_template('student_portal.html', enrollments=enrollments, current_date=current_date)
 
 @app.route('/create_course', methods=['POST'])
 @login_required
