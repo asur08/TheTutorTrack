@@ -60,6 +60,7 @@ class User(UserMixin, db.Model):
     is_approved = db.Column(db.Boolean, default=False)
     is_suspended = db.Column(db.Boolean, default=False)
     account_status = db.Column(db.String(20), default='active')  # active, deleted
+    upi_id = db.Column(db.String(100), nullable=True)
     tickets = db.relationship('SupportTicket', backref='user', lazy=True, cascade="all, delete-orphan")
 
 class SupportTicket(db.Model):
@@ -85,6 +86,7 @@ class CourseClass(db.Model):
     subject = db.Column(db.String(100), nullable=False)
     class_code = db.Column(db.String(6), unique=True, nullable=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    monthly_fee = db.Column(db.Integer, default=0)
     students = db.relationship('Student', backref='course', lazy=True, cascade="all, delete-orphan")
     topics = db.relationship('Topic', backref='course', lazy=True, cascade="all, delete-orphan")
 
@@ -131,6 +133,19 @@ class TestRecord(db.Model):
     total_marks = db.Column(db.Integer, default=100)
     test_date = db.Column(db.Date, nullable=False)
 
+class FeeLedger(db.Model):
+    __tablename__ = 'fee_ledger'
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    class_id = db.Column(db.Integer, db.ForeignKey('course_classes.id'), nullable=False)
+    month_year = db.Column(db.String(20), nullable=False)
+    amount_due = db.Column(db.Integer, nullable=False)
+    status = db.Column(db.String(20), default='unpaid')  # unpaid, claimed_paid, confirmed
+    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+
+    student_user = db.relationship('User', backref='fee_records')
+    course = db.relationship('CourseClass', backref='fee_records')
+
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -160,6 +175,7 @@ with app.app_context():
             'is_approved': "ALTER TABLE users ADD COLUMN is_approved BOOLEAN DEFAULT FALSE",
             'is_suspended': "ALTER TABLE users ADD COLUMN is_suspended BOOLEAN DEFAULT FALSE",
             'account_status': "ALTER TABLE users ADD COLUMN account_status VARCHAR(20) DEFAULT 'active'",
+            'upi_id': "ALTER TABLE users ADD COLUMN upi_id VARCHAR(100)",
         }
         
         for col_name, alter_sql in migrations.items():
@@ -171,6 +187,22 @@ with app.app_context():
                 except Exception as e:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping users.{col_name}: {e}")
+    
+    # Migrate course_classes table
+    if 'course_classes' in inspector.get_table_names():
+        cc_columns = {col['name'] for col in inspector.get_columns('course_classes')}
+        cc_migrations = {
+            'monthly_fee': "ALTER TABLE course_classes ADD COLUMN monthly_fee INTEGER DEFAULT 0",
+        }
+        for col_name, alter_sql in cc_migrations.items():
+            if col_name not in cc_columns:
+                try:
+                    db.session.execute(text(alter_sql))
+                    db.session.commit()
+                    print(f"[MIGRATION] Added missing column: course_classes.{col_name}")
+                except Exception as e:
+                    db.session.rollback()
+                    print(f"[MIGRATION] Skipping course_classes.{col_name}: {e}")
         
         # Mark all pre-existing users as verified and approved so they can log in
         try:
@@ -464,6 +496,125 @@ def submit_ticket():
         
     flash('Your support ticket has been submitted successfully.', 'success')
     return redirect(request.referrer or url_for('dashboard'))
+
+
+# --- Fee Ledger Routes ---
+@app.route('/teacher/ledger')
+@login_required
+def teacher_ledger():
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    current_month = datetime.datetime.now().strftime("%B %Y")
+    
+    # Verification queue: all claimed_paid records across teacher's classes
+    course_ids = [c.id for c in courses]
+    claimed_records = FeeLedger.query.filter(
+        FeeLedger.class_id.in_(course_ids),
+        FeeLedger.status == 'claimed_paid'
+    ).all() if course_ids else []
+    
+    # Full roster for current month
+    roster = FeeLedger.query.filter(
+        FeeLedger.class_id.in_(course_ids),
+        FeeLedger.month_year == current_month
+    ).order_by(FeeLedger.class_id).all() if course_ids else []
+    
+    return render_template('teacher_ledger.html',
+                           courses=courses,
+                           current_month=current_month,
+                           claimed_records=claimed_records,
+                           roster=roster)
+
+@app.route('/teacher/save_fee_settings', methods=['POST'])
+@login_required
+def save_fee_settings():
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    upi_id = request.form.get('upi_id', '').strip()
+    current_user.upi_id = upi_id
+    
+    class_id = request.form.get('class_id')
+    monthly_fee = request.form.get('monthly_fee', 0, type=int)
+    if class_id:
+        course = CourseClass.query.get(int(class_id))
+        if course and course.user_id == current_user.id:
+            course.monthly_fee = monthly_fee
+    
+    db.session.commit()
+    flash('Fee settings saved successfully.', 'success')
+    return redirect(url_for('teacher_ledger'))
+
+@app.route('/teacher/generate_dues', methods=['POST'])
+@login_required
+def generate_dues():
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    class_id = int(request.form.get('class_id'))
+    course = CourseClass.query.get_or_404(class_id)
+    if course.user_id != current_user.id:
+        return "Unauthorized", 403
+    
+    current_month = datetime.datetime.now().strftime("%B %Y")
+    
+    # Get all approved enrollments for this class
+    approved_enrollments = Enrollment.query.filter_by(class_id=class_id, status='approved').all()
+    
+    created_count = 0
+    for enrollment in approved_enrollments:
+        # Check if record already exists for this student/class/month
+        existing = FeeLedger.query.filter_by(
+            student_id=enrollment.student_id,
+            class_id=class_id,
+            month_year=current_month
+        ).first()
+        if not existing:
+            record = FeeLedger(
+                student_id=enrollment.student_id,
+                class_id=class_id,
+                month_year=current_month,
+                amount_due=course.monthly_fee or 0,
+                status='unpaid'
+            )
+            db.session.add(record)
+            created_count += 1
+    
+    db.session.commit()
+    flash(f'Generated dues for {created_count} student(s) for {current_month}.', 'success')
+    return redirect(url_for('teacher_ledger'))
+
+@app.route('/teacher/confirm_payment/<int:ledger_id>', methods=['POST'])
+@login_required
+def confirm_payment(ledger_id):
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    record = FeeLedger.query.get_or_404(ledger_id)
+    if record.course.user_id != current_user.id:
+        return "Unauthorized", 403
+    record.status = 'confirmed'
+    db.session.commit()
+    flash(f'Payment confirmed for {record.student_user.username}.', 'success')
+    return redirect(url_for('teacher_ledger'))
+
+@app.route('/student/fees')
+@login_required
+def student_fees():
+    records = FeeLedger.query.filter_by(student_id=current_user.id).order_by(FeeLedger.created_at.desc()).all()
+    return render_template('student_fees.html', records=records)
+
+@app.route('/student/claim_paid/<int:ledger_id>', methods=['POST'])
+@login_required
+def claim_paid(ledger_id):
+    record = FeeLedger.query.get_or_404(ledger_id)
+    if record.student_id != current_user.id:
+        return "Unauthorized", 403
+    if record.status != 'unpaid':
+        flash('This fee has already been marked.', 'error')
+        return redirect(url_for('student_fees'))
+    record.status = 'claimed_paid'
+    db.session.commit()
+    flash('Payment marked! Waiting for teacher verification.', 'success')
+    return redirect(url_for('student_fees'))
 
 
 # --- Main App Routes ---

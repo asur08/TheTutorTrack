@@ -20,6 +20,11 @@
                     <p>Welcome, {{ current_user.username }}! Today is {{ current_date }}.</p>
                 </div>
                 <div class="header-actions">
+                    {% if current_user.role == 'teacher' %}
+                        <a href="{{ url_for('teacher_ledger') }}" class="btn btn-secondary btn-sm" style="margin-right: 0.5rem;">💰 Fee Ledger</a>
+                    {% elif current_user.role == 'student' %}
+                        <a href="{{ url_for('student_fees') }}" class="btn btn-secondary btn-sm" style="margin-right: 0.5rem;">💰 My Fees</a>
+                    {% endif %}
                     <a href="{{ url_for('settings') }}" class="btn btn-secondary btn-sm" style="margin-right: 0.5rem;">⚙ Settings</a>
                     <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">Logout</a>
                 </div>
