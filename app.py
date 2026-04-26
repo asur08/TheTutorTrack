@@ -241,7 +241,7 @@ def signup():
             flash('Username/Email already exists.', 'error')
             return redirect(url_for('signup'))
             
-        hashed_password = generate_password_hash(password)
+        hashed_password = generate_password_hash(password, method='pbkdf2:sha256')
         role = request.form.get('role', 'student')
         if role not in ['teacher', 'student', 'admin']:
             role = 'student'
