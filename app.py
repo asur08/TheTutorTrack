@@ -85,6 +85,17 @@ def handle_csrf_error(e):
     flash('Session expired. Please try again.', 'error')
     return redirect(request.referrer or url_for('login'))
 
+@app.context_processor
+def inject_pending_approvals():
+    count = 0
+    try:
+        from flask_login import current_user as cu
+        if cu.is_authenticated and (cu.is_superadmin or cu.role == 'admin'):
+            count = User.query.filter_by(role='teacher', is_approved=False).count()
+    except Exception:
+        pass
+    return {'pending_approvals_count': count}
+
 # --- Models ---
 class User(UserMixin, db.Model):
     __tablename__ = 'users'
@@ -105,6 +116,7 @@ class User(UserMixin, db.Model):
     account_status = db.Column(db.String(20), default='active')  # active, deleted
     upi_id = db.Column(db.String(100), nullable=True)
     institute_name = db.Column(db.String(150), nullable=True)
+    teacher_id = db.Column(db.String(20), unique=True, nullable=True)
     tickets = db.relationship('SupportTicket', backref='user', lazy=True, cascade="all, delete-orphan")
 
 class SupportTicket(db.Model):
@@ -290,6 +302,7 @@ with app.app_context():
             'account_status': "ALTER TABLE users ADD COLUMN account_status VARCHAR(20) DEFAULT 'active'",
             'upi_id': "ALTER TABLE users ADD COLUMN upi_id VARCHAR(100)",
             'institute_name': "ALTER TABLE users ADD COLUMN institute_name VARCHAR(150)",
+            'teacher_id': "ALTER TABLE users ADD COLUMN teacher_id VARCHAR(20)",
         }
         
         for col_name, alter_sql in migrations.items():
@@ -417,6 +430,7 @@ def signup():
             is_superadmin = True
             is_approved = True
             
+        teacher_id = None
         if role == 'teacher':
             is_approved = False
             import string
@@ -426,12 +440,20 @@ def signup():
                 if not User.query.filter_by(referral_code=code).first():
                     referral_code = code
                     break
+            # Generate unique numeric teacher ID: TCH-1001, TCH-1002, ...
+            offset = User.query.filter_by(role='teacher').count() + 1001
+            candidate = f'TCH-{offset}'
+            while User.query.filter_by(teacher_id=candidate).first():
+                offset += 1
+                candidate = f'TCH-{offset}'
+            teacher_id = candidate
             
         otp = str(random.randint(100000, 999999))
         expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
         
         new_user = User(username=username, password_hash=hashed_password, role=role, otp_code=otp, otp_expiry=expiry,
-                        is_superadmin=is_superadmin, is_approved=is_approved, referral_code=referral_code, referred_by=referred_by)
+                        is_superadmin=is_superadmin, is_approved=is_approved, referral_code=referral_code,
+                        referred_by=referred_by, teacher_id=teacher_id)
         db.session.add(new_user)
         db.session.commit()
         

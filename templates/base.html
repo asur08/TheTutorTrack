@@ -100,14 +100,31 @@ body { font-family: 'Inter', sans-serif; }
 
 <!-- Sidebar -->
 <aside class="fixed inset-y-0 left-0 w-60 bg-white border-r border-zinc-200 flex flex-col z-40">
-  <div class="h-14 flex items-center px-6 border-b border-zinc-100 flex-shrink-0">
-    <span class="text-lg font-bold tracking-tighter text-zinc-900">TutorTrack <span class="text-primary">AI</span></span>
+  <!-- Identity Block -->
+  <div class="px-4 py-4 border-b border-zinc-100 flex-shrink-0">
+    <div class="flex items-center gap-3">
+      <img src="https://ui-avatars.com/api/?name={{ current_user.username | urlencode }}&background=006c46&color=fff&rounded=true&size=64"
+           alt="Avatar"
+           class="w-10 h-10 rounded-full flex-shrink-0">
+      <div class="flex-1 min-w-0">
+        <p class="text-sm font-bold text-zinc-900 truncate">{{ current_user.username.split('@')[0] | title }}</p>
+        {% if current_user.teacher_id %}
+        <p class="text-xs text-zinc-400 font-mono">{{ current_user.teacher_id }}</p>
+        {% else %}
+        <p class="text-xs text-zinc-400 capitalize">{{ current_user.role }}</p>
+        {% endif %}
+      </div>
+    </div>
   </div>
 
   <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
     {% if current_user.is_superadmin or current_user.role == 'admin' %}
       <a href="{{ url_for('admin_dashboard') }}" class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}">
-        <span class="material-symbols-outlined">admin_panel_settings</span> Admin Dashboard
+        <span class="material-symbols-outlined">admin_panel_settings</span>
+        <span class="flex-1">Admin Dashboard</span>
+        {% if pending_approvals_count > 0 %}
+        <span class="ml-auto bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full leading-none">{{ pending_approvals_count }}</span>
+        {% endif %}
       </a>
       <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
         <span class="material-symbols-outlined">home</span> Main Site
@@ -132,16 +149,7 @@ body { font-family: 'Inter', sans-serif; }
     </a>
   </nav>
 
-  <div class="px-4 py-4 border-t border-zinc-100 flex-shrink-0">
-    <div class="flex items-center gap-3 mb-3">
-      <div class="h-8 w-8 rounded-full bg-primary-container flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
-        {{ current_user.username[0]|upper }}
-      </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-semibold text-zinc-900 truncate">{{ current_user.username }}</p>
-        <p class="text-xs text-zinc-500 capitalize">{{ current_user.role }}</p>
-      </div>
-    </div>
+  <div class="px-4 py-3 border-t border-zinc-100 flex-shrink-0">
     <a href="{{ url_for('logout') }}" class="nav-link w-full">
       <span class="material-symbols-outlined">logout</span> Logout
     </a>
