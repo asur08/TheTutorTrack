@@ -1,6 +1,6 @@
 import os
 import datetime
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash
 from itsdangerous import URLSafeTimedSerializer, SignatureExpired, BadSignature
@@ -10,6 +10,9 @@ from flask_mail import Mail, Message
 import google.generativeai as genai
 from ncert_data import NCERT_MATH_SYLLABUS, NCERT_SCIENCE_SYLLABUS
 import random
+from flask_wtf.csrf import CSRFProtect
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 load_dotenv()
 
 # Configure Gemini
@@ -19,6 +22,7 @@ if GEMINI_API_KEY:
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "fallback_local_secret_key_change_in_production")
+app.config['WTF_CSRF_ENABLED'] = True
 
 # Database Configuration
 DB_URL = os.environ.get('DATABASE_URL')
@@ -37,6 +41,8 @@ app.config['MAIL_DEFAULT_SENDER'] = os.environ.get('MAIL_USERNAME', 'noreply@tut
 
 mail = Mail(app)
 db = SQLAlchemy(app)
+csrf = CSRFProtect(app)
+limiter = Limiter(key_func=get_remote_address, app=app, default_limits=["500 per day", "100 per hour"])
 ts = URLSafeTimedSerializer(app.secret_key)
 
 # Login Manager
@@ -149,6 +155,12 @@ class FeeLedger(db.Model):
     student_user = db.relationship('User', backref='fee_records')
     course = db.relationship('CourseClass', backref='fee_records')
 
+class MigrationLog(db.Model):
+    __tablename__ = 'migration_log'
+    id = db.Column(db.Integer, primary_key=True)
+    migration_key = db.Column(db.String(100), unique=True, nullable=False)
+    ran_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -208,17 +220,19 @@ with app.app_context():
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping course_classes.{col_name}: {e}")
         
-        # Mark all pre-existing users as verified and approved so they can log in
-        try:
-            db.session.execute(text("UPDATE users SET is_verified = TRUE WHERE is_verified IS NULL OR is_verified = FALSE"))
-            db.session.execute(text("UPDATE users SET is_approved = TRUE WHERE is_approved IS NULL OR is_approved = FALSE"))
-            # Ensure the master admin account has superadmin privileges
-            db.session.execute(text("UPDATE users SET is_superadmin = TRUE, role = 'admin' WHERE username = 'tutortrackerai@gmail.com'"))
-            db.session.commit()
-            print("[MIGRATION] Marked existing users as verified/approved. Master admin promoted.")
-        except Exception as e:
-            db.session.rollback()
-            print(f"[MIGRATION] Could not update existing users: {e}")
+        # One-time migration: mark pre-existing users as verified/approved.
+        # Uses MigrationLog to ensure this only runs once, not on every restart.
+        if not MigrationLog.query.filter_by(migration_key='initial_user_verification').first():
+            try:
+                db.session.execute(text("UPDATE users SET is_verified = TRUE WHERE is_verified IS NULL OR is_verified = FALSE"))
+                db.session.execute(text("UPDATE users SET is_approved = TRUE WHERE is_approved IS NULL OR is_approved = FALSE"))
+                db.session.execute(text("UPDATE users SET is_superadmin = TRUE, role = 'admin' WHERE username = 'tutortrackerai@gmail.com'"))
+                db.session.add(MigrationLog(migration_key='initial_user_verification'))
+                db.session.commit()
+                print("[MIGRATION] One-time: marked existing users verified/approved. Master admin promoted.")
+            except Exception as e:
+                db.session.rollback()
+                print(f"[MIGRATION] Could not update existing users: {e}")
     
     # Pre-load MasterSyllabus if empty
     if MasterSyllabus.query.count() == 0:
@@ -253,6 +267,7 @@ def send_reset_email(user):
 
 # --- Auth Routes ---
 @app.route('/signup', methods=['GET', 'POST'])
+@limiter.limit("5 per hour")
 def signup():
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
@@ -304,9 +319,9 @@ def signup():
             mail.send(msg)
             flash('Verification code sent to your email.', 'success')
         except Exception as e:
-            print(f"FAILED TO SEND EMAIL. OTP IS: {otp}")
-            flash('Failed to send email. Check console for OTP in development.', 'error')
-            
+            print(f"FAILED TO SEND EMAIL: {e}")
+            flash('Failed to send verification email. Please contact support.', 'error')
+
         return redirect(url_for('verify', user_id=new_user.id))
         
     return render_template('signup.html')
@@ -332,6 +347,7 @@ def verify(user_id):
     return render_template('verify.html', user_id=user_id)
 
 @app.route('/login', methods=['GET', 'POST'])
+@limiter.limit("10 per minute")
 def login():
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
@@ -366,10 +382,11 @@ def login():
                     msg.body = f"Your new verification code is: {otp}. It expires in 10 minutes."
                     mail.send(msg)
                 except Exception as e:
-                    print(f"FAILED TO SEND EMAIL. OTP IS: {otp}")
+                    print(f"FAILED TO SEND EMAIL: {e}")
                 flash('Please verify your account first. A new code has been sent.', 'error')
                 return redirect(url_for('verify', user_id=user.id))
                 
+            session.clear()
             login_user(user)
             return redirect(url_for('dashboard'))
         else:
@@ -384,6 +401,7 @@ def logout():
     return redirect(url_for('login'))
 
 @app.route('/forgot-password', methods=['GET', 'POST'])
+@limiter.limit("5 per hour")
 def forgot_password():
     if request.method == 'POST':
         email = request.form.get('email', '').strip()
@@ -973,4 +991,4 @@ def ai_insight(student_id):
         return jsonify({"error": f"Failed to generate insight: {str(e)}"}), 500
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5001)
+    app.run(debug=os.environ.get('FLASK_DEBUG', 'false').lower() == 'true', port=5001)

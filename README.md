@@ -146,6 +146,15 @@ The first registered user is automatically promoted to master admin.
 
 ## Changelog
 
+### 2026-04-27
+- Added `Flask-WTF` CSRF protection — all POST forms across every template now include `csrf_token()`
+- Added `Flask-Limiter` rate limiting: signup/forgot-password capped at 5/hour, login at 10/minute
+- Fixed session fixation: `session.clear()` called before `login_user()` on successful authentication
+- Fixed auto-migration running on every restart: wrapped one-time UPDATE statements in `MigrationLog` check
+- Fixed OTP/email failure logs leaking plaintext OTPs in server output
+- Fixed debug mode hardcoded to `True`: now reads `FLASK_DEBUG` environment variable
+- Updated `requirements.txt`: added `Flask-WTF>=1.2.0` and `Flask-Limiter>=3.5.0`
+
 ### 2026-04-26
 - Added `institute_name` field to User model (optional, for future enterprise grouping)
 - Implemented secure forgot-password / reset-password flow using `itsdangerous` timed tokens

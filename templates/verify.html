@@ -12,6 +12,7 @@
   <p class="font-body-md text-body-md text-on-surface-variant mb-8">We sent a 6-digit verification code to your email address.</p>
 
   <form action="{{ url_for('verify', user_id=user_id) }}" method="POST" class="space-y-5" id="otp-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div>
       <label for="otp" class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-3 text-left">Verification Code</label>
       <input type="text" id="otp" name="otp" pattern="\d{6}" maxlength="6" required

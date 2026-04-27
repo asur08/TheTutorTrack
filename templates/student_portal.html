@@ -19,6 +19,7 @@
     <!-- Join Class Card -->
     <div class="w-full bg-white rounded-xl p-8 stripe-shadow">
       <form action="{{ url_for('join_class') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="flex flex-col gap-4">
           <div class="flex flex-col gap-2 text-left">
             <label class="font-label-sm text-label-sm text-secondary uppercase tracking-widest">Classroom Access</label>

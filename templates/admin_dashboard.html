@@ -57,6 +57,7 @@
       </div>
       <div class="flex items-center gap-2 flex-shrink-0 ml-4">
         <form action="{{ url_for('update_role', user_id=teacher.id) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <select name="role" onchange="this.form.submit()"
             class="text-label-md border border-outline-variant rounded-lg px-2 py-1.5 bg-surface-container-low text-on-background focus:outline-none focus:border-primary cursor-pointer">
             <option value="teacher" {% if teacher.role=='teacher' %}selected{% endif %}>Teacher</option>
@@ -67,15 +68,18 @@
         </form>
         {% if teacher.is_suspended %}
         <form action="{{ url_for('unsuspend_user', user_id=teacher.id) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-green-100 text-green-800 hover:bg-green-200 transition-colors">Reactivate</button>
         </form>
         {% else %}
         <form action="{{ url_for('suspend_user', user_id=teacher.id) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">Suspend</button>
         </form>
         {% endif %}
         <form action="{{ url_for('delete_user', user_id=teacher.id) }}" method="POST"
           onsubmit="return confirm('Permanently delete this user and all their data? This cannot be undone.')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-error-container text-on-error-container hover:bg-red-200 transition-colors">Delete</button>
         </form>
       </div>
@@ -114,6 +118,7 @@
       </div>
       <div class="flex items-center gap-2 flex-shrink-0 ml-4">
         <form action="{{ url_for('update_role', user_id=student.id) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <select name="role" onchange="this.form.submit()"
             class="text-label-md border border-outline-variant rounded-lg px-2 py-1.5 bg-surface-container-low text-on-background focus:outline-none focus:border-primary cursor-pointer">
             <option value="student" {% if student.role=='student' %}selected{% endif %}>Student</option>
@@ -124,15 +129,18 @@
         </form>
         {% if student.is_suspended %}
         <form action="{{ url_for('unsuspend_user', user_id=student.id) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-green-100 text-green-800 hover:bg-green-200 transition-colors">Reactivate</button>
         </form>
         {% else %}
         <form action="{{ url_for('suspend_user', user_id=student.id) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">Suspend</button>
         </form>
         {% endif %}
         <form action="{{ url_for('delete_user', user_id=student.id) }}" method="POST"
           onsubmit="return confirm('Permanently delete this user? This cannot be undone.')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-error-container text-on-error-container hover:bg-red-200 transition-colors">Delete</button>
         </form>
       </div>
@@ -163,6 +171,7 @@
           <td class="py-3 px-4 text-body-sm text-on-surface-variant">{{ teacher.referred_by or 'None' }}</td>
           <td class="py-3 px-4 text-right">
             <form action="{{ url_for('approve_teacher', teacher_id=teacher.id) }}" method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" class="px-4 py-1.5 bg-primary text-white text-label-md rounded-lg hover:bg-primary/90 transition-colors">Approve</button>
             </form>
           </td>
@@ -209,6 +218,7 @@
           </p>
         </div>
         <form action="{{ url_for('resolve_ticket', ticket_id=ticket.id) }}" method="POST" class="flex-shrink-0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="px-4 py-1.5 bg-primary text-white text-label-md rounded-lg hover:bg-primary/90 transition-colors">Mark Resolved</button>
         </form>
       </div>

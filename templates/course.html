@@ -30,6 +30,7 @@
       {% if current_user.role == 'teacher' %}
       <div class="px-5 pt-4">
         <form action="{{ url_for('add_topic', course_id=course.id) }}" method="POST" class="flex gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="text" name="topic_name" placeholder="Add custom topic..." required
             class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
           <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap">
@@ -54,11 +55,13 @@
               {% if current_user.role == 'teacher' %}
               <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                 <form action="{{ url_for('toggle_topic', topic_id=topic.id) }}" method="POST">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="p-1 rounded text-green-600 hover:bg-green-50 transition-colors" title="Mark Completed">
                     <span class="material-symbols-outlined" style="font-size:16px">check_circle</span>
                   </button>
                 </form>
                 <form action="{{ url_for('delete_topic', topic_id=topic.id) }}" method="POST">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="p-1 rounded text-error hover:bg-error-container transition-colors" title="Remove">
                     <span class="material-symbols-outlined" style="font-size:16px">close</span>
                   </button>
@@ -84,6 +87,7 @@
               </span>
               {% if current_user.role == 'teacher' %}
               <form action="{{ url_for('toggle_topic', topic_id=topic.id) }}" method="POST" class="opacity-0 group-hover:opacity-100 transition-opacity">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="p-1 rounded text-secondary hover:bg-surface-container transition-colors" title="Mark Pending">
                   <span class="material-symbols-outlined" style="font-size:16px">undo</span>
                 </button>
@@ -108,6 +112,7 @@
       {% if current_user.role == 'teacher' %}
       <div class="p-5 border-b border-outline-variant bg-surface-container-low">
         <form action="{{ url_for('add_student', course_id=course.id) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="grid grid-cols-2 gap-3 mb-3">
             <input type="text" name="student_name" placeholder="Student Name" required
               class="px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
@@ -190,6 +195,7 @@
             {% endif %}
             {% if current_user.role == 'teacher' %}
             <form action="{{ url_for('add_marks', student_id=student.id) }}" method="POST" class="space-y-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <div class="grid grid-cols-4 gap-2">
                 <input type="text" name="topic_name" placeholder="Test Topic" required
                   class="col-span-2 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
@@ -308,6 +314,7 @@
     </button>
     <h2 class="text-h3 font-semibold text-on-background mb-5">Contact Support</h2>
     <form action="{{ url_for('submit_ticket') }}" method="POST" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div>
         <label class="block text-label-md text-on-surface-variant mb-1.5">Subject</label>
         <input type="text" name="subject" required

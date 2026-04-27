@@ -41,6 +41,7 @@
     <div id="setup" class="ledger-tab-content p-6">
       <h2 class="text-h3 font-semibold text-on-background mb-5">Fee Configuration</h2>
       <form action="{{ url_for('save_fee_settings') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="grid grid-cols-2 gap-4 mb-4">
           <div class="bg-surface-container-low rounded-xl p-4">
             <label class="block text-label-md text-on-surface-variant mb-2">Your UPI ID</label>
@@ -68,6 +69,7 @@
       </form>
 
       <form action="{{ url_for('generate_dues') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="mt-6 p-4 bg-surface-container-low rounded-xl flex gap-4 items-end">
           <div class="flex-1">
             <label class="block text-label-md text-on-surface-variant mb-2">Generate Dues For</label>
@@ -102,6 +104,7 @@
             </div>
           </div>
           <form action="{{ url_for('confirm_payment', ledger_id=record.id) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-xl text-label-md hover:bg-green-700 transition-colors">
               Confirm Payment
             </button>

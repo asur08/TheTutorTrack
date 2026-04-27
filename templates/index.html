@@ -41,6 +41,7 @@
 <div class="bg-white rounded-xl p-6 stripe-shadow mb-6">
   <h3 class="font-h3 text-h3 text-on-background mb-5">Create New Class</h3>
   <form action="{{ url_for('create_course') }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="flex gap-4 items-end flex-wrap">
       <div class="flex-1 min-w-[160px]">
         <label class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Grade Level</label>
@@ -92,9 +93,11 @@
       </div>
       <div class="flex gap-2">
         <form action="{{ url_for('approve_request', enrollment_id=req.id) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="px-4 py-2 bg-primary text-white font-label-md text-label-md rounded-xl hover:bg-primary/90 transition-all">Approve</button>
         </form>
         <form action="{{ url_for('reject_request', enrollment_id=req.id) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="px-4 py-2 bg-error-container text-on-error-container font-label-md text-label-md rounded-xl hover:bg-red-100 transition-all">Reject</button>
         </form>
       </div>
@@ -181,6 +184,7 @@
           </td>
           <td class="py-3 px-2 text-right">
             <form action="{{ url_for('toggle_fee', student_id=student.id) }}" method="POST" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               {% if student.fee_status %}
               <button type="submit" class="px-3 py-1.5 bg-red-50 text-red-600 font-label-sm text-label-sm rounded-lg hover:bg-red-100 transition-all">Mark Pending</button>
               {% else %}
@@ -219,6 +223,7 @@
       </button>
     </div>
     <form action="{{ url_for('submit_ticket') }}" method="POST" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div>
         <label class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Subject</label>
         <input type="text" name="subject" required

@@ -37,6 +37,7 @@
         {% endif %}
 
         <form action="{{ url_for('claim_paid', ledger_id=record.id) }}" method="POST" class="mt-4">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit"
             onclick="return confirm('Confirm you have completed the UPI payment?')"
             class="w-full py-3 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary-container transition-colors">
