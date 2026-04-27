@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: tutortrack-ai
+    env: python
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn app:app"
+    envVars:
+      - key: FLASK_APP
+        value: app.py
+      - key: FLASK_ENV
+        value: production

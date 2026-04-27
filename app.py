@@ -6,6 +6,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from itsdangerous import URLSafeTimedSerializer, SignatureExpired, BadSignature
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from flask_sqlalchemy import SQLAlchemy
+from flask_migrate import Migrate
 from flask_mail import Mail, Message
 import google.generativeai as genai
 from ncert_data import NCERT_MATH_SYLLABUS, NCERT_SCIENCE_SYLLABUS
@@ -47,6 +48,7 @@ app.config['MAIL_DEFAULT_SENDER'] = os.environ.get('MAIL_USERNAME', 'noreply@tut
 
 mail = Mail(app)
 db = SQLAlchemy(app)
+migrate = Migrate(app, db)
 csrf = CSRFProtect(app)
 limiter = Limiter(key_func=get_remote_address, app=app, default_limits=["500 per day", "100 per hour"])
 ts = URLSafeTimedSerializer(app.secret_key)
@@ -245,6 +247,7 @@ with app.app_context():
         cc_columns = {col['name'] for col in inspector.get_columns('course_classes')}
         cc_migrations = {
             'monthly_fee': "ALTER TABLE course_classes ADD COLUMN monthly_fee INTEGER DEFAULT 0",
+            'class_code': "ALTER TABLE course_classes ADD COLUMN class_code VARCHAR(6)",
         }
         for col_name, alter_sql in cc_migrations.items():
             if col_name not in cc_columns:
