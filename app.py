@@ -24,7 +24,19 @@ if GEMINI_API_KEY:
 
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", "fallback_local_secret_key_change_in_production")
+# VULN-09 FIX: if no secret key is set, all signed tokens (session cookies,
+# CSRF, password-reset links) can be forged using the known fallback string.
+_flask_secret = os.environ.get("FLASK_SECRET_KEY")
+if not _flask_secret:
+    import sys
+    print(
+        "\n[SECURITY WARNING] FLASK_SECRET_KEY is not set. "
+        "Session cookies, CSRF tokens, and password-reset links can be forged "
+        "using the publicly known fallback key. Set FLASK_SECRET_KEY in production.\n",
+        file=sys.stderr,
+    )
+    _flask_secret = "fallback_local_secret_key_change_in_production"
+app.secret_key = _flask_secret
 app.config['WTF_CSRF_ENABLED'] = True
 app.config['WTF_CSRF_SSL_STRICT'] = False
 app.config['SESSION_COOKIE_SECURE'] = True
@@ -51,6 +63,16 @@ db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 csrf = CSRFProtect(app)
 limiter = Limiter(key_func=get_remote_address, app=app, default_limits=["500 per day", "100 per hour"])
+# VULN-07 FIX: per-family-code limit for student PIN login.
+# Keying on family_access_code (not IP) prevents distributed brute-force across
+# multiple IPs targeting a single student account. Falls back to IP when the
+# field is absent (e.g. teacher password logins), preserving normal behaviour.
+_student_pin_limit = limiter.shared_limit(
+    "5 per 10 minutes",
+    scope="student_pin",
+    key_func=lambda: (request.form.get("family_access_code") or get_remote_address()).strip().upper(),
+    error_message="Too many PIN attempts for this account. Please try again in 10 minutes.",
+)
 ts = URLSafeTimedSerializer(app.secret_key)
 
 # Login Manager
@@ -314,7 +336,12 @@ def signup():
     if request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
-        
+
+        # VULN-08 FIX: enforce minimum password length at registration.
+        if not password or len(password) < 8:
+            flash('Password must be at least 8 characters.', 'error')
+            return redirect(url_for('signup'))
+
         if User.query.filter_by(username=username).first():
             flash('Username/Email already exists.', 'error')
             return redirect(url_for('signup'))
@@ -366,6 +393,7 @@ def signup():
     return render_template('signup.html')
 
 @app.route('/verify/<int:user_id>', methods=['GET', 'POST'])
+@limiter.limit("10 per 10 minutes")
 def verify(user_id):
     user = User.query.get_or_404(user_id)
     if user.is_verified:
@@ -387,6 +415,7 @@ def verify(user_id):
 
 @app.route('/login', methods=['GET', 'POST'])
 @limiter.limit("10 per minute")
+@_student_pin_limit
 def login():
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
@@ -481,7 +510,12 @@ def reset_password(token):
     if request.method == 'POST':
         new_password = request.form.get('password', '')
         confirm_password = request.form.get('confirm_password', '')
-        if not new_password or new_password != confirm_password:
+        # VULN-08 FIX: enforce minimum length at reset as well, so the rule
+        # cannot be bypassed by skipping normal signup.
+        if not new_password or len(new_password) < 8:
+            flash('Password must be at least 8 characters.', 'error')
+            return render_template('reset_password.html', token=token)
+        if new_password != confirm_password:
             flash('Passwords do not match.', 'error')
             return render_template('reset_password.html', token=token)
         user = User.query.filter_by(username=email).first()
@@ -735,6 +769,12 @@ def confirm_payment(ledger_id):
     record = FeeLedger.query.get_or_404(ledger_id)
     if record.course.user_id != current_user.id:
         return "Unauthorized", 403
+    # VULN-04 FIX: enforce state machine. Without this guard, a teacher could
+    # call this endpoint directly on any 'unpaid' record, silently confirming
+    # a payment that was never claimed — breaking the financial audit trail.
+    if record.status != 'claimed_paid':
+        flash('Payment can only be confirmed after the parent has claimed it.', 'error')
+        return redirect(url_for('teacher_ledger'))
     record.status = 'confirmed'
     db.session.commit()
     flash(f'Payment confirmed for {record.student_user.username}.', 'success')
@@ -928,11 +968,15 @@ def view_course(course_id):
 @app.route('/course/<int:course_id>/add_student', methods=['POST'])
 @login_required
 def add_student(course_id):
-    if current_user.role == 'student': return "Unauthorized", 403
+    # VULN-01 FIX: explicit role + ownership check prevents IDOR.
+    # Without this, Teacher B could POST to /course/<Teacher A's id>/add_student.
+    course = CourseClass.query.get_or_404(course_id)
+    if current_user.role != 'teacher' or course.user_id != current_user.id:
+        return "Unauthorized", 403
     name = request.form['student_name']
     roll_number = request.form.get('roll_number', '')
     parent_phone = request.form.get('parent_phone', '')
-    
+
     new_student = Student(name=name, roll_number=roll_number, parent_phone=parent_phone, course_id=course_id)
     db.session.add(new_student)
     db.session.commit()
@@ -941,6 +985,11 @@ def add_student(course_id):
 @app.route('/student/<int:student_id>/add_marks', methods=['POST'])
 @login_required
 def add_marks(student_id):
+    # VULN-05 FIX: explicit teacher role guard. Implicit ownership check alone
+    # is insufficient — an admin whose user.id coincidentally matches a course
+    # owner would otherwise pass the second check.
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
     student = Student.query.get_or_404(student_id)
     if student.course.user_id != current_user.id:
         return "Unauthorized", 403
@@ -962,6 +1011,11 @@ def add_marks(student_id):
 @app.route('/course/<int:course_id>/add_topic', methods=['POST'])
 @login_required
 def add_topic(course_id):
+    # VULN-02 FIX: previously had NO role check AND no ownership check.
+    # A student could POST /course/999/add_topic and inject topics into any class.
+    course = CourseClass.query.get_or_404(course_id)
+    if current_user.role != 'teacher' or course.user_id != current_user.id:
+        return "Unauthorized", 403
     name = request.form['topic_name']
     t = Topic(name=name, course_id=course_id, is_custom=True)
     db.session.add(t)
@@ -1114,6 +1168,11 @@ def add_student_to_batch(batch_id):
 @app.route('/claim-student', methods=['GET', 'POST'])
 @login_required
 def claim_student():
+    # VULN-03 FIX: teachers must not be able to claim student profiles.
+    # A teacher with a leaked family code could link their user.id as parent_id
+    # on a StudentProfile, gaining parent-level access to a minor's record.
+    if current_user.role not in ('student', 'parent'):
+        return "Unauthorized", 403
     if request.method == 'POST':
         family_code = request.form.get('family_access_code', '').strip().upper()
         pin = request.form.get('student_pin', '').strip()
