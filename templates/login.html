@@ -9,34 +9,85 @@
     <p class="font-body-md text-body-md text-on-surface-variant">Sign in to your TutorTrack AI account</p>
   </div>
 
-  <form action="{{ url_for('login') }}" method="POST" class="space-y-5">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div>
-      <label for="username" class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Email Address</label>
-      <input type="email" id="username" name="username" required
-        class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md"
-        placeholder="you@example.com"/>
-    </div>
-
-    <div>
-      <div class="flex items-center justify-between mb-2">
-        <label for="password" class="font-label-sm text-label-sm text-secondary uppercase tracking-widest">Password</label>
-        <a href="{{ url_for('forgot_password') }}" class="font-body-sm text-body-sm text-primary hover:underline">Forgot password?</a>
-      </div>
-      <input type="password" id="password" name="password" required
-        class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md"
-        placeholder="••••••••"/>
-    </div>
-
-    <button type="submit"
-      class="w-full h-12 bg-primary hover:bg-primary/90 text-white font-label-md text-label-md rounded-xl transition-all active:scale-[0.98] mt-2">
-      Sign In
+  <!-- Tab switcher -->
+  <div class="flex border border-zinc-200 rounded-xl mb-6 overflow-hidden">
+    <button id="tab-teacher" onclick="switchTab('teacher')"
+      class="flex-1 py-2.5 text-sm font-semibold transition-all bg-primary text-white">
+      Teacher / Parent
     </button>
-  </form>
+    <button id="tab-student" onclick="switchTab('student')"
+      class="flex-1 py-2.5 text-sm font-semibold transition-all text-zinc-500 hover:text-zinc-800">
+      Student Login
+    </button>
+  </div>
 
-  <p class="mt-6 text-center font-body-sm text-body-sm text-secondary">
-    Don't have an account?
-    <a href="{{ url_for('signup') }}" class="text-primary font-semibold hover:underline">Sign Up</a>
-  </p>
+  <!-- Form 1: Teacher/Parent email + password -->
+  <div id="form-teacher">
+    <form action="{{ url_for('login') }}" method="POST" class="space-y-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div>
+        <label for="username" class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Email Address</label>
+        <input type="email" id="username" name="username"
+          class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md"
+          placeholder="you@example.com"/>
+      </div>
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label for="password" class="font-label-sm text-label-sm text-secondary uppercase tracking-widest">Password</label>
+          <a href="{{ url_for('forgot_password') }}" class="font-body-sm text-body-sm text-primary hover:underline">Forgot password?</a>
+        </div>
+        <input type="password" id="password" name="password"
+          class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md"
+          placeholder="••••••••"/>
+      </div>
+      <button type="submit"
+        class="w-full h-12 bg-primary hover:bg-primary/90 text-white font-label-md text-label-md rounded-xl transition-all active:scale-[0.98] mt-2">
+        Sign In
+      </button>
+    </form>
+    <p class="mt-6 text-center font-body-sm text-body-sm text-secondary">
+      Don't have an account?
+      <a href="{{ url_for('signup') }}" class="text-primary font-semibold hover:underline">Sign Up</a>
+    </p>
+  </div>
+
+  <!-- Form 2: Student family code + PIN -->
+  <div id="form-student" class="hidden">
+    <form action="{{ url_for('login') }}" method="POST" class="space-y-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="login_type" value="student">
+      <div>
+        <label class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Family Access Code</label>
+        <input type="text" name="family_access_code" maxlength="9"
+          class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md tracking-widest uppercase"
+          placeholder="TT-XXXXXX"/>
+        <p class="mt-1 text-xs text-zinc-400">Shared by your teacher — starts with TT-</p>
+      </div>
+      <div>
+        <label class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">4-Digit PIN</label>
+        <input type="password" name="student_pin" maxlength="4" inputmode="numeric" pattern="\d{4}"
+          class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md tracking-widest"
+          placeholder="••••"/>
+      </div>
+      <button type="submit"
+        class="w-full h-12 bg-primary hover:bg-primary/90 text-white font-label-md text-label-md rounded-xl transition-all active:scale-[0.98] mt-2">
+        Enter as Student
+      </button>
+    </form>
+    <p class="mt-6 text-center font-body-sm text-body-sm text-secondary">
+      First time? Ask your parent to
+      <a href="{{ url_for('claim_student') }}" class="text-primary font-semibold hover:underline">claim your profile</a>.
+    </p>
+  </div>
 </div>
+
+<script>
+function switchTab(tab) {
+  const isTeacher = tab === 'teacher';
+  document.getElementById('form-teacher').classList.toggle('hidden', !isTeacher);
+  document.getElementById('form-student').classList.toggle('hidden', isTeacher);
+  document.getElementById('tab-teacher').className = 'flex-1 py-2.5 text-sm font-semibold transition-all ' + (isTeacher ? 'bg-primary text-white' : 'text-zinc-500 hover:text-zinc-800');
+  document.getElementById('tab-student').className = 'flex-1 py-2.5 text-sm font-semibold transition-all ' + (!isTeacher ? 'bg-primary text-white' : 'text-zinc-500 hover:text-zinc-800');
+}
+</script>
 {% endblock %}

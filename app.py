@@ -109,6 +109,7 @@ class CourseClass(db.Model):
     monthly_fee = db.Column(db.Integer, default=0)
     students = db.relationship('Student', backref='course', lazy=True, cascade="all, delete-orphan")
     topics = db.relationship('Topic', backref='course', lazy=True, cascade="all, delete-orphan")
+    batches = db.relationship('Batch', backref='course_class', lazy=True, cascade="all, delete-orphan")
 
 class Enrollment(db.Model):
     __tablename__ = 'enrollments'
@@ -171,6 +172,30 @@ class MigrationLog(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     migration_key = db.Column(db.String(100), unique=True, nullable=False)
     ran_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+
+class Batch(db.Model):
+    __tablename__ = 'batches'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    course_class_id = db.Column(db.Integer, db.ForeignKey('course_classes.id'), nullable=False)
+    students = db.relationship('StudentProfile', backref='batch', lazy=True, cascade="all, delete-orphan")
+
+class StudentProfile(db.Model):
+    __tablename__ = 'student_profiles'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(150), nullable=False)
+    age = db.Column(db.Integer, nullable=True)
+    batch_id = db.Column(db.Integer, db.ForeignKey('batches.id'), nullable=False)
+    parent_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    family_access_code = db.Column(db.String(20), unique=True, nullable=False)
+    student_pin = db.Column(db.String(200), nullable=True)
+    account_status = db.Column(db.String(20), default='pending')
+    parent = db.relationship('User', backref='student_profiles', lazy=True)
+
+    def check_pin(self, pin):
+        if not self.student_pin:
+            return False
+        return check_password_hash(self.student_pin, pin)
 
 
 @login_manager.user_loader
@@ -364,9 +389,22 @@ def login():
         return redirect(url_for('dashboard'))
         
     if request.method == 'POST':
+        # Student PIN login (family code + PIN)
+        if request.form.get('login_type') == 'student':
+            family_code = request.form.get('family_access_code', '').strip().upper()
+            pin = request.form.get('student_pin', '').strip()
+            sp = StudentProfile.query.filter_by(family_access_code=family_code).first()
+            if sp and sp.account_status == 'active' and sp.check_pin(pin):
+                session.clear()
+                session['student_profile_id'] = sp.id
+                session['student_profile_name'] = sp.name
+                return redirect(url_for('student_home'))
+            flash('Invalid family code or PIN.', 'error')
+            return redirect(url_for('login'))
+
         username = request.form.get('username')
         password = request.form.get('password')
-        
+
         user = User.query.filter_by(username=username).first()
 
         try:
@@ -1000,6 +1038,104 @@ def ai_insight(student_id):
         return jsonify({"insight": insight_text})
     except Exception as e:
         return jsonify({"error": f"Failed to generate insight: {str(e)}"}), 500
+
+# --- Student PIN Session Routes ---
+@app.route('/student-home')
+def student_home():
+    sp_id = session.get('student_profile_id')
+    if not sp_id:
+        flash('Please log in as a student.', 'error')
+        return redirect(url_for('login'))
+    sp = StudentProfile.query.get_or_404(sp_id)
+    return render_template('student_home.html', student=sp)
+
+@app.route('/student-logout')
+def student_logout():
+    session.pop('student_profile_id', None)
+    session.pop('student_profile_name', None)
+    return redirect(url_for('login'))
+
+
+# --- Batch Management Routes ---
+def _generate_family_code():
+    import string as _string
+    chars = _string.ascii_uppercase + _string.digits
+    while True:
+        code = 'TT-' + ''.join(random.choices(chars, k=6))
+        if not StudentProfile.query.filter_by(family_access_code=code).first():
+            return code
+
+@app.route('/course/<int:course_id>/create_batch', methods=['POST'])
+@login_required
+def create_batch(course_id):
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    course = CourseClass.query.get_or_404(course_id)
+    if course.user_id != current_user.id:
+        return "Unauthorized", 403
+    batch_name = request.form.get('batch_name', '').strip()
+    if not batch_name:
+        flash('Batch name is required.', 'error')
+        return redirect(url_for('view_course', course_id=course_id))
+    db.session.add(Batch(name=batch_name, course_class_id=course_id))
+    db.session.commit()
+    flash(f'Batch "{batch_name}" created.', 'success')
+    return redirect(url_for('view_course', course_id=course_id))
+
+@app.route('/batch/<int:batch_id>/add_student', methods=['POST'])
+@login_required
+def add_student_to_batch(batch_id):
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    batch = Batch.query.get_or_404(batch_id)
+    if batch.course_class.user_id != current_user.id:
+        return "Unauthorized", 403
+    name = request.form.get('student_name', '').strip()
+    age_raw = request.form.get('age', '').strip()
+    if not name:
+        flash('Student name is required.', 'error')
+        return redirect(url_for('view_course', course_id=batch.course_class_id))
+    family_code = _generate_family_code()
+    sp = StudentProfile(
+        name=name,
+        age=int(age_raw) if age_raw.isdigit() else None,
+        batch_id=batch_id,
+        family_access_code=family_code,
+        account_status='pending'
+    )
+    db.session.add(sp)
+    db.session.commit()
+    flash(f'Student "{name}" added. Share Family Code: {family_code}', 'success')
+    return redirect(url_for('view_course', course_id=batch.course_class_id))
+
+@app.route('/claim-student', methods=['GET', 'POST'])
+@login_required
+def claim_student():
+    if request.method == 'POST':
+        family_code = request.form.get('family_access_code', '').strip().upper()
+        pin = request.form.get('student_pin', '').strip()
+        confirm_pin = request.form.get('confirm_pin', '').strip()
+        sp = StudentProfile.query.filter_by(family_access_code=family_code).first()
+        if not sp:
+            flash('Invalid family access code.', 'error')
+            return redirect(url_for('claim_student'))
+        if sp.account_status == 'active':
+            flash('This student account is already claimed.', 'error')
+            return redirect(url_for('claim_student'))
+        if len(pin) != 4 or not pin.isdigit():
+            flash('PIN must be exactly 4 digits.', 'error')
+            return redirect(url_for('claim_student'))
+        if pin != confirm_pin:
+            flash('PINs do not match.', 'error')
+            return redirect(url_for('claim_student'))
+        sp.parent_id = current_user.id
+        sp.student_pin = generate_password_hash(pin)
+        sp.account_status = 'active'
+        db.session.commit()
+        flash(f'"{sp.name}" linked to your account. They can now log in using Family Code + PIN.', 'success')
+        return redirect(url_for('dashboard'))
+    return render_template('claim_student.html')
+
 
 if __name__ == '__main__':
     app.run(debug=os.environ.get('FLASK_DEBUG', 'false').lower() == 'true', port=5001)

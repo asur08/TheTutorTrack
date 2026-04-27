@@ -1,0 +1,56 @@
+{% extends "base_auth.html" %}
+
+{% block title %}Claim Student Profile - TutorTrack AI{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-2xl p-8 stripe-shadow">
+  <div class="mb-8">
+    <a href="{{ url_for('dashboard') }}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-700 mb-4 transition-colors">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+      Back to Dashboard
+    </a>
+    <h2 class="font-h1 text-h1 text-on-background mb-2">Claim Student Profile</h2>
+    <p class="font-body-md text-body-md text-on-surface-variant">Enter the family access code your teacher shared and set a 4-digit PIN for your child to log in.</p>
+  </div>
+
+  <form action="{{ url_for('claim_student') }}" method="POST" class="space-y-5">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div>
+      <label class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Family Access Code</label>
+      <input type="text" name="family_access_code" maxlength="9" required
+        class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md tracking-widest uppercase"
+        placeholder="TT-XXXXXX"/>
+      <p class="mt-1 text-xs text-zinc-400">The unique code shared by your teacher for this student.</p>
+    </div>
+
+    <div>
+      <label class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Create 4-Digit PIN</label>
+      <input type="password" name="student_pin" maxlength="4" inputmode="numeric" pattern="\d{4}" required
+        class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md tracking-widest"
+        placeholder="••••"/>
+      <p class="mt-1 text-xs text-zinc-400">Your child will use this PIN to log in every time.</p>
+    </div>
+
+    <div>
+      <label class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Confirm PIN</label>
+      <input type="password" name="confirm_pin" maxlength="4" inputmode="numeric" pattern="\d{4}" required
+        class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md tracking-widest"
+        placeholder="••••"/>
+    </div>
+
+    <button type="submit"
+      class="w-full h-12 bg-primary hover:bg-primary/90 text-white font-label-md text-label-md rounded-xl transition-all active:scale-[0.98] mt-2">
+      Activate Student Account
+    </button>
+  </form>
+
+  <div class="mt-8 p-4 rounded-xl bg-zinc-50 border border-zinc-100">
+    <p class="text-xs text-zinc-500 leading-relaxed">
+      Once claimed, your child can log in from the
+      <a href="{{ url_for('login') }}" class="text-primary hover:underline">Student Login</a>
+      tab using the Family Code and their PIN — no email needed.
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -223,6 +223,88 @@
       </div>
       {% endif %}
     </div>
+    <!-- Batch Management (teacher only) -->
+    {% if current_user.role == 'teacher' %}
+    <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
+      <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
+        <div>
+          <h2 class="text-h3 font-semibold text-on-background">Batches</h2>
+          <p class="text-label-sm text-secondary mt-0.5">Group students &amp; generate Family Codes for app login</p>
+        </div>
+      </div>
+
+      <!-- Create batch -->
+      <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low">
+        <form action="{{ url_for('create_batch', course_id=course.id) }}" method="POST" class="flex gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="text" name="batch_name" placeholder="New batch name (e.g. Batch A, Morning Group)" required
+            class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+          <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap">
+            Create Batch
+          </button>
+        </form>
+      </div>
+
+      {% if course.batches %}
+      <div class="divide-y divide-outline-variant/30">
+        {% for batch in course.batches %}
+        <div class="px-5 py-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-semibold text-on-background text-body-sm">{{ batch.name }}</h3>
+            <span class="text-label-sm text-secondary">{{ batch.students|length }} student{{ 's' if batch.students|length != 1 }}</span>
+          </div>
+
+          <!-- Students in this batch -->
+          {% if batch.students %}
+          <div class="mb-4 space-y-2">
+            {% for sp in batch.students %}
+            <div class="flex items-center justify-between py-2.5 px-3 rounded-lg bg-surface-container-low border border-outline-variant/50">
+              <div class="flex items-center gap-3">
+                <div class="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-label-md font-bold flex-shrink-0">
+                  {{ sp.name[0]|upper }}
+                </div>
+                <div>
+                  <p class="text-body-sm font-semibold text-on-background">{{ sp.name }}</p>
+                  {% if sp.age %}<p class="text-label-sm text-secondary">Age {{ sp.age }}</p>{% endif %}
+                </div>
+              </div>
+              <div class="text-right">
+                <p class="text-label-sm text-secondary mb-0.5">Family Code</p>
+                <code class="text-label-sm font-bold text-primary tracking-widest bg-primary/5 px-2 py-0.5 rounded">{{ sp.family_access_code }}</code>
+                <p class="text-label-sm mt-0.5
+                  {% if sp.account_status == 'active' %}text-green-600{% else %}text-secondary{% endif %}">
+                  {{ sp.account_status.title() }}
+                </p>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="text-body-sm text-secondary mb-4">No students in this batch yet.</p>
+          {% endif %}
+
+          <!-- Add student to batch -->
+          <form action="{{ url_for('add_student_to_batch', batch_id=batch.id) }}" method="POST" class="flex gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="student_name" placeholder="Student name" required
+              class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+            <input type="number" name="age" placeholder="Age" min="1" max="25"
+              class="w-20 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+            <button type="submit" class="px-4 py-2 bg-surface-container border border-outline-variant text-on-background rounded-lg text-body-sm font-semibold hover:bg-primary hover:text-white hover:border-primary transition-all whitespace-nowrap">
+              Add
+            </button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-8 text-secondary">
+        <p class="text-body-sm">No batches yet. Create one above to start grouping students.</p>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
   </div>
 
   <!-- Right Rail (4 cols) -->

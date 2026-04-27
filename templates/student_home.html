@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{{ student.name }} - TutorTrack AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { primary: '#0d9488' }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-zinc-50 min-h-screen flex flex-col">
+
+  <!-- Topbar -->
+  <header class="bg-white border-b border-zinc-100 px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+        </svg>
+      </div>
+      <span class="font-semibold text-zinc-800">TutorTrack AI</span>
+    </div>
+    <a href="{{ url_for('student_logout') }}"
+      class="text-sm text-zinc-500 hover:text-zinc-800 transition-colors flex items-center gap-1">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+      </svg>
+      Log Out
+    </a>
+  </header>
+
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="max-w-xl mx-auto w-full px-4 pt-4 space-y-2">
+        {% for category, message in messages %}
+          <div class="px-4 py-3 rounded-xl text-sm font-medium
+            {% if category == 'error' %}bg-red-50 text-red-700 border border-red-100
+            {% else %}bg-teal-50 text-teal-700 border border-teal-100{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Main content -->
+  <main class="flex-1 max-w-xl mx-auto w-full px-4 py-10">
+
+    <!-- Welcome card -->
+    <div class="bg-white rounded-2xl p-8 border border-zinc-100 shadow-sm mb-6">
+      <div class="flex items-center gap-4 mb-6">
+        <div class="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-2xl font-bold text-primary">
+          {{ student.name[0].upper() }}
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-zinc-800">Hi, {{ student.name }}!</h1>
+          <p class="text-sm text-zinc-400">Student Portal</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-100">
+          <p class="text-xs uppercase tracking-widest text-zinc-400 mb-1">Batch</p>
+          <p class="font-semibold text-zinc-800">{{ student.batch.name }}</p>
+        </div>
+        <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-100">
+          <p class="text-xs uppercase tracking-widest text-zinc-400 mb-1">Class</p>
+          <p class="font-semibold text-zinc-800">Grade {{ student.batch.course_class.grade_level }} — {{ student.batch.course_class.subject }}</p>
+        </div>
+        {% if student.age %}
+        <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-100">
+          <p class="text-xs uppercase tracking-widest text-zinc-400 mb-1">Age</p>
+          <p class="font-semibold text-zinc-800">{{ student.age }} years</p>
+        </div>
+        {% endif %}
+        <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-100">
+          <p class="text-xs uppercase tracking-widest text-zinc-400 mb-1">Status</p>
+          <span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold
+            {% if student.account_status == 'active' %}bg-teal-100 text-teal-700{% else %}bg-zinc-100 text-zinc-500{% endif %}">
+            {{ student.account_status.title() }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-6 border border-zinc-100 shadow-sm text-center text-zinc-400 text-sm">
+      Your teacher will post test results and updates here. Check back soon!
+    </div>
+
+  </main>
+</body>
+</html>
