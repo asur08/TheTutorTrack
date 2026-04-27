@@ -39,21 +39,27 @@ requirements.txt        # Python dependencies
 .env.example            # Environment variable reference
 
 templates/
-  base.html             # Dashboard shell (sidebar + topbar)
-  base_auth.html        # Auth page shell (centered card)
-  base_student.html     # Student portal shell
-  index.html            # Teacher dashboard (courses overview)
-  course.html           # Course detail (students, marks, topics)
-  teacher_ledger.html   # Fee ledger for teachers
-  student_portal.html   # Student home
-  student_fees.html     # Student fee dues view
-  admin_dashboard.html  # Admin control panel
-  settings.html         # User settings
-  login.html            # Login
-  signup.html           # Sign up
-  verify.html           # OTP verification
-  forgot_password.html  # Forgot password — request reset link
-  reset_password.html   # Reset password — set new password via token
+  base.html                          # Dashboard shell (sidebar + topbar)
+  base_auth.html                     # Auth page shell (centered card)
+  base_student.html                  # Student portal shell
+  index.html                         # Teacher dashboard (courses overview)
+  course.html                        # Course detail (students, marks, topics)
+  teacher_ledger.html                # Fee ledger for teachers
+  student_portal.html                # Student home
+  student_fees.html                  # Student fee dues view
+  admin_dashboard.html               # Admin control panel
+  settings.html                      # User settings
+  login.html                         # Login
+  signup.html                        # Sign up
+  verify.html                        # OTP verification
+  forgot_password.html               # Forgot password — request reset link
+  reset_password.html                # Reset password — set new password via token
+  teacher_dashboard.html             # Teacher dashboard (stitch design reference)
+  class_management_ledger.html       # Class management ledger (stitch design reference)
+  teacher_fee_ledger_verification.html  # Teacher fee verification (stitch design reference)
+  student_fee_payment_dashboard.html # Student fee payment dashboard (stitch design reference)
+  parent_portal_paywall.html         # Parent portal (stitch design reference)
+  secure_authentication.html         # Authentication (stitch design reference)
 
 static/
   manifest.json         # PWA manifest
