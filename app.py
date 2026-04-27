@@ -10,9 +10,10 @@ from flask_mail import Mail, Message
 import google.generativeai as genai
 from ncert_data import NCERT_MATH_SYLLABUS, NCERT_SCIENCE_SYLLABUS
 import random
-from flask_wtf.csrf import CSRFProtect
+from flask_wtf.csrf import CSRFProtect, CSRFError
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from werkzeug.middleware.proxy_fix import ProxyFix
 load_dotenv()
 
 # Configure Gemini
@@ -21,8 +22,13 @@ if GEMINI_API_KEY:
     genai.configure(api_key=GEMINI_API_KEY)
 
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "fallback_local_secret_key_change_in_production")
 app.config['WTF_CSRF_ENABLED'] = True
+app.config['WTF_CSRF_SSL_STRICT'] = False
+app.config['SESSION_COOKIE_SECURE'] = True
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
 # Database Configuration
 DB_URL = os.environ.get('DATABASE_URL')
@@ -49,6 +55,11 @@ ts = URLSafeTimedSerializer(app.secret_key)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
+
+@app.errorhandler(CSRFError)
+def handle_csrf_error(e):
+    flash('Session expired. Please try again.', 'error')
+    return redirect(request.referrer or url_for('login'))
 
 # --- Models ---
 class User(UserMixin, db.Model):
