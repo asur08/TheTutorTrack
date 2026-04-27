@@ -295,6 +295,24 @@ with app.app_context():
                 db.session.rollback()
                 print(f"[MIGRATION] Could not update existing users: {e}")
     
+    # Migrate students table
+    if 'students' in inspector.get_table_names():
+        st_columns = {col['name'] for col in inspector.get_columns('students')}
+        st_migrations = {
+            'roll_number': "ALTER TABLE students ADD COLUMN roll_number VARCHAR(50)",
+            'parent_phone': "ALTER TABLE students ADD COLUMN parent_phone VARCHAR(20)",
+            'fee_status': "ALTER TABLE students ADD COLUMN fee_status BOOLEAN DEFAULT FALSE",
+        }
+        for col_name, alter_sql in st_migrations.items():
+            if col_name not in st_columns:
+                try:
+                    db.session.execute(text(alter_sql))
+                    db.session.commit()
+                    print(f"[MIGRATION] Added missing column: students.{col_name}")
+                except Exception as e:
+                    db.session.rollback()
+                    print(f"[MIGRATION] Skipping students.{col_name}: {e}")
+
     # Pre-load MasterSyllabus if empty
     if MasterSyllabus.query.count() == 0:
         for grade, topics in NCERT_MATH_SYLLABUS.items():
