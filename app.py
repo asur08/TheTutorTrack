@@ -222,6 +222,44 @@ class StudentProfile(db.Model):
         return check_password_hash(self.student_pin, pin)
 
 
+class Homework(db.Model):
+    __tablename__ = 'homeworks'
+    id = db.Column(db.Integer, primary_key=True)
+    batch_id = db.Column(db.Integer, db.ForeignKey('batches.id'), nullable=False)
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    due_date = db.Column(db.Date, nullable=False)
+    statuses = db.relationship('HomeworkStatus', backref='homework', lazy=True, cascade='all, delete-orphan')
+
+
+class HomeworkStatus(db.Model):
+    __tablename__ = 'homework_statuses'
+    id = db.Column(db.Integer, primary_key=True)
+    homework_id = db.Column(db.Integer, db.ForeignKey('homeworks.id'), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey('student_profiles.id'), nullable=False)
+    is_completed = db.Column(db.Boolean, default=False, nullable=False)
+    __table_args__ = (db.UniqueConstraint('homework_id', 'student_id', name='uq_homework_student'),)
+
+
+class Exam(db.Model):
+    __tablename__ = 'exams'
+    id = db.Column(db.Integer, primary_key=True)
+    batch_id = db.Column(db.Integer, db.ForeignKey('batches.id'), nullable=False)
+    name = db.Column(db.String(200), nullable=False)
+    date = db.Column(db.Date, nullable=False)
+    total_marks = db.Column(db.Integer, nullable=False)
+    scores = db.relationship('Score', backref='exam', lazy=True, cascade='all, delete-orphan')
+
+
+class Score(db.Model):
+    __tablename__ = 'scores'
+    id = db.Column(db.Integer, primary_key=True)
+    exam_id = db.Column(db.Integer, db.ForeignKey('exams.id'), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey('student_profiles.id'), nullable=False)
+    marks_obtained = db.Column(db.Float, nullable=False)
+    __table_args__ = (db.UniqueConstraint('exam_id', 'student_id', name='uq_exam_student'),)
+
+
 @login_manager.user_loader
 def load_user(user_id):
     return User.query.get(int(user_id))
@@ -1122,7 +1160,12 @@ def student_home():
         flash('Please log in as a student.', 'error')
         return redirect(url_for('login'))
     sp = StudentProfile.query.get_or_404(sp_id)
-    return render_template('student_home.html', student=sp)
+    homework_statuses = (HomeworkStatus.query
+                         .join(Homework)
+                         .filter(HomeworkStatus.student_id == sp_id)
+                         .order_by(Homework.due_date)
+                         .all())
+    return render_template('student_home.html', student=sp, homework_statuses=homework_statuses)
 
 @app.route('/student-logout')
 def student_logout():
@@ -1215,6 +1258,137 @@ def claim_student():
         flash(f'"{sp.name}" linked to your account. They can now log in using Family Code + PIN.', 'success')
         return redirect(url_for('dashboard'))
     return render_template('claim_student.html')
+
+
+# ─── Homework Routes ─────────────────────────────────────────────────────────
+
+@app.route('/batch/<int:batch_id>/create_homework', methods=['POST'])
+@login_required
+def create_homework(batch_id):
+    batch = Batch.query.get_or_404(batch_id)
+    course = CourseClass.query.get_or_404(batch.course_class_id)
+    if course.teacher_id != current_user.id:
+        abort(403)
+    title = request.form.get('title', '').strip()
+    description = request.form.get('description', '').strip()
+    due_date_str = request.form.get('due_date', '').strip()
+    if not title or not due_date_str:
+        flash('Title and due date are required.', 'danger')
+        return redirect(url_for('course', course_id=batch.course_class_id))
+    try:
+        due_date = datetime.datetime.strptime(due_date_str, '%Y-%m-%d').date()
+    except ValueError:
+        flash('Invalid date format.', 'danger')
+        return redirect(url_for('course', course_id=batch.course_class_id))
+    hw = Homework(batch_id=batch_id, title=title, description=description or None, due_date=due_date)
+    db.session.add(hw)
+    db.session.flush()
+    for student in batch.students:
+        db.session.add(HomeworkStatus(homework_id=hw.id, student_id=student.id))
+    db.session.commit()
+    flash(f'Homework "{title}" assigned to {len(batch.students)} student(s).', 'success')
+    return redirect(url_for('course', course_id=batch.course_class_id))
+
+
+@app.route('/homework/<int:status_id>/toggle', methods=['POST'])
+def toggle_homework(status_id):
+    student_profile_id = session.get('student_profile_id')
+    if not student_profile_id:
+        return {'error': 'Unauthorized'}, 401
+    hs = HomeworkStatus.query.get_or_404(status_id)
+    if hs.student_id != student_profile_id:
+        return {'error': 'Forbidden'}, 403
+    hs.is_completed = not hs.is_completed
+    db.session.commit()
+    return {'is_completed': hs.is_completed}, 200
+
+
+# ─── Exam / Scoring Routes ───────────────────────────────────────────────────
+
+@app.route('/batch/<int:batch_id>/create_exam', methods=['POST'])
+@login_required
+def create_exam(batch_id):
+    batch = Batch.query.get_or_404(batch_id)
+    course = CourseClass.query.get_or_404(batch.course_class_id)
+    if course.teacher_id != current_user.id:
+        abort(403)
+    name = request.form.get('name', '').strip()
+    date_str = request.form.get('date', '').strip()
+    total_marks_str = request.form.get('total_marks', '').strip()
+    if not name or not date_str or not total_marks_str:
+        flash('All exam fields are required.', 'danger')
+        return redirect(url_for('course', course_id=batch.course_class_id))
+    try:
+        exam_date = datetime.datetime.strptime(date_str, '%Y-%m-%d').date()
+        total_marks = int(total_marks_str)
+    except ValueError:
+        flash('Invalid date or marks value.', 'danger')
+        return redirect(url_for('course', course_id=batch.course_class_id))
+    exam = Exam(batch_id=batch_id, name=name, date=exam_date, total_marks=total_marks)
+    db.session.add(exam)
+    db.session.commit()
+    flash(f'Exam "{name}" created. Now enter scores.', 'success')
+    return redirect(url_for('grade_exam', batch_id=batch_id, exam_id=exam.id))
+
+
+@app.route('/batch/<int:batch_id>/grade/<int:exam_id>', methods=['GET', 'POST'])
+@login_required
+def grade_exam(batch_id, exam_id):
+    batch = Batch.query.get_or_404(batch_id)
+    course = CourseClass.query.get_or_404(batch.course_class_id)
+    if course.teacher_id != current_user.id:
+        abort(403)
+    exam = Exam.query.get_or_404(exam_id)
+    if request.method == 'POST':
+        for student in batch.students:
+            raw = request.form.get(f'marks_{student.id}', '').strip()
+            if raw == '':
+                continue
+            try:
+                marks = float(raw)
+            except ValueError:
+                continue
+            existing = Score.query.filter_by(exam_id=exam_id, student_id=student.id).first()
+            if existing:
+                existing.marks_obtained = marks
+            else:
+                db.session.add(Score(exam_id=exam_id, student_id=student.id, marks_obtained=marks))
+        db.session.commit()
+        flash('Scores saved.', 'success')
+        return redirect(url_for('course', course_id=batch.course_class_id))
+    existing_scores = {s.student_id: s.marks_obtained for s in Score.query.filter_by(exam_id=exam_id).all()}
+    return render_template('grade_exam.html', batch=batch, exam=exam, existing_scores=existing_scores)
+
+
+# ─── Parent Dashboard ────────────────────────────────────────────────────────
+
+@app.route('/parent/dashboard')
+@login_required
+def parent_dashboard():
+    if current_user.role not in ('parent', 'admin'):
+        abort(403)
+    children = StudentProfile.query.filter_by(parent_id=current_user.id).all()
+    children_data = []
+    for child in children:
+        exams = Exam.query.filter_by(batch_id=child.batch_id).order_by(Exam.date).all()
+        exam_labels = [e.name for e in exams]
+        exam_scores = []
+        for e in exams:
+            sc = Score.query.filter_by(exam_id=e.id, student_id=child.id).first()
+            exam_scores.append(round(sc.marks_obtained / e.total_marks * 100, 1) if sc else None)
+        pending_hw = HomeworkStatus.query.filter_by(student_id=child.id, is_completed=False).all()
+        pending_titles = []
+        for hs in pending_hw:
+            hw = Homework.query.get(hs.homework_id)
+            if hw:
+                pending_titles.append({'title': hw.title, 'due': hw.due_date.strftime('%d %b')})
+        children_data.append({
+            'child': child,
+            'exam_labels': exam_labels,
+            'exam_scores': exam_scores,
+            'pending_hw': pending_titles,
+        })
+    return render_template('parent_dashboard.html', children_data=children_data)
 
 
 if __name__ == '__main__':

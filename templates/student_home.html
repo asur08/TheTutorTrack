@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{{ student.name }} - TutorTrack AI</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -52,10 +53,10 @@
   {% endwith %}
 
   <!-- Main content -->
-  <main class="flex-1 max-w-xl mx-auto w-full px-4 py-10">
+  <main class="flex-1 max-w-xl mx-auto w-full px-4 py-10 space-y-6">
 
     <!-- Welcome card -->
-    <div class="bg-white rounded-2xl p-8 border border-zinc-100 shadow-sm mb-6">
+    <div class="bg-white rounded-2xl p-8 border border-zinc-100 shadow-sm">
       <div class="flex items-center gap-4 mb-6">
         <div class="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-2xl font-bold text-primary">
           {{ student.name[0].upper() }}
@@ -91,10 +92,83 @@
       </div>
     </div>
 
-    <div class="bg-white rounded-2xl p-6 border border-zinc-100 shadow-sm text-center text-zinc-400 text-sm">
-      Your teacher will post test results and updates here. Check back soon!
+    <!-- Homework Checklist -->
+    <div class="bg-white rounded-2xl border border-zinc-100 shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between">
+        <h2 class="font-semibold text-zinc-800">Homework</h2>
+        {% set pending_count = homework_statuses | selectattr('is_completed', 'equalto', false) | list | length %}
+        {% if pending_count > 0 %}
+        <span class="bg-primary/10 text-primary text-xs font-bold px-2 py-0.5 rounded-full">{{ pending_count }} pending</span>
+        {% else %}
+        <span class="bg-teal-50 text-teal-600 text-xs font-bold px-2 py-0.5 rounded-full">All done!</span>
+        {% endif %}
+      </div>
+      {% if homework_statuses %}
+      <ul class="divide-y divide-zinc-50">
+        {% for hs in homework_statuses %}
+        <li class="flex items-start gap-4 px-6 py-4 transition-colors {% if hs.is_completed %}bg-zinc-50{% endif %}"
+            id="hw-item-{{ hs.id }}">
+          <button
+            onclick="toggleHomework({{ hs.id }}, this)"
+            class="mt-0.5 w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center transition-all
+              {% if hs.is_completed %}bg-primary border-primary{% else %}border-zinc-300 hover:border-primary{% endif %}"
+            aria-label="Mark homework complete">
+            <svg class="w-3 h-3 text-white {% if not hs.is_completed %}opacity-0{% endif %}"
+                 id="hw-check-{{ hs.id }}"
+                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+            </svg>
+          </button>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium {% if hs.is_completed %}line-through text-zinc-400{% else %}text-zinc-800{% endif %}"
+               id="hw-title-{{ hs.id }}">{{ hs.homework.title }}</p>
+            {% if hs.homework.description %}
+            <p class="text-xs text-zinc-400 mt-0.5 truncate">{{ hs.homework.description }}</p>
+            {% endif %}
+            <p class="text-xs text-zinc-400 mt-1">Due {{ hs.homework.due_date.strftime('%d %b %Y') }}</p>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="px-6 py-8 text-center text-zinc-400 text-sm">
+        No homework assigned yet. Check back soon!
+      </div>
+      {% endif %}
     </div>
 
   </main>
+
+  <script>
+    async function toggleHomework(statusId, btn) {
+      var csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+      try {
+        var res = await fetch('/homework/' + statusId + '/toggle', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': csrfToken, 'Content-Type': 'application/json' }
+        });
+        if (!res.ok) return;
+        var data = await res.json();
+        var item = document.getElementById('hw-item-' + statusId);
+        var title = document.getElementById('hw-title-' + statusId);
+        var check = document.getElementById('hw-check-' + statusId);
+        if (data.is_completed) {
+          btn.classList.add('bg-primary', 'border-primary');
+          btn.classList.remove('border-zinc-300');
+          check.classList.remove('opacity-0');
+          item.classList.add('bg-zinc-50');
+          title.classList.add('line-through', 'text-zinc-400');
+          title.classList.remove('text-zinc-800');
+        } else {
+          btn.classList.remove('bg-primary', 'border-primary');
+          btn.classList.add('border-zinc-300');
+          check.classList.add('opacity-0');
+          item.classList.remove('bg-zinc-50');
+          title.classList.remove('line-through', 'text-zinc-400');
+          title.classList.add('text-zinc-800');
+        }
+      } catch (e) { console.error(e); }
+    }
+  </script>
 </body>
 </html>

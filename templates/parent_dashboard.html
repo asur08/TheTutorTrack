@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}My Children — TutorTrack AI{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto py-8 px-4 space-y-8">
+
+  <div>
+    <h1 class="text-title-lg font-bold text-on-background">My Children</h1>
+    <p class="text-body-sm text-secondary mt-1">Performance trends and pending homework at a glance.</p>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="px-4 py-3 rounded-xl text-sm font-medium
+          {% if category in ('danger','error') %}bg-red-50 text-red-700 border border-red-100
+          {% else %}bg-teal-50 text-teal-700 border border-teal-100{% endif %}">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  {% if children_data %}
+  {% for item in children_data %}
+  {% set child = item.child %}
+  <div class="bg-white rounded-2xl border border-outline-variant shadow-sm overflow-hidden">
+
+    <!-- Child header -->
+    <div class="px-6 py-5 border-b border-outline-variant flex items-center gap-4">
+      <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-xl font-bold text-primary">
+        {{ child.name[0].upper() }}
+      </div>
+      <div>
+        <h2 class="text-title-sm font-bold text-on-background">{{ child.name }}</h2>
+        <p class="text-body-sm text-secondary">
+          {{ child.batch.name }} &middot; Grade {{ child.batch.course_class.grade_level }} {{ child.batch.course_class.subject }}
+        </p>
+      </div>
+      {% if item.pending_hw %}
+      <span class="ml-auto bg-amber-50 text-amber-600 text-xs font-bold px-2.5 py-1 rounded-full border border-amber-100">
+        {{ item.pending_hw | length }} homework pending
+      </span>
+      {% else %}
+      <span class="ml-auto bg-teal-50 text-teal-600 text-xs font-bold px-2.5 py-1 rounded-full border border-teal-100">
+        All caught up
+      </span>
+      {% endif %}
+    </div>
+
+    <div class="p-6 grid md:grid-cols-2 gap-6">
+
+      <!-- Exam performance chart -->
+      <div>
+        <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-3">Exam Performance</p>
+        {% if item.exam_labels %}
+        <div class="relative h-48">
+          <canvas id="chart-{{ loop.index }}" class="w-full h-full"></canvas>
+        </div>
+        <script>
+          (function() {
+            var ctx = document.getElementById('chart-{{ loop.index }}').getContext('2d');
+            var labels = {{ item.exam_labels | tojson }};
+            var scores = {{ item.exam_scores | tojson }};
+            var gradient = ctx.createLinearGradient(0, 0, 0, 192);
+            gradient.addColorStop(0, 'rgba(13,148,136,0.25)');
+            gradient.addColorStop(1, 'rgba(13,148,136,0)');
+            new Chart(ctx, {
+              type: 'line',
+              data: {
+                labels: labels,
+                datasets: [{
+                  label: 'Score %',
+                  data: scores,
+                  borderColor: '#0d9488',
+                  borderWidth: 2,
+                  pointBackgroundColor: '#0d9488',
+                  pointRadius: 4,
+                  pointHoverRadius: 6,
+                  backgroundColor: gradient,
+                  fill: true,
+                  tension: 0.4,
+                  spanGaps: true
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    callbacks: {
+                      label: function(ctx) { return ctx.parsed.y !== null ? ctx.parsed.y + '%' : 'Not graded'; }
+                    }
+                  }
+                },
+                scales: {
+                  x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+                  y: {
+                    min: 0, max: 100,
+                    grid: { display: false },
+                    ticks: { font: { size: 11 }, callback: function(v) { return v + '%'; } }
+                  }
+                }
+              }
+            });
+          })();
+        </script>
+        {% else %}
+        <div class="h-48 flex items-center justify-center rounded-xl bg-zinc-50 border border-zinc-100 text-secondary text-body-sm">
+          No exams yet
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Pending homework -->
+      <div>
+        <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-3">Pending Homework</p>
+        {% if item.pending_hw %}
+        <ul class="space-y-2">
+          {% for hw in item.pending_hw %}
+          <li class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-100">
+            <span class="text-body-sm font-medium text-amber-900 truncate">{{ hw.title }}</span>
+            <span class="text-xs text-amber-600 whitespace-nowrap">Due {{ hw.due }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="h-full min-h-[8rem] flex items-center justify-center rounded-xl bg-teal-50 border border-teal-100 text-teal-600 text-body-sm font-medium">
+          No pending homework!
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+  {% endfor %}
+
+  {% else %}
+  <div class="text-center py-16 text-secondary">
+    <svg class="w-12 h-12 mx-auto mb-4 text-zinc-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+    </svg>
+    <p class="text-body-sm">No children linked to your account yet.</p>
+    <p class="text-body-sm mt-1">Ask your teacher for the Family Access Code.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block after_main %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
