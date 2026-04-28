@@ -132,6 +132,48 @@
     {% endfor %}
   </section>
 
+  <!-- Pending Homework -->
+  {% if pending_homework %}
+  <section class="mt-8">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-h2 text-h2 text-on-background">Upcoming Homework</h2>
+      <span class="bg-amber-50 text-amber-600 text-xs font-bold px-2.5 py-1 rounded-full border border-amber-100">
+        {{ pending_homework | length }} pending
+      </span>
+    </div>
+    <div class="bg-white rounded-xl stripe-shadow overflow-hidden">
+      <ul class="divide-y divide-zinc-100">
+        {% for task in pending_homework %}
+        <li class="flex items-start gap-4 px-6 py-4" data-task-id="{{ task.id }}">
+          <div class="mt-0.5 w-5 h-5 rounded border-2 border-zinc-200 flex-shrink-0 flex items-center justify-center">
+            <svg class="w-3 h-3 text-zinc-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="font-label-md text-label-md text-on-background">{{ task.title }}</p>
+            {% if task.description %}
+            <p class="font-body-sm text-body-sm text-secondary mt-0.5 truncate">{{ task.description }}</p>
+            {% endif %}
+            <p class="font-label-sm text-label-sm text-secondary mt-1">Due {{ task.due_date.strftime('%d %b %Y') }}</p>
+            {% if task.resource_url %}
+            <a href="{{ task.resource_url }}" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center gap-1 mt-2 text-xs font-medium text-primary hover:underline">
+              <span class="material-symbols-outlined text-[14px]">open_in_new</span>
+              View Reference Material
+            </a>
+            {% endif %}
+          </div>
+          <span class="text-xs font-mono text-secondary bg-zinc-50 px-2 py-1 rounded-lg whitespace-nowrap self-center">
+            {{ task.due_date.strftime('%d %b') }}
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+
   <!-- Bento Cards -->
   <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
     <!-- Fee Status shortcut -->

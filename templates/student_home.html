@@ -110,6 +110,7 @@
             id="hw-item-{{ hs.id }}">
           <button
             onclick="toggleHomework({{ hs.id }}, this)"
+            data-task-id="{{ hs.homework.id }}"
             class="mt-0.5 w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center transition-all
               {% if hs.is_completed %}bg-primary border-primary{% else %}border-zinc-300 hover:border-primary{% endif %}"
             aria-label="Mark homework complete">
@@ -126,6 +127,15 @@
             <p class="text-xs text-zinc-400 mt-0.5 truncate">{{ hs.homework.description }}</p>
             {% endif %}
             <p class="text-xs text-zinc-400 mt-1">Due {{ hs.homework.due_date.strftime('%d %b %Y') }}</p>
+            {% if hs.homework.resource_url %}
+            <a href="{{ hs.homework.resource_url }}" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center gap-1 mt-1.5 text-xs font-medium text-primary hover:underline">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+              </svg>
+              View Reference Material
+            </a>
+            {% endif %}
           </div>
         </li>
         {% endfor %}

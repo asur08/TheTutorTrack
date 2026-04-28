@@ -241,6 +241,7 @@ class Homework(db.Model):
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=True)
     due_date = db.Column(db.Date, nullable=False)
+    resource_url = db.Column(db.String(500), nullable=True)
     statuses = db.relationship('HomeworkStatus', backref='homework', lazy=True, cascade='all, delete-orphan')
 
 
@@ -922,7 +923,19 @@ def dashboard():
         return render_template('index.html', courses=courses, pending_requests=pending_requests, all_students=all_students, current_date=current_date)
     else:
         enrollments = Enrollment.query.filter_by(student_id=current_user.id).all()
-        return render_template('student_portal.html', enrollments=enrollments, current_date=current_date)
+        today = datetime.date.today()
+        pending_homework = []
+        seen_hw_ids = set()
+        for enr in enrollments:
+            if enr.status == 'approved':
+                for batch in enr.course.batches:
+                    for hw in batch.homework:
+                        if hw.id not in seen_hw_ids and hw.due_date >= today:
+                            pending_homework.append(hw)
+                            seen_hw_ids.add(hw.id)
+        pending_homework.sort(key=lambda h: h.due_date)
+        return render_template('student_portal.html', enrollments=enrollments,
+                               current_date=current_date, pending_homework=pending_homework)
 
 @app.route('/create_course', methods=['POST'])
 @login_required
@@ -1321,7 +1334,9 @@ def create_homework(batch_id):
     except ValueError:
         flash('Invalid date format.', 'danger')
         return redirect(url_for('course', course_id=batch.course_class_id))
-    hw = Homework(batch_id=batch_id, title=title, description=description or None, due_date=due_date)
+    resource_url = request.form.get('resource_url', '').strip() or None
+    hw = Homework(batch_id=batch_id, title=title, description=description or None,
+                  due_date=due_date, resource_url=resource_url)
     db.session.add(hw)
     db.session.flush()
     for student in batch.students:
@@ -1475,6 +1490,10 @@ def parent_dashboard():
         total_sessions = ClassSession.query.filter_by(batch_id=child.batch_id).count()
         present_count = Attendance.query.filter_by(student_id=child.id, is_present=True).count()
         attendance_rate = round(present_count / total_sessions * 100) if total_sessions else None
+        cc = child.batch.course_class
+        total_topics = len(cc.topics)
+        covered_topics = sum(1 for t in cc.topics if t.is_completed)
+        syllabus_pct = round(covered_topics / total_topics * 100) if total_topics else 0
         children_data.append({
             'child': child,
             'exam_labels': exam_labels,
@@ -1482,6 +1501,9 @@ def parent_dashboard():
             'pending_hw': pending_titles,
             'attendance_rate': attendance_rate,
             'total_sessions': total_sessions,
+            'syllabus_pct': syllabus_pct,
+            'covered_topics': covered_topics,
+            'total_topics': total_topics,
         })
     return render_template('parent_dashboard.html', children_data=children_data)
 
