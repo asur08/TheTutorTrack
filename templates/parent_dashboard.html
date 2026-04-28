@@ -95,21 +95,82 @@
 
     <div class="p-6 grid md:grid-cols-2 gap-6">
 
-      <!-- Exam performance chart -->
+      <!-- Radar Chart: Exam Performance Profile -->
       <div>
-        <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-3">Exam Performance</p>
-        {% if item.exam_labels %}
-        <div class="relative h-48">
-          <canvas id="chart-{{ loop.index }}" class="w-full h-full"></canvas>
+        <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-3">Performance Radar</p>
+        {% if item.exam_labels and item.exam_labels | length >= 3 %}
+        <div class="relative h-52">
+          <canvas id="radar-{{ loop.index }}" class="w-full h-full"></canvas>
         </div>
         <script>
           (function() {
-            var ctx = document.getElementById('chart-{{ loop.index }}').getContext('2d');
+            var ctx = document.getElementById('radar-{{ loop.index }}').getContext('2d');
             var labels = {{ item.exam_labels | tojson }};
             var scores = {{ item.exam_scores | tojson }};
-            var gradient = ctx.createLinearGradient(0, 0, 0, 192);
-            gradient.addColorStop(0, 'rgba(13,148,136,0.25)');
-            gradient.addColorStop(1, 'rgba(13,148,136,0)');
+            new Chart(ctx, {
+              type: 'radar',
+              data: {
+                labels: labels,
+                datasets: [{
+                  label: 'Score %',
+                  data: scores,
+                  borderColor: '#00623f',
+                  borderWidth: 2,
+                  pointBackgroundColor: '#00623f',
+                  pointRadius: 3,
+                  pointHoverRadius: 5,
+                  backgroundColor: 'rgba(0,98,63,0.12)',
+                  fill: true,
+                  spanGaps: true
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    callbacks: {
+                      label: function(ctx) {
+                        return ctx.parsed.r !== null ? ctx.parsed.r + '%' : 'Not graded';
+                      }
+                    }
+                  }
+                },
+                scales: {
+                  r: {
+                    min: 0,
+                    max: 100,
+                    beginAtZero: true,
+                    grid: { color: 'rgba(0,0,0,0.06)' },
+                    angleLines: { color: 'rgba(0,0,0,0.06)' },
+                    pointLabels: { font: { size: 10, family: 'Inter' }, color: '#505f76' },
+                    ticks: {
+                      stepSize: 25,
+                      font: { size: 9 },
+                      color: '#9ca3af',
+                      backdropColor: 'transparent',
+                      callback: function(v) { return v + '%'; }
+                    }
+                  }
+                }
+              }
+            });
+          })();
+        </script>
+        {% elif item.exam_labels %}
+        <!-- Fewer than 3 exams: fall back to line chart -->
+        <div class="relative h-52">
+          <canvas id="radar-{{ loop.index }}" class="w-full h-full"></canvas>
+        </div>
+        <script>
+          (function() {
+            var ctx = document.getElementById('radar-{{ loop.index }}').getContext('2d');
+            var labels = {{ item.exam_labels | tojson }};
+            var scores = {{ item.exam_scores | tojson }};
+            var gradient = ctx.createLinearGradient(0, 0, 0, 208);
+            gradient.addColorStop(0, 'rgba(0,98,63,0.20)');
+            gradient.addColorStop(1, 'rgba(0,98,63,0)');
             new Chart(ctx, {
               type: 'line',
               data: {
@@ -117,9 +178,9 @@
                 datasets: [{
                   label: 'Score %',
                   data: scores,
-                  borderColor: '#0d9488',
+                  borderColor: '#00623f',
                   borderWidth: 2,
-                  pointBackgroundColor: '#0d9488',
+                  pointBackgroundColor: '#00623f',
                   pointRadius: 4,
                   pointHoverRadius: 6,
                   backgroundColor: gradient,
@@ -152,7 +213,7 @@
           })();
         </script>
         {% else %}
-        <div class="h-48 flex items-center justify-center rounded-xl bg-zinc-50 border border-zinc-100 text-secondary text-body-sm">
+        <div class="h-52 flex items-center justify-center rounded-xl bg-zinc-50 border border-zinc-100 text-secondary text-body-sm">
           No exams yet
         </div>
         {% endif %}

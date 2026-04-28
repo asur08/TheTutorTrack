@@ -117,6 +117,9 @@ class User(UserMixin, db.Model):
     upi_id = db.Column(db.String(100), nullable=True)
     institute_name = db.Column(db.String(150), nullable=True)
     teacher_id = db.Column(db.String(20), unique=True, nullable=True)
+    ai_credits = db.Column(db.Integer, default=10)
+    is_trial = db.Column(db.Boolean, default=True)
+    has_completed_onboarding = db.Column(db.Boolean, default=False)
     tickets = db.relationship('SupportTicket', backref='user', lazy=True, cascade="all, delete-orphan")
 
 class SupportTicket(db.Model):
@@ -270,6 +273,7 @@ class Score(db.Model):
     exam_id = db.Column(db.Integer, db.ForeignKey('exams.id'), nullable=False)
     student_id = db.Column(db.Integer, db.ForeignKey('student_profiles.id'), nullable=False)
     marks_obtained = db.Column(db.Float, nullable=False)
+    drafted_message = db.Column(db.Text, nullable=True)
     __table_args__ = (db.UniqueConstraint('exam_id', 'student_id', name='uq_exam_student'),)
 
 
@@ -323,6 +327,9 @@ with app.app_context():
             'upi_id': "ALTER TABLE users ADD COLUMN upi_id VARCHAR(100)",
             'institute_name': "ALTER TABLE users ADD COLUMN institute_name VARCHAR(150)",
             'teacher_id': "ALTER TABLE users ADD COLUMN teacher_id VARCHAR(20)",
+            'ai_credits': "ALTER TABLE users ADD COLUMN ai_credits INTEGER DEFAULT 10",
+            'is_trial': "ALTER TABLE users ADD COLUMN is_trial BOOLEAN DEFAULT TRUE",
+            'has_completed_onboarding': "ALTER TABLE users ADD COLUMN has_completed_onboarding BOOLEAN DEFAULT FALSE",
         }
         
         for col_name, alter_sql in migrations.items():
@@ -384,6 +391,18 @@ with app.app_context():
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping students.{col_name}: {e}")
 
+    # Migrate scores table
+    if 'scores' in inspector.get_table_names():
+        sc_columns = {col['name'] for col in inspector.get_columns('scores')}
+        if 'drafted_message' not in sc_columns:
+            try:
+                db.session.execute(text("ALTER TABLE scores ADD COLUMN drafted_message TEXT"))
+                db.session.commit()
+                print("[MIGRATION] Added missing column: scores.drafted_message")
+            except Exception as e:
+                db.session.rollback()
+                print(f"[MIGRATION] Skipping scores.drafted_message: {e}")
+
     # Pre-load MasterSyllabus if empty
     if MasterSyllabus.query.count() == 0:
         for grade, topics in NCERT_MATH_SYLLABUS.items():
@@ -392,6 +411,67 @@ with app.app_context():
         for grade, topics in NCERT_SCIENCE_SYLLABUS.items():
             for t in topics:
                 db.session.add(MasterSyllabus(grade_level=grade, subject='Science', topic_name=t))
+        db.session.commit()
+
+
+# --- AI Credit System ---
+
+def get_ai_service_config(user):
+    """Return (model_name, temperature) based on user tier."""
+    if user.is_trial:
+        return 'gemini-1.5-flash', 0.4
+    return 'gemini-1.5-pro', 0.2
+
+
+def limit_ai_usage(f):
+    """Decorator: gate any AI route behind ai_credits, decrement on success."""
+    from functools import wraps
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if current_user.ai_credits is None or current_user.ai_credits <= 0:
+            return redirect(url_for('upgrade_prompt'))
+        result = f(*args, **kwargs)
+        current_user.ai_credits = (current_user.ai_credits or 0) - 1
+        db.session.commit()
+        return result
+    return decorated
+
+
+def require_ai_credits(f):
+    """Decorator: gate teacher batch-analysis routes, consume 1 credit per call."""
+    from functools import wraps
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if current_user.ai_credits is None or current_user.ai_credits <= 0:
+            flash('You have used all your AI credits. Upgrade to continue.', 'error')
+            return redirect(url_for('upgrade_prompt'))
+        result = f(*args, **kwargs)
+        current_user.ai_credits = max(0, (current_user.ai_credits or 0) - 1)
+        db.session.commit()
+        return result
+    return decorated
+
+
+# --- Onboarding Mission Tracker ---
+
+def check_teacher_onboarding(user):
+    """Auto-complete onboarding when teacher hits all three milestones."""
+    if user.has_completed_onboarding:
+        return
+    courses = CourseClass.query.filter_by(user_id=user.id).all()
+    if not courses:
+        return
+    has_batch = any(c.batches for c in courses)
+    if not has_batch:
+        return
+    batch_ids = [b.id for c in courses for b in c.batches]
+    has_student = StudentProfile.query.filter(StudentProfile.batch_id.in_(batch_ids)).first() is not None
+    if not has_student:
+        return
+    all_exam_ids = [e.id for c in courses for b in c.batches for e in b.exams]
+    has_score = Score.query.filter(Score.exam_id.in_(all_exam_ids)).first() is not None if all_exam_ids else False
+    if has_batch and has_student and has_score:
+        user.has_completed_onboarding = True
         db.session.commit()
 
 
@@ -1177,14 +1257,14 @@ def toggle_fee(student_id):
 # --- AI Insight Route ---
 @app.route('/ai_insight/<int:student_id>')
 @login_required
+@limit_ai_usage
 def ai_insight(student_id):
     if not GEMINI_API_KEY:
         return jsonify({"error": "Gemini API key is not configured. Please add GEMINI_API_KEY to your environment variables."}), 500
-        
+
     student = Student.query.get_or_404(student_id)
     if student.course.user_id != current_user.id: return jsonify({"error": "Unauthorized"}), 403
-    
-    # Fetch last 5 records
+
     records = TestRecord.query.filter_by(student_id=student.id).order_by(TestRecord.test_date.desc()).limit(5).all()
 
     if not records:
@@ -1193,13 +1273,13 @@ def ai_insight(student_id):
     marks_summary = []
     for r in reversed(records):
         marks_summary.append(f"- {r.test_date} ({r.topic_name}): {r.marks_obtained}/{r.total_marks}")
-    
+
     marks_text = "\n".join(marks_summary)
-    
     prompt = f"Analyze these test marks for a math teacher. Identify the overall performance trend and give ONE concise, actionable teaching suggestion.\n\nStudent: {student.name}\nRecent Marks:\n{marks_text}"
-    
+
+    model_name, temperature = get_ai_service_config(current_user)
     try:
-        model = genai.GenerativeModel('gemini-1.5-flash')
+        model = genai.GenerativeModel(model_name, generation_config={"temperature": temperature})
         response = model.generate_content(prompt)
         insight_text = response.text.strip()
         return jsonify({"insight": insight_text})
@@ -1410,10 +1490,49 @@ def grade_exam(batch_id, exam_id):
             else:
                 db.session.add(Score(exam_id=exam_id, student_id=student.id, marks_obtained=marks))
         db.session.commit()
+        check_teacher_onboarding(current_user)
         flash('Scores saved.', 'success')
         return redirect(url_for('course', course_id=batch.course_class_id))
-    existing_scores = {s.student_id: s.marks_obtained for s in Score.query.filter_by(exam_id=exam_id).all()}
-    return render_template('grade_exam.html', batch=batch, exam=exam, existing_scores=existing_scores)
+    score_rows = Score.query.filter_by(exam_id=exam_id).all()
+    existing_scores = {s.student_id: s.marks_obtained for s in score_rows}
+    drafted_scores = {s.student_id: s.drafted_message for s in score_rows if s.drafted_message}
+    has_scores = bool(score_rows)
+    return render_template(
+        'grade_exam.html',
+        batch=batch,
+        exam=exam,
+        existing_scores=existing_scores,
+        drafted_scores=drafted_scores,
+        has_scores=has_scores,
+    )
+
+
+@app.route('/batch/<int:batch_id>/grade/<int:exam_id>/draft', methods=['POST'])
+@login_required
+@require_ai_credits
+def draft_batch_analysis(batch_id, exam_id):
+    batch = Batch.query.get_or_404(batch_id)
+    course = CourseClass.query.get_or_404(batch.course_class_id)
+    if course.teacher_id != current_user.id:
+        abort(403)
+    exam = Exam.query.get_or_404(exam_id)
+    from utils.ai_agent import draft_parent_update
+    for student in batch.students:
+        score_row = Score.query.filter_by(exam_id=exam_id, student_id=student.id).first()
+        if not score_row:
+            continue
+        msg = draft_parent_update(
+            student_name=student.name,
+            exam_name=exam.name,
+            score=score_row.marks_obtained,
+            total_marks=exam.total_marks,
+            topic=exam.name,
+        )
+        if msg:
+            score_row.drafted_message = msg
+    db.session.commit()
+    flash('AI messages drafted. Review and send below.', 'success')
+    return redirect(url_for('grade_exam', batch_id=batch_id, exam_id=exam_id))
 
 
 # ─── Attendance Engine ───────────────────────────────────────────────────────
@@ -1506,6 +1625,35 @@ def parent_dashboard():
             'total_topics': total_topics,
         })
     return render_template('parent_dashboard.html', children_data=children_data)
+
+
+# --- Upgrade Prompt ---
+@app.route('/upgrade')
+@login_required
+def upgrade_prompt():
+    return render_template('upgrade_prompt.html')
+
+
+# --- Parent Radar Data API ---
+@app.route('/api/parent/radar-data')
+@login_required
+def parent_radar_data():
+    if current_user.role not in ('parent', 'admin'):
+        return jsonify({"error": "Unauthorized"}), 403
+    student_id = request.args.get('student_id', type=int)
+    if not student_id:
+        return jsonify({"error": "student_id required"}), 400
+    child = StudentProfile.query.filter_by(id=student_id, parent_id=current_user.id).first()
+    if not child:
+        return jsonify({"error": "Not found"}), 404
+    exams = Exam.query.filter_by(batch_id=child.batch_id).order_by(Exam.date).all()
+    labels = []
+    scores = []
+    for e in exams:
+        sc = Score.query.filter_by(exam_id=e.id, student_id=child.id).first()
+        labels.append(e.name)
+        scores.append(round(sc.marks_obtained / e.total_marks * 100, 1) if sc else None)
+    return jsonify({"labels": labels, "scores": scores})
 
 
 if __name__ == '__main__':

@@ -1,0 +1,305 @@
+{
+  "version": "1.0",
+  "chunk_id": "chunk_03",
+  "timestamp": "2026-04-26T23:14:00Z",
+  "source_files": [
+    "static/images/icon-192x192.png",
+    "static/images/icon-512x512.png",
+    "static/reports/Jane_Doe_report.png"
+  ],
+  "nodes": [
+    {
+      "id": "brand_graduation_cap",
+      "type": "visual_asset",
+      "label": "Graduation Cap Icon",
+      "description": "Primary TutorTrack AI branding element featuring neon cyan/white gradient graduation cap on dark rounded background",
+      "attributes": {
+        "color_scheme": ["neon_cyan", "white", "dark_background"],
+        "shape": "graduation_cap",
+        "style": "gradient",
+        "background": "dark_rounded"
+      },
+      "confidence": 1.0
+    },
+    {
+      "id": "brand_network_nodes",
+      "type": "visual_element",
+      "label": "Connected Network Nodes",
+      "description": "Interconnected nodes surrounding graduation cap representing learning connectivity and knowledge network",
+      "attributes": {
+        "element_type": "nodes",
+        "arrangement": "surrounding",
+        "symbolism": "connectivity",
+        "color": "neon_cyan"
+      },
+      "confidence": 1.0
+    },
+    {
+      "id": "brand_upward_arrow",
+      "type": "visual_element",
+      "label": "Growth Arrow",
+      "description": "Upward arrow indicator within icon design representing student progress and educational advancement",
+      "attributes": {
+        "direction": "upward",
+        "symbolism": "growth",
+        "color": "neon_cyan"
+      },
+      "confidence": 0.9
+    },
+    {
+      "id": "asset_icon_192",
+      "type": "image_asset",
+      "label": "Icon 192x192",
+      "description": "Small-scale branding icon (192x192 pixels) for web manifests and app integration",
+      "attributes": {
+        "format": "png",
+        "dimensions": "192x192",
+        "dpi": "standard",
+        "location": "static/images/icon-192x192.png"
+      },
+      "confidence": 1.0
+    },
+    {
+      "id": "asset_icon_512",
+      "type": "image_asset",
+      "label": "Icon 512x512",
+      "description": "Large-scale branding icon (512x512 pixels) for high-resolution displays and app stores",
+      "attributes": {
+        "format": "png",
+        "dimensions": "512x512",
+        "dpi": "high_density",
+        "location": "static/images/icon-512x512.png"
+      },
+      "confidence": 1.0
+    },
+    {
+      "id": "report_performance_trend",
+      "type": "data_visualization",
+      "label": "Performance Trend Chart",
+      "description": "Line chart displaying student assessment performance over time",
+      "attributes": {
+        "chart_type": "line_chart",
+        "title": "Performance Trend: Jane Doe",
+        "y_axis": "Percentage (%)",
+        "y_range": [0, 100],
+        "x_axis": "Test Date"
+      },
+      "confidence": 1.0
+    },
+    {
+      "id": "student_jane_doe",
+      "type": "entity",
+      "label": "Jane Doe",
+      "description": "Student subject of performance report",
+      "attributes": {
+        "role": "student",
+        "name": "Jane Doe"
+      },
+      "confidence": 1.0
+    },
+    {
+      "id": "data_point_feb_04",
+      "type": "metric",
+      "label": "Assessment 2026-02-04",
+      "description": "Student performance assessment on February 4, 2026",
+      "attributes": {
+        "date": "2026-02-04",
+        "value_percent": 0
+      },
+      "confidence": 1.0
+    },
+    {
+      "id": "data_point_feb_20",
+      "type": "metric",
+      "label": "Assessment 2026-02-20",
+      "description": "Student performance assessment on February 20, 2026",
+      "attributes": {
+        "date": "2026-02-20",
+        "value_percent": 0
+      },
+      "confidence": 1.0
+    },
+    {
+      "id": "system_branding",
+      "type": "system_component",
+      "label": "Brand Identity System",
+      "description": "Unified visual branding framework for TutorTrack AI platform",
+      "attributes": {
+        "scope": "application_wide",
+        "component_type": "branding"
+      },
+      "confidence": 0.9
+    },
+    {
+      "id": "system_reporting",
+      "type": "system_component",
+      "label": "Student Performance Reporting",
+      "description": "Analytics and reporting system for tracking student assessment results",
+      "attributes": {
+        "scope": "educational_module",
+        "component_type": "analytics"
+      },
+      "confidence": 0.9
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_icon_composition_1",
+      "source": "asset_icon_192",
+      "target": "brand_graduation_cap",
+      "relationship_type": "contains",
+      "label": "Icon contains graduation cap",
+      "confidence": 1.0
+    },
+    {
+      "id": "edge_icon_composition_2",
+      "source": "asset_icon_192",
+      "target": "brand_network_nodes",
+      "relationship_type": "contains",
+      "label": "Icon contains network nodes",
+      "confidence": 1.0
+    },
+    {
+      "id": "edge_icon_composition_3",
+      "source": "asset_icon_192",
+      "target": "brand_upward_arrow",
+      "relationship_type": "contains",
+      "label": "Icon contains growth arrow",
+      "confidence": 0.9
+    },
+    {
+      "id": "edge_icon_resolution_scale",
+      "source": "asset_icon_512",
+      "target": "asset_icon_192",
+      "relationship_type": "variant_of",
+      "label": "512x512 is high-resolution variant of 192x192",
+      "confidence": 1.0
+    },
+    {
+      "id": "edge_icon_512_composition_1",
+      "source": "asset_icon_512",
+      "target": "brand_graduation_cap",
+      "relationship_type": "contains",
+      "label": "Icon 512 contains graduation cap",
+      "confidence": 1.0
+    },
+    {
+      "id": "edge_icon_512_composition_2",
+      "source": "asset_icon_512",
+      "target": "brand_network_nodes",
+      "relationship_type": "contains",
+      "label": "Icon 512 contains network nodes",
+      "confidence": 1.0
+    },
+    {
+      "id": "edge_branding_system",
+      "source": "brand_graduation_cap",
+      "target": "system_branding",
+      "relationship_type": "part_of",
+      "label": "Graduation cap is core branding element",
+      "confidence": 0.9
+    },
+    {
+      "id": "edge_connectivity_concept",
+      "source": "brand_network_nodes",
+      "target": "brand_graduation_cap",
+      "relationship_type": "enhances",
+      "label": "Network nodes enhance education/connectivity theme",
+      "confidence": 0.8
+    },
+    {
+      "id": "edge_progress_symbolism",
+      "source": "brand_upward_arrow",
+      "target": "system_branding",
+      "relationship_type": "represents",
+      "label": "Arrow represents platform growth theme",
+      "confidence": 0.8
+    },
+    {
+      "id": "edge_report_subject",
+      "source": "report_performance_trend",
+      "target": "student_jane_doe",
+      "relationship_type": "tracks",
+      "label": "Report tracks Jane Doe's performance",
+      "confidence": 1.0
+    },
+    {
+      "id": "edge_report_data_1",
+      "source": "report_performance_trend",
+      "target": "data_point_feb_04",
+      "relationship_type": "contains",
+      "label": "Report includes Feb 4 assessment",
+      "confidence": 1.0
+    },
+    {
+      "id": "edge_report_data_2",
+      "source": "report_performance_trend",
+      "target": "data_point_feb_20",
+      "relationship_type": "contains",
+      "label": "Report includes Feb 20 assessment",
+      "confidence": 1.0
+    },
+    {
+      "id": "edge_report_system",
+      "source": "report_performance_trend",
+      "target": "system_reporting",
+      "relationship_type": "part_of",
+      "label": "Performance chart is part of reporting system",
+      "confidence": 0.9
+    },
+    {
+      "id": "edge_student_system",
+      "source": "student_jane_doe",
+      "target": "system_reporting",
+      "relationship_type": "uses",
+      "label": "Student tracked by reporting system",
+      "confidence": 0.9
+    }
+  ],
+  "hyperedges": [
+    {
+      "id": "hyperedge_branding_composition",
+      "nodes": ["asset_icon_192", "asset_icon_512", "brand_graduation_cap", "brand_network_nodes", "brand_upward_arrow"],
+      "relationship_type": "visual_system",
+      "label": "Complete branding icon system",
+      "description": "Integrated visual branding elements across multiple resolutions",
+      "confidence": 1.0
+    },
+    {
+      "id": "hyperedge_performance_analytics",
+      "nodes": ["report_performance_trend", "student_jane_doe", "data_point_feb_04", "data_point_feb_20", "system_reporting"],
+      "relationship_type": "analytics_flow",
+      "label": "Student performance tracking workflow",
+      "description": "Complete student assessment and reporting pipeline",
+      "confidence": 0.95
+    },
+    {
+      "id": "hyperedge_platform_identity",
+      "nodes": ["system_branding", "system_reporting", "asset_icon_192", "asset_icon_512"],
+      "relationship_type": "platform_component",
+      "label": "Core platform identity and functions",
+      "description": "Primary visual and functional components of TutorTrack AI platform",
+      "confidence": 0.9
+    }
+  ],
+  "metadata": {
+    "extraction_method": "visual_analysis",
+    "image_count": 3,
+    "node_count": 11,
+    "edge_count": 14,
+    "hyperedge_count": 3,
+    "confidence_distribution": {
+      "extracted": 22,
+      "inferred": 4,
+      "ambiguous": 0
+    },
+    "tags": [
+      "branding",
+      "visual_identity",
+      "student_analytics",
+      "performance_tracking",
+      "icon_system",
+      "reporting"
+    ]
+  }
+}

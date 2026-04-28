@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Upgrade — TutorTrack AI{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto py-20 px-6 text-center">
+
+  <div class="w-16 h-16 rounded-2xl bg-amber-50 flex items-center justify-center mx-auto mb-6">
+    <span class="material-symbols-outlined text-amber-500 text-[32px]" style="font-variation-settings:'FILL' 1">bolt</span>
+  </div>
+
+  <h1 class="text-title-lg font-bold text-on-background mb-2">You've used all your AI credits</h1>
+  <p class="text-body-md text-secondary mb-8">
+    Free accounts include 10 AI insight generations. Upgrade to get unlimited access
+    to performance analytics, Socratic chat, and vision grading.
+  </p>
+
+  <div class="bg-white rounded-2xl border border-outline-variant shadow-sm p-8 mb-6 text-left">
+    <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-4">What you get with Pro</p>
+    <ul class="space-y-3">
+      {% for feature in [
+        ('workspace_premium', 'Unlimited AI performance insights'),
+        ('school', 'Socratic chat for every student'),
+        ('camera', 'Vision-based exam grading'),
+        ('bar_chart', 'Advanced radar analytics'),
+        ('support_agent', 'Priority support'),
+      ] %}
+      <li class="flex items-center gap-3">
+        <span class="material-symbols-outlined text-primary text-[20px]" style="font-variation-settings:'FILL' 1">{{ feature[0] }}</span>
+        <span class="text-body-sm text-on-background">{{ feature[1] }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <a href="mailto:support@tutortrack.ai?subject=Upgrade%20Request"
+     class="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white font-label-md px-6 py-3 rounded-xl transition-all active:scale-95">
+    <span class="material-symbols-outlined text-[18px]">mail</span>
+    Contact us to upgrade
+  </a>
+
+  <p class="mt-6 text-body-sm text-secondary">
+    Or <a href="{{ url_for('dashboard') }}" class="text-primary hover:underline">go back to your dashboard</a>.
+  </p>
+
+</div>
+{% endblock %}
