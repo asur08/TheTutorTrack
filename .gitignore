@@ -5,3 +5,4 @@ __pycache__/
 .env
 firebase-service-account.json
 *.DS_Store
+.claude/
