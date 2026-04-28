@@ -8,9 +8,7 @@ if _api_key:
 
 def get_ai_config() -> tuple[str, float]:
     """Return (model_name, temperature) based on AI_TIER env var."""
-    if os.environ.get("AI_TIER", "trial") == "pro":
-        return "gemini-1.5-pro", 0.2
-    return "gemini-1.5-flash", 0.7
+    return "gemini-2.5-flash", 0.7
 
 
 def draft_parent_update(

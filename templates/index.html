@@ -64,6 +64,36 @@
 
 </div>
 
+<!-- ── Today's Sessions ──────────────────────────────────────────────────── -->
+<div class="bg-white border border-outline-variant rounded-xl p-5 mb-5">
+  <div class="flex items-center gap-2 mb-4">
+    <span class="material-symbols-outlined text-primary" style="font-size:18px; font-variation-settings:'FILL' 1;">today</span>
+    <h3 class="text-title-sm font-semibold text-on-background">Today's Sessions</h3>
+  </div>
+  {% if today_sessions %}
+  <div class="space-y-2">
+    {% for item in today_sessions %}
+    <div class="flex items-center justify-between bg-surface-container border border-outline-variant rounded-xl p-3.5">
+      <div>
+        <p class="text-body-sm font-semibold text-on-background">{{ item.course.name }} — {{ item.batch.name }}</p>
+        <p class="text-body-xs text-secondary">{{ item.session.label or 'Session' }}</p>
+      </div>
+      <a href="{{ url_for('take_attendance', session_id=item.session.id) }}"
+         class="h-8 px-4 bg-primary text-white text-label-sm font-semibold rounded-lg hover:bg-primary-dark transition-all active:scale-[0.97] flex items-center gap-1.5">
+        <span class="material-symbols-outlined" style="font-size:14px;">how_to_reg</span>
+        Take Attendance
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="flex items-center gap-3 py-2">
+    <span class="material-symbols-outlined" style="font-size:22px; color: var(--color-secondary, #78716c);">event_busy</span>
+    <p class="text-body-sm text-secondary">No classes today. Schedule one to start taking attendance.</p>
+  </div>
+  {% endif %}
+</div>
+
 <!-- ── Create New Class ─────────────────────────────────────────────────── -->
 <div class="bg-white border border-outline-variant rounded-xl p-6 mb-5">
   <h3 class="text-title-sm font-semibold text-on-background mb-5">Create New Class</h3>
@@ -159,7 +189,8 @@
     {% set total_topics = course.topics|length %}
     {% set covered = course.topics|selectattr("is_completed", "equalto", true)|list|length %}
     {% set progress = (covered / total_topics * 100)|round(0)|int if total_topics > 0 else 0 %}
-    <div class="bg-white border border-outline-variant rounded-xl p-5 flex flex-col card-lift">
+    <div class="bg-white border border-outline-variant rounded-xl p-5 flex flex-col card-lift card-reveal"
+         style="animation-delay: {{ loop.index0 * 0.08 }}s;">
 
       <!-- Header row -->
       <div class="flex items-start justify-between mb-4">

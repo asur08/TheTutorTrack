@@ -17,8 +17,8 @@ from flask_limiter.util import get_remote_address
 from werkzeug.middleware.proxy_fix import ProxyFix
 load_dotenv()
 
-# Configure Gemini
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+# Configure Gemini — accept either GEMINI_API_KEY or GOOGLE_API_KEY
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
 if GEMINI_API_KEY:
     genai.configure(api_key=GEMINI_API_KEY)
 
@@ -418,9 +418,7 @@ with app.app_context():
 
 def get_ai_service_config(user):
     """Return (model_name, temperature) based on user tier."""
-    if user.is_trial:
-        return 'gemini-1.5-flash', 0.4
-    return 'gemini-1.5-pro', 0.2
+    return 'gemini-2.5-flash', 0.4
 
 
 def limit_ai_usage(f):
@@ -995,12 +993,22 @@ def dashboard():
         courses = CourseClass.query.filter_by(user_id=current_user.id).all()
         course_ids = [c.id for c in courses]
         pending_requests = Enrollment.query.filter(Enrollment.class_id.in_(course_ids), Enrollment.status == 'pending').all() if course_ids else []
-        
+
         all_students = []
         for c in courses:
             all_students.extend(c.students)
-            
-        return render_template('index.html', courses=courses, pending_requests=pending_requests, all_students=all_students, current_date=current_date)
+
+        today = datetime.date.today()
+        today_sessions = []
+        for c in courses:
+            for batch in c.batches:
+                for s in batch.sessions:
+                    if s.date == today:
+                        today_sessions.append({'session': s, 'batch': batch, 'course': c})
+
+        return render_template('index.html', courses=courses, pending_requests=pending_requests,
+                               all_students=all_students, current_date=current_date,
+                               today_sessions=today_sessions)
     else:
         enrollments = Enrollment.query.filter_by(student_id=current_user.id).all()
         today = datetime.date.today()
@@ -1700,6 +1708,47 @@ def class_radar_data(class_id):
             labels.append(exam.name)
             scores.append(avg_pct)
     return jsonify({"labels": labels, "scores": scores})
+
+
+@app.route('/ai/health')
+@login_required
+def ai_health():
+    """Manual connection check — hits Gemini and reports DB + AI status."""
+    import sys
+    results = {}
+
+    # DB check
+    try:
+        db.session.execute(db.text('SELECT 1'))
+        db.session.commit()
+        results['database'] = 'ok'
+        db_url = app.config.get('SQLALCHEMY_DATABASE_URI', '')
+        results['database_engine'] = 'postgresql' if 'postgresql' in db_url else 'sqlite'
+    except Exception as e:
+        results['database'] = f'error: {e}'
+
+    # Gemini check
+    if not GEMINI_API_KEY:
+        results['gemini'] = 'error: GEMINI_API_KEY / GOOGLE_API_KEY not set'
+    else:
+        try:
+            model = genai.GenerativeModel(
+                'gemini-2.5-flash',
+                generation_config={'temperature': 0.1},
+            )
+            resp = model.generate_content('Reply with exactly: OK')
+            results['gemini'] = 'ok'
+            results['gemini_model'] = 'gemini-2.5-flash'
+            results['gemini_response'] = resp.text.strip()[:80]
+        except Exception as e:
+            results['gemini'] = f'error: {e}'
+
+    all_ok = all(str(v).startswith('ok') or (isinstance(v, str) and not v.startswith('error'))
+                 for k, v in results.items() if k in ('database', 'gemini'))
+    if all_ok:
+        print('TutorTrack AI: Brain Connected & Memory Synced.', file=sys.stdout)
+
+    return jsonify({'status': 'ok' if all_ok else 'degraded', 'checks': results})
 
 
 if __name__ == '__main__':
