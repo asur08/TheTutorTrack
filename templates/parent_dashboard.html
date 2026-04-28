@@ -49,6 +49,36 @@
       {% endif %}
     </div>
 
+    <!-- Attendance Rate Banner -->
+    {% if item.total_sessions > 0 %}
+    <div class="px-6 py-4 border-b border-outline-variant flex items-center gap-4
+                {% if item.attendance_rate >= 80 %}bg-green-50{% else %}bg-red-50{% endif %}">
+      <div class="flex-shrink-0 w-14 h-14 rounded-full flex items-center justify-center font-bold text-xl
+                  {% if item.attendance_rate >= 80 %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-600{% endif %}">
+        {{ item.attendance_rate }}%
+      </div>
+      <div>
+        <p class="text-sm font-semibold
+                  {% if item.attendance_rate >= 80 %}text-green-800{% else %}text-red-700{% endif %}">
+          Attendance Rate
+        </p>
+        <p class="text-xs mt-0.5
+                  {% if item.attendance_rate >= 80 %}text-green-600{% else %}text-red-500{% endif %}">
+          {% if item.attendance_rate >= 80 %}
+            Great attendance across {{ item.total_sessions }} recorded session{{ 's' if item.total_sessions != 1 }}.
+          {% else %}
+            Below 80% — may need attention. {{ item.total_sessions }} session{{ 's' if item.total_sessions != 1 }} recorded.
+          {% endif %}
+        </p>
+      </div>
+      <div class="ml-auto w-28 bg-white/60 rounded-full h-2 overflow-hidden">
+        <div class="h-2 rounded-full
+                    {% if item.attendance_rate >= 80 %}bg-green-500{% else %}bg-red-400{% endif %}"
+             style="width: {{ item.attendance_rate }}%"></div>
+      </div>
+    </div>
+    {% endif %}
+
     <div class="p-6 grid md:grid-cols-2 gap-6">
 
       <!-- Exam performance chart -->

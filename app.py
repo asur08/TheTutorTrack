@@ -272,6 +272,25 @@ class Score(db.Model):
     __table_args__ = (db.UniqueConstraint('exam_id', 'student_id', name='uq_exam_student'),)
 
 
+class ClassSession(db.Model):
+    __tablename__ = 'class_sessions'
+    id = db.Column(db.Integer, primary_key=True)
+    batch_id = db.Column(db.Integer, db.ForeignKey('batches.id'), nullable=False)
+    date = db.Column(db.Date, nullable=False)
+    label = db.Column(db.String(200), nullable=True)
+    batch = db.relationship('Batch', backref='sessions', lazy=True)
+    attendance = db.relationship('Attendance', backref='session', lazy=True, cascade='all, delete-orphan')
+
+
+class Attendance(db.Model):
+    __tablename__ = 'attendance'
+    id = db.Column(db.Integer, primary_key=True)
+    session_id = db.Column(db.Integer, db.ForeignKey('class_sessions.id'), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey('student_profiles.id'), nullable=False)
+    is_present = db.Column(db.Boolean, default=True, nullable=False)
+    __table_args__ = (db.UniqueConstraint('session_id', 'student_id', name='uq_session_student'),)
+
+
 @login_manager.user_loader
 def load_user(user_id):
     return User.query.get(int(user_id))
@@ -1382,6 +1401,55 @@ def grade_exam(batch_id, exam_id):
     return render_template('grade_exam.html', batch=batch, exam=exam, existing_scores=existing_scores)
 
 
+# ─── Attendance Engine ───────────────────────────────────────────────────────
+
+@app.route('/batch/<int:batch_id>/create_session', methods=['POST'])
+@login_required
+def create_session(batch_id):
+    batch = Batch.query.get_or_404(batch_id)
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+    date_str = request.form.get('session_date', '').strip()
+    label = request.form.get('label', '').strip() or None
+    if not date_str:
+        flash('Session date is required.', 'error')
+        return redirect(url_for('course', course_id=batch.course_class_id))
+    try:
+        session_date = datetime.date.fromisoformat(date_str)
+    except ValueError:
+        flash('Invalid date format.', 'error')
+        return redirect(url_for('course', course_id=batch.course_class_id))
+    cs = ClassSession(batch_id=batch_id, date=session_date, label=label)
+    db.session.add(cs)
+    db.session.commit()
+    return redirect(url_for('take_attendance', session_id=cs.id))
+
+
+@app.route('/session/<int:session_id>/attendance', methods=['GET', 'POST'])
+@login_required
+def take_attendance(session_id):
+    cs = ClassSession.query.get_or_404(session_id)
+    batch = cs.batch
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+    students = StudentProfile.query.filter_by(batch_id=batch.id).order_by(StudentProfile.name).all()
+    if request.method == 'POST':
+        present_ids = set(int(x) for x in request.form.getlist('present'))
+        for student in students:
+            existing = Attendance.query.filter_by(session_id=session_id, student_id=student.id).first()
+            is_present = student.id in present_ids
+            if existing:
+                existing.is_present = is_present
+            else:
+                db.session.add(Attendance(session_id=session_id, student_id=student.id, is_present=is_present))
+        db.session.commit()
+        flash('Attendance saved.', 'success')
+        return redirect(url_for('course', course_id=batch.course_class_id))
+    existing_records = {a.student_id: a.is_present for a in cs.attendance}
+    return render_template('take_attendance.html', cs=cs, batch=batch, students=students,
+                           existing_records=existing_records)
+
+
 # ─── Parent Dashboard ────────────────────────────────────────────────────────
 
 @app.route('/parent/dashboard')
@@ -1404,11 +1472,16 @@ def parent_dashboard():
             hw = Homework.query.get(hs.homework_id)
             if hw:
                 pending_titles.append({'title': hw.title, 'due': hw.due_date.strftime('%d %b')})
+        total_sessions = ClassSession.query.filter_by(batch_id=child.batch_id).count()
+        present_count = Attendance.query.filter_by(student_id=child.id, is_present=True).count()
+        attendance_rate = round(present_count / total_sessions * 100) if total_sessions else None
         children_data.append({
             'child': child,
             'exam_labels': exam_labels,
             'exam_scores': exam_scores,
             'pending_hw': pending_titles,
+            'attendance_rate': attendance_rate,
+            'total_sessions': total_sessions,
         })
     return render_template('parent_dashboard.html', children_data=children_data)
 
