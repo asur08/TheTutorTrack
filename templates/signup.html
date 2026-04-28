@@ -1,82 +1,102 @@
 {% extends "base_auth.html" %}
 
-{% block title %}Sign Up - TutorTrack AI{% endblock %}
+{% block title %}Sign Up — TutorTrack AI{% endblock %}
 
 {% block content %}
-<div class="bg-white rounded-2xl p-8 stripe-shadow">
-  <div class="mb-8">
-    <h2 class="font-h1 text-h1 text-on-background mb-2">Create account</h2>
-    <p class="font-body-md text-body-md text-on-surface-variant">Start tracking student performance today</p>
+<div class="glass-card rounded-2xl p-8">
+
+  <!-- Heading -->
+  <div class="mb-7">
+    <h2 class="text-2xl font-bold text-white tracking-tight mb-1">Create account</h2>
+    <p class="text-sm" style="color: rgba(255,255,255,0.38);">Start tracking student performance today</p>
   </div>
 
   <form action="{{ url_for('signup') }}" method="POST" class="space-y-5" id="signup-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
     <div>
-      <label for="username" class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Email Address</label>
+      <label for="username" class="label-dim">Email Address</label>
       <input type="email" id="username" name="username" required
-        class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md"
+        class="input-dark"
         placeholder="you@example.com"/>
     </div>
 
     <div>
-      <label for="password" class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Password</label>
+      <label for="password" class="label-dim">Password</label>
       <input type="password" id="password" name="password" required
-        class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md"
+        class="input-dark"
         placeholder="Create a password"/>
     </div>
 
     <div>
-      <label class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-3">I am a</label>
+      <label class="label-dim">I am a</label>
       <div class="grid grid-cols-2 gap-3">
-        <label class="role-option flex items-center gap-3 p-4 rounded-xl border-2 border-zinc-200 cursor-pointer transition-all hover:border-primary/40" data-role="student">
+        <label class="role-option flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all"
+               style="border: 1.5px solid rgba(255,255,255,0.10);" data-role="student">
           <input type="radio" name="role" value="student" class="sr-only" checked/>
-          <span class="material-symbols-outlined text-zinc-400 text-[22px]">school</span>
-          <span class="font-label-md text-label-md text-zinc-700">Student</span>
+          <span class="material-symbols-outlined text-[22px]" style="color: rgba(255,255,255,0.4);">school</span>
+          <span class="text-sm font-semibold" style="color: rgba(255,255,255,0.7);">Student</span>
         </label>
-        <label class="role-option flex items-center gap-3 p-4 rounded-xl border-2 border-zinc-200 cursor-pointer transition-all hover:border-primary/40" data-role="teacher">
+        <label class="role-option flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all"
+               style="border: 1.5px solid rgba(255,255,255,0.10);" data-role="teacher">
           <input type="radio" name="role" value="teacher" class="sr-only"/>
-          <span class="material-symbols-outlined text-zinc-400 text-[22px]">cast_for_education</span>
-          <span class="font-label-md text-label-md text-zinc-700">Teacher</span>
+          <span class="material-symbols-outlined text-[22px]" style="color: rgba(255,255,255,0.4);">cast_for_education</span>
+          <span class="text-sm font-semibold" style="color: rgba(255,255,255,0.7);">Teacher</span>
         </label>
       </div>
     </div>
 
     <div id="referral-group" class="hidden">
-      <label for="referred_by" class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-2">Referral Code <span class="normal-case text-zinc-400">(optional)</span></label>
+      <label for="referred_by" class="label-dim">
+        Referral Code <span style="text-transform:none; font-weight:400; color: rgba(255,255,255,0.22);">(optional)</span>
+      </label>
       <input type="text" id="referred_by" name="referred_by"
-        class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all font-body-md text-body-md"
+        class="input-dark"
         placeholder="e.g. TCH-123456"/>
     </div>
 
-    <button type="submit"
-      class="w-full h-12 bg-primary hover:bg-primary/90 text-white font-label-md text-label-md rounded-xl transition-all active:scale-[0.98] mt-2">
-      Create Account
-    </button>
+    <button type="submit" class="btn-teal mt-2">Create Account</button>
   </form>
 
-  <p class="mt-6 text-center font-body-sm text-body-sm text-secondary">
+  <p class="mt-6 text-center text-sm" style="color: rgba(255,255,255,0.32);">
     Already have an account?
-    <a href="{{ url_for('login') }}" class="text-primary font-semibold hover:underline">Sign In</a>
+    <a href="{{ url_for('login') }}" class="text-[#2dd4bf] font-semibold hover:opacity-75 transition-opacity ml-1">Sign In</a>
   </p>
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-const roleOptions = document.querySelectorAll('.role-option');
-const referralGroup = document.getElementById('referral-group');
+var roleOptions = document.querySelectorAll('.role-option');
+var referralGroup = document.getElementById('referral-group');
 
-roleOptions.forEach(option => {
-  option.addEventListener('click', () => {
-    const radio = option.querySelector('input[type="radio"]');
+function setRoleActive(activeOption) {
+  roleOptions.forEach(function(o) {
+    o.style.borderColor = 'rgba(255,255,255,0.10)';
+    o.style.background = 'transparent';
+    var icon = o.querySelector('.material-symbols-outlined');
+    var label = o.querySelector('span:last-child');
+    if (icon) icon.style.color = 'rgba(255,255,255,0.4)';
+    if (label) label.style.color = 'rgba(255,255,255,0.7)';
+  });
+  activeOption.style.borderColor = 'rgba(45,212,191,0.50)';
+  activeOption.style.background = 'rgba(45,212,191,0.07)';
+  var icon = activeOption.querySelector('.material-symbols-outlined');
+  var label = activeOption.querySelector('span:last-child');
+  if (icon) icon.style.color = '#2dd4bf';
+  if (label) label.style.color = '#f0f6fc';
+}
+
+roleOptions.forEach(function(option) {
+  option.addEventListener('click', function() {
+    var radio = option.querySelector('input[type="radio"]');
     radio.checked = true;
-    roleOptions.forEach(o => o.classList.remove('border-primary', 'bg-primary/5'));
-    option.classList.add('border-primary', 'bg-primary/5');
+    setRoleActive(option);
     referralGroup.classList.toggle('hidden', radio.value !== 'teacher');
   });
 });
 
-// Set initial active state for student
-document.querySelector('[data-role="student"]').classList.add('border-primary', 'bg-primary/5');
+// Initial active state
+setRoleActive(document.querySelector('[data-role="student"]'));
 </script>
 {% endblock %}

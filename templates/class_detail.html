@@ -1,0 +1,395 @@
+{% extends "base.html" %}
+{% block title %}{{ course.name }} — TutorTrack AI{% endblock %}
+{% block page_title %}{{ course.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── Card shell ── */
+  .cd-card {
+    background: rgba(13,17,23,0.92);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 1rem;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+  }
+  /* ── Stat badges ── */
+  .stat-badge {
+    background: rgba(45,212,191,0.08);
+    border: 1px solid rgba(45,212,191,0.18);
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+  }
+  /* ── Tabs ── */
+  .cd-tab {
+    cursor: pointer;
+    padding: 0.55rem 1.1rem;
+    border-radius: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: rgba(255,255,255,0.38);
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+  .cd-tab:hover { color: rgba(255,255,255,0.65); background: rgba(255,255,255,0.04); }
+  .cd-tab.active {
+    background: rgba(45,212,191,0.12);
+    color: #2dd4bf;
+    border: 1px solid rgba(45,212,191,0.22);
+  }
+  /* ── Inputs ── */
+  .cd-input {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 0.5rem;
+    color: #e5e7eb;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.8125rem;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .cd-input:focus { border-color: rgba(45,212,191,0.45); }
+  /* ── Teal button ── */
+  .cd-btn-teal {
+    background: linear-gradient(135deg, #0d9488 0%, #2dd4bf 100%);
+    color: #fff; font-weight: 700; font-size: 0.8125rem;
+    padding: 0.55rem 1.4rem;
+    border-radius: 0.5rem;
+    border: none; cursor: pointer;
+    transition: all 0.18s;
+    display: inline-flex; align-items: center; gap: 0.4rem;
+  }
+  .cd-btn-teal:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(45,212,191,0.30); }
+  /* ── Topic pill ── */
+  .topic-done  { color: #2dd4bf; }
+  .topic-todo  { color: rgba(255,255,255,0.30); }
+  /* ── Student avatar ── */
+  .stu-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #0d9488, #2dd4bf);
+    flex-shrink: 0;
+  }
+  /* ── Session row ── */
+  .sess-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.65rem 0;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  .sess-row:first-child { border-top: none; }
+  /* ── Tab panel ── */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="-mx-6 -my-6 min-h-screen px-6 py-8"
+     style="background: linear-gradient(160deg, #0d1117 0%, #0f1923 100%);">
+
+  <!-- ── Page header ── -->
+  <div class="flex items-center gap-3 mb-7">
+    <a href="{{ url_for('view_course', course_id=course.id) }}"
+       class="flex items-center justify-center w-9 h-9 rounded-lg transition-colors"
+       style="background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.50);"
+       onmouseover="this.style.background='rgba(255,255,255,0.09)'"
+       onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+      <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+    </a>
+    <div>
+      <h1 class="text-xl font-bold text-white tracking-tight">{{ course.name }}</h1>
+      <p class="text-[11px]" style="color: rgba(255,255,255,0.35);">Class analytics &amp; management</p>
+    </div>
+  </div>
+
+  <!-- ── Stats strip ── -->
+  <div class="grid grid-cols-3 gap-4 mb-6">
+    <div class="stat-badge text-center">
+      <p class="text-2xl font-bold" style="color:#2dd4bf;">{{ syllabus_pct }}%</p>
+      <p class="text-[11px] mt-0.5" style="color: rgba(255,255,255,0.38);">Syllabus covered</p>
+    </div>
+    <div class="stat-badge text-center">
+      <p class="text-2xl font-bold text-white">{{ total_students }}</p>
+      <p class="text-[11px] mt-0.5" style="color: rgba(255,255,255,0.38);">Students</p>
+    </div>
+    <div class="stat-badge text-center">
+      <p class="text-2xl font-bold text-white">{{ all_sessions | length }}</p>
+      <p class="text-[11px] mt-0.5" style="color: rgba(255,255,255,0.38);">Sessions held</p>
+    </div>
+  </div>
+
+  <!-- ── Tab bar ── -->
+  <div class="flex gap-2 mb-5 flex-wrap">
+    <button class="cd-tab active" onclick="showTab('overview')">Overview</button>
+    <button class="cd-tab" onclick="showTab('students')">Students</button>
+    <button class="cd-tab" onclick="showTab('schedule')">Schedule</button>
+    <button class="cd-tab" onclick="showTab('attendance')">Attendance</button>
+  </div>
+
+  <!-- ════════════════════════════ OVERVIEW TAB ════════════════════════════ -->
+  <div id="tab-overview" class="tab-panel active">
+    <div class="grid gap-5 lg:grid-cols-2">
+
+      <!-- Radar chart -->
+      <div class="cd-card p-5">
+        <p class="text-xs font-bold uppercase tracking-widest mb-4"
+           style="color: rgba(45,212,191,0.65);">Class Performance Radar</p>
+        <canvas id="classRadar" height="220"></canvas>
+        <p id="radar-empty" class="text-center text-sm mt-4 hidden"
+           style="color: rgba(255,255,255,0.30);">No exam scores yet.</p>
+      </div>
+
+      <!-- Syllabus progress -->
+      <div class="cd-card p-5">
+        <p class="text-xs font-bold uppercase tracking-widest mb-4"
+           style="color: rgba(45,212,191,0.65);">Syllabus ({{ covered }}/{{ total_topics }} topics)</p>
+
+        <!-- Progress bar -->
+        <div class="w-full rounded-full h-2 mb-4" style="background: rgba(255,255,255,0.07);">
+          <div class="h-2 rounded-full transition-all"
+               style="width: {{ syllabus_pct }}%; background: linear-gradient(90deg,#0d9488,#2dd4bf);"></div>
+        </div>
+
+        <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+          {% if topics %}
+            {% for topic in topics %}
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[16px] flex-shrink-0
+                           {% if topic.is_completed %}topic-done{% else %}topic-todo{% endif %}"
+                    style="font-variation-settings:'FILL' 1;">
+                {% if topic.is_completed %}check_circle{% else %}radio_button_unchecked{% endif %}
+              </span>
+              <span class="text-[13px] {% if topic.is_completed %}text-white{% else %}"
+                    style="{% if not topic.is_completed %}color: rgba(255,255,255,0.38);{% endif %}">
+                {{ topic.name }}
+              </span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-sm" style="color: rgba(255,255,255,0.30);">No topics added yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════ STUDENTS TAB ════════════════════════════ -->
+  <div id="tab-students" class="tab-panel">
+    {% if course.batches %}
+      {% for batch in course.batches %}
+      <div class="cd-card p-5 mb-4">
+        <p class="text-xs font-bold uppercase tracking-widest mb-4"
+           style="color: rgba(45,212,191,0.65);">{{ batch.name }}</p>
+        {% if batch.students %}
+        <div class="space-y-3">
+          {% for stu in batch.students %}
+          <div class="flex items-center gap-3">
+            <div class="stu-avatar">
+              {{ stu.name[:2] | upper }}
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold text-white truncate">{{ stu.name }}</p>
+              <p class="text-[11px]" style="color: rgba(255,255,255,0.35);">
+                Code: <span style="color:#2dd4bf; font-family: monospace;">{{ stu.family_code }}</span>
+              </p>
+            </div>
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full"
+                  style="{% if stu.user %}background:rgba(45,212,191,0.12);color:#2dd4bf;border:1px solid rgba(45,212,191,0.25);{% else %}background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.30);border:1px solid rgba(255,255,255,0.08);{% endif %}">
+              {% if stu.user %}active{% else %}pending{% endif %}
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+          <p class="text-sm" style="color: rgba(255,255,255,0.30);">No students in this batch yet.</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="cd-card p-8 text-center">
+        <span class="material-symbols-outlined text-[40px] mb-3"
+              style="color: rgba(255,255,255,0.18);">group</span>
+        <p style="color: rgba(255,255,255,0.35);">No batches created yet.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ════════════════════════════ SCHEDULE TAB ════════════════════════════ -->
+  <div id="tab-schedule" class="tab-panel">
+    <div class="cd-card p-5 mb-5">
+      <p class="text-xs font-bold uppercase tracking-widest mb-4"
+         style="color: rgba(45,212,191,0.65);">Add New Session</p>
+
+      {% if course.batches %}
+      <form id="scheduleForm" method="POST"
+            action="{{ url_for('create_session', batch_id=course.batches[0].id) }}">
+        <div class="grid gap-4 sm:grid-cols-3">
+          <!-- Batch selector -->
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wide mb-1.5"
+                   style="color: rgba(255,255,255,0.40);">Batch</label>
+            <select class="cd-input" onchange="updateScheduleAction(this)">
+              {% for batch in course.batches %}
+              <option value="{{ url_for('create_session', batch_id=batch.id) }}">{{ batch.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <!-- Date -->
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wide mb-1.5"
+                   style="color: rgba(255,255,255,0.40);">Date</label>
+            <input type="date" name="date" required class="cd-input">
+          </div>
+          <!-- Label -->
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wide mb-1.5"
+                   style="color: rgba(255,255,255,0.40);">Label (optional)</label>
+            <input type="text" name="label" class="cd-input" placeholder="e.g. Chapter 3 intro">
+          </div>
+        </div>
+        <div class="mt-4">
+          <button type="submit" class="cd-btn-teal">
+            <span class="material-symbols-outlined text-[16px]">add_circle</span>
+            Add Session
+          </button>
+        </div>
+      </form>
+      {% else %}
+        <p class="text-sm" style="color: rgba(255,255,255,0.35);">Create a batch first to add sessions.</p>
+      {% endif %}
+    </div>
+
+    <!-- Recent sessions by batch -->
+    {% for batch in course.batches %}
+    {% set batch_sessions = all_sessions | selectattr('batch.id', 'equalto', batch.id) | list %}
+    {% if batch_sessions %}
+    <div class="cd-card p-5 mb-4">
+      <p class="text-xs font-bold uppercase tracking-widest mb-3"
+         style="color: rgba(45,212,191,0.65);">{{ batch.name }} Sessions</p>
+      {% for item in batch_sessions %}
+      <div class="sess-row">
+        <div>
+          <p class="text-sm font-semibold text-white">
+            {{ item.session.label or item.session.date.strftime('%b %d, %Y') }}
+          </p>
+          <p class="text-[11px]" style="color: rgba(255,255,255,0.35);">
+            {{ item.session.date.strftime('%a, %b %d %Y') }}
+          </p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+
+  <!-- ════════════════════════════ ATTENDANCE TAB ════════════════════════════ -->
+  <div id="tab-attendance" class="tab-panel">
+    {% if all_sessions %}
+    <div class="cd-card p-5">
+      <p class="text-xs font-bold uppercase tracking-widest mb-4"
+         style="color: rgba(45,212,191,0.65);">All Sessions — Attendance</p>
+      {% for item in all_sessions %}
+      {% set session = item.session %}
+      {% set batch = item.batch %}
+      {% set total_stu = batch.students | length %}
+      {% set present_count = session.attendance | selectattr('is_present', 'equalto', true) | list | length %}
+      <div class="sess-row">
+        <div class="flex-1">
+          <p class="text-sm font-semibold text-white">
+            {{ session.label or session.date.strftime('%b %d, %Y') }}
+            <span class="ml-2 text-[10px] font-normal" style="color: rgba(255,255,255,0.35);">
+              {{ batch.name }}
+            </span>
+          </p>
+          <p class="text-[11px]" style="color: rgba(255,255,255,0.35);">
+            {{ session.date.strftime('%a, %b %d %Y') }}
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          {% if session.attendance | length > 0 %}
+          <span class="text-[12px] font-semibold"
+                style="color: {% if present_count == total_stu %}#2dd4bf{% else %}rgba(255,255,255,0.55){% endif %};">
+            {{ present_count }}/{{ total_stu }}
+          </span>
+          {% else %}
+          <span class="text-[11px]" style="color: rgba(255,255,255,0.28);">Not taken</span>
+          {% endif %}
+          <a href="{{ url_for('take_attendance', session_id=session.id) }}"
+             class="cd-btn-teal" style="padding: 0.35rem 0.85rem; font-size: 0.75rem;">
+            <span class="material-symbols-outlined text-[14px]">how_to_reg</span>
+            {% if session.attendance | length > 0 %}Edit{% else %}Mark{% endif %}
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="cd-card p-8 text-center">
+      <span class="material-symbols-outlined text-[40px] mb-3"
+            style="color: rgba(255,255,255,0.18);">event_busy</span>
+      <p style="color: rgba(255,255,255,0.35);">No sessions scheduled yet.</p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  // ── Tab switcher ──────────────────────────────────────────────────────────
+  function showTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.cd-tab').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.currentTarget.classList.add('active');
+  }
+
+  // ── Schedule form batch routing ───────────────────────────────────────────
+  function updateScheduleAction(sel) {
+    document.getElementById('scheduleForm').action = sel.value;
+  }
+
+  // ── Radar chart ───────────────────────────────────────────────────────────
+  (async () => {
+    const res = await fetch('/api/analytics/radar/{{ course.id }}');
+    const data = await res.json();
+    if (!data.labels || data.labels.length === 0) {
+      document.getElementById('radar-empty').classList.remove('hidden');
+      document.getElementById('classRadar').style.display = 'none';
+      return;
+    }
+    new Chart(document.getElementById('classRadar'), {
+      type: 'radar',
+      data: {
+        labels: data.labels,
+        datasets: [{
+          label: 'Avg Score %',
+          data: data.scores,
+          backgroundColor: 'rgba(45,212,191,0.12)',
+          borderColor: '#2dd4bf',
+          pointBackgroundColor: '#2dd4bf',
+          pointRadius: 4,
+          borderWidth: 2,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          r: {
+            min: 0, max: 100,
+            ticks: { color: 'rgba(255,255,255,0.35)', stepSize: 25, font: { size: 10 } },
+            grid: { color: 'rgba(255,255,255,0.07)' },
+            pointLabels: { color: 'rgba(255,255,255,0.55)', font: { size: 11 } },
+            angleLines: { color: 'rgba(255,255,255,0.07)' },
+          }
+        }
+      }
+    });
+  })();
+</script>
+{% endblock %}

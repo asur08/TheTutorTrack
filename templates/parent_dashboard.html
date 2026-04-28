@@ -1,260 +1,288 @@
 {% extends "base.html" %}
 
 {% block title %}My Children — TutorTrack AI{% endblock %}
+{% block page_title %}My Children{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto py-8 px-4 space-y-8">
 
-  <div>
-    <h1 class="text-title-lg font-bold text-on-background">My Children</h1>
-    <p class="text-body-sm text-secondary mt-1">Performance trends and pending homework at a glance.</p>
+{% if children_data %}
+<div class="space-y-6">
+{% for item in children_data %}
+{% set child = item.child %}
+
+<div class="bg-white border border-outline-variant rounded-xl overflow-hidden card-lift">
+
+  <!-- ── Child header ──────────────────────────────────────────────── -->
+  <div class="px-6 py-5 border-b border-outline-variant flex items-center gap-4">
+    <div class="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center text-lg font-bold text-primary flex-shrink-0">
+      {{ child.name[0].upper() }}
+    </div>
+    <div class="flex-1 min-w-0">
+      <h2 class="text-title-sm font-semibold text-on-background">{{ child.name }}</h2>
+      <p class="text-body-xs text-secondary mt-0.5">
+        {{ child.batch.name }} &middot; Grade {{ child.batch.course_class.grade_level }} {{ child.batch.course_class.subject }}
+      </p>
+    </div>
+    {% if item.pending_hw %}
+    <span class="flex-shrink-0 bg-amber-50 text-amber-600 text-label-xs font-semibold px-2.5 py-1 rounded-full border border-amber-100">
+      {{ item.pending_hw|length }} pending
+    </span>
+    {% else %}
+    <span class="flex-shrink-0 text-label-xs font-semibold px-2.5 py-1 rounded-full"
+          style="background: rgba(45,212,191,0.10); color: #0d9488; border: 1px solid rgba(45,212,191,0.25);">
+      All caught up
+    </span>
+    {% endif %}
   </div>
 
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      {% for category, message in messages %}
-        <div class="px-4 py-3 rounded-xl text-sm font-medium
-          {% if category in ('danger','error') %}bg-red-50 text-red-700 border border-red-100
-          {% else %}bg-teal-50 text-teal-700 border border-teal-100{% endif %}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    {% endif %}
-  {% endwith %}
+  <!-- ── Stats strip ───────────────────────────────────────────────── -->
+  <div class="grid grid-cols-3 divide-x divide-outline-variant border-b border-outline-variant">
 
-  {% if children_data %}
-  {% for item in children_data %}
-  {% set child = item.child %}
-  <div class="bg-white rounded-2xl border border-outline-variant shadow-sm overflow-hidden">
-
-    <!-- Child header -->
-    <div class="px-6 py-5 border-b border-outline-variant flex items-center gap-4">
-      <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-xl font-bold text-primary">
-        {{ child.name[0].upper() }}
+    <!-- Attendance -->
+    <div class="px-5 py-4">
+      <p class="text-label-sm font-semibold text-secondary uppercase tracking-widest mb-2">Attendance</p>
+      {% if item.attendance_rate is not none %}
+      <div class="flex items-end gap-2 mb-2">
+        <span class="text-[28px] font-bold leading-none
+          {% if item.attendance_rate >= 80 %}text-emerald-600{% else %}text-red-500{% endif %}">
+          {{ item.attendance_rate }}%
+        </span>
+        <span class="text-body-xs text-secondary mb-1">of {{ item.total_sessions }} sessions</span>
       </div>
-      <div>
-        <h2 class="text-title-sm font-bold text-on-background">{{ child.name }}</h2>
-        <p class="text-body-sm text-secondary">
-          {{ child.batch.name }} &middot; Grade {{ child.batch.course_class.grade_level }} {{ child.batch.course_class.subject }}
-        </p>
+      <div class="h-1.5 w-full rounded-full overflow-hidden bg-outline-variant">
+        <div class="h-full rounded-full attendance-bar
+          {% if item.attendance_rate >= 80 %}bg-emerald-500{% else %}bg-red-400{% endif %}"
+             data-pct="{{ item.attendance_rate }}"></div>
       </div>
-      {% if item.pending_hw %}
-      <span class="ml-auto bg-amber-50 text-amber-600 text-xs font-bold px-2.5 py-1 rounded-full border border-amber-100">
-        {{ item.pending_hw | length }} homework pending
-      </span>
       {% else %}
-      <span class="ml-auto bg-teal-50 text-teal-600 text-xs font-bold px-2.5 py-1 rounded-full border border-teal-100">
-        All caught up
-      </span>
+      <p class="text-body-xs text-secondary">No sessions recorded</p>
       {% endif %}
     </div>
 
-    <!-- Attendance Rate Banner -->
-    {% if item.total_sessions > 0 %}
-    <div class="px-6 py-4 border-b border-outline-variant flex items-center gap-4
-                {% if item.attendance_rate >= 80 %}bg-green-50{% else %}bg-red-50{% endif %}">
-      <div class="flex-shrink-0 w-14 h-14 rounded-full flex items-center justify-center font-bold text-xl
-                  {% if item.attendance_rate >= 80 %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-600{% endif %}">
-        {{ item.attendance_rate }}%
+    <!-- Syllabus -->
+    <div class="px-5 py-4">
+      <p class="text-label-sm font-semibold text-secondary uppercase tracking-widest mb-2">Syllabus</p>
+      <div class="flex items-end gap-2 mb-2">
+        <span class="text-[28px] font-bold leading-none text-primary">{{ item.syllabus_pct }}%</span>
+        <span class="text-body-xs text-secondary mb-1">{{ item.covered_topics }}/{{ item.total_topics }} topics</span>
       </div>
-      <div>
-        <p class="text-sm font-semibold
-                  {% if item.attendance_rate >= 80 %}text-green-800{% else %}text-red-700{% endif %}">
-          Attendance Rate
-        </p>
-        <p class="text-xs mt-0.5
-                  {% if item.attendance_rate >= 80 %}text-green-600{% else %}text-red-500{% endif %}">
-          {% if item.attendance_rate >= 80 %}
-            Great attendance across {{ item.total_sessions }} recorded session{{ 's' if item.total_sessions != 1 }}.
-          {% else %}
-            Below 80% — may need attention. {{ item.total_sessions }} session{{ 's' if item.total_sessions != 1 }} recorded.
-          {% endif %}
-        </p>
-      </div>
-      <div class="ml-auto w-28 bg-white/60 rounded-full h-2 overflow-hidden">
-        <div class="h-2 rounded-full
-                    {% if item.attendance_rate >= 80 %}bg-green-500{% else %}bg-red-400{% endif %}"
-             style="width: {{ item.attendance_rate }}%"></div>
+      <div class="h-1.5 w-full rounded-full overflow-hidden bg-outline-variant">
+        <div class="h-full rounded-full progress-bar-fill syllabus-bar"
+             data-pct="{{ item.syllabus_pct }}"></div>
       </div>
     </div>
-    {% endif %}
 
-    <!-- Syllabus Progress -->
-    {% if item.total_topics > 0 %}
-    <div class="px-6 py-4 border-b border-outline-variant">
-      <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-2">Syllabus Coverage</p>
-      <div class="flex items-center gap-3">
-        <div class="flex-1 h-2 bg-zinc-100 rounded-full overflow-hidden">
-          <div class="h-2 bg-primary rounded-full transition-all" style="width: {{ item.syllabus_pct }}%;"></div>
-        </div>
-        <span class="text-sm font-bold text-primary whitespace-nowrap">{{ item.syllabus_pct }}%</span>
-      </div>
-      <p class="text-xs text-secondary mt-1.5">{{ item.covered_topics }} of {{ item.total_topics }} topics covered</p>
+    <!-- Exams -->
+    <div class="px-5 py-4">
+      <p class="text-label-sm font-semibold text-secondary uppercase tracking-widest mb-2">Exams</p>
+      <span class="text-[28px] font-bold leading-none text-on-background">{{ item.exam_labels|length }}</span>
+      <p class="text-body-xs text-secondary mt-1">recorded</p>
     </div>
-    {% endif %}
 
-    <div class="p-6 grid md:grid-cols-2 gap-6">
+  </div>
 
-      <!-- Radar Chart: Exam Performance Profile -->
-      <div>
-        <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-3">Performance Radar</p>
-        {% if item.exam_labels and item.exam_labels | length >= 3 %}
-        <div class="relative h-52">
-          <canvas id="radar-{{ loop.index }}" class="w-full h-full"></canvas>
-        </div>
-        <script>
-          (function() {
-            var ctx = document.getElementById('radar-{{ loop.index }}').getContext('2d');
-            var labels = {{ item.exam_labels | tojson }};
-            var scores = {{ item.exam_scores | tojson }};
-            new Chart(ctx, {
-              type: 'radar',
-              data: {
-                labels: labels,
-                datasets: [{
-                  label: 'Score %',
-                  data: scores,
-                  borderColor: '#00623f',
-                  borderWidth: 2,
-                  pointBackgroundColor: '#00623f',
-                  pointRadius: 3,
-                  pointHoverRadius: 5,
-                  backgroundColor: 'rgba(0,98,63,0.12)',
-                  fill: true,
-                  spanGaps: true
-                }]
-              },
-              options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                  legend: { display: false },
-                  tooltip: {
-                    callbacks: {
-                      label: function(ctx) {
-                        return ctx.parsed.r !== null ? ctx.parsed.r + '%' : 'Not graded';
-                      }
-                    }
-                  }
-                },
-                scales: {
-                  r: {
-                    min: 0,
-                    max: 100,
-                    beginAtZero: true,
-                    grid: { color: 'rgba(0,0,0,0.06)' },
-                    angleLines: { color: 'rgba(0,0,0,0.06)' },
-                    pointLabels: { font: { size: 10, family: 'Inter' }, color: '#505f76' },
-                    ticks: {
-                      stepSize: 25,
-                      font: { size: 9 },
-                      color: '#9ca3af',
-                      backdropColor: 'transparent',
-                      callback: function(v) { return v + '%'; }
-                    }
-                  }
-                }
-              }
-            });
-          })();
-        </script>
-        {% elif item.exam_labels %}
-        <!-- Fewer than 3 exams: fall back to line chart -->
-        <div class="relative h-52">
-          <canvas id="radar-{{ loop.index }}" class="w-full h-full"></canvas>
-        </div>
-        <script>
-          (function() {
-            var ctx = document.getElementById('radar-{{ loop.index }}').getContext('2d');
-            var labels = {{ item.exam_labels | tojson }};
-            var scores = {{ item.exam_scores | tojson }};
-            var gradient = ctx.createLinearGradient(0, 0, 0, 208);
-            gradient.addColorStop(0, 'rgba(0,98,63,0.20)');
-            gradient.addColorStop(1, 'rgba(0,98,63,0)');
-            new Chart(ctx, {
-              type: 'line',
-              data: {
-                labels: labels,
-                datasets: [{
-                  label: 'Score %',
-                  data: scores,
-                  borderColor: '#00623f',
-                  borderWidth: 2,
-                  pointBackgroundColor: '#00623f',
-                  pointRadius: 4,
-                  pointHoverRadius: 6,
-                  backgroundColor: gradient,
-                  fill: true,
-                  tension: 0.4,
-                  spanGaps: true
-                }]
-              },
-              options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                  legend: { display: false },
-                  tooltip: {
-                    callbacks: {
-                      label: function(ctx) { return ctx.parsed.y !== null ? ctx.parsed.y + '%' : 'Not graded'; }
-                    }
-                  }
-                },
-                scales: {
-                  x: { grid: { display: false }, ticks: { font: { size: 11 } } },
-                  y: {
-                    min: 0, max: 100,
-                    grid: { display: false },
-                    ticks: { font: { size: 11 }, callback: function(v) { return v + '%'; } }
-                  }
-                }
-              }
-            });
-          })();
-        </script>
-        {% else %}
-        <div class="h-52 flex items-center justify-center rounded-xl bg-zinc-50 border border-zinc-100 text-secondary text-body-sm">
-          No exams yet
-        </div>
-        {% endif %}
+  <!-- ── Charts + Homework ─────────────────────────────────────────── -->
+  <div class="p-6 grid md:grid-cols-2 gap-6">
+
+    <!-- Radar / line chart -->
+    <div>
+      <p class="text-label-sm font-semibold text-secondary uppercase tracking-widest mb-3">Performance Radar</p>
+      {% if item.exam_labels and item.exam_labels|length >= 3 %}
+      <div class="relative h-52">
+        <canvas id="chart-{{ loop.index }}"></canvas>
       </div>
+      <script>
+      (function() {
+        var ctx = document.getElementById('chart-{{ loop.index }}').getContext('2d');
+        var labels = {{ item.exam_labels | tojson }};
+        var scores = {{ item.exam_scores | tojson }};
+        new Chart(ctx, {
+          type: 'radar',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: 'Score %',
+              data: scores,
+              borderColor: '#2dd4bf',
+              borderWidth: 2,
+              pointBackgroundColor: '#2dd4bf',
+              pointBorderColor: '#fff',
+              pointBorderWidth: 1.5,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              backgroundColor: 'rgba(45,212,191,0.10)',
+              fill: true,
+              spanGaps: true
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0d1117',
+                titleColor: 'rgba(255,255,255,0.6)',
+                bodyColor: '#2dd4bf',
+                borderColor: 'rgba(45,212,191,0.2)',
+                borderWidth: 1,
+                callbacks: {
+                  label: function(c) { return c.parsed.r !== null ? c.parsed.r + '%' : 'Not graded'; }
+                }
+              }
+            },
+            scales: {
+              r: {
+                min: 0,
+                max: 100,
+                beginAtZero: true,
+                grid: { color: 'rgba(0,0,0,0.05)' },
+                angleLines: { color: 'rgba(0,0,0,0.05)' },
+                pointLabels: {
+                  font: { size: 10, family: 'Inter', weight: '500' },
+                  color: '#6b7280'
+                },
+                ticks: {
+                  stepSize: 25,
+                  font: { size: 9 },
+                  color: '#9ca3af',
+                  backdropColor: 'transparent',
+                  callback: function(v) { return v + '%'; }
+                }
+              }
+            }
+          }
+        });
+      })();
+      </script>
 
-      <!-- Pending homework -->
-      <div>
-        <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-3">Pending Homework</p>
-        {% if item.pending_hw %}
-        <ul class="space-y-2">
-          {% for hw in item.pending_hw %}
-          <li class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-100">
+      {% elif item.exam_labels %}
+      <!-- Fewer than 3: line chart -->
+      <div class="relative h-52">
+        <canvas id="chart-{{ loop.index }}"></canvas>
+      </div>
+      <script>
+      (function() {
+        var ctx = document.getElementById('chart-{{ loop.index }}').getContext('2d');
+        var labels = {{ item.exam_labels | tojson }};
+        var scores = {{ item.exam_scores | tojson }};
+        var grad = ctx.createLinearGradient(0, 0, 0, 208);
+        grad.addColorStop(0, 'rgba(45,212,191,0.22)');
+        grad.addColorStop(1, 'rgba(45,212,191,0)');
+        new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: 'Score %',
+              data: scores,
+              borderColor: '#2dd4bf',
+              borderWidth: 2,
+              pointBackgroundColor: '#2dd4bf',
+              pointBorderColor: '#fff',
+              pointBorderWidth: 1.5,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              backgroundColor: grad,
+              fill: true,
+              tension: 0.4,
+              spanGaps: true
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0d1117',
+                titleColor: 'rgba(255,255,255,0.6)',
+                bodyColor: '#2dd4bf',
+                borderColor: 'rgba(45,212,191,0.2)',
+                borderWidth: 1,
+                callbacks: {
+                  label: function(c) { return c.parsed.y !== null ? c.parsed.y + '%' : 'Not graded'; }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { font: { size: 11, family: 'Inter' }, color: '#9ca3af' }
+              },
+              y: {
+                min: 0, max: 100,
+                grid: { color: 'rgba(0,0,0,0.04)' },
+                ticks: {
+                  font: { size: 11 },
+                  color: '#9ca3af',
+                  callback: function(v) { return v + '%'; }
+                }
+              }
+            }
+          }
+        });
+      })();
+      </script>
+
+      {% else %}
+      <div class="h-52 flex flex-col items-center justify-center rounded-xl bg-surface-container border border-outline-variant text-secondary gap-2">
+        <span class="material-symbols-outlined text-outline" style="font-size:28px;">bar_chart</span>
+        <p class="text-body-xs">No exams yet</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Pending homework -->
+    <div>
+      <p class="text-label-sm font-semibold text-secondary uppercase tracking-widest mb-3">Pending Homework</p>
+      {% if item.pending_hw %}
+      <ul class="space-y-2">
+        {% for hw in item.pending_hw %}
+        <li class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-100">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="material-symbols-outlined text-amber-400 flex-shrink-0" style="font-size:15px; font-variation-settings:'FILL' 1;">assignment_late</span>
             <span class="text-body-sm font-medium text-amber-900 truncate">{{ hw.title }}</span>
-            <span class="text-xs text-amber-600 whitespace-nowrap">Due {{ hw.due }}</span>
-          </li>
-          {% endfor %}
-        </ul>
-        {% else %}
-        <div class="h-full min-h-[8rem] flex items-center justify-center rounded-xl bg-teal-50 border border-teal-100 text-teal-600 text-body-sm font-medium">
-          No pending homework!
-        </div>
-        {% endif %}
+          </div>
+          <span class="text-label-xs font-semibold text-amber-600 whitespace-nowrap bg-amber-100 px-2 py-0.5 rounded-full">{{ hw.due }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="h-full min-h-[8rem] flex flex-col items-center justify-center rounded-xl gap-2"
+           style="background: rgba(45,212,191,0.06); border: 1px solid rgba(45,212,191,0.18);">
+        <span class="material-symbols-outlined" style="font-size:24px; color:#2dd4bf; font-variation-settings:'FILL' 1;">check_circle</span>
+        <p class="text-body-xs font-semibold" style="color:#0d9488;">No pending homework!</p>
       </div>
-
+      {% endif %}
     </div>
-  </div>
-  {% endfor %}
 
-  {% else %}
-  <div class="text-center py-16 text-secondary">
-    <svg class="w-12 h-12 mx-auto mb-4 text-zinc-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-    </svg>
-    <p class="text-body-sm">No children linked to your account yet.</p>
-    <p class="text-body-sm mt-1">Ask your teacher for the Family Access Code.</p>
   </div>
-  {% endif %}
-
 </div>
+{% endfor %}
+</div>
+
+{% else %}
+<!-- Empty state -->
+<div class="max-w-sm mx-auto mt-20 text-center">
+  <div class="w-14 h-14 rounded-xl bg-surface-container border border-outline-variant flex items-center justify-center mx-auto mb-5">
+    <span class="material-symbols-outlined text-secondary" style="font-size:26px;">family_restroom</span>
+  </div>
+  <h3 class="text-title-sm font-semibold text-on-background mb-2">No children linked yet</h3>
+  <p class="text-body-sm text-secondary">Ask your teacher for the Family Access Code to connect your account.</p>
+</div>
+{% endif %}
+
 {% endblock %}
 
 {% block after_main %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.querySelectorAll('.attendance-bar[data-pct], .syllabus-bar[data-pct]').forEach(function(el) {
+  el.style.width = el.dataset.pct + '%';
+});
+</script>
 {% endblock %}

@@ -1,44 +1,43 @@
 {% extends "base_auth.html" %}
 
-{% block title %}Verify Account - TutorTrack AI{% endblock %}
+{% block title %}Verify Account — TutorTrack AI{% endblock %}
 
 {% block content %}
-<div class="bg-white rounded-2xl p-8 stripe-shadow text-center">
-  <div class="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-6">
-    <span class="material-symbols-outlined text-primary text-[32px]">mark_email_read</span>
+<div class="glass-card rounded-2xl p-8 text-center">
+
+  <div class="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6"
+       style="background: rgba(45,212,191,0.12);">
+    <span class="material-symbols-outlined text-[32px]" style="color:#2dd4bf;">mark_email_read</span>
   </div>
 
-  <h2 class="font-h1 text-h1 text-on-background mb-2">Check your inbox</h2>
-  <p class="font-body-md text-body-md text-on-surface-variant mb-8">We sent a 6-digit verification code to your email address.</p>
+  <h2 class="text-2xl font-bold text-white tracking-tight mb-2">Check your inbox</h2>
+  <p class="text-sm mb-8" style="color: rgba(255,255,255,0.38);">We sent a 6-digit verification code to your email address.</p>
 
   <form action="{{ url_for('verify', user_id=user_id) }}" method="POST" class="space-y-5" id="otp-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div>
-      <label for="otp" class="block font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-3 text-left">Verification Code</label>
+      <label for="otp" class="label-dim text-left block">Verification Code</label>
       <input type="text" id="otp" name="otp" pattern="\d{6}" maxlength="6" required
-        class="w-full h-14 px-4 rounded-xl border border-zinc-200 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all text-center text-2xl font-bold tracking-[0.4em] text-on-background"
+        class="input-dark text-center text-2xl font-bold tracking-[0.4em]"
+        style="height: 3.5rem;"
         placeholder="000000"
         inputmode="numeric"
         autocomplete="one-time-code"/>
     </div>
-
-    <button type="submit"
-      class="w-full h-12 bg-primary hover:bg-primary/90 text-white font-label-md text-label-md rounded-xl transition-all active:scale-[0.98]">
-      Verify Account
-    </button>
+    <button type="submit" class="btn-teal">Verify Account</button>
   </form>
 
-  <p class="mt-6 font-body-sm text-body-sm text-secondary">
+  <p class="mt-6 text-sm" style="color: rgba(255,255,255,0.32);">
     Didn't receive a code?
-    <a href="{{ url_for('login') }}" class="text-primary font-semibold hover:underline">Back to Login</a>
+    <a href="{{ url_for('login') }}" class="text-[#2dd4bf] font-semibold hover:opacity-75 transition-opacity ml-1">Back to Login</a>
   </p>
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-const otpInput = document.getElementById('otp');
-otpInput.addEventListener('input', () => {
+var otpInput = document.getElementById('otp');
+otpInput.addEventListener('input', function() {
   otpInput.value = otpInput.value.replace(/\D/g, '').slice(0, 6);
 });
 </script>

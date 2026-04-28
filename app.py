@@ -1656,5 +1656,51 @@ def parent_radar_data():
     return jsonify({"labels": labels, "scores": scores})
 
 
+# --- Class Detail (Teacher) ---
+@app.route('/class/<int:class_id>')
+@login_required
+def class_detail(class_id):
+    course = CourseClass.query.get_or_404(class_id)
+    if current_user.role != 'teacher' or course.user_id != current_user.id:
+        return "Unauthorized", 403
+    topics = course.topics
+    covered = sum(1 for t in topics if t.is_completed)
+    total_topics = len(topics)
+    syllabus_pct = round(covered / total_topics * 100) if total_topics else 0
+    total_students = sum(len(batch.students) for batch in course.batches)
+    all_sessions = []
+    for batch in course.batches:
+        for s in batch.sessions:
+            all_sessions.append({'session': s, 'batch': batch})
+    all_sessions.sort(key=lambda x: x['session'].date, reverse=True)
+    return render_template('class_detail.html',
+                           course=course, topics=topics,
+                           covered=covered, total_topics=total_topics,
+                           syllabus_pct=syllabus_pct,
+                           total_students=total_students,
+                           all_sessions=all_sessions)
+
+
+# --- Class Radar Data API (Teacher) ---
+@app.route('/api/analytics/radar/<int:class_id>')
+@login_required
+def class_radar_data(class_id):
+    course = CourseClass.query.get_or_404(class_id)
+    if current_user.role != 'teacher' or course.user_id != current_user.id:
+        return jsonify({"error": "Unauthorized"}), 403
+    labels = []
+    scores = []
+    for batch in course.batches:
+        exams = Exam.query.filter_by(batch_id=batch.id).order_by(Exam.date).all()
+        for exam in exams:
+            scored = [s for s in exam.scores if s.marks_obtained is not None]
+            if not scored:
+                continue
+            avg_pct = round(sum(s.marks_obtained / exam.total_marks * 100 for s in scored) / len(scored), 1)
+            labels.append(exam.name)
+            scores.append(avg_pct)
+    return jsonify({"labels": labels, "scores": scores})
+
+
 if __name__ == '__main__':
     app.run(debug=os.environ.get('FLASK_DEBUG', 'false').lower() == 'true', port=5001)

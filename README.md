@@ -14,6 +14,10 @@ A Flask web application for independent tutors to manage courses, students, atte
 | **Student Portal** | Students view their own fee dues, claim payments |
 | **Admin Dashboard** | User management, role assignment, teacher approval, account suspension/deletion, support tickets |
 | **AI Insights** | Gemini-powered student performance analysis per course |
+| **Class Analytics** | Per-class radar chart (avg exam score % across batches), tab-based detail view (Overview, Students, Schedule, Attendance) |
+| **Attendance Engine** | Exception-based attendance (all-present default, teacher unchecks absences), per-session mark/edit |
+| **Parent Dashboard** | Radar chart, pending homework, syllabus progress, attendance rate per enrolled child |
+| **Upgrade Prompt** | Gold glassmorphism upgrade page at `/upgrade` (₹249/month Pro plan, Free vs Pro comparison) |
 | **Settings** | Profile management, UPI ID, self-delete account |
 
 ---
@@ -55,11 +59,13 @@ templates/
   forgot_password.html               # Forgot password — request reset link
   reset_password.html                # Reset password — set new password via token
   teacher_dashboard.html             # Teacher dashboard (stitch design reference)
+  class_detail.html                  # Class detail — 4-tab view (Overview/Students/Schedule/Attendance) with radar chart
   class_management_ledger.html       # Class management ledger (stitch design reference)
   teacher_fee_ledger_verification.html  # Teacher fee verification (stitch design reference)
   student_fee_payment_dashboard.html # Student fee payment dashboard (stitch design reference)
   parent_portal_paywall.html         # Parent portal (stitch design reference)
   secure_authentication.html         # Authentication (stitch design reference)
+  upgrade_prompt.html                # Pro plan upgrade page (gold glassmorphism)
 
 static/
   manifest.json         # PWA manifest
@@ -145,6 +151,16 @@ The first registered user is automatically promoted to master admin.
 ---
 
 ## Changelog
+
+### 2026-04-28
+- Added `class_detail.html` — 4-tab class analytics view (Overview with Chart.js radar, Students, Schedule, Attendance)
+- Added `/class/<class_id>` route (teacher-only class detail page)
+- Added `/api/analytics/radar/<class_id>` API route — returns avg exam score % per exam across all batches
+- Added exception-based attendance engine: all students marked present by default, teacher unchecks absences
+- Added parent dashboard with radar chart, pending homework, syllabus coverage, attendance rate per child
+- Added `upgrade_prompt.html` — gold glassmorphism Pro plan page (₹249/month, Free vs Pro comparison table)
+- Redesigned auth templates (login, signup, verify, forgot-password, reset-password) with dark luxury style
+- Redesigned `base_auth.html` and `index.html` with dark cinematic glassmorphism
 
 ### 2026-04-27
 - Added `Flask-WTF` CSRF protection — all POST forms across every template now include `csrf_token()`
