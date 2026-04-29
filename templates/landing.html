@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TutorTrack AI — Intelligent Tutoring Platform</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ["Geist", "ui-sans-serif", "system-ui"] },
+      colors: {
+        primary: "#00685f",
+        "teal-glow": "#2dd4bf",
+      },
+    },
+  },
+}
+</script>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { font-family: 'Geist', ui-sans-serif; -webkit-font-smoothing: antialiased; }
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-8px); }
+}
+.float-anim { animation: float 4s ease-in-out infinite; }
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fade-up 600ms cubic-bezier(0.4,0,0.2,1) both; }
+
+.persona-card {
+  position: relative;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.07);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition: transform 300ms ease, box-shadow 300ms ease, border-color 300ms ease;
+  cursor: pointer;
+  overflow: hidden;
+}
+.persona-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, var(--card-glow) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.persona-card:hover { transform: translateY(-6px); }
+.persona-card:hover::before { opacity: 1; }
+.persona-card:hover { border-color: rgba(255,255,255,0.32); }
+
+.material-symbols-outlined { line-height: 1; vertical-align: middle; }
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.3; }
+}
+.pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+</style>
+</head>
+<body style="background: #080b10; min-height: 100vh; overflow-x: hidden;">
+
+<!-- Background ambient glow -->
+<div style="position:fixed; inset:0; pointer-events:none; z-index:0;">
+  <div style="position:absolute; top:-20%; left:-10%; width:60vw; height:60vh;
+              background: radial-gradient(ellipse, rgba(0,104,95,0.18) 0%, transparent 70%);"></div>
+  <div style="position:absolute; bottom:-20%; right:-10%; width:50vw; height:50vh;
+              background: radial-gradient(ellipse, rgba(45,212,191,0.08) 0%, transparent 70%);"></div>
+</div>
+
+<div class="relative z-10 min-h-screen flex flex-col">
+
+  <!-- Nav -->
+  <nav class="flex items-center justify-between px-6 md:px-12 pt-6">
+    <div class="flex items-center gap-2.5">
+      <div style="width:32px; height:32px; border-radius:10px; background:#00685f;
+                  display:flex; align-items:center; justify-content:center;
+                  box-shadow: 0 0 18px rgba(0,104,95,0.6);">
+        <span class="material-symbols-outlined text-white" style="font-size:17px; font-variation-settings:'FILL' 1;">school</span>
+      </div>
+      <span style="font-size:15px; font-weight:600; color:rgba(255,255,255,0.9); letter-spacing:-0.01em;">TutorTrack AI</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <a href="/login"
+         style="font-size:13px; font-weight:500; color:rgba(255,255,255,0.55); text-decoration:none;"
+         class="hover:text-white transition-colors">Sign in</a>
+      <a href="/signup"
+         style="font-size:13px; font-weight:600; background:#00685f; color:#fff;
+                padding:7px 16px; border-radius:8px; text-decoration:none;
+                box-shadow: 0 0 12px rgba(0,104,95,0.4);"
+         class="hover:brightness-110 transition-all">Get started</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <div class="flex-1 flex flex-col items-center justify-center px-6 py-16 text-center">
+
+    <!-- Live indicator -->
+    <div class="fade-up inline-flex items-center gap-2 px-3 py-1.5 rounded-full mb-8"
+         style="background: rgba(45,212,191,0.1); border: 1px solid rgba(45,212,191,0.2); animation-delay:0ms;">
+      <div class="w-1.5 h-1.5 rounded-full bg-teal-400 pulse-dot"></div>
+      <span style="font-size:11px; font-weight:600; color:#2dd4bf; letter-spacing:0.06em; text-transform:uppercase;">
+        AI-Powered Tutoring Platform
+      </span>
+    </div>
+
+    <h1 class="fade-up text-white font-bold tracking-tight mb-5"
+        style="font-size: clamp(2.2rem, 6vw, 4rem); line-height:1.1; animation-delay:80ms;">
+      Smarter lessons.<br>
+      <span style="color:#2dd4bf;">Better outcomes.</span>
+    </h1>
+
+    <p class="fade-up max-w-xl mx-auto mb-12"
+       style="font-size:clamp(0.95rem, 2vw, 1.1rem); color:rgba(255,255,255,0.48);
+              line-height:1.7; animation-delay:160ms;">
+      One platform for tutors, parents, and students —
+      with AI-driven insights, attendance tracking, and exam analytics.
+    </p>
+
+    <!-- Persona Cards -->
+    <div class="fade-up grid grid-cols-1 sm:grid-cols-3 gap-5 w-full max-w-3xl"
+         style="animation-delay:240ms;">
+
+      <!-- Teacher -->
+      <a href="/signup?role=teacher" class="persona-card p-7 flex flex-col items-center text-center no-underline"
+         style="--card-glow: rgba(0,104,95,0.25);"
+         onclick="this.href='/signup?role=teacher'">
+        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-5 float-anim"
+             style="background: rgba(0,104,95,0.25); border: 1px solid rgba(0,104,95,0.4); animation-delay:0s;">
+          <span class="material-symbols-outlined" style="font-size:28px; color:#2dd4bf; font-variation-settings:'FILL' 1;">school</span>
+        </div>
+        <h3 style="font-size:17px; font-weight:700; color:#fff; margin-bottom:8px; letter-spacing:-0.01em;">
+          I'm a Tutor
+        </h3>
+        <p style="font-size:13px; color:rgba(255,255,255,0.45); line-height:1.6; margin-bottom:20px;">
+          Manage classes, track attendance, grade exams, and get AI-drafted parent updates.
+        </p>
+        <span style="font-size:12px; font-weight:600; color:#2dd4bf; letter-spacing:0.04em;">
+          Start teaching →
+        </span>
+      </a>
+
+      <!-- Parent -->
+      <a href="/signup?role=parent" class="persona-card p-7 flex flex-col items-center text-center no-underline"
+         style="--card-glow: rgba(139,92,246,0.2);">
+        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-5 float-anim"
+             style="background: rgba(139,92,246,0.15); border: 1px solid rgba(139,92,246,0.3); animation-delay:0.5s;">
+          <span class="material-symbols-outlined" style="font-size:28px; color:#a78bfa; font-variation-settings:'FILL' 1;">family_restroom</span>
+        </div>
+        <h3 style="font-size:17px; font-weight:700; color:#fff; margin-bottom:8px; letter-spacing:-0.01em;">
+          I'm a Parent
+        </h3>
+        <p style="font-size:13px; color:rgba(255,255,255,0.45); line-height:1.6; margin-bottom:20px;">
+          Monitor your child's progress, fee payments, and receive real-time performance updates.
+        </p>
+        <span style="font-size:12px; font-weight:600; color:#a78bfa; letter-spacing:0.04em;">
+          View progress →
+        </span>
+      </a>
+
+      <!-- Student -->
+      <a href="/signup?role=student" class="persona-card p-7 flex flex-col items-center text-center no-underline"
+         style="--card-glow: rgba(251,146,60,0.15);">
+        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-5 float-anim"
+             style="background: rgba(251,146,60,0.12); border: 1px solid rgba(251,146,60,0.25); animation-delay:1s;">
+          <span class="material-symbols-outlined" style="font-size:28px; color:#fb923c; font-variation-settings:'FILL' 1;">person_book</span>
+        </div>
+        <h3 style="font-size:17px; font-weight:700; color:#fff; margin-bottom:8px; letter-spacing:-0.01em;">
+          I'm a Student
+        </h3>
+        <p style="font-size:13px; color:rgba(255,255,255,0.45); line-height:1.6; margin-bottom:20px;">
+          Check homework, view scores, and stay on top of your syllabus progress.
+        </p>
+        <span style="font-size:12px; font-weight:600; color:#fb923c; letter-spacing:0.04em;">
+          Start learning →
+        </span>
+      </a>
+
+    </div>
+
+    <!-- Already have account -->
+    <p class="fade-up mt-10" style="font-size:13px; color:rgba(255,255,255,0.3); animation-delay:360ms;">
+      Already have an account?
+      <a href="/login" style="color:rgba(255,255,255,0.6); text-decoration:none; font-weight:500;"
+         class="hover:text-white transition-colors">Sign in</a>
+    </p>
+
+  </div>
+
+  <!-- Footer -->
+  <footer class="text-center pb-8">
+    <p style="font-size:11px; color:rgba(255,255,255,0.18); letter-spacing:0.04em;">
+      © 2026 TutorTrack AI · Built for educators who care
+    </p>
+  </footer>
+
+</div>
+
+</body>
+</html>

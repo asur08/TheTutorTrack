@@ -221,8 +221,15 @@ tailwind.config = {
 
 <body class="bg-background text-on-surface font-sans">
 
+<!-- ═══ Mobile overlay (tapping closes sidebar) ══════════════════════════ -->
+<div id="sidebar-overlay"
+     class="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm hidden md:hidden"
+     onclick="closeSidebar()"></div>
+
 <!-- ═══ Sidebar ══════════════════════════════════════════════════════════ -->
-<aside class="fixed inset-y-0 left-0 w-[228px] flex flex-col z-40"
+<aside id="main-sidebar"
+       class="fixed inset-y-0 left-0 w-[228px] flex flex-col z-40
+              -translate-x-full md:translate-x-0 transition-transform duration-300 ease-out"
        style="background: #0B0E14; border-right: 0.5px solid rgba(255,255,255,0.07);">
 
   <!-- Brand + Identity -->
@@ -362,13 +369,19 @@ tailwind.config = {
 <!-- ═══════════════════════════════════════════════════════════════════════ -->
 
 <!-- Main area -->
-<div class="ml-[228px] flex flex-col min-h-screen">
+<div class="md:ml-[228px] flex flex-col min-h-screen pb-16 md:pb-0">
 
   <!-- Topbar -->
-  <header class="sticky top-0 z-30 h-14 flex items-center px-6"
+  <header class="sticky top-0 z-30 h-14 flex items-center px-4 md:px-6"
           style="background: rgba(249,249,249,0.85); backdrop-filter: blur(12px);
                  -webkit-backdrop-filter: blur(12px);
                  border-bottom: 1px solid rgba(0,0,0,0.06);">
+    <!-- Hamburger (mobile only) -->
+    <button onclick="openSidebar()"
+            class="md:hidden mr-3 p-1.5 rounded-lg hover:bg-black/5 transition-colors"
+            aria-label="Open menu">
+      <span class="material-symbols-outlined text-on-surface" style="font-size:22px;">menu</span>
+    </button>
     <div class="flex-1">
       {% block page_title_block %}
       <h1 class="text-[15px] font-semibold text-on-surface tracking-tight">
@@ -407,11 +420,55 @@ tailwind.config = {
   {% endwith %}
 
   <!-- Page content -->
-  <main class="flex-1 px-6 py-6 page-content">
+  <main class="flex-1 px-4 md:px-6 py-5 md:py-6 page-content">
     {% block content %}{% endblock %}
   </main>
 
 </div>
+
+<!-- ═══ Mobile Bottom Nav ════════════════════════════════════════════════ -->
+<nav class="md:hidden fixed bottom-0 inset-x-0 z-30 flex items-center justify-around h-14 px-2"
+     style="background: rgba(11,14,20,0.97); border-top: 0.5px solid rgba(255,255,255,0.08);
+            backdrop-filter: blur(16px);">
+  {% if current_user.is_authenticated %}
+  <a href="{{ url_for('dashboard') }}"
+     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
+            {% if request.endpoint == 'dashboard' %}text-teal-glow{% else %}text-white/40{% endif %}
+            transition-colors">
+    <span class="material-symbols-outlined" style="font-size:22px;">home</span>
+    <span style="font-size:9px; font-weight:600; letter-spacing:0.05em;">Home</span>
+  </a>
+  {% if current_user.role == 'teacher' %}
+  <a href="{{ url_for('teacher_ledger') }}"
+     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
+            {% if request.endpoint == 'teacher_ledger' %}text-teal-glow{% else %}text-white/40{% endif %}
+            transition-colors">
+    <span class="material-symbols-outlined" style="font-size:22px;">account_balance_wallet</span>
+    <span style="font-size:9px; font-weight:600; letter-spacing:0.05em;">Fees</span>
+  </a>
+  {% elif current_user.role == 'parent' %}
+  <a href="{{ url_for('student_fees') }}"
+     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
+            {% if request.endpoint == 'student_fees' %}text-teal-glow{% else %}text-white/40{% endif %}
+            transition-colors">
+    <span class="material-symbols-outlined" style="font-size:22px;">payments</span>
+    <span style="font-size:9px; font-weight:600; letter-spacing:0.05em;">Fees</span>
+  </a>
+  {% endif %}
+  <a href="{{ url_for('settings') }}"
+     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
+            {% if request.endpoint == 'settings' %}text-teal-glow{% else %}text-white/40{% endif %}
+            transition-colors">
+    <span class="material-symbols-outlined" style="font-size:22px;">settings</span>
+    <span style="font-size:9px; font-weight:600; letter-spacing:0.05em;">Settings</span>
+  </a>
+  <a href="{{ url_for('logout') }}"
+     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl text-white/40 transition-colors">
+    <span class="material-symbols-outlined" style="font-size:22px;">logout</span>
+    <span style="font-size:9px; font-weight:600; letter-spacing:0.05em;">Logout</span>
+  </a>
+  {% endif %}
+</nav>
 
 {% block after_main %}{% endblock %}
 {% block extra_scripts %}{% endblock %}
@@ -419,6 +476,15 @@ tailwind.config = {
   document.querySelectorAll('.energy-bar[data-pct]').forEach(function(el) {
     el.style.width = el.dataset.pct + '%';
   });
+
+  function openSidebar() {
+    document.getElementById('main-sidebar').classList.remove('-translate-x-full');
+    document.getElementById('sidebar-overlay').classList.remove('hidden');
+  }
+  function closeSidebar() {
+    document.getElementById('main-sidebar').classList.add('-translate-x-full');
+    document.getElementById('sidebar-overlay').classList.add('hidden');
+  }
 </script>
 </body>
 </html>

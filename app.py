@@ -218,6 +218,8 @@ class Batch(db.Model):
     name = db.Column(db.String(100), nullable=False)
     course_class_id = db.Column(db.Integer, db.ForeignKey('course_classes.id'), nullable=False)
     students = db.relationship('StudentProfile', backref='batch', lazy=True, cascade="all, delete-orphan")
+    exams = db.relationship('Exam', backref='batch', lazy=True, cascade="all, delete-orphan")
+    homeworks = db.relationship('Homework', backref='batch', lazy=True, cascade="all, delete-orphan")
 
 class StudentProfile(db.Model):
     __tablename__ = 'student_profiles'
@@ -265,6 +267,15 @@ class Exam(db.Model):
     date = db.Column(db.Date, nullable=False)
     total_marks = db.Column(db.Integer, nullable=False)
     scores = db.relationship('Score', backref='exam', lazy=True, cascade='all, delete-orphan')
+    sections = db.relationship('ExamSection', backref='exam', lazy=True, cascade='all, delete-orphan')
+
+
+class ExamSection(db.Model):
+    __tablename__ = 'exam_sections'
+    id = db.Column(db.Integer, primary_key=True)
+    exam_id = db.Column(db.Integer, db.ForeignKey('exams.id'), nullable=False)
+    name = db.Column(db.String(200), nullable=False)
+    total_marks = db.Column(db.Integer, nullable=False)
 
 
 class Score(db.Model):
@@ -272,6 +283,7 @@ class Score(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     exam_id = db.Column(db.Integer, db.ForeignKey('exams.id'), nullable=False)
     student_id = db.Column(db.Integer, db.ForeignKey('student_profiles.id'), nullable=False)
+    exam_section_id = db.Column(db.Integer, db.ForeignKey('exam_sections.id'), nullable=True)
     marks_obtained = db.Column(db.Float, nullable=False)
     drafted_message = db.Column(db.Text, nullable=True)
     __table_args__ = (db.UniqueConstraint('exam_id', 'student_id', name='uq_exam_student'),)
@@ -394,14 +406,19 @@ with app.app_context():
     # Migrate scores table
     if 'scores' in inspector.get_table_names():
         sc_columns = {col['name'] for col in inspector.get_columns('scores')}
-        if 'drafted_message' not in sc_columns:
-            try:
-                db.session.execute(text("ALTER TABLE scores ADD COLUMN drafted_message TEXT"))
-                db.session.commit()
-                print("[MIGRATION] Added missing column: scores.drafted_message")
-            except Exception as e:
-                db.session.rollback()
-                print(f"[MIGRATION] Skipping scores.drafted_message: {e}")
+        sc_migrations = {
+            'drafted_message': "ALTER TABLE scores ADD COLUMN drafted_message TEXT",
+            'exam_section_id': "ALTER TABLE scores ADD COLUMN exam_section_id INTEGER REFERENCES exam_sections(id) ON DELETE SET NULL",
+        }
+        for col_name, alter_sql in sc_migrations.items():
+            if col_name not in sc_columns:
+                try:
+                    db.session.execute(text(alter_sql))
+                    db.session.commit()
+                    print(f"[MIGRATION] Added missing column: scores.{col_name}")
+                except Exception as e:
+                    db.session.rollback()
+                    print(f"[MIGRATION] Skipping scores.{col_name}: {e}")
 
     # Pre-load MasterSyllabus if empty
     if MasterSyllabus.query.count() == 0:
@@ -979,10 +996,11 @@ def claim_paid(ledger_id):
 
 # --- Main App Routes ---
 @app.route('/')
-@login_required
 def dashboard():
+    if not current_user.is_authenticated:
+        return render_template('landing.html')
     current_date = datetime.datetime.now().strftime("%A, %B %d, %Y")
-    
+
     if current_user.is_superadmin:
         return redirect(url_for('admin_dashboard'))
     
@@ -1409,7 +1427,7 @@ def claim_student():
 def create_homework(batch_id):
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if course.teacher_id != current_user.id:
+    if course.user_id != current_user.id:
         abort(403)
     title = request.form.get('title', '').strip()
     description = request.form.get('description', '').strip()
@@ -1454,7 +1472,7 @@ def toggle_homework(status_id):
 def create_exam(batch_id):
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if course.teacher_id != current_user.id:
+    if course.user_id != current_user.id:
         abort(403)
     name = request.form.get('name', '').strip()
     date_str = request.form.get('date', '').strip()
@@ -1480,7 +1498,7 @@ def create_exam(batch_id):
 def grade_exam(batch_id, exam_id):
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if course.teacher_id != current_user.id:
+    if course.user_id != current_user.id:
         abort(403)
     exam = Exam.query.get_or_404(exam_id)
     if request.method == 'POST':
@@ -1521,7 +1539,7 @@ def grade_exam(batch_id, exam_id):
 def draft_batch_analysis(batch_id, exam_id):
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if course.teacher_id != current_user.id:
+    if course.user_id != current_user.id:
         abort(403)
     exam = Exam.query.get_or_404(exam_id)
     from utils.ai_agent import draft_parent_update
@@ -1541,6 +1559,93 @@ def draft_batch_analysis(batch_id, exam_id):
     db.session.commit()
     flash('AI messages drafted. Review and send below.', 'success')
     return redirect(url_for('grade_exam', batch_id=batch_id, exam_id=exam_id))
+
+
+# ─── Batch Edit / Delete ─────────────────────────────────────────────────────
+
+@app.route('/batch/edit/<int:batch_id>', methods=['GET', 'POST'])
+@login_required
+def edit_batch(batch_id):
+    batch = Batch.query.get_or_404(batch_id)
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+    if request.method == 'POST':
+        name = request.form.get('batch_name', '').strip()
+        if not name:
+            flash('Batch name is required.', 'error')
+            return redirect(url_for('edit_batch', batch_id=batch_id))
+        batch.name = name
+        db.session.commit()
+        flash('Batch updated.', 'success')
+        return redirect(url_for('view_course', course_id=batch.course_class_id))
+    return render_template('edit_batch.html', batch=batch)
+
+
+@app.route('/batch/delete/<int:batch_id>', methods=['POST'])
+@login_required
+def delete_batch(batch_id):
+    batch = Batch.query.get_or_404(batch_id)
+    course_id = batch.course_class_id
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+    # Cascade-delete sessions (attendance cascades from ClassSession)
+    for session in list(batch.sessions):
+        db.session.delete(session)
+    db.session.delete(batch)
+    db.session.commit()
+    flash('Batch and all its data deleted.', 'success')
+    return redirect(url_for('view_course', course_id=course_id))
+
+
+# ─── Vision Grading (OCR via Gemini) ─────────────────────────────────────────
+
+@app.route('/api/ai/vision-grade', methods=['POST'])
+@login_required
+def vision_grade():
+    """Accept base64 image of an answer sheet, return detected section scores."""
+    data = request.get_json(silent=True) or {}
+    image_b64 = data.get('image_b64', '').strip()
+    exam_id = data.get('exam_id')
+    if not image_b64 or not exam_id:
+        return jsonify({'error': 'image_b64 and exam_id required'}), 400
+
+    exam = Exam.query.get_or_404(exam_id)
+    batch = Batch.query.get_or_404(exam.batch_id)
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+
+    if not GEMINI_API_KEY:
+        return jsonify({'error': 'AI not configured'}), 503
+
+    # Build section context for the prompt
+    sections = ExamSection.query.filter_by(exam_id=exam_id).all()
+    section_info = ', '.join(f'{s.name} ({s.total_marks} marks)' for s in sections) if sections else 'no sections defined'
+
+    try:
+        import base64
+        image_bytes = base64.b64decode(image_b64)
+        import PIL.Image
+        import io
+        img = PIL.Image.open(io.BytesIO(image_bytes))
+
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        prompt = (
+            f"This is a student answer sheet for exam '{exam.name}' (total {exam.total_marks} marks). "
+            f"Sections: {section_info}. "
+            "Read the red-ink marks and return ONLY a JSON object mapping section name to marks awarded. "
+            "Example: {\"Section A\": 12, \"Section B\": 8}. "
+            "If no sections, return {\"Total\": <marks>}. No explanation."
+        )
+        resp = model.generate_content([prompt, img])
+        import json, re
+        raw = resp.text.strip()
+        json_match = re.search(r'\{.*\}', raw, re.DOTALL)
+        if not json_match:
+            return jsonify({'error': 'Could not parse AI response', 'raw': raw}), 500
+        scores_detected = json.loads(json_match.group())
+        return jsonify({'scores': scores_detected, 'exam_id': exam_id})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 
 # ─── Attendance Engine ───────────────────────────────────────────────────────

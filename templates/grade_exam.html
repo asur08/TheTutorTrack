@@ -31,6 +31,47 @@
     {% endif %}
   {% endwith %}
 
+  <!-- Vision Grading Panel -->
+  <div class="bg-surface-container rounded-2xl border border-outline-variant p-5 mb-6">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <h2 class="text-title-sm font-semibold text-on-background flex items-center gap-2">
+          <span class="material-symbols-outlined text-[20px] text-primary" style="font-variation-settings:'FILL' 1;">photo_camera</span>
+          Scan Answer Sheet
+        </h2>
+        <p class="text-body-xs text-secondary mt-0.5">Use AI to read marks from a photo of the answer sheet.</p>
+      </div>
+      <button type="button" id="btn-open-camera"
+        onclick="openCamera()"
+        class="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-xl text-body-sm font-semibold transition-all active:scale-95">
+        <span class="material-symbols-outlined text-[18px]">camera_alt</span>
+        Open Camera
+      </button>
+    </div>
+
+    <!-- Camera UI (hidden by default) -->
+    <div id="camera-panel" class="hidden">
+      <div class="relative rounded-xl overflow-hidden bg-black aspect-video mb-3">
+        <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
+        <canvas id="camera-canvas" class="hidden"></canvas>
+      </div>
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="captureFrame()"
+          class="flex-1 py-2.5 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary/90 transition-all active:scale-95">
+          Capture &amp; Scan
+        </button>
+        <button type="button" onclick="closeCamera()"
+          class="px-4 py-2.5 border border-outline-variant rounded-xl text-body-sm text-secondary hover:text-on-background transition-all">
+          Cancel
+        </button>
+      </div>
+    </div>
+
+    <!-- Vision result -->
+    <div id="vision-result" class="hidden mt-3 px-4 py-3 rounded-xl bg-teal-50 border border-teal-100 text-body-sm text-teal-700"></div>
+    <div id="vision-error" class="hidden mt-3 px-4 py-3 rounded-xl bg-red-50 border border-red-100 text-body-sm text-red-700"></div>
+  </div>
+
   <form action="{{ url_for('grade_exam', batch_id=batch.id, exam_id=exam.id) }}" method="POST">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
@@ -152,6 +193,81 @@ function copyWA(id) {
   const text = document.getElementById(id).value;
   const url = 'https://wa.me/?text=' + encodeURIComponent(text);
   window.open(url, '_blank');
+}
+
+let cameraStream = null;
+
+async function openCamera() {
+  document.getElementById('camera-panel').classList.remove('hidden');
+  document.getElementById('btn-open-camera').classList.add('hidden');
+  document.getElementById('vision-result').classList.add('hidden');
+  document.getElementById('vision-error').classList.add('hidden');
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    document.getElementById('camera-video').srcObject = cameraStream;
+  } catch (e) {
+    showVisionError('Camera access denied. Please allow camera permissions.');
+    closeCamera();
+  }
+}
+
+function closeCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+  }
+  document.getElementById('camera-panel').classList.add('hidden');
+  document.getElementById('btn-open-camera').classList.remove('hidden');
+}
+
+async function captureFrame() {
+  const video = document.getElementById('camera-video');
+  const canvas = document.getElementById('camera-canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  const b64 = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+  closeCamera();
+
+  const result = document.getElementById('vision-result');
+  const errBox = document.getElementById('vision-error');
+  result.classList.add('hidden');
+  errBox.classList.add('hidden');
+  result.textContent = 'Scanning…';
+  result.classList.remove('hidden');
+
+  try {
+    const resp = await fetch('/api/ai/vision-grade', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_b64: b64, exam_id: {{ exam.id }} })
+    });
+    const data = await resp.json();
+    if (!resp.ok || data.error) {
+      showVisionError(data.error || 'Vision grading failed.');
+      return;
+    }
+    // Fill mark inputs from detected scores: {student_id: marks}
+    let filled = 0;
+    for (const [sid, marks] of Object.entries(data.scores || {})) {
+      const inp = document.querySelector(`input[name="marks_${sid}"]`);
+      if (inp) { inp.value = marks; filled++; }
+    }
+    result.textContent = data.summary || `Filled ${filled} student score(s). Review and save.`;
+    if (data.raw_text) {
+      result.textContent += ` | Raw: ${data.raw_text}`;
+    }
+  } catch (e) {
+    showVisionError('Network error during vision grading.');
+  }
+}
+
+function showVisionError(msg) {
+  const result = document.getElementById('vision-result');
+  const errBox = document.getElementById('vision-error');
+  result.classList.add('hidden');
+  errBox.textContent = msg;
+  errBox.classList.remove('hidden');
 }
 </script>
 {% endblock %}
