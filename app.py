@@ -100,6 +100,17 @@ def handle_csrf_error(e):
     return redirect(request.referrer or url_for('login'))
 
 
+@app.errorhandler(500)
+def handle_500(e):
+    app.logger.error(f"Internal Server Error: {e}", exc_info=True)
+    return render_template('500.html'), 500
+
+
+@app.errorhandler(403)
+def handle_403(e):
+    return render_template('403.html'), 403
+
+
 @app.context_processor
 def inject_pending_approvals():
     count = 0
@@ -739,12 +750,12 @@ def login():
 
         if password_valid:
             # Block suspended or soft-deleted accounts
-            if user.is_suspended or (hasattr(user, 'account_status') and user.account_status == 'deleted'):
+            if bool(user.is_suspended) or (hasattr(user, 'account_status') and user.account_status == 'deleted'):
                 flash(
                     'This account has been suspended or deleted. Please contact support.', 'error')
                 return redirect(url_for('login'))
 
-            if not user.is_verified:
+            if not bool(user.is_verified):
                 otp = str(random.randint(100000, 999999))
                 user.otp_code = otp
                 user.otp_expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
@@ -760,9 +771,14 @@ def login():
                     'Please verify your account first. A new code has been sent.', 'error')
                 return redirect(url_for('verify', user_id=user.id))
 
-            session.clear()
-            login_user(user)
-            return redirect(url_for('dashboard'))
+            try:
+                session.clear()
+                login_user(user)
+                return redirect(url_for('dashboard'))
+            except Exception as e:
+                app.logger.error(f"Login session creation failed for user {user.id}: {e}")
+                flash('Login failed due to a server error. Please try again.', 'error')
+                return redirect(url_for('login'))
         else:
             flash('Invalid username or password.', 'error')
 
@@ -1132,7 +1148,7 @@ def dashboard():
         return redirect(url_for('admin_dashboard'))
 
     if current_user.role == 'teacher':
-        if not current_user.is_approved:
+        if not bool(current_user.is_approved):
             return render_template('index.html', unapproved_teacher=True, current_date=current_date)
 
         courses = CourseClass.query.filter_by(user_id=current_user.id).all()
@@ -1165,7 +1181,7 @@ def dashboard():
         for enr in enrollments:
             if enr.status == 'approved':
                 for batch in enr.course.batches:
-                    for hw in batch.homework:
+                    for hw in batch.homeworks:
                         if hw.id not in seen_hw_ids and hw.due_date >= today:
                             pending_homework.append(hw)
                             seen_hw_ids.add(hw.id)
@@ -1177,7 +1193,7 @@ def dashboard():
 @app.route('/create_course', methods=['POST'])
 @login_required
 def create_course():
-    if current_user.role != 'teacher' or not current_user.is_approved:
+    if current_user.role != 'teacher' or not bool(current_user.is_approved):
         return "Unauthorized", 403
 
     import string
