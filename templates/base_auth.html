@@ -63,9 +63,9 @@ body { font-family: 'Inter', sans-serif; }
 }
 
 .input-dark {
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.09);
-  color: #f0f6fc;
+  background: rgba(255,255,255,0.05) !important;
+  border: 1px solid rgba(255,255,255,0.09) !important;
+  color: #f0f6fc !important;
   width: 100%;
   border-radius: 0.75rem;
   padding: 0 1rem;
@@ -73,11 +73,58 @@ body { font-family: 'Inter', sans-serif; }
   font-size: 0.875rem;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
-.input-dark::placeholder { color: rgba(255,255,255,0.22); }
+.input-dark::placeholder { color: rgba(255,255,255,0.42) !important; }
 .input-dark:focus {
   outline: none;
-  border-color: #2dd4bf;
-  box-shadow: 0 0 0 3px rgba(45,212,191,0.12);
+  border-color: #2dd4bf !important;
+  box-shadow: 0 0 0 3px rgba(45,212,191,0.12) !important;
+}
+.input-dark:-webkit-autofill,
+.input-dark:-webkit-autofill:hover,
+.input-dark:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f0f6fc !important;
+  -webkit-box-shadow: 0 0 0 1000px rgba(22,27,34,0.95) inset !important;
+  box-shadow: 0 0 0 1000px rgba(22,27,34,0.95) inset !important;
+  caret-color: #f0f6fc;
+}
+
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  width: 100%;
+  height: 3rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.04);
+  color: #f0f6fc;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+  text-decoration: none;
+}
+.btn-google:hover {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.22);
+}
+.btn-google svg { flex-shrink: 0; }
+
+.oauth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+  color: rgba(255,255,255,0.28);
+  font-size: 0.75rem;
+}
+.oauth-divider::before,
+.oauth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255,255,255,0.08);
 }
 
 .btn-teal {

@@ -511,3 +511,42 @@ input:focus, select:focus, textarea:focus {
   .form-row { grid-template-columns: 1fr; flex-direction: column; align-items: stretch; }
   .hero-section { display: none; }
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   Glassmorphism Theme — Dark/Blurred Form Inputs
+   ══════════════════════════════════════════════════════════════════════ */
+.glass-form input,
+.glass-form textarea,
+.glass-form select {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.glass-form input::placeholder,
+.glass-form textarea::placeholder,
+.glass-form select::placeholder {
+  color: #999 !important;
+}
+
+.glass-form input:focus,
+.glass-form textarea:focus,
+.glass-form select:focus {
+  outline: none;
+  border: 2px solid #27F3A9 !important;
+  box-shadow: 0 0 16px rgba(39, 243, 169, 0.25);
+}
+
+.glass-form select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23999' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+}

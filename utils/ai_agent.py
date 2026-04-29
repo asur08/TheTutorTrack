@@ -1,5 +1,5 @@
 import os
-import google.generativeai as genai
+import google.genai as genai
 
 _api_key = os.environ.get("GEMINI_API_KEY")
 if _api_key:

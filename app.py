@@ -9,13 +9,14 @@ from flask_login import LoginManager, UserMixin, login_user, login_required, log
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_mail import Mail, Message
-import google.generativeai as genai
+import google.genai as genai
 from ncert_data import NCERT_MATH_SYLLABUS, NCERT_SCIENCE_SYLLABUS
 import random
 from flask_wtf.csrf import CSRFProtect, CSRFError
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.middleware.proxy_fix import ProxyFix
+from authlib.integrations.flask_client import OAuth
 load_dotenv()
 
 # Configure Gemini — accept either GEMINI_API_KEY or GOOGLE_API_KEY
@@ -26,10 +27,9 @@ if GEMINI_API_KEY:
 
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
-# VULN-09 FIX: if no secret key is set, all signed tokens (session cookies,
-# CSRF, password-reset links) can be forged using the known fallback string.
-_flask_secret = os.environ.get("FLASK_SECRET_KEY")
-if not _flask_secret:
+# Configure Flask secret key with fallback
+_flask_secret = os.environ.get('FLASK_SECRET_KEY', 'fallback_local_secret_key_change_in_production')
+if not os.environ.get('FLASK_SECRET_KEY'):
     import sys
     print(
         "\n[SECURITY WARNING] FLASK_SECRET_KEY is not set. "
@@ -37,7 +37,6 @@ if not _flask_secret:
         "using the publicly known fallback key. Set FLASK_SECRET_KEY in production.\n",
         file=sys.stderr,
     )
-    _flask_secret = "fallback_local_secret_key_change_in_production"
 app.secret_key = _flask_secret
 app.config['WTF_CSRF_ENABLED'] = True
 app.config['WTF_CSRF_SSL_STRICT'] = False
@@ -92,6 +91,15 @@ ts = URLSafeTimedSerializer(app.secret_key)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
+
+oauth = OAuth(app)
+google_oauth = oauth.register(
+    name='google',
+    client_id=os.environ.get('GOOGLE_CLIENT_ID'),
+    client_secret=os.environ.get('GOOGLE_CLIENT_SECRET'),
+    server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
+    client_kwargs={'scope': 'openid email profile'},
+)
 
 
 @app.errorhandler(CSRFError)
@@ -369,11 +377,16 @@ class ClassSession(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     batch_id = db.Column(db.Integer, db.ForeignKey(
         'batches.id'), nullable=False)
+    topic_id = db.Column(db.Integer, db.ForeignKey(
+        'topics.id'), nullable=True)
     date = db.Column(db.Date, nullable=False)
     label = db.Column(db.String(200), nullable=True)
+    portion_notes = db.Column(db.Text, nullable=True)
+    is_final_lesson = db.Column(db.Boolean, default=False)
     batch = db.relationship('Batch', backref='sessions', lazy=True)
     attendance = db.relationship(
         'Attendance', backref='session', lazy=True, cascade='all, delete-orphan')
+    topic = db.relationship('Topic', backref='class_sessions', lazy=True)
 
 
 class Attendance(db.Model):
@@ -512,6 +525,25 @@ with app.app_context():
                 except Exception as e:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping scores.{col_name}: {e}")
+
+    # Migrate class_sessions table
+    if 'class_sessions' in inspector.get_table_names():
+        cs_columns = {col['name'] for col in inspector.get_columns('class_sessions')}
+        cs_migrations = {
+            'topic_id': "ALTER TABLE class_sessions ADD COLUMN topic_id INTEGER REFERENCES topics(id) ON DELETE SET NULL",
+            'portion_notes': "ALTER TABLE class_sessions ADD COLUMN portion_notes TEXT",
+            'is_final_lesson': "ALTER TABLE class_sessions ADD COLUMN is_final_lesson BOOLEAN DEFAULT FALSE",
+        }
+        for col_name, alter_sql in cs_migrations.items():
+            if col_name not in cs_columns:
+                try:
+                    db.session.execute(text(alter_sql))
+                    db.session.commit()
+                    print(
+                        f"[MIGRATION] Added missing column: class_sessions.{col_name}")
+                except Exception as e:
+                    db.session.rollback()
+                    print(f"[MIGRATION] Skipping class_sessions.{col_name}: {e}")
 
     # Pre-load MasterSyllabus if empty
     if MasterSyllabus.query.count() == 0:
@@ -790,6 +822,98 @@ def login():
 def logout():
     logout_user()
     return redirect(url_for('login'))
+
+
+@app.route('/auth/google')
+def auth_google():
+    role = request.args.get('role', 'teacher')
+    if role not in ('teacher', 'parent'):
+        role = 'teacher'
+    session['oauth_role'] = role
+    redirect_uri = url_for('auth_google_callback', _external=True)
+    return google_oauth.authorize_redirect(redirect_uri)
+
+
+@app.route('/auth/google/callback')
+def auth_google_callback():
+    try:
+        token = google_oauth.authorize_access_token()
+        user_info = token.get('userinfo') or google_oauth.userinfo()
+        email = user_info.get('email', '').lower().strip()
+        if not email:
+            flash('Google did not return an email address.', 'error')
+            return redirect(url_for('login'))
+
+        user = User.query.filter_by(username=email).first()
+        if not user:
+            role = session.pop('oauth_role', 'teacher')
+            is_superadmin = False
+            is_approved = True
+            referral_code = None
+            teacher_id = None
+
+            if email == 'tutortrackerai@gmail.com':
+                role = 'admin'
+                is_superadmin = True
+
+            if role == 'teacher':
+                is_approved = False
+                import string as _string
+                while True:
+                    code = 'TCH-' + ''.join(random.choices(
+                        _string.ascii_uppercase + _string.digits, k=6))
+                    if not User.query.filter_by(referral_code=code).first():
+                        referral_code = code
+                        break
+                offset = User.query.filter_by(role='teacher').count() + 1001
+                candidate = f'TCH-{offset}'
+                while User.query.filter_by(teacher_id=candidate).first():
+                    offset += 1
+                    candidate = f'TCH-{offset}'
+                teacher_id = candidate
+
+            user = User(
+                username=email,
+                password_hash=generate_password_hash(os.urandom(32).hex(), method='pbkdf2:sha256'),
+                role=role,
+                is_verified=True,
+                is_superadmin=is_superadmin,
+                is_approved=is_approved,
+                referral_code=referral_code,
+                teacher_id=teacher_id,
+            )
+            db.session.add(user)
+            db.session.commit()
+        else:
+            session.pop('oauth_role', None)
+
+        if bool(user.is_suspended):
+            flash('Your account has been suspended.', 'error')
+            return redirect(url_for('login'))
+
+        session.clear()
+        login_user(user)
+        return redirect(url_for('dashboard'))
+    except Exception as e:
+        app.logger.error(f"Google OAuth callback failed: {e}", exc_info=True)
+        flash('Google sign-in failed. Please try again.', 'error')
+        return redirect(url_for('login'))
+
+
+@app.route('/admin/setup-master', methods=['POST'])
+@login_required
+def setup_master():
+    token = request.form.get('token', '')
+    master_token = os.environ.get('MASTER_SETUP_TOKEN', '')
+    if not master_token or token != master_token:
+        from flask import abort
+        abort(403)
+    current_user.is_superadmin = True
+    current_user.role = 'admin'
+    current_user.is_approved = True
+    db.session.commit()
+    flash('Superadmin privileges granted.', 'success')
+    return redirect(url_for('dashboard'))
 
 
 @app.route('/forgot-password', methods=['GET', 'POST'])
@@ -1933,6 +2057,43 @@ def take_attendance(session_id):
     existing_records = {a.student_id: a.is_present for a in cs.attendance}
     return render_template('take_attendance.html', cs=cs, batch=batch, students=students,
                            existing_records=existing_records)
+
+
+@app.route('/save_attendance', methods=['POST'])
+@login_required
+def save_attendance():
+    """Save attendance with topic and portion notes."""
+    session_id = request.form.get('session_id', type=int)
+    topic_id = request.form.get('topic_id', type=int)
+    portion_notes = request.form.get('portion_notes', '')
+    is_final_lesson = request.form.get('is_final_lesson') == 'true'
+
+    if not session_id:
+        return jsonify({'error': 'Session ID required'}), 400
+
+    cs = ClassSession.query.get_or_404(session_id)
+    batch = cs.batch
+
+    # Verify teacher owns this batch
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+
+    # Update ClassSession with topic_id, portion_notes, and is_final_lesson
+    if topic_id:
+        cs.topic_id = topic_id
+    cs.portion_notes = portion_notes
+    cs.is_final_lesson = is_final_lesson
+    db.session.commit()
+
+    # If is_final_lesson is True, mark the linked topic as completed
+    if is_final_lesson and cs.topic_id:
+        topic = Topic.query.get(cs.topic_id)
+        if topic:
+            topic.is_completed = True
+            db.session.commit()
+
+    flash('Attendance and lesson details saved.', 'success')
+    return redirect(url_for('course', course_id=batch.course_class_id))
 
 
 # ─── Parent Dashboard ────────────────────────────────────────────────────────
