@@ -1721,15 +1721,15 @@ def ai_health():
     try:
         db.session.execute(db.text('SELECT 1'))
         db.session.commit()
-        results['database'] = 'ok'
+        results['Database'] = 'Connected'
         db_url = app.config.get('SQLALCHEMY_DATABASE_URI', '')
         results['database_engine'] = 'postgresql' if 'postgresql' in db_url else 'sqlite'
     except Exception as e:
-        results['database'] = f'error: {e}'
+        results['Database'] = f'Error: {e}'
 
     # Gemini check
     if not GEMINI_API_KEY:
-        results['gemini'] = 'error: GEMINI_API_KEY / GOOGLE_API_KEY not set'
+        results['AI'] = 'Error: GEMINI_API_KEY / GOOGLE_API_KEY not set'
     else:
         try:
             model = genai.GenerativeModel(
@@ -1737,14 +1737,13 @@ def ai_health():
                 generation_config={'temperature': 0.1},
             )
             resp = model.generate_content('Reply with exactly: OK')
-            results['gemini'] = 'ok'
-            results['gemini_model'] = 'gemini-2.5-flash'
-            results['gemini_response'] = resp.text.strip()[:80]
+            results['AI'] = 'Active'
+            results['ai_model'] = 'gemini-2.5-flash'
+            results['ai_response'] = resp.text.strip()[:80]
         except Exception as e:
-            results['gemini'] = f'error: {e}'
+            results['AI'] = f'Error: {e}'
 
-    all_ok = all(str(v).startswith('ok') or (isinstance(v, str) and not v.startswith('error'))
-                 for k, v in results.items() if k in ('database', 'gemini'))
+    all_ok = (results.get('Database') == 'Connected' and results.get('AI') == 'Active')
     if all_ok:
         print('TutorTrack AI: Brain Connected & Memory Synced.', file=sys.stdout)
 
