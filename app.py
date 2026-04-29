@@ -28,7 +28,8 @@ if GEMINI_API_KEY:
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 # Configure Flask secret key with fallback
-_flask_secret = os.environ.get('FLASK_SECRET_KEY', 'fallback_local_secret_key_change_in_production')
+_flask_secret = os.environ.get(
+    'FLASK_SECRET_KEY', 'fallback_local_secret_key_change_in_production')
 if not os.environ.get('FLASK_SECRET_KEY'):
     import sys
     print(
@@ -528,7 +529,8 @@ with app.app_context():
 
     # Migrate class_sessions table
     if 'class_sessions' in inspector.get_table_names():
-        cs_columns = {col['name'] for col in inspector.get_columns('class_sessions')}
+        cs_columns = {col['name']
+                      for col in inspector.get_columns('class_sessions')}
         cs_migrations = {
             'topic_id': "ALTER TABLE class_sessions ADD COLUMN topic_id INTEGER REFERENCES topics(id) ON DELETE SET NULL",
             'portion_notes': "ALTER TABLE class_sessions ADD COLUMN portion_notes TEXT",
@@ -543,7 +545,8 @@ with app.app_context():
                         f"[MIGRATION] Added missing column: class_sessions.{col_name}")
                 except Exception as e:
                     db.session.rollback()
-                    print(f"[MIGRATION] Skipping class_sessions.{col_name}: {e}")
+                    print(
+                        f"[MIGRATION] Skipping class_sessions.{col_name}: {e}")
 
     # Pre-load MasterSyllabus if empty
     if MasterSyllabus.query.count() == 0:
@@ -808,7 +811,8 @@ def login():
                 login_user(user)
                 return redirect(url_for('dashboard'))
             except Exception as e:
-                app.logger.error(f"Login session creation failed for user {user.id}: {e}")
+                app.logger.error(
+                    f"Login session creation failed for user {user.id}: {e}")
                 flash('Login failed due to a server error. Please try again.', 'error')
                 return redirect(url_for('login'))
         else:
@@ -874,7 +878,8 @@ def auth_google_callback():
 
             user = User(
                 username=email,
-                password_hash=generate_password_hash(os.urandom(32).hex(), method='pbkdf2:sha256'),
+                password_hash=generate_password_hash(
+                    os.urandom(32).hex(), method='pbkdf2:sha256'),
                 role=role,
                 is_verified=True,
                 is_superadmin=is_superadmin,
@@ -1945,7 +1950,8 @@ def reset_batch(batch_id):
     for session in list(batch.sessions):
         db.session.delete(session)
     # Reset syllabus completion flags for this course
-    Topic.query.filter_by(course_id=batch.course_class_id).update({'is_completed': False}, synchronize_session=False)
+    Topic.query.filter_by(course_id=batch.course_class_id).update(
+        {'is_completed': False}, synchronize_session=False)
     # Optional grade promotion
     if request.form.get('grade_bump') == '1':
         batch.course_class.grade_level += 1
