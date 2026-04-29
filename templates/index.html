@@ -13,7 +13,7 @@
 <!-- ── Pending Approval ─────────────────────────────────────────────────── -->
 <div class="max-w-md mx-auto mt-20 text-center">
   <div class="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center mx-auto mb-5">
-    <span class="material-symbols-outlined text-amber-500" style="font-size:28px; font-variation-settings:'FILL' 1;">hourglass_top</span>
+    <i class="ph-fill ph-hourglass-high text-amber-500" style="font-size:28px;"></i>
   </div>
   <h2 class="text-h2 font-bold text-on-background mb-2">Account Pending</h2>
   <p class="text-body-sm text-secondary leading-relaxed">
@@ -29,7 +29,7 @@
   <div class="bg-white border border-outline-variant rounded-xl p-5 card-lift">
     <div class="flex items-start justify-between mb-3">
       <div class="w-9 h-9 rounded-lg bg-primary/8 flex items-center justify-center">
-        <span class="material-symbols-outlined text-primary" style="font-size:18px; font-variation-settings:'FILL' 1;">group</span>
+        <i class="ph-fill ph-users text-primary" style="font-size:18px;"></i>
       </div>
       <span class="text-[10px] font-semibold tracking-widest uppercase text-secondary/60">Students</span>
     </div>
@@ -40,7 +40,7 @@
   <div class="bg-white border border-outline-variant rounded-xl p-5 card-lift">
     <div class="flex items-start justify-between mb-3">
       <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(0,104,95,0.08);">
-        <span class="material-symbols-outlined text-primary" style="font-size:18px; font-variation-settings:'FILL' 1;">school</span>
+        <i class="ph-fill ph-graduation-cap text-primary" style="font-size:18px;"></i>
       </div>
       <span class="text-[10px] font-semibold tracking-widest uppercase text-secondary/60">Classes</span>
     </div>
@@ -54,7 +54,7 @@
     {% endif %}
     <div class="flex items-start justify-between mb-3">
       <div class="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center">
-        <span class="material-symbols-outlined text-amber-500" style="font-size:18px; font-variation-settings:'FILL' 1;">pending_actions</span>
+        <i class="ph-fill ph-clock-countdown text-amber-500" style="font-size:18px;"></i>
       </div>
       <span class="text-[10px] font-semibold tracking-widest uppercase text-secondary/60">Requests</span>
     </div>
@@ -67,7 +67,7 @@
 <!-- ── Today's Sessions ──────────────────────────────────────────────────── -->
 <div class="bg-white border border-outline-variant rounded-xl p-5 mb-5">
   <div class="flex items-center gap-2 mb-4">
-    <span class="material-symbols-outlined text-primary" style="font-size:18px; font-variation-settings:'FILL' 1;">today</span>
+    <i class="ph-fill ph-calendar-dots text-primary" style="font-size:18px;"></i>
     <h3 class="text-title-sm font-semibold text-on-background">Today's Sessions</h3>
   </div>
   {% if today_sessions %}
@@ -88,7 +88,7 @@
   </div>
   {% else %}
   <div class="flex items-center gap-3 py-2">
-    <span class="material-symbols-outlined" style="font-size:22px; color: var(--color-secondary, #78716c);">event_busy</span>
+    <i class="ph ph-calendar-x" style="font-size:22px; color: #9ca3af;"></i>
     <p class="text-body-sm text-secondary">No classes today. Schedule one to start taking attendance.</p>
   </div>
   {% endif %}
@@ -139,7 +139,7 @@
 {% if pending_requests %}
 <div class="bg-amber-50 border border-amber-100 rounded-xl p-5 mb-5">
   <div class="flex items-center gap-3 mb-4">
-    <span class="material-symbols-outlined text-amber-500" style="font-size:18px; font-variation-settings:'FILL' 1;">notifications_active</span>
+    <i class="ph-fill ph-bell-ringing text-amber-500" style="font-size:18px;"></i>
     <h3 class="text-title-sm font-semibold text-on-background flex-1">Pending Join Requests</h3>
     <span class="bg-amber-200 text-amber-800 text-label-xs font-semibold px-2.5 py-1 rounded-full">{{ pending_requests|length }} pending</span>
   </div>
@@ -241,7 +241,7 @@
 <!-- Empty state -->
 <div class="bg-white border border-outline-variant rounded-xl p-14 text-center mb-5">
   <div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center mx-auto mb-4">
-    <span class="material-symbols-outlined text-secondary" style="font-size:24px;">class</span>
+    <i class="ph ph-book-open text-secondary" style="font-size:24px;"></i>
   </div>
   <p class="text-body-sm text-secondary">No classes yet. Create one above to get started.</p>
 </div>
@@ -255,7 +255,7 @@
     <a href="{{ url_for('teacher_ledger') }}"
       class="text-label-sm font-semibold text-primary hover:text-primary-dark transition-colors flex items-center gap-1">
       Full Ledger
-      <span class="material-symbols-outlined" style="font-size:14px;">arrow_forward</span>
+      <i class="ph ph-arrow-right" style="font-size:14px;"></i>
     </a>
   </div>
   <div class="overflow-x-auto">
@@ -324,7 +324,7 @@
 <div class="fixed bottom-6 right-6 z-50">
   <button onclick="document.getElementById('ticketModal').classList.remove('hidden')"
     class="flex items-center gap-2 px-4 py-2.5 bg-white border border-outline-variant rounded-full shadow-card hover:shadow-md text-label-md font-semibold text-secondary hover:text-on-background transition-all">
-    <span class="material-symbols-outlined" style="font-size:16px;">support_agent</span>
+    <i class="ph ph-headset" style="font-size:16px;"></i>
     Support
   </button>
 </div>
@@ -342,7 +342,7 @@
       </div>
       <button onclick="document.getElementById('ticketModal').classList.add('hidden')"
         class="w-8 h-8 rounded-lg hover:bg-surface-container flex items-center justify-center transition-colors">
-        <span class="material-symbols-outlined text-secondary" style="font-size:18px;">close</span>
+        <i class="ph ph-x text-secondary" style="font-size:18px;"></i>
       </button>
     </div>
     <form action="{{ url_for('submit_ticket') }}" method="POST" class="space-y-4">
