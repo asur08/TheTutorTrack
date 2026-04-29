@@ -206,13 +206,23 @@
             <div class="flex-1 min-w-0">
               <p class="text-sm font-semibold text-white truncate">{{ stu.name }}</p>
               <p class="text-[11px]" style="color: rgba(255,255,255,0.35);">
-                Code: <span style="color:#2dd4bf; font-family: monospace;">{{ stu.family_code }}</span>
+                Code: <span style="color:#2dd4bf; font-family: monospace;">{{ stu.family_access_code }}</span>
               </p>
             </div>
             <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full"
-                  style="{% if stu.user %}background:rgba(45,212,191,0.12);color:#2dd4bf;border:1px solid rgba(45,212,191,0.25);{% else %}background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.30);border:1px solid rgba(255,255,255,0.08);{% endif %}">
-              {% if stu.user %}active{% else %}pending{% endif %}
+                  style="{% if stu.parent %}background:rgba(45,212,191,0.12);color:#2dd4bf;border:1px solid rgba(45,212,191,0.25);{% else %}background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.30);border:1px solid rgba(255,255,255,0.08);{% endif %}">
+              {% if stu.parent %}active{% else %}pending{% endif %}
             </span>
+            <form action="{{ url_for('delete_student_profile', id=stu.id) }}" method="POST"
+                  onsubmit="return confirm('Remove {{ stu.name }}? All scores and attendance deleted.');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" title="Remove student"
+                style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:5px 7px; cursor:pointer; transition:all 200ms;"
+                onmouseover="this.style.background='rgba(239,68,68,0.15)';this.style.borderColor='rgba(239,68,68,0.3)';"
+                onmouseout="this.style.background='rgba(255,255,255,0.05)';this.style.borderColor='rgba(255,255,255,0.08)';">
+                <i class="ph ph-trash" style="font-size:14px; color:rgba(255,255,255,0.40);"></i>
+              </button>
+            </form>
           </div>
           {% endfor %}
         </div>

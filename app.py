@@ -1,3 +1,4 @@
+from functools import wraps
 import os
 import datetime
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session
@@ -18,7 +19,8 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 load_dotenv()
 
 # Configure Gemini — accept either GEMINI_API_KEY or GOOGLE_API_KEY
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+GEMINI_API_KEY = os.environ.get(
+    "GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
 if GEMINI_API_KEY:
     genai.configure(api_key=GEMINI_API_KEY)
 
@@ -45,24 +47,34 @@ app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
 # Database Configuration
 DB_URL = os.environ.get('DATABASE_URL')
-if DB_URL and DB_URL.startswith('postgres://'):
-    DB_URL = DB_URL.replace('postgres://', 'postgresql://', 1)
-app.config['SQLALCHEMY_DATABASE_URI'] = DB_URL or 'sqlite:///tutortrack.db'
+
+if DB_URL:
+    # Ensure it uses the 'postgresql://' prefix required by SQLAlchemy 2.0
+    if DB_URL.startswith('postgres://'):
+        DB_URL = DB_URL.replace('postgres://', 'postgresql://', 1)
+    # Ensure the URL is stripped of any accidental whitespace or hidden newlines
+    app.config['SQLALCHEMY_DATABASE_URI'] = DB_URL.strip()
+else:
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///tutortrack.db'
+
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 # Mail Configuration
 app.config['MAIL_SERVER'] = os.environ.get('MAIL_SERVER', 'smtp.gmail.com')
 app.config['MAIL_PORT'] = int(os.environ.get('MAIL_PORT', 587))
-app.config['MAIL_USE_TLS'] = os.environ.get('MAIL_USE_TLS', 'true').lower() in ['true', '1', 'yes']
+app.config['MAIL_USE_TLS'] = os.environ.get(
+    'MAIL_USE_TLS', 'true').lower() in ['true', '1', 'yes']
 app.config['MAIL_USERNAME'] = os.environ.get('MAIL_USERNAME')
 app.config['MAIL_PASSWORD'] = os.environ.get('MAIL_PASSWORD')
-app.config['MAIL_DEFAULT_SENDER'] = os.environ.get('MAIL_USERNAME', 'noreply@tutortrack.ai')
+app.config['MAIL_DEFAULT_SENDER'] = os.environ.get(
+    'MAIL_USERNAME', 'noreply@tutortrack.ai')
 
 mail = Mail(app)
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 csrf = CSRFProtect(app)
-limiter = Limiter(key_func=get_remote_address, app=app, default_limits=["500 per day", "100 per hour"])
+limiter = Limiter(key_func=get_remote_address, app=app,
+                  default_limits=["500 per day", "100 per hour"])
 # VULN-07 FIX: per-family-code limit for student PIN login.
 # Keying on family_access_code (not IP) prevents distributed brute-force across
 # multiple IPs targeting a single student account. Falls back to IP when the
@@ -70,7 +82,8 @@ limiter = Limiter(key_func=get_remote_address, app=app, default_limits=["500 per
 _student_pin_limit = limiter.shared_limit(
     "5 per 10 minutes",
     scope="student_pin",
-    key_func=lambda: (request.form.get("family_access_code") or get_remote_address()).strip().upper(),
+    key_func=lambda: (request.form.get("family_access_code")
+                      or get_remote_address()).strip().upper(),
     error_message="Too many PIN attempts for this account. Please try again in 10 minutes.",
 )
 ts = URLSafeTimedSerializer(app.secret_key)
@@ -80,10 +93,12 @@ login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
 
+
 @app.errorhandler(CSRFError)
 def handle_csrf_error(e):
     flash('Session expired. Please try again.', 'error')
     return redirect(request.referrer or url_for('login'))
+
 
 @app.context_processor
 def inject_pending_approvals():
@@ -91,12 +106,15 @@ def inject_pending_approvals():
     try:
         from flask_login import current_user as cu
         if cu.is_authenticated and (cu.is_superadmin or cu.role == 'admin'):
-            count = User.query.filter_by(role='teacher', is_approved=False).count()
+            count = User.query.filter_by(
+                role='teacher', is_approved=False).count()
     except Exception:
         pass
     return {'pending_approvals_count': count}
 
 # --- Models ---
+
+
 class User(UserMixin, db.Model):
     __tablename__ = 'users'
     id = db.Column(db.Integer, primary_key=True)
@@ -106,21 +124,25 @@ class User(UserMixin, db.Model):
     is_verified = db.Column(db.Boolean, default=False)
     otp_code = db.Column(db.String(6), nullable=True)
     otp_expiry = db.Column(db.DateTime, nullable=True)
-    courses = db.relationship('CourseClass', backref='tutor', lazy=True, cascade="all, delete-orphan")
+    courses = db.relationship(
+        'CourseClass', backref='tutor', lazy=True, cascade="all, delete-orphan")
     is_superadmin = db.Column(db.Boolean, default=False)
     trial_ends_at = db.Column(db.DateTime, nullable=True)
     referral_code = db.Column(db.String(50), unique=True, nullable=True)
     referred_by = db.Column(db.String(50), nullable=True)
     is_approved = db.Column(db.Boolean, default=False)
     is_suspended = db.Column(db.Boolean, default=False)
-    account_status = db.Column(db.String(20), default='active')  # active, deleted
+    account_status = db.Column(
+        db.String(20), default='active')  # active, deleted
     upi_id = db.Column(db.String(100), nullable=True)
     institute_name = db.Column(db.String(150), nullable=True)
     teacher_id = db.Column(db.String(20), unique=True, nullable=True)
     ai_credits = db.Column(db.Integer, default=10)
     is_trial = db.Column(db.Boolean, default=True)
     has_completed_onboarding = db.Column(db.Boolean, default=False)
-    tickets = db.relationship('SupportTicket', backref='user', lazy=True, cascade="all, delete-orphan")
+    tickets = db.relationship(
+        'SupportTicket', backref='user', lazy=True, cascade="all, delete-orphan")
+
 
 class SupportTicket(db.Model):
     __tablename__ = 'support_tickets'
@@ -131,12 +153,14 @@ class SupportTicket(db.Model):
     status = db.Column(db.String(20), default='open')
     created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
 
+
 class MasterSyllabus(db.Model):
     __tablename__ = 'master_syllabus'
     id = db.Column(db.Integer, primary_key=True)
     grade_level = db.Column(db.Integer, nullable=False)
     subject = db.Column(db.String(100), nullable=False)
     topic_name = db.Column(db.String(200), nullable=False)
+
 
 class CourseClass(db.Model):
     __tablename__ = 'course_classes'
@@ -146,19 +170,27 @@ class CourseClass(db.Model):
     class_code = db.Column(db.String(6), unique=True, nullable=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     monthly_fee = db.Column(db.Integer, default=0)
-    students = db.relationship('Student', backref='course', lazy=True, cascade="all, delete-orphan")
-    topics = db.relationship('Topic', backref='course', lazy=True, cascade="all, delete-orphan")
-    batches = db.relationship('Batch', backref='course_class', lazy=True, cascade="all, delete-orphan")
+    students = db.relationship(
+        'Student', backref='course', lazy=True, cascade="all, delete-orphan")
+    topics = db.relationship('Topic', backref='course',
+                             lazy=True, cascade="all, delete-orphan")
+    batches = db.relationship(
+        'Batch', backref='course_class', lazy=True, cascade="all, delete-orphan")
+
 
 class Enrollment(db.Model):
     __tablename__ = 'enrollments'
     id = db.Column(db.Integer, primary_key=True)
-    student_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    class_id = db.Column(db.Integer, db.ForeignKey('course_classes.id'), nullable=False)
+    student_id = db.Column(
+        db.Integer, db.ForeignKey('users.id'), nullable=False)
+    class_id = db.Column(db.Integer, db.ForeignKey(
+        'course_classes.id'), nullable=False)
     status = db.Column(db.String(20), default='pending')
-    
+
     student_user = db.relationship('User', backref='enrollments', lazy=True)
-    course = db.relationship('CourseClass', backref='course_enrollments', lazy=True)
+    course = db.relationship(
+        'CourseClass', backref='course_enrollments', lazy=True)
+
 
 class Student(db.Model):
     __tablename__ = 'students'
@@ -167,14 +199,19 @@ class Student(db.Model):
     roll_number = db.Column(db.String(50))
     parent_phone = db.Column(db.String(20), nullable=True)
     fee_status = db.Column(db.Boolean, default=False)
-    course_id = db.Column(db.Integer, db.ForeignKey('course_classes.id'), nullable=False)
-    test_records = db.relationship('TestRecord', backref='student', lazy=True, cascade="all, delete-orphan")
-    
+    course_id = db.Column(db.Integer, db.ForeignKey(
+        'course_classes.id'), nullable=False)
+    test_records = db.relationship(
+        'TestRecord', backref='student', lazy=True, cascade="all, delete-orphan")
+
     @property
     def average_percentage(self):
-        if not self.test_records: return 0.0
-        total_perc = sum((r.marks_obtained / r.total_marks) * 100 for r in self.test_records)
+        if not self.test_records:
+            return 0.0
+        total_perc = sum((r.marks_obtained / r.total_marks)
+                         * 100 for r in self.test_records)
         return total_perc / len(self.test_records)
+
 
 class Topic(db.Model):
     __tablename__ = 'topics'
@@ -182,29 +219,38 @@ class Topic(db.Model):
     name = db.Column(db.String(200), nullable=False)
     is_completed = db.Column(db.Boolean, default=False)
     is_custom = db.Column(db.Boolean, default=False)
-    course_id = db.Column(db.Integer, db.ForeignKey('course_classes.id'), nullable=False)
+    course_id = db.Column(db.Integer, db.ForeignKey(
+        'course_classes.id'), nullable=False)
+
 
 class TestRecord(db.Model):
     __tablename__ = 'test_records'
     id = db.Column(db.Integer, primary_key=True)
-    student_id = db.Column(db.Integer, db.ForeignKey('students.id'), nullable=False)
-    topic_name = db.Column(db.String(200), nullable=True) # Optional link to what test was about
+    student_id = db.Column(db.Integer, db.ForeignKey(
+        'students.id'), nullable=False)
+    # Optional link to what test was about
+    topic_name = db.Column(db.String(200), nullable=True)
     marks_obtained = db.Column(db.Integer, nullable=False)
     total_marks = db.Column(db.Integer, default=100)
     test_date = db.Column(db.Date, nullable=False)
 
+
 class FeeLedger(db.Model):
     __tablename__ = 'fee_ledger'
     id = db.Column(db.Integer, primary_key=True)
-    student_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    class_id = db.Column(db.Integer, db.ForeignKey('course_classes.id'), nullable=False)
+    student_id = db.Column(
+        db.Integer, db.ForeignKey('users.id'), nullable=False)
+    class_id = db.Column(db.Integer, db.ForeignKey(
+        'course_classes.id'), nullable=False)
     month_year = db.Column(db.String(20), nullable=False)
     amount_due = db.Column(db.Integer, nullable=False)
-    status = db.Column(db.String(20), default='unpaid')  # unpaid, claimed_paid, confirmed
+    # unpaid, claimed_paid, confirmed
+    status = db.Column(db.String(20), default='unpaid')
     created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
 
     student_user = db.relationship('User', backref='fee_records')
     course = db.relationship('CourseClass', backref='fee_records')
+
 
 class MigrationLog(db.Model):
     __tablename__ = 'migration_log'
@@ -212,21 +258,28 @@ class MigrationLog(db.Model):
     migration_key = db.Column(db.String(100), unique=True, nullable=False)
     ran_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
 
+
 class Batch(db.Model):
     __tablename__ = 'batches'
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
-    course_class_id = db.Column(db.Integer, db.ForeignKey('course_classes.id'), nullable=False)
-    students = db.relationship('StudentProfile', backref='batch', lazy=True, cascade="all, delete-orphan")
-    exams = db.relationship('Exam', backref='batch', lazy=True, cascade="all, delete-orphan")
-    homeworks = db.relationship('Homework', backref='batch', lazy=True, cascade="all, delete-orphan")
+    course_class_id = db.Column(db.Integer, db.ForeignKey(
+        'course_classes.id'), nullable=False)
+    students = db.relationship(
+        'StudentProfile', backref='batch', lazy=True, cascade="all, delete-orphan")
+    exams = db.relationship('Exam', backref='batch',
+                            lazy=True, cascade="all, delete-orphan")
+    homeworks = db.relationship(
+        'Homework', backref='batch', lazy=True, cascade="all, delete-orphan")
+
 
 class StudentProfile(db.Model):
     __tablename__ = 'student_profiles'
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(150), nullable=False)
     age = db.Column(db.Integer, nullable=True)
-    batch_id = db.Column(db.Integer, db.ForeignKey('batches.id'), nullable=False)
+    batch_id = db.Column(db.Integer, db.ForeignKey(
+        'batches.id'), nullable=False)
     parent_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     family_access_code = db.Column(db.String(20), unique=True, nullable=False)
     student_pin = db.Column(db.String(200), nullable=True)
@@ -242,32 +295,40 @@ class StudentProfile(db.Model):
 class Homework(db.Model):
     __tablename__ = 'homeworks'
     id = db.Column(db.Integer, primary_key=True)
-    batch_id = db.Column(db.Integer, db.ForeignKey('batches.id'), nullable=False)
+    batch_id = db.Column(db.Integer, db.ForeignKey(
+        'batches.id'), nullable=False)
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=True)
     due_date = db.Column(db.Date, nullable=False)
     resource_url = db.Column(db.String(500), nullable=True)
-    statuses = db.relationship('HomeworkStatus', backref='homework', lazy=True, cascade='all, delete-orphan')
+    statuses = db.relationship(
+        'HomeworkStatus', backref='homework', lazy=True, cascade='all, delete-orphan')
 
 
 class HomeworkStatus(db.Model):
     __tablename__ = 'homework_statuses'
     id = db.Column(db.Integer, primary_key=True)
-    homework_id = db.Column(db.Integer, db.ForeignKey('homeworks.id'), nullable=False)
-    student_id = db.Column(db.Integer, db.ForeignKey('student_profiles.id'), nullable=False)
+    homework_id = db.Column(db.Integer, db.ForeignKey(
+        'homeworks.id'), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey(
+        'student_profiles.id'), nullable=False)
     is_completed = db.Column(db.Boolean, default=False, nullable=False)
-    __table_args__ = (db.UniqueConstraint('homework_id', 'student_id', name='uq_homework_student'),)
+    __table_args__ = (db.UniqueConstraint(
+        'homework_id', 'student_id', name='uq_homework_student'),)
 
 
 class Exam(db.Model):
     __tablename__ = 'exams'
     id = db.Column(db.Integer, primary_key=True)
-    batch_id = db.Column(db.Integer, db.ForeignKey('batches.id'), nullable=False)
+    batch_id = db.Column(db.Integer, db.ForeignKey(
+        'batches.id'), nullable=False)
     name = db.Column(db.String(200), nullable=False)
     date = db.Column(db.Date, nullable=False)
     total_marks = db.Column(db.Integer, nullable=False)
-    scores = db.relationship('Score', backref='exam', lazy=True, cascade='all, delete-orphan')
-    sections = db.relationship('ExamSection', backref='exam', lazy=True, cascade='all, delete-orphan')
+    scores = db.relationship('Score', backref='exam',
+                             lazy=True, cascade='all, delete-orphan')
+    sections = db.relationship(
+        'ExamSection', backref='exam', lazy=True, cascade='all, delete-orphan')
 
 
 class ExamSection(db.Model):
@@ -282,49 +343,59 @@ class Score(db.Model):
     __tablename__ = 'scores'
     id = db.Column(db.Integer, primary_key=True)
     exam_id = db.Column(db.Integer, db.ForeignKey('exams.id'), nullable=False)
-    student_id = db.Column(db.Integer, db.ForeignKey('student_profiles.id'), nullable=False)
-    exam_section_id = db.Column(db.Integer, db.ForeignKey('exam_sections.id'), nullable=True)
+    student_id = db.Column(db.Integer, db.ForeignKey(
+        'student_profiles.id'), nullable=False)
+    exam_section_id = db.Column(db.Integer, db.ForeignKey(
+        'exam_sections.id'), nullable=True)
     marks_obtained = db.Column(db.Float, nullable=False)
     drafted_message = db.Column(db.Text, nullable=True)
-    __table_args__ = (db.UniqueConstraint('exam_id', 'student_id', name='uq_exam_student'),)
+    __table_args__ = (db.UniqueConstraint(
+        'exam_id', 'student_id', name='uq_exam_student'),)
 
 
 class ClassSession(db.Model):
     __tablename__ = 'class_sessions'
     id = db.Column(db.Integer, primary_key=True)
-    batch_id = db.Column(db.Integer, db.ForeignKey('batches.id'), nullable=False)
+    batch_id = db.Column(db.Integer, db.ForeignKey(
+        'batches.id'), nullable=False)
     date = db.Column(db.Date, nullable=False)
     label = db.Column(db.String(200), nullable=True)
     batch = db.relationship('Batch', backref='sessions', lazy=True)
-    attendance = db.relationship('Attendance', backref='session', lazy=True, cascade='all, delete-orphan')
+    attendance = db.relationship(
+        'Attendance', backref='session', lazy=True, cascade='all, delete-orphan')
 
 
 class Attendance(db.Model):
     __tablename__ = 'attendance'
     id = db.Column(db.Integer, primary_key=True)
-    session_id = db.Column(db.Integer, db.ForeignKey('class_sessions.id'), nullable=False)
-    student_id = db.Column(db.Integer, db.ForeignKey('student_profiles.id'), nullable=False)
+    session_id = db.Column(db.Integer, db.ForeignKey(
+        'class_sessions.id'), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey(
+        'student_profiles.id'), nullable=False)
     is_present = db.Column(db.Boolean, default=True, nullable=False)
-    __table_args__ = (db.UniqueConstraint('session_id', 'student_id', name='uq_session_student'),)
+    __table_args__ = (db.UniqueConstraint(
+        'session_id', 'student_id', name='uq_session_student'),)
 
 
 @login_manager.user_loader
 def load_user(user_id):
     return User.query.get(int(user_id))
 
+
 # Initialize DB tables
 with app.app_context():
     db.create_all()
-    
+
     # --- Auto-migration for existing databases (e.g. Render PostgreSQL) ---
     # db.create_all() only creates NEW tables; it won't add columns to existing ones.
     # This block safely patches any missing columns so old user rows don't crash.
     from sqlalchemy import inspect, text
     inspector = inspect(db.engine)
-    
+
     if 'users' in inspector.get_table_names():
-        existing_columns = {col['name'] for col in inspector.get_columns('users')}
-        
+        existing_columns = {col['name']
+                            for col in inspector.get_columns('users')}
+
         migrations = {
             'is_verified': "ALTER TABLE users ADD COLUMN is_verified BOOLEAN DEFAULT FALSE",
             'otp_code': "ALTER TABLE users ADD COLUMN otp_code VARCHAR(6)",
@@ -343,20 +414,22 @@ with app.app_context():
             'is_trial': "ALTER TABLE users ADD COLUMN is_trial BOOLEAN DEFAULT TRUE",
             'has_completed_onboarding': "ALTER TABLE users ADD COLUMN has_completed_onboarding BOOLEAN DEFAULT FALSE",
         }
-        
+
         for col_name, alter_sql in migrations.items():
             if col_name not in existing_columns:
                 try:
                     db.session.execute(text(alter_sql))
                     db.session.commit()
-                    print(f"[MIGRATION] Added missing column: users.{col_name}")
+                    print(
+                        f"[MIGRATION] Added missing column: users.{col_name}")
                 except Exception as e:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping users.{col_name}: {e}")
-    
+
     # Migrate course_classes table
     if 'course_classes' in inspector.get_table_names():
-        cc_columns = {col['name'] for col in inspector.get_columns('course_classes')}
+        cc_columns = {col['name']
+                      for col in inspector.get_columns('course_classes')}
         cc_migrations = {
             'monthly_fee': "ALTER TABLE course_classes ADD COLUMN monthly_fee INTEGER DEFAULT 0",
             'class_code': "ALTER TABLE course_classes ADD COLUMN class_code VARCHAR(6)",
@@ -366,25 +439,32 @@ with app.app_context():
                 try:
                     db.session.execute(text(alter_sql))
                     db.session.commit()
-                    print(f"[MIGRATION] Added missing column: course_classes.{col_name}")
+                    print(
+                        f"[MIGRATION] Added missing column: course_classes.{col_name}")
                 except Exception as e:
                     db.session.rollback()
-                    print(f"[MIGRATION] Skipping course_classes.{col_name}: {e}")
-        
+                    print(
+                        f"[MIGRATION] Skipping course_classes.{col_name}: {e}")
+
         # One-time migration: mark pre-existing users as verified/approved.
         # Uses MigrationLog to ensure this only runs once, not on every restart.
         if not MigrationLog.query.filter_by(migration_key='initial_user_verification').first():
             try:
-                db.session.execute(text("UPDATE users SET is_verified = TRUE WHERE is_verified IS NULL OR is_verified = FALSE"))
-                db.session.execute(text("UPDATE users SET is_approved = TRUE WHERE is_approved IS NULL OR is_approved = FALSE"))
-                db.session.execute(text("UPDATE users SET is_superadmin = TRUE, role = 'admin' WHERE username = 'tutortrackerai@gmail.com'"))
-                db.session.add(MigrationLog(migration_key='initial_user_verification'))
+                db.session.execute(text(
+                    "UPDATE users SET is_verified = TRUE WHERE is_verified IS NULL OR is_verified = FALSE"))
+                db.session.execute(text(
+                    "UPDATE users SET is_approved = TRUE WHERE is_approved IS NULL OR is_approved = FALSE"))
+                db.session.execute(text(
+                    "UPDATE users SET is_superadmin = TRUE, role = 'admin' WHERE username = 'tutortrackerai@gmail.com'"))
+                db.session.add(MigrationLog(
+                    migration_key='initial_user_verification'))
                 db.session.commit()
-                print("[MIGRATION] One-time: marked existing users verified/approved. Master admin promoted.")
+                print(
+                    "[MIGRATION] One-time: marked existing users verified/approved. Master admin promoted.")
             except Exception as e:
                 db.session.rollback()
                 print(f"[MIGRATION] Could not update existing users: {e}")
-    
+
     # Migrate students table
     if 'students' in inspector.get_table_names():
         st_columns = {col['name'] for col in inspector.get_columns('students')}
@@ -398,7 +478,8 @@ with app.app_context():
                 try:
                     db.session.execute(text(alter_sql))
                     db.session.commit()
-                    print(f"[MIGRATION] Added missing column: students.{col_name}")
+                    print(
+                        f"[MIGRATION] Added missing column: students.{col_name}")
                 except Exception as e:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping students.{col_name}: {e}")
@@ -415,7 +496,8 @@ with app.app_context():
                 try:
                     db.session.execute(text(alter_sql))
                     db.session.commit()
-                    print(f"[MIGRATION] Added missing column: scores.{col_name}")
+                    print(
+                        f"[MIGRATION] Added missing column: scores.{col_name}")
                 except Exception as e:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping scores.{col_name}: {e}")
@@ -424,10 +506,12 @@ with app.app_context():
     if MasterSyllabus.query.count() == 0:
         for grade, topics in NCERT_MATH_SYLLABUS.items():
             for t in topics:
-                db.session.add(MasterSyllabus(grade_level=grade, subject='Math', topic_name=t))
+                db.session.add(MasterSyllabus(
+                    grade_level=grade, subject='Math', topic_name=t))
         for grade, topics in NCERT_SCIENCE_SYLLABUS.items():
             for t in topics:
-                db.session.add(MasterSyllabus(grade_level=grade, subject='Science', topic_name=t))
+                db.session.add(MasterSyllabus(grade_level=grade,
+                               subject='Science', topic_name=t))
         db.session.commit()
 
 
@@ -441,6 +525,7 @@ def get_ai_service_config(user):
 def limit_ai_usage(f):
     """Decorator: gate any AI route behind ai_credits, decrement on success."""
     from functools import wraps
+
     @wraps(f)
     def decorated(*args, **kwargs):
         if current_user.ai_credits is None or current_user.ai_credits <= 0:
@@ -455,6 +540,7 @@ def limit_ai_usage(f):
 def require_ai_credits(f):
     """Decorator: gate teacher batch-analysis routes, consume 1 credit per call."""
     from functools import wraps
+
     @wraps(f)
     def decorated(*args, **kwargs):
         if current_user.ai_credits is None or current_user.ai_credits <= 0:
@@ -480,11 +566,13 @@ def check_teacher_onboarding(user):
     if not has_batch:
         return
     batch_ids = [b.id for c in courses for b in c.batches]
-    has_student = StudentProfile.query.filter(StudentProfile.batch_id.in_(batch_ids)).first() is not None
+    has_student = StudentProfile.query.filter(
+        StudentProfile.batch_id.in_(batch_ids)).first() is not None
     if not has_student:
         return
     all_exam_ids = [e.id for c in courses for b in c.batches for e in b.exams]
-    has_score = Score.query.filter(Score.exam_id.in_(all_exam_ids)).first() is not None if all_exam_ids else False
+    has_score = Score.query.filter(Score.exam_id.in_(
+        all_exam_ids)).first() is not None if all_exam_ids else False
     if has_batch and has_student and has_score:
         user.has_completed_onboarding = True
         db.session.commit()
@@ -516,7 +604,7 @@ def send_reset_email(user):
 def signup():
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
-        
+
     if request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
@@ -529,29 +617,32 @@ def signup():
         if User.query.filter_by(username=username).first():
             flash('Username/Email already exists.', 'error')
             return redirect(url_for('signup'))
-            
-        hashed_password = generate_password_hash(password, method='pbkdf2:sha256')
+
+        hashed_password = generate_password_hash(
+            password, method='pbkdf2:sha256')
         role = request.form.get('role', 'student')
         if role not in ['teacher', 'student', 'admin']:
             role = 'student'
-            
+
         is_superadmin = False
         is_approved = True
         referral_code = None
         referred_by = request.form.get('referred_by', None)
-        
+
         if username == 'tutortrackerai@gmail.com':
             role = 'admin'
             is_superadmin = True
             is_approved = True
-            
+
         teacher_id = None
         if role == 'teacher':
             is_approved = False
             import string
             import random
             while True:
-                code = 'TCH-' + ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+                code = 'TCH-' + \
+                    ''.join(random.choices(
+                        string.ascii_uppercase + string.digits, k=6))
                 if not User.query.filter_by(referral_code=code).first():
                     referral_code = code
                     break
@@ -562,18 +653,19 @@ def signup():
                 offset += 1
                 candidate = f'TCH-{offset}'
             teacher_id = candidate
-            
+
         otp = str(random.randint(100000, 999999))
         expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
-        
+
         new_user = User(username=username, password_hash=hashed_password, role=role, otp_code=otp, otp_expiry=expiry,
                         is_superadmin=is_superadmin, is_approved=is_approved, referral_code=referral_code,
                         referred_by=referred_by, teacher_id=teacher_id)
         db.session.add(new_user)
         db.session.commit()
-        
+
         try:
-            msg = Message("Your TutorTrack AI Verification Code", recipients=[username])
+            msg = Message("Your TutorTrack AI Verification Code",
+                          recipients=[username])
             msg.body = f"Your verification code is: {otp}. It expires in 10 minutes."
             mail.send(msg)
             flash('Verification code sent to your email.', 'success')
@@ -582,8 +674,9 @@ def signup():
             flash('Failed to send verification email. Please contact support.', 'error')
 
         return redirect(url_for('verify', user_id=new_user.id))
-        
+
     return render_template('signup.html')
+
 
 @app.route('/verify/<int:user_id>', methods=['GET', 'POST'])
 @limiter.limit("10 per 10 minutes")
@@ -591,7 +684,7 @@ def verify(user_id):
     user = User.query.get_or_404(user_id)
     if user.is_verified:
         return redirect(url_for('login'))
-        
+
     if request.method == 'POST':
         otp_input = request.form.get('otp')
         if user.otp_code == otp_input and user.otp_expiry and datetime.datetime.now() <= user.otp_expiry:
@@ -603,8 +696,9 @@ def verify(user_id):
             return redirect(url_for('login'))
         else:
             flash('Invalid or expired OTP. Please try again.', 'error')
-            
+
     return render_template('verify.html', user_id=user_id)
+
 
 @app.route('/login', methods=['GET', 'POST'])
 @limiter.limit("10 per minute")
@@ -612,13 +706,15 @@ def verify(user_id):
 def login():
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
-        
+
     if request.method == 'POST':
         # Student PIN login (family code + PIN)
         if request.form.get('login_type') == 'student':
-            family_code = request.form.get('family_access_code', '').strip().upper()
+            family_code = request.form.get(
+                'family_access_code', '').strip().upper()
             pin = request.form.get('student_pin', '').strip()
-            sp = StudentProfile.query.filter_by(family_access_code=family_code).first()
+            sp = StudentProfile.query.filter_by(
+                family_access_code=family_code).first()
             if sp and sp.account_status == 'active' and sp.check_pin(pin):
                 session.clear()
                 session['student_profile_id'] = sp.id
@@ -633,7 +729,8 @@ def login():
         user = User.query.filter_by(username=username).first()
 
         try:
-            password_valid = user and check_password_hash(user.password_hash, password)
+            password_valid = user and check_password_hash(
+                user.password_hash, password)
         except Exception:
             # Hash was created with scrypt (unsupported on this Python/OpenSSL build).
             # Force user to reset via forgot-password flow.
@@ -643,36 +740,41 @@ def login():
         if password_valid:
             # Block suspended or soft-deleted accounts
             if user.is_suspended or (hasattr(user, 'account_status') and user.account_status == 'deleted'):
-                flash('This account has been suspended or deleted. Please contact support.', 'error')
+                flash(
+                    'This account has been suspended or deleted. Please contact support.', 'error')
                 return redirect(url_for('login'))
-            
+
             if not user.is_verified:
                 otp = str(random.randint(100000, 999999))
                 user.otp_code = otp
                 user.otp_expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
                 db.session.commit()
                 try:
-                    msg = Message("Your TutorTrack AI Verification Code", recipients=[username])
+                    msg = Message(
+                        "Your TutorTrack AI Verification Code", recipients=[username])
                     msg.body = f"Your new verification code is: {otp}. It expires in 10 minutes."
                     mail.send(msg)
                 except Exception as e:
                     print(f"FAILED TO SEND EMAIL: {e}")
-                flash('Please verify your account first. A new code has been sent.', 'error')
+                flash(
+                    'Please verify your account first. A new code has been sent.', 'error')
                 return redirect(url_for('verify', user_id=user.id))
-                
+
             session.clear()
             login_user(user)
             return redirect(url_for('dashboard'))
         else:
             flash('Invalid username or password.', 'error')
-            
+
     return render_template('login.html')
+
 
 @app.route('/logout')
 @login_required
 def logout():
     logout_user()
     return redirect(url_for('login'))
+
 
 @app.route('/forgot-password', methods=['GET', 'POST'])
 @limiter.limit("5 per hour")
@@ -688,6 +790,7 @@ def forgot_password():
         flash('If an account exists with that email, a reset link has been sent.', 'info')
         return redirect(url_for('forgot_password'))
     return render_template('forgot_password.html')
+
 
 @app.route('/reset-password/<token>', methods=['GET', 'POST'])
 def reset_password(token):
@@ -715,14 +818,14 @@ def reset_password(token):
         if not user:
             flash('Account not found.', 'error')
             return redirect(url_for('login'))
-        user.password_hash = generate_password_hash(new_password, method='pbkdf2:sha256')
+        user.password_hash = generate_password_hash(
+            new_password, method='pbkdf2:sha256')
         db.session.commit()
         flash('Password updated successfully. Please sign in.', 'success')
         return redirect(url_for('login'))
 
     return render_template('reset_password.html', token=token)
 
-from functools import wraps
 
 def admin_required(f):
     @wraps(f)
@@ -733,20 +836,25 @@ def admin_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
+
 @app.route('/admin/dashboard')
 @login_required
 @admin_required
 def admin_dashboard():
-    pending_teachers = User.query.filter_by(role='teacher', is_approved=False).all()
+    pending_teachers = User.query.filter_by(
+        role='teacher', is_approved=False).all()
     all_teachers = User.query.filter_by(role='teacher').all()
     all_students = User.query.filter_by(role='student').all()
     open_tickets = SupportTicket.query.filter_by(status='open').all()
     now = datetime.datetime.now()
-    active_trials = User.query.filter(User.role == 'student', User.trial_ends_at != None, User.trial_ends_at > now).count()
-    expired_trials = User.query.filter(User.role == 'student', User.trial_ends_at != None, User.trial_ends_at <= now).count()
-    referrals_count = User.query.filter(User.referred_by != None, User.referred_by != '').count()
-    
-    return render_template('admin_dashboard.html', 
+    active_trials = User.query.filter(
+        User.role == 'student', User.trial_ends_at != None, User.trial_ends_at > now).count()
+    expired_trials = User.query.filter(
+        User.role == 'student', User.trial_ends_at != None, User.trial_ends_at <= now).count()
+    referrals_count = User.query.filter(
+        User.referred_by != None, User.referred_by != '').count()
+
+    return render_template('admin_dashboard.html',
                            pending_teachers=pending_teachers,
                            all_teachers=all_teachers,
                            all_students=all_students,
@@ -754,6 +862,7 @@ def admin_dashboard():
                            active_trials=active_trials,
                            expired_trials=expired_trials,
                            referrals_count=referrals_count)
+
 
 @app.route('/admin/approve_teacher/<int:teacher_id>', methods=['POST'])
 @login_required
@@ -766,6 +875,7 @@ def approve_teacher(teacher_id):
         flash(f'Teacher {teacher.username} approved.', 'success')
     return redirect(url_for('admin_dashboard'))
 
+
 @app.route('/admin/resolve_ticket/<int:ticket_id>', methods=['POST'])
 @login_required
 @admin_required
@@ -775,6 +885,7 @@ def resolve_ticket(ticket_id):
     db.session.commit()
     flash(f'Ticket #{ticket.id} marked as resolved.', 'success')
     return redirect(url_for('admin_dashboard'))
+
 
 @app.route('/admin/suspend_user/<int:user_id>', methods=['POST'])
 @login_required
@@ -789,6 +900,7 @@ def suspend_user(user_id):
     flash(f'User {user.username} has been suspended.', 'success')
     return redirect(url_for('admin_dashboard'))
 
+
 @app.route('/admin/unsuspend_user/<int:user_id>', methods=['POST'])
 @login_required
 @admin_required
@@ -798,6 +910,7 @@ def unsuspend_user(user_id):
     db.session.commit()
     flash(f'User {user.username} has been reactivated.', 'success')
     return redirect(url_for('admin_dashboard'))
+
 
 @app.route('/admin/delete_user/<int:user_id>', methods=['POST'])
 @login_required
@@ -812,6 +925,7 @@ def delete_user(user_id):
     db.session.commit()
     flash(f'User {username} has been permanently deleted.', 'success')
     return redirect(url_for('admin_dashboard'))
+
 
 @app.route('/admin/update_role/<int:user_id>', methods=['POST'])
 @login_required
@@ -830,10 +944,12 @@ def update_role(user_id):
     flash(f'User role updated successfully.', 'success')
     return redirect(url_for('admin_dashboard'))
 
+
 @app.route('/settings')
 @login_required
 def settings():
     return render_template('settings.html')
+
 
 @app.route('/delete_my_account', methods=['POST'])
 @login_required
@@ -848,23 +964,26 @@ def delete_my_account():
     flash('Your account has been deleted. We are sorry to see you go.', 'success')
     return redirect(url_for('signup'))
 
+
 @app.route('/submit_ticket', methods=['POST'])
 @login_required
 def submit_ticket():
     subject = request.form.get('subject')
     message = request.form.get('message')
-    
-    ticket = SupportTicket(user_id=current_user.id, subject=subject, message=message)
+
+    ticket = SupportTicket(user_id=current_user.id,
+                           subject=subject, message=message)
     db.session.add(ticket)
     db.session.commit()
-    
+
     try:
-        msg = Message(f"New Ticket from {current_user.username}: {subject}", recipients=['tutortrackerai@gmail.com'])
+        msg = Message(f"New Ticket from {current_user.username}: {subject}", recipients=[
+                      'tutortrackerai@gmail.com'])
         msg.body = f"User: {current_user.username}\nRole: {current_user.role}\n\nSubject: {subject}\n\nMessage:\n{message}"
         mail.send(msg)
     except Exception as e:
         print(f"FAILED TO SEND TICKET EMAIL: {e}")
-        
+
     flash('Your support ticket has been submitted successfully.', 'success')
     return redirect(request.referrer or url_for('dashboard'))
 
@@ -877,25 +996,26 @@ def teacher_ledger():
         return "Unauthorized", 403
     courses = CourseClass.query.filter_by(user_id=current_user.id).all()
     current_month = datetime.datetime.now().strftime("%B %Y")
-    
+
     # Verification queue: all claimed_paid records across teacher's classes
     course_ids = [c.id for c in courses]
     claimed_records = FeeLedger.query.filter(
         FeeLedger.class_id.in_(course_ids),
         FeeLedger.status == 'claimed_paid'
     ).all() if course_ids else []
-    
+
     # Full roster for current month
     roster = FeeLedger.query.filter(
         FeeLedger.class_id.in_(course_ids),
         FeeLedger.month_year == current_month
     ).order_by(FeeLedger.class_id).all() if course_ids else []
-    
+
     return render_template('teacher_ledger.html',
                            courses=courses,
                            current_month=current_month,
                            claimed_records=claimed_records,
                            roster=roster)
+
 
 @app.route('/teacher/save_fee_settings', methods=['POST'])
 @login_required
@@ -904,17 +1024,18 @@ def save_fee_settings():
         return "Unauthorized", 403
     upi_id = request.form.get('upi_id', '').strip()
     current_user.upi_id = upi_id
-    
+
     class_id = request.form.get('class_id')
     monthly_fee = request.form.get('monthly_fee', 0, type=int)
     if class_id:
         course = CourseClass.query.get(int(class_id))
         if course and course.user_id == current_user.id:
             course.monthly_fee = monthly_fee
-    
+
     db.session.commit()
     flash('Fee settings saved successfully.', 'success')
     return redirect(url_for('teacher_ledger'))
+
 
 @app.route('/teacher/generate_dues', methods=['POST'])
 @login_required
@@ -925,12 +1046,13 @@ def generate_dues():
     course = CourseClass.query.get_or_404(class_id)
     if course.user_id != current_user.id:
         return "Unauthorized", 403
-    
+
     current_month = datetime.datetime.now().strftime("%B %Y")
-    
+
     # Get all approved enrollments for this class
-    approved_enrollments = Enrollment.query.filter_by(class_id=class_id, status='approved').all()
-    
+    approved_enrollments = Enrollment.query.filter_by(
+        class_id=class_id, status='approved').all()
+
     created_count = 0
     for enrollment in approved_enrollments:
         # Check if record already exists for this student/class/month
@@ -949,10 +1071,12 @@ def generate_dues():
             )
             db.session.add(record)
             created_count += 1
-    
+
     db.session.commit()
-    flash(f'Generated dues for {created_count} student(s) for {current_month}.', 'success')
+    flash(
+        f'Generated dues for {created_count} student(s) for {current_month}.', 'success')
     return redirect(url_for('teacher_ledger'))
+
 
 @app.route('/teacher/confirm_payment/<int:ledger_id>', methods=['POST'])
 @login_required
@@ -973,11 +1097,14 @@ def confirm_payment(ledger_id):
     flash(f'Payment confirmed for {record.student_user.username}.', 'success')
     return redirect(url_for('teacher_ledger'))
 
+
 @app.route('/student/fees')
 @login_required
 def student_fees():
-    records = FeeLedger.query.filter_by(student_id=current_user.id).order_by(FeeLedger.created_at.desc()).all()
+    records = FeeLedger.query.filter_by(student_id=current_user.id).order_by(
+        FeeLedger.created_at.desc()).all()
     return render_template('student_fees.html', records=records)
+
 
 @app.route('/student/claim_paid/<int:ledger_id>', methods=['POST'])
 @login_required
@@ -1003,14 +1130,15 @@ def dashboard():
 
     if current_user.is_superadmin:
         return redirect(url_for('admin_dashboard'))
-    
+
     if current_user.role == 'teacher':
         if not current_user.is_approved:
             return render_template('index.html', unapproved_teacher=True, current_date=current_date)
-            
+
         courses = CourseClass.query.filter_by(user_id=current_user.id).all()
         course_ids = [c.id for c in courses]
-        pending_requests = Enrollment.query.filter(Enrollment.class_id.in_(course_ids), Enrollment.status == 'pending').all() if course_ids else []
+        pending_requests = Enrollment.query.filter(Enrollment.class_id.in_(
+            course_ids), Enrollment.status == 'pending').all() if course_ids else []
 
         all_students = []
         for c in courses:
@@ -1022,13 +1150,15 @@ def dashboard():
             for batch in c.batches:
                 for s in batch.sessions:
                     if s.date == today:
-                        today_sessions.append({'session': s, 'batch': batch, 'course': c})
+                        today_sessions.append(
+                            {'session': s, 'batch': batch, 'course': c})
 
         return render_template('index.html', courses=courses, pending_requests=pending_requests,
                                all_students=all_students, current_date=current_date,
                                today_sessions=today_sessions)
     else:
-        enrollments = Enrollment.query.filter_by(student_id=current_user.id).all()
+        enrollments = Enrollment.query.filter_by(
+            student_id=current_user.id).all()
         today = datetime.date.today()
         pending_homework = []
         seen_hw_ids = set()
@@ -1043,126 +1173,140 @@ def dashboard():
         return render_template('student_portal.html', enrollments=enrollments,
                                current_date=current_date, pending_homework=pending_homework)
 
+
 @app.route('/create_course', methods=['POST'])
 @login_required
 def create_course():
     if current_user.role != 'teacher' or not current_user.is_approved:
         return "Unauthorized", 403
-        
+
     import string
-    
+
     grade_level = int(request.form['grade_level'])
     subject = request.form['subject']
     import_ncert = request.form.get('import_ncert') == 'on'
-    
+
     # Generate unique 6-character code
     while True:
-        code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+        code = ''.join(random.choices(
+            string.ascii_uppercase + string.digits, k=6))
         if not CourseClass.query.filter_by(class_code=code).first():
             break
-            
-    new_course = CourseClass(grade_level=grade_level, subject=subject, class_code=code, user_id=current_user.id)
+
+    new_course = CourseClass(
+        grade_level=grade_level, subject=subject, class_code=code, user_id=current_user.id)
     db.session.add(new_course)
-    db.session.flush() # Get ID before commit
-    
+    db.session.flush()  # Get ID before commit
+
     # Auto-populate NCERT syllabus if requested
     if import_ncert:
-        topics = MasterSyllabus.query.filter_by(grade_level=grade_level, subject=subject).all()
+        topics = MasterSyllabus.query.filter_by(
+            grade_level=grade_level, subject=subject).all()
         for t in topics:
-            new_topic = Topic(name=t.topic_name, course_id=new_course.id, is_custom=False)
+            new_topic = Topic(name=t.topic_name,
+                              course_id=new_course.id, is_custom=False)
             db.session.add(new_topic)
-            
+
     db.session.commit()
     return redirect(url_for('dashboard'))
+
 
 @app.route('/join_class', methods=['POST'])
 @login_required
 def join_class():
     if current_user.role != 'student':
         return "Unauthorized", 403
-        
+
     class_code = request.form.get('class_code')
     course = CourseClass.query.filter_by(class_code=class_code).first()
-    
+
     if not course:
         flash('Invalid class code.', 'error')
         return redirect(url_for('dashboard'))
-        
-    existing_enrollment = Enrollment.query.filter_by(student_id=current_user.id, class_id=course.id).first()
+
+    existing_enrollment = Enrollment.query.filter_by(
+        student_id=current_user.id, class_id=course.id).first()
     if existing_enrollment:
         flash('You have already joined or requested to join this class.', 'error')
         return redirect(url_for('dashboard'))
-        
-    new_enrollment = Enrollment(student_id=current_user.id, class_id=course.id, status='pending')
+
+    new_enrollment = Enrollment(
+        student_id=current_user.id, class_id=course.id, status='pending')
     db.session.add(new_enrollment)
-    
+
     if not current_user.trial_ends_at:
         current_user.trial_ends_at = datetime.datetime.now() + datetime.timedelta(days=30)
-        
+
     db.session.commit()
-    flash(f'Request to join {course.subject} Class {course.grade_level} sent! Waiting for teacher approval.', 'success')
+    flash(
+        f'Request to join {course.subject} Class {course.grade_level} sent! Waiting for teacher approval.', 'success')
     return redirect(url_for('dashboard'))
+
 
 @app.route('/approve_request/<int:enrollment_id>', methods=['POST'])
 @login_required
 def approve_request(enrollment_id):
     if current_user.role != 'teacher':
         return "Unauthorized", 403
-        
+
     enrollment = Enrollment.query.get_or_404(enrollment_id)
     if enrollment.course.user_id != current_user.id:
         return "Unauthorized", 403
-        
+
     enrollment.status = 'approved'
     db.session.commit()
     flash(f'Approved student {enrollment.student_user.username}.', 'success')
     return redirect(url_for('dashboard'))
+
 
 @app.route('/reject_request/<int:enrollment_id>', methods=['POST'])
 @login_required
 def reject_request(enrollment_id):
     if current_user.role != 'teacher':
         return "Unauthorized", 403
-        
+
     enrollment = Enrollment.query.get_or_404(enrollment_id)
     if enrollment.course.user_id != current_user.id:
         return "Unauthorized", 403
-        
+
     db.session.delete(enrollment)
     db.session.commit()
     flash('Rejected student request.', 'success')
     return redirect(url_for('dashboard'))
 
+
 @app.route('/course/<int:course_id>')
 @login_required
 def view_course(course_id):
     course = CourseClass.query.get_or_404(course_id)
-    
+
     # Check access permissions
     if current_user.role == 'teacher':
         if course.user_id != current_user.id:
             return "Unauthorized", 403
     elif current_user.role == 'student':
-        enrollment = Enrollment.query.filter_by(student_id=current_user.id, class_id=course.id, status='approved').first()
+        enrollment = Enrollment.query.filter_by(
+            student_id=current_user.id, class_id=course.id, status='approved').first()
         if not enrollment:
             return "Unauthorized. You are not approved for this class.", 403
     else:
         return "Unauthorized", 403
-        
+
     students = course.students
     topics = course.topics
     pending_topics = [t for t in topics if not t.is_completed]
     covered_topics = [t for t in topics if t.is_completed]
-    
+
     # Analytics Logic
     class_average = 0.0
     students_with_records = [s for s in students if len(s.test_records) > 0]
-    
+
     top_performers = []
     needs_support = []
-    
+
     if students_with_records:
-        class_average = sum(s.average_percentage for s in students_with_records) / len(students_with_records)
+        class_average = sum(
+            s.average_percentage for s in students_with_records) / len(students_with_records)
         for s in students_with_records:
             if s.average_percentage < (class_average * 0.8):
                 needs_support.append(s)
@@ -1175,11 +1319,12 @@ def view_course(course_id):
     if current_user.role == 'student' and current_user.trial_ends_at:
         if current_user.trial_ends_at < now:
             is_trial_expired = True
-    
-    return render_template('course.html', course=course, students=students, 
+
+    return render_template('course.html', course=course, students=students,
                            pending_topics=pending_topics, covered_topics=covered_topics,
-                           class_average=class_average, top_performers=top_performers, 
+                           class_average=class_average, top_performers=top_performers,
                            needs_support=needs_support, current_date=current_date, is_trial_expired=is_trial_expired)
+
 
 @app.route('/course/<int:course_id>/add_student', methods=['POST'])
 @login_required
@@ -1193,10 +1338,12 @@ def add_student(course_id):
     roll_number = request.form.get('roll_number', '')
     parent_phone = request.form.get('parent_phone', '')
 
-    new_student = Student(name=name, roll_number=roll_number, parent_phone=parent_phone, course_id=course_id)
+    new_student = Student(name=name, roll_number=roll_number,
+                          parent_phone=parent_phone, course_id=course_id)
     db.session.add(new_student)
     db.session.commit()
     return redirect(url_for('view_course', course_id=course_id))
+
 
 @app.route('/student/<int:student_id>/add_marks', methods=['POST'])
 @login_required
@@ -1209,7 +1356,7 @@ def add_marks(student_id):
     student = Student.query.get_or_404(student_id)
     if student.course.user_id != current_user.id:
         return "Unauthorized", 403
-        
+
     topic_name = request.form['topic_name']
     marks_obtained = int(request.form['marks_obtained'])
     total_marks = int(request.form.get('total_marks', 100))
@@ -1217,12 +1364,13 @@ def add_marks(student_id):
     test_date_str = request.form['test_date']
     test_date = datetime.datetime.strptime(test_date_str, "%Y-%m-%d").date()
 
-    record = TestRecord(student_id=student.id, topic_name=topic_name, marks_obtained=marks_obtained, 
+    record = TestRecord(student_id=student.id, topic_name=topic_name, marks_obtained=marks_obtained,
                         total_marks=total_marks, test_date=test_date)
     db.session.add(record)
     db.session.commit()
-    
+
     return redirect(url_for('view_course', course_id=student.course_id))
+
 
 @app.route('/course/<int:course_id>/add_topic', methods=['POST'])
 @login_required
@@ -1238,49 +1386,60 @@ def add_topic(course_id):
     db.session.commit()
     return redirect(url_for('view_course', course_id=course_id))
 
+
 @app.route('/topic/<int:topic_id>/toggle', methods=['POST'])
 @login_required
 def toggle_topic(topic_id):
     topic = Topic.query.get_or_404(topic_id)
-    if topic.course.user_id != current_user.id: return "Unauthorized", 403
-    
+    if topic.course.user_id != current_user.id:
+        return "Unauthorized", 403
+
     topic.is_completed = not topic.is_completed
     db.session.commit()
     return redirect(url_for('view_course', course_id=topic.course_id))
+
 
 @app.route('/topic/<int:topic_id>/delete', methods=['POST'])
 @login_required
 def delete_topic(topic_id):
     topic = Topic.query.get_or_404(topic_id)
-    if topic.course.user_id != current_user.id: return "Unauthorized", 403
+    if topic.course.user_id != current_user.id:
+        return "Unauthorized", 403
     course_id = topic.course_id
     db.session.delete(topic)
     db.session.commit()
     return redirect(url_for('view_course', course_id=course_id))
 
+
 @app.route('/student/<int:student_id>/delete', methods=['POST'])
 @login_required
 def delete_student(student_id):
     student = Student.query.get_or_404(student_id)
-    if student.course.user_id != current_user.id: return "Unauthorized", 403
+    if student.course.user_id != current_user.id:
+        return "Unauthorized", 403
     course_id = student.course_id
     db.session.delete(student)
     db.session.commit()
     return redirect(url_for('view_course', course_id=course_id))
 
+
 @app.route('/toggle_fee/<int:student_id>', methods=['POST'])
 @login_required
 def toggle_fee(student_id):
-    if current_user.role != 'teacher': return "Unauthorized", 403
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
     student = Student.query.get_or_404(student_id)
-    if student.course.user_id != current_user.id: return "Unauthorized", 403
-        
+    if student.course.user_id != current_user.id:
+        return "Unauthorized", 403
+
     student.fee_status = not student.fee_status
     db.session.commit()
     flash(f"Fee status updated for {student.name}", 'success')
     return redirect(url_for('dashboard'))
 
 # --- AI Insight Route ---
+
+
 @app.route('/ai_insight/<int:student_id>')
 @login_required
 @limit_ai_usage
@@ -1289,23 +1448,27 @@ def ai_insight(student_id):
         return jsonify({"error": "Gemini API key is not configured. Please add GEMINI_API_KEY to your environment variables."}), 500
 
     student = Student.query.get_or_404(student_id)
-    if student.course.user_id != current_user.id: return jsonify({"error": "Unauthorized"}), 403
+    if student.course.user_id != current_user.id:
+        return jsonify({"error": "Unauthorized"}), 403
 
-    records = TestRecord.query.filter_by(student_id=student.id).order_by(TestRecord.test_date.desc()).limit(5).all()
+    records = TestRecord.query.filter_by(student_id=student.id).order_by(
+        TestRecord.test_date.desc()).limit(5).all()
 
     if not records:
         return jsonify({"error": "No records found for this student to analyze."}), 404
 
     marks_summary = []
     for r in reversed(records):
-        marks_summary.append(f"- {r.test_date} ({r.topic_name}): {r.marks_obtained}/{r.total_marks}")
+        marks_summary.append(
+            f"- {r.test_date} ({r.topic_name}): {r.marks_obtained}/{r.total_marks}")
 
     marks_text = "\n".join(marks_summary)
     prompt = f"Analyze these test marks for a math teacher. Identify the overall performance trend and give ONE concise, actionable teaching suggestion.\n\nStudent: {student.name}\nRecent Marks:\n{marks_text}"
 
     model_name, temperature = get_ai_service_config(current_user)
     try:
-        model = genai.GenerativeModel(model_name, generation_config={"temperature": temperature})
+        model = genai.GenerativeModel(model_name, generation_config={
+                                      "temperature": temperature})
         response = model.generate_content(prompt)
         insight_text = response.text.strip()
         return jsonify({"insight": insight_text})
@@ -1313,6 +1476,8 @@ def ai_insight(student_id):
         return jsonify({"error": f"Failed to generate insight: {str(e)}"}), 500
 
 # --- Student PIN Session Routes ---
+
+
 @app.route('/student-home')
 def student_home():
     sp_id = session.get('student_profile_id')
@@ -1326,6 +1491,7 @@ def student_home():
                          .order_by(Homework.due_date)
                          .all())
     return render_template('student_home.html', student=sp, homework_statuses=homework_statuses)
+
 
 @app.route('/student-logout')
 def student_logout():
@@ -1343,6 +1509,7 @@ def _generate_family_code():
         if not StudentProfile.query.filter_by(family_access_code=code).first():
             return code
 
+
 @app.route('/course/<int:course_id>/create_batch', methods=['POST'])
 @login_required
 def create_batch(course_id):
@@ -1359,6 +1526,7 @@ def create_batch(course_id):
     db.session.commit()
     flash(f'Batch "{batch_name}" created.', 'success')
     return redirect(url_for('view_course', course_id=course_id))
+
 
 @app.route('/batch/<int:batch_id>/add_student', methods=['POST'])
 @login_required
@@ -1383,8 +1551,10 @@ def add_student_to_batch(batch_id):
     )
     db.session.add(sp)
     db.session.commit()
-    flash(f'Student "{name}" added. Share Family Code: {family_code}', 'success')
+    flash(
+        f'Student "{name}" added. Share Family Code: {family_code}', 'success')
     return redirect(url_for('view_course', course_id=batch.course_class_id))
+
 
 @app.route('/claim-student', methods=['GET', 'POST'])
 @login_required
@@ -1395,10 +1565,12 @@ def claim_student():
     if current_user.role not in ('student', 'parent'):
         return "Unauthorized", 403
     if request.method == 'POST':
-        family_code = request.form.get('family_access_code', '').strip().upper()
+        family_code = request.form.get(
+            'family_access_code', '').strip().upper()
         pin = request.form.get('student_pin', '').strip()
         confirm_pin = request.form.get('confirm_pin', '').strip()
-        sp = StudentProfile.query.filter_by(family_access_code=family_code).first()
+        sp = StudentProfile.query.filter_by(
+            family_access_code=family_code).first()
         if not sp:
             flash('Invalid family access code.', 'error')
             return redirect(url_for('claim_student'))
@@ -1415,7 +1587,8 @@ def claim_student():
         sp.student_pin = generate_password_hash(pin)
         sp.account_status = 'active'
         db.session.commit()
-        flash(f'"{sp.name}" linked to your account. They can now log in using Family Code + PIN.', 'success')
+        flash(
+            f'"{sp.name}" linked to your account. They can now log in using Family Code + PIN.', 'success')
         return redirect(url_for('dashboard'))
     return render_template('claim_student.html')
 
@@ -1446,9 +1619,11 @@ def create_homework(batch_id):
     db.session.add(hw)
     db.session.flush()
     for student in batch.students:
-        db.session.add(HomeworkStatus(homework_id=hw.id, student_id=student.id))
+        db.session.add(HomeworkStatus(
+            homework_id=hw.id, student_id=student.id))
     db.session.commit()
-    flash(f'Homework "{title}" assigned to {len(batch.students)} student(s).', 'success')
+    flash(
+        f'Homework "{title}" assigned to {len(batch.students)} student(s).', 'success')
     return redirect(url_for('course', course_id=batch.course_class_id))
 
 
@@ -1486,7 +1661,8 @@ def create_exam(batch_id):
     except ValueError:
         flash('Invalid date or marks value.', 'danger')
         return redirect(url_for('course', course_id=batch.course_class_id))
-    exam = Exam(batch_id=batch_id, name=name, date=exam_date, total_marks=total_marks)
+    exam = Exam(batch_id=batch_id, name=name,
+                date=exam_date, total_marks=total_marks)
     db.session.add(exam)
     db.session.commit()
     flash(f'Exam "{name}" created. Now enter scores.', 'success')
@@ -1510,18 +1686,21 @@ def grade_exam(batch_id, exam_id):
                 marks = float(raw)
             except ValueError:
                 continue
-            existing = Score.query.filter_by(exam_id=exam_id, student_id=student.id).first()
+            existing = Score.query.filter_by(
+                exam_id=exam_id, student_id=student.id).first()
             if existing:
                 existing.marks_obtained = marks
             else:
-                db.session.add(Score(exam_id=exam_id, student_id=student.id, marks_obtained=marks))
+                db.session.add(
+                    Score(exam_id=exam_id, student_id=student.id, marks_obtained=marks))
         db.session.commit()
         check_teacher_onboarding(current_user)
         flash('Scores saved.', 'success')
         return redirect(url_for('course', course_id=batch.course_class_id))
     score_rows = Score.query.filter_by(exam_id=exam_id).all()
     existing_scores = {s.student_id: s.marks_obtained for s in score_rows}
-    drafted_scores = {s.student_id: s.drafted_message for s in score_rows if s.drafted_message}
+    drafted_scores = {
+        s.student_id: s.drafted_message for s in score_rows if s.drafted_message}
     has_scores = bool(score_rows)
     return render_template(
         'grade_exam.html',
@@ -1544,7 +1723,8 @@ def draft_batch_analysis(batch_id, exam_id):
     exam = Exam.query.get_or_404(exam_id)
     from utils.ai_agent import draft_parent_update
     for student in batch.students:
-        score_row = Score.query.filter_by(exam_id=exam_id, student_id=student.id).first()
+        score_row = Score.query.filter_by(
+            exam_id=exam_id, student_id=student.id).first()
         if not score_row:
             continue
         msg = draft_parent_update(
@@ -1597,6 +1777,43 @@ def delete_batch(batch_id):
     return redirect(url_for('view_course', course_id=course_id))
 
 
+@app.route('/student/profile/delete/<int:id>', methods=['POST'])
+@login_required
+def delete_student_profile(id):
+    student = StudentProfile.query.get_or_404(id)
+    if student.batch.course_class.user_id != current_user.id:
+        abort(403)
+    course_id = student.batch.course_class_id
+    name = student.name
+    # Manual cascade — StudentProfile has no ORM relationships to Score/Attendance/HomeworkStatus
+    Score.query.filter_by(student_id=id).delete()
+    Attendance.query.filter_by(student_id=id).delete()
+    HomeworkStatus.query.filter_by(student_id=id).delete()
+    db.session.delete(student)
+    db.session.commit()
+    flash(f'Student "{name}" removed.', 'success')
+    return redirect(request.referrer or url_for('view_course', course_id=course_id))
+
+
+@app.route('/batch/reset/<int:batch_id>', methods=['POST'])
+@login_required
+def reset_batch(batch_id):
+    batch = Batch.query.get_or_404(batch_id)
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+    # Wipe all sessions + attendance (attendance cascades from ClassSession)
+    for session in list(batch.sessions):
+        db.session.delete(session)
+    # Reset syllabus completion flags for this course
+    Topic.query.filter_by(course_id=batch.course_class_id).update({'is_completed': False}, synchronize_session=False)
+    # Optional grade promotion
+    if request.form.get('grade_bump') == '1':
+        batch.course_class.grade_level += 1
+    db.session.commit()
+    flash('Batch reset for new year. Attendance cleared and syllabus reset.', 'success')
+    return redirect(url_for('edit_batch', batch_id=batch_id))
+
+
 # ─── Vision Grading (OCR via Gemini) ─────────────────────────────────────────
 
 @app.route('/api/ai/vision-grade', methods=['POST'])
@@ -1619,7 +1836,8 @@ def vision_grade():
 
     # Build section context for the prompt
     sections = ExamSection.query.filter_by(exam_id=exam_id).all()
-    section_info = ', '.join(f'{s.name} ({s.total_marks} marks)' for s in sections) if sections else 'no sections defined'
+    section_info = ', '.join(
+        f'{s.name} ({s.total_marks} marks)' for s in sections) if sections else 'no sections defined'
 
     try:
         import base64
@@ -1637,7 +1855,8 @@ def vision_grade():
             "If no sections, return {\"Total\": <marks>}. No explanation."
         )
         resp = model.generate_content([prompt, img])
-        import json, re
+        import json
+        import re
         raw = resp.text.strip()
         json_match = re.search(r'\{.*\}', raw, re.DOTALL)
         if not json_match:
@@ -1679,16 +1898,19 @@ def take_attendance(session_id):
     batch = cs.batch
     if batch.course_class.user_id != current_user.id:
         abort(403)
-    students = StudentProfile.query.filter_by(batch_id=batch.id).order_by(StudentProfile.name).all()
+    students = StudentProfile.query.filter_by(
+        batch_id=batch.id).order_by(StudentProfile.name).all()
     if request.method == 'POST':
         present_ids = set(int(x) for x in request.form.getlist('present'))
         for student in students:
-            existing = Attendance.query.filter_by(session_id=session_id, student_id=student.id).first()
+            existing = Attendance.query.filter_by(
+                session_id=session_id, student_id=student.id).first()
             is_present = student.id in present_ids
             if existing:
                 existing.is_present = is_present
             else:
-                db.session.add(Attendance(session_id=session_id, student_id=student.id, is_present=is_present))
+                db.session.add(Attendance(session_id=session_id,
+                               student_id=student.id, is_present=is_present))
         db.session.commit()
         flash('Attendance saved.', 'success')
         return redirect(url_for('course', course_id=batch.course_class_id))
@@ -1707,25 +1929,34 @@ def parent_dashboard():
     children = StudentProfile.query.filter_by(parent_id=current_user.id).all()
     children_data = []
     for child in children:
-        exams = Exam.query.filter_by(batch_id=child.batch_id).order_by(Exam.date).all()
+        exams = Exam.query.filter_by(
+            batch_id=child.batch_id).order_by(Exam.date).all()
         exam_labels = [e.name for e in exams]
         exam_scores = []
         for e in exams:
-            sc = Score.query.filter_by(exam_id=e.id, student_id=child.id).first()
-            exam_scores.append(round(sc.marks_obtained / e.total_marks * 100, 1) if sc else None)
-        pending_hw = HomeworkStatus.query.filter_by(student_id=child.id, is_completed=False).all()
+            sc = Score.query.filter_by(
+                exam_id=e.id, student_id=child.id).first()
+            exam_scores.append(
+                round(sc.marks_obtained / e.total_marks * 100, 1) if sc else None)
+        pending_hw = HomeworkStatus.query.filter_by(
+            student_id=child.id, is_completed=False).all()
         pending_titles = []
         for hs in pending_hw:
             hw = Homework.query.get(hs.homework_id)
             if hw:
-                pending_titles.append({'title': hw.title, 'due': hw.due_date.strftime('%d %b')})
-        total_sessions = ClassSession.query.filter_by(batch_id=child.batch_id).count()
-        present_count = Attendance.query.filter_by(student_id=child.id, is_present=True).count()
-        attendance_rate = round(present_count / total_sessions * 100) if total_sessions else None
+                pending_titles.append(
+                    {'title': hw.title, 'due': hw.due_date.strftime('%d %b')})
+        total_sessions = ClassSession.query.filter_by(
+            batch_id=child.batch_id).count()
+        present_count = Attendance.query.filter_by(
+            student_id=child.id, is_present=True).count()
+        attendance_rate = round(
+            present_count / total_sessions * 100) if total_sessions else None
         cc = child.batch.course_class
         total_topics = len(cc.topics)
         covered_topics = sum(1 for t in cc.topics if t.is_completed)
-        syllabus_pct = round(covered_topics / total_topics * 100) if total_topics else 0
+        syllabus_pct = round(
+            covered_topics / total_topics * 100) if total_topics else 0
         children_data.append({
             'child': child,
             'exam_labels': exam_labels,
@@ -1756,16 +1987,19 @@ def parent_radar_data():
     student_id = request.args.get('student_id', type=int)
     if not student_id:
         return jsonify({"error": "student_id required"}), 400
-    child = StudentProfile.query.filter_by(id=student_id, parent_id=current_user.id).first()
+    child = StudentProfile.query.filter_by(
+        id=student_id, parent_id=current_user.id).first()
     if not child:
         return jsonify({"error": "Not found"}), 404
-    exams = Exam.query.filter_by(batch_id=child.batch_id).order_by(Exam.date).all()
+    exams = Exam.query.filter_by(
+        batch_id=child.batch_id).order_by(Exam.date).all()
     labels = []
     scores = []
     for e in exams:
         sc = Score.query.filter_by(exam_id=e.id, student_id=child.id).first()
         labels.append(e.name)
-        scores.append(round(sc.marks_obtained / e.total_marks * 100, 1) if sc else None)
+        scores.append(round(sc.marks_obtained /
+                      e.total_marks * 100, 1) if sc else None)
     return jsonify({"labels": labels, "scores": scores})
 
 
@@ -1804,12 +2038,14 @@ def class_radar_data(class_id):
     labels = []
     scores = []
     for batch in course.batches:
-        exams = Exam.query.filter_by(batch_id=batch.id).order_by(Exam.date).all()
+        exams = Exam.query.filter_by(
+            batch_id=batch.id).order_by(Exam.date).all()
         for exam in exams:
             scored = [s for s in exam.scores if s.marks_obtained is not None]
             if not scored:
                 continue
-            avg_pct = round(sum(s.marks_obtained / exam.total_marks * 100 for s in scored) / len(scored), 1)
+            avg_pct = round(
+                sum(s.marks_obtained / exam.total_marks * 100 for s in scored) / len(scored), 1)
             labels.append(exam.name)
             scores.append(avg_pct)
     return jsonify({"labels": labels, "scores": scores})
@@ -1848,7 +2084,8 @@ def ai_health():
         except Exception as e:
             results['AI'] = f'Error: {e}'
 
-    all_ok = (results.get('Database') == 'Connected' and results.get('AI') == 'Active')
+    all_ok = (results.get('Database') ==
+              'Connected' and results.get('AI') == 'Active')
     if all_ok:
         print('TutorTrack AI: Brain Connected & Memory Synced.', file=sys.stdout)
 
@@ -1856,4 +2093,5 @@ def ai_health():
 
 
 if __name__ == '__main__':
-    app.run(debug=os.environ.get('FLASK_DEBUG', 'false').lower() == 'true', port=5001)
+    app.run(debug=os.environ.get('FLASK_DEBUG',
+            'false').lower() == 'true', port=5001)

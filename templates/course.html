@@ -268,13 +268,23 @@
                   {% if sp.age %}<p class="text-label-sm text-secondary">Age {{ sp.age }}</p>{% endif %}
                 </div>
               </div>
-              <div class="text-right">
-                <p class="text-label-sm text-secondary mb-0.5">Family Code</p>
-                <code class="text-label-sm font-bold text-primary tracking-widest bg-primary/5 px-2 py-0.5 rounded">{{ sp.family_access_code }}</code>
-                <p class="text-label-sm mt-0.5
-                  {% if sp.account_status == 'active' %}text-green-600{% else %}text-secondary{% endif %}">
-                  {{ sp.account_status.title() }}
-                </p>
+              <div class="flex items-center gap-3">
+                <div class="text-right">
+                  <p class="text-label-sm text-secondary mb-0.5">Family Code</p>
+                  <code class="text-label-sm font-bold text-primary tracking-widest bg-primary/5 px-2 py-0.5 rounded">{{ sp.family_access_code }}</code>
+                  <p class="text-label-sm mt-0.5
+                    {% if sp.account_status == 'active' %}text-green-600{% else %}text-secondary{% endif %}">
+                    {{ sp.account_status.title() }}
+                  </p>
+                </div>
+                <form action="{{ url_for('delete_student_profile', id=sp.id) }}" method="POST"
+                      onsubmit="return confirm('Remove {{ sp.name }} from this batch? All their scores and attendance will be deleted.');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" title="Remove student"
+                    class="p-1.5 rounded-lg text-secondary hover:text-red-600 hover:bg-red-50 transition-all">
+                    <i class="ph ph-trash" style="font-size:16px;"></i>
+                  </button>
+                </form>
               </div>
             </div>
             {% endfor %}
