@@ -1508,6 +1508,62 @@ def dashboard():
 
 
 
+@app.route('/my-classes')
+@login_required
+def my_classes():
+    if current_user.role != 'teacher' or not bool(current_user.is_approved):
+        return redirect(url_for('dashboard'))
+
+    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+
+    course_stats = {}
+    for c in courses:
+        total_topics = len(c.topics)
+        covered = sum(1 for t in c.topics if t.is_completed)
+        syllabus_pct = round((covered / total_topics) * 100) if total_topics > 0 else 0
+
+        total_present = total_possible = 0
+        for batch in c.batches:
+            for sess in batch.sessions:
+                batch_size = len(batch.students)
+                if batch_size > 0 and len(sess.attendance) > 0:
+                    total_present += sum(1 for a in sess.attendance if a.is_present)
+                    total_possible += batch_size
+        attendance_pct = round((total_present / total_possible) * 100) if total_possible > 0 else None
+
+        all_scores = []
+        for batch in c.batches:
+            for exam in batch.exams:
+                for score in exam.scores:
+                    if exam.total_marks > 0:
+                        all_scores.append((score.marks_obtained / exam.total_marks) * 100)
+        avg_score = round(sum(all_scores) / len(all_scores)) if all_scores else None
+
+        course_stats[c.id] = {
+            'syllabus_pct': syllabus_pct,
+            'attendance_pct': attendance_pct,
+            'avg_score': avg_score,
+            'student_count': len(c.students),
+            'batch_count': len(c.batches),
+        }
+
+    return render_template('my_classes.html', courses=courses, course_stats=course_stats)
+
+
+@app.route('/student-records')
+@login_required
+def student_records():
+    if current_user.role != 'teacher' or not bool(current_user.is_approved):
+        return redirect(url_for('dashboard'))
+
+    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    all_students = []
+    for c in courses:
+        all_students.extend(c.students)
+
+    return render_template('student_records.html', courses=courses, all_students=all_students)
+
+
 @app.route('/create_course', methods=['POST'])
 @login_required
 def create_course():

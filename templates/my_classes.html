@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}My Classes — TutorTrack AI{% endblock %}
+{% block page_title %}My Classes{% endblock %}
+
+{% block content %}
+<header class="mb-7 mt-2 flex items-center justify-between flex-wrap gap-4">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900">My Classes</h1>
+    <p class="text-gray-500 mt-1">Manage all your classes and create new ones.</p>
+  </div>
+  <button onclick="document.getElementById('createClassModal').classList.remove('hidden')"
+    class="h-10 px-5 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-lg transition-all flex items-center gap-2 btn-glow">
+    <span class="material-symbols-outlined" style="font-size:18px;">add</span>
+    Create New Class
+  </button>
+</header>
+
+{% if courses %}
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+  {% for course in courses %}
+  {% set total_topics = course.topics|length %}
+  {% set covered = course.topics|selectattr("is_completed", "equalto", true)|list|length %}
+  {% set progress = (covered / total_topics * 100)|round(0)|int if total_topics > 0 else 0 %}
+  {% set stats = course_stats[course.id] %}
+
+  <div class="bg-white border border-outline-variant rounded-xl p-5 flex flex-col card-lift card-reveal">
+
+    <!-- Header -->
+    <div class="flex items-start justify-between mb-4">
+      <div>
+        <h4 class="text-title-sm font-semibold text-on-background">Class {{ course.grade_level }}</h4>
+        <p class="text-body-sm text-secondary mt-0.5">{{ course.subject }}</p>
+      </div>
+      <span class="font-mono text-[10px] font-medium text-secondary bg-surface-container border border-outline-variant px-2.5 py-1 rounded-full tracking-wider">
+        {{ course.class_code }}
+      </span>
+    </div>
+
+    <!-- 4-stat KPI grid -->
+    <div class="grid grid-cols-2 gap-2 mb-4">
+      <div class="text-center py-2.5 bg-surface-container rounded-lg border border-outline-variant">
+        <p class="text-[18px] font-bold text-on-background leading-none">{{ stats.student_count }}</p>
+        <p class="text-[9px] font-semibold uppercase tracking-widest text-secondary mt-1">Students</p>
+      </div>
+      <div class="text-center py-2.5 bg-surface-container rounded-lg border border-outline-variant">
+        <p class="text-[18px] font-bold text-primary leading-none">{{ stats.syllabus_pct }}%</p>
+        <p class="text-[9px] font-semibold uppercase tracking-widest text-secondary mt-1">Syllabus</p>
+      </div>
+      <div class="text-center py-2.5 bg-surface-container rounded-lg border border-outline-variant">
+        {% if stats.attendance_pct is not none %}
+        <p class="text-[18px] font-bold leading-none
+           {% if stats.attendance_pct >= 75 %}text-emerald-600{% elif stats.attendance_pct >= 50 %}text-amber-500{% else %}text-red-500{% endif %}">
+          {{ stats.attendance_pct }}%
+        </p>
+        {% else %}
+        <p class="text-[14px] font-bold text-secondary leading-none">—</p>
+        {% endif %}
+        <p class="text-[9px] font-semibold uppercase tracking-widest text-secondary mt-1">Attendance</p>
+      </div>
+      <div class="text-center py-2.5 bg-surface-container rounded-lg border border-outline-variant">
+        {% if stats.avg_score is not none %}
+        <p class="text-[18px] font-bold leading-none
+           {% if stats.avg_score >= 70 %}text-emerald-600{% elif stats.avg_score >= 50 %}text-amber-500{% else %}text-red-500{% endif %}">
+          {{ stats.avg_score }}%
+        </p>
+        {% else %}
+        <p class="text-[14px] font-bold text-secondary leading-none">—</p>
+        {% endif %}
+        <p class="text-[9px] font-semibold uppercase tracking-widest text-secondary mt-1">Avg Score</p>
+      </div>
+    </div>
+
+    <!-- Syllabus progress bar -->
+    <div class="mb-4 flex-1">
+      <div class="flex justify-between text-body-xs text-secondary mb-1.5">
+        <span>{{ covered }} topics done</span>
+        <span>{{ total_topics }} total</span>
+      </div>
+      <div class="h-1.5 w-full bg-outline-variant rounded-full overflow-hidden">
+        <div class="h-full rounded-full transition-all progress-bar-fill"
+             data-progress="{{ progress }}"></div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex gap-2">
+      <a href="{{ url_for('view_course', course_id=course.id) }}"
+        class="flex-1 block text-center h-9 leading-9 bg-primary text-white rounded-lg text-label-md font-semibold hover:bg-primary-dark transition-all duration-200">
+        Open Class
+      </a>
+      <a href="{{ url_for('course', course_id=course.id) }}"
+        class="h-9 px-3 border border-outline-variant rounded-lg text-secondary hover:bg-surface-container flex items-center transition-colors"
+        title="Class management">
+        <span class="material-symbols-outlined" style="font-size:18px;">settings</span>
+      </a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="bg-white border border-outline-variant rounded-xl p-16 text-center">
+  <div class="w-14 h-14 rounded-xl bg-surface-container flex items-center justify-center mx-auto mb-5">
+    <span class="material-symbols-outlined text-secondary" style="font-size:28px;">school</span>
+  </div>
+  <h3 class="text-title-sm font-semibold text-on-background mb-2">No classes yet</h3>
+  <p class="text-body-sm text-secondary mb-5">Create your first class to get started with teaching.</p>
+  <button onclick="document.getElementById('createClassModal').classList.remove('hidden')"
+    class="h-10 px-6 bg-primary hover:bg-primary-dark text-white text-label-md font-semibold rounded-lg transition-all btn-glow inline-flex items-center gap-2">
+    <span class="material-symbols-outlined" style="font-size:18px;">add</span>
+    Create First Class
+  </button>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block after_main %}
+<!-- Create Class Modal -->
+<div id="createClassModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
+     style="background: rgba(0,0,0,0.45); backdrop-filter: blur(8px);">
+  <div class="bg-white rounded-2xl p-7 w-full max-w-lg shadow-modal">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h3 class="text-title-sm font-semibold text-on-background">Create New Class</h3>
+        <p class="text-body-xs text-secondary mt-0.5">Fill in the details to add a class to your roster.</p>
+      </div>
+      <button onclick="document.getElementById('createClassModal').classList.add('hidden')"
+        class="w-8 h-8 rounded-lg hover:bg-surface-container flex items-center justify-center transition-colors">
+        <span class="material-symbols-outlined text-secondary" style="font-size:18px;">close</span>
+      </button>
+    </div>
+
+    <form action="{{ url_for('create_course') }}" method="POST" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div>
+        <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-2">Grade Level</label>
+        <select name="grade_level" id="mc_grade_level" required
+          class="w-full h-10 px-3 rounded-lg border border-outline-variant bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-body-sm text-on-background">
+          <option value="" disabled selected>Select a grade</option>
+          <option value="8">Class 8</option>
+          <option value="9">Class 9</option>
+          <option value="10">Class 10</option>
+          <option value="11">Class 11</option>
+          <option value="12">Class 12</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-2">Subject</label>
+        <select name="subject" id="mc_subject" required
+          class="w-full h-10 px-3 rounded-lg border border-outline-variant bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-body-sm text-on-background">
+        </select>
+      </div>
+
+      <label class="flex items-center gap-2 cursor-pointer group">
+        <input type="checkbox" name="import_ncert" checked
+          class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary focus:ring-1"/>
+        <span class="text-body-sm text-secondary group-hover:text-on-background transition-colors">Import NCERT 2026-27 syllabus for this subject</span>
+      </label>
+
+      <div class="flex gap-3 pt-2">
+        <button type="button" onclick="document.getElementById('createClassModal').classList.add('hidden')"
+          class="flex-1 h-10 border border-outline-variant rounded-lg text-label-md font-semibold text-secondary hover:bg-surface-container transition-all">
+          Cancel
+        </button>
+        <button type="submit"
+          class="flex-1 h-10 bg-primary hover:bg-primary-dark text-white text-label-md font-semibold rounded-lg transition-all btn-glow">
+          Create Class
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const gradeSelect = document.getElementById('mc_grade_level');
+  const subjectSelect = document.getElementById('mc_subject');
+  if (!gradeSelect || !subjectSelect) return;
+
+  const standardSubjects = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'History', 'Geography'];
+  const higherSubjects   = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'History', 'Geography', 'Economics', 'Business Studies', 'Computer Science', 'Accountancy'];
+
+  function updateSubjects() {
+    const val = parseInt(gradeSelect.value) || 0;
+    const list = val >= 11 ? higherSubjects : standardSubjects;
+    subjectSelect.innerHTML = '<option value="" disabled selected>Select subject</option>';
+    list.forEach(sub => {
+      const opt = document.createElement('option');
+      opt.value = sub;
+      opt.textContent = sub;
+      subjectSelect.appendChild(opt);
+    });
+  }
+
+  gradeSelect.addEventListener('change', updateSubjects);
+  updateSubjects();
+
+  // Progress bars
+  document.querySelectorAll('.progress-bar-fill[data-progress]').forEach(el => {
+    el.style.width = el.dataset.progress + '%';
+  });
+
+  // Staggered card reveal
+  document.querySelectorAll('.card-reveal').forEach((el, i) => {
+    el.style.animationDelay = (i * 60) + 'ms';
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Student Records — TutorTrack AI{% endblock %}
+{% block page_title %}Student Records{% endblock %}
+
+{% block content %}
+<header class="mb-7 mt-2">
+  <h1 class="text-2xl font-bold text-gray-900">Student Records</h1>
+  <p class="text-gray-500 mt-1">All students enrolled across your classes.</p>
+</header>
+
+<!-- Summary Strip -->
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+  <div class="bg-white border border-outline-variant rounded-xl p-4 flex items-center gap-3 card-lift">
+    <div class="bg-teal-50 p-2.5 rounded-lg">
+      <span class="material-symbols-outlined text-teal-600" style="font-size:20px;">group</span>
+    </div>
+    <div>
+      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Total</p>
+      <p class="text-xl font-bold text-gray-900">{{ all_students|length }}</p>
+    </div>
+  </div>
+  <div class="bg-white border border-outline-variant rounded-xl p-4 flex items-center gap-3 card-lift">
+    <div class="bg-emerald-50 p-2.5 rounded-lg">
+      <span class="material-symbols-outlined text-emerald-600" style="font-size:20px;">payments</span>
+    </div>
+    <div>
+      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Fees Paid</p>
+      <p class="text-xl font-bold text-gray-900">{{ all_students|selectattr("fee_status")|list|length }}</p>
+    </div>
+  </div>
+  <div class="bg-white border border-outline-variant rounded-xl p-4 flex items-center gap-3 card-lift">
+    <div class="bg-red-50 p-2.5 rounded-lg">
+      <span class="material-symbols-outlined text-red-500" style="font-size:20px;">receipt_long</span>
+    </div>
+    <div>
+      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Fees Pending</p>
+      <p class="text-xl font-bold text-gray-900">{{ all_students|rejectattr("fee_status")|list|length }}</p>
+    </div>
+  </div>
+  <div class="bg-white border border-outline-variant rounded-xl p-4 flex items-center gap-3 card-lift">
+    <div class="bg-indigo-50 p-2.5 rounded-lg">
+      <span class="material-symbols-outlined text-indigo-500" style="font-size:20px;">school</span>
+    </div>
+    <div>
+      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Classes</p>
+      <p class="text-xl font-bold text-gray-900">{{ courses|length }}</p>
+    </div>
+  </div>
+</div>
+
+<!-- Search & Filter -->
+<div class="bg-white border border-outline-variant rounded-xl overflow-hidden">
+  <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant flex-wrap gap-3">
+    <div class="relative">
+      <span class="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+        <span class="material-symbols-outlined text-gray-400" style="font-size:17px;">search</span>
+      </span>
+      <input type="text" id="studentSearch" placeholder="Search students..."
+        class="h-9 pl-9 pr-4 rounded-lg border border-outline-variant text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none bg-white"/>
+    </div>
+    <div class="flex items-center gap-2">
+      <select id="classFilter"
+        class="h-9 px-3 rounded-lg border border-outline-variant text-body-sm bg-white outline-none focus:border-primary">
+        <option value="">All Classes</option>
+        {% for course in courses %}
+        <option value="{{ course.id }}">Class {{ course.grade_level }} · {{ course.subject }}</option>
+        {% endfor %}
+      </select>
+      <select id="feeFilter"
+        class="h-9 px-3 rounded-lg border border-outline-variant text-body-sm bg-white outline-none focus:border-primary">
+        <option value="">All Fee Status</option>
+        <option value="paid">Paid</option>
+        <option value="pending">Pending</option>
+      </select>
+    </div>
+  </div>
+
+  {% if all_students %}
+  <div class="overflow-x-auto">
+    <table class="w-full" id="studentsTable">
+      <thead>
+        <tr style="background: #f9fafb;">
+          <th class="text-left text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-6">Student</th>
+          <th class="text-left text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-4">Class</th>
+          <th class="text-left text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-4">Batch</th>
+          <th class="text-left text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-4">Fee Status</th>
+          <th class="text-right text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-6">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-outline-variant" id="studentsBody">
+        {% for student in all_students %}
+        <tr class="hover:bg-surface-container transition-colors student-row"
+            data-name="{{ student.name|lower }}"
+            data-class="{{ student.course.id }}"
+            data-fee="{{ 'paid' if student.fee_status else 'pending' }}">
+          <td class="py-3.5 px-6">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-label-sm font-bold flex-shrink-0">
+                {{ student.name[0].upper() }}
+              </div>
+              <div>
+                <p class="text-body-sm font-medium text-on-background">{{ student.name }}</p>
+                {% if student.family_access_code %}
+                <p class="text-[10px] text-gray-400 font-mono">PIN: {{ student.family_access_code }}</p>
+                {% endif %}
+              </div>
+            </div>
+          </td>
+          <td class="py-3.5 px-4 text-body-sm text-secondary">
+            Class {{ student.course.grade_level }} · {{ student.course.subject }}
+          </td>
+          <td class="py-3.5 px-4 text-body-sm text-secondary">
+            {{ student.batch.name if student.batch else '—' }}
+          </td>
+          <td class="py-3.5 px-4">
+            {% if student.fee_status %}
+            <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 text-label-sm font-semibold px-2.5 py-1 rounded-full">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Paid
+            </span>
+            {% else %}
+            <span class="inline-flex items-center gap-1.5 bg-red-50 text-red-600 text-label-sm font-semibold px-2.5 py-1 rounded-full">
+              <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Pending
+            </span>
+            {% endif %}
+          </td>
+          <td class="py-3.5 px-6 text-right">
+            <div class="flex items-center justify-end gap-2">
+              <a href="{{ url_for('view_course', course_id=student.course.id) }}"
+                class="h-8 px-3 border border-outline-variant text-secondary text-label-sm font-semibold rounded-lg hover:bg-surface-container transition-all flex items-center gap-1">
+                <span class="material-symbols-outlined" style="font-size:15px;">open_in_new</span>
+                Class
+              </a>
+              <form action="{{ url_for('toggle_fee', student_id=student.id) }}" method="POST" class="inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if student.fee_status %}
+                <button type="submit"
+                  class="h-8 px-3 bg-red-50 text-red-600 text-label-sm font-semibold rounded-lg hover:bg-red-100 border border-red-100 transition-all">
+                  Mark Pending
+                </button>
+                {% else %}
+                <button type="submit"
+                  class="h-8 px-3 bg-emerald-50 text-emerald-700 text-label-sm font-semibold rounded-lg hover:bg-emerald-100 border border-emerald-100 transition-all">
+                  Mark Paid
+                </button>
+                {% endif %}
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div id="noResults" class="hidden text-center py-10">
+    <span class="material-symbols-outlined text-gray-300 text-[36px] block mb-2">search_off</span>
+    <p class="text-body-sm text-secondary">No students match your filters.</p>
+  </div>
+
+  {% else %}
+  <div class="text-center py-16">
+    <span class="material-symbols-outlined text-gray-300 text-[40px] block mb-3">group</span>
+    <p class="text-body-sm text-secondary">No students enrolled yet. Share your class code with students to get started.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const searchInput = document.getElementById('studentSearch');
+const classFilter = document.getElementById('classFilter');
+const feeFilter   = document.getElementById('feeFilter');
+const rows        = document.querySelectorAll('.student-row');
+const noResults   = document.getElementById('noResults');
+
+function filterTable() {
+  const q    = searchInput.value.toLowerCase();
+  const cls  = classFilter.value;
+  const fee  = feeFilter.value;
+  let visible = 0;
+
+  rows.forEach(row => {
+    const nameMatch  = row.dataset.name.includes(q);
+    const classMatch = !cls || row.dataset.class === cls;
+    const feeMatch   = !fee || row.dataset.fee === fee;
+    const show = nameMatch && classMatch && feeMatch;
+    row.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+
+  noResults.classList.toggle('hidden', visible > 0);
+}
+
+[searchInput, classFilter, feeFilter].forEach(el => el.addEventListener('input', filterTable));
+</script>
+{% endblock %}
