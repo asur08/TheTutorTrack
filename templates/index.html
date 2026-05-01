@@ -23,45 +23,95 @@
 
 {% else %}
 
-<!-- ── Metric Strip ─────────────────────────────────────────────────────── -->
-<div class="grid grid-cols-3 gap-4 mb-6">
+<!-- ── Academic Command Center ────────────────────────────────────────────── -->
+<header class="mb-8 mt-2">
+  <h1 class="text-2xl font-bold text-gray-900">Welcome back, {{ current_user.username.split('@')[0] | title }}</h1>
+  <p class="text-gray-500 mt-1">Here's an overview of your teaching progress and student performance.</p>
+</header>
 
-  <div class="bg-white border border-outline-variant rounded-xl p-5 card-lift">
-    <div class="flex items-start justify-between mb-3">
-      <div class="w-9 h-9 rounded-lg bg-primary/8 flex items-center justify-center">
-        <i class="ph-fill ph-users text-primary" style="font-size:18px;"></i>
-      </div>
-      <span class="text-[10px] font-semibold tracking-widest uppercase text-secondary/60">Students</span>
+<!-- KPI Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex items-center card-lift">
+    <div class="bg-teal-50 p-4 rounded-lg mr-4">
+      <span class="material-symbols-outlined text-teal-600" style="font-size:24px;">group</span>
     </div>
-    <p class="text-[32px] font-bold text-on-background leading-none tracking-tight">{{ all_students|length }}</p>
-    <p class="text-body-xs text-secondary mt-1">enrolled across all classes</p>
+    <div>
+      <p class="text-sm font-medium text-gray-500">Total Students</p>
+      <h3 class="text-2xl font-bold text-gray-900" id="kpi-total-students">...</h3>
+    </div>
+  </div>
+  
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex items-center card-lift">
+    <div class="bg-teal-50 p-4 rounded-lg mr-4">
+      <span class="material-symbols-outlined text-teal-600" style="font-size:24px;">calendar_month</span>
+    </div>
+    <div>
+      <p class="text-sm font-medium text-gray-500">Avg Attendance</p>
+      <h3 class="text-2xl font-bold text-gray-900" id="kpi-avg-attendance">...</h3>
+    </div>
   </div>
 
-  <div class="bg-white border border-outline-variant rounded-xl p-5 card-lift">
-    <div class="flex items-start justify-between mb-3">
-      <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(0,104,95,0.08);">
-        <i class="ph-fill ph-graduation-cap text-primary" style="font-size:18px;"></i>
-      </div>
-      <span class="text-[10px] font-semibold tracking-widest uppercase text-secondary/60">Classes</span>
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex items-center card-lift">
+    <div class="bg-teal-50 p-4 rounded-lg mr-4">
+      <span class="material-symbols-outlined text-teal-600" style="font-size:24px;">menu_book</span>
     </div>
-    <p class="text-[32px] font-bold text-primary leading-none tracking-tight">{{ courses|length }}</p>
-    <p class="text-body-xs text-secondary mt-1">active right now</p>
+    <div>
+      <p class="text-sm font-medium text-gray-500">Syllabus Progress</p>
+      <h3 class="text-2xl font-bold text-gray-900" id="kpi-syllabus-progress">...</h3>
+    </div>
   </div>
 
-  <div class="bg-white border border-outline-variant rounded-xl p-5 card-lift relative overflow-hidden">
-    {% if pending_requests|length > 0 %}
-    <div class="absolute top-3 right-3 w-2 h-2 rounded-full bg-amber-400" style="box-shadow: 0 0 6px rgba(251,191,36,0.6);"></div>
-    {% endif %}
-    <div class="flex items-start justify-between mb-3">
-      <div class="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center">
-        <i class="ph-fill ph-clock-countdown text-amber-500" style="font-size:18px;"></i>
-      </div>
-      <span class="text-[10px] font-semibold tracking-widest uppercase text-secondary/60">Requests</span>
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex items-center card-lift">
+    <div class="bg-teal-50 p-4 rounded-lg mr-4">
+      <span class="material-symbols-outlined text-teal-600" style="font-size:24px;">trending_up</span>
     </div>
-    <p class="text-[32px] font-bold text-on-background leading-none tracking-tight">{{ pending_requests|length }}</p>
-    <p class="text-body-xs text-secondary mt-1">awaiting approval</p>
+    <div>
+      <p class="text-sm font-medium text-gray-500">Avg Test Score</p>
+      <h3 class="text-2xl font-bold text-gray-900" id="kpi-avg-score">...</h3>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Section -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+  <!-- Line Chart -->
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 card-lift">
+    <h3 class="text-lg font-bold text-gray-900 mb-6">Class Performance Trend</h3>
+    <div class="h-72 w-full relative">
+      <canvas id="performanceChart"></canvas>
+    </div>
   </div>
 
+  <!-- Bar Chart -->
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 card-lift">
+    <h3 class="text-lg font-bold text-gray-900 mb-6">Weekly Progress (Hours)</h3>
+    <div class="h-72 w-full relative">
+      <canvas id="progressChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Active Batches Table -->
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-8 card-lift">
+  <div class="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
+    <h3 class="text-lg font-bold text-gray-900">Active Batches</h3>
+    <button class="text-teal-600 text-sm font-medium hover:text-teal-700">View All</button>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="bg-gray-50 border-b border-gray-100">
+          <th class="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Batch Name</th>
+          <th class="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Subject</th>
+          <th class="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+          <th class="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Progress</th>
+        </tr>
+      </thead>
+      <tbody id="active-batches-tbody" class="divide-y divide-gray-100">
+        <!-- Rows will be populated by JS -->
+      </tbody>
+    </table>
+  </div>
 </div>
 
 <!-- ── Today's Sessions ──────────────────────────────────────────────────── -->
@@ -366,9 +416,136 @@
 {% endblock %}
 
 {% block extra_scripts %}
+<!-- Load Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 <script>
-document.querySelectorAll('.progress-bar-fill[data-progress]').forEach(function(el) {
-  el.style.width = el.dataset.progress + '%';
-});
+  function closeUnapprovedBanner() {
+    const banner = document.getElementById('unapproved-banner');
+    if(banner) {
+      banner.style.opacity = '0';
+      setTimeout(() => banner.remove(), 300);
+    }
+  }
+
+  // Dashboard logic
+  document.addEventListener("DOMContentLoaded", () => {
+    // Only run if we are on the teacher dashboard (checking for our KPI ids)
+    if (!document.getElementById("kpi-total-students")) return;
+
+    fetch('/api/teacher/dashboard_stats')
+      .then(res => res.json())
+      .then(data => {
+        // Populate KPI cards
+        document.getElementById("kpi-total-students").textContent = data.kpi.total_students;
+        document.getElementById("kpi-avg-attendance").textContent = data.kpi.avg_attendance + "%";
+        document.getElementById("kpi-syllabus-progress").textContent = data.kpi.syllabus_progress + "%";
+        document.getElementById("kpi-avg-score").textContent = data.kpi.avg_test_score;
+
+        // Render Active Batches Table
+        const tbody = document.getElementById("active-batches-tbody");
+        tbody.innerHTML = "";
+        data.active_batches.forEach(batch => {
+          // Calculate progress percentage
+          const pct = batch.planned_hours > 0 ? Math.round((batch.taught_hours / batch.planned_hours) * 100) : 0;
+          let statusChip = "";
+          if (batch.status === 'On Track') {
+            statusChip = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">${batch.status}</span>`;
+          } else if (batch.status === 'At Risk') {
+            statusChip = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">${batch.status}</span>`;
+          } else {
+            statusChip = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">${batch.status}</span>`;
+          }
+
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-gray-50 transition-colors";
+          tr.innerHTML = `
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${batch.name}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${batch.subject}</td>
+            <td class="px-6 py-4 whitespace-nowrap">${statusChip}</td>
+            <td class="px-6 py-4 whitespace-nowrap">
+              <div class="flex items-center w-full max-w-[120px]">
+                <div class="w-full bg-gray-200 rounded-full h-2 mr-2">
+                  <div class="bg-teal-600 h-2 rounded-full" style="width: ${pct}%"></div>
+                </div>
+                <span class="text-xs text-gray-500">${pct}%</span>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        // Setup Charts
+        const perfCtx = document.getElementById('performanceChart').getContext('2d');
+        new Chart(perfCtx, {
+          type: 'line',
+          data: {
+            labels: data.charts.performance.labels,
+            datasets: [{
+              label: 'Avg Score',
+              data: data.charts.performance.data,
+              borderColor: '#0d9488',
+              backgroundColor: 'rgba(13, 148, 136, 0.1)',
+              borderWidth: 2,
+              tension: 0.4,
+              fill: true,
+              pointBackgroundColor: '#ffffff',
+              pointBorderColor: '#0d9488',
+              pointBorderWidth: 2,
+              pointRadius: 4,
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                max: 100,
+                grid: { color: '#f3f4f6', drawBorder: false }
+              },
+              x: {
+                grid: { display: false, drawBorder: false }
+              }
+            }
+          }
+        });
+
+        const progCtx = document.getElementById('progressChart').getContext('2d');
+        new Chart(progCtx, {
+          type: 'bar',
+          data: {
+            labels: data.charts.weekly_progress.labels,
+            datasets: [{
+              label: 'Hours Taught',
+              data: data.charts.weekly_progress.data,
+              backgroundColor: '#0d9488',
+              borderRadius: 4,
+              barThickness: 24
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                grid: { color: '#f3f4f6', drawBorder: false }
+              },
+              x: {
+                grid: { display: false, drawBorder: false }
+              }
+            }
+          }
+        });
+      })
+      .catch(err => console.error("Failed to load dashboard stats:", err));
+  });
 </script>
 {% endblock %}

@@ -9,8 +9,8 @@ from flask_login import LoginManager, UserMixin, login_user, login_required, log
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_mail import Mail, Message
-from google import genai
-from google.genai import types as genai_types
+import google.genai as genai
+import google.genai.types as genai_types
 from ncert_data import NCERT_MATH_SYLLABUS, NCERT_SCIENCE_SYLLABUS
 import random
 from flask_wtf.csrf import CSRFProtect, CSRFError
