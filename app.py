@@ -1131,6 +1131,43 @@ def settings():
     return render_template('settings.html')
 
 
+@app.route('/settings/change-password', methods=['POST'])
+@login_required
+@limiter.limit("5 per hour")
+def change_password():
+    current_password = request.form.get('current_password', '')
+    new_password = request.form.get('new_password', '')
+    confirm_password = request.form.get('confirm_password', '')
+
+    # Validate current password
+    try:
+        valid = check_password_hash(current_user.password_hash, current_password)
+    except Exception:
+        flash('Your current password could not be verified. If you signed up via Google, use "Forgot Password" instead.', 'error')
+        return redirect(url_for('settings'))
+
+    if not valid:
+        flash('Current password is incorrect.', 'error')
+        return redirect(url_for('settings'))
+
+    if len(new_password) < 8:
+        flash('New password must be at least 8 characters.', 'error')
+        return redirect(url_for('settings'))
+
+    if new_password != confirm_password:
+        flash('New passwords do not match.', 'error')
+        return redirect(url_for('settings'))
+
+    if new_password == current_password:
+        flash('New password must be different from your current password.', 'error')
+        return redirect(url_for('settings'))
+
+    current_user.password_hash = generate_password_hash(new_password, method='pbkdf2:sha256')
+    db.session.commit()
+    flash('Password changed successfully!', 'success')
+    return redirect(url_for('settings'))
+
+
 @app.route('/delete_my_account', methods=['POST'])
 @login_required
 def delete_my_account():
