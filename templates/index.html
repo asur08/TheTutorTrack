@@ -189,8 +189,7 @@
     {% set total_topics = course.topics|length %}
     {% set covered = course.topics|selectattr("is_completed", "equalto", true)|list|length %}
     {% set progress = (covered / total_topics * 100)|round(0)|int if total_topics > 0 else 0 %}
-    <div class="bg-white border border-outline-variant rounded-xl p-5 flex flex-col card-lift card-reveal"
-         style="animation-delay: {{ loop.index0 * 0.08 }}s;">
+    <div class="bg-white border border-outline-variant rounded-xl p-5 flex flex-col card-lift card-reveal">
 
       <!-- Header row -->
       <div class="flex items-start justify-between mb-4">
