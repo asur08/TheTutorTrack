@@ -412,17 +412,18 @@ class DashboardBatch(db.Model):
     batch_name = db.Column(db.String(255), nullable=False)
     subject = db.Column(db.String(255), nullable=False)
     
-    topics = db.relationship('SyllabusTopic', backref='batch', lazy=True, cascade="all, delete-orphan")
+    topics = db.relationship('SyllabusTopic', foreign_keys='SyllabusTopic.batch_id', primaryjoin='DashboardBatch.id == SyllabusTopic.batch_id', lazy=True, cascade="all, delete-orphan")
     test_scores = db.relationship('TestScore', backref='batch', lazy=True, cascade="all, delete-orphan")
 
 class SyllabusTopic(db.Model):
     __tablename__ = 'syllabus_topics'
     id = db.Column(db.Integer, primary_key=True)
-    batch_id = db.Column(db.Integer, db.ForeignKey('dashboard_batches.id', ondelete='CASCADE'), nullable=False)
+    batch_id = db.Column(db.Integer, nullable=False)
     topic_name = db.Column(db.String(255), nullable=False)
     status = db.Column(db.String(50), default='pending', nullable=False)
     planned_hours = db.Column(db.Float, default=0, nullable=False)
     taught_hours = db.Column(db.Float, default=0, nullable=False)
+    order_index = db.Column(db.Integer, default=0, server_default='0', nullable=False)
 
 class TestScore(db.Model):
     __tablename__ = 'test_scores'
@@ -2030,13 +2031,108 @@ def create_batch(course_id):
     if course.user_id != current_user.id:
         return "Unauthorized", 403
     batch_name = request.form.get('batch_name', '').strip()
+    grade = request.form.get('grade') or request.form.get('grade_level') or str(course.grade_level)
+    subject = request.form.get('subject') or course.subject
+
     if not batch_name:
         flash('Batch name is required.', 'error')
         return redirect(url_for('view_course', course_id=course_id))
-    db.session.add(Batch(name=batch_name, course_class_id=course_id))
+
+    new_batch = Batch(name=batch_name, course_class_id=course_id)
+    db.session.add(new_batch)
+    db.session.flush()
+
+    # Mirror in dashboard_batches
+    db_batch = DashboardBatch(teacher_id=current_user.id, batch_name=batch_name, subject=subject)
+    db.session.add(db_batch)
+    db.session.flush()
+
+    from utils.curriculum_data import NCERT_SYLLABUS
+    chapters = NCERT_SYLLABUS.get(str(grade), {}).get(subject, [])
+
+    if chapters:
+        topics_to_insert = []
+        for idx, ch in enumerate(chapters):
+            topics_to_insert.append(SyllabusTopic(
+                batch_id=new_batch.id,
+                topic_name=ch,
+                status='Not Started',
+                planned_hours=0,
+                taught_hours=0,
+                order_index=idx + 1
+            ))
+        db.session.add_all(topics_to_insert)
+
     db.session.commit()
-    flash(f'Batch "{batch_name}" created.', 'success')
+    flash('Batch created successfully. Official NCERT Syllabus imported.', 'success')
     return redirect(url_for('view_course', course_id=course_id))
+
+
+@app.route('/api/batches/create', methods=['POST'])
+@login_required
+def api_create_batch():
+    if current_user.role != 'teacher':
+        return jsonify({'error': 'Unauthorized'}), 403
+
+    if request.is_json:
+        payload = request.get_json(silent=True) or {}
+    else:
+        payload = request.form
+
+    grade = str(payload.get('grade') or payload.get('grade_level') or '').strip()
+    subject = str(payload.get('subject') or '').strip()
+    batch_name = str(payload.get('batch_name') or '').strip()
+
+    if not batch_name:
+        if request.is_json:
+            return jsonify({'error': 'Batch name is required.'}), 400
+        else:
+            flash('Batch name is required.', 'error')
+            return redirect(request.referrer or url_for('dashboard'))
+
+    course = CourseClass.query.filter_by(user_id=current_user.id, grade_level=int(grade) if grade.isdigit() else 11, subject=subject).first()
+    if not course:
+        course = CourseClass(user_id=current_user.id, grade_level=int(grade) if grade.isdigit() else 11, subject=subject)
+        db.session.add(course)
+        db.session.flush()
+
+    new_batch = Batch(name=batch_name, course_class_id=course.id)
+    db.session.add(new_batch)
+    db.session.flush()
+
+    batch_id = new_batch.id
+
+    db_batch = DashboardBatch(teacher_id=current_user.id, batch_name=batch_name, subject=subject)
+    db.session.add(db_batch)
+    db.session.flush()
+
+    from utils.curriculum_data import NCERT_SYLLABUS
+    chapters = NCERT_SYLLABUS.get(grade, {}).get(subject, [])
+
+    if chapters:
+        topics_to_insert = []
+        for idx, ch in enumerate(chapters):
+            topics_to_insert.append(SyllabusTopic(
+                batch_id=batch_id,
+                topic_name=ch,
+                status='Not Started',
+                planned_hours=0,
+                taught_hours=0,
+                order_index=idx + 1
+            ))
+        db.session.add_all(topics_to_insert)
+
+    db.session.commit()
+
+    if request.is_json:
+        return jsonify({
+            'success': True,
+            'message': 'Batch created successfully. Official NCERT Syllabus imported.',
+            'batch_id': batch_id
+        }), 201
+    else:
+        flash('Batch created successfully. Official NCERT Syllabus imported.', 'success')
+        return redirect(url_for('view_course', course_id=course.id))
 
 
 @app.route('/batch/<int:batch_id>/add_student', methods=['POST'])

@@ -25,8 +25,10 @@ CREATE TABLE IF NOT EXISTS public.syllabus_topics (
     topic_name VARCHAR(255) NOT NULL,
     status VARCHAR(50) NOT NULL DEFAULT 'pending',
     planned_hours FLOAT NOT NULL DEFAULT 0,
-    taught_hours FLOAT NOT NULL DEFAULT 0
+    taught_hours FLOAT NOT NULL DEFAULT 0,
+    order_index INTEGER NOT NULL DEFAULT 0
 );
+ALTER TABLE public.syllabus_topics ADD COLUMN IF NOT EXISTS order_index INTEGER NOT NULL DEFAULT 0;
 
 -- Enable RLS for Syllabus_Topics
 ALTER TABLE public.syllabus_topics ENABLE ROW LEVEL SECURITY;

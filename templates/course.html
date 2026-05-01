@@ -235,11 +235,35 @@
 
       <!-- Create batch -->
       <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low">
-        <form action="{{ url_for('create_batch', course_id=course.id) }}" method="POST" class="flex gap-2">
+        <form action="{{ url_for('create_batch', course_id=course.id) }}" method="POST" class="flex flex-wrap gap-2 items-end">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="text" name="batch_name" placeholder="New batch name (e.g. Batch A, Morning Group)" required
-            class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-          <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap">
+          <div class="flex-1 min-w-[200px]">
+            <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-1">Batch Name</label>
+            <input type="text" name="batch_name" placeholder="e.g. Batch A, Morning Group" required
+              class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+          </div>
+          <div class="w-32">
+            <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-1">Grade</label>
+            <select name="grade" required class="w-full px-3 py-2 h-10 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+              <option value="" disabled>Select Grade</option>
+              <option value="11" {% if course.grade_level == 11 %}selected{% endif %}>11</option>
+              <option value="12" {% if course.grade_level == 12 %}selected{% endif %}>12</option>
+            </select>
+          </div>
+          <div class="w-48">
+            <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-1">Subject</label>
+            <select name="subject" required class="w-full px-3 py-2 h-10 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+              <option value="" disabled>Select Subject</option>
+              <option value="Mathematics" {% if course.subject == 'Mathematics' %}selected{% endif %}>Mathematics</option>
+              <option value="Physics" {% if course.subject == 'Physics' %}selected{% endif %}>Physics</option>
+              <option value="Chemistry" {% if course.subject == 'Chemistry' %}selected{% endif %}>Chemistry</option>
+              <option value="Biology" {% if course.subject == 'Biology' %}selected{% endif %}>Biology</option>
+              <option value="Economics" {% if course.subject == 'Economics' %}selected{% endif %}>Economics</option>
+              <option value="Accountancy" {% if course.subject == 'Accountancy' %}selected{% endif %}>Accountancy</option>
+              <option value="Business Studies" {% if course.subject == 'Business Studies' %}selected{% endif %}>Business Studies</option>
+            </select>
+          </div>
+          <button type="submit" class="h-10 px-4 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap">
             Create Batch
           </button>
         </form>
