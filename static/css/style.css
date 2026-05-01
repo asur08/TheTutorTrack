@@ -789,6 +789,7 @@ textarea:focus {
   box-shadow: var(--shadow-xs);
 }
 
+
 .auth-section {
   flex: 1;
   display: flex;
@@ -796,6 +797,19 @@ textarea:focus {
   justify-content: center;
   padding: var(--space-8);
   background: var(--color-bg);
+}
+
+/* ── High-Contrast Inputs Fix ────────────────────────────────────────── */
+input, textarea, select {
+  color: #111827 !important;
+  background-color: #ffffff !important;
+  border: 1px solid #d1d5db !important;
+  opacity: 1 !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #6B7280 !important;
+  opacity: 1 !important;
 }
 
 .auth-container {

@@ -9,7 +9,8 @@ from flask_login import LoginManager, UserMixin, login_user, login_required, log
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_mail import Mail, Message
-import google.genai as genai
+from google import genai
+from google.genai import types as genai_types
 from ncert_data import NCERT_MATH_SYLLABUS, NCERT_SCIENCE_SYLLABUS
 import random
 from flask_wtf.csrf import CSRFProtect, CSRFError
@@ -22,8 +23,9 @@ load_dotenv()
 # Configure Gemini — accept either GEMINI_API_KEY or GOOGLE_API_KEY
 GEMINI_API_KEY = os.environ.get(
     "GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+gemini_client = None
 if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
+    gemini_client = genai.Client(api_key=GEMINI_API_KEY)
 
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
@@ -1618,9 +1620,11 @@ def ai_insight(student_id):
 
     model_name, temperature = get_ai_service_config(current_user)
     try:
-        model = genai.GenerativeModel(model_name, generation_config={
-                                      "temperature": temperature})
-        response = model.generate_content(prompt)
+        response = gemini_client.models.generate_content(
+            model=model_name,
+            contents=prompt,
+            config=genai_types.GenerateContentConfig(temperature=temperature)
+        )
         insight_text = response.text.strip()
         return jsonify({"insight": insight_text})
     except Exception as e:
@@ -1998,7 +2002,6 @@ def vision_grade():
         import io
         img = PIL.Image.open(io.BytesIO(image_bytes))
 
-        model = genai.GenerativeModel('gemini-2.5-flash')
         prompt = (
             f"This is a student answer sheet for exam '{exam.name}' (total {exam.total_marks} marks). "
             f"Sections: {section_info}. "
@@ -2006,7 +2009,10 @@ def vision_grade():
             "Example: {\"Section A\": 12, \"Section B\": 8}. "
             "If no sections, return {\"Total\": <marks>}. No explanation."
         )
-        resp = model.generate_content([prompt, img])
+        resp = gemini_client.models.generate_content(
+            model='gemini-2.5-flash',
+            contents=[prompt, img]
+        )
         import json
         import re
         raw = resp.text.strip()
@@ -2258,15 +2264,15 @@ def ai_health():
         results['Database'] = f'Error: {e}'
 
     # Gemini check
-    if not GEMINI_API_KEY:
+    if not gemini_client:
         results['AI'] = 'Error: GEMINI_API_KEY / GOOGLE_API_KEY not set'
     else:
         try:
-            model = genai.GenerativeModel(
-                'gemini-2.5-flash',
-                generation_config={'temperature': 0.1},
+            resp = gemini_client.models.generate_content(
+                model='gemini-2.5-flash',
+                contents='Reply with exactly: OK',
+                config=genai_types.GenerateContentConfig(temperature=0.1)
             )
-            resp = model.generate_content('Reply with exactly: OK')
             results['AI'] = 'Active'
             results['ai_model'] = 'gemini-2.5-flash'
             results['ai_response'] = resp.text.strip()[:80]
@@ -2284,9 +2290,9 @@ def ai_health():
 
 
 # --- Teacher Stats API for v0.dev Dashboard ---
-@app.route('/api/teacher/stats')
+@app.route('/api/teacher/dashboard-stats', methods=['GET'])
 @login_required
-def teacher_stats():
+def dashboard_stats():
     """Return aggregated stats for the teacher to feed the v0.dev Dashboard."""
     import traceback
     if current_user.role != 'teacher':
@@ -2300,7 +2306,7 @@ def teacher_stats():
             return jsonify({
                 "total_students": 0,
                 "avg_attendance": 0,
-                "syllabus_progress_pct": 0,
+                "syllabus_progress": 0,
                 "avg_test_score": 0
             })
         
@@ -2345,13 +2351,39 @@ def teacher_stats():
         return jsonify({
             "total_students": total_students,
             "avg_attendance": avg_attendance,
-            "syllabus_progress_pct": syllabus_progress_pct,
+            "syllabus_progress": syllabus_progress_pct,
             "avg_test_score": avg_test_score
         })
     except Exception as e:
         print(f"[TEACHER STATS ERROR] {e}")
         print(traceback.format_exc())
         return jsonify({"error": str(e)}), 500
+
+
+@app.route('/api/teacher/active-batches', methods=['GET'])
+@login_required
+def active_batches():
+    if current_user.role != 'teacher':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    batches_data = []
+    
+    for c in courses:
+        total_topics = Topic.query.filter_by(course_id=c.id).count()
+        completed_topics = Topic.query.filter_by(course_id=c.id, is_completed=True).count()
+        progress = round((completed_topics / total_topics) * 100) if total_topics > 0 else 0
+        
+        for b in c.batches:
+            batches_data.append({
+                "id": b.id,
+                "name": b.name,
+                "subject": c.subject,
+                "student_count": len(b.students),
+                "progress_percentage": progress
+            })
+            
+    return jsonify(batches_data)
 
 
 if __name__ == '__main__':
