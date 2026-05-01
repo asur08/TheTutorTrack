@@ -48,12 +48,12 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-8 font-sans">
+    <div className="p-8 font-sans">
       <div className="max-w-7xl mx-auto space-y-8">
         
         <header className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground">Academic Command Center</h1>
-          <p className="text-gray-500 mt-2">Monitor your batches, syllabus progress, and student performance.</p>
+          <h1 className="text-2xl font-bold text-gray-900">Welcome back, Ms. Anjali</h1>
+          <p className="text-gray-500 mt-1">Here's an overview of your teaching progress and student performance.</p>
         </header>
 
         {/* KPI Cards */}
