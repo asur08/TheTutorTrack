@@ -133,6 +133,7 @@
   </section>
 
   <!-- Homework Checklist -->
+  <!-- ── System 5: Homework Checklist ────────────────── -->
   {% if pending_homework %}
   <section class="mt-8">
     <div class="flex items-center justify-between mb-4">
@@ -145,12 +146,12 @@
       <ul class="divide-y divide-zinc-100">
         {% for task in pending_homework %}
         <li class="flex items-start gap-4 px-6 py-4 group hover:bg-zinc-50/50 transition-colors" data-task-id="{{ task.id }}">
-          <!-- Checkbox -->
-          <div class="mt-0.5 w-5 h-5 rounded border-2 border-zinc-200 flex-shrink-0 flex items-center justify-center group-hover:border-primary/40 transition-colors">
-            <svg class="w-3 h-3 text-zinc-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <!-- Checkbox / Toggle Status -->
+          <button onclick="toggleHomeworkStatus({{ task.id }}, this)" class="mt-0.5 w-5 h-5 rounded border-2 border-zinc-200 flex-shrink-0 flex items-center justify-center group-hover:border-primary/40 transition-colors bg-white">
+            <svg class="w-3 h-3 text-transparent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
             </svg>
-          </div>
+          </button>
           <!-- Content -->
           <div class="flex-1 min-w-0">
             <p class="font-label-md text-label-md text-on-background">{{ task.title }}</p>
@@ -158,13 +159,6 @@
             <p class="font-body-sm text-body-sm text-secondary mt-0.5 truncate">{{ task.description }}</p>
             {% endif %}
             <p class="font-label-sm text-label-sm text-secondary mt-1">Due {{ task.due_date.strftime('%d %b %Y') }}</p>
-            {% if task.resource_url %}
-            <a href="{{ task.resource_url }}" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-1 mt-2 text-xs font-medium text-primary hover:underline">
-              <span class="material-symbols-outlined text-[14px]">open_in_new</span>
-              View Reference Material
-            </a>
-            {% endif %}
           </div>
           <!-- Due badge -->
           <span class="text-xs font-mono text-secondary bg-zinc-50 px-2 py-1 rounded-lg whitespace-nowrap self-center border border-zinc-100">
@@ -175,7 +169,95 @@
       </ul>
     </div>
   </section>
+
+  <script>
+  function toggleHomeworkStatus(hwId, btn) {
+    const svg = btn.querySelector('svg');
+    fetch('/api/homework/' + hwId + '/toggle', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': '{{ csrf_token() }}'
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success && data.is_completed) {
+        svg.classList.remove('text-transparent');
+        svg.classList.add('text-primary');
+        btn.classList.add('bg-primary/10', 'border-primary');
+      } else {
+        svg.classList.add('text-transparent');
+        svg.classList.remove('text-primary');
+        btn.classList.remove('bg-primary/10', 'border-primary');
+      }
+    })
+    .catch(err => console.error('Error toggling homework:', err));
+  }
+  </script>
   {% endif %}
+
+  <!-- ── System 4: Student Corner Feed & Submission ────────────────────── -->
+  <section class="mt-8 bg-white rounded-xl p-6 stripe-shadow">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary" style="font-size:24px;">forum</span>
+        <h2 class="font-h2 text-h2 text-on-background">Student Corner Feed</h2>
+      </div>
+      <span class="text-body-xs text-secondary font-mono">Approved community posts</span>
+    </div>
+
+    <!-- Create Post Form -->
+    <div class="mb-6 bg-surface-container-low p-4 rounded-xl border border-outline-variant">
+      <form action="{{ url_for('submit_post') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="flex flex-col gap-3">
+          <label class="text-label-sm font-semibold text-secondary uppercase tracking-widest">Share with your batchmates</label>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <select name="batch_id" required class="text-body-sm h-10 px-3 rounded-xl border border-zinc-200 bg-white outline-none focus:border-primary">
+              <option value="" disabled selected>Select Batch</option>
+              {% for enrollment in enrollments if enrollment.status == 'approved' %}
+                {% for batch in enrollment.course.batches %}
+                  <option value="{{ batch.id }}">Class {{ enrollment.course.grade_level }} {{ enrollment.course.subject }} — {{ batch.name }}</option>
+                {% endfor %}
+              {% endfor %}
+            </select>
+            <input type="text" name="content" required placeholder="What's on your mind? Keep it friendly."
+              class="flex-1 h-10 px-4 rounded-xl border border-zinc-200 bg-white outline-none focus:border-primary text-body-sm"/>
+            <button type="submit" class="h-10 px-5 bg-primary hover:bg-primary-dark text-white text-label-md font-semibold rounded-xl transition-all flex items-center gap-2 justify-center">
+              <span class="material-symbols-outlined text-[16px]">send</span> Submit
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Approved Feed -->
+    {% if student_posts %}
+    <div class="space-y-4 max-h-[350px] overflow-y-auto pr-1">
+      {% for p in student_posts %}
+      <div class="p-4 bg-surface-container border border-outline-variant rounded-xl flex items-start gap-3">
+        <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-label-sm font-bold flex-shrink-0">
+          {{ p.student_user.username[0].upper() }}
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex justify-between items-baseline flex-wrap">
+            <p class="text-body-sm font-bold text-on-background">{{ p.student_user.username }}</p>
+            <span class="text-xs font-mono text-secondary">Batch: {{ p.batch.name }}</span>
+          </div>
+          <p class="text-body-md text-on-background mt-1">{{ p.content }}</p>
+          <p class="text-[10px] text-zinc-400 font-mono mt-1">Posted on {{ p.created_at.strftime('%b %d, %Y at %I:%M %p') if p.created_at else 'Today' }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-6 border border-dashed border-outline-variant rounded-xl">
+      <p class="text-body-sm text-secondary">No approved community posts yet.</p>
+    </div>
+    {% endif %}
+  </section>
+
 
   <!-- Bento Cards -->
   <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">

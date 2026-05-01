@@ -426,8 +426,22 @@ tailwind.config = {
              alt="Avatar"
              class="w-8 h-8 rounded-full">
       </div>
-    </div>
   </header>
+
+  <!-- Impersonation Banner -->
+  {% if session.get('impersonator_id') %}
+  <div class="px-6 pt-4">
+    <div class="bg-amber-500 text-white font-semibold text-[13px] px-5 py-3 rounded-lg flex items-center justify-between shadow-stripe">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]">visibility</span>
+        <span>Admin Mode: Viewing as <strong>{{ current_user.username }}</strong></span>
+      </div>
+      <a href="{{ url_for('stop_impersonating') }}" class="bg-white/20 hover:bg-white/35 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded transition-all">
+        Stop Impersonating
+      </a>
+    </div>
+  </div>
+  {% endif %}
 
   <!-- Flash messages -->
   {% with messages = get_flashed_messages(with_categories=true) %}

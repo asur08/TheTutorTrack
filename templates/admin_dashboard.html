@@ -56,6 +56,11 @@
         </div>
       </div>
       <div class="flex items-center gap-2 flex-shrink-0 ml-4">
+        <a href="{{ url_for('admin_impersonate', user_id=teacher.id) }}"
+          class="px-3 py-1.5 text-label-md rounded-lg bg-teal-100 text-teal-800 hover:bg-teal-200 transition-colors flex items-center gap-1">
+          <span class="material-symbols-outlined text-[16px]">visibility</span>
+          View As
+        </a>
         <form action="{{ url_for('update_role', user_id=teacher.id) }}" method="POST">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <select name="role" onchange="this.form.submit()"
@@ -117,6 +122,11 @@
         </div>
       </div>
       <div class="flex items-center gap-2 flex-shrink-0 ml-4">
+        <a href="{{ url_for('admin_impersonate', user_id=student.id) }}"
+          class="px-3 py-1.5 text-label-md rounded-lg bg-teal-100 text-teal-800 hover:bg-teal-200 transition-colors flex items-center gap-1">
+          <span class="material-symbols-outlined text-[16px]">visibility</span>
+          View As
+        </a>
         <form action="{{ url_for('update_role', user_id=student.id) }}" method="POST">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <select name="role" onchange="this.form.submit()"

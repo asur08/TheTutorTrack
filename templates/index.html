@@ -125,7 +125,7 @@
     <div class="flex gap-3 items-end flex-wrap">
       <div class="flex-1 min-w-[148px]">
         <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-2">Grade Level</label>
-        <select name="grade_level" required
+        <select name="grade_level" id="grade_level_select" required
           class="w-full h-10 px-3 rounded-lg border border-outline-variant bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-body-sm text-on-background">
           <option value="" disabled selected>Select class</option>
           <option value="8">Class 8</option>
@@ -137,10 +137,9 @@
       </div>
       <div class="flex-1 min-w-[148px]">
         <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-2">Subject</label>
-        <select name="subject" required
+        <select name="subject" id="subject_select" required
           class="w-full h-10 px-3 rounded-lg border border-outline-variant bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-body-sm text-on-background">
-          <option value="Math">Mathematics</option>
-          <option value="Science">Science</option>
+          <!-- Dynamically populated via JS -->
         </select>
       </div>
       <div>
@@ -157,6 +156,33 @@
     </label>
   </form>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const gradeSelect = document.getElementById('grade_level_select');
+  const subjectSelect = document.getElementById('subject_select');
+  if (!gradeSelect || !subjectSelect) return;
+
+  const standardSubjects = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'History', 'Geography'];
+  const higherSubjects = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'History', 'Geography', 'Economics', 'Business Studies', 'Computer Science', 'Accountancy'];
+
+  function updateSubjects() {
+    const val = parseInt(gradeSelect.value) || 0;
+    const list = val >= 11 ? higherSubjects : standardSubjects;
+    
+    subjectSelect.innerHTML = '';
+    list.forEach(sub => {
+      const opt = document.createElement('option');
+      opt.value = sub;
+      opt.textContent = sub;
+      subjectSelect.appendChild(opt);
+    });
+  }
+
+  gradeSelect.addEventListener('change', updateSubjects);
+  updateSubjects();
+});
+</script>
 
 <!-- ── Pending Join Requests ───────────────────────────────────────────── -->
 {% if pending_requests %}
@@ -363,8 +389,113 @@
       </tbody>
     </table>
   </div>
-</div>
 {% endif %}
+
+<!-- ── System 3 & 4: Roster & Moderation Queue ────────────────────── -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8 mt-8">
+  <div class="bg-white border border-outline-variant rounded-xl p-6 card-lift">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2">
+        <i class="ph-fill ph-users-three text-primary" style="font-size:18px;"></i>
+        <h3 class="text-title-sm font-semibold text-on-background">Global Student Roster Queue</h3>
+      </div>
+      <span class="text-body-xs text-secondary font-mono">Invite students to classes</span>
+    </div>
+
+    {% if rostered_students %}
+    <div class="space-y-3">
+      {% for item in rostered_students %}
+      <div class="p-3 bg-surface-container border border-outline-variant rounded-xl flex items-center justify-between gap-3">
+        <div>
+          <p class="text-body-sm font-semibold text-on-background">{{ item.student_user.username }}</p>
+          <p class="text-body-xs text-secondary">
+            Status: 
+            <span class="font-bold text-primary">{{ item.status }}</span>
+          </p>
+        </div>
+        
+        <form action="{{ url_for('assign_roster_student') }}" method="POST" class="flex gap-2 items-center">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="roster_id" value="{{ item.id }}">
+          
+          <select name="batch_id" required class="text-label-sm h-8 px-2 border border-outline-variant rounded-lg bg-white outline-none">
+            <option value="">Move to Batch</option>
+            {% for course in courses %}
+              <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
+                {% for b in course.batches %}
+                  <option value="{{ b.id }}">{{ b.name }}</option>
+                {% endfor %}
+              </optgroup>
+            {% endfor %}
+          </select>
+          
+          <select name="status" class="text-label-sm h-8 px-2 border border-outline-variant rounded-lg bg-white outline-none">
+            <option value="Active" {% if item.status == 'Active' %}selected{% endif %}>Active</option>
+            <option value="Unassigned" {% if item.status == 'Unassigned' %}selected{% endif %}>Unassigned</option>
+            <option value="Archived" {% if item.status == 'Archived' %}selected{% endif %}>Archived</option>
+          </select>
+          
+          <button type="submit" class="h-8 px-3 bg-primary text-white text-label-xs font-semibold rounded-lg hover:bg-primary-dark transition-all">
+            Update
+          </button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-6 border border-dashed border-outline-variant rounded-xl">
+      <p class="text-body-sm text-secondary">No students in your roster queue yet.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="bg-white border border-outline-variant rounded-xl p-6 card-lift">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2">
+        <i class="ph-fill ph-chat-centered-text text-primary" style="font-size:18px;"></i>
+        <h3 class="text-title-sm font-semibold text-on-background">Post Moderation Queue</h3>
+      </div>
+      <span class="text-body-xs text-secondary font-mono">{{ pending_posts|length }} Pending</span>
+    </div>
+
+    {% if pending_posts %}
+    <div class="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+      {% for post in pending_posts %}
+      <div class="p-3 bg-surface-container border border-outline-variant rounded-xl space-y-2">
+        <div class="flex items-center justify-between">
+          <p class="text-body-sm font-bold text-on-background">{{ post.student_user.username }}</p>
+          <span class="text-body-xs text-secondary">Batch: {{ post.batch.name }}</span>
+        </div>
+        <p class="text-body-sm text-on-background bg-white border border-outline-variant p-2 rounded-lg italic">"{{ post.content }}"</p>
+        
+        <div class="flex gap-2">
+          <form action="{{ url_for('moderate_post') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="post_id" value="{{ post.id }}">
+            <input type="hidden" name="action" value="approve">
+            <button type="submit" class="h-7 px-3 bg-emerald-50 text-emerald-700 text-label-xs font-semibold rounded-lg border border-emerald-100 hover:bg-emerald-100 transition-all">
+              Approve
+            </button>
+          </form>
+          <form action="{{ url_for('moderate_post') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="post_id" value="{{ post.id }}">
+            <input type="hidden" name="action" value="reject">
+            <button type="submit" class="h-7 px-3 bg-red-50 text-red-600 text-label-xs font-semibold rounded-lg border border-red-100 hover:bg-red-100 transition-all">
+              Reject
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-6 border border-dashed border-outline-variant rounded-xl">
+      <p class="text-body-sm text-secondary">No pending posts to moderate.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
 
 {% endif %}
 <!-- /unapproved_teacher -->

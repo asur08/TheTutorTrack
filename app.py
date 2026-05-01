@@ -432,9 +432,32 @@ class TestScore(db.Model):
     score = db.Column(db.Float, nullable=False)
     test_date = db.Column(db.Date, nullable=False)
 
+class StudentRoster(db.Model):
+    __tablename__ = 'student_roster'
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    teacher_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    status = db.Column(db.String(50), default='Unassigned')
+
+    student = db.relationship('User', foreign_keys=[student_id], backref='roster_as_student', lazy=True)
+    teacher = db.relationship('User', foreign_keys=[teacher_id], backref='roster_as_teacher', lazy=True)
+
+class StudentPost(db.Model):
+    __tablename__ = 'student_posts'
+    id = db.Column(db.Integer, primary_key=True)
+    batch_id = db.Column(db.Integer, db.ForeignKey('batches.id', ondelete='CASCADE'), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(50), default='Pending')
+    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+
+    batch = db.relationship('Batch', backref='posts', lazy=True)
+    student = db.relationship('User', backref='posts', lazy=True)
+
 @login_manager.user_loader
 def load_user(user_id):
     return User.query.get(int(user_id))
+
 
 
 # Initialize DB tables
@@ -1046,6 +1069,30 @@ def admin_dashboard():
                            referrals_count=referrals_count)
 
 
+@app.route('/api/admin/impersonate/<int:user_id>')
+@login_required
+@admin_required
+def admin_impersonate(user_id):
+    target_user = User.query.get_or_404(user_id)
+    session['impersonator_id'] = current_user.id
+    login_user(target_user)
+    flash(f'Admin Mode: Viewing as {target_user.username}', 'success')
+    return redirect(url_for('dashboard'))
+
+
+@app.route('/admin/stop_impersonating')
+@login_required
+def stop_impersonating():
+    impersonator_id = session.pop('impersonator_id', None)
+    if not impersonator_id:
+        flash('Not currently impersonating.', 'danger')
+        return redirect(url_for('dashboard'))
+    admin_user = User.query.get_or_404(impersonator_id)
+    login_user(admin_user)
+    flash('Returned to Admin Console.', 'success')
+    return redirect(url_for('admin_dashboard'))
+
+
 @app.route('/admin/approve_teacher/<int:teacher_id>', methods=['POST'])
 @login_required
 @admin_required
@@ -1426,10 +1473,17 @@ def dashboard():
         # Sort by date
         this_week_sessions.sort(key=lambda x: x['session'].date)
 
+        # Fetch roster and student corner posts for teacher
+        rostered_students = StudentRoster.query.filter_by(teacher_id=current_user.id).all()
+        pending_posts = StudentPost.query.join(Batch).join(CourseClass).filter(CourseClass.user_id == current_user.id, StudentPost.status == 'Pending').all()
+        approved_posts_teacher = StudentPost.query.join(Batch).join(CourseClass).filter(CourseClass.user_id == current_user.id, StudentPost.status == 'Published').all()
+
         return render_template('index.html', courses=courses, pending_requests=pending_requests,
                                all_students=all_students, current_date=current_date,
                                this_week_sessions=this_week_sessions,
-                               course_stats=course_stats, today=today)
+                               course_stats=course_stats, today=today,
+                               rostered_students=rostered_students,
+                               pending_posts=pending_posts, approved_posts=approved_posts_teacher)
     else:
         enrollments = Enrollment.query.filter_by(
             student_id=current_user.id).all()
@@ -1444,8 +1498,14 @@ def dashboard():
                             pending_homework.append(hw)
                             seen_hw_ids.add(hw.id)
         pending_homework.sort(key=lambda h: h.due_date)
+
+        # Approved student corner posts for current student
+        student_posts = StudentPost.query.filter_by(status='Published').order_by(StudentPost.created_at.desc()).all()
+
         return render_template('student_portal.html', enrollments=enrollments,
-                               current_date=current_date, pending_homework=pending_homework)
+                               current_date=current_date, pending_homework=pending_homework,
+                               student_posts=student_posts)
+
 
 
 @app.route('/create_course', methods=['POST'])
@@ -1472,17 +1532,28 @@ def create_course():
     db.session.add(new_course)
     db.session.flush()  # Get ID before commit
 
-    # Auto-populate NCERT syllabus if requested
-    if import_ncert:
-        topics = MasterSyllabus.query.filter_by(
-            grade_level=grade_level, subject=subject).all()
+    # Auto-populate syllabus for 2026-27 by default
+    topics = MasterSyllabus.query.filter_by(grade_level=grade_level, subject=subject).all()
+    if not topics:
+        # Fallback topics for the subject if none found in MasterSyllabus
+        default_topics = [
+            f"Core Concepts & Foundations in {subject} (2026-27)",
+            f"Advanced Principles of {subject} (2026-27)",
+            f"Critical Analysis & Case Studies in {subject} (2026-27)",
+            f"Applications & Trends in {subject} (2026-27)",
+            f"Syllabus Review and Final Examination Prep (2026-27)"
+        ]
+        for t_name in default_topics:
+            new_topic = Topic(name=t_name, course_id=new_course.id, is_custom=False)
+            db.session.add(new_topic)
+    else:
         for t in topics:
-            new_topic = Topic(name=t.topic_name,
-                              course_id=new_course.id, is_custom=False)
+            new_topic = Topic(name=t.topic_name, course_id=new_course.id, is_custom=False)
             db.session.add(new_topic)
 
     db.session.commit()
     return redirect(url_for('dashboard'))
+
 
 
 @app.route('/join_class', methods=['POST'])
@@ -1491,7 +1562,7 @@ def join_class():
     if current_user.role != 'student':
         return "Unauthorized", 403
 
-    class_code = request.form.get('class_code')
+    class_code = request.form.get('class_code') or request.form.get('code')
     course = CourseClass.query.filter_by(class_code=class_code).first()
 
     if not course:
@@ -1508,6 +1579,12 @@ def join_class():
         student_id=current_user.id, class_id=course.id, status='pending')
     db.session.add(new_enrollment)
 
+    # Insert into student_roster as 'Unassigned'
+    roster_entry = StudentRoster.query.filter_by(student_id=current_user.id, teacher_id=course.user_id).first()
+    if not roster_entry:
+        roster_entry = StudentRoster(student_id=current_user.id, teacher_id=course.user_id, status='Unassigned')
+        db.session.add(roster_entry)
+
     if not current_user.trial_ends_at:
         current_user.trial_ends_at = datetime.datetime.now() + datetime.timedelta(days=30)
 
@@ -1515,6 +1592,108 @@ def join_class():
     flash(
         f'Request to join {course.subject} Class {course.grade_level} sent! Waiting for teacher approval.', 'success')
     return redirect(url_for('dashboard'))
+
+
+@app.route('/api/teacher/assign_roster_student', methods=['POST'])
+@login_required
+def assign_roster_student():
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    roster_id = request.form.get('roster_id')
+    batch_id = request.form.get('batch_id')
+    status = request.form.get('status', 'Active')
+
+    entry = StudentRoster.query.get_or_404(roster_id)
+    if entry.teacher_id != current_user.id:
+        return "Unauthorized", 403
+
+    profile = StudentProfile.query.filter_by(parent_id=entry.student_id, batch_id=batch_id).first()
+    if not profile and batch_id:
+        batch = Batch.query.get(batch_id)
+        if batch:
+            import string
+            code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+            student_user = User.query.get(entry.student_id)
+            profile = StudentProfile(
+                name=student_user.display_name or student_user.username.split('@')[0],
+                batch_id=batch_id,
+                parent_id=entry.student_id,
+                family_access_code=code,
+                account_status='active'
+            )
+            db.session.add(profile)
+
+    entry.status = status
+    db.session.commit()
+    flash('Student roster entry updated successfully!', 'success')
+    return redirect(url_for('dashboard'))
+
+
+@app.route('/api/posts/submit', methods=['POST'])
+@login_required
+def submit_post():
+    if current_user.role != 'student':
+        return "Unauthorized", 403
+    batch_id = request.form.get('batch_id')
+    content = request.form.get('content', '').strip()
+    if not content or not batch_id:
+        flash('Content cannot be empty.', 'danger')
+        return redirect(url_for('dashboard'))
+
+    post = StudentPost(batch_id=batch_id, student_id=current_user.id, content=content, status='Pending')
+    db.session.add(post)
+    db.session.commit()
+    flash('Post submitted for Teacher approval.', 'success')
+    return redirect(url_for('dashboard'))
+
+
+@app.route('/api/posts/moderate', methods=['POST'])
+@login_required
+def moderate_post():
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    post_id = request.form.get('post_id')
+    action = request.form.get('action') # 'approve' or 'reject'
+    post = StudentPost.query.get_or_404(post_id)
+
+    # Check that this post belongs to a batch the teacher owns
+    course = CourseClass.query.get_or_404(post.batch.course_class_id)
+    if course.user_id != current_user.id:
+        return "Unauthorized", 403
+
+    if action == 'approve':
+        post.status = 'Published'
+    elif action == 'reject':
+        post.status = 'Rejected'
+
+    db.session.commit()
+    flash(f'Post has been {post.status.lower()}ed.', 'success')
+    return redirect(url_for('dashboard'))
+
+
+@app.route('/api/homework/pending/<int:student_id>')
+@login_required
+def pending_homework_api(student_id):
+    if current_user.id != student_id and current_user.role != 'teacher':
+        return {"error": "Unauthorized"}, 403
+    today = datetime.date.today()
+    enrollments = Enrollment.query.filter_by(student_id=student_id, status='approved').all()
+    pending = []
+    for enr in enrollments:
+        for batch in enr.course.batches:
+            for hw in batch.homeworks:
+                if hw.due_date >= today:
+                    stat = HomeworkStatus.query.filter_by(homework_id=hw.id, student_id=student_id).first()
+                    is_completed = stat.is_completed if stat else False
+                    pending.append({
+                        'id': hw.id,
+                        'title': hw.title,
+                        'subject': enr.course.subject,
+                        'description': hw.description,
+                        'due_date': str(hw.due_date),
+                        'is_completed': is_completed
+                    })
+    return {"pending_homework": pending}
 
 
 @app.route('/approve_request/<int:enrollment_id>', methods=['POST'])
@@ -1903,9 +2082,49 @@ def create_homework(batch_id):
     return redirect(url_for('course', course_id=batch.course_class_id))
 
 
+@app.route('/api/homework/<int:hw_id>/toggle', methods=['POST'])
+@login_required
+def toggle_homework_api(hw_id):
+    if current_user.role != 'student':
+        return {"error": "Unauthorized"}, 403
+    hw = Homework.query.get_or_404(hw_id)
+    sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
+    if not sp:
+        enr = Enrollment.query.filter_by(student_id=current_user.id, status='approved').first()
+        batch = None
+        if enr and enr.course.batches:
+            batch = enr.course.batches[0]
+
+        import string
+        code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+        sp = StudentProfile(
+            name=current_user.display_name or current_user.username.split('@')[0],
+            batch_id=batch.id if batch else 1,
+            parent_id=current_user.id,
+            family_access_code=code,
+            account_status='active'
+        )
+        db.session.add(sp)
+        db.session.commit()
+
+    hs = HomeworkStatus.query.filter_by(homework_id=hw.id, student_id=sp.id).first()
+    if not hs:
+        hs = HomeworkStatus(homework_id=hw.id, student_id=sp.id, is_completed=False)
+        db.session.add(hs)
+        db.session.commit()
+
+    hs.is_completed = not hs.is_completed
+    db.session.commit()
+    return {"success": True, "is_completed": hs.is_completed}
+
+
 @app.route('/homework/<int:status_id>/toggle', methods=['POST'])
 def toggle_homework(status_id):
     student_profile_id = session.get('student_profile_id')
+    if not student_profile_id and current_user.is_authenticated:
+        sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
+        if sp:
+            student_profile_id = sp.id
     if not student_profile_id:
         return {'error': 'Unauthorized'}, 401
     hs = HomeworkStatus.query.get_or_404(status_id)
@@ -1914,6 +2133,7 @@ def toggle_homework(status_id):
     hs.is_completed = not hs.is_completed
     db.session.commit()
     return {'is_completed': hs.is_completed}, 200
+
 
 
 # ─── Exam / Scoring Routes ───────────────────────────────────────────────────
