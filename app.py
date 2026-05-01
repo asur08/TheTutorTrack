@@ -162,6 +162,7 @@ class User(UserMixin, db.Model):
     ai_credits = db.Column(db.Integer, default=10)
     is_trial = db.Column(db.Boolean, default=True)
     has_completed_onboarding = db.Column(db.Boolean, default=False)
+    display_name = db.Column(db.String(150), nullable=True)
     tickets = db.relationship(
         'SupportTicket', backref='user', lazy=True, cascade="all, delete-orphan")
 
@@ -467,6 +468,7 @@ with app.app_context():
             'ai_credits': "ALTER TABLE users ADD COLUMN ai_credits INTEGER DEFAULT 10",
             'is_trial': "ALTER TABLE users ADD COLUMN is_trial BOOLEAN DEFAULT TRUE",
             'has_completed_onboarding': "ALTER TABLE users ADD COLUMN has_completed_onboarding BOOLEAN DEFAULT FALSE",
+            'display_name': "ALTER TABLE users ADD COLUMN display_name VARCHAR(150)",
         }
 
         for col_name, alter_sql in migrations.items():
@@ -1168,6 +1170,19 @@ def change_password():
     return redirect(url_for('settings'))
 
 
+@app.route('/settings/update_display_name', methods=['POST'])
+@login_required
+def update_display_name():
+    name = request.form.get('display_name', '').strip()
+    if len(name) > 150:
+        flash('Display name must be 150 characters or fewer.', 'error')
+        return redirect(url_for('settings'))
+    current_user.display_name = name if name else None
+    db.session.commit()
+    flash('Display name updated successfully!', 'success')
+    return redirect(url_for('settings'))
+
+
 @app.route('/delete_my_account', methods=['POST'])
 @login_required
 def delete_my_account():
@@ -1361,18 +1376,60 @@ def dashboard():
         for c in courses:
             all_students.extend(c.students)
 
+        # ── Per-course KPI stats ──────────────────────────────────────────────
+        course_stats = {}
+        for c in courses:
+            # Syllabus %
+            total_topics = len(c.topics)
+            covered = sum(1 for t in c.topics if t.is_completed)
+            syllabus_pct = round((covered / total_topics) * 100) if total_topics > 0 else 0
+
+            # Attendance % across all batches
+            total_present = 0
+            total_possible = 0
+            for batch in c.batches:
+                for sess in batch.sessions:
+                    batch_size = len(batch.students)
+                    if batch_size > 0 and len(sess.attendance) > 0:
+                        total_present += sum(1 for a in sess.attendance if a.is_present)
+                        total_possible += batch_size
+            attendance_pct = round((total_present / total_possible) * 100) if total_possible > 0 else None
+
+            # Avg score % across all batches
+            all_scores = []
+            for batch in c.batches:
+                for exam in batch.exams:
+                    for score in exam.scores:
+                        if exam.total_marks > 0:
+                            all_scores.append((score.marks_obtained / exam.total_marks) * 100)
+            avg_score = round(sum(all_scores) / len(all_scores)) if all_scores else None
+
+            course_stats[c.id] = {
+                'syllabus_pct': syllabus_pct,
+                'attendance_pct': attendance_pct,
+                'avg_score': avg_score,
+                'student_count': len(c.students),
+                'batch_count': len(c.batches),
+            }
+
+        # ── This week's sessions (Mon–Sun) ────────────────────────────────────
         today = datetime.date.today()
-        today_sessions = []
+        week_start = today - datetime.timedelta(days=today.weekday())  # Monday
+        week_end = week_start + datetime.timedelta(days=6)             # Sunday
+        this_week_sessions = []
         for c in courses:
             for batch in c.batches:
                 for s in batch.sessions:
-                    if s.date == today:
-                        today_sessions.append(
-                            {'session': s, 'batch': batch, 'course': c})
+                    if week_start <= s.date <= week_end:
+                        this_week_sessions.append(
+                            {'session': s, 'batch': batch, 'course': c, 'is_today': s.date == today})
+        # Sort by date
+        this_week_sessions.sort(key=lambda x: x['session'].date)
 
         return render_template('index.html', courses=courses, pending_requests=pending_requests,
                                all_students=all_students, current_date=current_date,
-                               today_sessions=today_sessions)
+                               this_week_sessions=this_week_sessions,
+                               course_stats=course_stats, today=today)
     else:
         enrollments = Enrollment.query.filter_by(
             student_id=current_user.id).all()

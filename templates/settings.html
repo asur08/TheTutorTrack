@@ -12,14 +12,15 @@
     <h2 class="text-h2 text-on-background mb-5">Profile</h2>
     <div class="flex items-center gap-4 mb-6">
       <div class="h-16 w-16 rounded-full bg-primary flex items-center justify-center text-white text-2xl font-bold flex-shrink-0">
-        {{ current_user.username[0]|upper }}
+        {{ (current_user.display_name or current_user.username)[0]|upper }}
       </div>
       <div>
-        <p class="text-h3 text-on-background">{{ current_user.username }}</p>
-        <p class="text-body-sm text-on-surface-variant capitalize">{{ current_user.role }}</p>
+        <p class="text-h3 text-on-background">{{ current_user.display_name or current_user.username.split('@')[0] | title }}</p>
+        <p class="text-body-sm text-on-surface-variant">{{ current_user.username }}</p>
+        <p class="text-body-xs text-on-surface-variant capitalize mt-0.5">{{ current_user.role }}</p>
       </div>
     </div>
-    <div class="grid grid-cols-2 gap-4">
+    <div class="grid grid-cols-2 gap-4 mb-6">
       <div>
         <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-1">Email</p>
         <p class="text-body-sm text-on-background">{{ current_user.username }}</p>
@@ -37,6 +38,26 @@
         <p class="text-body-sm text-on-background">{{ current_user.referral_code or '—' }}</p>
       </div>
     </div>
+
+    <!-- Display Name Edit -->
+    <form action="{{ url_for('update_display_name') }}" method="POST" class="border-t border-outline-variant pt-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-2" for="display_name">
+        Display Name
+      </label>
+      <p class="text-body-xs text-secondary mb-3">This name appears in your dashboard greeting and sidebar. Leave blank to use your email prefix.</p>
+      <div class="flex gap-3 items-center">
+        <input type="text" id="display_name" name="display_name"
+          value="{{ current_user.display_name or '' }}"
+          maxlength="150"
+          placeholder="e.g. Priya Menon"
+          class="flex-1 h-10 px-4 rounded-lg border border-outline-variant bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-body-sm text-on-background"/>
+        <button type="submit"
+          class="h-10 px-5 bg-primary hover:bg-primary-dark text-white text-label-md font-semibold rounded-lg transition-all active:scale-[0.98] btn-glow flex-shrink-0">
+          Save Name
+        </button>
+      </div>
+    </form>
   </div>
 
   <!-- Change Password Section -->

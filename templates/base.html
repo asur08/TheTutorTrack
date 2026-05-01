@@ -278,7 +278,7 @@ tailwind.config = {
       </div>
       <div class="flex-1 min-w-0">
         <p class="text-[12px] font-semibold text-gray-900 truncate leading-tight">
-          {{ current_user.username.split('@')[0] | title }}
+          {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}
         </p>
         {% if current_user.teacher_id %}
         <p class="font-mono text-[9.5px] text-gray-500 tracking-wider mt-0.5">
@@ -419,7 +419,7 @@ tailwind.config = {
       
       <div class="flex items-center space-x-3 border-l border-gray-100 pl-6 hidden md:flex">
         <div class="text-right">
-          <p class="text-sm font-semibold text-gray-900 leading-none">{{ current_user.username.split('@')[0] | title }}</p>
+          <p class="text-sm font-semibold text-gray-900 leading-none">{{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</p>
           <p class="text-xs text-gray-500 mt-1">({{ current_user.role | title }})</p>
         </div>
         <img src="https://ui-avatars.com/api/?name={{ current_user.username | urlencode }}&background=ccfbf1&color=0f766e&rounded=true&size=64&bold=true"
