@@ -52,7 +52,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: 'cd b_4O9oSfcsyzL && npm run dev',
+      command: 'cd dashboard && npm run dev',
       url: 'http://localhost:3000',
       reuseExistingServer: !process.env.CI,
     }
