@@ -140,7 +140,15 @@
             <td class="py-3.5 px-2 text-body-sm font-semibold text-on-background">₹{{ record.amount_due }}</td>
             <td class="py-3.5 px-2">
               {% if record.status == 'unpaid' %}
-              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container text-label-sm">● Due</span>
+              <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container text-label-sm">● Due</span>
+                <form action="{{ url_for('remind_fee', ledger_id=record.id) }}" method="POST">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="text-primary hover:text-primary-container text-label-sm font-semibold transition-colors flex items-center gap-1">
+                    <i class="ph ph-paper-plane-tilt"></i> Remind
+                  </button>
+                </form>
+              </div>
               {% elif record.status == 'claimed_paid' %}
               <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-label-sm">● Verifying</span>
               {% elif record.status == 'confirmed' %}

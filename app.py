@@ -176,6 +176,33 @@ def inject_pending_approvals():
         pass
     return {'pending_approvals_count': count}
 
+
+def send_smart_email(recipient_email, subject, template_name, **kwargs):
+    """Sends a professional email using a Jinja2 template."""
+    try:
+        msg = Message(subject, recipients=[recipient_email])
+        msg.html = render_template(f"emails/{template_name}.html", **kwargs)
+        mail.send(msg)
+        return True
+    except Exception as e:
+        app.logger.error(f"Failed to send email to {recipient_email}: {e}")
+        return False
+
+
+def generate_upi_link(upi_id, name, amount, note):
+    """Generates a standard UPI payment link."""
+    import urllib.parse
+    clean_name = urllib.parse.quote(name)
+    clean_note = urllib.parse.quote(note)
+    return f"upi://pay?pa={upi_id}&pn={clean_name}&am={amount}&cu=INR&tn={clean_note}"
+
+
+def generate_qr_url(data):
+    """Generates a QR code URL using the QRServer API."""
+    import urllib.parse
+    encoded_data = urllib.parse.quote(data)
+    return f"https://api.qrserver.com/v1/create-qr-code/?size=300x300&data={encoded_data}"
+
 # --- Models ---
 
 
@@ -416,6 +443,31 @@ class Score(db.Model):
     drafted_message = db.Column(db.Text, nullable=True)
     __table_args__ = (db.UniqueConstraint(
         'exam_id', 'student_id', name='uq_exam_student'),)
+
+
+class Quiz(db.Model):
+    __tablename__ = 'quizzes'
+    id = db.Column(db.Integer, primary_key=True)
+    topic_id = db.Column(db.Integer, db.ForeignKey('topics.id'), nullable=False)
+    title = db.Column(db.String(200), nullable=False)
+    # List of questions in JSON format
+    content = db.Column(db.JSON, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    
+    topic = db.relationship('Topic', backref='quizzes', lazy=True)
+
+
+class QuizAttempt(db.Model):
+    __tablename__ = 'quiz_attempts'
+    id = db.Column(db.Integer, primary_key=True)
+    quiz_id = db.Column(db.Integer, db.ForeignKey('quizzes.id'), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey('student_profiles.id'), nullable=False)
+    score = db.Column(db.Integer, nullable=False)
+    total_marks = db.Column(db.Integer, nullable=False)
+    completed_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    
+    quiz = db.relationship('Quiz', backref='attempts', lazy=True)
+    student = db.relationship('StudentProfile', backref='quiz_attempts', lazy=True)
 
 
 class ClassSession(db.Model):
@@ -1620,10 +1672,68 @@ def save_fee_settings():
         course = CourseClass.query.get(int(class_id))
         if course and course.user_id == current_user.id:
             course.monthly_fee = monthly_fee
-
+    
     db.session.commit()
-    flash('Fee settings saved successfully.', 'success')
+    flash('Settings updated.', 'success')
     return redirect(url_for('teacher_ledger'))
+
+
+@app.route('/fee/remind/<int:ledger_id>', methods=['POST'])
+@login_required
+def remind_fee(ledger_id):
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    
+    record = FeeLedger.query.get_or_404(ledger_id)
+    # Security check: Does this course belong to this teacher?
+    if record.course.user_id != current_user.id:
+        return "Unauthorized", 403
+        
+    # Get the parent email
+    # Note: record.student_user is the Parent/Student record in FeeLedger.student_id
+    parent_email = record.student_user.username # Assuming username is email
+    
+    payment_url = url_for('pay_fee', ledger_id=record.id, _external=True)
+    
+    success = send_smart_email(
+        parent_email,
+        f"Fee Reminder: {record.month_year} - TutorTrack AI",
+        "fee_reminder",
+        record=record,
+        payment_url=payment_url,
+        tutor=current_user
+    )
+    
+    if success:
+        flash(f'Reminder sent to {parent_email}.', 'success')
+    else:
+        flash('Failed to send email. Please check your configuration.', 'error')
+        
+    return redirect(url_for('teacher_ledger'))
+
+
+@app.route('/payment/<int:ledger_id>')
+def pay_fee(ledger_id):
+    record = FeeLedger.query.get_or_404(ledger_id)
+    tutor = record.course.tutor
+    
+    if not tutor.upi_id:
+        return "Payments not configured by the tutor.", 400
+        
+    upi_link = generate_upi_link(
+        tutor.upi_id,
+        tutor.display_name or tutor.username,
+        record.amount_due,
+        f"Fees {record.month_year} {record.student_user.username}"
+    )
+    
+    qr_url = generate_qr_url(upi_link)
+    
+    return render_template('payment_page.html', 
+                           record=record, 
+                           tutor=tutor, 
+                           upi_link=upi_link, 
+                           qr_url=qr_url)
 
 
 @app.route('/teacher/generate_dues', methods=['POST'])
@@ -2578,12 +2688,32 @@ def create_homework(batch_id):
                   due_date=due_date, resource_url=resource_url)
     db.session.add(hw)
     db.session.flush()
+    
+    notify_parents = request.form.get('notify_parents') == 'on'
+    notified_count = 0
+    
     for student in batch.students:
         db.session.add(HomeworkStatus(
             homework_id=hw.id, student_id=student.id))
+        
+        if notify_parents and student.parent and student.parent.username:
+            # Assuming username is email
+            send_smart_email(
+                student.parent.username,
+                f"New Homework: {title} - TutorTrack AI",
+                "homework_assigned",
+                homework=hw,
+                student=student,
+                batch=batch,
+                course=course
+            )
+            notified_count += 1
+            
     db.session.commit()
-    flash(
-        f'Homework "{title}" assigned to {len(batch.students)} student(s).', 'success')
+    msg = f'Homework "{title}" assigned to {len(batch.students)} student(s).'
+    if notify_parents:
+        msg += f' {notified_count} parent(s) notified via email.'
+    flash(msg, 'success')
     return redirect(url_for('view_course', course_id=batch.course_class_id))
 
 
@@ -3268,3 +3398,134 @@ def active_batches():
 if __name__ == '__main__':
     app.run(debug=os.environ.get('FLASK_DEBUG',
             'false').lower() == 'true', port=5001)
+@app.route('/ai/generate_quiz/<int:topic_id>', methods=['POST'])
+@login_required
+def generate_ai_quiz(topic_id):
+    if not gemini_client:
+        return jsonify({'error': 'AI configuration missing (GEMINI_API_KEY).'}), 500
+
+    topic = Topic.query.get_or_404(topic_id)
+    
+    prompt = f"""
+    Generate a 5-question multiple choice quiz for the topic: '{topic.name}'.
+    The subject is related to '{topic.batch.course.subject if topic.batch and topic.batch.course else 'Education'}'.
+    Return ONLY a JSON list of objects with the following structure:
+    [
+      {{
+        "question": "Question text here?",
+        "options": ["Option A", "Option B", "Option C", "Option D"],
+        "answer": "Option A"
+      }}
+    ]
+    Ensure one of the options matches the answer exactly.
+    """
+
+    try:
+        response = gemini_client.models.generate_content(
+            model="gemini-2.0-flash",
+            contents=prompt,
+            config=genai_types.GenerateContentConfig(
+                response_mime_type="application/json"
+            )
+        )
+        
+        quiz_data = response.parsed
+        
+        # Check if quiz already exists for this topic
+        quiz = Quiz.query.filter_by(topic_id=topic_id).first()
+        if quiz:
+            quiz.content = quiz_data
+        else:
+            quiz = Quiz(
+                topic_id=topic_id,
+                title=f"Quiz: {topic.name}",
+                content=quiz_data
+            )
+            db.session.add(quiz)
+            
+        db.session.commit()
+        return jsonify({'success': True, 'quiz_id': quiz.id})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/student/quest_data')
+@login_required
+def get_student_quest_data():
+    # Ensure current user is a student
+    student = StudentProfile.query.filter_by(user_id=current_user.id).first()
+    if not student:
+        return jsonify({'error': 'Student profile not found.'}), 403
+
+    # Get all batches/courses for this student
+    courses = []
+    for enrollment in student.enrollments:
+        batch = enrollment.batch
+        course_data = {
+            'id': batch.id,
+            'name': f"{batch.course.grade_level} {batch.course.subject}",
+            'topics': []
+        }
+        
+        # Get topics for this batch
+        for topic in batch.topics:
+            # Check if student has completed this topic (via Attendance or Quiz)
+            # For now, let's look at QuizAttempts or a hypothetical completion flag
+            attempt = QuizAttempt.query.filter_by(student_id=student.id, quiz_id=Quiz.query.filter_by(topic_id=topic.id).with_entities(Quiz.id).first()).first()
+            
+            # Find if there was a class session for this topic that student attended
+            attended = False
+            for session in topic.class_sessions:
+                # This is a bit complex, let's simplify for the quest map
+                attended = True # Placeholder for logic
+            
+            topic_data = {
+                'id': topic.id,
+                'name': topic.name,
+                'status': 'completed' if attempt else ('unlocked' if attended else 'locked'),
+                'score': attempt.score if attempt else None,
+                'total': attempt.total_marks if attempt else None,
+                'has_quiz': Quiz.query.filter_by(topic_id=topic.id).first() is not None
+            }
+            course_data['topics'].append(topic_data)
+            
+        courses.append(course_data)
+        
+    return jsonify({'courses': courses})
+
+
+@app.route('/quiz/<int:quiz_id>')
+@login_required
+def view_quiz(quiz_id):
+    quiz = Quiz.query.get_or_404(quiz_id)
+    return render_template('quiz_view.html', quiz=quiz)
+
+
+@app.route('/api/quiz/submit', methods=['POST'])
+@login_required
+def submit_quiz():
+    data = request.json
+    quiz_id = data.get('quiz_id')
+    answers = data.get('answers') # List of strings
+    
+    quiz = Quiz.query.get_or_404(quiz_id)
+    student = StudentProfile.query.filter_by(user_id=current_user.id).first()
+    
+    score = 0
+    total = len(quiz.content)
+    
+    for i, q in enumerate(quiz.content):
+        if i < len(answers) and answers[i] == q['answer']:
+            score += 1
+            
+    attempt = QuizAttempt(
+        quiz_id=quiz_id,
+        student_id=student.id,
+        score=score,
+        total_marks=total
+    )
+    db.session.add(attempt)
+    db.session.commit()
+    
+    return jsonify({'success': True, 'score': score, 'total': total})

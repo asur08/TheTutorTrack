@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: 'Inter', sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .btn { display: inline-block; padding: 12px 24px; background-color: #0d9488; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; }
+        .footer { margin-top: 30px; font-size: 12px; color: #666; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2 style="color: #0d9488;">TutorTrack AI</h2>
+        </div>
+        <p>Dear Parent,</p>
+        <p>This is a reminder regarding the fees for <strong>{{ record.month_year }}</strong> for the class <strong>{{ record.course.grade_level }} {{ record.course.subject }}</strong>.</p>
+        
+        <div style="background-color: #f8fafc; padding: 15px; border-radius: 6px; margin: 20px 0;">
+            <p style="margin: 0;"><strong>Amount Due:</strong> ₹{{ record.amount_due }}</p>
+            <p style="margin: 5px 0 0 0;"><strong>Tutor:</strong> {{ tutor.display_name or tutor.username }}</p>
+        </div>
+
+        <p>You can pay quickly and securely via UPI by clicking the button below:</p>
+        
+        <p style="text-align: center;">
+            <a href="{{ payment_url }}" class="btn">Pay Now via UPI</a>
+        </p>
+
+        <p>If you have already paid, please ignore this email or update your status in the parent portal.</p>
+
+        <div class="footer">
+            <p>Powered by TutorTrack AI — Your Academic Command Center</p>
+        </div>
+    </div>
+</body>
+</html>

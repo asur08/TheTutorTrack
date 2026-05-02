@@ -92,6 +92,34 @@
       </div>
     </div>
 
+    <!-- Quest Map (Progress Timeline) -->
+    <div class="bg-white rounded-2xl border border-zinc-100 shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between bg-zinc-50/50">
+        <h2 class="font-bold text-zinc-800 flex items-center gap-2">
+          <span class="text-xl">🗺️</span> Your Learning Quest
+        </h2>
+        <div id="quest-progress-text" class="text-xs font-bold text-primary bg-primary/10 px-2 py-1 rounded-full">
+          0/0 Completed
+        </div>
+      </div>
+      
+      <div class="p-8 relative">
+        <!-- Connecting Line -->
+        <div class="absolute left-[3.25rem] top-8 bottom-8 w-1 bg-zinc-100 rounded-full z-0"></div>
+        
+        <div id="quest-trail" class="space-y-12 relative z-10">
+          <!-- Quest nodes will be injected here -->
+          <div class="flex items-center gap-6 animate-pulse">
+            <div class="w-10 h-10 rounded-full bg-zinc-100"></div>
+            <div class="space-y-2 flex-1">
+              <div class="h-4 bg-zinc-100 rounded w-1/2"></div>
+              <div class="h-3 bg-zinc-100 rounded w-1/3"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Homework Checklist -->
     <div class="bg-white rounded-2xl border border-zinc-100 shadow-sm overflow-hidden">
       <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between">
@@ -188,6 +216,61 @@
         alert('A network error occurred. Please try again later.');
       }
     }
+    async function initQuestMap() {
+        const trail = document.getElementById('quest-trail');
+        const progressText = document.getElementById('quest-progress-text');
+        
+        try {
+            const res = await fetch('/api/student/quest_data');
+            const data = await res.json();
+            
+            if (data.courses && data.courses.length > 0) {
+                const topics = data.courses[0].topics; 
+                const completedCount = topics.filter(t => t.status === 'completed').length;
+                progressText.innerText = `${completedCount}/${topics.length} Completed`;
+                
+                let html = '';
+                topics.forEach((topic, idx) => {
+                    const isCompleted = topic.status === 'completed';
+                    const isUnlocked = topic.status === 'unlocked' || isCompleted;
+                    
+                    html += `
+                    <div class="flex items-center gap-6 group">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold border-4 transition-all duration-500
+                            ${isCompleted ? 'bg-teal-500 border-teal-200 text-white shadow-lg shadow-teal-200' : 
+                              isUnlocked ? 'bg-white border-primary text-primary shadow-lg shadow-primary/10' : 
+                              'bg-zinc-100 border-zinc-200 text-zinc-400'}">
+                            ${isCompleted ? '✓' : idx + 1}
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-bold ${isUnlocked ? 'text-zinc-800' : 'text-zinc-400'}">${topic.name}</h3>
+                            <div class="flex items-center gap-2 mt-1">
+                                ${isCompleted ? 
+                                    `<span class="text-xs font-bold text-teal-600 bg-teal-50 px-2 py-0.5 rounded">Score: ${topic.score}/${topic.total}</span>` :
+                                    topic.has_quiz ? 
+                                    `<a href="/quiz/${topic.id}" class="text-xs font-bold text-primary hover:underline flex items-center gap-1">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                                        Take Challenge
+                                    </a>` :
+                                    `<span class="text-xs text-zinc-400">${isUnlocked ? 'Ready to learn' : 'Locked'}</span>`
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                });
+                trail.innerHTML = html;
+            } else {
+                trail.innerHTML = '<p class="text-zinc-400 text-sm text-center">No quest topics available yet.</p>';
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        initQuestMap();
+    });
   </script>
 </body>
 </html>

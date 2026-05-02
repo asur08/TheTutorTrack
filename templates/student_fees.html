@@ -30,18 +30,21 @@
         <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-error-container text-on-error-container text-label-sm">● Due</span>
 
         {% if record.course.tutor.upi_id %}
-        <div class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-xl">
-          <p class="text-label-sm text-blue-700 uppercase tracking-wider mb-1">Pay via UPI to</p>
-          <p class="text-body-md font-bold text-blue-900 font-mono break-all">{{ record.course.tutor.upi_id }}</p>
+        <div class="mt-4 p-4 bg-teal-50 border border-teal-200 rounded-xl mb-4">
+          <p class="text-label-sm text-teal-700 uppercase tracking-wider mb-2 text-center">Fast Pay</p>
+          <a href="{{ url_for('pay_fee', ledger_id=record.id) }}" 
+             class="w-full py-3 bg-teal-600 text-white rounded-xl text-body-sm font-semibold hover:bg-teal-700 transition-colors flex items-center justify-center gap-2">
+            <i class="ph ph-qr-code"></i> Pay with QR Code
+          </a>
         </div>
         {% endif %}
 
-        <form action="{{ url_for('claim_paid', ledger_id=record.id) }}" method="POST" class="mt-4">
+        <form action="{{ url_for('claim_paid', ledger_id=record.id) }}" method="POST" class="mt-4 pt-4 border-t border-outline-variant/30">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit"
             onclick="return confirm('Confirm you have completed the UPI payment?')"
-            class="w-full py-3 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary-container transition-colors">
-            I have paid via UPI
+            class="w-full py-2.5 bg-secondary-container text-on-secondary-container rounded-xl text-label-md font-semibold hover:bg-outline-variant transition-colors">
+            Already Paid? Claim Now
           </button>
         </form>
 

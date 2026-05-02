@@ -1,0 +1,170 @@
+{% extends "base_student.html" %}
+
+{% block title %}{{ quiz.title }} - TutorTrack AI{% endblock %}
+
+{% block content %}
+<main class="max-w-[800px] mx-auto px-6 py-8 pb-24">
+  <div id="quiz-container" class="space-y-8">
+    <div class="mb-8">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-h1 font-bold text-on-background">{{ quiz.title }}</h1>
+          <p class="text-body-sm text-secondary mt-1">Topic: {{ quiz.topic.name }}</p>
+        </div>
+        <div id="timer-badge" class="bg-primary/10 text-primary px-4 py-2 rounded-full font-mono font-bold">
+          05:00
+        </div>
+      </div>
+      
+      <!-- Progress Bar -->
+      <div class="w-full bg-outline-variant h-2 rounded-full mt-6 overflow-hidden">
+        <div id="quiz-progress" class="bg-primary h-full transition-all duration-500" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div id="question-card" class="bg-white rounded-2xl border border-outline-variant stripe-shadow p-8 min-h-[300px] flex flex-col justify-center">
+      <!-- Question content injected here via JS -->
+    </div>
+
+    <div class="flex justify-between items-center">
+      <button id="prev-btn" class="px-6 py-3 rounded-xl border border-outline-variant text-secondary font-semibold hover:bg-surface-variant transition-colors disabled:opacity-30" disabled>
+        Previous
+      </button>
+      <button id="next-btn" class="px-8 py-3 rounded-xl bg-primary text-white font-semibold hover:bg-primary/90 transition-all shadow-md">
+        Next Question
+      </button>
+    </div>
+  </div>
+
+  <!-- Results Screen (Hidden) -->
+  <div id="results-screen" class="hidden text-center py-12 space-y-8">
+    <div class="w-32 h-32 bg-teal-100 text-teal-600 rounded-full flex items-center justify-center text-5xl mx-auto animate-bounce">
+      🏆
+    </div>
+    <div>
+      <h2 class="text-display-sm font-bold text-on-background">Quiz Completed!</h2>
+      <p class="text-body-lg text-secondary">You've finished the assessment for {{ quiz.topic.name }}.</p>
+    </div>
+    
+    <div class="max-w-[400px] mx-auto bg-white rounded-2xl border border-outline-variant stripe-shadow p-8">
+      <div class="text-body-sm text-secondary uppercase tracking-widest mb-2 font-bold">Your Score</div>
+      <div class="text-display-lg font-black text-primary"><span id="final-score">0</span> / <span id="final-total">0</span></div>
+      <div id="score-msg" class="text-body-md font-medium mt-4 text-on-background"></div>
+    </div>
+
+    <a href="{{ url_for('student_home') }}" class="inline-block px-10 py-4 bg-primary text-white rounded-2xl font-bold shadow-lg hover:bg-primary/90 transition-all">
+      Return to Quest Map
+    </a>
+  </div>
+</main>
+
+<script>
+const quizData = {{ quiz.content | tojson }};
+const quizId = {{ quiz.id }};
+let currentQuestionIndex = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+let startTime = Date.now();
+let timerInterval;
+
+const questionCard = document.getElementById('question-card');
+const nextBtn = document.getElementById('next-btn');
+const prevBtn = document.getElementById('prev-btn');
+const progressBar = document.getElementById('quiz-progress');
+const timerBadge = document.getElementById('timer-badge');
+
+function updateTimer() {
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const remaining = Math.max(0, 300 - elapsed);
+    const mins = Math.floor(remaining / 60).toString().padStart(2, '0');
+    const secs = (remaining % 60).toString().padStart(2, '0');
+    timerBadge.innerText = `${mins}:${secs}`;
+    if (remaining === 0) finishQuiz();
+}
+
+function renderQuestion() {
+    const q = quizData[currentQuestionIndex];
+    const progress = ((currentQuestionIndex) / quizData.length) * 100;
+    progressBar.style.width = `${progress}%`;
+
+    let html = `
+        <div class="text-label-md text-secondary uppercase tracking-wider mb-2">Question ${currentQuestionIndex + 1} of ${quizData.length}</div>
+        <h2 class="text-h2 font-bold text-on-background mb-8 leading-tight">${q.question}</h2>
+        <div class="grid grid-cols-1 gap-4">
+    `;
+
+    q.options.forEach((option, idx) => {
+        const isSelected = userAnswers[currentQuestionIndex] === option;
+        html += `
+            <button onclick="selectOption('${option.replace(/'/g, "\\'")}')" 
+                class="option-btn text-left p-4 rounded-xl border ${isSelected ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-outline-variant hover:border-primary/50'} transition-all flex items-center gap-4">
+                <span class="w-8 h-8 rounded-full border border-outline-variant flex items-center justify-center font-bold text-label-sm ${isSelected ? 'bg-primary text-white border-primary' : 'text-secondary'}">
+                    ${String.fromCharCode(65 + idx)}
+                </span>
+                <span class="text-body-md font-medium ${isSelected ? 'text-on-background' : 'text-secondary'}">${option}</span>
+            </button>
+        `;
+    });
+
+    html += `</div>`;
+    questionCard.innerHTML = html;
+
+    prevBtn.disabled = currentQuestionIndex === 0;
+    nextBtn.innerText = currentQuestionIndex === quizData.length - 1 ? 'Finish Quiz' : 'Next Question';
+}
+
+function selectOption(option) {
+    userAnswers[currentQuestionIndex] = option;
+    renderQuestion();
+}
+
+function nextQuestion() {
+    if (currentQuestionIndex < quizData.length - 1) {
+        currentQuestionIndex++;
+        renderQuestion();
+    } else {
+        finishQuiz();
+    }
+}
+
+function prevQuestion() {
+    if (currentQuestionIndex > 0) {
+        currentQuestionIndex--;
+        renderQuestion();
+    }
+}
+
+async function finishQuiz() {
+    clearInterval(timerInterval);
+    document.getElementById('quiz-container').classList.add('hidden');
+    document.getElementById('results-screen').classList.remove('hidden');
+    
+    // Submit results
+    try {
+        const resp = await fetch('/api/quiz/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+            body: JSON.stringify({ quiz_id: quizId, answers: userAnswers })
+        });
+        const data = await resp.json();
+        
+        document.getElementById('final-score').innerText = data.score;
+        document.getElementById('final-total').innerText = data.total;
+        
+        const percentage = (data.score / data.total) * 100;
+        let msg = "Great effort! Keep practicing.";
+        if (percentage >= 80) msg = "Excellent! You've mastered this topic.";
+        else if (percentage >= 60) msg = "Good job! You have a solid grasp.";
+        
+        document.getElementById('score-msg').innerText = msg;
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+nextBtn.addEventListener('click', nextQuestion);
+prevBtn.addEventListener('click', prevQuestion);
+
+timerInterval = setInterval(updateTimer, 1000);
+renderQuestion();
+</script>
+{% endblock %}
