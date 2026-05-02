@@ -1812,7 +1812,7 @@ def dashboard():
                                    teacher_code=teacher_code)
         except Exception as e:
             app.logger.error(f"Dashboard error for teacher {current_user.id}: {e}", exc_info=True)
-            flash('There was an issue loading your dashboard. Please try refreshing.', 'error')
+            flash(f'Dashboard error: {e}', 'error')
             return render_template('index.html', courses=[], pending_requests=[],
                                    all_students=[], current_date=current_date,
                                    this_week_sessions=[], course_stats={},
