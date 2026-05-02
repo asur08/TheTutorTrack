@@ -1,7 +1,7 @@
 from functools import wraps
 import os
 import datetime
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, abort
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash
 from itsdangerous import URLSafeTimedSerializer, SignatureExpired, BadSignature
@@ -481,6 +481,10 @@ class StudentPost(db.Model):
 
     batch = db.relationship('Batch', backref='posts', lazy=True)
     student = db.relationship('User', backref='posts', lazy=True)
+
+    @property
+    def student_user(self):
+        return self.student
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -1758,6 +1762,17 @@ def dashboard():
         # Check if rostered
         roster_entry = StudentRoster.query.filter_by(student_id=current_user.id).first()
         is_rostered = True if roster_entry else False
+
+        batch_ids = []
+        for enr in enrollments:
+            if enr.status == 'approved':
+                for b in enr.course.batches:
+                    batch_ids.append(b.id)
+
+        student_posts = StudentPost.query.filter(
+            StudentPost.batch_id.in_(batch_ids),
+            StudentPost.status == 'Published'
+        ).all() if batch_ids else []
 
         return render_template('student_portal.html', enrollments=enrollments,
                                current_date=current_date, pending_homework=pending_homework,

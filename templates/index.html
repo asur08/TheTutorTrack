@@ -17,7 +17,8 @@
   </div>
   <h2 class="text-h2 font-bold text-on-background mb-2">Account Pending</h2>
   <p class="text-body-sm text-secondary leading-relaxed">
-    Your teacher account is under review. You'll be able to create and manage classes once approved by our administration.
+    Your teacher account is under review. You'll be able to create and manage classes once approved by our
+    administration.
   </p>
 </div>
 
@@ -32,7 +33,8 @@
 </header>
 
 <!-- ── Invite Engine Card ──────────────────────────────────────────────── -->
-<div class="bg-white border border-outline-variant rounded-xl p-5 mb-6 flex flex-col md:flex-row items-center justify-between gap-4 card-lift">
+<div
+  class="bg-white border border-outline-variant rounded-xl p-5 mb-6 flex flex-col md:flex-row items-center justify-between gap-4 card-lift">
   <div class="flex items-center gap-3">
     <div class="bg-primary/10 p-3 rounded-lg text-primary flex items-center justify-center">
       <span class="material-symbols-outlined" style="font-size:24px;">vpn_key</span>
@@ -46,7 +48,8 @@
     <span id="teacherInviteCode" class="text-lg font-mono font-bold tracking-widest px-3 select-all text-on-background">
       {{ teacher_code }}
     </span>
-    <button onclick="copyInviteCode()" class="h-9 px-3 bg-primary text-white text-sm font-semibold rounded-lg flex items-center gap-1 hover:bg-primary-dark transition-all">
+    <button onclick="copyInviteCode()"
+      class="h-9 px-3 bg-primary text-white text-sm font-semibold rounded-lg flex items-center gap-1 hover:bg-primary-dark transition-all">
       <span class="material-symbols-outlined" style="font-size:16px;">content_copy</span>
       Copy
     </button>
@@ -103,13 +106,15 @@
     {% for item in this_week_sessions %}
     {% set sess_date = item.session.date %}
     {% set day_name = sess_date.strftime('%a') %}
-    {% set day_num  = sess_date.strftime('%d') %}
+    {% set day_num = sess_date.strftime('%d') %}
     {% set is_today = item.is_today %}
-    <div class="flex items-center gap-3 rounded-xl p-3.5 border transition-all
+    <div
+      class="flex items-center gap-3 rounded-xl p-3.5 border transition-all
                  {% if is_today %}bg-teal-50 border-teal-200{% else %}bg-surface-container border-outline-variant{% endif %}">
 
       <!-- Day chip -->
-      <div class="flex flex-col items-center justify-center w-11 h-11 rounded-lg flex-shrink-0
+      <div
+        class="flex flex-col items-center justify-center w-11 h-11 rounded-lg flex-shrink-0
                   {% if is_today %}bg-primary text-white{% else %}bg-white border border-outline-variant text-secondary{% endif %}">
         <span class="text-[9px] font-bold uppercase tracking-widest leading-none">{{ day_name }}</span>
         <span class="text-[15px] font-bold leading-tight">{{ day_num }}</span>
@@ -130,12 +135,13 @@
       <!-- CTA -->
       {% if is_today %}
       <a href="{{ url_for('take_attendance', session_id=item.session.id) }}"
-         class="flex-shrink-0 h-8 px-4 bg-primary text-white text-label-sm font-semibold rounded-lg hover:bg-primary-dark transition-all active:scale-[0.97] flex items-center gap-1.5">
+        class="flex-shrink-0 h-8 px-4 bg-primary text-white text-label-sm font-semibold rounded-lg hover:bg-primary-dark transition-all active:scale-[0.97] flex items-center gap-1.5">
         <span class="material-symbols-outlined" style="font-size:14px;">how_to_reg</span>
         Attendance
       </a>
       {% else %}
-      <span class="flex-shrink-0 h-8 px-3 bg-white border border-outline-variant text-secondary text-label-sm font-semibold rounded-lg flex items-center">
+      <span
+        class="flex-shrink-0 h-8 px-3 bg-white border border-outline-variant text-secondary text-label-sm font-semibold rounded-lg flex items-center">
         {{ sess_date.strftime('%b %d') }}
       </span>
       {% endif %}
@@ -158,7 +164,7 @@
       <h3 class="text-title-sm font-semibold text-on-background">Class Schedule Planner</h3>
     </div>
     <button onclick="document.getElementById('createClassModal').classList.remove('hidden')"
-       class="h-9 px-4 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-dark transition-all flex items-center gap-1.5">
+      class="h-9 px-4 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-dark transition-all flex items-center gap-1.5">
       <span class="material-symbols-outlined" style="font-size:16px;">add</span>
       Schedule Class
     </button>
@@ -171,7 +177,7 @@
 
 <!-- Modal for creating a class -->
 <div id="createClassModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
-     style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
+  style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
   <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-modal">
     <div class="flex items-center justify-between mb-5">
       <div>
@@ -186,36 +192,42 @@
     <form id="scheduleClassForm" onsubmit="handleScheduleClass(event)" class="space-y-4">
       <div>
         <label class="block text-label-sm font-semibold text-secondary mb-2">Select Batch</label>
-        <select id="schedule_batch_id" required class="w-full h-10 px-3 rounded-lg border border-outline-variant focus:border-primary outline-none bg-white text-body-sm text-on-background">
+        <select id="schedule_batch_id" required
+          class="w-full h-10 px-3 rounded-lg border border-outline-variant focus:border-primary outline-none bg-white text-body-sm text-on-background">
           <option value="">Choose your Batch</option>
           {% for course in courses %}
-            <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
-              {% for b in course.batches %}
-                <option value="{{ b.id }}">{{ b.name }}</option>
-              {% endfor %}
-            </optgroup>
+          <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
+            {% for b in course.batches %}
+            <option value="{{ b.id }}">{{ b.name }}</option>
+            {% endfor %}
+          </optgroup>
           {% endfor %}
         </select>
       </div>
       <div>
         <label class="block text-label-sm font-semibold text-secondary mb-2">Class Title</label>
-        <input type="text" id="schedule_title" placeholder="e.g. Weekly Math Session" required class="w-full h-10 px-3 rounded-lg border border-outline-variant focus:border-primary outline-none text-body-sm text-on-background" />
+        <input type="text" id="schedule_title" placeholder="e.g. Weekly Math Session" required
+          class="w-full h-10 px-3 rounded-lg border border-outline-variant focus:border-primary outline-none text-body-sm text-on-background" />
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block text-label-sm font-semibold text-secondary mb-2">Start Time (IST)</label>
-          <input type="datetime-local" id="schedule_start_time" required class="w-full h-10 px-3 rounded-lg border border-outline-variant focus:border-primary outline-none text-body-sm text-on-background" />
+          <input type="datetime-local" id="schedule_start_time" required
+            class="w-full h-10 px-3 rounded-lg border border-outline-variant focus:border-primary outline-none text-body-sm text-on-background" />
         </div>
         <div>
           <label class="block text-label-sm font-semibold text-secondary mb-2">End Time (IST)</label>
-          <input type="datetime-local" id="schedule_end_time" required class="w-full h-10 px-3 rounded-lg border border-outline-variant focus:border-primary outline-none text-body-sm text-on-background" />
+          <input type="datetime-local" id="schedule_end_time" required
+            class="w-full h-10 px-3 rounded-lg border border-outline-variant focus:border-primary outline-none text-body-sm text-on-background" />
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <input type="checkbox" id="schedule_is_recurring" class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" />
+        <input type="checkbox" id="schedule_is_recurring"
+          class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" />
         <label for="schedule_is_recurring" class="text-body-sm text-secondary">Recurring Class (Weekly)</label>
       </div>
-      <button type="submit" class="w-full h-10 bg-primary hover:bg-primary-dark text-white text-label-md font-semibold rounded-lg transition-all">
+      <button type="submit"
+        class="w-full h-10 bg-primary hover:bg-primary-dark text-white text-label-md font-semibold rounded-lg transition-all">
         Create Class
       </button>
     </form>
@@ -233,7 +245,7 @@
       .then(data => {
         const grid = document.getElementById('schedulerGrid');
         grid.innerHTML = '';
-        if(data.success && data.upcoming_classes && data.upcoming_classes.length > 0) {
+        if (data.success && data.upcoming_classes && data.upcoming_classes.length > 0) {
           data.upcoming_classes.forEach(c => {
             const card = document.createElement('div');
             card.className = 'bg-surface-container border border-outline-variant rounded-xl p-3.5 flex flex-col justify-between transition-all hover:bg-teal-50';
@@ -277,18 +289,18 @@
       },
       body: JSON.stringify({ batch_id, title, start_time, end_time, is_recurring })
     }).then(res => res.json())
-    .then(data => {
-      if(data.success) {
-        alert(data.message);
-        document.getElementById('createClassModal').classList.add('hidden');
-        document.getElementById('scheduleClassForm').reset();
-        loadUpcomingSchedule();
-      } else {
-        alert(data.message || 'Error scheduling class');
-      }
-    }).catch(err => {
-      alert('Network Error');
-    });
+      .then(data => {
+        if (data.success) {
+          alert(data.message);
+          document.getElementById('createClassModal').classList.add('hidden');
+          document.getElementById('scheduleClassForm').reset();
+          loadUpcomingSchedule();
+        } else {
+          alert(data.message || 'Error scheduling class');
+        }
+      }).catch(err => {
+        alert('Network Error');
+      });
   }
 </script>
 
@@ -301,11 +313,12 @@
     <div>
       <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Active Classes</p>
       <h3 class="text-xl font-bold text-gray-900">{{ courses|length }} class{{ 'es' if courses|length != 1 }}</h3>
-      <p class="text-xs text-gray-400 mt-0.5">{{ all_students|length }} student{{ 's' if all_students|length != 1 }} enrolled across all classes</p>
+      <p class="text-xs text-gray-400 mt-0.5">{{ all_students|length }} student{{ 's' if all_students|length != 1 }}
+        enrolled across all classes</p>
     </div>
   </div>
   <a href="{{ url_for('my_classes') }}"
-     class="h-9 px-5 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-lg transition-all flex items-center gap-2">
+    class="h-9 px-5 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-lg transition-all flex items-center gap-2">
     <span class="material-symbols-outlined" style="font-size:16px;">open_in_new</span>
     Manage Classes
   </a>
@@ -317,13 +330,15 @@
   <div class="flex items-center gap-3 mb-4">
     <i class="ph-fill ph-bell-ringing text-amber-500" style="font-size:18px;"></i>
     <h3 class="text-title-sm font-semibold text-on-background flex-1">Pending Join Requests</h3>
-    <span class="bg-amber-200 text-amber-800 text-label-xs font-semibold px-2.5 py-1 rounded-full">{{ pending_requests|length }} pending</span>
+    <span class="bg-amber-200 text-amber-800 text-label-xs font-semibold px-2.5 py-1 rounded-full">{{
+      pending_requests|length }} pending</span>
   </div>
   <div class="space-y-2.5">
     {% for req in pending_requests %}
     <div class="flex items-center justify-between bg-white border border-amber-100 rounded-xl p-4">
       <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-label-sm font-bold flex-shrink-0">
+        <div
+          class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-label-sm font-bold flex-shrink-0">
           {{ req.student_user.username[0].upper() }}
         </div>
         <div>
@@ -358,7 +373,8 @@
 <div class="mb-5">
   <div class="flex items-center justify-between mb-4">
     <h3 class="text-title-sm font-semibold text-on-background">Active Classes</h3>
-    <a href="{{ url_for('my_classes') }}" class="text-label-sm font-semibold text-primary hover:text-primary-dark transition-colors flex items-center gap-1">
+    <a href="{{ url_for('my_classes') }}"
+      class="text-label-sm font-semibold text-primary hover:text-primary-dark transition-colors flex items-center gap-1">
       View All
       <i class="ph ph-arrow-right" style="font-size:14px;"></i>
     </a>
@@ -375,7 +391,8 @@
           <h4 class="text-title-sm font-semibold text-on-background">Class {{ course.grade_level }}</h4>
           <p class="text-body-xs text-secondary mt-0.5">{{ course.subject }}</p>
         </div>
-        <span class="font-mono text-[10px] font-medium text-secondary bg-surface-container border border-outline-variant px-2.5 py-1 rounded-full tracking-wider">
+        <span
+          class="font-mono text-[10px] font-medium text-secondary bg-surface-container border border-outline-variant px-2.5 py-1 rounded-full tracking-wider">
           {{ course.class_code }}
         </span>
       </div>
@@ -390,16 +407,19 @@
         </div>
       </div>
       <div class="h-1.5 w-full bg-outline-variant rounded-full overflow-hidden mb-3">
-        <div class="h-full rounded-full bg-primary transition-all" style="width: {{ progress }}%"></div>
+        <div class="h-full rounded-full bg-primary transition-all"></div>
+        <script>document.currentScript.previousElementSibling.style.width = "{{ progress }}%";</script>
       </div>
       <div class="flex gap-2">
         <a href="{{ url_for('view_course', course_id=course.id) }}"
           class="flex-1 text-center h-9 leading-9 border border-outline-variant rounded-lg text-label-md font-semibold text-secondary hover:bg-primary hover:text-white hover:border-primary transition-all duration-200">
           Open Class
         </a>
-        <form action="{{ url_for('delete_class', class_id=course.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this class?')">
+        <form action="{{ url_for('delete_class', class_id=course.id) }}" method="POST"
+          onsubmit="return confirm('Are you sure you want to delete this class?')">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="h-9 px-3 border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-label-md font-semibold transition-all">
+          <button type="submit"
+            class="h-9 px-3 border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-label-md font-semibold transition-all">
             Delete
           </button>
         </form>
@@ -421,7 +441,8 @@
     <i class="ph ph-book-open text-secondary" style="font-size:22px;"></i>
   </div>
   <p class="text-body-sm text-secondary mb-3">No classes yet.</p>
-  <a href="{{ url_for('my_classes') }}" class="h-9 px-5 inline-flex items-center gap-1.5 bg-primary text-white text-label-md font-semibold rounded-lg hover:bg-primary-dark transition-all">
+  <a href="{{ url_for('my_classes') }}"
+    class="h-9 px-5 inline-flex items-center gap-1.5 bg-primary text-white text-label-md font-semibold rounded-lg hover:bg-primary-dark transition-all">
     <span class="material-symbols-outlined" style="font-size:16px;">add</span>
     Create your first class
   </a>
@@ -443,10 +464,14 @@
     <table class="w-full">
       <thead>
         <tr style="background: #f9fafb;">
-          <th class="text-left text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-6">Student</th>
-          <th class="text-left text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-4">Class</th>
-          <th class="text-left text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-4">Status</th>
-          <th class="text-right text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-6">Action</th>
+          <th class="text-left text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-6">Student
+          </th>
+          <th class="text-left text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-4">Class
+          </th>
+          <th class="text-left text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-4">Status
+          </th>
+          <th class="text-right text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-6">Action
+          </th>
         </tr>
       </thead>
       <tbody class="divide-y divide-outline-variant">
@@ -454,7 +479,8 @@
         <tr class="hover:bg-surface-container transition-colors">
           <td class="py-3.5 px-6">
             <div class="flex items-center gap-2.5">
-              <div class="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary text-label-sm font-bold flex-shrink-0">
+              <div
+                class="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary text-label-sm font-bold flex-shrink-0">
                 {{ student.name[0].upper() }}
               </div>
               <span class="text-body-sm font-medium text-on-background">{{ student.name }}</span>
@@ -465,11 +491,13 @@
           </td>
           <td class="py-3.5 px-4">
             {% if student.fee_status %}
-            <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 text-label-sm font-semibold px-2.5 py-1 rounded-full">
+            <span
+              class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 text-label-sm font-semibold px-2.5 py-1 rounded-full">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Paid
             </span>
             {% else %}
-            <span class="inline-flex items-center gap-1.5 bg-red-50 text-red-600 text-label-sm font-semibold px-2.5 py-1 rounded-full">
+            <span
+              class="inline-flex items-center gap-1.5 bg-red-50 text-red-600 text-label-sm font-semibold px-2.5 py-1 rounded-full">
               <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Pending
             </span>
             {% endif %}
@@ -495,190 +523,199 @@
       </tbody>
     </table>
   </div>
-{% endif %}
+  {% endif %}
 
-<!-- ── System 3 & 4: Roster & Moderation Queue ────────────────────── -->
-<div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8 mt-8">
-  <div class="bg-white border border-outline-variant rounded-xl p-6 card-lift">
-    <div class="flex items-center justify-between mb-4">
-      <div class="flex items-center gap-2">
-        <i class="ph-fill ph-users-three text-primary" style="font-size:18px;"></i>
-        <h3 class="text-title-sm font-semibold text-on-background">Global Student Roster Queue</h3>
-      </div>
-      <span class="text-body-xs text-secondary font-mono">Invite students to classes</span>
-    </div>
-
-    {% if rostered_students %}
-    <div class="space-y-3">
-      {% for item in rostered_students %}
-      <div class="p-3 bg-surface-container border border-outline-variant rounded-xl flex items-center justify-between gap-3">
-        <div>
-          <p class="text-body-sm font-semibold text-on-background">{{ item.student_user.username }}</p>
-          <p class="text-body-xs text-secondary">
-            Status: 
-            <span class="font-bold text-primary">{{ item.status }}</span>
-          </p>
+  <!-- ── System 3 & 4: Roster & Moderation Queue ────────────────────── -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8 mt-8">
+    <div class="bg-white border border-outline-variant rounded-xl p-6 card-lift">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <i class="ph-fill ph-users-three text-primary" style="font-size:18px;"></i>
+          <h3 class="text-title-sm font-semibold text-on-background">Global Student Roster Queue</h3>
         </div>
-        
-        <form action="{{ url_for('assign_roster_student') }}" method="POST" class="flex gap-2 items-center">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="hidden" name="roster_id" value="{{ item.id }}">
-          
-          <select name="batch_id" required class="text-label-sm h-8 px-2 border border-outline-variant rounded-lg bg-white outline-none">
-            <option value="">Move to Batch</option>
-            {% for course in courses %}
+        <span class="text-body-xs text-secondary font-mono">Invite students to classes</span>
+      </div>
+
+      {% if rostered_students %}
+      <div class="space-y-3">
+        {% for item in rostered_students %}
+        <div
+          class="p-3 bg-surface-container border border-outline-variant rounded-xl flex items-center justify-between gap-3">
+          <div>
+            <p class="text-body-sm font-semibold text-on-background">{{ item.student_user.username }}</p>
+            <p class="text-body-xs text-secondary">
+              Status:
+              <span class="font-bold text-primary">{{ item.status }}</span>
+            </p>
+          </div>
+
+          <form action="{{ url_for('assign_roster_student') }}" method="POST" class="flex gap-2 items-center">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="roster_id" value="{{ item.id }}">
+
+            <select name="batch_id" required
+              class="text-label-sm h-8 px-2 border border-outline-variant rounded-lg bg-white outline-none">
+              <option value="">Move to Batch</option>
+              {% for course in courses %}
               <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
                 {% for b in course.batches %}
-                  <option value="{{ b.id }}">{{ b.name }}</option>
+                <option value="{{ b.id }}">{{ b.name }}</option>
                 {% endfor %}
               </optgroup>
-            {% endfor %}
-          </select>
-          
-          <select name="status" class="text-label-sm h-8 px-2 border border-outline-variant rounded-lg bg-white outline-none">
-            <option value="Active" {% if item.status == 'Active' %}selected{% endif %}>Active</option>
-            <option value="Unassigned" {% if item.status == 'Unassigned' %}selected{% endif %}>Unassigned</option>
-            <option value="Archived" {% if item.status == 'Archived' %}selected{% endif %}>Archived</option>
-          </select>
-          
-          <button type="submit" class="h-8 px-3 bg-primary text-white text-label-xs font-semibold rounded-lg hover:bg-primary-dark transition-all">
-            Update
-          </button>
-        </form>
-        <form action="{{ url_for('delete_student_from_roster', student_id=item.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this student from the roster?')">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="h-8 px-3 bg-red-50 text-red-600 border border-red-100 hover:bg-red-100 text-label-xs font-semibold rounded-lg transition-all">
-            Delete
-          </button>
-        </form>
-      </div>
-      {% endfor %}
-    </div>
-    {% else %}
-    <div class="text-center py-6 border border-dashed border-outline-variant rounded-xl">
-      <p class="text-body-sm text-secondary">No students in your roster queue yet.</p>
-    </div>
-    {% endif %}
-  </div>
+              {% endfor %}
+            </select>
 
-  <div class="bg-white border border-outline-variant rounded-xl p-6 card-lift">
-    <div class="flex items-center justify-between mb-4">
-      <div class="flex items-center gap-2">
-        <i class="ph-fill ph-chat-centered-text text-primary" style="font-size:18px;"></i>
-        <h3 class="text-title-sm font-semibold text-on-background">Post Moderation Queue</h3>
-      </div>
-      <span class="text-body-xs text-secondary font-mono">{{ pending_posts|length }} Pending</span>
-    </div>
+            <select name="status"
+              class="text-label-sm h-8 px-2 border border-outline-variant rounded-lg bg-white outline-none">
+              <option value="Active" {% if item.status=='Active' %}selected{% endif %}>Active</option>
+              <option value="Unassigned" {% if item.status=='Unassigned' %}selected{% endif %}>Unassigned</option>
+              <option value="Archived" {% if item.status=='Archived' %}selected{% endif %}>Archived</option>
+            </select>
 
-    {% if pending_posts %}
-    <div class="space-y-3 max-h-[300px] overflow-y-auto pr-1">
-      {% for post in pending_posts %}
-      <div class="p-3 bg-surface-container border border-outline-variant rounded-xl space-y-2">
-        <div class="flex items-center justify-between">
-          <p class="text-body-sm font-bold text-on-background">{{ post.student_user.username }}</p>
-          <span class="text-body-xs text-secondary">Batch: {{ post.batch.name }}</span>
-        </div>
-        <p class="text-body-sm text-on-background bg-white border border-outline-variant p-2 rounded-lg italic">"{{ post.content }}"</p>
-        
-        <div class="flex gap-2">
-          <form action="{{ url_for('moderate_post') }}" method="POST">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="post_id" value="{{ post.id }}">
-            <input type="hidden" name="action" value="approve">
-            <button type="submit" class="h-7 px-3 bg-emerald-50 text-emerald-700 text-label-xs font-semibold rounded-lg border border-emerald-100 hover:bg-emerald-100 transition-all">
-              Approve
+            <button type="submit"
+              class="h-8 px-3 bg-primary text-white text-label-xs font-semibold rounded-lg hover:bg-primary-dark transition-all">
+              Update
             </button>
           </form>
-          <form action="{{ url_for('moderate_post') }}" method="POST">
+          <form action="{{ url_for('delete_student_from_roster', student_id=item.id) }}" method="POST"
+            onsubmit="return confirm('Are you sure you want to delete this student from the roster?')">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="post_id" value="{{ post.id }}">
-            <input type="hidden" name="action" value="reject">
-            <button type="submit" class="h-7 px-3 bg-red-50 text-red-600 text-label-xs font-semibold rounded-lg border border-red-100 hover:bg-red-100 transition-all">
-              Reject
+            <button type="submit"
+              class="h-8 px-3 bg-red-50 text-red-600 border border-red-100 hover:bg-red-100 text-label-xs font-semibold rounded-lg transition-all">
+              Delete
             </button>
           </form>
         </div>
+        {% endfor %}
       </div>
-      {% endfor %}
+      {% else %}
+      <div class="text-center py-6 border border-dashed border-outline-variant rounded-xl">
+        <p class="text-body-sm text-secondary">No students in your roster queue yet.</p>
+      </div>
+      {% endif %}
     </div>
-    {% else %}
-    <div class="text-center py-6 border border-dashed border-outline-variant rounded-xl">
-      <p class="text-body-sm text-secondary">No pending posts to moderate.</p>
+
+    <div class="bg-white border border-outline-variant rounded-xl p-6 card-lift">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <i class="ph-fill ph-chat-centered-text text-primary" style="font-size:18px;"></i>
+          <h3 class="text-title-sm font-semibold text-on-background">Post Moderation Queue</h3>
+        </div>
+        <span class="text-body-xs text-secondary font-mono">{{ pending_posts|length }} Pending</span>
+      </div>
+
+      {% if pending_posts %}
+      <div class="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+        {% for post in pending_posts %}
+        <div class="p-3 bg-surface-container border border-outline-variant rounded-xl space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-body-sm font-bold text-on-background">{{ post.student_user.username }}</p>
+            <span class="text-body-xs text-secondary">Batch: {{ post.batch.name }}</span>
+          </div>
+          <p class="text-body-sm text-on-background bg-white border border-outline-variant p-2 rounded-lg italic">"{{
+            post.content }}"</p>
+
+          <div class="flex gap-2">
+            <form action="{{ url_for('moderate_post') }}" method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="post_id" value="{{ post.id }}">
+              <input type="hidden" name="action" value="approve">
+              <button type="submit"
+                class="h-7 px-3 bg-emerald-50 text-emerald-700 text-label-xs font-semibold rounded-lg border border-emerald-100 hover:bg-emerald-100 transition-all">
+                Approve
+              </button>
+            </form>
+            <form action="{{ url_for('moderate_post') }}" method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="post_id" value="{{ post.id }}">
+              <input type="hidden" name="action" value="reject">
+              <button type="submit"
+                class="h-7 px-3 bg-red-50 text-red-600 text-label-xs font-semibold rounded-lg border border-red-100 hover:bg-red-100 transition-all">
+                Reject
+              </button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-6 border border-dashed border-outline-variant rounded-xl">
+        <p class="text-body-sm text-secondary">No pending posts to moderate.</p>
+      </div>
+      {% endif %}
     </div>
-    {% endif %}
   </div>
-</div>
 
-{% endif %}
-<!-- /unapproved_teacher -->
+  {% endif %}
+  <!-- /unapproved_teacher -->
 
-<!-- ── Support FAB ─────────────────────────────────────────────────────── -->
-<div class="fixed bottom-6 right-6 z-50">
-  <button onclick="document.getElementById('ticketModal').classList.remove('hidden')"
-    class="flex items-center gap-2 px-4 py-2.5 bg-white border border-outline-variant rounded-full shadow-card hover:shadow-md text-label-md font-semibold text-secondary hover:text-on-background transition-all">
-    <i class="ph ph-headset" style="font-size:16px;"></i>
-    Support
-  </button>
-</div>
-{% endblock %}
-
-{% block after_main %}
-<!-- Support Ticket Modal -->
-<div id="ticketModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
-     style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
-  <div class="bg-white rounded-2xl p-7 w-full max-w-md shadow-modal">
-    <div class="flex items-center justify-between mb-6">
-      <div>
-        <h3 class="text-title-sm font-semibold text-on-background">Contact Support</h3>
-        <p class="text-body-xs text-secondary mt-0.5">We'll get back within 24 hours.</p>
-      </div>
-      <button onclick="document.getElementById('ticketModal').classList.add('hidden')"
-        class="w-8 h-8 rounded-lg hover:bg-surface-container flex items-center justify-center transition-colors">
-        <i class="ph ph-x text-secondary" style="font-size:18px;"></i>
-      </button>
-    </div>
-    <form action="{{ url_for('submit_ticket') }}" method="POST" class="space-y-4">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div>
-        <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-2">Subject</label>
-        <input type="text" name="subject" required
-          class="w-full h-10 px-4 rounded-lg border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-body-sm text-on-background"/>
-      </div>
-      <div>
-        <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-2">Description</label>
-        <textarea name="message" rows="4" required
-          class="w-full px-4 py-3 rounded-lg border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-body-sm text-on-background resize-none"></textarea>
-      </div>
-      <button type="submit"
-        class="w-full h-10 bg-primary hover:bg-primary-dark text-white text-label-md font-semibold rounded-lg transition-all btn-glow">
-        Submit Ticket
-      </button>
-    </form>
+  <!-- ── Support FAB ─────────────────────────────────────────────────────── -->
+  <div class="fixed bottom-6 right-6 z-50">
+    <button onclick="document.getElementById('ticketModal').classList.remove('hidden')"
+      class="flex items-center gap-2 px-4 py-2.5 bg-white border border-outline-variant rounded-full shadow-card hover:shadow-md text-label-md font-semibold text-secondary hover:text-on-background transition-all">
+      <i class="ph ph-headset" style="font-size:16px;"></i>
+      Support
+    </button>
   </div>
-</div>
-{% endblock %}
+  {% endblock %}
 
-{% block extra_scripts %}
-<script>
-  function closeUnapprovedBanner() {
-    const banner = document.getElementById('unapproved-banner');
-    if(banner) {
-      banner.style.opacity = '0';
-      setTimeout(() => banner.remove(), 300);
+  {% block after_main %}
+  <!-- Support Ticket Modal -->
+  <div id="ticketModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
+    style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
+    <div class="bg-white rounded-2xl p-7 w-full max-w-md shadow-modal">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h3 class="text-title-sm font-semibold text-on-background">Contact Support</h3>
+          <p class="text-body-xs text-secondary mt-0.5">We'll get back within 24 hours.</p>
+        </div>
+        <button onclick="document.getElementById('ticketModal').classList.add('hidden')"
+          class="w-8 h-8 rounded-lg hover:bg-surface-container flex items-center justify-center transition-colors">
+          <i class="ph ph-x text-secondary" style="font-size:18px;"></i>
+        </button>
+      </div>
+      <form action="{{ url_for('submit_ticket') }}" method="POST" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div>
+          <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-2">Subject</label>
+          <input type="text" name="subject" required
+            class="w-full h-10 px-4 rounded-lg border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-body-sm text-on-background" />
+        </div>
+        <div>
+          <label
+            class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-2">Description</label>
+          <textarea name="message" rows="4" required
+            class="w-full px-4 py-3 rounded-lg border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-body-sm text-on-background resize-none"></textarea>
+        </div>
+        <button type="submit"
+          class="w-full h-10 bg-primary hover:bg-primary-dark text-white text-label-md font-semibold rounded-lg transition-all btn-glow">
+          Submit Ticket
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endblock %}
+
+  {% block extra_scripts %}
+  <script>
+    function closeUnapprovedBanner() {
+      const banner = document.getElementById('unapproved-banner');
+      if (banner) {
+        banner.style.opacity = '0';
+        setTimeout(() => banner.remove(), 300);
+      }
     }
-  }
 
-  // Initialize syllabus progress bars on class cards
-  document.addEventListener("DOMContentLoaded", () => {
-    document.querySelectorAll('.progress-bar-fill[data-progress]').forEach(el => {
-      el.style.width = el.dataset.progress + '%';
+    // Initialize syllabus progress bars on class cards
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll('.progress-bar-fill[data-progress]').forEach(el => {
+        el.style.width = el.dataset.progress + '%';
+      });
+
+      // Staggered card reveal
+      document.querySelectorAll('.card-reveal').forEach((el, i) => {
+        el.style.animationDelay = (i * 60) + 'ms';
+      });
     });
-
-    // Staggered card reveal
-    document.querySelectorAll('.card-reveal').forEach((el, i) => {
-      el.style.animationDelay = (i * 60) + 'ms';
-    });
-  });
-</script>
-{% endblock %}
-
+  </script>
+  {% endblock %}

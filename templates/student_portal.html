@@ -145,7 +145,8 @@
           </div>
         </div>
         <div class="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
-          <div class="h-full bg-primary-container rounded-full transition-all" style="width: {{ progress }}%;"></div>
+          <div class="h-full bg-primary-container rounded-full transition-all"></div>
+          <script>document.currentScript.previousElementSibling.style.width = "{{ progress }}%";</script>
         </div>
         <div class="mt-4 flex justify-between">
           <span class="font-body-sm text-body-sm text-secondary">{{ covered }} of {{ total_topics }} topics finished</span>
@@ -221,7 +222,7 @@
         {% for task in pending_homework %}
         <li class="flex items-start gap-4 px-6 py-4 group hover:bg-zinc-50/50 transition-colors" data-task-id="{{ task.id }}">
           <!-- Checkbox / Toggle Status -->
-          <button onclick="toggleHomeworkStatus({{ task.id }}, this)" class="mt-0.5 w-5 h-5 rounded border-2 border-zinc-200 flex-shrink-0 flex items-center justify-center group-hover:border-primary/40 transition-colors bg-white">
+          <button data-hw-id="{{ task.id }}" onclick="toggleHomeworkStatus(this.getAttribute('data-hw-id'), this)" class="mt-0.5 w-5 h-5 rounded border-2 border-zinc-200 flex-shrink-0 flex items-center justify-center group-hover:border-primary/40 transition-colors bg-white">
             <svg class="w-3 h-3 text-transparent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
             </svg>
