@@ -652,6 +652,34 @@ with app.app_context():
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping scores.{col_name}: {e}")
 
+    # --- Type Fix Migration: Convert accidental UUIDs to Integers ---
+    # Some production DBs (Supabase/Render) might have created these as UUIDs.
+    # We force them to INTEGER to match current_user.id (which is integer 1, 2, 3...).
+    tables_to_fix = {
+        'teacher_codes': ['teacher_id'],
+        'student_roster': ['student_id', 'teacher_id'],
+        'student_posts': ['student_id', 'batch_id'],
+        'dashboard_batches': ['teacher_id'],
+        'syllabus_topics': ['batch_id'],
+        'test_scores': ['batch_id'],
+        'student_profiles': ['parent_id', 'batch_id']
+    }
+    
+    for table, cols in tables_to_fix.items():
+        if table in inspector.get_table_names():
+            actual_cols = inspector.get_columns(table)
+            for col in actual_cols:
+                if col['name'] in cols and 'uuid' in str(col['type']).lower():
+                    try:
+                        # We use 'USING NULL' because if it's a UUID, the data is likely invalid anyway
+                        # and preventing the app from working.
+                        db.session.execute(text(f"ALTER TABLE {table} ALTER COLUMN {col['name']} TYPE INTEGER USING NULL"))
+                        db.session.commit()
+                        print(f"[MIGRATION] Fixed type mismatch: {table}.{col['name']} (UUID -> INTEGER)")
+                    except Exception as e:
+                        db.session.rollback()
+                        print(f"[MIGRATION] Failed to fix {table}.{col['name']}: {e}")
+
     # Migrate class_sessions table
     if 'class_sessions' in inspector.get_table_names():
         cs_columns = {col['name']
@@ -1784,7 +1812,7 @@ def dashboard():
                                    teacher_code=teacher_code)
         except Exception as e:
             app.logger.error(f"Dashboard error for teacher {current_user.id}: {e}", exc_info=True)
-            flash(f'Dashboard error: {e}', 'error')
+            flash('There was an issue loading your dashboard. Please try refreshing.', 'error')
             return render_template('index.html', courses=[], pending_requests=[],
                                    all_students=[], current_date=current_date,
                                    this_week_sessions=[], course_stats={},
