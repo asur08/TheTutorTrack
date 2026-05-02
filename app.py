@@ -1,6 +1,7 @@
 from functools import wraps
 import os
 import datetime
+import pytz
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, abort
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -95,6 +96,27 @@ login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
 
+@login_manager.request_loader
+def load_user_from_request(req):
+    auth_header = req.headers.get('Authorization')
+    if auth_header and auth_header.startswith('Bearer '):
+        token = auth_header.split(' ', 1)[1]
+        # TODO: Implement actual JWT token validation if using decoupled frontend
+        return None
+    return None
+
+@login_manager.unauthorized_handler
+def unauthorized():
+    if request.path.startswith('/api/') or request.is_json or request.accept_mimetypes.accept_json:
+        return jsonify({
+            "success": False,
+            "error_code": "UNAUTHORIZED",
+            "message": "Authentication required",
+            "details": "No Bearer token or active session found."
+        }), 401
+    flash('Please log in to access this page.', 'error')
+    return redirect(url_for('login', next=request.path))
+
 oauth = OAuth(app)
 google_oauth = oauth.register(
     name='google',
@@ -113,6 +135,14 @@ def handle_csrf_error(e):
 
 import traceback
 
+def format_ist_date(dt_obj):
+    if not dt_obj:
+        return None
+    if dt_obj.tzinfo is None:
+        dt_obj = pytz.utc.localize(dt_obj)
+    ist_tz = pytz.timezone('Asia/Kolkata')
+    return dt_obj.astimezone(ist_tz).isoformat()
+
 @app.errorhandler(Exception)
 def handle_exception(e):
     # Print the traceback to the terminal
@@ -120,11 +150,15 @@ def handle_exception(e):
     # Rollback any pending database transactions
     db.session.rollback()
     
-    # Return a clean JSON response
-    return jsonify({
-        "error": "Internal Server Error",
-        "details": str(e)
-    }), 500
+    if request.path.startswith('/api/') or request.is_json or request.accept_mimetypes.accept_json:
+        return jsonify({
+            "success": False,
+            "error_code": "INTERNAL_SERVER_ERROR",
+            "message": "An internal server error occurred.",
+            "details": str(e)
+        }), 500
+        
+    return "Internal Server Error", 500
 
 
 @app.context_processor

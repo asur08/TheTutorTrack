@@ -63,27 +63,33 @@
       </form>
     </div>
     <script>
-      function handleOnboardWithCode(e) {
+      async function handleOnboardWithCode(e) {
         e.preventDefault();
         const code = document.getElementById('instructor_code').value;
-        fetch('/api/student/join', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': '{{ csrf_token() }}'
-          },
-          body: JSON.stringify({ code })
-        }).then(res => res.json())
-        .then(data => {
+        try {
+          const response = await fetch('/api/student/join', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ code })
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            alert(data.error || data.message || 'Verification failed.');
+            return;
+          }
           if (data.success) {
             alert(data.message);
             window.location.reload();
           } else {
             alert(data.message || 'Verification failed');
           }
-        }).catch(err => {
-          alert('Error validating code');
-        });
+        } catch (err) {
+          console.error('Error validating code:', err);
+          alert('A network error occurred. Please try again later.');
+        }
       }
     </script>
     {% endif %}
@@ -100,18 +106,24 @@
       </div>
     </div>
     <script>
-      document.addEventListener("DOMContentLoaded", () => {
-        fetch('/api/schedule/upcoming')
-          .then(res => res.json())
-          .then(data => {
-            if (data.success && data.upcoming_classes && data.upcoming_classes.length > 0) {
-              const widget = document.getElementById('nextClassWidget');
-              const next = data.upcoming_classes[0];
-              document.getElementById('nextClassTitle').textContent = next.title;
-              document.getElementById('nextClassTime').textContent = next.formatted_time;
-              widget.classList.remove('hidden');
-            }
-          });
+      document.addEventListener("DOMContentLoaded", async () => {
+        try {
+          const response = await fetch('/api/schedule/upcoming');
+          if (!response.ok) {
+            console.error('Failed to fetch upcoming schedule:', response.status);
+            return;
+          }
+          const data = await response.json();
+          if (data.success && data.upcoming_classes && data.upcoming_classes.length > 0) {
+            const widget = document.getElementById('nextClassWidget');
+            const next = data.upcoming_classes[0];
+            document.getElementById('nextClassTitle').textContent = next.title;
+            document.getElementById('nextClassTime').textContent = next.formatted_time;
+            widget.classList.remove('hidden');
+          }
+        } catch (err) {
+          console.error('Network error fetching upcoming schedule:', err);
+        }
       });
     </script>
   </div>
