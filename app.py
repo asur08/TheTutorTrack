@@ -29,7 +29,8 @@ if GEMINI_API_KEY:
     gemini_client = genai.Client(api_key=GEMINI_API_KEY)
 
 app = Flask(__name__)
-app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+if os.environ.get('DATABASE_URL'):
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 # Configure Flask secret key with fallback
 _flask_secret = os.environ.get(
     'FLASK_SECRET_KEY', 'fallback_local_secret_key_change_in_production')
@@ -44,7 +45,7 @@ if not os.environ.get('FLASK_SECRET_KEY'):
 app.secret_key = _flask_secret
 app.config['WTF_CSRF_ENABLED'] = True
 app.config['WTF_CSRF_SSL_STRICT'] = False
-app.config['SESSION_COOKIE_SECURE'] = True
+app.config['SESSION_COOKIE_SECURE'] = bool(os.environ.get('DATABASE_URL'))
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
@@ -78,6 +79,8 @@ migrate = Migrate(app, db)
 csrf = CSRFProtect(app)
 limiter = Limiter(key_func=get_remote_address, app=app,
                   default_limits=["500 per day", "100 per hour"])
+if not os.environ.get('DATABASE_URL'):
+    limiter.enabled = False
 # VULN-07 FIX: per-family-code limit for student PIN login.
 # Keying on family_access_code (not IP) prevents distributed brute-force across
 # multiple IPs targeting a single student account. Falls back to IP when the
