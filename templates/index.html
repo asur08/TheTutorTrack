@@ -407,8 +407,7 @@
         </div>
       </div>
       <div class="h-1.5 w-full bg-outline-variant rounded-full overflow-hidden mb-3">
-        <div class="h-full rounded-full bg-primary transition-all"></div>
-        <script>document.currentScript.previousElementSibling.style.width = "{{ progress }}%";</script>
+        <div class="h-full rounded-full bg-primary transition-all" style="--progress: {{ progress or 0 }}%; width: var(--progress);"></div>
       </div>
       <div class="flex gap-2">
         <a href="{{ url_for('view_course', course_id=course.id) }}"

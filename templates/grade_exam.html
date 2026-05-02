@@ -239,12 +239,23 @@ async function captureFrame() {
   try {
     const resp = await fetch('/api/ai/vision-grade', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token() }}'
+      },
       body: JSON.stringify({ image_b64: b64, exam_id: {{ exam.id }} })
     });
-    const data = await resp.json();
+    
+    let data;
+    try {
+      data = await resp.json();
+    } catch (err) {
+      showVisionError('Failed to parse response from server.');
+      return;
+    }
+
     if (!resp.ok || data.error) {
-      showVisionError(data.error || 'Vision grading failed.');
+      showVisionError(data.error || data.details || 'Vision grading failed.');
       return;
     }
     // Fill mark inputs from detected scores: {student_id: marks}

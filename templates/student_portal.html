@@ -246,17 +246,24 @@
   </section>
 
   <script>
-  function toggleHomeworkStatus(hwId, btn) {
+  async function toggleHomeworkStatus(hwId, btn) {
     const svg = btn.querySelector('svg');
-    fetch('/api/homework/' + hwId + '/toggle', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-Token': '{{ csrf_token() }}'
+    try {
+      const response = await fetch('/api/homework/' + hwId + '/toggle', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': '{{ csrf_token() }}'
+        }
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok) {
+        alert(data.error || data.details || 'An error occurred while toggling homework status.');
+        return;
       }
-    })
-    .then(response => response.json())
-    .then(data => {
+      
       if (data.success && data.is_completed) {
         svg.classList.remove('text-transparent');
         svg.classList.add('text-primary');
@@ -266,8 +273,10 @@
         svg.classList.remove('text-primary');
         btn.classList.remove('bg-primary/10', 'border-primary');
       }
-    })
-    .catch(err => console.error('Error toggling homework:', err));
+    } catch (err) {
+      console.error('Error toggling homework:', err);
+      alert('A network error occurred. Please try again later.');
+    }
   }
   </script>
   {% endif %}

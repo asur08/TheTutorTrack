@@ -157,8 +157,14 @@
           method: 'POST',
           headers: { 'X-CSRFToken': csrfToken, 'Content-Type': 'application/json' }
         });
-        if (!res.ok) return;
+        
         var data = await res.json();
+        
+        if (!res.ok) {
+          alert(data.error || data.details || 'An error occurred while toggling homework status.');
+          return;
+        }
+        
         var item = document.getElementById('hw-item-' + statusId);
         var title = document.getElementById('hw-title-' + statusId);
         var check = document.getElementById('hw-check-' + statusId);
@@ -177,7 +183,10 @@
           title.classList.remove('line-through', 'text-zinc-400');
           title.classList.add('text-zinc-800');
         }
-      } catch (e) { console.error(e); }
+      } catch (e) {
+        console.error(e);
+        alert('A network error occurred. Please try again later.');
+      }
     }
   </script>
 </body>

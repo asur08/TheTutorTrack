@@ -111,15 +111,20 @@ def handle_csrf_error(e):
     return redirect(request.referrer or url_for('login'))
 
 
-@app.errorhandler(500)
-def handle_500(e):
-    app.logger.error(f"Internal Server Error: {e}", exc_info=True)
-    return render_template('500.html'), 500
+import traceback
 
-
-@app.errorhandler(403)
-def handle_403(e):
-    return render_template('403.html'), 403
+@app.errorhandler(Exception)
+def handle_exception(e):
+    # Print the traceback to the terminal
+    traceback.print_exc()
+    # Rollback any pending database transactions
+    db.session.rollback()
+    
+    # Return a clean JSON response
+    return jsonify({
+        "error": "Internal Server Error",
+        "details": str(e)
+    }), 500
 
 
 @app.context_processor
@@ -730,9 +735,7 @@ def send_reset_email(user):
     try:
         mail.send(msg)
     except Exception as e:
-        import traceback
-        print(f"[EMAIL ERROR] Failed to send reset email: {e}")
-        print(traceback.format_exc())
+        app.logger.error(f"[EMAIL ERROR] Failed to send reset email: {e}", exc_info=True)
 
 
 # --- Auth Routes ---
@@ -1860,10 +1863,17 @@ def create_course():
 
     import string
 
-    grade_level = int(request.form['grade_level'])
-    subject = request.form['subject']
+    grade_level_str = request.form.get('grade_level')
+    subject = request.form.get('subject')
     import_ncert = request.form.get('import_ncert') == 'on'
 
+    if not grade_level_str or not subject:
+        return jsonify({"error": "Bad Request", "details": "Missing grade_level or subject in payload"}), 400
+
+    try:
+        grade_level = int(grade_level_str)
+    except ValueError:
+        return jsonify({"error": "Bad Request", "details": "grade_level must be an integer"}), 400
     # Generate unique 6-character code
     while True:
         code = ''.join(random.choices(
@@ -1907,6 +1917,9 @@ def join_class():
         return "Unauthorized", 403
 
     class_code = request.form.get('class_code') or request.form.get('code')
+    if not class_code:
+        return jsonify({"error": "Bad Request", "details": "Missing class_code in payload"}), 400
+
     course = CourseClass.query.filter_by(class_code=class_code).first()
 
     if not course:
@@ -1946,6 +1959,9 @@ def assign_roster_student():
     roster_id = request.form.get('roster_id')
     batch_id = request.form.get('batch_id')
     status = request.form.get('status', 'Active')
+
+    if not roster_id:
+        return jsonify({"error": "Bad Request", "details": "Missing roster_id in payload"}), 400
 
     entry = StudentRoster.query.get_or_404(roster_id)
     if entry.teacher_id != current_user.id:
@@ -3169,9 +3185,7 @@ def dashboard_stats_v0():
             "active_batches": active_batches
         })
     except Exception as e:
-        import traceback
-        print(f"[DASHBOARD STATS ERROR] {e}")
-        print(traceback.format_exc())
+        app.logger.error(f"[DASHBOARD STATS ERROR] {e}", exc_info=True)
         return jsonify({"error": str(e)}), 500
 
 

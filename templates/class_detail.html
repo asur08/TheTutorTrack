@@ -380,10 +380,22 @@
 
   // ── Radar chart ───────────────────────────────────────────────────────────
   (async () => {
-    const res = await fetch('/api/analytics/radar/{{ course.id }}');
-    const data = await res.json();
+    let data = {};
+    let isSuccess = false;
+    
+    try {
+      const res = await fetch('/api/analytics/radar/{{ course.id }}');
+      data = await res.json();
+      if (res.ok) {
+        isSuccess = true;
+      } else {
+        console.error("Failed to fetch radar analytics:", data.error || data.details);
+      }
+    } catch (err) {
+      console.error("Network error fetching radar analytics:", err);
+    }
 
-    const isEmpty = !data.labels || data.labels.length === 0;
+    const isEmpty = !isSuccess || !data.labels || data.labels.length === 0;
     const labels  = isEmpty ? ['Quiz 1', 'Quiz 2', 'Midterm', 'Assignment', 'Final'] : data.labels;
     const scores  = isEmpty ? [62, 74, 55, 80, 66] : data.scores;
 
