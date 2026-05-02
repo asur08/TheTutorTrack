@@ -56,3 +56,44 @@ CREATE POLICY "Teachers can view test scores for their batches"
         SELECT 1 FROM public.dashboard_batches b
         WHERE b.id = test_scores.batch_id AND b.teacher_id = NULLIF(current_setting('app.current_user_id', true), '')::integer
     ));
+
+-- Create teacher_codes Table
+CREATE TABLE IF NOT EXISTS public.teacher_codes (
+    id SERIAL PRIMARY KEY,
+    teacher_id INTEGER NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    code VARCHAR(6) UNIQUE NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+ALTER TABLE public.teacher_codes ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Teachers can view their own codes"
+    ON public.teacher_codes FOR ALL
+    USING (teacher_id = NULLIF(current_setting('app.current_user_id', true), '')::integer);
+
+-- Create curriculum_master Table
+CREATE TABLE IF NOT EXISTS public.curriculum_master (
+    id SERIAL PRIMARY KEY,
+    subject VARCHAR(255) NOT NULL,
+    class_level INTEGER NOT NULL,
+    chapter_name VARCHAR(255) NOT NULL
+);
+ALTER TABLE public.curriculum_master ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Anyone can view curriculum"
+    ON public.curriculum_master FOR SELECT
+    USING (true);
+
+-- Create class_schedule Table
+CREATE TABLE IF NOT EXISTS public.class_schedule (
+    id SERIAL PRIMARY KEY,
+    batch_id INTEGER NOT NULL REFERENCES public.batches(id) ON DELETE CASCADE,
+    teacher_id INTEGER NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    start_time TIMESTAMPTZ NOT NULL,
+    end_time TIMESTAMPTZ NOT NULL,
+    is_recurring BOOLEAN DEFAULT FALSE,
+    recurrence_pattern JSONB
+);
+ALTER TABLE public.class_schedule ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Teachers can view their class schedule"
+    ON public.class_schedule FOR ALL
+    USING (teacher_id = NULLIF(current_setting('app.current_user_id', true), '')::integer);
+

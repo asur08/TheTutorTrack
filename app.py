@@ -443,6 +443,33 @@ class StudentRoster(db.Model):
     student = db.relationship('User', foreign_keys=[student_id], backref='roster_as_student', lazy=True)
     teacher = db.relationship('User', foreign_keys=[teacher_id], backref='roster_as_teacher', lazy=True)
 
+class TeacherCode(db.Model):
+    __tablename__ = 'teacher_codes'
+    id = db.Column(db.Integer, primary_key=True)
+    teacher_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    code = db.Column(db.String(6), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+
+    teacher = db.relationship('User', backref='codes', lazy=True)
+
+class CurriculumMaster(db.Model):
+    __tablename__ = 'curriculum_master'
+    id = db.Column(db.Integer, primary_key=True)
+    subject = db.Column(db.String(100), nullable=False)
+    class_level = db.Column(db.Integer, nullable=False)
+    chapter_name = db.Column(db.String(255), nullable=False)
+
+class ClassSchedule(db.Model):
+    __tablename__ = 'class_schedule'
+    id = db.Column(db.Integer, primary_key=True)
+    batch_id = db.Column(db.Integer, db.ForeignKey('batches.id', ondelete='CASCADE'), nullable=False)
+    teacher_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    title = db.Column(db.String(255), nullable=False)
+    start_time = db.Column(db.DateTime, nullable=False)
+    end_time = db.Column(db.DateTime, nullable=False)
+    is_recurring = db.Column(db.Boolean, default=False)
+    recurrence_pattern = db.Column(db.JSON, nullable=True)
+
 class StudentPost(db.Model):
     __tablename__ = 'student_posts'
     id = db.Column(db.Integer, primary_key=True)
@@ -1094,6 +1121,231 @@ def stop_impersonating():
     return redirect(url_for('admin_dashboard'))
 
 
+# --- Onboarding, Scheduler, and Delete Routes ---
+
+def get_or_create_teacher_code(teacher_id):
+    code_entry = TeacherCode.query.filter_by(teacher_id=teacher_id).first()
+    if not code_entry:
+        import string
+        import random
+        while True:
+            candidate = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+            if not TeacherCode.query.filter_by(code=candidate).first():
+                code_entry = TeacherCode(teacher_id=teacher_id, code=candidate)
+                db.session.add(code_entry)
+                db.session.commit()
+                break
+    return code_entry.code
+
+ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+
+def parse_ist(dt_str):
+    if not dt_str:
+        return None
+    if 'T' in dt_str:
+        dt_str = dt_str.split('.')[0]
+        if dt_str.endswith('Z'):
+            dt_str = dt_str[:-1]
+        if '+' in dt_str:
+            dt_str = dt_str.split('+')[0]
+        try:
+            dt = datetime.datetime.strptime(dt_str, "%Y-%m-%dT%H:%M:%S")
+        except ValueError:
+            try:
+                dt = datetime.datetime.strptime(dt_str, "%Y-%m-%dT%H:%M")
+            except ValueError:
+                return None
+        return dt.replace(tzinfo=ist)
+    return None
+
+def to_utc(dt_aware):
+    return dt_aware.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+
+def to_ist(dt_naive):
+    dt_utc = dt_naive.replace(tzinfo=datetime.timezone.utc)
+    return dt_utc.astimezone(datetime.timezone(datetime.timedelta(hours=5, minutes=30)))
+
+@app.route('/api/student/join', methods=['POST'])
+@login_required
+def student_join():
+    if current_user.role != 'student':
+        return jsonify({'success': False, 'message': 'Only students can join using a code'}), 403
+    
+    code = None
+    if request.is_json:
+        data = request.get_json() or {}
+        code = data.get('code')
+    if not code:
+        code = request.form.get('code')
+        
+    if not code or len(code.strip()) != 6:
+        return jsonify({'success': False, 'message': 'Invalid 6-digit code'}), 400
+        
+    code_upper = code.upper().strip()
+    tc = TeacherCode.query.filter_by(code=code_upper).first()
+    if not tc:
+        return jsonify({'success': False, 'message': 'Teacher code not found'}), 404
+        
+    roster_entry = StudentRoster.query.filter_by(student_id=current_user.id, teacher_id=tc.teacher_id).first()
+    if roster_entry:
+        return jsonify({'success': True, 'message': 'You have already joined this teacher.'}), 200
+        
+    new_roster = StudentRoster(student_id=current_user.id, teacher_id=tc.teacher_id, status='Unassigned')
+    db.session.add(new_roster)
+    db.session.commit()
+    
+    return jsonify({'success': True, 'message': 'Successfully joined the teacher roster!', 'status': 'Unassigned'}), 201
+
+
+@app.route('/api/schedule/create', methods=['POST'])
+@login_required
+def schedule_create():
+    if current_user.role != 'teacher':
+        return jsonify({'success': False, 'message': 'Only teachers can create classes'}), 403
+
+    data = request.get_json() or {}
+    batch_id = data.get('batch_id')
+    title = data.get('title')
+    start_str = data.get('start_time')
+    end_str = data.get('end_time')
+    is_recurring = data.get('is_recurring', False)
+    recurrence_pattern = data.get('recurrence_pattern', None)
+
+    if not batch_id or not title or not start_str or not end_str:
+        return jsonify({'success': False, 'message': 'Missing required fields'}), 400
+
+    start_dt = parse_ist(start_str)
+    end_dt = parse_ist(end_str)
+
+    if not start_dt or not end_dt:
+        return jsonify({'success': False, 'message': 'Invalid start or end time format'}), 400
+
+    if start_dt >= end_dt:
+        return jsonify({'success': False, 'message': 'Start time must be before end time'}), 400
+
+    start_utc = to_utc(start_dt)
+    end_utc = to_utc(end_dt)
+
+    existing_classes = ClassSchedule.query.filter_by(teacher_id=current_user.id).all()
+    for c in existing_classes:
+        if start_utc < c.end_time and end_utc > c.start_time:
+            return jsonify({
+                'success': False, 
+                'message': f'Scheduling conflict! Overlaps with an existing class: "{c.title}"'
+            }), 409
+
+    new_class = ClassSchedule(
+        batch_id=batch_id,
+        teacher_id=current_user.id,
+        title=title,
+        start_time=start_utc,
+        end_time=end_utc,
+        is_recurring=bool(is_recurring),
+        recurrence_pattern=recurrence_pattern
+    )
+    db.session.add(new_class)
+    db.session.commit()
+
+    return jsonify({
+        'success': True,
+        'message': f'Class "{title}" scheduled successfully!',
+        'class_id': new_class.id
+    }), 201
+
+
+@app.route('/api/schedule/upcoming', methods=['GET'])
+@login_required
+def schedule_upcoming():
+    now_utc = datetime.datetime.utcnow()
+    
+    if current_user.role == 'teacher':
+        classes = ClassSchedule.query.filter(ClassSchedule.teacher_id == current_user.id, ClassSchedule.end_time >= now_utc).order_by(ClassSchedule.start_time.asc()).all()
+    else:
+        enrollments = Enrollment.query.filter_by(student_id=current_user.id, status='approved').all()
+        profiles = StudentProfile.query.filter_by(parent_id=current_user.id).all()
+        batch_ids = set()
+        for enr in enrollments:
+            for b in enr.course.batches:
+                batch_ids.add(b.id)
+        for p in profiles:
+            if p.batch_id:
+                batch_ids.add(p.batch_id)
+        
+        if not batch_ids:
+            rosters = StudentRoster.query.filter_by(student_id=current_user.id).all()
+            for r in rosters:
+                teacher_courses = CourseClass.query.filter_by(user_id=r.teacher_id).all()
+                for tc in teacher_courses:
+                    for b in tc.batches:
+                        batch_ids.add(b.id)
+                        
+        if not batch_ids:
+            return jsonify({'success': True, 'upcoming_classes': []})
+            
+        classes = ClassSchedule.query.filter(ClassSchedule.batch_id.in_(list(batch_ids)), ClassSchedule.end_time >= now_utc).order_by(ClassSchedule.start_time.asc()).all()
+
+    res = []
+    for c in classes:
+        ist_start = to_ist(c.start_time).strftime("%A, %b %d at %I:%M %p")
+        ist_end = to_ist(c.end_time).strftime("%I:%M %p")
+        res.append({
+            'id': c.id,
+            'batch_id': c.batch_id,
+            'teacher_id': c.teacher_id,
+            'title': c.title,
+            'start_time': to_ist(c.start_time).isoformat(),
+            'end_time': to_ist(c.end_time).isoformat(),
+            'formatted_time': f"{ist_start} - {ist_end}",
+            'is_recurring': c.is_recurring,
+            'recurrence_pattern': c.recurrence_pattern
+        })
+        
+    return jsonify({'success': True, 'upcoming_classes': res})
+
+@app.route('/teacher/student/delete/<int:student_id>', methods=['POST'])
+@login_required
+def delete_student_from_roster(student_id):
+    if current_user.role != 'teacher':
+        flash('Permission denied.', 'error')
+        return redirect(url_for('dashboard'))
+        
+    s = StudentProfile.query.filter_by(id=student_id).first()
+    if s:
+        b = Batch.query.get(s.batch_id)
+        if b and b.course_class and b.course_class.user_id == current_user.id:
+            db.session.delete(s)
+            db.session.commit()
+            flash(f'Student {s.name} removed successfully.', 'success')
+            return redirect(url_for('dashboard'))
+            
+    sr = StudentRoster.query.filter_by(id=student_id, teacher_id=current_user.id).first()
+    if sr:
+        db.session.delete(sr)
+        db.session.commit()
+        flash('Student removed from roster successfully.', 'success')
+        return redirect(url_for('dashboard'))
+        
+    flash('Student not found or access denied.', 'error')
+    return redirect(url_for('dashboard'))
+
+@app.route('/teacher/class/delete/<int:class_id>', methods=['POST'])
+@login_required
+def delete_class(class_id):
+    if current_user.role != 'teacher':
+        flash('Permission denied.', 'error')
+        return redirect(url_for('dashboard'))
+        
+    course = CourseClass.query.filter_by(id=class_id, user_id=current_user.id).first()
+    if course:
+        db.session.delete(course)
+        db.session.commit()
+        flash('Class removed successfully.', 'success')
+    else:
+        flash('Class not found or access denied.', 'error')
+        
+    return redirect(url_for('my_classes'))
+
+
 @app.route('/admin/approve_teacher/<int:teacher_id>', methods=['POST'])
 @login_required
 @admin_required
@@ -1479,12 +1731,15 @@ def dashboard():
         pending_posts = StudentPost.query.join(Batch).join(CourseClass).filter(CourseClass.user_id == current_user.id, StudentPost.status == 'Pending').all()
         approved_posts_teacher = StudentPost.query.join(Batch).join(CourseClass).filter(CourseClass.user_id == current_user.id, StudentPost.status == 'Published').all()
 
+        teacher_code = get_or_create_teacher_code(current_user.id)
+
         return render_template('index.html', courses=courses, pending_requests=pending_requests,
                                all_students=all_students, current_date=current_date,
                                this_week_sessions=this_week_sessions,
                                course_stats=course_stats, today=today,
                                rostered_students=rostered_students,
-                               pending_posts=pending_posts, approved_posts=approved_posts_teacher)
+                               pending_posts=pending_posts, approved_posts=approved_posts_teacher,
+                               teacher_code=teacher_code)
     else:
         enrollments = Enrollment.query.filter_by(
             student_id=current_user.id).all()
@@ -1500,12 +1755,13 @@ def dashboard():
                             seen_hw_ids.add(hw.id)
         pending_homework.sort(key=lambda h: h.due_date)
 
-        # Approved student corner posts for current student
-        student_posts = StudentPost.query.filter_by(status='Published').order_by(StudentPost.created_at.desc()).all()
+        # Check if rostered
+        roster_entry = StudentRoster.query.filter_by(student_id=current_user.id).first()
+        is_rostered = True if roster_entry else False
 
         return render_template('student_portal.html', enrollments=enrollments,
                                current_date=current_date, pending_homework=pending_homework,
-                               student_posts=student_posts)
+                               student_posts=student_posts, is_rostered=is_rostered)
 
 
 

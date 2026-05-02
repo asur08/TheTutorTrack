@@ -17,7 +17,7 @@
     </div>
 
     <!-- Join Class Card -->
-    <div class="w-full bg-white rounded-xl p-8 stripe-shadow">
+    <div class="w-full bg-white rounded-xl p-8 stripe-shadow mb-6">
       <form action="{{ url_for('join_class') }}" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="flex flex-col gap-4">
@@ -40,6 +40,80 @@
         </div>
       </form>
     </div>
+
+    <!-- ── 6-Digit Magic Handshake Onboarding ───────────────────────────── -->
+    {% if not is_rostered %}
+    <div class="w-full bg-amber-50 border border-amber-200 rounded-xl p-6 mb-6 text-left stripe-shadow animate-pulse">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="bg-amber-100 p-2.5 rounded-xl flex items-center justify-center flex-shrink-0 text-amber-600">
+          <span class="material-symbols-outlined" style="font-size:24px;">lock_open</span>
+        </div>
+        <div>
+          <h3 class="font-h3 text-h3 text-amber-900">Get Added to an Instructor's Roster</h3>
+          <p class="font-body-sm text-body-sm text-amber-700">Enter your instructor's 6-digit code below to unlock their classes.</p>
+        </div>
+      </div>
+      <form onsubmit="handleOnboardWithCode(event)" class="flex flex-col sm:flex-row gap-3 items-stretch">
+        <input type="text" id="instructor_code" maxlength="6" required
+          class="flex-1 h-12 px-4 rounded-xl border border-amber-200 bg-white focus:border-amber-500 font-mono text-body-md uppercase tracking-wider outline-none"
+          placeholder="E.G. A1B2C3" />
+        <button type="submit" class="h-12 px-6 bg-amber-600 hover:bg-amber-700 text-white font-label-md text-label-md font-bold rounded-xl transition-all shadow-md">
+          Verify and Onboard
+        </button>
+      </form>
+    </div>
+    <script>
+      function handleOnboardWithCode(e) {
+        e.preventDefault();
+        const code = document.getElementById('instructor_code').value;
+        fetch('/api/student/join', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+          },
+          body: JSON.stringify({ code })
+        }).then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            alert(data.message);
+            window.location.reload();
+          } else {
+            alert(data.message || 'Verification failed');
+          }
+        }).catch(err => {
+          alert('Error validating code');
+        });
+      }
+    </script>
+    {% endif %}
+
+    <!-- ── High Visibility Next Class Widget ───────────────────────────── -->
+    <div id="nextClassWidget" class="w-full bg-gradient-to-r from-teal-500 to-teal-600 text-white rounded-xl p-6 mb-6 text-left stripe-shadow hidden">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="material-symbols-outlined animate-bounce" style="font-size:28px;">alarm</span>
+        <h3 class="font-h3 text-h3 text-white">Your Next Class Is Coming Up!</h3>
+      </div>
+      <div class="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
+        <p id="nextClassTitle" class="font-h2 text-h2 text-white mb-1">...</p>
+        <p id="nextClassTime" class="font-body-md text-body-md text-teal-50">...</p>
+      </div>
+    </div>
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        fetch('/api/schedule/upcoming')
+          .then(res => res.json())
+          .then(data => {
+            if (data.success && data.upcoming_classes && data.upcoming_classes.length > 0) {
+              const widget = document.getElementById('nextClassWidget');
+              const next = data.upcoming_classes[0];
+              document.getElementById('nextClassTitle').textContent = next.title;
+              document.getElementById('nextClassTime').textContent = next.formatted_time;
+              widget.classList.remove('hidden');
+            }
+          });
+      });
+    </script>
   </div>
 
   <!-- My Classes / Progress -->
