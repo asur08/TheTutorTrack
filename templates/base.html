@@ -13,87 +13,96 @@
 tailwind.config = {
   theme: {
     extend: {
-      colors: {
-        /* --- Stitch tokens (primary palette) --- */
-        "primary":                "#0d9488",
-        "primary-dark":           "#0f766e",
-        "on-primary":             "#ffffff",
-        "background":             "#F5F7FA",
-        "surface":                "#ffffff",
-        "on-surface":             "#111827",
-        "on-background":          "#111827",
-        "secondary":              "#6b7280",
-        "outline":                "#d1d5db",
-        "outline-variant":        "#e5e7eb",
-        "surface-variant":        "#f3f4f6",
-        "surface-container":      "#f9fafb",
-        "surface-container-low":  "#ffffff",
-        "surface-container-high": "#f3f4f6",
-        "surface-container-highest": "#e5e7eb",
-        "on-surface-variant":     "#4b5563",
-        "error":                  "#dc2626",
-        "error-container":        "#fee2e2",
-        "on-error-container":     "#991b1b",
-        "surface-tint":           "#0d9488",
-        "inverse-surface":        "#1f2937",
-        "inverse-primary":        "#2dd4bf",
-        "primary-container":      "#ccfbf1",
-        "on-primary-container":   "#0f766e",
-        "primary-fixed":          "#99f6e4",
-        "primary-fixed-dim":      "#2dd4bf",
-        /* --- Sidebar tokens --- */
-        "sidebar-bg":             "#ffffff",
-        "sidebar-border":         "#f3f4f6",
-        "sidebar-text":           "#4b5563",
-        "sidebar-text-dim":       "#9ca3af",
-        "sidebar-hover":          "#f9fafb",
-        "sidebar-active":         "#f0fdfa",
-        "sidebar-active-text":    "#0f766e",
-        /* --- Teal neon accent --- */
-        "teal-glow":              "#2dd4bf",
-        "teal-dim":               "rgba(45,212,191,0.12)",
-        /* --- Semantic chips --- */
-        "label-xs":               "#9ca3af",
-        "label-sm-text":          "#6b7280",
+      "colors": {
+              "on-tertiary-fixed-variant": "#792e31",
+              "surface-dim": "#d7dbd6",
+              "tertiary-container": "#a95355",
+              "surface-container-low": "#f1f5ef",
+              "on-background": "#181d19",
+              "primary-container": "#1c7c54",
+              "outline": "#6f7a72",
+              "secondary": "#505f76",
+              "background": "#f6fbf5",
+              "surface-variant": "#dfe4de",
+              "primary-fixed": "#9bf5c4",
+              "inverse-surface": "#2d322e",
+              "surface-container-highest": "#dfe4de",
+              "on-error": "#ffffff",
+              "on-secondary-fixed-variant": "#38485d",
+              "on-primary-fixed-variant": "#005234",
+              "outline-variant": "#bec9c0",
+              "inverse-primary": "#7fd8a9",
+              "primary-fixed-dim": "#7fd8a9",
+              "primary": "#00623f",
+              "secondary-fixed": "#d3e4fe",
+              "tertiary-fixed": "#ffdad9",
+              "error": "#ba1a1a",
+              "secondary-container": "#d0e1fb",
+              "on-tertiary": "#ffffff",
+              "on-error-container": "#93000a",
+              "on-secondary-container": "#54647a",
+              "tertiary-fixed-dim": "#ffb3b2",
+              "on-surface": "#181d19",
+              "error-container": "#ffdad6",
+              "surface": "#f6fbf5",
+              "on-primary-fixed": "#002112",
+              "on-primary": "#ffffff",
+              "surface-bright": "#f6fbf5",
+              "on-primary-container": "#bdffd8",
+              "on-secondary": "#ffffff",
+              "surface-container": "#ebefe9",
+              "on-secondary-fixed": "#0b1c30",
+              "surface-container-lowest": "#ffffff",
+              "surface-tint": "#006c46",
+              "inverse-on-surface": "#eef2ec",
+              "secondary-fixed-dim": "#b7c8e1",
+              "on-tertiary-fixed": "#3f030a",
+              "on-tertiary-container": "#ffeceb",
+              "tertiary": "#8b3c3e",
+              "surface-container-high": "#e5e9e4",
+              "on-surface-variant": "#3f4942"
       },
-      fontFamily: {
-        "sans": ["Geist", "Inter", "ui-sans-serif", "system-ui"],
-        "mono": ["JetBrains Mono", "ui-monospace", "monospace"],
+      "borderRadius": {
+              "DEFAULT": "0.125rem",
+              "lg": "0.25rem",
+              "xl": "0.5rem",
+              "full": "0.75rem"
       },
-      fontSize: {
-        "display":    ["48px", { lineHeight:"1.1",  letterSpacing:"-0.025em", fontWeight:"700" }],
-        "h1":         ["32px", { lineHeight:"1.25", letterSpacing:"-0.02em",  fontWeight:"700" }],
-        "h2":         ["24px", { lineHeight:"1.35", letterSpacing:"-0.015em", fontWeight:"600" }],
-        "h3":         ["18px", { lineHeight:"1.4",  letterSpacing:"-0.01em",  fontWeight:"600" }],
-        "title-lg":   ["22px", { lineHeight:"1.3",  letterSpacing:"-0.01em",  fontWeight:"600" }],
-        "title-sm":   ["16px", { lineHeight:"1.4",                            fontWeight:"600" }],
-        "body-lg":    ["16px", { lineHeight:"1.6",                            fontWeight:"400" }],
-        "body-sm":    ["14px", { lineHeight:"1.6",                            fontWeight:"400" }],
-        "body-xs":    ["12px", { lineHeight:"1.5",                            fontWeight:"400" }],
-        "label-lg":   ["14px", { lineHeight:"1",    letterSpacing:"0.01em",   fontWeight:"600" }],
-        "label-md":   ["13px", { lineHeight:"1",    letterSpacing:"0.02em",   fontWeight:"600" }],
-        "label-sm":   ["11px", { lineHeight:"1",    letterSpacing:"0.06em",   fontWeight:"600" }],
-        "label-xs":   ["10px", { lineHeight:"1",    letterSpacing:"0.05em",   fontWeight:"500" }],
+      "spacing": {
+              "unit": "8px",
+              "margin": "40px",
+              "grid-line": "1px solid #EAEAEA",
+              "gutter": "24px",
+              "container-max": "1280px"
       },
-      borderRadius: {
-        "DEFAULT": "4px",
-        "sm":  "2px",
-        "md":  "6px",
-        "lg":  "10px",
-        "xl":  "14px",
-        "2xl": "20px",
-        "full":"9999px",
+      "fontFamily": {
+              "sans": ["Inter", "sans-serif"],
+              "label-md": ["Inter"],
+              "display-lg": ["Inter"],
+              "h1": ["Inter"],
+              "h2": ["Inter"],
+              "h3": ["Inter"],
+              "body-sm": ["Inter"],
+              "body-md": ["Inter"],
+              "body-lg": ["Inter"],
+              "label-sm": ["Inter"]
       },
-      boxShadow: {
-        "stripe":    "0 1px 3px 0 rgba(0,0,0,0.04), 0 1px 2px -1px rgba(0,0,0,0.04)",
-        "card":      "0 2px 8px -2px rgba(0,0,0,0.06), 0 4px 16px -4px rgba(0,0,0,0.04)",
-        "modal":     "0 20px 60px -10px rgba(0,0,0,0.18), 0 8px 24px -8px rgba(0,0,0,0.12)",
-        "glow-teal": "0 0 20px rgba(0,104,95,0.35), 0 0 8px rgba(0,104,95,0.2)",
-        "neon-teal": "0 0 16px rgba(45,212,191,0.5), 0 0 4px rgba(45,212,191,0.3)",
-      },
-    },
-  },
+      "fontSize": {
+              "label-md": ["13px", {"lineHeight": "1", "letterSpacing": "0.02em", "fontWeight": "600"}],
+              "display-lg": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+              "h2": ["24px", {"lineHeight": "1.4", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+              "h3": ["20px", {"lineHeight": "1.5", "fontWeight": "600"}],
+              "body-sm": ["14px", {"lineHeight": "1.6", "fontWeight": "400"}],
+              "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}],
+              "body-md": ["16px", {"lineHeight": "1.6", "fontWeight": "400"}],
+              "display-sm": ["36px", {"lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+              "label-sm": ["11px", {"lineHeight": "1", "letterSpacing": "0.05em", "fontWeight": "600"}],
+              "h1": ["30px", {"lineHeight": "1.3", "letterSpacing": "-0.01em", "fontWeight": "600"}]
+      }
+    }
+  }
 }
+
 </script>
 <style>
   /* Resets */
@@ -244,151 +253,98 @@ tailwind.config = {
 
 <!-- ═══ Mobile overlay (tapping closes sidebar) ══════════════════════════ -->
 <div id="sidebar-overlay"
-     class="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm hidden md:hidden"
-     onclick="closeSidebar()"></div>
-
-<!-- ═══ Sidebar ══════════════════════════════════════════════════════════ -->
+     class="fixed inset-0 z-30 bg-black/40 backdrop-bl<!-- Sidebar -->
 <aside id="main-sidebar"
-       class="fixed inset-y-0 left-0 w-[228px] flex flex-col z-40
-              -translate-x-full md:translate-x-0 transition-transform duration-300 ease-out"
-       style="background: #ffffff; border-right: 1px solid #f3f4f6;">
+       class="fixed inset-y-0 left-0 w-60 flex flex-col z-50 border-r border-zinc-200 bg-zinc-50
+              -translate-x-full md:translate-x-0 transition-transform duration-300 ease-out">
 
-  <!-- Brand + Identity -->
-  <div class="px-4 pt-5 pb-3 flex-shrink-0"
-       style="border-bottom: 1px solid #f3f4f6;">
-
-    <!-- Logo mark -->
-    <div class="flex items-center gap-2.5 mb-4">
-      <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-           style="background: #0d9488; color: #fff;">
-        <span class="text-sm font-bold">T</span>
+  <div class="p-6">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white">
+        <span class="material-symbols-outlined text-sm">school</span>
       </div>
-      <span class="text-[14px] font-bold text-gray-900 tracking-tight">TutorTrack AI</span>
-    </div>
-
-    <!-- Identity Block -->
-    <div class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg"
-         style="background: #f9fafb;">
-      <div class="relative flex-shrink-0">
-        <img src="https://ui-avatars.com/api/?name={{ current_user.username | urlencode }}&background=ccfbf1&color=0f766e&rounded=true&size=64&bold=true"
-             alt="Avatar"
-             class="w-8 h-8 rounded-full">
-        <div class="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-emerald-400 rounded-full"
-             style="border: 1.5px solid #ffffff;"></div>
-      </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-[12px] font-semibold text-gray-900 truncate leading-tight">
-          {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}
-        </p>
-        {% if current_user.teacher_id %}
-        <p class="font-mono text-[9.5px] text-gray-500 tracking-wider mt-0.5">
-          {{ current_user.teacher_id }}
-        </p>
-        {% else %}
-        <p class="text-[10px] text-gray-500 capitalize mt-0.5">{{ current_user.role }}</p>
-        {% endif %}
+      <div>
+        <h1 class="text-teal-700 font-bold font-h3 text-sm leading-tight">TutorTrack AI</h1>
+        <p class="text-zinc-500 font-label-sm uppercase tracking-widest text-[9px]">Academic Management</p>
       </div>
     </div>
   </div>
 
-  <!-- Navigation -->
-  <nav class="flex-1 px-2.5 py-3 overflow-y-auto space-y-0.5">
-
+  <nav class="flex-1 px-4 space-y-1 overflow-y-auto">
     {% if current_user.is_superadmin or current_user.role == 'admin' %}
-      <div class="nav-section-label">Admin</div>
+      <div class="text-zinc-400 font-label-sm uppercase tracking-widest text-[10px] px-3 mb-2 mt-4">Admin</div>
       <a href="{{ url_for('admin_dashboard') }}"
-         class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}">
+         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
+                {% if request.endpoint == 'admin_dashboard' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">admin_panel_settings</span>
         <span class="flex-1">Admin Dashboard</span>
         {% if pending_approvals_count > 0 %}
-        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none"
-              style="background: #ef4444; color: #fff;">{{ pending_approvals_count }}</span>
+          <span class="bg-error text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ pending_approvals_count }}</span>
         {% endif %}
       </a>
-      <a href="{{ url_for('dashboard') }}"
-         class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
-        <span class="material-symbols-outlined">home</span>
-        <span>Main Site</span>
-      </a>
+    {% endif %}
 
-    {% elif current_user.role == 'teacher' %}
-      <div class="nav-section-label">Workspace</div>
+    {% if current_user.role == 'teacher' %}
+      <div class="text-zinc-400 font-label-sm uppercase tracking-widest text-[10px] px-3 mb-2 mt-4">Workspace</div>
       <a href="{{ url_for('dashboard') }}"
-         class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
+                {% if request.endpoint == 'dashboard' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">home</span>
         <span>Dashboard</span>
       </a>
       <a href="{{ url_for('teacher_ledger') }}"
-         class="nav-link {% if request.endpoint == 'teacher_ledger' %}active{% endif %}">
+         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
+                {% if request.endpoint == 'teacher_ledger' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">account_balance_wallet</span>
         <span>Fee Ledger</span>
       </a>
       <a href="{{ url_for('my_classes') }}"
-         class="nav-link {% if request.endpoint == 'my_classes' %}active{% endif %}">
+         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
+                {% if request.endpoint == 'my_classes' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">school</span>
         <span>My Classes</span>
       </a>
       <a href="{{ url_for('student_records') }}"
-         class="nav-link {% if request.endpoint == 'student_records' %}active{% endif %}">
+         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
+                {% if request.endpoint == 'student_records' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">group</span>
         <span>Student Records</span>
       </a>
-
-    {% elif current_user.role == 'parent' %}
-      <div class="nav-section-label">Family</div>
-      <a href="{{ url_for('dashboard') }}"
-         class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
-        <span class="material-symbols-outlined">home</span>
-        <span>Dashboard</span>
-      </a>
-      <a href="{{ url_for('student_fees') }}"
-         class="nav-link {% if request.endpoint == 'student_fees' %}active{% endif %}">
-        <span class="material-symbols-outlined">payments</span>
-        <span>Fee Payments</span>
-      </a>
     {% endif %}
 
-    <div class="nav-section-label" style="padding-top: 14px;">Account</div>
+    <div class="text-zinc-400 font-label-sm uppercase tracking-widest text-[10px] px-3 mb-2 mt-6">Account</div>
     <a href="{{ url_for('settings') }}"
-       class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}">
+       class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
+              {% if request.endpoint == 'settings' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
       <span class="material-symbols-outlined">settings</span>
       <span>Settings</span>
     </a>
-
   </nav>
 
-  <!-- AI Energy Pulse Meter (teacher only) + Logout -->
-  <div class="px-2.5 pb-3 flex-shrink-0"
-       style="border-top: 1px solid #f3f4f6;">
-
+  <div class="p-4 mt-auto space-y-3">
     {% if current_user.role == 'teacher' %}
-    <div class="mt-3 px-3 py-2.5 rounded-xl mb-2"
-         style="background: #f0fdfa; border: 1px solid #ccfbf1;">
-      <div class="flex items-center justify-between mb-2">
-        <div class="flex items-center gap-1.5">
-          <div class="w-1.5 h-1.5 rounded-full"
-               style="background: #0d9488;"></div>
-          <span style="font-size:9.5px; font-weight:600; letter-spacing:0.08em;
-                       text-transform:uppercase; color:#0f766e;">AI Energy</span>
+      <div class="bg-teal-50 border border-teal-100 rounded-xl p-3">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-primary text-[16px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+            <span class="text-[10px] font-bold text-teal-700 uppercase tracking-wider">AI Energy</span>
+          </div>
+          <span class="text-[11px] font-bold text-teal-700">{{ current_user.ai_credits }}</span>
         </div>
-        <span class="font-mono font-bold" style="font-size:11px; color:#0f766e;">
-          {{ current_user.ai_credits }}
-        </span>
-      </div>
-      <!-- Progress bar -->
-      <div class="relative h-1 rounded-full overflow-hidden" style="background: #ccfbf1;">
-        {% set _pct = [(current_user.ai_credits or 0) * 10, 100] | min %}
-        <div class="absolute inset-y-0 left-0 rounded-full energy-bar"
-             data-pct="{{ _pct }}" style="background: #0d9488;">
+        <div class="h-1.5 bg-teal-100 rounded-full overflow-hidden">
+          {% set _pct = [(current_user.ai_credits or 0) * 10, 100] | min %}
+          <div class="h-full bg-primary rounded-full transition-all duration-700" style="width: {{ _pct }}%"></div>
         </div>
       </div>
-      <p style="font-size:9px; color:#14b8a6; margin-top:5px;">
-        {% if current_user.ai_credits > 0 %}{{ current_user.ai_credits }} credit{{ 's' if current_user.ai_credits != 1 }} remaining{% else %}no credits — <a href="{{ url_for('upgrade_prompt') }}" style="color:#0d9488; font-weight: 600;">upgrade</a>{% endif %}
-      </p>
-    </div>
     {% endif %}
 
-    <a href="{{ url_for('logout') }}" class="nav-link text-gray-500 hover:text-gray-900 mt-2">
+    <a href="{{ url_for('logout') }}" class="flex items-center gap-3 px-3 py-2 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50 transition-all duration-200 ease-in-out font-label-md rounded-lg">
+      <span class="material-symbols-outlined">logout</span>
+      <span>Logout</span>
+    </a>
+  </div>
+</aside>
+for('logout') }}" class="nav-link text-gray-500 hover:text-gray-900 mt-2">
       <span class="material-symbols-outlined">logout</span>
       <span>Logout</span>
     </a>
@@ -398,33 +354,43 @@ tailwind.config = {
 <!-- ═══════════════════════════════════════════════════════════════════════ -->
 
 <!-- Main area -->
-<div class="md:ml-[228px] flex flex-col min-h-screen pb-16 md:pb-0 bg-[#F5F7FA]">
+<div class="md:ml-60 flex flex-col min-h-screen bg-[#FAFAFA]">
+
 
   <!-- Topbar -->
-  <header class="sticky top-0 z-30 h-16 bg-white flex items-center px-4 md:px-8 border-b border-gray-100 justify-between">
-    <!-- Hamburger (mobile only) -->
-    <div class="flex items-center gap-3 w-full max-w-xl">
-      <button onclick="openSidebar()"
-              class="md:hidden mr-3 p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-              aria-label="Open menu">
-        <span class="material-symbols-outlined text-gray-600" style="font-size:22px;">menu</span>
+  <header class="sticky top-0 z-40 flex justify-between items-center h-14 px-8 w-full bg-white/80 backdrop-blur-md border-b border-zinc-200">
+    <div class="flex items-center gap-4 flex-1">
+      <button onclick="openSidebar()" class="md:hidden p-2 text-zinc-500 hover:bg-zinc-50 rounded-lg transition-colors">
+        <span class="material-symbols-outlined">menu</span>
       </button>
-      
-      <!-- Search bar -->
-      <div class="relative w-full hidden md:block">
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-          <span class="material-symbols-outlined text-gray-400" style="font-size: 18px;">search</span>
-        </div>
-        <input type="text"
-               class="block w-full pl-10 pr-3 py-2 border border-transparent rounded-lg bg-gray-50 text-gray-900 placeholder-gray-400 focus:bg-white focus:border-gray-200 focus:ring-0 sm:text-sm transition-colors"
-               placeholder="Search students, lessons..."/>
+      <div class="relative w-full max-w-md hidden md:block">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 material-symbols-outlined text-[18px]">search</span>
+        <input class="w-full pl-10 pr-4 py-1.5 bg-zinc-100/50 border-none rounded-lg text-sm focus:ring-1 focus:ring-primary transition-all"
+               placeholder="Search students, classes..." type="text"/>
       </div>
     </div>
-    
-    <div class="flex items-center gap-4 ml-auto">
-      <span class="text-sm text-gray-500 hidden md:block">{{ current_date }}</span>
-      {% block topbar_right %}{% endblock %}
+
+    <div class="flex items-center gap-3">
+      <div class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-zinc-50 rounded-lg border border-zinc-100">
+        <span class="text-xs font-label-md text-zinc-500">{{ current_date }}</span>
+      </div>
+      <div class="h-6 w-[1px] bg-zinc-200 mx-2 hidden md:block"></div>
+      <div class="flex items-center gap-2">
+        <button class="p-2 text-zinc-500 hover:bg-zinc-50 rounded-full transition-colors relative">
+          <span class="material-symbols-outlined">notifications</span>
+          <span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full border-2 border-white"></span>
+        </button>
+        <div class="flex items-center gap-2 p-1 pl-2 pr-3 hover:bg-zinc-50 rounded-full transition-colors border border-zinc-100 cursor-pointer">
+          <img src="https://ui-avatars.com/api/?name={{ current_user.username | urlencode }}&background=ccfbf1&color=0f766e&rounded=true&size=64&bold=true"
+               alt="Profile" class="w-7 h-7 rounded-full object-cover"/>
+          <span class="text-sm font-label-md text-zinc-700 hidden sm:inline-block">
+            {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}
+          </span>
+        </div>
+      </div>
+    </div>
   </header>
+
 
   <!-- Impersonation Banner -->
   {% if session.get('impersonator_id') %}
