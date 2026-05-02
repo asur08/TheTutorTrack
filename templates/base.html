@@ -253,7 +253,10 @@ tailwind.config = {
 
 <!-- ═══ Mobile overlay (tapping closes sidebar) ══════════════════════════ -->
 <div id="sidebar-overlay"
-     class="fixed inset-0 z-30 bg-black/40 backdrop-bl<!-- Sidebar -->
+     class="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm hidden md:hidden"
+     onclick="closeSidebar()"></div>
+
+<!-- Sidebar -->
 <aside id="main-sidebar"
        class="fixed inset-y-0 left-0 w-60 flex flex-col z-50 border-r border-zinc-200 bg-zinc-50
               -translate-x-full md:translate-x-0 transition-transform duration-300 ease-out">
@@ -343,13 +346,6 @@ tailwind.config = {
       <span>Logout</span>
     </a>
   </div>
-</aside>
-for('logout') }}" class="nav-link text-gray-500 hover:text-gray-900 mt-2">
-      <span class="material-symbols-outlined">logout</span>
-      <span>Logout</span>
-    </a>
-  </div>
-
 </aside>
 <!-- ═══════════════════════════════════════════════════════════════════════ -->
 
