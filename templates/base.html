@@ -274,48 +274,41 @@ tailwind.config = {
   </div>
 
   <nav class="flex-1 px-4 space-y-1 overflow-y-auto">
-    {% if current_user.is_superadmin or current_user.role == 'admin' %}
-      <div class="text-zinc-400 font-label-sm uppercase tracking-widest text-[10px] px-3 mb-2 mt-4">Admin</div>
-      <a href="{{ url_for('admin_dashboard') }}"
-         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-                {% if request.endpoint == 'admin_dashboard' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
-        <span class="material-symbols-outlined">admin_panel_settings</span>
-        <span class="flex-1">Admin Dashboard</span>
-        {% if pending_approvals_count > 0 %}
-          <span class="bg-error text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ pending_approvals_count }}</span>
-        {% endif %}
-      </a>
-    {% endif %}
-
     {% if current_user.role == 'teacher' %}
-      <div class="text-zinc-400 font-label-sm uppercase tracking-widest text-[10px] px-3 mb-2 mt-4">Workspace</div>
       <a href="{{ url_for('dashboard') }}"
          class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
                 {% if request.endpoint == 'dashboard' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">home</span>
-        <span>Dashboard</span>
+        <span>Home</span>
       </a>
+      <a href="{{ url_for('my_classes') }}"
+         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
+                {% if request.endpoint == 'my_classes' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
+        <span class="material-symbols-outlined">school</span>
+        <span>Classes</span>
+      </a>
+      {% if pending_requests %}
+      <a href="{{ url_for('dashboard') }}#requests"
+         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50">
+        <span class="material-symbols-outlined">pending_actions</span>
+        <span class="flex-1">Waiting Room</span>
+        <span class="bg-rose-50 text-rose-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ pending_requests|length }}</span>
+      </a>
+      {% endif %}
       <a href="{{ url_for('teacher_ledger') }}"
          class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
                 {% if request.endpoint == 'teacher_ledger' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">account_balance_wallet</span>
         <span>Fee Ledger</span>
       </a>
-      <a href="{{ url_for('my_classes') }}"
-         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-                {% if request.endpoint == 'my_classes' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
-        <span class="material-symbols-outlined">school</span>
-        <span>My Classes</span>
-      </a>
       <a href="{{ url_for('student_records') }}"
          class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
                 {% if request.endpoint == 'student_records' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">group</span>
-        <span>Student Records</span>
+        <span>Students</span>
       </a>
     {% endif %}
 
-    <div class="text-zinc-400 font-label-sm uppercase tracking-widest text-[10px] px-3 mb-2 mt-6">Account</div>
     <a href="{{ url_for('settings') }}"
        class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
               {% if request.endpoint == 'settings' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
@@ -326,6 +319,12 @@ tailwind.config = {
 
   <div class="p-4 mt-auto space-y-3">
     {% if current_user.role == 'teacher' %}
+      <button onclick="document.getElementById('createClassModal').classList.remove('hidden')"
+              class="w-full bg-primary text-white py-2.5 rounded-lg font-label-md hover:opacity-90 transition-opacity flex items-center justify-center gap-2 shadow-sm">
+        <span class="material-symbols-outlined text-[18px]">add_circle</span>
+        New Session
+      </button>
+      
       <div class="bg-teal-50 border border-teal-100 rounded-xl p-3">
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-1.5">
