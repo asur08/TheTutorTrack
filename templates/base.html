@@ -377,7 +377,7 @@ tailwind.config = {
       </div>
       <!-- Progress bar -->
       <div class="relative h-1 rounded-full overflow-hidden" style="background: #ccfbf1;">
-        {% set _pct = [current_user.ai_credits * 10, 100] | min %}
+        {% set _pct = [(current_user.ai_credits or 0) * 10, 100] | min %}
         <div class="absolute inset-y-0 left-0 rounded-full energy-bar"
              data-pct="{{ _pct }}" style="background: #0d9488;">
         </div>

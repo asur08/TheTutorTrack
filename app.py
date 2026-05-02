@@ -418,7 +418,7 @@ class DashboardBatch(db.Model):
 class SyllabusTopic(db.Model):
     __tablename__ = 'syllabus_topics'
     id = db.Column(db.Integer, primary_key=True)
-    batch_id = db.Column(db.Integer, nullable=False)
+    batch_id = db.Column(db.Integer, db.ForeignKey('dashboard_batches.id', ondelete='CASCADE'), nullable=False)
     topic_name = db.Column(db.String(255), nullable=False)
     status = db.Column(db.String(50), default='pending', nullable=False)
     planned_hours = db.Column(db.Float, default=0, nullable=False)
@@ -1671,112 +1671,128 @@ def dashboard():
         if not bool(current_user.is_approved):
             return render_template('index.html', unapproved_teacher=True, current_date=current_date)
 
-        courses = CourseClass.query.filter_by(user_id=current_user.id).all()
-        course_ids = [c.id for c in courses]
-        pending_requests = Enrollment.query.filter(Enrollment.class_id.in_(
-            course_ids), Enrollment.status == 'pending').all() if course_ids else []
+        try:
+            courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+            course_ids = [c.id for c in courses]
+            pending_requests = Enrollment.query.filter(Enrollment.class_id.in_(
+                course_ids), Enrollment.status == 'pending').all() if course_ids else []
 
-        all_students = []
-        for c in courses:
-            all_students.extend(c.students)
+            all_students = []
+            for c in courses:
+                all_students.extend(c.students)
 
-        # ── Per-course KPI stats ──────────────────────────────────────────────
-        course_stats = {}
-        for c in courses:
-            # Syllabus %
-            total_topics = len(c.topics)
-            covered = sum(1 for t in c.topics if t.is_completed)
-            syllabus_pct = round((covered / total_topics) * 100) if total_topics > 0 else 0
+            # ── Per-course KPI stats ──────────────────────────────────────────────
+            course_stats = {}
+            for c in courses:
+                # Syllabus %
+                total_topics = len(c.topics)
+                covered = sum(1 for t in c.topics if t.is_completed)
+                syllabus_pct = round((covered / total_topics) * 100) if total_topics > 0 else 0
 
-            # Attendance % across all batches
-            total_present = 0
-            total_possible = 0
-            for batch in c.batches:
-                for sess in batch.sessions:
-                    batch_size = len(batch.students)
-                    if batch_size > 0 and len(sess.attendance) > 0:
-                        total_present += sum(1 for a in sess.attendance if a.is_present)
-                        total_possible += batch_size
-            attendance_pct = round((total_present / total_possible) * 100) if total_possible > 0 else None
+                # Attendance % across all batches
+                total_present = 0
+                total_possible = 0
+                for batch in c.batches:
+                    for sess in batch.sessions:
+                        batch_size = len(batch.students)
+                        if batch_size > 0 and len(sess.attendance) > 0:
+                            total_present += sum(1 for a in sess.attendance if a.is_present)
+                            total_possible += batch_size
+                attendance_pct = round((total_present / total_possible) * 100) if total_possible > 0 else None
 
-            # Avg score % across all batches
-            all_scores = []
-            for batch in c.batches:
-                for exam in batch.exams:
-                    for score in exam.scores:
-                        if exam.total_marks > 0:
-                            all_scores.append((score.marks_obtained / exam.total_marks) * 100)
-            avg_score = round(sum(all_scores) / len(all_scores)) if all_scores else None
+                # Avg score % across all batches
+                all_scores = []
+                for batch in c.batches:
+                    for exam in batch.exams:
+                        for score in exam.scores:
+                            if exam.total_marks > 0:
+                                all_scores.append((score.marks_obtained / exam.total_marks) * 100)
+                avg_score = round(sum(all_scores) / len(all_scores)) if all_scores else None
 
-            course_stats[c.id] = {
-                'syllabus_pct': syllabus_pct,
-                'attendance_pct': attendance_pct,
-                'avg_score': avg_score,
-                'student_count': len(c.students),
-                'batch_count': len(c.batches),
-            }
+                course_stats[c.id] = {
+                    'syllabus_pct': syllabus_pct,
+                    'attendance_pct': attendance_pct,
+                    'avg_score': avg_score,
+                    'student_count': len(c.students),
+                    'batch_count': len(c.batches),
+                }
 
-        # ── This week's sessions (Mon–Sun) ────────────────────────────────────
-        today = datetime.date.today()
-        week_start = today - datetime.timedelta(days=today.weekday())  # Monday
-        week_end = week_start + datetime.timedelta(days=6)             # Sunday
-        this_week_sessions = []
-        for c in courses:
-            for batch in c.batches:
-                for s in batch.sessions:
-                    if week_start <= s.date <= week_end:
-                        this_week_sessions.append(
-                            {'session': s, 'batch': batch, 'course': c, 'is_today': s.date == today})
-        # Sort by date
-        this_week_sessions.sort(key=lambda x: x['session'].date)
+            # ── This week's sessions (Mon–Sun) ────────────────────────────────────
+            today = datetime.date.today()
+            week_start = today - datetime.timedelta(days=today.weekday())  # Monday
+            week_end = week_start + datetime.timedelta(days=6)             # Sunday
+            this_week_sessions = []
+            for c in courses:
+                for batch in c.batches:
+                    for s in batch.sessions:
+                        if week_start <= s.date <= week_end:
+                            this_week_sessions.append(
+                                {'session': s, 'batch': batch, 'course': c, 'is_today': s.date == today})
+            # Sort by date
+            this_week_sessions.sort(key=lambda x: x['session'].date)
 
-        # Fetch roster and student corner posts for teacher
-        rostered_students = StudentRoster.query.filter_by(teacher_id=current_user.id).all()
-        pending_posts = StudentPost.query.join(Batch).join(CourseClass).filter(CourseClass.user_id == current_user.id, StudentPost.status == 'Pending').all()
-        approved_posts_teacher = StudentPost.query.join(Batch).join(CourseClass).filter(CourseClass.user_id == current_user.id, StudentPost.status == 'Published').all()
+            # Fetch roster and student corner posts for teacher
+            rostered_students = StudentRoster.query.filter_by(teacher_id=current_user.id).all()
+            pending_posts = StudentPost.query.join(Batch).join(CourseClass).filter(CourseClass.user_id == current_user.id, StudentPost.status == 'Pending').all()
+            approved_posts_teacher = StudentPost.query.join(Batch).join(CourseClass).filter(CourseClass.user_id == current_user.id, StudentPost.status == 'Published').all()
 
-        teacher_code = get_or_create_teacher_code(current_user.id)
+            teacher_code = get_or_create_teacher_code(current_user.id)
 
-        return render_template('index.html', courses=courses, pending_requests=pending_requests,
-                               all_students=all_students, current_date=current_date,
-                               this_week_sessions=this_week_sessions,
-                               course_stats=course_stats, today=today,
-                               rostered_students=rostered_students,
-                               pending_posts=pending_posts, approved_posts=approved_posts_teacher,
-                               teacher_code=teacher_code)
+            return render_template('index.html', courses=courses, pending_requests=pending_requests,
+                                   all_students=all_students, current_date=current_date,
+                                   this_week_sessions=this_week_sessions,
+                                   course_stats=course_stats, today=today,
+                                   rostered_students=rostered_students,
+                                   pending_posts=pending_posts, approved_posts=approved_posts_teacher,
+                                   teacher_code=teacher_code)
+        except Exception as e:
+            app.logger.error(f"Dashboard error for teacher {current_user.id}: {e}", exc_info=True)
+            flash('There was an issue loading your dashboard. Please try refreshing.', 'error')
+            return render_template('index.html', courses=[], pending_requests=[],
+                                   all_students=[], current_date=current_date,
+                                   this_week_sessions=[], course_stats={},
+                                   today=datetime.date.today(), rostered_students=[],
+                                   pending_posts=[], approved_posts=[], teacher_code='')
     else:
-        enrollments = Enrollment.query.filter_by(
-            student_id=current_user.id).all()
-        today = datetime.date.today()
-        pending_homework = []
-        seen_hw_ids = set()
-        for enr in enrollments:
-            if enr.status == 'approved':
-                for batch in enr.course.batches:
-                    for hw in batch.homeworks:
-                        if hw.id not in seen_hw_ids and hw.due_date >= today:
-                            pending_homework.append(hw)
-                            seen_hw_ids.add(hw.id)
-        pending_homework.sort(key=lambda h: h.due_date)
+        try:
+            enrollments = Enrollment.query.filter_by(
+                student_id=current_user.id).all()
+            today = datetime.date.today()
+            pending_homework = []
+            seen_hw_ids = set()
+            for enr in enrollments:
+                if enr.status == 'approved':
+                    for batch in enr.course.batches:
+                        for hw in batch.homeworks:
+                            if hw.id not in seen_hw_ids and hw.due_date >= today:
+                                pending_homework.append(hw)
+                                seen_hw_ids.add(hw.id)
+            pending_homework.sort(key=lambda h: h.due_date)
 
-        # Check if rostered
-        roster_entry = StudentRoster.query.filter_by(student_id=current_user.id).first()
-        is_rostered = True if roster_entry else False
+            # Check if rostered
+            roster_entry = StudentRoster.query.filter_by(student_id=current_user.id).first()
+            is_rostered = True if roster_entry else False
 
-        batch_ids = []
-        for enr in enrollments:
-            if enr.status == 'approved':
-                for b in enr.course.batches:
-                    batch_ids.append(b.id)
+            batch_ids = []
+            for enr in enrollments:
+                if enr.status == 'approved':
+                    for b in enr.course.batches:
+                        batch_ids.append(b.id)
 
-        student_posts = StudentPost.query.filter(
-            StudentPost.batch_id.in_(batch_ids),
-            StudentPost.status == 'Published'
-        ).all() if batch_ids else []
+            student_posts = StudentPost.query.filter(
+                StudentPost.batch_id.in_(batch_ids),
+                StudentPost.status == 'Published'
+            ).all() if batch_ids else []
 
-        return render_template('student_portal.html', enrollments=enrollments,
-                               current_date=current_date, pending_homework=pending_homework,
-                               student_posts=student_posts, is_rostered=is_rostered)
+            return render_template('student_portal.html', enrollments=enrollments,
+                                   current_date=current_date, pending_homework=pending_homework,
+                                   student_posts=student_posts, is_rostered=is_rostered)
+        except Exception as e:
+            app.logger.error(f"Dashboard error for student {current_user.id}: {e}", exc_info=True)
+            flash('There was an issue loading your dashboard. Please try refreshing.', 'error')
+            return render_template('student_portal.html', enrollments=[],
+                                   current_date=current_date, pending_homework=[],
+                                   student_posts=[], is_rostered=False)
 
 
 
