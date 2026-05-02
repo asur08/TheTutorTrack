@@ -12,7 +12,8 @@
   </div>
   <h2 class="text-h2 font-bold text-on-background mb-2">Account Pending</h2>
   <p class="text-body-sm text-secondary leading-relaxed">
-    Your teacher account is under review. You'll be able to create and manage classes once approved by our administration.
+    Your teacher account is under review. You'll be able to create and manage classes once approved by our
+    administration.
   </p>
 </div>
 
@@ -22,7 +23,8 @@
 <header class="mb-8">
   <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
-      <h1 class="text-h1 text-zinc-900">Welcome back, {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</h1>
+      <h1 class="text-h1 text-zinc-900">Welcome back, {{ current_user.display_name or
+        (current_user.username.split('@')[0] | title) }}</h1>
       <p class="text-body-md text-zinc-500 mt-1">Here's what's happening with your classes today.</p>
     </div>
     <div class="flex items-center gap-3">
@@ -32,14 +34,16 @@
         </div>
         <div>
           <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Invite Code</p>
-          <p id="teacherInviteCode" class="text-sm font-mono font-bold text-zinc-900 tracking-wider">{{ teacher_code }}</p>
+          <p id="teacherInviteCode" class="text-sm font-mono font-bold text-zinc-900 tracking-wider">{{ teacher_code }}
+          </p>
         </div>
-        <button onclick="copyInviteCode()" class="p-1.5 hover:bg-zinc-50 rounded-lg text-zinc-400 hover:text-primary transition-colors">
+        <button onclick="copyInviteCode();"
+          class="p-1.5 hover:bg-zinc-50 rounded-lg text-zinc-400 hover:text-primary transition-colors">
           <span class="material-symbols-outlined text-[18px]">content_copy</span>
         </button>
       </div>
-      <button onclick="document.getElementById('createClassModal').classList.remove('hidden')"
-              class="bg-primary hover:bg-primary-dark text-white font-label-md px-5 py-2.5 rounded-xl transition-all shadow-sm flex items-center gap-2">
+      <button onclick="document.getElementById('createClassModal').classList.remove('hidden');"
+        class="bg-primary hover:bg-primary-dark text-white font-label-md px-5 py-2.5 rounded-xl transition-all shadow-sm flex items-center gap-2">
         <span class="material-symbols-outlined text-[18px]">add</span>
         New Class
       </button>
@@ -74,7 +78,7 @@
     {% set avg_p = (total_p / courses|length)|round(0)|int if courses|length > 0 else 0 %}
     <h3 class="text-display-sm text-zinc-900">{{ avg_p }}%</h3>
     <div class="h-1.5 w-full bg-zinc-100 rounded-full mt-3 overflow-hidden">
-      <div class="h-full bg-indigo-500 rounded-full" style="width: {{ avg_p }}%"></div>
+      <div class="h-full bg-indigo-500 rounded-full js-progress-bar" data-pct="{{ avg_p or 0 }}"></div>
     </div>
   </div>
 
@@ -100,7 +104,8 @@
     <section>
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-h2 text-zinc-900">Active Classes</h2>
-        <a href="{{ url_for('my_classes') }}" class="text-primary font-label-md hover:underline flex items-center gap-1">
+        <a href="{{ url_for('my_classes') }}"
+          class="text-primary font-label-md hover:underline flex items-center gap-1">
           View All
           <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
         </a>
@@ -110,8 +115,8 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         {% for course in courses[:4] %}
         {% set stats = course_stats[course.id] %}
-        <div class="group bg-white border border-zinc-200 rounded-2xl p-5 hover:border-primary transition-all cursor-pointer shadow-sm overflow-hidden relative"
-             onclick="window.location.href='{{ url_for('view_course', course_id=course.id) }}'">
+        <a href="{{ url_for('view_course', course_id=course.id) }}"
+          class="group bg-white border border-zinc-200 rounded-2xl p-5 hover:border-primary transition-all cursor-pointer shadow-sm overflow-hidden relative block">
           <div class="flex justify-between items-start mb-4">
             <div>
               <h4 class="text-h3 text-zinc-900">Class {{ course.grade_level }}</h4>
@@ -134,15 +139,17 @@
           </div>
 
           <div class="h-1 w-full bg-zinc-100 rounded-full overflow-hidden">
-            <div class="h-full bg-primary rounded-full transition-all duration-500" style="width: {{ stats.syllabus_pct }}%"></div>
+            <div class="h-full bg-primary rounded-full transition-all duration-500 js-progress-bar"
+              data-pct="{{ stats.syllabus_pct or 0 }}"></div>
           </div>
 
-          <div class="absolute bottom-0 right-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity translate-y-2 group-hover:translate-y-0 duration-300">
-             <div class="bg-primary text-white p-2 rounded-lg">
-                <span class="material-symbols-outlined">open_in_new</span>
-             </div>
+          <div
+            class="absolute bottom-0 right-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity translate-y-2 group-hover:translate-y-0 duration-300">
+            <div class="bg-primary text-white p-2 rounded-lg">
+              <span class="material-symbols-outlined">open_in_new</span>
+            </div>
           </div>
-        </div>
+        </a>
         {% endfor %}
       </div>
       {% else %}
@@ -151,8 +158,8 @@
           <span class="material-symbols-outlined text-zinc-400">school</span>
         </div>
         <p class="text-zinc-500 font-label-md">No active classes yet.</p>
-        <button onclick="document.getElementById('createClassModal').classList.remove('hidden')"
-                class="mt-4 text-primary font-bold hover:underline">Create your first class</button>
+        <button onclick="document.getElementById('createClassModal').classList.remove('hidden');"
+          class="mt-4 text-primary font-bold hover:underline">Create your first class</button>
       </div>
       {% endif %}
     </section>
@@ -169,21 +176,25 @@
         <div class="divide-y divide-zinc-100">
           {% for item in this_week_sessions %}
           <div class="p-4 flex items-center gap-4 hover:bg-zinc-50 transition-colors">
-            <div class="w-12 h-12 flex flex-col items-center justify-center rounded-xl {% if item.is_today %}bg-primary text-white{% else %}bg-zinc-100 text-zinc-500{% endif %}">
+            <div
+              class="w-12 h-12 flex flex-col items-center justify-center rounded-xl {% if item.is_today %}bg-primary text-white{% else %}bg-zinc-100 text-zinc-500{% endif %}">
               <span class="text-[10px] font-bold uppercase">{{ item.session.date.strftime('%a') }}</span>
               <span class="text-lg font-bold leading-none">{{ item.session.date.strftime('%d') }}</span>
             </div>
             <div class="flex-1">
-              <p class="text-sm font-bold text-zinc-900">{{ item.course.subject }} · Class {{ item.course.grade_level }}</p>
-              <p class="text-xs text-zinc-500 mt-0.5">{{ item.batch.name }} · {{ item.session.label or 'Regular Session' }}</p>
+              <p class="text-sm font-bold text-zinc-900">{{ item.course.subject }} · Class {{ item.course.grade_level }}
+              </p>
+              <p class="text-xs text-zinc-500 mt-0.5">{{ item.batch.name }} · {{ item.session.label or 'Regular Session'
+                }}</p>
             </div>
             {% if item.is_today %}
             <a href="{{ url_for('take_attendance', session_id=item.session.id) }}"
-               class="bg-primary text-white text-[11px] font-bold px-4 py-2 rounded-lg hover:bg-primary-dark transition-all">
+              class="bg-primary text-white text-[11px] font-bold px-4 py-2 rounded-lg hover:bg-primary-dark transition-all">
               TAKE ATTENDANCE
             </a>
             {% else %}
-            <span class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">{{ item.session.date.strftime('%b %d') }}</span>
+            <span class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">{{ item.session.date.strftime('%b
+              %d') }}</span>
             {% endif %}
           </div>
           {% endfor %}
@@ -202,25 +213,28 @@
     <!-- AI Insights Card -->
     <section>
       <div class="flex items-center gap-2 mb-4">
-        <span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+        <span class="material-symbols-outlined text-primary"
+          style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
         <h2 class="text-h3 text-zinc-900">AI Insights</h2>
       </div>
       <div class="bg-primary-container border border-primary/20 rounded-2xl p-5 relative overflow-hidden">
         <div class="relative z-10">
           <div class="flex items-center gap-2 mb-3">
-             <div class="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
-             <span class="text-[10px] font-bold text-primary uppercase tracking-widest">System Analysis</span>
+            <div class="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
+            <span class="text-[10px] font-bold text-primary uppercase tracking-widest">System Analysis</span>
           </div>
           <h4 class="text-sm font-bold text-zinc-900 mb-2">Remedial Plan Alert</h4>
           <p class="text-xs text-zinc-700 leading-relaxed mb-4">
-            Class 10 Math batch "Alpha" has shown a 15% dip in Quadratic Equation assessments. I've prepared a remedial worksheet.
+            Class 10 Math batch "Alpha" has shown a 15% dip in Quadratic Equation assessments. I've prepared a remedial
+            worksheet.
           </p>
-          <button class="w-full bg-white text-primary font-bold text-[11px] py-2.5 rounded-xl border border-primary/20 hover:bg-primary hover:text-white transition-all">
+          <button
+            class="w-full bg-white text-primary font-bold text-[11px] py-2.5 rounded-xl border border-primary/20 hover:bg-primary hover:text-white transition-all">
             REVIEW WORKSHEET
           </button>
         </div>
         <div class="absolute -right-8 -bottom-8 opacity-10">
-           <span class="material-symbols-outlined text-[120px] text-primary">psychology</span>
+          <span class="material-symbols-outlined text-[120px] text-primary">psychology</span>
         </div>
       </div>
     </section>
@@ -230,28 +244,33 @@
     <section>
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-h3 text-zinc-900">Join Requests</h2>
-        <span class="bg-rose-50 text-rose-600 text-[10px] font-bold px-2 py-0.5 rounded-full">{{ pending_requests|length }}</span>
+        <span class="bg-rose-50 text-rose-600 text-[10px] font-bold px-2 py-0.5 rounded-full">{{ pending_requests|length
+          }}</span>
       </div>
       <div class="space-y-3">
         {% for req in pending_requests %}
         <div class="bg-white border border-zinc-200 rounded-2xl p-4 shadow-sm">
           <div class="flex items-center gap-3 mb-4">
-            <div class="w-9 h-9 bg-zinc-100 rounded-full flex items-center justify-center text-zinc-500 font-bold text-sm">
+            <div
+              class="w-9 h-9 bg-zinc-100 rounded-full flex items-center justify-center text-zinc-500 font-bold text-sm">
               {{ req.student_user.username[0].upper() }}
             </div>
             <div>
               <p class="text-sm font-bold text-zinc-900">{{ req.student_user.username }}</p>
-              <p class="text-[10px] text-zinc-500 uppercase tracking-widest">Class {{ req.course.grade_level }} · {{ req.course.subject }}</p>
+              <p class="text-[10px] text-zinc-500 uppercase tracking-widest">Class {{ req.course.grade_level }} · {{
+                req.course.subject }}</p>
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <form action="{{ url_for('approve_request', enrollment_id=req.id) }}" method="POST">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="w-full bg-primary text-white text-[11px] font-bold py-2 rounded-lg hover:bg-primary-dark transition-all">APPROVE</button>
+              <button type="submit"
+                class="w-full bg-primary text-white text-[11px] font-bold py-2 rounded-lg hover:bg-primary-dark transition-all">APPROVE</button>
             </form>
             <form action="{{ url_for('reject_request', enrollment_id=req.id) }}" method="POST">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="w-full bg-zinc-50 text-zinc-500 text-[11px] font-bold py-2 rounded-lg hover:bg-zinc-100 transition-all border border-zinc-200">REJECT</button>
+              <button type="submit"
+                class="w-full bg-zinc-50 text-zinc-500 text-[11px] font-bold py-2 rounded-lg hover:bg-zinc-100 transition-all border border-zinc-200">REJECT</button>
             </form>
           </div>
         </div>
@@ -262,13 +281,13 @@
 
     <!-- Support Access -->
     <div class="bg-zinc-900 rounded-2xl p-6 text-white relative overflow-hidden">
-       <h4 class="text-lg font-bold mb-2 relative z-10">Need help?</h4>
-       <p class="text-xs text-zinc-400 mb-4 relative z-10">Our academic advisors are available 24/7 for you.</p>
-       <button onclick="document.getElementById('ticketModal').classList.remove('hidden')"
-               class="bg-white/10 hover:bg-white/20 text-white font-bold text-[11px] px-5 py-2.5 rounded-xl border border-white/10 transition-all relative z-10">
-         CONTACT SUPPORT
-       </button>
-       <span class="absolute -right-4 -bottom-4 material-symbols-outlined text-[80px] text-white/5">headset_mic</span>
+      <h4 class="text-lg font-bold mb-2 relative z-10">Need help?</h4>
+      <p class="text-xs text-zinc-400 mb-4 relative z-10">Our academic advisors are available 24/7 for you.</p>
+      <button onclick="document.getElementById('ticketModal').classList.remove('hidden');"
+        class="bg-white/10 hover:bg-white/20 text-white font-bold text-[11px] px-5 py-2.5 rounded-xl border border-white/10 transition-all relative z-10">
+        CONTACT SUPPORT
+      </button>
+      <span class="absolute -right-4 -bottom-4 material-symbols-outlined text-[80px] text-white/5">headset_mic</span>
     </div>
   </div>
 </div>
@@ -284,7 +303,7 @@
         <h3 class="text-h2 text-zinc-900">Schedule New Class</h3>
         <p class="text-body-sm text-zinc-500">Conflicts will be checked automatically.</p>
       </div>
-      <button onclick="document.getElementById('createClassModal').classList.add('hidden')"
+      <button onclick="document.getElementById('createClassModal').classList.add('hidden');"
         class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
         <span class="material-symbols-outlined text-zinc-400">close</span>
       </button>
@@ -322,7 +341,8 @@
         </div>
       </div>
       <div class="flex items-center gap-3 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
-        <input type="checkbox" id="schedule_is_recurring" class="w-4 h-4 rounded border-zinc-300 text-primary focus:ring-primary" />
+        <input type="checkbox" id="schedule_is_recurring"
+          class="w-4 h-4 rounded border-zinc-300 text-primary focus:ring-primary" />
         <label for="schedule_is_recurring" class="text-sm font-medium text-zinc-700">Recurring Weekly</label>
       </div>
       <button type="submit"
@@ -342,7 +362,7 @@
         <h3 class="text-h2 text-zinc-900">Contact Support</h3>
         <p class="text-body-sm text-zinc-500">We'll get back to you within 24 hours.</p>
       </div>
-      <button onclick="document.getElementById('ticketModal').classList.add('hidden')"
+      <button onclick="document.getElementById('ticketModal').classList.add('hidden');"
         class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
         <span class="material-symbols-outlined text-zinc-400">close</span>
       </button>

@@ -101,8 +101,7 @@ tailwind.config = {
       }
     }
   }
-}
-
+};
 </script>
 <style>
   /* Resets */
@@ -254,7 +253,7 @@ tailwind.config = {
 <!-- ═══ Mobile overlay (tapping closes sidebar) ══════════════════════════ -->
 <div id="sidebar-overlay"
      class="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm hidden md:hidden"
-     onclick="closeSidebar()"></div>
+     onclick="closeSidebar();"></div>
 
 <!-- Sidebar -->
 <aside id="main-sidebar"
@@ -319,7 +318,7 @@ tailwind.config = {
 
   <div class="p-4 mt-auto space-y-3">
     {% if current_user.role == 'teacher' %}
-      <button onclick="document.getElementById('createClassModal').classList.remove('hidden')"
+      <button onclick="document.getElementById('createClassModal').classList.remove('hidden');"
               class="w-full bg-primary text-white py-2.5 rounded-lg font-label-md hover:opacity-90 transition-opacity flex items-center justify-center gap-2 shadow-sm">
         <span class="material-symbols-outlined text-[18px]">add_circle</span>
         New Session
@@ -335,7 +334,7 @@ tailwind.config = {
         </div>
         <div class="h-1.5 bg-teal-100 rounded-full overflow-hidden">
           {% set _pct = [(current_user.ai_credits or 0) * 10, 100] | min %}
-          <div class="h-full bg-primary rounded-full transition-all duration-700" style="width: {{ _pct }}%"></div>
+          <div class="h-full bg-primary rounded-full transition-all duration-700 js-progress-bar" data-pct="{{ _pct or 0 }}"></div>
         </div>
       </div>
     {% endif %}
@@ -355,7 +354,7 @@ tailwind.config = {
   <!-- Topbar -->
   <header class="sticky top-0 z-40 flex justify-between items-center h-14 px-8 w-full bg-white/80 backdrop-blur-md border-b border-zinc-200">
     <div class="flex items-center gap-4 flex-1">
-      <button onclick="openSidebar()" class="md:hidden p-2 text-zinc-500 hover:bg-zinc-50 rounded-lg transition-colors">
+      <button onclick="openSidebar();" class="md:hidden p-2 text-zinc-500 hover:bg-zinc-50 rounded-lg transition-colors">
         <span class="material-symbols-outlined">menu</span>
       </button>
       <div class="relative w-full max-w-md hidden md:block">
@@ -413,8 +412,7 @@ tailwind.config = {
       {% elif category == 'warning'         %}bg-amber-50 text-amber-800 border border-amber-100
       {% else                               %}bg-blue-50 text-blue-800 border border-blue-100
       {% endif %}">
-      <span class="material-symbols-outlined text-[16px]"
-            style="font-variation-settings:'FILL' 1;">
+      <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">
         {% if category in ('error','danger') %}error
         {% elif category == 'success'        %}check_circle
         {% elif category == 'warning'        %}warning
@@ -436,44 +434,43 @@ tailwind.config = {
 
 <!-- ═══ Mobile Bottom Nav ════════════════════════════════════════════════ -->
 <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 flex items-center justify-around h-14 px-2"
-     style="background: rgba(11,14,20,0.97); border-top: 0.5px solid rgba(255,255,255,0.08);
-            backdrop-filter: blur(16px);">
+     style="background: rgba(11, 14, 20, 0.97); border-top: 0.5px solid rgba(255, 255, 255, 0.08); backdrop-filter: blur(16px);">
   {% if current_user.is_authenticated %}
   <a href="{{ url_for('dashboard') }}"
      class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
             {% if request.endpoint == 'dashboard' %}text-teal-glow{% else %}text-white/40{% endif %}
             transition-colors">
-    <span class="material-symbols-outlined" style="font-size:22px;">home</span>
-    <span style="font-size:9px; font-weight:600; letter-spacing:0.05em;">Home</span>
+    <span class="material-symbols-outlined" style="font-size: 22px;">home</span>
+    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Home</span>
   </a>
   {% if current_user.role == 'teacher' %}
   <a href="{{ url_for('teacher_ledger') }}"
      class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
             {% if request.endpoint == 'teacher_ledger' %}text-teal-glow{% else %}text-white/40{% endif %}
             transition-colors">
-    <span class="material-symbols-outlined" style="font-size:22px;">account_balance_wallet</span>
-    <span style="font-size:9px; font-weight:600; letter-spacing:0.05em;">Fees</span>
+    <span class="material-symbols-outlined" style="font-size: 22px;">account_balance_wallet</span>
+    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Fees</span>
   </a>
   {% elif current_user.role == 'parent' %}
   <a href="{{ url_for('student_fees') }}"
      class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
             {% if request.endpoint == 'student_fees' %}text-teal-glow{% else %}text-white/40{% endif %}
             transition-colors">
-    <span class="material-symbols-outlined" style="font-size:22px;">payments</span>
-    <span style="font-size:9px; font-weight:600; letter-spacing:0.05em;">Fees</span>
+    <span class="material-symbols-outlined" style="font-size: 22px;">payments</span>
+    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Fees</span>
   </a>
   {% endif %}
   <a href="{{ url_for('settings') }}"
      class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
             {% if request.endpoint == 'settings' %}text-teal-glow{% else %}text-white/40{% endif %}
             transition-colors">
-    <span class="material-symbols-outlined" style="font-size:22px;">settings</span>
-    <span style="font-size:9px; font-weight:600; letter-spacing:0.05em;">Settings</span>
+    <span class="material-symbols-outlined" style="font-size: 22px;">settings</span>
+    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Settings</span>
   </a>
   <a href="{{ url_for('logout') }}"
      class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl text-white/40 transition-colors">
-    <span class="material-symbols-outlined" style="font-size:22px;">logout</span>
-    <span style="font-size:9px; font-weight:600; letter-spacing:0.05em;">Logout</span>
+    <span class="material-symbols-outlined" style="font-size: 22px;">logout</span>
+    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Logout</span>
   </a>
   {% endif %}
 </nav>
@@ -481,7 +478,7 @@ tailwind.config = {
 {% block after_main %}{% endblock %}
 {% block extra_scripts %}{% endblock %}
 <script>
-  document.querySelectorAll('.energy-bar[data-pct]').forEach(function(el) {
+  document.querySelectorAll('.js-progress-bar[data-pct]').forEach(function(el) {
     el.style.width = el.dataset.pct + '%';
   });
 

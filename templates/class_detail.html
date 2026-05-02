@@ -98,32 +98,32 @@
     </a>
     <div>
       <h1 class="text-xl font-bold text-white tracking-tight">{{ course.name }}</h1>
-      <p class="text-[11px]" style="color: rgba(255,255,255,0.35);">Class analytics &amp; management</p>
+      <p class="text-[11px]" style="color: rgba(255, 255, 255, 0.35);">Class analytics &amp; management</p>
     </div>
   </div>
 
   <!-- ── Stats strip ── -->
   <div class="grid grid-cols-3 gap-4 mb-6">
     <div class="stat-badge text-center">
-      <p class="text-2xl font-bold" style="color:#2dd4bf;">{{ syllabus_pct }}%</p>
-      <p class="text-[11px] mt-0.5" style="color: rgba(255,255,255,0.38);">Syllabus covered</p>
+      <p class="text-2xl font-bold" style="color: #2dd4bf;">{{ syllabus_pct }}%</p>
+      <p class="text-[11px] mt-0.5" style="color: rgba(255, 255, 255, 0.38);">Syllabus covered</p>
     </div>
     <div class="stat-badge text-center">
       <p class="text-2xl font-bold text-white">{{ total_students }}</p>
-      <p class="text-[11px] mt-0.5" style="color: rgba(255,255,255,0.38);">Students</p>
+      <p class="text-[11px] mt-0.5" style="color: rgba(255, 255, 255, 0.38);">Students</p>
     </div>
     <div class="stat-badge text-center">
       <p class="text-2xl font-bold text-white">{{ all_sessions | length }}</p>
-      <p class="text-[11px] mt-0.5" style="color: rgba(255,255,255,0.38);">Sessions held</p>
+      <p class="text-[11px] mt-0.5" style="color: rgba(255, 255, 255, 0.38);">Sessions held</p>
     </div>
   </div>
 
   <!-- ── Tab bar ── -->
   <div class="flex gap-2 mb-5 flex-wrap">
-    <button class="cd-tab active" onclick="showTab('overview')">Overview</button>
-    <button class="cd-tab" onclick="showTab('students')">Students</button>
-    <button class="cd-tab" onclick="showTab('schedule')">Schedule</button>
-    <button class="cd-tab" onclick="showTab('attendance')">Attendance</button>
+    <button class="cd-tab active" onclick="showTab('overview');">Overview</button>
+    <button class="cd-tab" onclick="showTab('students');">Students</button>
+    <button class="cd-tab" onclick="showTab('schedule');">Schedule</button>
+    <button class="cd-tab" onclick="showTab('attendance');">Attendance</button>
   </div>
 
   <!-- ════════════════════════════ OVERVIEW TAB ════════════════════════════ -->
@@ -141,9 +141,9 @@
                       background: rgba(13,17,23,0.60); backdrop-filter: blur(2px);
                       border-radius: 0.5rem; align-items: center; justify-content: center;
                       flex-direction: column; gap: 0.5rem; text-align: center;">
-            <span class="material-symbols-outlined" style="font-size:28px; color: rgba(45,212,191,0.45);">radar</span>
-            <p style="color: rgba(255,255,255,0.55); font-size: 0.8125rem; font-weight: 600;">Waiting for Data</p>
-            <p style="color: rgba(255,255,255,0.28); font-size: 0.7rem;">Add exams &amp; scores to see real results</p>
+            <span class="material-symbols-outlined" style="font-size: 28px; color: rgba(45, 212, 191, 0.45);">radar</span>
+            <p style="color: rgba(255, 255, 255, 0.55); font-size: 0.8125rem; font-weight: 600;">Waiting for Data</p>
+            <p style="color: rgba(255, 255, 255, 0.28); font-size: 0.7rem;">Add exams &amp; scores to see real results</p>
           </div>
         </div>
       </div>
@@ -155,8 +155,9 @@
 
         <!-- Progress bar -->
         <div class="w-full rounded-full h-2 mb-4" style="background: rgba(255,255,255,0.07);">
-          <div class="h-2 rounded-full transition-all"
-               style="width: {{ syllabus_pct }}%; background: linear-gradient(90deg,#0d9488,#2dd4bf);"></div>
+          <div class="h-2 rounded-full transition-all js-progress-bar"
+               data-pct="{{ syllabus_pct }}"
+               style="background: linear-gradient(90deg, #0d9488, #2dd4bf);"></div>
         </div>
 
         <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
@@ -165,19 +166,18 @@
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-[16px] flex-shrink-0
                            {% if topic.is_completed %}topic-done{% else %}topic-todo{% endif %}"
-                    style="font-variation-settings:'FILL' 1;">
+                    style="font-variation-settings: 'FILL' 1;">
                 {% if topic.is_completed %}check_circle{% else %}radio_button_unchecked{% endif %}
               </span>
-              <span class="text-[13px] {% if topic.is_completed %}text-white{% else %}"
-                    style="{% if not topic.is_completed %}color: rgba(255,255,255,0.38);{% endif %}">
+              <span class="text-[13px] {% if topic.is_completed %}text-white{% else %}text-white/40{% endif %}">
                 {{ topic.name }}
               </span>
             </div>
             {% endfor %}
           {% else %}
             <div class="flex flex-col items-center py-6 gap-2 text-center">
-              <span class="material-symbols-outlined" style="font-size:32px; color: rgba(45,212,191,0.25);">menu_book</span>
-              <p class="text-[13px] font-semibold" style="color: rgba(255,255,255,0.35);">No topics loaded yet</p>
+              <span class="material-symbols-outlined" style="font-size: 32px; color: rgba(45, 212, 191, 0.25);">menu_book</span>
+              <p class="text-[13px] font-semibold" style="color: rgba(255, 255, 255, 0.35);">No topics loaded yet</p>
               <p class="text-[11px]" style="color: rgba(255,255,255,0.20);">
                 Create a new class with "Import NCERT syllabus" checked<br>to auto-populate 13 topics.
               </p>
@@ -206,21 +206,21 @@
             <div class="flex-1 min-w-0">
               <p class="text-sm font-semibold text-white truncate">{{ stu.name }}</p>
               <p class="text-[11px]" style="color: rgba(255,255,255,0.35);">
-                Code: <span style="color:#2dd4bf; font-family: monospace;">{{ stu.family_access_code }}</span>
+                Code: <span style="color: #2dd4bf; font-family: monospace;">{{ stu.family_access_code }}</span>
               </p>
             </div>
-            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full"
-                  style="{% if stu.parent %}background:rgba(45,212,191,0.12);color:#2dd4bf;border:1px solid rgba(45,212,191,0.25);{% else %}background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.30);border:1px solid rgba(255,255,255,0.08);{% endif %}">
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full
+                         {% if stu.parent %}bg-teal-500/10 text-teal-400 border border-teal-500/20{% else %}bg-white/5 text-white/30 border border-white/10{% endif %}">
               {% if stu.parent %}active{% else %}pending{% endif %}
             </span>
             <form action="{{ url_for('delete_student_profile', id=stu.id) }}" method="POST"
                   onsubmit="return confirm('Remove {{ stu.name }}? All scores and attendance deleted.');">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" title="Remove student"
-                style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:5px 7px; cursor:pointer; transition:all 200ms;"
-                onmouseover="this.style.background='rgba(239,68,68,0.15)';this.style.borderColor='rgba(239,68,68,0.3)';"
-                onmouseout="this.style.background='rgba(255,255,255,0.05)';this.style.borderColor='rgba(255,255,255,0.08)';">
-                <i class="ph ph-trash" style="font-size:14px; color:rgba(255,255,255,0.40);"></i>
+                style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 5px 7px; cursor: pointer; transition: all 200ms;"
+                onmouseover="this.style.background='rgba(239, 68, 68, 0.15)'; this.style.borderColor='rgba(239, 68, 68, 0.3)';"
+                onmouseout="this.style.background='rgba(255, 255, 255, 0.05)'; this.style.borderColor='rgba(255, 255, 255, 0.08)';" onclick="">
+                <i class="ph ph-trash" style="font-size: 14px; color: rgba(255, 255, 255, 0.40);"></i>
               </button>
             </form>
           </div>
@@ -254,7 +254,7 @@
           <div>
             <label class="block text-[11px] font-semibold uppercase tracking-wide mb-1.5"
                    style="color: rgba(255,255,255,0.40);">Batch</label>
-            <select class="cd-input" onchange="updateScheduleAction(this)">
+            <select class="cd-input" onchange="updateScheduleAction(this);">
               {% for batch in course.batches %}
               <option value="{{ url_for('create_session', batch_id=batch.id) }}">{{ batch.name }}</option>
               {% endfor %}
@@ -334,8 +334,7 @@
         </div>
         <div class="flex items-center gap-3">
           {% if session.attendance | length > 0 %}
-          <span class="text-[12px] font-semibold"
-                style="color: {% if present_count == total_stu %}#2dd4bf{% else %}rgba(255,255,255,0.55){% endif %};">
+          <span class="text-[12px] font-semibold {% if present_count == total_stu %}text-[#2dd4bf]{% else %}text-white/55{% endif %}">
             {{ present_count }}/{{ total_stu }}
           </span>
           {% else %}
