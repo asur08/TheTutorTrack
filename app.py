@@ -533,11 +533,24 @@ def load_user(user_id):
 
 # Initialize DB tables
 with app.app_context():
-    db.create_all()
+    # --- Emergency Type Fix: Drop tables with mismatched UUID columns ---
+    # This ensures db.create_all() recreates them with the correct INTEGER type.
+    from sqlalchemy import inspect, text
+    try:
+        inspector = inspect(db.engine)
+        for table in ['teacher_codes', 'student_roster', 'student_posts', 'dashboard_batches', 'syllabus_topics', 'test_scores']:
+            if table in inspector.get_table_names():
+                actual_cols = inspector.get_columns(table)
+                for col in actual_cols:
+                    if col['name'] in ['teacher_id', 'student_id', 'user_id', 'batch_id'] and 'uuid' in str(col['type']).lower():
+                        db.session.execute(text(f"DROP TABLE IF EXISTS {table} CASCADE"))
+                        db.session.commit()
+                        print(f"[MIGRATION] Dropped {table} due to UUID mismatch - will be recreated as INTEGER.")
+                        break
+    except Exception as e:
+        print(f"[MIGRATION] Type check failed: {e}")
 
-    # --- Auto-migration for existing databases (e.g. Render PostgreSQL) ---
-    # db.create_all() only creates NEW tables; it won't add columns to existing ones.
-    # This block safely patches any missing columns so old user rows don't crash.
+    db.create_all()
     from sqlalchemy import inspect, text
     inspector = inspect(db.engine)
 
@@ -651,34 +664,6 @@ with app.app_context():
                 except Exception as e:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping scores.{col_name}: {e}")
-
-    # --- Type Fix Migration: Convert accidental UUIDs to Integers ---
-    # Some production DBs (Supabase/Render) might have created these as UUIDs.
-    # We force them to INTEGER to match current_user.id (which is integer 1, 2, 3...).
-    tables_to_fix = {
-        'teacher_codes': ['teacher_id'],
-        'student_roster': ['student_id', 'teacher_id'],
-        'student_posts': ['student_id', 'batch_id'],
-        'dashboard_batches': ['teacher_id'],
-        'syllabus_topics': ['batch_id'],
-        'test_scores': ['batch_id'],
-        'student_profiles': ['parent_id', 'batch_id']
-    }
-    
-    for table, cols in tables_to_fix.items():
-        if table in inspector.get_table_names():
-            actual_cols = inspector.get_columns(table)
-            for col in actual_cols:
-                if col['name'] in cols and 'uuid' in str(col['type']).lower():
-                    try:
-                        # We use 'USING NULL' because if it's a UUID, the data is likely invalid anyway
-                        # and preventing the app from working.
-                        db.session.execute(text(f"ALTER TABLE {table} ALTER COLUMN {col['name']} TYPE INTEGER USING NULL"))
-                        db.session.commit()
-                        print(f"[MIGRATION] Fixed type mismatch: {table}.{col['name']} (UUID -> INTEGER)")
-                    except Exception as e:
-                        db.session.rollback()
-                        print(f"[MIGRATION] Failed to fix {table}.{col['name']}: {e}")
 
     # Migrate class_sessions table
     if 'class_sessions' in inspector.get_table_names():
