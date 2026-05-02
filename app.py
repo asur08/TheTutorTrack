@@ -2551,12 +2551,12 @@ def create_homework(batch_id):
     due_date_str = request.form.get('due_date', '').strip()
     if not title or not due_date_str:
         flash('Title and due date are required.', 'danger')
-        return redirect(url_for('course', course_id=batch.course_class_id))
+        return redirect(url_for('view_course', course_id=batch.course_class_id))
     try:
         due_date = datetime.datetime.strptime(due_date_str, '%Y-%m-%d').date()
     except ValueError:
         flash('Invalid date format.', 'danger')
-        return redirect(url_for('course', course_id=batch.course_class_id))
+        return redirect(url_for('view_course', course_id=batch.course_class_id))
     resource_url = request.form.get('resource_url', '').strip() or None
     hw = Homework(batch_id=batch_id, title=title, description=description or None,
                   due_date=due_date, resource_url=resource_url)
@@ -2568,7 +2568,7 @@ def create_homework(batch_id):
     db.session.commit()
     flash(
         f'Homework "{title}" assigned to {len(batch.students)} student(s).', 'success')
-    return redirect(url_for('course', course_id=batch.course_class_id))
+    return redirect(url_for('view_course', course_id=batch.course_class_id))
 
 
 @app.route('/api/homework/<int:hw_id>/toggle', methods=['POST'])
@@ -2639,13 +2639,13 @@ def create_exam(batch_id):
     total_marks_str = request.form.get('total_marks', '').strip()
     if not name or not date_str or not total_marks_str:
         flash('All exam fields are required.', 'danger')
-        return redirect(url_for('course', course_id=batch.course_class_id))
+        return redirect(url_for('view_course', course_id=batch.course_class_id))
     try:
         exam_date = datetime.datetime.strptime(date_str, '%Y-%m-%d').date()
         total_marks = int(total_marks_str)
     except ValueError:
         flash('Invalid date or marks value.', 'danger')
-        return redirect(url_for('course', course_id=batch.course_class_id))
+        return redirect(url_for('view_course', course_id=batch.course_class_id))
     exam = Exam(batch_id=batch_id, name=name,
                 date=exam_date, total_marks=total_marks)
     db.session.add(exam)
@@ -2681,7 +2681,7 @@ def grade_exam(batch_id, exam_id):
         db.session.commit()
         check_teacher_onboarding(current_user)
         flash('Scores saved.', 'success')
-        return redirect(url_for('course', course_id=batch.course_class_id))
+        return redirect(url_for('view_course', course_id=batch.course_class_id))
     score_rows = Score.query.filter_by(exam_id=exam_id).all()
     existing_scores = {s.student_id: s.marks_obtained for s in score_rows}
     drafted_scores = {
@@ -2867,12 +2867,12 @@ def create_session(batch_id):
     label = request.form.get('label', '').strip() or None
     if not date_str:
         flash('Session date is required.', 'error')
-        return redirect(url_for('course', course_id=batch.course_class_id))
+        return redirect(url_for('view_course', course_id=batch.course_class_id))
     try:
         session_date = datetime.date.fromisoformat(date_str)
     except ValueError:
         flash('Invalid date format.', 'error')
-        return redirect(url_for('course', course_id=batch.course_class_id))
+        return redirect(url_for('view_course', course_id=batch.course_class_id))
     cs = ClassSession(batch_id=batch_id, date=session_date, label=label)
     db.session.add(cs)
     db.session.commit()
@@ -2901,7 +2901,7 @@ def take_attendance(session_id):
                                student_id=student.id, is_present=is_present))
         db.session.commit()
         flash('Attendance saved.', 'success')
-        return redirect(url_for('course', course_id=batch.course_class_id))
+        return redirect(url_for('view_course', course_id=batch.course_class_id))
     existing_records = {a.student_id: a.is_present for a in cs.attendance}
     return render_template('take_attendance.html', cs=cs, batch=batch, students=students,
                            existing_records=existing_records)
@@ -2941,7 +2941,7 @@ def save_attendance():
             db.session.commit()
 
     flash('Attendance and lesson details saved.', 'success')
-    return redirect(url_for('course', course_id=batch.course_class_id))
+    return redirect(url_for('view_course', course_id=batch.course_class_id))
 
 
 # ─── Parent Dashboard ────────────────────────────────────────────────────────
