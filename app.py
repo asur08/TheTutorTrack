@@ -3395,6 +3395,104 @@ def active_batches():
     return jsonify(batches_data)
 
 
+@app.route('/api/classes/<int:batch_id>/workspace', methods=['GET'])
+@login_required
+def get_batch_workspace(batch_id):
+    """
+    Fetches the batch details, the roster of enrolled students, 
+    and the NCERT syllabus completion status for this specific batch.
+    """
+    if current_user.role != 'teacher':
+        return jsonify({'error': 'Unauthorized'}), 403
+
+    try:
+        # 1. Fetch Dashboard Batch
+        batch = DashboardBatch.query.filter_by(id=batch_id, teacher_id=current_user.id).first()
+        if not batch:
+            return jsonify({"error": "Batch not found"}), 404
+
+        # 2. Fetch Syllabus Topics for this batch
+        topics = SyllabusTopic.query.filter_by(batch_id=batch_id).order_by(SyllabusTopic.order_index).all()
+        syllabus_data = [{
+            "id": t.id,
+            "name": t.topic_name,
+            "status": t.status,
+            "planned_hours": t.planned_hours,
+            "taught_hours": t.taught_hours
+        } for t in topics]
+
+        # 3. Fetch Student Roster
+        # In the current architecture, we'll fetch StudentProfiles that logically match 
+        # this batch's name and teacher's courses, or simply all students assigned to a Batch 
+        # with the same name under this teacher.
+        # For now, we'll fetch students from the 'StudentProfile' model linked via 'Batch'
+        # which shares the same name and course context.
+        students = []
+        matching_batch = Batch.query.filter_by(name=batch.batch_name).first()
+        if matching_batch:
+            students = [{
+                "id": s.id,
+                "name": s.name,
+                "status": s.account_status,
+                "parent_id": s.parent_id
+            } for s in matching_batch.students]
+
+        return jsonify({
+            "batch": {
+                "id": batch.id,
+                "name": batch.batch_name,
+                "subject": batch.subject
+            },
+            "syllabus": syllabus_data,
+            "roster": students
+        })
+
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": "Internal Server Error", "details": str(e)}), 500
+
+
+@app.route('/api/classes/<int:batch_id>/syllabus/toggle', methods=['POST'])
+@login_required
+def toggle_syllabus_topic(batch_id):
+    """
+    Toggles the completed status of a syllabus topic for a specific batch.
+    """
+    if current_user.role != 'teacher':
+        return jsonify({'error': 'Unauthorized'}), 403
+
+    try:
+        data = request.get_json() or {}
+        topic_id = data.get('chapter_id')
+        
+        if not topic_id:
+            return jsonify({"error": "chapter_id is required"}), 400
+
+        # Verify batch ownership
+        batch = DashboardBatch.query.filter_by(id=batch_id, teacher_id=current_user.id).first()
+        if not batch:
+            return jsonify({"error": "Batch not found or unauthorized"}), 404
+
+        # Fetch and update topic
+        topic = SyllabusTopic.query.filter_by(id=topic_id, batch_id=batch_id).first()
+        if not topic:
+            return jsonify({"error": "Topic not found for this batch"}), 404
+
+        # Toggle status
+        topic.status = 'completed' if topic.status != 'completed' else 'pending'
+        db.session.commit()
+
+        return jsonify({
+            "success": True,
+            "new_status": topic.status,
+            "topic_id": topic.id
+        })
+
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": "Internal Server Error", "details": str(e)}), 500
+
+
 if __name__ == '__main__':
     app.run(debug=os.environ.get('FLASK_DEBUG',
             'false').lower() == 'true', port=5001)

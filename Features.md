@@ -1,0 +1,113 @@
+# TutorTrack AI: Feature Ecosystem
+
+TutorTrack AI is an all-in-one academic management and student success platform designed specifically for independent tutors and small institutes. By leveraging state-of-the-art AI, TutorTrack AI transforms administrative overhead into actionable insights.
+
+---
+
+## 🤖 AI-First Innovation
+*Revolutionizing how tutors interact with student data.*
+
+### 1. Vision-Powered Grading (OCR)
+- **Instant Grading**: Tutors can upload or capture photos of student answer sheets.
+- **Automated Score Extraction**: Gemini AI detects red-ink marks and maps them to predefined exam sections.
+- **One-Tap Sync**: Scores are automatically populated into the academic ledger.
+
+### 2. Generative Quiz Engine
+- **Topic-Specific Quizzes**: Generate 5-question multiple-choice quizzes for any syllabus topic with a single click.
+- **Instant Student Feedback**: Students receive immediate results and explanations after submission.
+- **Adaptive Questioning**: AI creates variations to ensure deep understanding of concepts.
+
+### 3. Smart Parental Engagement
+- **AI-Drafted Updates**: Automatically generate personalized progress reports for parents based on recent exam performance.
+- **Contextual Insights**: AI analyzes score trends (e.g., "Performance improving in Algebra") to provide meaningful feedback beyond just numbers.
+
+---
+
+## 🎮 Gamified Student Experience
+*Boosting engagement through modern learning patterns.*
+
+### 4. Interactive Quest Maps
+- **Syllabus Skill Trees**: Visual "Quest Maps" show students their learning journey across the entire NCERT syllabus.
+- **Progression Tracking**: Topics unlock and change state (Locked → Available → Completed) as students attend sessions and pass quizzes.
+- **Visual Milestones**: Gamified milestones celebrate syllabus coverage and high quiz scores.
+
+### 5. Unified Student Portal
+- **Centralized Dashboard**: Students view their schedule, pending homework, and fee status in one cinematic interface.
+- **Mobile-First Design**: Optimized for students to check updates on the go.
+
+---
+
+## 📊 Advanced Academic Management
+*Professional-grade tools for serious educators.*
+
+### 6. Dynamic Class Analytics
+- **Performance Radar Charts**: Visualize average exam scores across different batches to identify high-performing vs. struggling groups.
+- **4-Tab Detail View**: Comprehensive drill-down into Overview, Student Rosters, Schedules, and Attendance.
+
+### 7. Smart Attendance Engine
+- **Exception-Based Entry**: Mark all as present by default; tutors only uncheck the absentees for lightning-fast tracking.
+- **Lesson Continuity**: Tag sessions with specific topics and portion notes to maintain a "taught history" for every batch.
+
+### 8. NCERT Syllabus Integration
+- **Automated Seeding**: Create a batch for a specific grade (K-12) and subject (Math, Science, etc.) to automatically import the official NCERT syllabus structure.
+
+### 9. Batch Workspace (Syllabus GPS)
+- **Centralized Command**: A dedicated workspace for every batch featuring a real-time student roster and a "Syllabus GPS" tracker.
+- **Progress Tracking**: Teachers can check off NCERT chapters as they are completed, providing instant visibility into syllabus coverage.
+- **Student Roster Management**: View all enrolled students in a clean, searchable interface.
+
+---
+
+## 💰 Financial & Admin Control
+*Ensuring stability and scalability for your tutoring business.*
+
+### 10. Automated Fee Ledger
+- **Due Generation**: Monthly fees are automatically calculated and tracked.
+- **UPI Integration**: Integrated UPI payment tracking allows students to claim payments by entering transaction IDs.
+- **Verification Queue**: Teachers approve or reject payment claims with a single tap.
+
+### 11. Multi-Role Ecosystem
+- **Master Admin Control**: Global user management, role assignment, and system-wide security audits.
+- **Parental Transparency**: Dedicated parent portal to track child performance, attendance, and syllabus coverage.
+
+### 12. Security & UX Excellence
+- **Secure Authentication**: OTP-based signup and time-limited password reset tokens.
+- **Cinematic UI**: A premium, dark glassmorphism interface built with Next.js, React, and Tailwind CSS.
+- **Rate Limiting**: Protection against brute-force attacks and spam.
+
+---
+
+## 👥 Targeted Personas
+*Tailored experiences for the entire educational circle.*
+
+### 👨‍🏫 For Tutors
+- **Efficiency**: Automate attendance, grading, and parent communication.
+- **Insights**: Use radar charts to compare batch performance and syllabus progress via the Batch Workspace.
+- **Organization**: Centralized management of students, courses, and fees.
+
+### 👩‍👧‍👦 For Parents
+- **Transparency**: Real-time access to child's attendance, test scores, and syllabus coverage.
+- **Engagement**: Receive AI-drafted personalized updates about their child's strengths and weaknesses.
+- **Convenience**: Track fee dues and confirm payments via a simple dashboard.
+
+### 🎓 For Students
+- **Accountability**: View pending homework, upcoming schedules, and syllabus progress.
+- **Motivation**: Gamified "Quest Maps" turn syllabus completion into a visual achievement.
+- **Performance**: Access scores and review quizzes to identify areas for improvement.
+
+---
+
+## 🛠️ Technology Stack
+*Robust, scalable, and modern.*
+
+- **Backend**: Python / Flask 3 (REST API)
+- **Frontend**: Next.js 15+, React 19, Tailwind CSS
+- **Database**: PostgreSQL (Production via Supabase) / SQLite (Development)
+- **AI Engine**: Google Gemini Pro & Flash (Generative AI + Vision)
+- **Analytics**: Recharts (Modern Dashboard Analytics)
+- **Security**: JWT & Session-based Auth, ItsDangerous (Timed Tokens), Flask-Limiter (Rate Limiting)
+
+---
+
+> [!TIP]
+> This document is a living artifact. It is updated automatically as new features are integrated into the TutorTrack AI ecosystem. Use this as the primary source for pitch decks and client onboarding presentations.
