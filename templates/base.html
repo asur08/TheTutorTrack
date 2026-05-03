@@ -518,15 +518,20 @@ tailwind.config = {
         <input type="text" id="schedule_title_global" placeholder="e.g. Weekly Math Session" required
           class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
       </div>
+      <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Date</label>
+        <input type="date" id="schedule_date_global" required
+          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
+      </div>
       <div class="grid grid-cols-2 gap-4">
         <div>
           <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Start Time</label>
-          <input type="datetime-local" id="schedule_start_time_global" required
+          <input type="time" id="schedule_start_time_global" required
             class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">End Time</label>
-          <input type="datetime-local" id="schedule_end_time_global" required
+          <input type="time" id="schedule_end_time_global" required
             class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
         </div>
       </div>
@@ -562,9 +567,14 @@ tailwind.config = {
     event.preventDefault();
     const batch_id = document.getElementById('schedule_batch_id_global').value;
     const title = document.getElementById('schedule_title_global').value;
+    const date = document.getElementById('schedule_date_global').value;
     const start_time = document.getElementById('schedule_start_time_global').value;
     const end_time = document.getElementById('schedule_end_time_global').value;
     const is_recurring = document.getElementById('schedule_is_recurring_global').checked;
+
+    // Combine date and times for start_time and end_time
+    const combined_start = date + 'T' + start_time;
+    const combined_end = date + 'T' + end_time;
 
     try {
       const response = await fetch('/api/schedule/create', {
@@ -573,7 +583,7 @@ tailwind.config = {
           'Content-Type': 'application/json',
           'X-CSRFToken': '{{ csrf_token() }}'
         },
-        body: JSON.stringify({ batch_id, title, start_time, end_time, is_recurring })
+        body: JSON.stringify({ batch_id, title, start_time: combined_start, end_time: combined_end, is_recurring })
       });
       const data = await response.json();
       if (!response.ok) {

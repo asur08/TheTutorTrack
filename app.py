@@ -1348,6 +1348,8 @@ ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 def parse_ist(dt_str):
     if not dt_str:
         return None
+    if ' ' in dt_str and 'T' not in dt_str:
+        dt_str = dt_str.replace(' ', 'T')
     if 'T' in dt_str:
         dt_str = dt_str.split('.')[0]
         if dt_str.endswith('Z'):
@@ -1428,7 +1430,11 @@ def schedule_create():
             batch_id = b.id
         except Exception as e:
             return jsonify({'success': False, 'message': f'Error resolving batch: {str(e)}'}), 400
-
+    elif batch_id:
+        try:
+            batch_id = int(batch_id)
+        except (ValueError, TypeError):
+            pass
 
     if not batch_id or not title or not start_str or not end_str:
         return jsonify({'success': False, 'message': 'Missing required fields'}), 400
