@@ -72,9 +72,19 @@
       </div>
     </div>
 
+    {% if current_user.app_metadata.get('provider') == 'google' %}
+    <div class="mb-5 p-4 bg-teal-50 border border-teal-100 rounded-xl flex items-start gap-3">
+      <span class="material-symbols-outlined text-teal-600 mt-0.5">info</span>
+      <p class="text-sm font-medium text-teal-800">
+        You are currently using Google Login. Set a password to enable manual login.
+      </p>
+    </div>
+    {% endif %}
+
     <form action="{{ url_for('change_password') }}" method="POST" class="space-y-4" id="changePasswordForm">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
+      {% if current_user.app_metadata.get('provider') != 'google' %}
       <div>
         <label for="current_password" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Current Password</label>
         <div class="relative">
@@ -87,6 +97,7 @@
           </button>
         </div>
       </div>
+      {% endif %}
 
       <div>
         <label for="new_password" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">New Password</label>

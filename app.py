@@ -264,6 +264,26 @@ class User(UserMixin, db.Model):
     is_trial = db.Column(db.Boolean, default=True)
     has_completed_onboarding = db.Column(db.Boolean, default=False)
     display_name = db.Column(db.String(150), nullable=True)
+    app_metadata_json = db.Column(db.String, nullable=True)
+
+    @property
+    def app_metadata(self):
+        import json
+        if self.app_metadata_json:
+            try:
+                return json.loads(self.app_metadata_json)
+            except Exception:
+                return {}
+        return {}
+
+    @app_metadata.setter
+    def app_metadata(self, val):
+        import json
+        if val is not None:
+            self.app_metadata_json = json.dumps(val)
+        else:
+            self.app_metadata_json = None
+
     tickets = db.relationship(
         'SupportTicket', backref='user', lazy=True, cascade="all, delete-orphan")
 
@@ -672,6 +692,7 @@ with app.app_context():
             'is_trial': "ALTER TABLE users ADD COLUMN is_trial BOOLEAN DEFAULT TRUE",
             'has_completed_onboarding': "ALTER TABLE users ADD COLUMN has_completed_onboarding BOOLEAN DEFAULT FALSE",
             'display_name': "ALTER TABLE users ADD COLUMN display_name VARCHAR(150)",
+            'app_metadata_json': "ALTER TABLE users ADD COLUMN app_metadata_json TEXT",
         }
 
         for col_name, alter_sql in migrations.items():
@@ -1181,10 +1202,16 @@ def auth_google_callback():
                 teacher_id=teacher_id,
                 ai_credits=ai_credits,
             )
+            user.app_metadata = {'provider': 'google'}
             db.session.add(user)
             db.session.commit()
         else:
             session.pop('oauth_role', None)
+            meta = user.app_metadata or {}
+            if not meta.get('provider'):
+                meta['provider'] = 'google'
+                user.app_metadata = meta
+                db.session.commit()
 
         if bool(user.is_suspended):
             flash('Your account has been suspended.', 'error')
@@ -1226,6 +1253,13 @@ def forgot_password():
                 send_reset_email(user)
             except Exception:
                 pass  # Don't leak mail errors to user
+
+            if supabase_client:
+                try:
+                    supabase_client.auth.reset_password_for_email(user.username)
+                except Exception as e:
+                    print(f"Supabase recovery email failed: {e}")
+
         flash('If an account exists with that email, a reset link has been sent.', 'info')
         return redirect(url_for('forgot_password'))
     return render_template('forgot_password.html')
@@ -1666,16 +1700,18 @@ def change_password():
     new_password = request.form.get('new_password', '')
     confirm_password = request.form.get('confirm_password', '')
 
-    # Validate current password
-    try:
-        valid = check_password_hash(current_user.password_hash, current_password)
-    except Exception:
-        flash('Your current password could not be verified. If you signed up via Google, use "Forgot Password" instead.', 'error')
-        return redirect(url_for('settings'))
+    is_google_user = current_user.app_metadata.get('provider') == 'google'
+    if not is_google_user:
+        # Validate current password
+        try:
+            valid = check_password_hash(current_user.password_hash, current_password)
+        except Exception:
+            flash('Your current password could not be verified.', 'error')
+            return redirect(url_for('settings'))
 
-    if not valid:
-        flash('Current password is incorrect.', 'error')
-        return redirect(url_for('settings'))
+        if not valid:
+            flash('Current password is incorrect.', 'error')
+            return redirect(url_for('settings'))
 
     if len(new_password) < 8:
         flash('New password must be at least 8 characters.', 'error')

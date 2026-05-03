@@ -71,7 +71,9 @@ TutorTrack AI is an all-in-one academic management and student success platform 
 - **Parental Transparency**: Dedicated parent portal to track child performance, attendance, and syllabus coverage.
 
 ### 12. Security & UX Excellence
-- **Secure Authentication**: OTP-based signup and time-limited password reset tokens.
+- **Secure Authentication**: OTP-based signup, time-limited password reset tokens, and seamless auth account linking.
+- **Set Password for Social Users**: Users signing up via Google can configure a password on their settings page to enable manual login.
+- **Forgot Password Flow with Recovery Email**: Sends recovery links directly via Email/Supabase for quick and secure access.
 - **Cinematic UI**: A premium, dark glassmorphism interface built with Next.js, React, and Tailwind CSS.
 - **Rate Limiting**: Protection against brute-force attacks and spam.
 
