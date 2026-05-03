@@ -86,7 +86,7 @@
       </button>
     </div>
     
-    <form action="{{ url_for('homework_and_assignments') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+    <form action="{{ url_for('homework_and_assignments') }}" method="POST" enctype="multipart/form-data" onsubmit="return validateHomeworkForm(this);" class="space-y-4">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       
       <div>
@@ -148,6 +148,7 @@
         class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] mt-2">
         ASSIGN HOMEWORK
       </button>
+      <p class="text-center text-xs text-zinc-400 mt-2">Note: Homework and attachments are automatically deleted 30 days after the submission date.</p>
     </form>
   </div>
 </div>
@@ -156,6 +157,18 @@
 
 {% block extra_scripts %}
 <script>
+  function validateHomeworkForm(form) {
+    const fileInput = form.querySelector('input[name="additional_material"]');
+    if (fileInput && fileInput.files.length > 0) {
+      const file = fileInput.files[0];
+      if (file.size > 5 * 1024 * 1024) {
+        alert("File size must not exceed 5MB.");
+        return false;
+      }
+    }
+    return true;
+  }
+
   function updateTopics(selectEl) {
     const opt = selectEl.options[selectEl.selectedIndex];
     const courseId = opt ? opt.getAttribute('data-course-id') : null;

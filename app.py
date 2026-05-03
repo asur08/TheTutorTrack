@@ -28,6 +28,25 @@ gemini_client = None
 if GEMINI_API_KEY:
     gemini_client = genai.Client(api_key=GEMINI_API_KEY)
 
+# Supabase Client Initialization
+supabase_client = None
+SUPABASE_URL = os.environ.get("SUPABASE_URL") or os.environ.get("NEXT_PUBLIC_SUPABASE_URL")
+SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_KEY") or os.environ.get("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+
+if SUPABASE_URL and SUPABASE_KEY:
+    try:
+        from supabase import create_client
+        supabase_client = create_client(SUPABASE_URL, SUPABASE_KEY)
+        # Ensure 'homework-materials' bucket exists
+        try:
+            buckets = supabase_client.storage.list_buckets()
+            if not any(b.name == 'homework-materials' for b in buckets):
+                supabase_client.storage.create_bucket('homework-materials', options={"public": False})
+        except Exception as e:
+            print(f"[SUPABASE] Could not verify/create bucket: {e}")
+    except Exception as e:
+        print(f"[SUPABASE] Failed to initialize Supabase client: {e}")
+
 app = Flask(__name__)
 if os.environ.get('DATABASE_URL'):
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
@@ -407,6 +426,7 @@ class Homework(db.Model):
     due_date = db.Column(db.Date, nullable=False)
     resource_url = db.Column(db.String(500), nullable=True)
     topic_name = db.Column(db.String(200), nullable=True)
+    file_hash = db.Column(db.String(128), nullable=True)
     statuses = db.relationship(
         'HomeworkStatus', backref='homework', lazy=True, cascade='all, delete-orphan')
 
@@ -683,6 +703,7 @@ with app.app_context():
                       for col in inspector.get_columns('homeworks')}
         hw_migrations = {
             'topic_name': "ALTER TABLE homeworks ADD COLUMN topic_name VARCHAR(200)",
+            'file_hash': "ALTER TABLE homeworks ADD COLUMN file_hash VARCHAR(128)",
         }
         for col_name, alter_sql in hw_migrations.items():
             if col_name not in hw_columns:
@@ -2792,6 +2813,27 @@ def homework_and_assignments():
     courses = CourseClass.query.filter_by(user_id=current_user.id).all()
     batch_ids = [b.id for c in courses for b in c.batches]
     
+    # Auto cleanup routine: 30 days old homework
+    from datetime import date, timedelta
+    thirty_days_ago = date.today() - timedelta(days=30)
+    old_hws = Homework.query.filter(Homework.due_date <= thirty_days_ago).all()
+    for old in old_hws:
+        if old.file_hash:
+            other = Homework.query.filter(Homework.file_hash == old.file_hash, Homework.id != old.id).first()
+            if not other and supabase_client:
+                try:
+                    import re
+                    match = re.search(r'homework-materials/([^?]+)', old.resource_url or '')
+                    if match:
+                        supa_path = match.group(1)
+                        supabase_client.storage.from_('homework-materials').remove([supa_path])
+                except Exception:
+                    pass
+        HomeworkStatus.query.filter_by(homework_id=old.id).delete()
+        db.session.delete(old)
+    if old_hws:
+        db.session.commit()
+
     if request.method == 'POST':
         batch_id = request.form.get('batch_id')
         title = request.form.get('title', '').strip()
@@ -2815,15 +2857,52 @@ def homework_and_assignments():
             return redirect(url_for('homework_and_assignments'))
             
         resource_url = None
+        file_hash = None
         if 'additional_material' in request.files:
             file = request.files['additional_material']
             if file and file.filename != '':
+                import hashlib
                 from werkzeug.utils import secure_filename
                 filename = secure_filename(file.filename)
-                upload_dir = os.path.join('static', 'uploads', 'homework')
-                os.makedirs(upload_dir, exist_ok=True)
-                file.save(os.path.join(upload_dir, filename))
-                resource_url = f'/static/uploads/homework/{filename}'
+                
+                file_bytes = file.read()
+                file.seek(0)
+                file_hash = hashlib.sha256(file_bytes).hexdigest()
+                
+                existing_hw = Homework.query.filter_by(file_hash=file_hash).first()
+                if existing_hw and existing_hw.resource_url:
+                    resource_url = existing_hw.resource_url
+                else:
+                    if supabase_client:
+                        try:
+                            supabase_path = f"{file_hash}/{filename}"
+                            supabase_client.storage.from_('homework-materials').upload(
+                                path=supabase_path,
+                                file=file_bytes,
+                                file_options={"content-type": file.content_type or "application/octet-stream"}
+                            )
+                            res_signed = supabase_client.storage.from_('homework-materials').create_signed_url(
+                                path=supabase_path,
+                                expires_in=31536000
+                            )
+                            if isinstance(res_signed, dict) and "signedURL" in res_signed:
+                                resource_url = res_signed["signedURL"]
+                            elif isinstance(res_signed, str):
+                                resource_url = res_signed
+                            else:
+                                res_pub = supabase_client.storage.from_('homework-materials').get_public_url(supabase_path)
+                                resource_url = res_pub if isinstance(res_pub, str) else res_pub.get("publicURL")
+                        except Exception as e:
+                            print(f"[SUPABASE] Upload failed: {e}")
+                            upload_dir = os.path.join('static', 'uploads', 'homework')
+                            os.makedirs(upload_dir, exist_ok=True)
+                            file.save(os.path.join(upload_dir, filename))
+                            resource_url = f'/static/uploads/homework/{filename}'
+                    else:
+                        upload_dir = os.path.join('static', 'uploads', 'homework')
+                        os.makedirs(upload_dir, exist_ok=True)
+                        file.save(os.path.join(upload_dir, filename))
+                        resource_url = f'/static/uploads/homework/{filename}'
 
         hw = Homework(
             batch_id=batch.id,
@@ -2831,7 +2910,8 @@ def homework_and_assignments():
             description=description or None,
             due_date=due_date,
             resource_url=resource_url or None,
-            topic_name=topic_name or None
+            topic_name=topic_name or None,
+            file_hash=file_hash
         )
         db.session.add(hw)
         db.session.flush()
@@ -2857,14 +2937,121 @@ def delete_homework(hw_id):
     
     course_id = batch.course_class_id
     title = hw.title
+    file_hash = hw.file_hash
     
-    # Cascade delete statuses manually if not handled by relationship
+    if file_hash:
+        other_hw = Homework.query.filter(Homework.file_hash == file_hash, Homework.id != hw.id).first()
+        if not other_hw and supabase_client:
+            try:
+                import re
+                match = re.search(r'homework-materials/([^?]+)', hw.resource_url or '')
+                if match:
+                    supa_path = match.group(1)
+                    supabase_client.storage.from_('homework-materials').remove([supa_path])
+            except Exception as e:
+                print(f"[SUPABASE] Cleanup on delete failed: {e}")
+
     HomeworkStatus.query.filter_by(homework_id=hw_id).delete()
     db.session.delete(hw)
     db.session.commit()
     
     flash(f'Homework "{title}" deleted.', 'success')
     return redirect(url_for('view_course', course_id=course_id))
+
+
+@app.route('/api/homework/create', methods=['POST'])
+@login_required
+def api_create_homework():
+    if current_user.role != 'teacher':
+        return jsonify({"error": "Unauthorized"}), 403
+        
+    batch_id = request.form.get('batch_id') or request.json.get('batch_id') if request.is_json else request.form.get('batch_id')
+    title = request.form.get('title', '').strip()
+    description = request.form.get('description', '').strip()
+    due_date_str = request.form.get('due_date', '').strip()
+    topic_name = request.form.get('topic_name', '').strip()
+    
+    if not batch_id or not title or not due_date_str:
+        return jsonify({"error": "All required fields must be filled out."}), 400
+        
+    batch = Batch.query.get_or_404(batch_id)
+    course = CourseClass.query.get_or_404(batch.course_class_id)
+    if course.user_id != current_user.id:
+        return jsonify({"error": "Unauthorized"}), 403
+        
+    try:
+        due_date = datetime.datetime.strptime(due_date_str, '%Y-%m-%d').date()
+    except ValueError:
+        return jsonify({"error": "Invalid date format."}), 400
+        
+    resource_url = None
+    file_hash = None
+    if 'additional_material' in request.files:
+        file = request.files['additional_material']
+        if file and file.filename != '':
+            import hashlib
+            from werkzeug.utils import secure_filename
+            filename = secure_filename(file.filename)
+            file_bytes = file.read()
+            file.seek(0)
+            file_hash = hashlib.sha256(file_bytes).hexdigest()
+            
+            existing_hw = Homework.query.filter_by(file_hash=file_hash).first()
+            if existing_hw and existing_hw.resource_url:
+                resource_url = existing_hw.resource_url
+            else:
+                if supabase_client:
+                    try:
+                        supabase_path = f"{file_hash}/{filename}"
+                        supabase_client.storage.from_('homework-materials').upload(
+                            path=supabase_path,
+                            file=file_bytes,
+                            file_options={"content-type": file.content_type or "application/octet-stream"}
+                        )
+                        res_signed = supabase_client.storage.from_('homework-materials').create_signed_url(
+                            path=supabase_path,
+                            expires_in=31536000
+                        )
+                        if isinstance(res_signed, dict) and "signedURL" in res_signed:
+                            resource_url = res_signed["signedURL"]
+                        elif isinstance(res_signed, str):
+                            resource_url = res_signed
+                        else:
+                            res_pub = supabase_client.storage.from_('homework-materials').get_public_url(supabase_path)
+                            resource_url = res_pub if isinstance(res_pub, str) else res_pub.get("publicURL")
+                    except Exception as e:
+                        print(f"[SUPABASE] Upload failed: {e}")
+                        upload_dir = os.path.join('static', 'uploads', 'homework')
+                        os.makedirs(upload_dir, exist_ok=True)
+                        file.save(os.path.join(upload_dir, filename))
+                        resource_url = f'/static/uploads/homework/{filename}'
+                else:
+                    upload_dir = os.path.join('static', 'uploads', 'homework')
+                    os.makedirs(upload_dir, exist_ok=True)
+                    file.save(os.path.join(upload_dir, filename))
+                    resource_url = f'/static/uploads/homework/{filename}'
+
+    hw = Homework(
+        batch_id=batch.id,
+        title=title,
+        description=description or None,
+        due_date=due_date,
+        resource_url=resource_url or None,
+        topic_name=topic_name or None,
+        file_hash=file_hash
+    )
+    db.session.add(hw)
+    db.session.flush()
+    
+    for student in batch.students:
+        db.session.add(HomeworkStatus(homework_id=hw.id, student_id=student.id))
+        
+    db.session.commit()
+    return jsonify({
+        "success": True,
+        "message": f'Homework "{title}" successfully assigned to {len(batch.students)} student(s)!',
+        "homework_id": hw.id
+    }), 201
 
 
 @app.route('/api/homework/<int:hw_id>/toggle', methods=['POST'])
