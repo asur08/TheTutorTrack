@@ -42,14 +42,11 @@
           <span class="material-symbols-outlined text-[18px]">content_copy</span>
         </button>
       </div>
-      <form action="{{ url_for('dispatch_monthly_reports') }}" method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit"
-          class="bg-teal-600 hover:bg-teal-700 text-white font-label-md px-5 py-2.5 rounded-xl transition-all shadow-sm flex items-center gap-2">
-          <span class="material-symbols-outlined text-[18px]">send</span>
-          Dispatch Monthly Reports
-        </button>
-      </form>
+      <button onclick="openDispatchModal();"
+        class="bg-teal-600 hover:bg-teal-700 text-white font-label-md px-5 py-2.5 rounded-xl transition-all shadow-sm flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]">send</span>
+        Dispatch Monthly Reports
+      </button>
       <button onclick="document.getElementById('createClassModal').classList.remove('hidden');"
         class="bg-primary hover:bg-primary-dark text-white font-label-md px-5 py-2.5 rounded-xl transition-all shadow-sm flex items-center gap-2">
         <span class="material-symbols-outlined text-[18px]">add</span>
@@ -328,6 +325,62 @@
   </div>
 </div>
 
+<!-- ── Dispatch Reports Modal ────────────────────────────────────── -->
+<div id="dispatchModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
+  style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
+  <div class="bg-white rounded-2xl p-7 w-full max-w-lg shadow-2xl border border-zinc-200">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h3 class="text-h2 text-zinc-900">Dispatch Monthly Reports</h3>
+        <p class="text-body-sm text-zinc-500">Review students and add optional remarks.</p>
+      </div>
+      <button onclick="document.getElementById('dispatchModal').classList.add('hidden');"
+        class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
+        <span class="material-symbols-outlined text-zinc-400">close</span>
+      </button>
+    </div>
+    <form id="dispatchForm" onsubmit="handleDispatch(event)" class="space-y-4">
+      <div class="max-h-80 overflow-y-auto space-y-3 px-1">
+        {% if all_students %}
+          {% for student in all_students %}
+          <div class="p-3 bg-zinc-50 rounded-xl border border-zinc-100 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <input type="checkbox" id="dispatch_student_{{ student.id }}" checked
+                  data-student-id="{{ student.id }}" data-student-name="{{ student.name }}" data-has-data="{{ student.has_data | lower }}"
+                  class="dispatch-student-chk w-4 h-4 rounded border-zinc-300 text-primary focus:ring-primary" />
+                <label for="dispatch_student_{{ student.id }}" class="text-sm font-bold text-zinc-800">{{ student.name }}</label>
+              </div>
+              <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
+                {{ student.batch_name }}
+              </span>
+            </div>
+            {% if not student.has_data %}
+            <p class="text-xs text-amber-600 font-medium ml-7 flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px]">warning</span>
+              No data uploaded for this student this month.
+            </p>
+            {% endif %}
+            <div class="ml-7">
+              <input type="text" id="remark_student_{{ student.id }}" placeholder="Custom remark (Optional)" 
+                class="student-remark-input w-full h-9 px-3 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-white text-xs" />
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="p-4 bg-zinc-50 rounded-xl border border-zinc-200 text-center text-zinc-500 text-sm">
+            Add a student to dispatch their monthly report.
+          </div>
+        {% endif %}
+      </div>
+      <button type="submit"
+        class="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl shadow-lg shadow-teal-600/20 transition-all active:scale-[0.98]">
+        SEND REPORTS
+      </button>
+    </form>
+  </div>
+</div>
+
 {% endblock %}
 
 {% block extra_scripts %}
@@ -339,6 +392,66 @@
     }).catch(err => {
       alert('Failed to copy: ' + err);
     });
+  }
+
+  function openDispatchModal() {
+    const studentsCount = document.querySelectorAll('.dispatch-student-chk').length;
+    if (studentsCount === 0) {
+      alert("Add a student to dispatch their monthly report");
+      return;
+    }
+    document.getElementById('dispatchModal').classList.remove('hidden');
+  }
+
+  async function handleDispatch(event) {
+    event.preventDefault();
+    const chks = document.querySelectorAll('.dispatch-student-chk');
+    const selectedStudents = [];
+
+    for (let i = 0; i < chks.length; i++) {
+      const chk = chks[i];
+      if (chk.checked) {
+        const studentId = chk.getAttribute('data-student-id');
+        const studentName = chk.getAttribute('data-student-name');
+        const hasData = chk.getAttribute('data-has-data') === 'true';
+        const remark = document.getElementById('remark_student_' + studentId).value;
+
+        if (!hasData) {
+          const proceed = confirm("There is no data uploaded for this student this month. Do you still want to dispatch the report?");
+          if (!proceed) {
+            continue;
+          }
+        }
+        selectedStudents.push({ id: studentId, remark: remark });
+      }
+    }
+
+    if (selectedStudents.length === 0) {
+      alert("Please select at least one student to dispatch a report.");
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/v1/reports/dispatch-monthly', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ students: selectedStudents })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || data.message || 'Error dispatching reports.');
+        return;
+      }
+      alert(data.message);
+      document.getElementById('dispatchModal').classList.add('hidden');
+      document.getElementById('dispatchForm').reset();
+    } catch (err) {
+      console.error(err);
+      alert('An error occurred. Please try again.');
+    }
   }
 </script>
 {% endblock %}

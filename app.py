@@ -1956,9 +1956,22 @@ def dashboard():
             pending_requests = Enrollment.query.filter(Enrollment.class_id.in_(
                 course_ids), Enrollment.status == 'pending').all() if course_ids else []
 
-            all_students = []
+            all_students_raw = []
             for c in courses:
-                all_students.extend(c.students)
+                for sp in c.students:
+                    if sp not in all_students_raw:
+                        all_students_raw.append(sp)
+
+            all_students = []
+            for sp in all_students_raw:
+                attendance_cnt = Attendance.query.filter_by(student_id=sp.id).count()
+                quiz_cnt = QuizAttempt.query.filter_by(student_id=sp.id).count()
+                all_students.append({
+                    'id': sp.id,
+                    'name': sp.name,
+                    'batch_name': sp.batch.name if sp.batch else 'No Batch',
+                    'has_data': (attendance_cnt > 0 or quiz_cnt > 0)
+                })
 
             # ── Per-course KPI stats ──────────────────────────────────────────────
             course_stats = {}
@@ -4041,8 +4054,12 @@ def dispatch_monthly_reports():
     if current_user.role != 'teacher':
         return jsonify({"success": False, "message": "Unauthorized"}), 403
 
+    data = request.get_json() or {}
+    selected_students = data.get('students', None)
+
     courses = CourseClass.query.filter_by(user_id=current_user.id).all()
     students = []
+    student_remarks = {}
     for c in courses:
         for b in c.batches:
             for sp in b.students:
@@ -4050,7 +4067,15 @@ def dispatch_monthly_reports():
                     students.append(sp)
 
     if not students:
-        return jsonify({"success": True, "message": "No students found to dispatch reports to."})
+        return jsonify({"success": False, "message": "Add a student to dispatch their monthly report"}), 400
+
+    # Filter if selected_students is provided
+    if selected_students is not None:
+        selected_ids = {int(s['id']) for s in selected_students}
+        for s in selected_students:
+            if s.get('remark'):
+                student_remarks[int(s['id'])] = s['remark']
+        students = [s for s in students if s.id in selected_ids]
 
     dispatched = 0
     for student in students:
@@ -4062,9 +4087,11 @@ def dispatch_monthly_reports():
         quiz_scores = [round(a.score / a.total_marks * 100) for a in attempts if a.total_marks > 0]
         avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
 
-        prompt = f"Write a brief 2-3 sentence AI narrative performance report for {student.name}. Attendance rate: {attendance_rate}%. Average quiz score: {avg_quiz}%. Suggest exactly one focus area."
+        teacher_remark = student_remarks.get(student.id)
+        remark_str = f" Teacher's remark: {teacher_remark}." if teacher_remark else ""
+        prompt = f"Write a brief 2-3 sentence AI narrative performance report for {student.name}. Attendance rate: {attendance_rate}%. Average quiz score: {avg_quiz}%.{remark_str} Suggest exactly one focus area."
         
-        ai_narrative = "Showing great progress. Focus on consistent practice in recent quiz topics."
+        ai_narrative = f"Showing great progress. Focus on consistent practice in recent quiz topics.{remark_str}"
         if gemini_client:
             try:
                 model_name, temp = get_ai_service_config(current_user)
