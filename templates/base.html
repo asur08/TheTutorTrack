@@ -306,6 +306,12 @@ tailwind.config = {
         <span class="material-symbols-outlined">group</span>
         <span>Students</span>
       </a>
+      <a href="{{ url_for('homework_and_assignments') }}"
+         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
+                {% if request.endpoint == 'homework_and_assignments' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
+        <span class="material-symbols-outlined">assignment</span>
+        <span>Homework</span>
+      </a>
     {% endif %}
 
     <a href="{{ url_for('settings') }}"
@@ -318,10 +324,10 @@ tailwind.config = {
 
   <div class="p-4 mt-auto space-y-3">
     {% if current_user.role == 'teacher' %}
-      <button onclick="document.getElementById('createClassModal').classList.remove('hidden');"
+      <button onclick="document.getElementById('scheduleClassModal').classList.remove('hidden');"
               class="w-full bg-primary text-white py-2.5 rounded-lg font-label-md hover:opacity-90 transition-opacity flex items-center justify-center gap-2 shadow-sm">
         <span class="material-symbols-outlined text-[18px]">add_circle</span>
-        New Session
+        Schedule Class
       </button>
       
       <div class="bg-teal-50 border border-teal-100 rounded-xl p-3">
@@ -472,6 +478,72 @@ tailwind.config = {
 
 {% block after_main %}{% endblock %}
 {% block extra_scripts %}{% endblock %}
+
+{% if current_user.is_authenticated and current_user.role == 'teacher' %}
+<!-- Modal for creating a class / scheduling session -->
+<div id="scheduleClassModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
+  style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
+  <div class="bg-white rounded-2xl p-7 w-full max-w-md shadow-2xl border border-zinc-200">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h3 class="text-h2 text-zinc-900">Schedule New Class</h3>
+        <p class="text-body-sm text-zinc-500">Conflicts will be checked automatically.</p>
+      </div>
+      <button onclick="document.getElementById('scheduleClassModal').classList.add('hidden');"
+        class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
+        <span class="material-symbols-outlined text-zinc-400">close</span>
+      </button>
+    </div>
+    <form id="scheduleClassFormGlobal" onsubmit="handleScheduleClassGlobal(event)" class="space-y-5">
+      <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Select Class / Batch</label>
+        <select id="schedule_batch_id_global" required
+          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm">
+          <option value="">Choose a Class/Batch</option>
+          {% for course in all_teacher_courses %}
+          <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
+            {% if course.batches %}
+              {% for b in course.batches %}
+              <option value="{{ b.id }}">{{ b.name }}</option>
+              {% endfor %}
+            {% else %}
+              <option value="course_{{ course.id }}">Default Batch</option>
+            {% endif %}
+          </optgroup>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Class Title</label>
+        <input type="text" id="schedule_title_global" placeholder="e.g. Weekly Math Session" required
+          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Start Time</label>
+          <input type="datetime-local" id="schedule_start_time_global" required
+            class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">End Time</label>
+          <input type="datetime-local" id="schedule_end_time_global" required
+            class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
+        </div>
+      </div>
+      <div class="flex items-center gap-3 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
+        <input type="checkbox" id="schedule_is_recurring_global"
+          class="w-4 h-4 rounded border-zinc-300 text-primary focus:ring-primary" />
+        <label for="schedule_is_recurring_global" class="text-sm font-medium text-zinc-700">Recurring Weekly</label>
+      </div>
+      <button type="submit"
+        class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
+        CREATE CLASS
+      </button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
 <script>
   document.querySelectorAll('.js-progress-bar[data-pct]').forEach(function(el) {
     el.style.width = el.dataset.pct + '%';
@@ -485,6 +557,63 @@ tailwind.config = {
     document.getElementById('main-sidebar').classList.add('-translate-x-full');
     document.getElementById('sidebar-overlay').classList.add('hidden');
   }
+
+  async function handleScheduleClassGlobal(event) {
+    event.preventDefault();
+    const batch_id = document.getElementById('schedule_batch_id_global').value;
+    const title = document.getElementById('schedule_title_global').value;
+    const start_time = document.getElementById('schedule_start_time_global').value;
+    const end_time = document.getElementById('schedule_end_time_global').value;
+    const is_recurring = document.getElementById('schedule_is_recurring_global').checked;
+
+    try {
+      const response = await fetch('/api/schedule/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ batch_id, title, start_time, end_time, is_recurring })
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        alert(data.error || data.message || 'Error scheduling class.');
+        return;
+      }
+      if (data.success) {
+        alert(data.message);
+        document.getElementById('scheduleClassModal').classList.add('hidden');
+        document.getElementById('scheduleClassFormGlobal').reset();
+        window.location.reload(); 
+      } else {
+        alert(data.message || 'Error scheduling class');
+      }
+    } catch (err) {
+      console.error('Network error scheduling class:', err);
+      alert('A network error occurred. Please try again later.');
+    }
+  }
 </script>
+<!-- Floating Collapsible Support Icon -->
+<div class="fixed bottom-6 right-6 z-[110] flex flex-col items-end gap-3">
+  <div id="support-widget" class="hidden bg-zinc-900 text-white rounded-2xl p-5 w-64 shadow-2xl border border-white/10 relative overflow-hidden transition-all duration-300">
+    <button onclick="document.getElementById('support-widget').classList.add('hidden');" 
+      class="absolute top-3 right-3 text-zinc-400 hover:text-white transition-colors">
+      <span class="material-symbols-outlined text-[18px]">close</span>
+    </button>
+    <h4 class="text-sm font-bold text-white mb-1 relative z-10">Need help?</h4>
+    <p class="text-[11px] text-zinc-400 mb-3 relative z-10 leading-relaxed">Our academic advisors are available 24/7 for you.</p>
+    <button onclick="document.getElementById('ticketModal').classList.remove('hidden'); document.getElementById('support-widget').classList.add('hidden');"
+      class="w-full bg-white/10 hover:bg-white/20 text-white font-bold text-[11px] px-4 py-2.5 rounded-xl border border-white/10 transition-all text-center">
+      CONTACT SUPPORT
+    </button>
+    <span class="absolute -right-4 -bottom-4 material-symbols-outlined text-[60px] text-white/5">headset_mic</span>
+  </div>
+  <button onclick="document.getElementById('support-widget').classList.toggle('hidden');"
+    class="w-14 h-14 bg-zinc-900 hover:bg-zinc-800 text-white rounded-full flex items-center justify-center shadow-2xl cursor-pointer hover:scale-105 transition-all border border-white/10">
+    <span class="material-symbols-outlined text-[24px]">phone_callback</span>
+  </button>
+</div>
+
 </body>
 </html>

@@ -177,6 +177,19 @@ def inject_pending_approvals():
     return {'pending_approvals_count': count}
 
 
+@app.context_processor
+def inject_teacher_courses():
+    from flask_login import current_user
+    courses = []
+    if current_user and current_user.is_authenticated and current_user.role == 'teacher':
+        try:
+            courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+        except Exception:
+            pass
+    return {'all_teacher_courses': courses}
+
+
+
 def send_smart_email(recipient_email, subject, template_name, **kwargs):
     """Sends a professional email using a Jinja2 template."""
     try:
@@ -393,6 +406,7 @@ class Homework(db.Model):
     description = db.Column(db.Text, nullable=True)
     due_date = db.Column(db.Date, nullable=False)
     resource_url = db.Column(db.String(500), nullable=True)
+    topic_name = db.Column(db.String(200), nullable=True)
     statuses = db.relationship(
         'HomeworkStatus', backref='homework', lazy=True, cascade='all, delete-orphan')
 
@@ -661,8 +675,25 @@ with app.app_context():
                         f"[MIGRATION] Added missing column: course_classes.{col_name}")
                 except Exception as e:
                     db.session.rollback()
+                    print(f"[MIGRATION] Skipping course_classes.{col_name}: {e}")
+
+    # Migrate homeworks table
+    if 'homeworks' in inspector.get_table_names():
+        hw_columns = {col['name']
+                      for col in inspector.get_columns('homeworks')}
+        hw_migrations = {
+            'topic_name': "ALTER TABLE homeworks ADD COLUMN topic_name VARCHAR(200)",
+        }
+        for col_name, alter_sql in hw_migrations.items():
+            if col_name not in hw_columns:
+                try:
+                    db.session.execute(text(alter_sql))
+                    db.session.commit()
                     print(
-                        f"[MIGRATION] Skipping course_classes.{col_name}: {e}")
+                        f"[MIGRATION] Added missing column: homeworks.{col_name}")
+                except Exception as e:
+                    db.session.rollback()
+                    print(f"[MIGRATION] Skipping homeworks.{col_name}: {e}")
 
         # One-time migration: mark pre-existing users as verified/approved.
         # Uses MigrationLog to ensure this only runs once, not on every restart.
@@ -950,6 +981,18 @@ def login():
         return redirect(url_for('dashboard'))
 
     if request.method == 'POST':
+        # Testing Bypass for Playwright
+        import os
+        if os.environ.get('APP_ENV') == 'testing' and not os.environ.get('RENDER'):
+            test_secret = os.environ.get('TEST_SECRET_KEY')
+            submitted_secret = request.form.get('test_secret_key') or request.headers.get('X-Test-Secret-Key')
+            if test_secret and submitted_secret == test_secret:
+                user = User.query.filter_by(username=request.form.get('username')).first()
+                if user:
+                    session.clear()
+                    login_user(user)
+                    return redirect(url_for('dashboard'))
+
         # Student PIN login (family code + PIN)
         if request.form.get('login_type') == 'student':
             family_code = request.form.get(
@@ -1319,6 +1362,19 @@ def schedule_create():
     end_str = data.get('end_time')
     is_recurring = data.get('is_recurring', False)
     recurrence_pattern = data.get('recurrence_pattern', None)
+
+    if isinstance(batch_id, str) and batch_id.startswith('course_'):
+        try:
+            course_id = int(batch_id.replace('course_', ''))
+            b = Batch.query.filter_by(course_class_id=course_id).first()
+            if not b:
+                b = Batch(name="Default Batch", course_class_id=course_id)
+                db.session.add(b)
+                db.session.commit()
+            batch_id = b.id
+        except Exception as e:
+            return jsonify({'success': False, 'message': f'Error resolving batch: {str(e)}'}), 400
+
 
     if not batch_id or not title or not start_str or not end_str:
         return jsonify({'success': False, 'message': 'Missing required fields'}), 400
@@ -2402,7 +2458,8 @@ def delete_student(student_id):
     course_id = student.course_id
     db.session.delete(student)
     db.session.commit()
-    return redirect(url_for('view_course', course_id=course_id))
+    return redirect(request.referrer or url_for('view_course', course_id=course_id))
+
 
 
 @app.route('/toggle_fee/<int:student_id>', methods=['POST'])
@@ -2724,6 +2781,70 @@ def create_homework(batch_id):
         msg += f' {notified_count} parent(s) notified via email.'
     flash(msg, 'success')
     return redirect(url_for('view_course', course_id=batch.course_class_id))
+
+
+@app.route('/homework', methods=['GET', 'POST'])
+@login_required
+def homework_and_assignments():
+    if current_user.role != 'teacher':
+        abort(403)
+        
+    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    batch_ids = [b.id for c in courses for b in c.batches]
+    
+    if request.method == 'POST':
+        batch_id = request.form.get('batch_id')
+        title = request.form.get('title', '').strip()
+        description = request.form.get('description', '').strip()
+        due_date_str = request.form.get('due_date', '').strip()
+        topic_name = request.form.get('topic_name', '').strip()
+        
+        if not batch_id or not title or not due_date_str:
+            flash('All required fields must be filled out.', 'error')
+            return redirect(url_for('homework_and_assignments'))
+            
+        batch = Batch.query.get_or_404(batch_id)
+        course = CourseClass.query.get_or_404(batch.course_class_id)
+        if course.user_id != current_user.id:
+            abort(403)
+            
+        try:
+            due_date = datetime.datetime.strptime(due_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            flash('Invalid date format.', 'error')
+            return redirect(url_for('homework_and_assignments'))
+            
+        resource_url = None
+        if 'additional_material' in request.files:
+            file = request.files['additional_material']
+            if file and file.filename != '':
+                from werkzeug.utils import secure_filename
+                filename = secure_filename(file.filename)
+                upload_dir = os.path.join('static', 'uploads', 'homework')
+                os.makedirs(upload_dir, exist_ok=True)
+                file.save(os.path.join(upload_dir, filename))
+                resource_url = f'/static/uploads/homework/{filename}'
+
+        hw = Homework(
+            batch_id=batch.id,
+            title=title,
+            description=description or None,
+            due_date=due_date,
+            resource_url=resource_url or None,
+            topic_name=topic_name or None
+        )
+        db.session.add(hw)
+        db.session.flush()
+        
+        for student in batch.students:
+            db.session.add(HomeworkStatus(homework_id=hw.id, student_id=student.id))
+            
+        db.session.commit()
+        flash(f'Homework "{title}" successfully assigned to {len(batch.students)} student(s)!', 'success')
+        return redirect(url_for('homework_and_assignments'))
+        
+    all_homeworks = Homework.query.filter(Homework.batch_id.in_(batch_ids)).order_by(Homework.due_date.desc()).all()
+    return render_template('homework.html', courses=courses, all_homeworks=all_homeworks)
 
 
 @app.route('/homework/delete/<int:hw_id>', methods=['POST'])

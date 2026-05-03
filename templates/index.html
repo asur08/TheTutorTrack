@@ -211,6 +211,7 @@
   <!-- Right Column: AI Insights & Requests -->
   <div class="space-y-8">
     <!-- AI Insights Card -->
+    {% if courses and all_students %}
     <section>
       <div class="flex items-center gap-2 mb-4">
         <span class="material-symbols-outlined text-primary"
@@ -238,6 +239,7 @@
         </div>
       </div>
     </section>
+    {% endif %}
 
     <!-- Pending Requests -->
     {% if pending_requests %}
@@ -279,83 +281,10 @@
     </section>
     {% endif %}
 
-    <!-- Support Access -->
-    <div class="bg-zinc-900 rounded-2xl p-6 text-white relative overflow-hidden">
-      <h4 class="text-lg font-bold mb-2 relative z-10">Need help?</h4>
-      <p class="text-xs text-zinc-400 mb-4 relative z-10">Our academic advisors are available 24/7 for you.</p>
-      <button onclick="document.getElementById('ticketModal').classList.remove('hidden');"
-        class="bg-white/10 hover:bg-white/20 text-white font-bold text-[11px] px-5 py-2.5 rounded-xl border border-white/10 transition-all relative z-10">
-        CONTACT SUPPORT
-      </button>
-      <span class="absolute -right-4 -bottom-4 material-symbols-outlined text-[80px] text-white/5">headset_mic</span>
-    </div>
   </div>
 </div>
 
 {% endif %}
-
-<!-- Modal for creating a class -->
-<div id="createClassModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
-  style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
-  <div class="bg-white rounded-2xl p-7 w-full max-w-md shadow-2xl border border-zinc-200">
-    <div class="flex items-center justify-between mb-6">
-      <div>
-        <h3 class="text-h2 text-zinc-900">Schedule New Class</h3>
-        <p class="text-body-sm text-zinc-500">Conflicts will be checked automatically.</p>
-      </div>
-      <button onclick="document.getElementById('createClassModal').classList.add('hidden');"
-        class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
-        <span class="material-symbols-outlined text-zinc-400">close</span>
-      </button>
-    </div>
-    <form id="scheduleClassForm" onsubmit="handleScheduleClass(event)" class="space-y-5">
-      <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Select Batch</label>
-        <select id="schedule_batch_id" required
-          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm">
-          <option value="">Choose a Batch</option>
-          {% for course in courses %}
-          <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
-            {% if course.batches %}
-              {% for b in course.batches %}
-              <option value="{{ b.id }}">{{ b.name }}</option>
-              {% endfor %}
-            {% else %}
-              <option disabled>No batches created yet</option>
-            {% endif %}
-          </optgroup>
-          {% endfor %}
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Class Title</label>
-        <input type="text" id="schedule_title" placeholder="e.g. Weekly Math Session" required
-          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
-      </div>
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Start Time</label>
-          <input type="datetime-local" id="schedule_start_time" required
-            class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">End Time</label>
-          <input type="datetime-local" id="schedule_end_time" required
-            class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
-        </div>
-      </div>
-      <div class="flex items-center gap-3 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
-        <input type="checkbox" id="schedule_is_recurring"
-          class="w-4 h-4 rounded border-zinc-300 text-primary focus:ring-primary" />
-        <label for="schedule_is_recurring" class="text-sm font-medium text-zinc-700">Recurring Weekly</label>
-      </div>
-      <button type="submit"
-        class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
-        CREATE CLASS
-      </button>
-    </form>
-  </div>
-</div>
 
 <!-- Support Ticket Modal -->
 <div id="ticketModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
@@ -402,51 +331,6 @@
     }).catch(err => {
       alert('Failed to copy: ' + err);
     });
-  }
-
-  async function handleScheduleClass(event) {
-    event.preventDefault();
-    const batch_id = document.getElementById('schedule_batch_id').value;
-    const title = document.getElementById('schedule_title').value;
-    const start_time = document.getElementById('schedule_start_time').value;
-    const end_time = document.getElementById('schedule_end_time').value;
-    const is_recurring = document.getElementById('schedule_is_recurring').checked;
-
-    try {
-      const response = await fetch('/api/schedule/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': '{{ csrf_token() }}'
-        },
-        body: JSON.stringify({ batch_id, title, start_time, end_time, is_recurring })
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        alert(data.error || data.message || 'Error scheduling class.');
-        return;
-      }
-      if (data.success) {
-        alert(data.message);
-        document.getElementById('createClassModal').classList.add('hidden');
-        document.getElementById('scheduleClassForm').reset();
-        window.location.reload(); // Reload to show new session
-      } else {
-        alert(data.message || 'Error scheduling class');
-      }
-    } catch (err) {
-      console.error('Network error scheduling class:', err);
-      alert('A network error occurred. Please try again later.');
-    }
-  }
-
-  function openSidebar() {
-    document.getElementById('main-sidebar').classList.remove('-translate-x-full');
-    document.getElementById('sidebar-overlay').classList.remove('hidden');
-  }
-  function closeSidebar() {
-    document.getElementById('main-sidebar').classList.add('-translate-x-full');
-    document.getElementById('sidebar-overlay').classList.add('hidden');
   }
 </script>
 {% endblock %}

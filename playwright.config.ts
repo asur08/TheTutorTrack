@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+process.env.APP_ENV = 'testing';
+process.env.TEST_SECRET_KEY = 'super_secret_test_key_2026';
+
 /**
  * Playwright Configuration
  * See https://playwright.dev/docs/test-configuration.
@@ -50,6 +53,10 @@ export default defineConfig({
       command: 'bash -c "source venv/bin/activate && python3 app.py"',
       url: 'http://localhost:5001',
       reuseExistingServer: !process.env.CI,
+      env: {
+        APP_ENV: 'testing',
+        TEST_SECRET_KEY: 'super_secret_test_key_2026'
+      }
     },
     {
       command: 'cd dashboard && npm run dev',

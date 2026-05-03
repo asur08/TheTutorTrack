@@ -27,6 +27,7 @@
   <div id="form-teacher">
     <form action="{{ url_for('login') }}" method="POST" class="space-y-5">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="test_secret_key" id="test_secret_key" value="">
       <div>
         <label for="username" class="label-dim">Email Address</label>
         <input type="email" id="username" name="username"
