@@ -260,7 +260,7 @@ class User(UserMixin, db.Model):
     upi_id = db.Column(db.String(100), nullable=True)
     institute_name = db.Column(db.String(150), nullable=True)
     teacher_id = db.Column(db.String(20), unique=True, nullable=True)
-    ai_credits = db.Column(db.Integer, default=10)
+    ai_credits = db.Column(db.Integer, default=50)
     is_trial = db.Column(db.Boolean, default=True)
     has_completed_onboarding = db.Column(db.Boolean, default=False)
     display_name = db.Column(db.String(150), nullable=True)
