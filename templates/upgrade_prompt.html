@@ -158,6 +158,19 @@
         Email <span style="color: rgba(245,158,11,0.55);">support@tutortrack.ai</span>
         to activate your Pro plan instantly.
       </p>
+
+      <!-- Top-up credits pack -->
+      <div class="mt-8 bg-surface-container/10 p-5 rounded-2xl border border-outline-variant/30 text-center">
+        <p class="text-xs font-bold uppercase tracking-wider text-amber-500 mb-2">Buy a Top-up Pack</p>
+        <p class="text-sm text-white font-semibold mb-3">Add 50 AI credits immediately for only ₹25</p>
+        <form action="{{ url_for('topup_credits') }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-body-sm font-semibold transition-colors">
+            Get 50 Credits Top-up
+          </button>
+        </form>
+      </div>
+
       <a href="{{ url_for('dashboard') }}"
          class="block mt-5 text-sm transition-opacity hover:opacity-70"
          style="color: rgba(255,255,255,0.28);">← Back to dashboard</a>

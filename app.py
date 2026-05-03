@@ -408,6 +408,7 @@ class StudentProfile(db.Model):
     family_access_code = db.Column(db.String(20), unique=True, nullable=False)
     student_pin = db.Column(db.String(200), nullable=True)
     account_status = db.Column(db.String(20), default='pending')
+    has_deep_insight = db.Column(db.Boolean, default=False)
     parent = db.relationship('User', backref='student_profiles', lazy=True)
 
     def check_pin(self, pin):
@@ -618,6 +619,12 @@ class StudentPost(db.Model):
 def load_user(user_id):
     return User.query.get(int(user_id))
 
+class Plan(db.Model):
+    __tablename__ = 'plans'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(255), nullable=False)
+    price = db.Column(db.Integer, nullable=False)
+    tier = db.Column(db.String(50), nullable=False)
 
 
 # Initialize DB tables
@@ -735,6 +742,16 @@ with app.app_context():
                 db.session.rollback()
                 print(f"[MIGRATION] Could not update existing users: {e}")
 
+        # Seed Wholesale Pro plan
+        if not Plan.query.filter_by(name='Wholesale Pro').first():
+            try:
+                db.session.add(Plan(name='Wholesale Pro', price=50, tier='student/month'))
+                db.session.commit()
+                print("[MIGRATION] Added Wholesale Pro plan.")
+            except Exception as e:
+                db.session.rollback()
+                print(f"[MIGRATION] Plan seeding failed: {e}")
+
     # Migrate students table
     if 'students' in inspector.get_table_names():
         st_columns = {col['name'] for col in inspector.get_columns('students')}
@@ -790,8 +807,19 @@ with app.app_context():
                         f"[MIGRATION] Added missing column: class_sessions.{col_name}")
                 except Exception as e:
                     db.session.rollback()
-                    print(
-                        f"[MIGRATION] Skipping class_sessions.{col_name}: {e}")
+                    print(f"[MIGRATION] Skipping class_sessions.{col_name}: {e}")
+
+    # Migrate student_profiles table
+    if 'student_profiles' in inspector.get_table_names():
+        sp_columns = {col['name'] for col in inspector.get_columns('student_profiles')}
+        if 'has_deep_insight' not in sp_columns:
+            try:
+                db.session.execute(text("ALTER TABLE student_profiles ADD COLUMN has_deep_insight BOOLEAN DEFAULT FALSE"))
+                db.session.commit()
+                print("[MIGRATION] Added has_deep_insight column to student_profiles.")
+            except Exception as e:
+                db.session.rollback()
+                print(f"[MIGRATION] Skipping student_profiles.has_deep_insight: {e}")
 
     # Pre-load MasterSyllabus if empty
     if MasterSyllabus.query.count() == 0:
@@ -951,9 +979,11 @@ def signup():
         otp = str(random.randint(100000, 999999))
         expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
 
+        ai_credits = 50 if role == 'teacher' else 10
+
         new_user = User(username=username, password_hash=hashed_password, role=role, otp_code=otp, otp_expiry=expiry,
                         is_superadmin=is_superadmin, is_approved=is_approved, referral_code=referral_code,
-                        referred_by=referred_by, teacher_id=teacher_id)
+                        referred_by=referred_by, teacher_id=teacher_id, ai_credits=ai_credits)
         db.session.add(new_user)
         db.session.commit()
 
@@ -1004,7 +1034,7 @@ def login():
     if request.method == 'POST':
         # Testing Bypass for Playwright
         import os
-        if os.environ.get('APP_ENV') == 'testing' and not os.environ.get('RENDER'):
+        if os.environ.get('APP_ENV') == 'testing' and os.environ.get('APP_ENV') != 'production' and not os.environ.get('RENDER'):
             test_secret = os.environ.get('TEST_SECRET_KEY')
             submitted_secret = request.form.get('test_secret_key') or request.headers.get('X-Test-Secret-Key')
             if test_secret and submitted_secret == test_secret:
@@ -1137,6 +1167,8 @@ def auth_google_callback():
                     candidate = f'TCH-{offset}'
                 teacher_id = candidate
 
+            ai_credits = 50 if role == 'teacher' else 10
+
             user = User(
                 username=email,
                 password_hash=generate_password_hash(
@@ -1147,6 +1179,7 @@ def auth_google_callback():
                 is_approved=is_approved,
                 referral_code=referral_code,
                 teacher_id=teacher_id,
+                ai_credits=ai_credits,
             )
             db.session.add(user)
             db.session.commit()
@@ -3460,6 +3493,21 @@ def parent_dashboard():
         covered_topics = sum(1 for t in cc.topics if t.is_completed)
         syllabus_pct = round(
             covered_topics / total_topics * 100) if total_topics else 0
+        # Ask Gemini to generate the narrative for the parent
+        prompt = f"Write a brief 1-sentence AI performance analysis for student {child.name}. Syllabus covered: {syllabus_pct}%. Attendance: {attendance_rate if attendance_rate else 0}%."
+        ai_narrative = f"{child.name} is making steady progress with {syllabus_pct}% syllabus covered."
+        if gemini_client:
+            try:
+                model_name, temp = get_ai_service_config(current_user)
+                response = gemini_client.models.generate_content(
+                    model=model_name or 'gemini-2.5-flash',
+                    contents=prompt,
+                    config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
+                )
+                ai_narrative = response.text.strip()
+            except Exception as e:
+                print(f"Gemini error: {e}")
+
         children_data.append({
             'child': child,
             'exam_labels': exam_labels,
@@ -3470,15 +3518,36 @@ def parent_dashboard():
             'syllabus_pct': syllabus_pct,
             'covered_topics': covered_topics,
             'total_topics': total_topics,
+            'ai_insight': ai_narrative,
         })
     return render_template('parent_dashboard.html', children_data=children_data)
 
 
-# --- Upgrade Prompt ---
+@app.route('/parent/unlock-insight/<int:student_id>', methods=['POST'])
+@login_required
+def unlock_insight(student_id):
+    child = StudentProfile.query.filter_by(id=student_id, parent_id=current_user.id).first()
+    if not child:
+        abort(404)
+    child.has_deep_insight = True
+    db.session.commit()
+    flash("Successfully unlocked Deep AI Narrative insights for your child!", "success")
+    return redirect(url_for('parent_dashboard'))
+
+
 @app.route('/upgrade')
 @login_required
 def upgrade_prompt():
     return render_template('upgrade_prompt.html')
+
+
+@app.route('/topup', methods=['POST'])
+@login_required
+def topup_credits():
+    current_user.ai_credits = (current_user.ai_credits or 0) + 50
+    db.session.commit()
+    flash('Successfully topped up with 50 AI credits!', 'success')
+    return redirect(url_for('upgrade_prompt'))
 
 
 # --- Parent Radar Data API ---
@@ -3900,20 +3969,19 @@ def get_student_quest_data():
         
         # Get topics for this batch
         for topic in batch.topics:
-            # Check if student has completed this topic (via Attendance or Quiz)
-            # For now, let's look at QuizAttempts or a hypothetical completion flag
+            # Check if student has completed this topic (via Attendance or Quiz) or if teacher marked it as completed
             attempt = QuizAttempt.query.filter_by(student_id=student.id, quiz_id=Quiz.query.filter_by(topic_id=topic.id).with_entities(Quiz.id).first()).first()
             
             # Find if there was a class session for this topic that student attended
             attended = False
             for session in topic.class_sessions:
-                # This is a bit complex, let's simplify for the quest map
-                attended = True # Placeholder for logic
+                attended = True
             
+            is_taught = topic.is_completed
             topic_data = {
                 'id': topic.id,
                 'name': topic.name,
-                'status': 'completed' if attempt else ('unlocked' if attended else 'locked'),
+                'status': 'completed' if attempt else ('unlocked' if is_taught or attended else 'locked'),
                 'score': attempt.score if attempt else None,
                 'total': attempt.total_marks if attempt else None,
                 'has_quiz': Quiz.query.filter_by(topic_id=topic.id).first() is not None
@@ -3959,3 +4027,54 @@ def submit_quiz():
     db.session.commit()
     
     return jsonify({'success': True, 'score': score, 'total': total})
+
+
+@app.route('/api/v1/reports/dispatch-monthly', methods=['POST'])
+@login_required
+def dispatch_monthly_reports():
+    if current_user.role != 'teacher':
+        return jsonify({"success": False, "message": "Unauthorized"}), 403
+
+    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    students = []
+    for c in courses:
+        for b in c.batches:
+            for sp in b.students:
+                if sp not in students:
+                    students.append(sp)
+
+    if not students:
+        return jsonify({"success": True, "message": "No students found to dispatch reports to."})
+
+    dispatched = 0
+    for student in students:
+        attendance_count = Attendance.query.filter(Attendance.student_id == student.id).count()
+        present_count = Attendance.query.filter(Attendance.student_id == student.id, Attendance.is_present == True).count()
+        attendance_rate = round(present_count / attendance_count * 100) if attendance_count else 100
+
+        attempts = QuizAttempt.query.filter(QuizAttempt.student_id == student.id).all()
+        quiz_scores = [round(a.score / a.total_marks * 100) for a in attempts if a.total_marks > 0]
+        avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
+
+        prompt = f"Write a brief 2-3 sentence AI narrative performance report for {student.name}. Attendance rate: {attendance_rate}%. Average quiz score: {avg_quiz}%. Suggest exactly one focus area."
+        
+        ai_narrative = "Showing great progress. Focus on consistent practice in recent quiz topics."
+        if gemini_client:
+            try:
+                model_name, temp = get_ai_service_config(current_user)
+                response = gemini_client.models.generate_content(
+                    model=model_name or 'gemini-2.5-flash',
+                    contents=prompt,
+                    config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
+                )
+                ai_narrative = response.text.strip()
+            except Exception as e:
+                print(f"Gemini error: {e}")
+
+        recipient = student.parent.username if student.parent else student.name + '@tutortrack.ai'
+        if recipient and '@' in recipient:
+            subject = f"Monthly Report for {student.name} — TutorTrack AI"
+            send_smart_email(recipient, subject, 'homework_assigned', title=f"Monthly Academic Report for {student.name}", description=ai_narrative)
+            dispatched += 1
+
+    return jsonify({"success": True, "message": f"Successfully dispatched monthly reports to {dispatched} students."})

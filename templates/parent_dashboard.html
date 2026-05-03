@@ -257,6 +257,38 @@
       {% endif %}
     </div>
 
+    <!-- ── Deep AI Performance Narrative Section ────────────────────── -->
+    <div class="px-6 py-5 border-t border-outline-variant">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="material-symbols-outlined text-teal-600" style="font-size:20px; font-variation-settings:'FILL' 1;">auto_awesome</span>
+        <p class="text-label-sm font-semibold text-secondary uppercase tracking-widest">Deep AI Performance Narrative</p>
+      </div>
+
+      {% if item.child.has_deep_insight %}
+      <div class="bg-teal-50/50 p-4 rounded-xl border border-teal-100/80 text-body-sm text-on-background leading-relaxed shadow-sm">
+        {{ item.ai_insight }}
+      </div>
+      {% else %}
+      <div class="relative rounded-xl border border-outline-variant bg-zinc-50/30 overflow-hidden min-h-[110px] flex items-center justify-center p-4">
+        <!-- Blurred background text -->
+        <p class="text-body-sm text-zinc-400 select-none filter blur-md w-full text-center">
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Curabitur maximus tincidunt libero, nec vulputate nisi tempus vel.
+        </p>
+        
+        <!-- Call to action overlay -->
+        <div class="absolute inset-0 flex flex-col items-center justify-center bg-white/40 p-4 text-center">
+          <p class="text-xs font-bold text-zinc-800 mb-2">Upgrade to Unlock Deep Insight</p>
+          <form action="{{ url_for('unlock_insight', student_id=item.child.id) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="px-3.5 py-1.5 bg-primary text-white text-xs font-bold rounded-xl hover:bg-primary/90 transition shadow-sm flex items-center gap-1 mx-auto">
+              Unlock for ₹50
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
   </div>
 </div>
 {% endfor %}

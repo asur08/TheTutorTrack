@@ -42,6 +42,14 @@
           <span class="material-symbols-outlined text-[18px]">content_copy</span>
         </button>
       </div>
+      <form action="{{ url_for('dispatch_monthly_reports') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit"
+          class="bg-teal-600 hover:bg-teal-700 text-white font-label-md px-5 py-2.5 rounded-xl transition-all shadow-sm flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px]">send</span>
+          Dispatch Monthly Reports
+        </button>
+      </form>
       <button onclick="document.getElementById('createClassModal').classList.remove('hidden');"
         class="bg-primary hover:bg-primary-dark text-white font-label-md px-5 py-2.5 rounded-xl transition-all shadow-sm flex items-center gap-2">
         <span class="material-symbols-outlined text-[18px]">add</span>
