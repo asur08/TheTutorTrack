@@ -316,9 +316,13 @@
           <option value="">Choose a Batch</option>
           {% for course in courses %}
           <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
-            {% for b in course.batches %}
-            <option value="{{ b.id }}">{{ b.name }}</option>
-            {% endfor %}
+            {% if course.batches %}
+              {% for b in course.batches %}
+              <option value="{{ b.id }}">{{ b.name }}</option>
+              {% endfor %}
+            {% else %}
+              <option disabled>No batches created yet</option>
+            {% endif %}
           </optgroup>
           {% endfor %}
         </select>

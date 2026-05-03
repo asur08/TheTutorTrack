@@ -1923,13 +1923,22 @@ def dashboard():
             today = datetime.date.today()
             pending_homework = []
             seen_hw_ids = set()
+            
+            # Find the batches the student belongs to
+            student_profiles = StudentProfile.query.filter_by(parent_id=current_user.id).all()
+            batch_profile_map = {p.batch_id: p.id for p in student_profiles}
+
             for enr in enrollments:
                 if enr.status == 'approved':
                     for batch in enr.course.batches:
-                        for hw in batch.homeworks:
-                            if hw.id not in seen_hw_ids and hw.due_date >= today:
-                                pending_homework.append(hw)
-                                seen_hw_ids.add(hw.id)
+                        if batch.id in batch_profile_map:
+                            sp_id = batch_profile_map[batch.id]
+                            for hw in batch.homeworks:
+                                if hw.id not in seen_hw_ids and hw.due_date >= today:
+                                    hs = HomeworkStatus.query.filter_by(homework_id=hw.id, student_id=sp_id).first()
+                                    if not hs or not hs.is_completed:
+                                        pending_homework.append(hw)
+                                        seen_hw_ids.add(hw.id)
             pending_homework.sort(key=lambda h: h.due_date)
 
             # Check if rostered
@@ -2717,24 +2726,39 @@ def create_homework(batch_id):
     return redirect(url_for('view_course', course_id=batch.course_class_id))
 
 
+@app.route('/homework/delete/<int:hw_id>', methods=['POST'])
+@login_required
+def delete_homework(hw_id):
+    hw = Homework.query.get_or_404(hw_id)
+    batch = Batch.query.get_or_404(hw.batch_id)
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+    
+    course_id = batch.course_class_id
+    title = hw.title
+    
+    # Cascade delete statuses manually if not handled by relationship
+    HomeworkStatus.query.filter_by(homework_id=hw_id).delete()
+    db.session.delete(hw)
+    db.session.commit()
+    
+    flash(f'Homework "{title}" deleted.', 'success')
+    return redirect(url_for('view_course', course_id=course_id))
+
+
 @app.route('/api/homework/<int:hw_id>/toggle', methods=['POST'])
 @login_required
 def toggle_homework_api(hw_id):
     if current_user.role != 'student':
         return {"error": "Unauthorized"}, 403
     hw = Homework.query.get_or_404(hw_id)
-    sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
+    sp = StudentProfile.query.filter_by(parent_id=current_user.id, batch_id=hw.batch_id).first()
     if not sp:
-        enr = Enrollment.query.filter_by(student_id=current_user.id, status='approved').first()
-        batch = None
-        if enr and enr.course.batches:
-            batch = enr.course.batches[0]
-
         import string
         code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
         sp = StudentProfile(
             name=current_user.display_name or current_user.username.split('@')[0],
-            batch_id=batch.id if batch else 1,
+            batch_id=hw.batch_id,
             parent_id=current_user.id,
             family_access_code=code,
             account_status='active'

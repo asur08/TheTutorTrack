@@ -124,6 +124,7 @@
     <button class="cd-tab" onclick="showTab('students');">Students</button>
     <button class="cd-tab" onclick="showTab('schedule');">Schedule</button>
     <button class="cd-tab" onclick="showTab('attendance');">Attendance</button>
+    <button class="cd-tab" onclick="showTab('homework');">Homework</button>
   </div>
 
   <!-- ════════════════════════════ OVERVIEW TAB ════════════════════════════ -->
@@ -219,8 +220,8 @@
               <button type="submit" title="Remove student"
                 style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 5px 7px; cursor: pointer; transition: all 200ms;"
                 onmouseover="this.style.background='rgba(239, 68, 68, 0.15)'; this.style.borderColor='rgba(239, 68, 68, 0.3)';"
-                onmouseout="this.style.background='rgba(255, 255, 255, 0.05)'; this.style.borderColor='rgba(255, 255, 255, 0.08)';" onclick="">
-                <i class="ph ph-trash" style="font-size: 14px; color: rgba(255, 255, 255, 0.40);"></i>
+                onmouseout="this.style.background='rgba(255, 255, 255, 0.05)'; this.style.borderColor='rgba(255, 255, 255, 0.08)';">
+                <i class="ph ph-trash" style="font-size: 14px; color: rgba(255, 255, 255, 0.40); pointer-events: none;"></i>
               </button>
             </form>
           </div>
@@ -356,6 +357,85 @@
       <p style="color: rgba(255,255,255,0.35);">No sessions scheduled yet.</p>
     </div>
     {% endif %}
+  </div>
+
+  <!-- ════════════════════════════ HOMEWORK TAB ════════════════════════════ -->
+  <div id="tab-homework" class="tab-panel">
+    {% for batch in course.batches %}
+    <div class="cd-card p-5 mb-5">
+      <div class="flex items-center justify-between mb-4">
+        <p class="text-xs font-bold uppercase tracking-widest"
+           style="color: rgba(45,212,191,0.65);">Homework Management — {{ batch.name }}</p>
+        <button onclick="document.getElementById('hw-form-{{ batch.id }}').classList.toggle('hidden')"
+                class="cd-btn-teal" style="padding: 0.35rem 0.85rem; font-size: 0.75rem;">
+          <span class="material-symbols-outlined text-[14px]">add</span>
+          New Assignment
+        </button>
+      </div>
+
+      <!-- Create Homework Form -->
+      <div id="hw-form-{{ batch.id }}" class="hidden mb-6 bg-white/5 p-4 rounded-xl border border-white/10 animate-fade-in">
+        <form action="{{ url_for('create_homework', batch_id=batch.id) }}" method="POST" class="space-y-4">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Assignment Title</label>
+              <input type="text" name="title" required placeholder="e.g. Algebra Exercise 1" class="cd-input" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Due Date</label>
+              <input type="date" name="due_date" required class="cd-input" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Description (Optional)</label>
+            <textarea name="description" placeholder="Instructions for students..." rows="2" class="cd-input resize-none"></textarea>
+          </div>
+          <div class="flex items-center justify-between pt-2">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" name="notify_parents" class="w-3.5 h-3.5 rounded border-white/20 bg-white/5 text-[#2dd4bf] focus:ring-0" />
+              <span class="text-[11px] text-zinc-400">Notify parents via email</span>
+            </label>
+            <button type="submit" class="cd-btn-teal">Assign to {{ batch.students|length }} Students</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Homework List -->
+      {% if batch.homeworks %}
+      <div class="space-y-2.5">
+        {% for hw in batch.homeworks | sort(attribute='due_date', reverse=True) %}
+        <div class="flex items-center justify-between p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-0.5">
+              <p class="text-sm font-semibold text-white truncate">{{ hw.title }}</p>
+              <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-white/5 text-zinc-400 border border-white/10">
+                Due {{ hw.due_date.strftime('%b %d') }}
+              </span>
+            </div>
+            {% if hw.description %}
+            <p class="text-[11px] text-zinc-500 truncate">{{ hw.description }}</p>
+            {% endif %}
+          </div>
+          <div class="flex items-center gap-2 ml-4">
+            <form action="{{ url_for('delete_homework', hw_id=hw.id) }}" method="POST"
+                  onsubmit="return confirm('Permanently delete this assignment and all student progress?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="text-zinc-500 hover:text-red-400 transition-colors">
+                <span class="material-symbols-outlined text-[18px]">delete</span>
+              </button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-6 border border-dashed border-white/10 rounded-xl">
+        <p class="text-[11px]" style="color: rgba(255,255,255,0.25);">No homework assigned to this batch yet.</p>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
   </div>
 
 </div>
