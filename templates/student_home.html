@@ -137,7 +137,7 @@
         <li class="flex items-start gap-4 px-6 py-4 transition-colors {% if hs.is_completed %}bg-zinc-50{% endif %}"
             id="hw-item-{{ hs.id }}">
           <button
-            onclick="toggleHomework({{ hs.id }}, this)"
+            onclick="toggleHomework('{{ hs.id }}', this)"
             data-task-id="{{ hs.homework.id }}"
             class="mt-0.5 w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center transition-all
               {% if hs.is_completed %}bg-primary border-primary{% else %}border-zinc-300 hover:border-primary{% endif %}"
