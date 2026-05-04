@@ -75,12 +75,9 @@ export default function PrivacyPolicy() {
             </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-bold mb-3 text-zinc-900 dark:text-white">
-              7. Proprietor Details
-            </h2>
-            <p className="leading-relaxed">
-              This platform is owned and managed by <strong className="text-zinc-900 dark:text-white">Lakshmi Narayanan</strong>. For any inquiries regarding data protection, please contact our administrative support team.
+          <section className="text-center pt-6">
+            <p className="text-xl font-semibold text-zinc-900 dark:text-white italic tracking-wide">
+              Made with love, from God&apos;s own country.
             </p>
           </section>
         </div>

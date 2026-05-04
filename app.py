@@ -768,6 +768,19 @@ with app.app_context():
                 db.session.rollback()
                 print(f"[MIGRATION] Could not update existing users: {e}")
 
+        # One-time migration: set all existing teachers' AI credits to 50
+        if not MigrationLog.query.filter_by(migration_key='teacher_credits_50_v1').first():
+            try:
+                db.session.execute(text(
+                    "UPDATE users SET ai_credits = 50 WHERE role = 'teacher'"))
+                db.session.add(MigrationLog(
+                    migration_key='teacher_credits_50_v1'))
+                db.session.commit()
+                print("[MIGRATION] One-time: updated AI credits for all teachers to 50.")
+            except Exception as e:
+                db.session.rollback()
+                print(f"[MIGRATION] Could not update teacher AI credits: {e}")
+
         # Seed Wholesale Pro plan
         if not Plan.query.filter_by(name='Wholesale Pro').first():
             try:
@@ -2062,18 +2075,29 @@ def dashboard():
 
             all_students_raw = []
             for c in courses:
-                for sp in c.students:
-                    if sp not in all_students_raw:
-                        all_students_raw.append(sp)
+                for b in c.batches:
+                    for sp in b.students:
+                        if sp not in all_students_raw:
+                            all_students_raw.append(sp)
+                for s in c.students:
+                    if s not in all_students_raw:
+                        all_students_raw.append(s)
 
             all_students = []
             for sp in all_students_raw:
-                attendance_cnt = Attendance.query.filter_by(student_id=sp.id).count()
-                quiz_cnt = QuizAttempt.query.filter_by(student_id=sp.id).count()
+                attendance_cnt = Attendance.query.filter_by(student_id=sp.id).count() if hasattr(sp, 'batch_id') else 0
+                quiz_cnt = QuizAttempt.query.filter_by(student_id=sp.id).count() if hasattr(sp, 'batch_id') else 0
+                is_profile = hasattr(sp, 'batch_id')
+                batch_name = 'No Batch'
+                if is_profile and sp.batch:
+                    batch_name = sp.batch.name
+                elif not is_profile:
+                    batch_name = 'Legacy' if hasattr(sp, 'roll_number') else 'No Batch'
+
                 all_students.append({
                     'id': sp.id,
                     'name': sp.name,
-                    'batch_name': sp.batch.name if sp.batch else 'No Batch',
+                    'batch_name': batch_name,
                     'has_data': (attendance_cnt > 0 or quiz_cnt > 0)
                 })
 
@@ -2109,7 +2133,7 @@ def dashboard():
                     'syllabus_pct': syllabus_pct,
                     'attendance_pct': attendance_pct,
                     'avg_score': avg_score,
-                    'student_count': len(c.students),
+                    'student_count': len(c.students) + sum(len(b.students) for b in c.batches),
                     'batch_count': len(c.batches),
                 }
 
