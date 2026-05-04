@@ -66,9 +66,9 @@ export default function ContactSection() {
             </div>
 
             <div>
-              <h3 className="text-lg font-bold text-white mb-2">Office Context</h3>
+              <h3 className="text-lg font-bold text-white mb-2">Ready to transform your teaching?</h3>
               <p className="text-sm text-zinc-400 leading-relaxed">
-                Based in Kochi, Kerala
+                Join forward-thinking educators and parents today. Sign up and start creating better learning outcomes.
               </p>
             </div>
           </div>

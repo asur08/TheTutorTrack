@@ -60,7 +60,7 @@
                     <span class="material-symbols-outlined" style="font-size:16px">check_circle</span>
                   </button>
                 </form>
-                <button onclick="generateQuiz({{ topic.id }})" id="quiz-btn-{{ topic.id }}" class="p-1 rounded text-primary hover:bg-primary/10 transition-colors" title="Generate AI Quiz">
+                <button onclick="generateQuiz('{{ topic.id }}')" id="quiz-btn-{{ topic.id }}" class="p-1 rounded text-primary hover:bg-primary/10 transition-colors" title="Generate AI Quiz">
                   <span class="material-symbols-outlined" style="font-size:16px">bolt</span>
                 </button>
                 <form action="{{ url_for('delete_topic', topic_id=topic.id) }}" method="POST">
@@ -89,7 +89,7 @@
                 {{ topic.name }}
               </span>
               {% if current_user.role == 'teacher' %}
-                <button onclick="generateQuiz({{ topic.id }})" id="quiz-btn-{{ topic.id }}" class="p-1 rounded text-primary hover:bg-primary/10 transition-colors" title="Generate AI Quiz">
+                <button onclick="generateQuiz('{{ topic.id }}')" id="quiz-btn-{{ topic.id }}" class="p-1 rounded text-primary hover:bg-primary/10 transition-colors" title="Generate AI Quiz">
                   <span class="material-symbols-outlined" style="font-size:16px">bolt</span>
                 </button>
                 <form action="{{ url_for('toggle_topic', topic_id=topic.id) }}" method="POST" class="opacity-0 group-hover:opacity-100 transition-opacity">
