@@ -13,6 +13,7 @@ import {
   Zap,
   LogOut,
 } from "lucide-react"
+import { globalLogout } from "@/lib/auth-utils"
 
 import {
   Sidebar,
@@ -158,7 +159,10 @@ export function AppSidebar() {
               >
                 <DropdownMenuItem className="cursor-pointer">Profile</DropdownMenuItem>
                 <DropdownMenuItem className="cursor-pointer">Account Settings</DropdownMenuItem>
-                <DropdownMenuItem className="cursor-pointer text-destructive focus:text-destructive">
+                <DropdownMenuItem 
+                  className="cursor-pointer text-destructive focus:text-destructive"
+                  onClick={globalLogout}
+                >
                   <LogOut className="mr-2 size-4" />
                   Log out
                 </DropdownMenuItem>
@@ -167,7 +171,10 @@ export function AppSidebar() {
           </SidebarMenuItem>
           
           <SidebarMenuItem className="group-data-[collapsible=icon]:hidden mt-2">
-            <SidebarMenuButton className="text-muted-foreground hover:text-destructive transition-colors">
+            <SidebarMenuButton 
+              className="text-muted-foreground hover:text-destructive transition-colors"
+              onClick={globalLogout}
+            >
               <LogOut className="size-4" />
               <span>Logout</span>
             </SidebarMenuButton>

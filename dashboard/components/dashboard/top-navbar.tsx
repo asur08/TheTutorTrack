@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { globalLogout } from "@/lib/auth-utils"
 
 export function TopNavbar() {
   return (
@@ -80,18 +81,35 @@ export function TopNavbar() {
         </DropdownMenu>
 
         {/* User avatar with name */}
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:flex flex-col items-end">
-            <span className="text-sm font-medium">Ms. Anjali</span>
-            <span className="text-xs text-muted-foreground">(Teacher)</span>
-          </div>
-          <Avatar className="size-9 border-2 border-primary/20">
-            <AvatarImage src="/avatars/teacher.jpg" alt="Ms. Anjali" />
-            <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
-              MA
-            </AvatarFallback>
-          </Avatar>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <div className="flex items-center gap-3 cursor-pointer">
+              <div className="hidden sm:flex flex-col items-end">
+                <span className="text-sm font-medium">Ms. Anjali</span>
+                <span className="text-xs text-muted-foreground">(Teacher)</span>
+              </div>
+              <Avatar className="size-9 border-2 border-primary/20">
+                <AvatarImage src="/avatars/teacher.jpg" alt="Ms. Anjali" />
+                <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
+                  MA
+                </AvatarFallback>
+              </Avatar>
+            </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="cursor-pointer">Profile</DropdownMenuItem>
+            <DropdownMenuItem className="cursor-pointer">Settings</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem 
+              className="cursor-pointer text-destructive focus:text-destructive"
+              onClick={globalLogout}
+            >
+              Logout
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   )

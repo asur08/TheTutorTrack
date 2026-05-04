@@ -242,6 +242,7 @@ class User(UserMixin, db.Model):
     __tablename__ = 'users'
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(100), unique=True, nullable=False)
+    uuid = db.Column(db.String(36), unique=True, nullable=True) # Supabase Auth ID
     password_hash = db.Column(db.String(200), nullable=False)
     role = db.Column(db.String(20), default='student')
     is_verified = db.Column(db.Boolean, default=False)
@@ -1249,6 +1250,23 @@ def auth_google_callback():
                 user.app_metadata = meta
                 db.session.commit()
 
+@app.route('/api/auth/reconcile', methods=['POST'])
+def auth_reconcile():
+    data = request.get_json()
+    email = data.get('email', '').lower().strip()
+    uuid = data.get('uuid')
+
+    if not email or not uuid:
+        return jsonify({'error': 'Missing email or uuid'}), 400
+
+    user = User.query.filter_by(username=email).first()
+    if user:
+        user.uuid = uuid
+        db.session.commit()
+        return jsonify({'status': 'success', 'role': user.role})
+
+    return jsonify({'status': 'not_found'}), 404
+
         if bool(user.is_suspended):
             flash('Your account has been suspended.', 'error')
             return redirect(url_for('login'))
@@ -2016,6 +2034,11 @@ def privacy():
 @app.route('/terms')
 def terms():
     return render_template('terms.html')
+
+@app.route('/contact')
+def contact():
+    return render_template('contact.html')
+
 
 
 @app.route('/api/contact', methods=['POST'])

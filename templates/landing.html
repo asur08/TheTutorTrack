@@ -4,12 +4,13 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>TutorTrack — Intelligent Tutoring Platform</title>
-<meta name="description" content="Real-Time Progress Tracking for Kochi’s Best Tutors. Empowering students through AI-driven Quest Maps." />
+<meta name="description" content="Empowering Kochi's best tutors with real-time AI insights and Quest Maps." />
 <meta property="og:title" content="TutorTrack" />
 <meta property="og:site_name" content="TutorTrack" />
-<meta property="og:description" content="Real-Time Progress Tracking for Kochi’s Best Tutors. Empowering students through AI-driven Quest Maps." />
+<meta property="og:description" content="Empowering Kochi's best tutors with real-time AI insights and Quest Maps." />
 <meta property="og:type" content="website" />
-<meta property="og:image" content="/static/images/icon-512x512.png" />
+<meta property="og:url" content="https://www.thetutortrack.com" />
+<meta property="og:image" content="/static/images/icon-512x512.webp" />
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
@@ -361,13 +362,43 @@ body { font-family: 'Geist', ui-sans-serif; -webkit-font-smoothing: antialiased;
   </script>
 
   <!-- Footer -->
-  <footer class="text-center pb-8 flex flex-col items-center gap-2">
-    <p style="font-size:11px; color:rgba(255,255,255,0.18); letter-spacing:0.04em;">
-      © 2026 The Tutor Track · Built for educators who care
-    </p>
-    <div class="flex items-center gap-4">
-      <a href="/privacy" class="text-[11px] text-zinc-500 hover:text-white transition-colors">Privacy Policy</a>
-      <a href="/terms" class="text-[11px] text-zinc-500 hover:text-white transition-colors">Terms of Service</a>
+  <footer class="text-center pb-12 flex flex-col items-center gap-6 border-t border-white/5 pt-12">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-left w-full max-w-4xl px-6">
+      <div>
+        <h4 class="text-[11px] font-bold text-white uppercase tracking-wider mb-4">Platform</h4>
+        <ul class="space-y-2">
+          <li><a href="/signup?role=teacher" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Tutor Portal</a></li>
+          <li><a href="/signup?role=parent" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Parent Portal</a></li>
+          <li><a href="/signup?role=student" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Student Corner</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="text-[11px] font-bold text-white uppercase tracking-wider mb-4">Support</h4>
+        <ul class="space-y-2">
+          <li><a href="/contact" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Contact Us</a></li>
+          <li><a href="mailto:support@thetutortrack.com" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Email Support</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="text-[11px] font-bold text-white uppercase tracking-wider mb-4">Legal</h4>
+        <ul class="space-y-2">
+          <li><a href="/privacy" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Privacy Policy</a></li>
+          <li><a href="/terms" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Terms of Service</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="text-[11px] font-bold text-white uppercase tracking-wider mb-4">Community</h4>
+        <ul class="space-y-2">
+          <li><a href="#" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Founders' Blog</a></li>
+          <li><a href="#" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Kochi Tutors Network</a></li>
+        </ul>
+      </div>
+    </div>
+    
+    <div class="flex flex-col items-center gap-2">
+      <p style="font-size:11px; color:rgba(255,255,255,0.18); letter-spacing:0.04em;">
+        © 2026 The Tutor Track · Built for educators who care in Kochi
+      </p>
     </div>
   </footer>
 

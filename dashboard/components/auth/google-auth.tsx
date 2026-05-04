@@ -2,6 +2,9 @@
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { supabase } from "@/lib/supabase"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -31,6 +34,27 @@ function GoogleIcon({ className }: { className?: string }) {
 }
 
 export function GoogleAuthCard() {
+  const router = useRouter()
+  const [loading, setLoading] = useState(false)
+
+  const handleSignIn = async () => {
+    setLoading(true)
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
+      })
+
+      if (error) throw error
+    } catch (error) {
+      console.error('Error signing in:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       {/* Glassmorphism backdrop */}
@@ -53,9 +77,11 @@ export function GoogleAuthCard() {
           <Button
             variant="outline"
             className="w-full h-12 text-base font-medium gap-3 hover:bg-muted transition-colors"
+            onClick={handleSignIn}
+            disabled={loading}
           >
             <GoogleIcon className="size-5" />
-            Continue with Google
+            {loading ? "Connecting..." : "Continue with Google"}
           </Button>
           
           <p className="text-center text-xs text-muted-foreground px-6">

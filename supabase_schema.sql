@@ -97,3 +97,20 @@ CREATE POLICY "Teachers can view their class schedule"
     ON public.class_schedule FOR ALL
     USING (teacher_id = NULLIF(current_setting('app.current_user_id', true), '')::integer);
 
+
+-- Email Fallback Policies for Reconciliation
+CREATE POLICY "Allow select by email fallback" ON public.dashboard_batches
+    FOR SELECT
+    USING (
+        teacher_id = (SELECT id FROM public.users WHERE username = (auth.jwt() ->> 'email'))
+    );
+
+CREATE POLICY "Allow select syllabus by email fallback" ON public.syllabus_topics
+    FOR ALL
+    USING (
+        EXISTS (
+            SELECT 1 FROM public.dashboard_batches b
+            JOIN public.users u ON b.teacher_id = u.id
+            WHERE b.id = syllabus_topics.batch_id AND u.username = (auth.jwt() ->> 'email')
+        )
+    );
