@@ -74,7 +74,7 @@
         </div>
         <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-100">
           <p class="text-xs uppercase tracking-widest text-zinc-400 mb-1">Class</p>
-          <p class="font-semibold text-zinc-800">Grade {{ student.batch.course_class.grade_level }} — {{ student.batch.course_class.subject }}</p>
+          <p class="font-semibold text-zinc-800">Grade {{ student.batch.course.grade_level }} — {{ student.batch.course.subject }}</p>
         </div>
         {% if student.age %}
         <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-100">
@@ -245,7 +245,7 @@
             const data = await res.json();
             
             if (data.courses && data.courses.length > 0) {
-                const topics = data.courses[0].topics; 
+                const topics = (data.courses && data.courses.length > 0) ? data.courses[0].topics : []; 
                 const completedCount = topics.filter(t => t.status === 'completed').length;
                 progressText.innerText = `${completedCount}/${topics.length} Completed`;
                 

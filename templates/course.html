@@ -22,9 +22,9 @@
     <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
       <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
         <h2 class="text-h3 font-semibold text-on-background">Syllabus</h2>
-        <span class="text-label-sm text-secondary uppercase tracking-wider">
-          {{ covered_topics|length }} / {{ covered_topics|length + pending_topics|length }} covered
-        </span>
+           <span class="text-label-sm text-secondary uppercase tracking-wider">
+             {{ covered_topics|length }} / {{ (covered_topics|length + pending_topics|length) }} covered
+           </span>
       </div>
 
       {% if current_user.role == 'teacher' %}
@@ -378,7 +378,7 @@
             </form>
             {% if batch.sessions %}
             <div class="mt-2 space-y-1">
-              {% for s in batch.sessions | sort(attribute='date', reverse=True) | list %}{% if loop.index <= 3 %}
+              {% for s in batch.sessions | sort(attribute='date', reverse=True) %}{% if loop.index <= 3 %}
               <a href="{{ url_for('take_attendance', session_id=s.id) }}"
                  class="flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-surface-container-low group text-body-sm">
                 <span class="text-zinc-500 group-hover:text-on-surface">{{ s.label or 'Session' }} · {{ s.date.strftime('%d %b') }}</span>
@@ -534,7 +534,7 @@
       <span class="material-symbols-outlined">close</span>
     </button>
     <h2 class="text-h3 font-semibold text-on-background mb-1">✨ AI Teaching Insight</h2>
-    <div id="aiLoading" class="py-8 flex-col items-center gap-3" style="display:none">
+    <div id="aiLoading" class="py-8 flex flex-col items-center gap-3" style="display:none">
       <div class="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
       <p class="text-body-sm text-secondary text-center">Analyzing with AI...</p>
     </div>
@@ -605,9 +605,9 @@ async function generateQuiz(topicId) {
     btn.disabled = true;
 
     try {
-        const resp = await fetch(`/ai/generate_quiz/${topicId}`, {
+        const resp = await fetch("/ai/generate_quiz/" + topicId, {
             method: 'POST',
-            headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+            headers: { 'X-CSRFToken': "{{ csrf_token() }}" }
         });
         const data = await resp.json();
         if (data.success) {

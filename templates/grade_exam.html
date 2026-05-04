@@ -6,10 +6,10 @@
 <div class="max-w-2xl mx-auto py-8 px-4">
 
   <div class="mb-6">
-    <a href="{{ url_for('view_course', course_id=batch.course_class_id) }}"
-       class="text-sm text-secondary hover:text-primary transition-colors flex items-center gap-1 mb-4">
+    <a href="{{ url_for('view_course', course_id=batch.course_class.id) }}"
+      class="text-sm text-secondary hover:text-primary transition-colors flex items-center gap-1 mb-4">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
       </svg>
       Back to class
     </a>
@@ -20,15 +20,15 @@
   </div>
 
   {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      {% for category, message in messages %}
-        <div class="mb-4 px-4 py-3 rounded-xl text-sm font-medium
+  {% if messages %}
+  {% for category, message in messages %}
+  <div class="mb-4 px-4 py-3 rounded-xl text-sm font-medium
           {% if category in ('danger','error') %}bg-red-50 text-red-700 border border-red-100
           {% else %}bg-teal-50 text-teal-700 border border-teal-100{% endif %}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    {% endif %}
+    {{ message }}
+  </div>
+  {% endfor %}
+  {% endif %}
   {% endwith %}
 
   <!-- Vision Grading Panel -->
@@ -36,13 +36,13 @@
     <div class="flex items-center justify-between mb-3">
       <div>
         <h2 class="text-title-sm font-semibold text-on-background flex items-center gap-2">
-          <span class="material-symbols-outlined text-[20px] text-primary" style="font-variation-settings:'FILL' 1;">photo_camera</span>
+          <span class="material-symbols-outlined text-[20px] text-primary"
+            style="font-variation-settings:'FILL' 1;">photo_camera</span>
           Scan Answer Sheet
         </h2>
         <p class="text-body-xs text-secondary mt-0.5">Use AI to read marks from a photo of the answer sheet.</p>
       </div>
-      <button type="button" id="btn-open-camera"
-        onclick="openCamera()"
+      <button id="btn-open-camera" onclick="openCamera()"
         class="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-xl text-body-sm font-semibold transition-all active:scale-95">
         <span class="material-symbols-outlined text-[18px]">camera_alt</span>
         Open Camera
@@ -68,8 +68,10 @@
     </div>
 
     <!-- Vision result -->
-    <div id="vision-result" class="hidden mt-3 px-4 py-3 rounded-xl bg-teal-50 border border-teal-100 text-body-sm text-teal-700"></div>
-    <div id="vision-error" class="hidden mt-3 px-4 py-3 rounded-xl bg-red-50 border border-red-100 text-body-sm text-red-700"></div>
+    <div id="vision-result"
+      class="hidden mt-3 px-4 py-3 rounded-xl bg-teal-50 border border-teal-100 text-body-sm text-teal-700"></div>
+    <div id="vision-error"
+      class="hidden mt-3 px-4 py-3 rounded-xl bg-red-50 border border-red-100 text-body-sm text-red-700"></div>
   </div>
 
   <form action="{{ url_for('grade_exam', batch_id=batch.id, exam_id=exam.id) }}" method="POST">
@@ -78,7 +80,8 @@
     <div class="bg-surface-container rounded-2xl border border-outline-variant overflow-hidden mb-6">
       <div class="px-6 py-3 bg-surface-variant border-b border-outline-variant grid grid-cols-[1fr_auto] gap-4">
         <span class="text-label-sm font-semibold text-secondary uppercase tracking-wider">Student</span>
-        <span class="text-label-sm font-semibold text-secondary uppercase tracking-wider text-right w-32">Marks / {{ exam.total_marks }}</span>
+        <span class="text-label-sm font-semibold text-secondary uppercase tracking-wider text-right w-32">Marks / {{
+          exam.total_marks }}</span>
       </div>
 
       {% if batch.students %}
@@ -86,19 +89,14 @@
         {% for student in batch.students %}
         <li class="px-6 py-3 flex items-center justify-between gap-4">
           <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary">
+            <div
+              class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary">
               {{ student.name[0].upper() }}
-            </div>
+  </div>
             <span class="text-body-sm font-medium text-on-background">{{ student.name }}</span>
           </div>
-          <input
-            type="number"
-            name="marks_{{ student.id }}"
-            value="{{ existing_scores.get(student.id, '') }}"
-            min="0"
-            max="{{ exam.total_marks }}"
-            step="0.5"
-            placeholder="—"
+          <input type="number" name="marks_{{ student.id }}" value="{{ existing_scores.get(student.id, '') }}" min="0"
+            max="{{ exam.total_marks }}" step="0.5" placeholder="—"
             class="w-32 px-3 py-1.5 rounded-lg border border-outline-variant text-body-sm text-right bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
         </li>
         {% endfor %}
@@ -124,11 +122,13 @@
       <div class="flex items-center justify-between mb-3">
         <div>
           <h2 class="text-title-sm font-semibold text-on-background">AI Parent Updates</h2>
-          <p class="text-body-xs text-secondary mt-0.5">Generate a personalised message for each parent (uses 1 AI credit).</p>
+          <p class="text-body-xs text-secondary mt-0.5">Generate a personalised message for each parent (uses 1 AI
+            credit).</p>
         </div>
         <button type="submit"
           class="inline-flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-body-sm font-semibold transition-all active:scale-95">
-          <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:'FILL' 1">auto_awesome</span>
+          <span class="material-symbols-outlined text-[18px]"
+            style="font-variation-settings:'FILL' 1">auto_awesome</span>
           Generate AI Analysis
         </button>
       </div>
@@ -151,35 +151,35 @@
 
     <div class="space-y-3">
       {% for student in batch.students %}
-        {% set msg = drafted_scores.get(student.id) %}
-        {% if msg %}
-        <div class="bg-surface-container rounded-2xl border border-outline-variant p-4">
-          <div class="flex items-center gap-3 mb-3">
-            <div class="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
-              {{ student.name[0].upper() }}
-            </div>
-            <span class="text-body-sm font-medium text-on-background">{{ student.name }}</span>
-            <span class="ml-auto text-label-xs text-secondary">
-              {{ existing_scores.get(student.id, '—') }} / {{ exam.total_marks }}
-            </span>
+      {% set msg = drafted_scores.get(student.id) %}
+      {% if msg %}
+      <div class="bg-surface-container rounded-2xl border border-outline-variant p-4">
+        <div class="flex items-center gap-3 mb-3">
+          <div
+            class="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
+            {{ student.name[0].upper() }}
           </div>
-          <textarea
-            id="msg_{{ student.id }}"
-            rows="3"
-            class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm text-on-background bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none">{{ msg }}</textarea>
-          <div class="flex justify-end mt-2">
-            <button type="button"
-              onclick="copyWA('msg_{{ student.id }}')"
-              class="inline-flex items-center gap-2 px-3 py-1.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white rounded-lg text-body-xs font-semibold transition-all active:scale-95">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
-                <path d="M12 0C5.373 0 0 5.373 0 12c0 2.104.548 4.078 1.504 5.793L0 24l6.418-1.483A11.952 11.952 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 01-5.006-1.366l-.36-.214-3.71.857.88-3.609-.235-.372A9.818 9.818 0 1112 21.818z"/>
-              </svg>
-              Copy to WhatsApp
-            </button>
-          </div>
+          <span class="text-body-sm font-medium text-on-background">{{ student.name }}</span>
+          <span class="ml-auto text-label-xs text-secondary">
+            {{ existing_scores.get(student.id, '—') }} / {{ exam.total_marks }}
+          </span>
         </div>
-        {% endif %}
+        <textarea id="msg_{{ student.id }}" rows="3"
+          class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm text-on-background bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none">{{ msg }}</textarea>
+        <div class="flex justify-end mt-2">
+          <button type="button" onclick="copyWA('msg_{{ student.id }}')"
+            class="inline-flex items-center gap-2 px-3 py-1.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white rounded-lg text-body-xs font-semibold transition-all active:scale-95">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+              <path
+                d="M12 0C5.373 0 0 5.373 0 12c0 2.104.548 4.078 1.504 5.793L0 24l6.418-1.483A11.952 11.952 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 01-5.006-1.366l-.36-.214-3.71.857.88-3.609-.235-.372A9.818 9.818 0 1112 21.818z" />
+            </svg>
+            Copy to WhatsApp
+          </button>
+        </div>
+      </div>
+      {% endif %}
       {% endfor %}
     </div>
     {% endif %}
@@ -189,96 +189,99 @@
 </div>
 
 <script>
-function copyWA(id) {
-  const text = document.getElementById(id).value;
-  const url = 'https://wa.me/?text=' + encodeURIComponent(text);
-  window.open(url, '_blank');
-}
-
-let cameraStream = null;
-
-async function openCamera() {
-  document.getElementById('camera-panel').classList.remove('hidden');
-  document.getElementById('btn-open-camera').classList.add('hidden');
-  document.getElementById('vision-result').classList.add('hidden');
-  document.getElementById('vision-error').classList.add('hidden');
-  try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    document.getElementById('camera-video').srcObject = cameraStream;
-  } catch (e) {
-    showVisionError('Camera access denied. Please allow camera permissions.');
-    closeCamera();
+  function copyWA(id) {
+    const text = document.getElementById(id).value;
+    const url = 'https://wa.me/?text=' + encodeURIComponent(text);
+    window.open(url, '_blank');
   }
-}
 
-function closeCamera() {
-  if (cameraStream) {
-    cameraStream.getTracks().forEach(t => t.stop());
-    cameraStream = null;
-  }
-  document.getElementById('camera-panel').classList.add('hidden');
-  document.getElementById('btn-open-camera').classList.remove('hidden');
-}
+  let cameraStream = null;
 
-async function captureFrame() {
-  const video = document.getElementById('camera-video');
-  const canvas = document.getElementById('camera-canvas');
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-  canvas.getContext('2d').drawImage(video, 0, 0);
-  const b64 = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
-  closeCamera();
-
-  const result = document.getElementById('vision-result');
-  const errBox = document.getElementById('vision-error');
-  result.classList.add('hidden');
-  errBox.classList.add('hidden');
-  result.textContent = 'Scanning…';
-  result.classList.remove('hidden');
-
-  try {
-    const resp = await fetch('/api/ai/vision-grade', {
-      method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        'X-CSRFToken': '{{ csrf_token() }}'
-      },
-      body: JSON.stringify({ image_b64: b64, exam_id: {{ exam.id }} })
-    });
-    
-    let data;
+  async function openCamera() {
+    document.getElementById('camera-panel').classList.remove('hidden');
+    document.getElementById('btn-open-camera').classList.add('hidden');
+    document.getElementById('vision-result').classList.add('hidden');
+    document.getElementById('vision-error').classList.add('hidden');
     try {
-      data = await resp.json();
-    } catch (err) {
-      showVisionError('Failed to parse response from server.');
-      return;
+      cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      document.getElementById('camera-video').srcObject = cameraStream;
+    } catch (e) {
+      showVisionError('Camera access denied. Please allow camera permissions.');
+      closeCamera();
     }
-
-    if (!resp.ok || data.error) {
-      showVisionError(data.error || data.details || 'Vision grading failed.');
-      return;
-    }
-    // Fill mark inputs from detected scores: {student_id: marks}
-    let filled = 0;
-    for (const [sid, marks] of Object.entries(data.scores || {})) {
-      const inp = document.querySelector(`input[name="marks_${sid}"]`);
-      if (inp) { inp.value = marks; filled++; }
-    }
-    result.textContent = data.summary || `Filled ${filled} student score(s). Review and save.`;
-    if (data.raw_text) {
-      result.textContent += ` | Raw: ${data.raw_text}`;
-    }
-  } catch (e) {
-    showVisionError('Network error during vision grading.');
   }
-}
 
-function showVisionError(msg) {
-  const result = document.getElementById('vision-result');
-  const errBox = document.getElementById('vision-error');
-  result.classList.add('hidden');
-  errBox.textContent = msg;
-  errBox.classList.remove('hidden');
-}
+  function closeCamera() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(t => t.stop());
+      cameraStream = null;
+    }
+    document.getElementById('camera-panel').classList.add('hidden');
+    document.getElementById('btn-open-camera').classList.remove('hidden');
+  }
+
+  async function captureFrame() {
+    const video = document.getElementById('camera-video');
+    const canvas = document.getElementById('camera-canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    const b64 = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+    closeCamera();
+
+    const result = document.getElementById('vision-result');
+    const errBox = document.getElementById('vision-error');
+    result.classList.add('hidden');
+    errBox.classList.add('hidden');
+    result.textContent = 'Scanning…';
+    result.classList.remove('hidden');
+
+    const examId = Number("{{ exam.id }}");
+
+    try {
+      const resp = await fetch('/api/ai/vision-grade', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ image_b64: b64, exam_id: examId })
+      });
+
+      let data;
+      try {
+        data = await resp.json();
+      } catch (err) {
+        showVisionError('Failed to parse response from server.');
+        return;
+      }
+
+      if (!resp.ok || data.error) {
+        showVisionError(data.error || data.details || 'Vision grading failed.');
+        return;
+      }
+
+      // Fill mark inputs from detected scores: {student_id: marks}
+      let filled = 0;
+      for (const [sid, marks] of Object.entries(data.scores || {})) {
+        const inp = document.querySelector(`input[name="marks_${sid}"]`);
+        if (inp) { inp.value = marks; filled++; }
+      }
+      result.textContent = data.summary || `Filled ${filled} student score(s). Review and save.`;
+      if (data.raw_text) {
+        result.textContent += ` | Raw: ${data.raw_text}`;
+      }
+    } catch (e) {
+      showVisionError('Network error during vision grading.');
+    }
+  }
+
+  function showVisionError(msg) {
+    const result = document.getElementById('vision-result');
+    const errBox = document.getElementById('vision-error');
+    result.classList.add('hidden');
+    errBox.textContent = msg;
+    errBox.classList.remove('hidden');
+  }
 </script>
 {% endblock %}
