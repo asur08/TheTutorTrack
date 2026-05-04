@@ -90,7 +90,7 @@ app.config['MAIL_USE_TLS'] = os.environ.get(
 app.config['MAIL_USERNAME'] = os.environ.get('MAIL_USERNAME')
 app.config['MAIL_PASSWORD'] = os.environ.get('MAIL_PASSWORD')
 app.config['MAIL_DEFAULT_SENDER'] = os.environ.get(
-    'MAIL_USERNAME', 'noreply@tutortrack.ai')
+    'MAIL_USERNAME', 'support@thetutortrack.com')
 
 mail = Mail(app)
 db = SQLAlchemy(app)
@@ -415,6 +415,9 @@ class Batch(db.Model):
                             lazy=True, cascade="all, delete-orphan")
     homeworks = db.relationship(
         'Homework', backref='batch', lazy=True, cascade="all, delete-orphan")
+    is_dormant = db.Column(db.Boolean, default=False, nullable=False)
+    dormant_until = db.Column(db.Date, nullable=True)
+    dormant_allowance_used = db.Column(db.Integer, default=0, nullable=False)
 
 
 class StudentProfile(db.Model):
@@ -448,6 +451,7 @@ class Homework(db.Model):
     resource_url = db.Column(db.String(500), nullable=True)
     topic_name = db.Column(db.String(200), nullable=True)
     file_hash = db.Column(db.String(128), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
     statuses = db.relationship(
         'HomeworkStatus', backref='homework', lazy=True, cascade='all, delete-orphan')
 
@@ -732,6 +736,7 @@ with app.app_context():
         hw_migrations = {
             'topic_name': "ALTER TABLE homeworks ADD COLUMN topic_name VARCHAR(200)",
             'file_hash': "ALTER TABLE homeworks ADD COLUMN file_hash VARCHAR(128)",
+            'created_at': "ALTER TABLE homeworks ADD COLUMN created_at DATETIME"
         }
         for col_name, alter_sql in hw_migrations.items():
             if col_name not in hw_columns:
@@ -841,6 +846,24 @@ with app.app_context():
             except Exception as e:
                 db.session.rollback()
                 print(f"[MIGRATION] Skipping student_profiles.has_deep_insight: {e}")
+
+    # Migrate batches table
+    if 'batches' in inspector.get_table_names():
+        b_columns = {col['name'] for col in inspector.get_columns('batches')}
+        b_migrations = {
+            'is_dormant': "ALTER TABLE batches ADD COLUMN is_dormant BOOLEAN DEFAULT FALSE",
+            'dormant_until': "ALTER TABLE batches ADD COLUMN dormant_until DATE",
+            'dormant_allowance_used': "ALTER TABLE batches ADD COLUMN dormant_allowance_used INTEGER DEFAULT 0",
+        }
+        for col_name, alter_sql in b_migrations.items():
+            if col_name not in b_columns:
+                try:
+                    db.session.execute(text(alter_sql))
+                    db.session.commit()
+                    print(f"[MIGRATION] Added missing column: batches.{col_name}")
+                except Exception as e:
+                    db.session.rollback()
+                    print(f"[MIGRATION] Skipping batches.{col_name}: {e}")
 
     # Pre-load MasterSyllabus if empty
     if MasterSyllabus.query.count() == 0:
@@ -1989,8 +2012,19 @@ def dashboard():
         try:
             courses = CourseClass.query.filter_by(user_id=current_user.id).all()
             course_ids = [c.id for c in courses]
-            pending_requests = Enrollment.query.filter(Enrollment.class_id.in_(
-                course_ids), Enrollment.status == 'pending').all() if course_ids else []
+            is_wholesale = getattr(current_user, 'role', '') == 'admin' or getattr(current_user, 'is_superadmin', False) or getattr(current_user, 'app_metadata', {}).get('wholesale', False)
+            if is_wholesale:
+                pending_requests = Enrollment.query.filter(Enrollment.status == 'pending').all()
+            else:
+                pending_requests = Enrollment.query.filter(Enrollment.class_id.in_(
+                    course_ids), Enrollment.status == 'pending').all() if course_ids else []
+
+            # Real-time popups (alert system)
+            notified_login = session.get('notified_login', False)
+            notification_alert = None
+            if not notified_login and len(pending_requests) > 0:
+                session['notified_login'] = True
+                notification_alert = f"You have {len(pending_requests)} new student requests to confirm!"
 
             all_students_raw = []
             for c in courses:
@@ -2072,7 +2106,8 @@ def dashboard():
                                    course_stats=course_stats, today=today,
                                    rostered_students=rostered_students,
                                    pending_posts=pending_posts, approved_posts=approved_posts_teacher,
-                                   teacher_code=teacher_code)
+                                   teacher_code=teacher_code,
+                                   notification_alert=notification_alert)
         except Exception as e:
             app.logger.error(f"Dashboard error for teacher {current_user.id}: {e}", exc_info=True)
             flash(f'Dashboard error: {e}', 'error')
@@ -2121,9 +2156,24 @@ def dashboard():
                 StudentPost.status == 'Published'
             ).all() if batch_ids else []
 
+            notified_login = session.get('notified_login', False)
+            notification_alert = None
+            if not notified_login:
+                now_utc = datetime.datetime.utcnow()
+                has_recent_hw = False
+                for hw in pending_homework:
+                    hw_created = hw.created_at if getattr(hw, 'created_at', None) else None
+                    if hw_created and (now_utc - hw_created).total_seconds() <= 48 * 3600:
+                        has_recent_hw = True
+                        break
+                if has_recent_hw:
+                    session['notified_login'] = True
+                    notification_alert = "New Homework Alert! Check your Quest Map."
+
             return render_template('student_portal.html', enrollments=enrollments,
                                    current_date=current_date, pending_homework=pending_homework,
-                                   student_posts=student_posts, is_rostered=is_rostered)
+                                   student_posts=student_posts, is_rostered=is_rostered,
+                                   notification_alert=notification_alert)
         except Exception as e:
             app.logger.error(f"Dashboard error for student {current_user.id}: {e}", exc_info=True)
             flash('There was an issue loading your dashboard. Please try refreshing.', 'error')
@@ -4147,3 +4197,72 @@ def dispatch_monthly_reports():
             dispatched += 1
 
     return jsonify({"success": True, "message": f"Successfully dispatched monthly reports to {dispatched} students."})
+
+
+@app.route('/batches/<int:batch_id>/toggle-dormant', methods=['POST'])
+@login_required
+def toggle_dormant(batch_id):
+    if current_user.role != 'teacher':
+        flash('Unauthorized access.', 'error')
+        return redirect(url_for('dashboard'))
+    batch = Batch.query.get_or_404(batch_id)
+    # verify ownership
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+
+    is_dormant = request.form.get('is_dormant') == '1'
+    dormant_until_str = request.form.get('dormant_until')
+
+    if is_dormant:
+        if not dormant_until_str:
+            flash('Please select a valid "Dormant Until" date.', 'error')
+            return redirect(url_for('edit_batch', batch_id=batch.id))
+
+        try:
+            dormant_until = datetime.datetime.strptime(dormant_until_str, '%Y-%m-%d').date()
+        except ValueError:
+            flash('Invalid date format.', 'error')
+            return redirect(url_for('edit_batch', batch_id=batch.id))
+
+        today = datetime.date.today()
+        diff_days = (dormant_until - today).days
+        if diff_days < 15:
+            flash('Dormant Mode requires a minimum period of 15 days.', 'error')
+            return redirect(url_for('edit_batch', batch_id=batch.id))
+
+        # Check allowance days
+        used = batch.dormant_allowance_used or 0
+        if used >= 14:
+            flash('Your annual 14-day dormant allowance has been exhausted. Purchase an extension pack.', 'error')
+            return redirect(url_for('edit_batch', batch_id=batch.id))
+
+        batch.is_dormant = True
+        batch.dormant_until = dormant_until
+        batch.dormant_allowance_used = used + min(14 - used, diff_days)
+    else:
+        batch.is_dormant = False
+        batch.dormant_until = None
+
+    db.session.commit()
+    flash('Batch dormant mode settings saved successfully.', 'success')
+    return redirect(url_for('edit_batch', batch_id=batch.id))
+
+
+@app.route('/batches/<int:batch_id>/buy-extension', methods=['POST'])
+@login_required
+def buy_extension(batch_id):
+    if current_user.role != 'teacher':
+        flash('Unauthorized access.', 'error')
+        return redirect(url_for('dashboard'))
+    batch = Batch.query.get_or_404(batch_id)
+    # verify ownership
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+
+    # linked to ₹150 price point
+    # reset/reduce the used allowance by 10 days
+    used = batch.dormant_allowance_used or 0
+    batch.dormant_allowance_used = max(0, used - 10)
+    db.session.commit()
+    flash('10-Day Dormant Extension Pack purchased successfully for ₹150.', 'success')
+    return redirect(url_for('edit_batch', batch_id=batch.id))

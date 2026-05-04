@@ -4,6 +4,27 @@
 
 {% block content %}
 
+{% if notification_alert %}
+<div id="notificationAlertOverlay" class="fixed top-5 right-5 z-[200] max-w-sm bg-zinc-900 border border-zinc-800 text-white rounded-xl p-4 shadow-2xl flex items-start gap-3 animate-bounce-short">
+  <div class="p-1.5 bg-primary/20 rounded-lg text-primary flex-shrink-0">
+    <span class="material-symbols-outlined text-[20px]">notifications_active</span>
+  </div>
+  <div class="flex-1 min-w-0">
+    <p class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-0.5">TutorTrack AI</p>
+    <p class="text-sm font-medium leading-relaxed text-zinc-100">{{ notification_alert }}</p>
+  </div>
+  <button onclick="document.getElementById('notificationAlertOverlay').remove();" class="text-zinc-400 hover:text-white transition-colors">
+    <span class="material-symbols-outlined text-[18px]">close</span>
+  </button>
+</div>
+<script>
+  setTimeout(() => {
+    const el = document.getElementById('notificationAlertOverlay');
+    if (el) el.remove();
+  }, 8000);
+</script>
+{% endif %}
+
 {% if unapproved_teacher %}
 <!-- ── Pending Approval ─────────────────────────────────────────────────── -->
 <div class="max-w-md mx-auto mt-20 text-center">
@@ -247,13 +268,12 @@
     {% endif %}
 
     <!-- Pending Requests -->
-    {% if pending_requests %}
     <section>
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-h3 text-zinc-900">Join Requests</h2>
-        <span class="bg-rose-50 text-rose-600 text-[10px] font-bold px-2 py-0.5 rounded-full">{{ pending_requests|length
-          }}</span>
+        <span class="bg-rose-50 text-rose-600 text-[10px] font-bold px-2 py-0.5 rounded-full">{{ pending_requests|length or 0 }}</span>
       </div>
+      {% if pending_requests %}
       <div class="space-y-3">
         {% for req in pending_requests %}
         <div class="bg-white border border-zinc-200 rounded-2xl p-4 shadow-sm">
@@ -283,8 +303,12 @@
         </div>
         {% endfor %}
       </div>
+      {% else %}
+      <div class="bg-white border-2 border-dashed border-zinc-200 rounded-2xl p-6 text-center">
+        <p class="text-zinc-500 font-medium text-sm">No pending join requests.</p>
+      </div>
+      {% endif %}
     </section>
-    {% endif %}
 
   </div>
 </div>

@@ -83,6 +83,110 @@
     </form>
   </div>
 
+  <!-- Dormant Mode Settings -->
+  <div class="mt-8 bg-zinc-50 border border-zinc-200 rounded-2xl p-6">
+    <h2 class="text-title-sm font-semibold text-zinc-900 mb-1 flex items-center gap-2">
+      <span class="material-symbols-outlined text-primary" style="font-size:20px;">pause_circle</span>
+      Dormant Mode Settings
+    </h2>
+    <p class="text-body-sm text-zinc-500 mb-4">
+      Temporarily suspend batch sessions. Maximum annual allowance: 14 days. Minimum dormant period: 15 days.
+    </p>
+
+    {% if batch.is_dormant %}
+    <div class="bg-teal-50 border border-teal-100 p-4 rounded-xl text-teal-800 text-sm mb-4">
+      This batch is currently dormant until <strong>{{ batch.dormant_until }}</strong>.
+    </div>
+    {% endif %}
+
+    <form action="{{ url_for('toggle_dormant', batch_id=batch.id) }}" method="POST" id="dormantForm" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      <div class="flex items-center justify-between">
+        <span class="text-body-sm font-medium text-zinc-700">Annual Allowance Days Used</span>
+        <span class="text-sm font-bold text-zinc-900">{{ batch.dormant_allowance_used or 0 }}/14 days</span>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <label class="flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" name="is_dormant" value="1" {% if batch.is_dormant %}checked{% endif %}
+                 class="w-4 h-4 rounded border border-zinc-200 text-primary focus:ring-primary/20">
+          <span class="text-body-sm text-zinc-800 font-medium">Activate Dormant Mode</span>
+        </label>
+      </div>
+
+      <div id="dormantDurationSection" class="{% if not batch.is_dormant %}hidden{% endif %}">
+        <label for="dormant_until" class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Dormant Until Date</label>
+        <input type="date" id="dormant_until" name="dormant_until" value="{{ batch.dormant_until or '' }}"
+               class="w-full px-4 py-2.5 rounded-xl border border-zinc-200 text-sm text-zinc-900 bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+        <p id="dormantWarning" class="text-xs text-rose-500 font-medium mt-1 hidden">
+          * Minimum dormant period is 15 days.
+        </p>
+      </div>
+
+      <button type="submit" id="submitDormantBtn"
+              class="w-full px-5 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+        Save Dormant Mode
+      </button>
+    </form>
+
+    <!-- Buy Extension Pack -->
+    {% if (batch.dormant_allowance_used or 0) >= 14 %}
+    <div class="mt-6 pt-6 border-t border-zinc-100 flex items-center justify-between gap-4">
+      <div>
+        <p class="text-sm font-bold text-zinc-900">Dormant allowance exhausted?</p>
+        <p class="text-xs text-zinc-500 mt-0.5">Purchase a 10-day extension pack to continue placing batches in dormant mode.</p>
+      </div>
+      <form action="{{ url_for('buy_extension', batch_id=batch.id) }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition-all shadow-sm">
+          Buy 10-Day Extension (₹150)
+        </button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <script>
+    const dormantToggle = document.querySelector('input[name="is_dormant"]');
+    const durationSection = document.getElementById('dormantDurationSection');
+    const dormantUntil = document.getElementById('dormant_until');
+    const dormantWarning = document.getElementById('dormantWarning');
+    const submitBtn = document.getElementById('submitDormantBtn');
+
+    if (dormantToggle) {
+      dormantToggle.addEventListener('change', (e) => {
+        if (e.target.checked) {
+          durationSection.classList.remove('hidden');
+        } else {
+          durationSection.classList.add('hidden');
+          dormantUntil.value = '';
+          dormantWarning.classList.add('hidden');
+          submitBtn.disabled = false;
+        }
+      });
+    }
+
+    if (dormantUntil) {
+      dormantUntil.addEventListener('change', () => {
+        if (dormantToggle.checked && dormantUntil.value) {
+          const selected = new Date(dormantUntil.value);
+          const today = new Date();
+          const diffTime = selected - today;
+          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+          if (diffDays < 15) {
+            dormantWarning.classList.remove('hidden');
+            submitBtn.disabled = true;
+          } else {
+            dormantWarning.classList.add('hidden');
+            submitBtn.disabled = false;
+          }
+        }
+      });
+    }
+  </script>
+
   <!-- Danger Zone -->
   <div class="mt-4 bg-red-50 border border-red-100 rounded-2xl p-6">
     <h2 class="text-title-sm font-semibold text-red-700 mb-1">Danger Zone</h2>

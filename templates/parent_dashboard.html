@@ -89,13 +89,14 @@
       <p class="text-label-sm font-semibold text-secondary uppercase tracking-widest mb-3">Performance Radar</p>
       {% if item.exam_labels and item.exam_labels|length >= 3 %}
       <div class="relative h-52">
-        <canvas id="chart-{{ loop.index }}"></canvas>
+        <canvas id="chart-{{ loop.index }}" data-labels="{{ item.exam_labels | tojson | forceescape }}" data-scores="{{ item.exam_scores | tojson | forceescape }}"></canvas>
       </div>
       <script>
       (function() {
-        var ctx = document.getElementById('chart-{{ loop.index }}').getContext('2d');
-        var labels = {{ item.exam_labels | tojson }};
-        var scores = {{ item.exam_scores | tojson }};
+        var el = document.getElementById('chart-{{ loop.index }}');
+        var ctx = el.getContext('2d');
+        var labels = JSON.parse(el.getAttribute('data-labels'));
+        var scores = JSON.parse(el.getAttribute('data-scores'));
         new Chart(ctx, {
           type: 'radar',
           data: {
@@ -159,13 +160,14 @@
       {% elif item.exam_labels %}
       <!-- Fewer than 3: line chart -->
       <div class="relative h-52">
-        <canvas id="chart-{{ loop.index }}"></canvas>
+        <canvas id="chart-{{ loop.index }}" data-labels="{{ item.exam_labels | tojson | forceescape }}" data-scores="{{ item.exam_scores | tojson | forceescape }}"></canvas>
       </div>
       <script>
       (function() {
-        var ctx = document.getElementById('chart-{{ loop.index }}').getContext('2d');
-        var labels = {{ item.exam_labels | tojson }};
-        var scores = {{ item.exam_scores | tojson }};
+        var el = document.getElementById('chart-{{ loop.index }}');
+        var ctx = el.getContext('2d');
+        var labels = JSON.parse(el.getAttribute('data-labels'));
+        var scores = JSON.parse(el.getAttribute('data-scores'));
         var grad = ctx.createLinearGradient(0, 0, 0, 208);
         grad.addColorStop(0, 'rgba(45,212,191,0.22)');
         grad.addColorStop(1, 'rgba(45,212,191,0)');
