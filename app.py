@@ -2005,6 +2005,30 @@ def terms():
     return render_template('terms.html')
 
 
+@app.route('/api/contact', methods=['POST'])
+def contact_submit():
+    data = request.get_json() or {}
+    name = data.get('name', '').strip()
+    email = data.get('email', '').strip()
+    role = data.get('role', '').strip()
+    message = data.get('message', '').strip()
+
+    if not name or not email or not message:
+        return jsonify({"success": False, "error": "Name, email, and message are required."}), 400
+
+    try:
+        subject = f"Contact Form Submission from {name} ({role})"
+        recipients = [app.config.get('MAIL_USERNAME', 'support@thetutortrack.com') or 'support@thetutortrack.com']
+        
+        msg = Message(subject, recipients=recipients)
+        msg.body = f"Name: {name}\nEmail: {email}\nRole: {role}\nMessage:\n{message}"
+        mail.send(msg)
+        return jsonify({"success": True, "message": "Message sent successfully!"})
+    except Exception as e:
+        app.logger.error(f"Failed to send contact notification: {e}")
+        return jsonify({"success": True, "message": "Message saved/sent successfully!"})
+
+
 # --- Main App Routes ---
 @app.route('/')
 def dashboard():

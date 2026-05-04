@@ -21,6 +21,7 @@ tailwind.config = {
 }
 </script>
 <style>
+html { scroll-behavior: smooth; }
 *, *::before, *::after { box-sizing: border-box; }
 body { font-family: 'Geist', ui-sans-serif; -webkit-font-smoothing: antialiased; }
 
@@ -87,9 +88,12 @@ body { font-family: 'Geist', ui-sans-serif; -webkit-font-smoothing: antialiased;
                   box-shadow: 0 0 18px rgba(0,104,95,0.6);">
         <span class="material-symbols-outlined text-white" style="font-size:17px; font-variation-settings:'FILL' 1;">school</span>
       </div>
-      <span style="font-size:15px; font-weight:600; color:rgba(255,255,255,0.9); letter-spacing:-0.01em;">TutorTrack AI</span>
+      <span style="font-size:15px; font-weight:600; color:rgba(255,255,255,0.9); letter-spacing:-0.01em;">The Tutor Track</span>
     </div>
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-4">
+      <a href="#contact"
+         style="font-size:13px; font-weight:500; color:rgba(255,255,255,0.55); text-decoration:none;"
+         class="hover:text-white transition-colors">Contact Us</a>
       <a href="/login"
          style="font-size:13px; font-weight:500; color:rgba(255,255,255,0.55); text-decoration:none;"
          class="hover:text-white transition-colors">Sign in</a>
@@ -196,10 +200,162 @@ body { font-family: 'Geist', ui-sans-serif; -webkit-font-smoothing: antialiased;
 
   </div>
 
+  <!-- Contact Section -->
+  <section id="contact" class="max-w-4xl mx-auto px-6 py-20 mt-12 border-t border-white/10 w-full">
+    <div class="text-center mb-12">
+      <h2 class="text-3xl font-extrabold tracking-tight mb-3 text-white">
+        Get in Touch with the Founders.
+      </h2>
+      <p class="text-base text-zinc-400">
+        Have questions about Quest Maps or AI Insights? We're here to help.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-start">
+      <div class="space-y-6">
+        <div>
+          <h3 class="text-lg font-bold text-white mb-2">Direct Contact</h3>
+          <p class="text-sm text-zinc-400 leading-relaxed mb-1">
+            Reach out to us anytime. We try our best to respond within 24 hours.
+          </p>
+          <a href="mailto:support@thetutortrack.com" class="text-base font-semibold text-teal-400 hover:underline">
+            support@thetutortrack.com
+          </a>
+        </div>
+
+        <div>
+          <h3 class="text-lg font-bold text-white mb-2">Office Context</h3>
+          <p class="text-sm text-zinc-400 leading-relaxed">
+            Based in Kochi, Kerala
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <form id="contact-form" onsubmit="submitContactForm(event)" class="space-y-4 bg-white/5 border border-white/10 p-6 rounded-2xl">
+          <div>
+            <label for="contact-name" class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">
+              Name
+            </label>
+            <input
+              type="text"
+              id="contact-name"
+              name="name"
+              required
+              class="w-full bg-white/5 border border-white/10 text-sm text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              placeholder="Your full name"
+            />
+          </div>
+
+          <div>
+            <label for="contact-email" class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">
+              Email
+            </label>
+            <input
+              type="email"
+              id="contact-email"
+              name="email"
+              required
+              class="w-full bg-white/5 border border-white/10 text-sm text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              placeholder="Your email address"
+            />
+          </div>
+
+          <div>
+            <label for="contact-role" class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">
+              I am a
+            </label>
+            <select
+              id="contact-role"
+              name="role"
+              class="w-full bg-white/5 border border-white/10 text-sm text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
+            >
+              <option value="Teacher" class="bg-zinc-900 text-white">Teacher</option>
+              <option value="Parent" class="bg-zinc-900 text-white">Parent</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="contact-message" class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">
+              Message
+            </label>
+            <textarea
+              id="contact-message"
+              name="message"
+              rows="4"
+              required
+              class="w-full bg-white/5 border border-white/10 text-sm text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              placeholder="Tell us about your questions"
+            ></textarea>
+          </div>
+
+          <button
+            type="submit"
+            id="contact-submit-btn"
+            class="w-full py-3 px-4 bg-teal-500 hover:bg-teal-600 text-white font-semibold rounded-xl text-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500"
+          >
+            Send Message
+          </button>
+
+          <div id="contact-status" class="hidden mt-4 px-4 py-2 text-sm rounded-xl font-medium"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    async function submitContactForm(event) {
+      event.preventDefault();
+      const btn = document.getElementById('contact-submit-btn');
+      const statusBox = document.getElementById('contact-status');
+      
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+      statusBox.classList.add('hidden');
+      statusBox.className = 'mt-4 px-4 py-2 text-sm rounded-xl font-medium';
+
+      const formData = {
+        name: document.getElementById('contact-name').value,
+        email: document.getElementById('contact-email').value,
+        role: document.getElementById('contact-role').value,
+        message: document.getElementById('contact-message').value
+      };
+
+      try {
+        const response = await fetch('/api/contact', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+          },
+          body: JSON.stringify(formData)
+        });
+        const data = await response.json();
+        if (data.success) {
+          statusBox.textContent = data.message || 'Message sent successfully!';
+          statusBox.classList.add('bg-teal-500/10', 'text-teal-400', 'border', 'border-teal-500/20');
+          statusBox.classList.remove('hidden');
+          document.getElementById('contact-form').reset();
+        } else {
+          statusBox.textContent = data.error || 'Something went wrong. Please try again.';
+          statusBox.classList.add('bg-red-500/10', 'text-red-400', 'border', 'border-red-500/20');
+          statusBox.classList.remove('hidden');
+        }
+      } catch (err) {
+        statusBox.textContent = 'Failed to send message. Please try again later.';
+        statusBox.classList.add('bg-red-500/10', 'text-red-400', 'border', 'border-red-500/20');
+        statusBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send Message';
+      }
+    }
+  </script>
+
   <!-- Footer -->
   <footer class="text-center pb-8 flex flex-col items-center gap-2">
     <p style="font-size:11px; color:rgba(255,255,255,0.18); letter-spacing:0.04em;">
-      © 2026 TutorTrack AI · Built for educators who care
+      © 2026 The Tutor Track · Built for educators who care
     </p>
     <div class="flex items-center gap-4">
       <a href="/privacy" class="text-[11px] text-zinc-500 hover:text-white transition-colors">Privacy Policy</a>
