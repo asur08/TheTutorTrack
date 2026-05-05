@@ -407,6 +407,23 @@
               </div>
             </form>
           </div>
+
+          <!-- Link Self-Registered Student -->
+          <div class="mt-4 pt-4 border-t border-outline-variant">
+            <div class="flex items-center justify-between mb-2">
+              <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider">Link Student</p>
+              <span class="bg-primary/10 text-primary text-[10px] font-bold px-1.5 py-0.5 rounded">NEW</span>
+            </div>
+            <form action="{{ url_for('link_student_by_code', batch_id=batch.id) }}" method="POST" class="flex gap-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="text" name="student_code" placeholder="Enter STU-XXXXXX" required
+                class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary uppercase font-mono">
+              <button type="submit" class="px-4 py-2 bg-teal-600 text-white rounded-lg text-body-sm font-semibold hover:bg-teal-700 transition-all whitespace-nowrap">
+                Link
+              </button>
+            </form>
+            <p class="mt-1.5 text-[10px] text-secondary leading-tight">Link a student who signed up independently using their unique code.</p>
+          </div>
         </div>
         {% endfor %}
       </div>

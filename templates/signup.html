@@ -6,42 +6,69 @@
 <div class="glass-card rounded-2xl p-8">
 
   {% set role = request.args.get('role', 'teacher') %}
-  {% if role == 'student' %}
-  <!-- FIX 3: Student message -->
-  <div class="text-center py-4">
-    <div class="mb-8">
-      <h2 class="text-2xl font-bold text-white tracking-tight mb-3">Students don't sign up here</h2>
-      <p class="text-sm leading-relaxed" style="color: rgba(255,255,255,0.45);">
-        Ask your teacher to add you to their class. They'll give you a Family Access Code. Then log in from the Student Login tab.
-      </p>
-    </div>
-    <a href="/login#student-tab" class="btn-teal w-full text-center py-3 rounded-xl inline-block">Go to Student Login</a>
-  </div>
-  {% else %}
+  
   <!-- Heading -->
   <div class="mb-7">
     <h2 class="text-2xl font-bold text-white tracking-tight mb-1">Create account</h2>
-    <p class="text-sm" style="color: rgba(255,255,255,0.38);">Start tracking student performance today</p>
+    <p class="text-sm" style="color: rgba(255,255,255,0.38);">
+      {% if role == 'student' %}
+      Ready to start your learning journey?
+      {% else %}
+      Start tracking student performance today
+      {% endif %}
+    </p>
   </div>
 
   <form action="{{ url_for('signup') }}" method="POST" class="space-y-5" id="signup-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     <div>
-      <label for="username" class="label-dim">Email Address</label>
-      <input type="email" id="username" name="username" required
+      <label for="display_name" class="label-dim">Full Name</label>
+      <input type="text" id="display_name" name="display_name" required
         class="input-dark"
-        placeholder="you@example.com"/>
+        placeholder="e.g. John Doe"/>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <label for="username" class="label-dim">Email Address</label>
+        <input type="email" id="username" name="username" required
+          class="input-dark"
+          placeholder="you@example.com"/>
+      </div>
+      <div id="age-group" class="{{ 'hidden' if role != 'student' else '' }}">
+        <label for="age" class="label-dim">Age</label>
+        <input type="number" id="age" name="age" min="10" max="20" {{ 'required' if role == 'student' else '' }}
+          class="input-dark"
+          placeholder="10-20"/>
+      </div>
+    </div>
+
+    <div id="parent-email-group" class="{{ 'hidden' if role != 'student' else '' }}">
+      <label for="parent_guardian_email" class="label-dim">Parent / Guardian Email</label>
+      <input type="email" id="parent_guardian_email" name="parent_guardian_email" {{ 'required' if role == 'student' else '' }}
+        class="input-dark"
+        placeholder="parent@example.com"/>
+      <p class="text-[11px] mt-1.5 leading-relaxed" style="color: rgba(255,255,255,0.25);">
+        We'll let your parent know you've joined. That's it — no approval needed.
+      </p>
     </div>
 
     <div>
       <label for="password" class="label-dim">Password</label>
       <input type="password" id="password" name="password" required
         class="input-dark"
-        placeholder="Create a password"/>
+        placeholder="Min. 8 characters"/>
     </div>
 
-    <div>
+    <div id="confirm-password-group">
+      <label for="confirm_password" class="label-dim">Confirm Password</label>
+      <input type="password" id="confirm_password" name="confirm_password" required
+        class="input-dark"
+        placeholder="Repeat password"/>
+    </div>
+
+    <div id="role-selector-group">
       <label class="label-dim">I am a</label>
       <div class="grid grid-cols-2 gap-3">
         <label class="role-option flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all"
@@ -86,7 +113,6 @@
     Already have an account?
     <a href="{{ url_for('login') }}" class="text-[#2dd4bf] font-semibold hover:opacity-75 transition-opacity ml-1">Sign In</a>
   </p>
-  {% endif %}
 </div>
 {% endblock %}
 
@@ -112,11 +138,45 @@ function setRoleActive(activeOption) {
   if (label) label.style.color = '#f0f6fc';
 }
 
+var ageGroup = document.getElementById('age-group');
+var ageInput = document.getElementById('age');
+var parentEmailGroup = document.getElementById('parent-email-group');
+var parentEmailInput = document.getElementById('parent_guardian_email');
+
+function setRoleActive(opt) {
+  roleOptions.forEach(function(el) {
+    el.style.borderColor = 'rgba(255,255,255,0.10)';
+    el.style.backgroundColor = 'transparent';
+  });
+  if (opt) {
+    opt.style.borderColor = '#2dd4bf';
+    opt.style.backgroundColor = 'rgba(45, 212, 191, 0.05)';
+  }
+}
+
 var googleBtn = document.getElementById('google-signup-btn');
 
 function updateGoogleRole(role) {
   if (googleBtn) {
-    googleBtn.href = '/auth/google?role=' + encodeURIComponent(role);
+    // Only 'teacher' or 'parent' allowed for OAuth redirect in this logic
+    var targetRole = (role === 'teacher' || role === 'parent') ? role : 'teacher';
+    googleBtn.href = '/auth/google?role=' + encodeURIComponent(targetRole);
+  }
+}
+
+function updateFormFields(role) {
+  if (role === 'student') {
+    ageGroup.classList.remove('hidden');
+    ageInput.required = true;
+    parentEmailGroup.classList.remove('hidden');
+    parentEmailInput.required = true;
+    referralGroup.classList.add('hidden');
+  } else {
+    ageGroup.classList.add('hidden');
+    ageInput.required = false;
+    parentEmailGroup.classList.add('hidden');
+    parentEmailInput.required = false;
+    referralGroup.classList.remove('hidden');
   }
 }
 
@@ -125,22 +185,22 @@ roleOptions.forEach(function(option) {
     var radio = option.querySelector('input[type="radio"]');
     radio.checked = true;
     setRoleActive(option);
-    referralGroup.classList.toggle('hidden', radio.value !== 'teacher');
     updateGoogleRole(radio.value);
+    updateFormFields(radio.value);
   });
 });
 
 // Initial active state from URL or default
-var initialRole = new URLSearchParams(window.location.search).get('role') || 'student';
-if (initialRole === 'teacher') {
-  setRoleActive(document.querySelector('[data-role="teacher"]'));
-  updateGoogleRole('teacher');
-} else if (initialRole === 'parent') {
-  updateGoogleRole('parent');
-} else {
-  var studentOpt = document.querySelector('[data-role="student"]');
-  if (studentOpt) setRoleActive(studentOpt);
-  updateGoogleRole(initialRole);
+var urlParams = new URLSearchParams(window.location.search);
+var initialRole = urlParams.get('role') || 'student';
+var initialOpt = document.querySelector('[data-role="' + initialRole + '"]');
+
+if (initialOpt) {
+  var radio = initialOpt.querySelector('input[type="radio"]');
+  if (radio) radio.checked = true;
+  setRoleActive(initialOpt);
 }
+updateGoogleRole(initialRole);
+updateFormFields(initialRole);
 </script>
 {% endblock %}

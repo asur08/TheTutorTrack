@@ -1,0 +1,99 @@
+{% extends "base_student.html" %}
+
+{% block title %}Student Dashboard - TutorTrack AI{% endblock %}
+
+{% block content %}
+<main class="max-w-[800px] mx-auto px-6 pt-16 pb-24">
+    <!-- Header / Welcome -->
+    <div class="text-center mb-12">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary font-label-sm uppercase tracking-widest mb-4">
+            <span class="material-symbols-outlined text-[16px]">verified_user</span>
+            Account Verified
+        </div>
+        <h1 class="font-h1 text-h1 text-on-background mb-3">Welcome, {{ current_user.display_name or current_user.username.split('@')[0] }}!</h1>
+        <p class="font-body-md text-body-md text-secondary">You've successfully created your student account.</p>
+    </div>
+
+    <!-- Status Card -->
+    <div class="bg-white rounded-3xl p-8 stripe-shadow border border-zinc-100 mb-10 text-center relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-1 bg-amber-400"></div>
+        
+        <div class="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-600 mx-auto mb-6">
+            <span class="material-symbols-outlined text-[32px]">hourglass_empty</span>
+        </div>
+        
+        <h2 class="font-h2 text-h2 text-on-background mb-2">Waiting to be Linked</h2>
+        <p class="font-body-md text-body-md text-secondary mb-8">
+            Your dashboard is currently in a "waiting" state. Share your unique code with your teacher to get linked to your class.
+        </p>
+
+        <!-- Student Code Display -->
+        <div class="bg-zinc-50 rounded-2xl p-6 border border-zinc-200 inline-block min-w-[280px]">
+            <span class="font-label-sm text-label-sm text-zinc-400 uppercase tracking-[0.2em] block mb-2">Your Student Code</span>
+            <div class="flex items-center justify-center gap-3">
+                <span class="font-mono text-3xl font-bold text-on-background tracking-wider">{{ current_user.student_code }}</span>
+                <button onclick="copyCode('{{ current_user.student_code }}')" class="p-2 rounded-lg hover:bg-zinc-200 transition-colors text-zinc-500" title="Copy Code">
+                    <span class="material-symbols-outlined text-[20px]">content_copy</span>
+                </button>
+            </div>
+        </div>
+        
+        <p class="mt-6 text-xs text-zinc-400">Once your teacher enters this code, your full dashboard will unlock automatically.</p>
+    </div>
+
+    <!-- How it works -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white p-8 rounded-3xl stripe-shadow border border-zinc-100">
+            <h3 class="font-h3 text-h3 text-on-background mb-6 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">auto_fix_high</span>
+                How to get linked
+            </h3>
+            <ul class="space-y-6">
+                <li class="flex gap-4">
+                    <div class="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center font-bold text-zinc-600 flex-shrink-0">1</div>
+                    <p class="font-body-sm text-body-sm text-secondary pt-1">Give the code above to your teacher or center manager.</p>
+                </li>
+                <li class="flex gap-4">
+                    <div class="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center font-bold text-zinc-600 flex-shrink-0">2</div>
+                    <p class="font-body-sm text-body-sm text-secondary pt-1">They will link you to your specific batch (e.g., Grade 10 Math).</p>
+                </li>
+                <li class="flex gap-4">
+                    <div class="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center font-bold text-zinc-600 flex-shrink-0">3</div>
+                    <p class="font-body-sm text-body-sm text-secondary pt-1">Refresh this page to see your class schedule and progress.</p>
+                </li>
+            </ul>
+        </div>
+
+        <div class="flex flex-col gap-6">
+            <!-- Sample Quiz Card -->
+            <a href="{{ url_for('sample_quiz') }}" class="group bg-zinc-900 text-white p-8 rounded-3xl transition-all hover:scale-[1.02] active:scale-95 block">
+                <div class="flex justify-between items-start mb-6">
+                    <div class="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center">
+                        <span class="material-symbols-outlined text-teal-400">quiz</span>
+                    </div>
+                    <span class="material-symbols-outlined text-white/20 group-hover:text-white transition-colors">arrow_forward</span>
+                </div>
+                <h3 class="font-h3 text-h3 mb-2">Try a Sample Quiz</h3>
+                <p class="font-body-sm text-white/60">See how TutorTrack helps you improve with AI-powered feedback.</p>
+            </a>
+
+            <!-- Pricing / Pro Card -->
+            <div class="bg-teal-50 border border-teal-100 p-8 rounded-3xl relative overflow-hidden">
+                <div class="relative z-10">
+                    <h3 class="font-h3 text-h3 text-teal-900 mb-2">Free for Students</h3>
+                    <p class="font-body-sm text-teal-700">TutorTrack is always free for students. Your teacher handles the subscription.</p>
+                </div>
+                <span class="material-symbols-outlined absolute -bottom-6 -right-6 text-[120px] text-teal-200/40 rotate-12">school</span>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+function copyCode(code) {
+    navigator.clipboard.writeText(code).then(() => {
+        alert('Code copied to clipboard!');
+    });
+}
+</script>
+{% endblock %}

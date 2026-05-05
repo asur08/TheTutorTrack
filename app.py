@@ -324,6 +324,18 @@ class User(UserMixin, db.Model):
     app_metadata_json = db.Column(db.String, nullable=True)
     trial_started_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    
+    # Student Self-Registration Fields
+    student_code = db.Column(db.String(12), unique=True, nullable=True)
+    linked_teacher_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    linked_batch_id = db.Column(db.Integer, db.ForeignKey('batches.id'), nullable=True)
+    linked_at = db.Column(db.DateTime, nullable=True)
+    parent_guardian_email = db.Column(db.String(255), nullable=True)
+    age = db.Column(db.Integer, nullable=True)
+
+    @property
+    def is_student_linked(self):
+        return self.linked_teacher_id is not None
 
     @property
     def is_trial_active(self):
@@ -772,6 +784,12 @@ with app.app_context():
             'app_metadata_json': "ALTER TABLE users ADD COLUMN app_metadata_json TEXT",
             'trial_started_at': "ALTER TABLE users ADD COLUMN trial_started_at TIMESTAMP",
             'created_at': "ALTER TABLE users ADD COLUMN created_at TIMESTAMP",
+            'student_code': "ALTER TABLE users ADD COLUMN student_code VARCHAR(12)",
+            'linked_teacher_id': "ALTER TABLE users ADD COLUMN linked_teacher_id INTEGER",
+            'linked_batch_id': "ALTER TABLE users ADD COLUMN linked_batch_id INTEGER",
+            'linked_at': "ALTER TABLE users ADD COLUMN linked_at TIMESTAMP",
+            'parent_guardian_email': "ALTER TABLE users ADD COLUMN parent_guardian_email VARCHAR(255)",
+            'age': "ALTER TABLE users ADD COLUMN age INTEGER",
         }
 
         for col_name, alter_sql in migrations.items():
@@ -1100,6 +1118,11 @@ def signup():
             is_approved = True
 
         teacher_id = None
+        student_code = None
+        parent_guardian_email = None
+        age = None
+        display_name = request.form.get('display_name')
+
         if role == 'teacher':
             is_approved = False
             import string
@@ -1118,6 +1141,18 @@ def signup():
                 offset += 1
                 candidate = f'TCH-{offset}'
             teacher_id = candidate
+        
+        elif role == 'student':
+            student_code = _generate_student_code()
+            parent_guardian_email = request.form.get('parent_guardian_email')
+            try:
+                age = int(request.form.get('age', 0))
+                if age < 10 or age > 20:
+                    flash('Please enter a valid age between 10 and 20.', 'error')
+                    return redirect(url_for('signup', role='student'))
+            except ValueError:
+                flash('Please enter a valid age.', 'error')
+                return redirect(url_for('signup', role='student'))
 
         otp = str(random.randint(100000, 999999))
         expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
@@ -1133,7 +1168,9 @@ def signup():
         new_user = User(username=username, password_hash=hashed_password, role=role, otp_code=otp, otp_expiry=expiry,
                         is_superadmin=is_superadmin, is_approved=is_approved, referral_code=referral_code,
                         referred_by=referred_by, teacher_id=teacher_id, ai_credits=ai_credits,
-                        trial_started_at=trial_started_at, trial_ends_at=trial_ends_at)
+                        trial_started_at=trial_started_at, trial_ends_at=trial_ends_at,
+                        student_code=student_code, parent_guardian_email=parent_guardian_email,
+                        age=age, display_name=display_name)
         db.session.add(new_user)
         db.session.commit()
 
@@ -1166,6 +1203,29 @@ def verify(user_id):
             user.otp_code = None
             user.otp_expiry = None
             db.session.commit()
+
+            # Send parent notification for self-registered students
+            if user.role == 'student' and user.parent_guardian_email:
+                try:
+                    msg = Message(
+                        subject=f"{user.display_name or 'Your child'} just joined TutorTrack",
+                        recipients=[user.parent_guardian_email]
+                    )
+                    msg.body = (
+                        f"Hi,\n\n"
+                        f"{user.display_name or 'Your child'} created a free TutorTrack account — a "
+                        f"platform their school teacher may use to share class updates, "
+                        f"quizzes, and scores. Their dashboard will only activate once "
+                        f"their teacher links them to a class.\n\n"
+                        f"You can also create a parent account to monitor their progress "
+                        f"at: {url_for('signup', role='parent', _external=True)}\n\n"
+                        f"If you did not expect this email, no action is needed.\n\n"
+                        f"— TutorTrack AI Team"
+                    )
+                    mail.send(msg)
+                except Exception as e:
+                    app.logger.error(f"[EMAIL ERROR] Failed to send parent notification: {e}")
+
             flash('Account verified successfully! You can now log in.', 'success')
             return redirect(url_for('login'))
         else:
@@ -1249,7 +1309,12 @@ def login():
             try:
                 session.clear()
                 login_user(user)
-                return redirect(url_for('dashboard'))
+                if user.role == 'student':
+                    return redirect(url_for('student_dashboard'))
+                elif user.role == 'parent':
+                    return redirect(url_for('parent_dashboard'))
+                else:
+                    return redirect(url_for('dashboard'))
             except Exception as e:
                 app.logger.error(
                     f"Login session creation failed for user {user.id}: {e}")
@@ -1356,6 +1421,10 @@ def auth_google_callback():
 
         session.clear()
         login_user(user)
+        if user.role == 'student':
+            return redirect(url_for('student_dashboard'))
+        elif user.role == 'parent':
+            return redirect(url_for('parent_dashboard'))
         return redirect(url_for('dashboard'))
     except Exception as e:
         app.logger.error(f"Google OAuth callback failed: {e}", exc_info=True)
@@ -2906,6 +2975,75 @@ def student_home():
     return render_template('student_home.html', student=sp, homework_statuses=homework_statuses)
 
 
+@app.route('/student-dashboard')
+@login_required
+def student_dashboard():
+    if current_user.role != 'student':
+        return redirect(url_for('dashboard'))
+    
+    if current_user.is_student_linked:
+        # Link session for existing student portal
+        sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
+        if sp:
+            session['student_profile_id'] = sp.id
+            session['student_profile_name'] = sp.name
+        return redirect(url_for('student_home'))
+        
+    return render_template('student_dashboard.html')
+
+
+@app.route('/batch/<int:batch_id>/link_student_by_code', methods=['POST'])
+@login_required
+def link_student_by_code(batch_id):
+    if current_user.role != 'teacher':
+        abort(403)
+        
+    batch = Batch.query.get_or_404(batch_id)
+    # Verify batch belongs to teacher
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+        
+    code = request.form.get('student_code', '').strip().upper()
+    if not code:
+        flash("Please enter a student code.", "error")
+        return redirect(url_for('course_detail', id=batch.course_class_id))
+        
+    student_user = User.query.filter_by(student_code=code, role='student').first()
+    
+    if not student_user:
+        flash("No student found with that code.", "error")
+        return redirect(url_for('course_detail', id=batch.course_class_id))
+        
+    if student_user.is_student_linked:
+        flash("This student is already linked to a class.", "error")
+        return redirect(url_for('course_detail', id=batch.course_class_id))
+        
+    # Link the student
+    student_user.linked_teacher_id = current_user.id
+    student_user.linked_batch_id = batch.id
+    student_user.linked_at = datetime.datetime.utcnow()
+    
+    # Create StudentProfile
+    new_sp = StudentProfile(
+        name=student_user.display_name or student_user.username.split('@')[0],
+        age=student_user.age,
+        batch_id=batch.id,
+        parent_id=student_user.id,
+        family_access_code=_generate_family_code(),
+        account_status='active'
+    )
+    db.session.add(new_sp)
+    db.session.commit()
+    
+    flash(f"{new_sp.name} has been linked to {batch.name}. They can now access their full dashboard.", "success")
+    return redirect(url_for('course_detail', id=batch.course_class_id))
+
+
+@app.route('/student/sample-quiz')
+def sample_quiz():
+    return render_template('student_sample_quiz.html')
+
+
 @app.route('/student-logout')
 def student_logout():
     session.pop('student_profile_id', None)
@@ -2920,6 +3058,15 @@ def _generate_family_code():
     while True:
         code = 'TT-' + ''.join(random.choices(chars, k=6))
         if not StudentProfile.query.filter_by(family_access_code=code).first():
+            return code
+
+
+def _generate_student_code():
+    import string as _string
+    chars = _string.ascii_uppercase + _string.digits
+    while True:
+        code = 'STU-' + ''.join(random.choices(chars, k=6))
+        if not User.query.filter_by(student_code=code).first():
             return code
 
 
