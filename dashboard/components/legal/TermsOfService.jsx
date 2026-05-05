@@ -7,7 +7,7 @@ export default function TermsOfService() {
         Terms of Service
       </h1>
       <p className="text-sm text-zinc-400 mb-8">
-        Last updated: May 4, 2026
+        Last updated: May 5, 2026
       </p>
 
       <div className="border-t border-zinc-800 pt-6 space-y-8 leading-relaxed">
@@ -20,11 +20,13 @@ export default function TermsOfService() {
 
         <section>
           <h2 className="text-xl font-bold mb-3 text-white">2. Dormant Mode & Extension Policy</h2>
-          <p className="bg-white/5 border border-white/10 p-4 rounded-xl">
+          <p className="mb-4">
             <strong className="text-teal-400">Important:</strong> To maintain system integrity and resource availability, accounts must remain active.
-            <br /><br />
+          </p>
+          <p className="mb-4">
             An account will automatically enter <strong>Dormant Mode</strong> if it remains inactive or has an overdue balance for a minimum period of <strong>15 days</strong>. While in Dormant Mode, access to dashboards and AI insights will be restricted.
-            <br /><br />
+          </p>
+          <p>
             To reactivate a dormant account, a <strong>₹150 Extension Pack</strong> must be purchased. This fee covers the administrative overhead of restoring archived data and extending system access.
           </p>
         </section>

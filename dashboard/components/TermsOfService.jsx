@@ -9,7 +9,7 @@ export default function TermsOfService() {
             Terms of Service
           </h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            Last updated: May 4, 2026
+            Last updated: May 5, 2026
           </p>
         </div>
 
@@ -59,14 +59,7 @@ export default function TermsOfService() {
             </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-bold mb-3 text-zinc-900 dark:text-white">
-              6. Proprietorship
-            </h2>
-            <p className="leading-relaxed">
-              TutorTrack AI is owned, operated, and managed by <strong className="text-zinc-900 dark:text-white">Lakshmi Narayanan</strong>. All proprietary rights, assets, and branding elements are the exclusive property of the proprietor.
-            </p>
-          </section>
+
         </div>
       </div>
     </div>
