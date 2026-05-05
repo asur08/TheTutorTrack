@@ -12,7 +12,7 @@
   </div>
 
   <!-- Tab switcher -->
-  <div class="flex mb-7" style="border-bottom: 1px solid rgba(255,255,255,0.08);">
+  <div class="flex mb-2" style="border-bottom: 1px solid rgba(255,255,255,0.08);">
     <button id="tab-teacher" onclick="switchTab('teacher')"
       class="flex-1 py-2.5 text-sm font-semibold transition-all tab-active">
       Teacher / Parent
@@ -22,6 +22,9 @@
       Student Login
     </button>
   </div>
+  <p class="text-center text-xs mb-7" style="color: rgba(255,255,255,0.32);">
+    Teachers and parents both sign in here with email and password.
+  </p>
 
   <!-- Form 1: Teacher/Parent -->
   <div id="form-teacher">
@@ -97,5 +100,11 @@ function switchTab(tab) {
   document.getElementById('tab-teacher').className = 'flex-1 py-2.5 text-sm font-semibold transition-all ' + (isTeacher ? 'tab-active' : 'tab-inactive');
   document.getElementById('tab-student').className = 'flex-1 py-2.5 text-sm font-semibold transition-all ' + (!isTeacher ? 'tab-active' : 'tab-inactive');
 }
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (window.location.hash === '#student-tab') {
+    switchTab('student');
+  }
+});
 </script>
 {% endblock %}

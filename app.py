@@ -1182,8 +1182,8 @@ def auth_google():
     if role not in ('teacher', 'parent'):
         role = 'teacher'
     session['oauth_role'] = role
-    # Explicit callback URL for Render production
-    redirect_uri = 'https://tutortrack-ai.onrender.com/auth/google/callback'
+    # Dynamic callback URL for local and production
+    redirect_uri = url_for('auth_google_callback', _external=True)
     return google_oauth.authorize_redirect(redirect_uri)
 
 
@@ -1250,6 +1250,19 @@ def auth_google_callback():
                 user.app_metadata = meta
                 db.session.commit()
 
+        if bool(user.is_suspended):
+            flash('Your account has been suspended.', 'error')
+            return redirect(url_for('login'))
+
+        session.clear()
+        login_user(user)
+        return redirect(url_for('dashboard'))
+    except Exception as e:
+        app.logger.error(f"Google OAuth callback failed: {e}", exc_info=True)
+        flash('Google sign-in failed. Please try again.', 'error')
+        return redirect(url_for('login'))
+
+
 @app.route('/api/auth/reconcile', methods=['POST'])
 def auth_reconcile():
     data = request.get_json()
@@ -1266,18 +1279,6 @@ def auth_reconcile():
         return jsonify({'status': 'success', 'role': user.role})
 
     return jsonify({'status': 'not_found'}), 404
-
-        if bool(user.is_suspended):
-            flash('Your account has been suspended.', 'error')
-            return redirect(url_for('login'))
-
-        session.clear()
-        login_user(user)
-        return redirect(url_for('dashboard'))
-    except Exception as e:
-        app.logger.error(f"Google OAuth callback failed: {e}", exc_info=True)
-        flash('Google sign-in failed. Please try again.', 'error')
-        return redirect(url_for('login'))
 
 
 @app.route('/admin/setup-master', methods=['POST'])
@@ -2070,6 +2071,12 @@ def contact_submit():
 def dashboard():
     if not current_user.is_authenticated:
         return render_template('landing.html')
+
+    if current_user.role == 'student':
+        # FIX 3: Redirect students who signed up via email to the proper login
+        flash("Email login is for teachers and parents. Students should use their Family Access Code on the Student Login tab.", "info")
+        logout_user()
+        return redirect(url_for('login') + '#student-tab')
     current_date = datetime.datetime.now().strftime("%A, %B %d, %Y")
 
     if current_user.is_superadmin:

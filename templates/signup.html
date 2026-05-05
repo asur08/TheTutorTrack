@@ -5,6 +5,19 @@
 {% block content %}
 <div class="glass-card rounded-2xl p-8">
 
+  {% set role = request.args.get('role', 'teacher') %}
+  {% if role == 'student' %}
+  <!-- FIX 3: Student message -->
+  <div class="text-center py-4">
+    <div class="mb-8">
+      <h2 class="text-2xl font-bold text-white tracking-tight mb-3">Students don't sign up here</h2>
+      <p class="text-sm leading-relaxed" style="color: rgba(255,255,255,0.45);">
+        Ask your teacher to add you to their class. They'll give you a Family Access Code. Then log in from the Student Login tab.
+      </p>
+    </div>
+    <a href="/login#student-tab" class="btn-teal w-full text-center py-3 rounded-xl inline-block">Go to Student Login</a>
+  </div>
+  {% else %}
   <!-- Heading -->
   <div class="mb-7">
     <h2 class="text-2xl font-bold text-white tracking-tight mb-1">Create account</h2>
@@ -33,13 +46,13 @@
       <div class="grid grid-cols-2 gap-3">
         <label class="role-option flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all"
                style="border: 1.5px solid rgba(255,255,255,0.10);" data-role="student">
-          <input type="radio" name="role" value="student" class="sr-only" checked/>
+          <input type="radio" name="role" value="student" class="sr-only" {{ 'checked' if role == 'student' else '' }}/>
           <span class="material-symbols-outlined text-[22px]" style="color: rgba(255,255,255,0.4);">school</span>
           <span class="text-sm font-semibold" style="color: rgba(255,255,255,0.7);">Student</span>
         </label>
         <label class="role-option flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all"
                style="border: 1.5px solid rgba(255,255,255,0.10);" data-role="teacher">
-          <input type="radio" name="role" value="teacher" class="sr-only"/>
+          <input type="radio" name="role" value="teacher" class="sr-only" {{ 'checked' if role != 'student' else '' }}/>
           <span class="material-symbols-outlined text-[22px]" style="color: rgba(255,255,255,0.4);">cast_for_education</span>
           <span class="text-sm font-semibold" style="color: rgba(255,255,255,0.7);">Teacher</span>
         </label>
@@ -59,7 +72,7 @@
   </form>
 
   <div class="oauth-divider">or sign up with</div>
-  <a href="{{ url_for('auth_google', role='teacher') }}" class="btn-google" id="google-signup-btn">
+  <a href="{{ url_for('auth_google', role=role if role in ['teacher', 'parent'] else 'teacher') }}" class="btn-google" id="google-signup-btn">
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
       <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.909-2.259c-.805.54-1.836.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/>
@@ -73,6 +86,7 @@
     Already have an account?
     <a href="{{ url_for('login') }}" class="text-[#2dd4bf] font-semibold hover:opacity-75 transition-opacity ml-1">Sign In</a>
   </p>
+  {% endif %}
 </div>
 {% endblock %}
 
@@ -116,8 +130,17 @@ roleOptions.forEach(function(option) {
   });
 });
 
-// Initial active state
-setRoleActive(document.querySelector('[data-role="student"]'));
-updateGoogleRole('student');
+// Initial active state from URL or default
+var initialRole = new URLSearchParams(window.location.search).get('role') || 'student';
+if (initialRole === 'teacher') {
+  setRoleActive(document.querySelector('[data-role="teacher"]'));
+  updateGoogleRole('teacher');
+} else if (initialRole === 'parent') {
+  updateGoogleRole('parent');
+} else {
+  var studentOpt = document.querySelector('[data-role="student"]');
+  if (studentOpt) setRoleActive(studentOpt);
+  updateGoogleRole(initialRole);
+}
 </script>
 {% endblock %}
