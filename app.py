@@ -235,6 +235,62 @@ def generate_qr_url(data):
     encoded_data = urllib.parse.quote(data)
     return f"https://api.qrserver.com/v1/create-qr-code/?size=300x300&data={encoded_data}"
 
+
+def calculate_teacher_bill(teacher):
+    """Calculates the monthly bill for a teacher based on active students."""
+    now = datetime.datetime.utcnow()
+    billing_month = now.strftime("%B %Y")
+    
+    students_billed = 0
+    student_breakdown = []
+    
+    # Get all students across all course classes owned by this teacher
+    courses = CourseClass.query.filter_by(user_id=teacher.id).all()
+    for course in courses:
+        for batch in course.batches:
+            for student in batch.students:
+                if student.account_status != 'active':
+                    continue
+                
+                is_billable = True
+                reason = "Enrolled before 7th"
+                
+                # Enrollment date logic: students enrolled after the 7th count from next month
+                if student.created_at:
+                    if student.created_at.month == now.month and student.created_at.year == now.year:
+                        if student.created_at.day > 7:
+                            is_billable = False
+                            reason = "Counts next month"
+                
+                if is_billable:
+                    students_billed += 1
+                
+                student_breakdown.append({
+                    "name": student.name,
+                    "batch": batch.name,
+                    "class": f"{course.grade_level} {course.subject}",
+                    "enrolled_on": student.created_at.date() if student.created_at else None,
+                    "billable": is_billable,
+                    "reason": reason
+                })
+    
+    rate_per_student = 50
+    total_due = students_billed * rate_per_student
+    
+    # If teacher is in trial, they see the bill but pay ₹0
+    if teacher.is_trial_active:
+        total_due = 0
+        
+    return {
+        "teacher_id": teacher.id,
+        "teacher_email": teacher.username,
+        "billing_month": billing_month,
+        "students_billed": students_billed,
+        "rate_per_student": rate_per_student,
+        "total_due": total_due,
+        "student_breakdown": student_breakdown
+    }
+
 # --- Models ---
 
 
@@ -266,6 +322,21 @@ class User(UserMixin, db.Model):
     has_completed_onboarding = db.Column(db.Boolean, default=False)
     display_name = db.Column(db.String(150), nullable=True)
     app_metadata_json = db.Column(db.String, nullable=True)
+    trial_started_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+
+    @property
+    def is_trial_active(self):
+        if not self.trial_ends_at:
+            return False
+        return datetime.datetime.utcnow() < self.trial_ends_at
+
+    @property
+    def trial_days_left(self):
+        if not self.trial_ends_at:
+            return 0
+        delta = self.trial_ends_at - datetime.datetime.utcnow()
+        return max(0, delta.days)
 
     @property
     def app_metadata(self):
@@ -433,6 +504,7 @@ class StudentProfile(db.Model):
     student_pin = db.Column(db.String(200), nullable=True)
     account_status = db.Column(db.String(20), default='pending')
     has_deep_insight = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
     parent = db.relationship('User', backref='student_profiles', lazy=True)
 
     def check_pin(self, pin):
@@ -698,6 +770,8 @@ with app.app_context():
             'has_completed_onboarding': "ALTER TABLE users ADD COLUMN has_completed_onboarding BOOLEAN DEFAULT FALSE",
             'display_name': "ALTER TABLE users ADD COLUMN display_name VARCHAR(150)",
             'app_metadata_json': "ALTER TABLE users ADD COLUMN app_metadata_json TEXT",
+            'trial_started_at': "ALTER TABLE users ADD COLUMN trial_started_at TIMESTAMP",
+            'created_at': "ALTER TABLE users ADD COLUMN created_at TIMESTAMP",
         }
 
         for col_name, alter_sql in migrations.items():
@@ -810,6 +884,17 @@ with app.app_context():
                 except Exception as e:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping students.{col_name}: {e}")
+
+    if 'student_profiles' in inspector.get_table_names():
+        sp_columns = {col['name'] for col in inspector.get_columns('student_profiles')}
+        if 'created_at' not in sp_columns:
+            try:
+                db.session.execute(text("ALTER TABLE student_profiles ADD COLUMN created_at TIMESTAMP"))
+                db.session.commit()
+                print("[MIGRATION] Added missing column: student_profiles.created_at")
+            except Exception as e:
+                db.session.rollback()
+                print(f"[MIGRATION] Skipping student_profiles.created_at: {e}")
 
     # Migrate scores table
     if 'scores' in inspector.get_table_names():
@@ -1039,9 +1124,16 @@ def signup():
 
         ai_credits = 50 if role == 'teacher' else 10
 
+        trial_started_at = None
+        trial_ends_at = None
+        if role == 'teacher':
+            trial_started_at = datetime.datetime.utcnow()
+            trial_ends_at = trial_started_at + datetime.timedelta(days=90)
+
         new_user = User(username=username, password_hash=hashed_password, role=role, otp_code=otp, otp_expiry=expiry,
                         is_superadmin=is_superadmin, is_approved=is_approved, referral_code=referral_code,
-                        referred_by=referred_by, teacher_id=teacher_id, ai_credits=ai_credits)
+                        referred_by=referred_by, teacher_id=teacher_id, ai_credits=ai_credits,
+                        trial_started_at=trial_started_at, trial_ends_at=trial_ends_at)
         db.session.add(new_user)
         db.session.commit()
 
@@ -1227,6 +1319,12 @@ def auth_google_callback():
 
             ai_credits = 50 if role == 'teacher' else 10
 
+            trial_started_at = None
+            trial_ends_at = None
+            if role == 'teacher':
+                trial_started_at = datetime.datetime.utcnow()
+                trial_ends_at = trial_started_at + datetime.timedelta(days=90)
+
             user = User(
                 username=email,
                 password_hash=generate_password_hash(
@@ -1238,6 +1336,8 @@ def auth_google_callback():
                 referral_code=referral_code,
                 teacher_id=teacher_id,
                 ai_credits=ai_credits,
+                trial_started_at=trial_started_at,
+                trial_ends_at=trial_ends_at,
             )
             user.app_metadata = {'provider': 'google'}
             db.session.add(user)
@@ -1295,6 +1395,31 @@ def setup_master():
     db.session.commit()
     flash('Superadmin privileges granted.', 'success')
     return redirect(url_for('dashboard'))
+
+
+@app.route('/billing')
+@login_required
+def billing():
+    if current_user.role != 'teacher':
+        flash('Only teachers can access the billing dashboard.', 'error')
+        return redirect(url_for('dashboard'))
+    
+    bill_data = calculate_teacher_bill(current_user)
+    return render_template('billing.html', bill=bill_data)
+
+
+@app.route('/pricing')
+def pricing():
+    return render_template('pricing.html')
+
+
+@app.route('/billing/pay')
+@login_required
+def billing_pay():
+    if current_user.role != 'teacher':
+        abort(403)
+    bill_data = calculate_teacher_bill(current_user)
+    return render_template('pay.html', bill=bill_data)
 
 
 @app.route('/forgot-password', methods=['GET', 'POST'])

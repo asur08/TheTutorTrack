@@ -60,6 +60,49 @@
     </form>
   </div>
 
+  {% if current_user.role == 'teacher' %}
+  <!-- Subscription & Trial Section -->
+  <div class="bg-white border border-outline-variant rounded-xl p-6 stripe-shadow">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-h2 text-on-background">Subscription & Trial</h2>
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-bold border border-teal-100">
+        <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
+        90-Day Free Trial
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-6">
+      <div class="space-y-4">
+        <div>
+          <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-1">Trial Started</p>
+          <p class="text-body-md font-medium text-on-background">{{ current_user.trial_started_at.strftime('%B %d, %Y') if current_user.trial_started_at else '—' }}</p>
+        </div>
+        <div>
+          <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-2">Progress</p>
+          <div class="h-1.5 bg-zinc-100 rounded-full overflow-hidden">
+            <div class="h-full bg-teal-500 transition-all duration-1000" style="width: {{ ((90 - current_user.trial_days_left) / 90 * 100) | round | int }}%"></div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="flex flex-col justify-center items-center md:items-end text-center md:text-right">
+        <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-1">Remaining</p>
+        <div class="flex items-baseline gap-2">
+          <span class="text-display-sm text-teal-600">{{ current_user.trial_days_left }}</span>
+          <span class="text-h3 text-teal-600/60 font-medium">Days</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="border-t border-outline-variant pt-5">
+      <a href="{{ url_for('billing') }}" class="inline-flex items-center gap-2 text-primary hover:text-primary-dark font-bold text-sm transition-colors group">
+        View full billing breakdown
+        <span class="material-symbols-outlined transition-transform group-hover:translate-x-1">arrow_forward</span>
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
   <!-- Change Password Section -->
   <div class="bg-white border border-gray-100 rounded-xl p-6 shadow-sm">
     <div class="flex items-center gap-3 mb-5">
