@@ -37,17 +37,17 @@ tailwind.config = {
 :root { scroll-behavior: smooth; }
 body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: antialiased; }
 .navbar-logo {
-    height: 2.5rem; /* Default mobile size */
+    height: 3.5rem; /* Increased mobile size */
     width: auto;
     object-fit: contain;
     transition: all 0.3s ease;
     flex-shrink: 0;
     transform: scale(1.25);
-    transform-origin: left center;
+    transform-origin: right center;
 }
 @media (min-width: 768px) {
     .navbar-logo {
-        height: 4rem; /* md:h-16 equivalent */
+        height: 8rem; /* md:h-32 equivalent */
         transform: scale(1.5);
     }
 }
@@ -58,9 +58,9 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
 <body class="bg-white min-h-screen text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900 flex flex-col">
 
   <!-- Top Branding (Static, scrolls away) -->
-  <div class="relative w-full px-8 sm:px-16 pt-12 pb-8 flex justify-start z-10">
+  <div class="relative w-full px-8 sm:px-16 pt-16 pb-12 flex justify-end z-10">
     <a href="/" class="transition-all duration-300 hover:opacity-80">
-      <img src="{{ url_for('static', filename='images/logo_v3.png') }}" alt="TutorTrack Logo" class="navbar-logo">
+      <img src="{{ url_for('static', filename='images/logo_v4.png') }}" alt="TutorTrack Logo" class="navbar-logo">
     </a>
   </div>
 
@@ -96,7 +96,7 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
       <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-12 mb-16">
         <div class="col-span-2 lg:col-span-2">
           <div class="flex items-center mb-6">
-            <img src="{{ url_for('static', filename='images/logo_v2.png') }}" alt="TutorTrack Logo" class="h-24 w-auto object-contain">
+            <img src="{{ url_for('static', filename='images/logo_v4.png') }}" alt="TutorTrack Logo" class="h-24 w-auto object-contain">
           </div>
           <p class="text-slate-600 mb-8 max-w-sm">
             The most advanced AI-powered platform for tutors, parents, and students in Kochi. Redefining the future of education.

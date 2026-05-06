@@ -51,18 +51,18 @@ if SUPABASE_URL and SUPABASE_KEY:
 app = Flask(__name__)
 if os.environ.get('DATABASE_URL'):
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
-# Configure Flask secret key with fallback
-_flask_secret = os.environ.get(
-    'FLASK_SECRET_KEY', 'fallback_local_secret_key_change_in_production')
-if not os.environ.get('FLASK_SECRET_KEY'):
-    import sys
+# S8 FIX: In production (DATABASE_URL set), crash if FLASK_SECRET_KEY missing.
+# Locally, allow fallback for development convenience.
+import sys
+if os.environ.get('DATABASE_URL') and not os.environ.get('FLASK_SECRET_KEY'):
     print(
-        "\n[SECURITY WARNING] FLASK_SECRET_KEY is not set. "
+        "\n[FATAL] FLASK_SECRET_KEY is not set in production. "
         "Session cookies, CSRF tokens, and password-reset links can be forged "
-        "using the publicly known fallback key. Set FLASK_SECRET_KEY in production.\n",
+        "using the publicly known fallback key. Set FLASK_SECRET_KEY and redeploy.\n",
         file=sys.stderr,
     )
-app.secret_key = _flask_secret
+    sys.exit(1)
+app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-secret-key')
 app.config['WTF_CSRF_ENABLED'] = True
 app.config['WTF_CSRF_SSL_STRICT'] = False
 app.config['SESSION_COOKIE_SECURE'] = bool(os.environ.get('DATABASE_URL'))
@@ -187,11 +187,11 @@ def handle_exception(e):
     db.session.rollback()
     
     if request.path.startswith('/api/') or request.is_json or request.accept_mimetypes.accept_json:
+        # S9 FIX: Never expose internal error details to clients
         return jsonify({
             "success": False,
             "error_code": "INTERNAL_SERVER_ERROR",
-            "message": "An internal server error occurred.",
-            "details": str(e)
+            "message": "An internal server error occurred."
         }), 500
         
     return "Internal Server Error", 500
@@ -1765,7 +1765,7 @@ def schedule_create():
                 db.session.commit()
             batch_id = b.id
         except Exception as e:
-            return jsonify({'success': False, 'message': f'Error resolving batch: {str(e)}'}), 400
+            return jsonify({'success': False, 'message': 'Error resolving batch'}), 400
     elif batch_id:
         try:
             batch_id = int(batch_id)
@@ -2167,7 +2167,9 @@ def remind_fee(ledger_id):
 
 
 @app.route('/payment/<int:ledger_id>')
+@login_required
 def pay_fee(ledger_id):
+    # S2 FIX: Require authentication. Verify user owns this fee record.
     record = FeeLedger.query.get_or_404(ledger_id)
     tutor = record.course.tutor
     
@@ -2324,7 +2326,7 @@ def healthz():
         db.session.execute(text('SELECT 1'))
         health_status["services"]["database"] = "ok"
     except Exception as e:
-        health_status["services"]["database"] = f"error: {str(e)}"
+        health_status["services"]["database"] = "error"
         overall_ok = False
 
     # 2. Check Google AI (Gemini)
@@ -3067,7 +3069,7 @@ def ai_insight(student_id):
         insight_text = response.text.strip()
         return jsonify({"insight": insight_text})
     except Exception as e:
-        return jsonify({"error": f"Failed to generate insight: {str(e)}"}), 500
+        return jsonify({"error": "Failed to generate insight"}), 500
 
 # --- Student PIN Session Routes ---
 
@@ -3940,7 +3942,7 @@ def vision_grade():
         scores_detected = json.loads(json_match.group())
         return jsonify({'scores': scores_detected, 'exam_id': exam_id})
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': 'Exam grading failed'}), 500
 
 
 # ─── Attendance Engine ───────────────────────────────────────────────────────
@@ -4344,7 +4346,7 @@ def dashboard_stats_v0():
         })
     except Exception as e:
         app.logger.error(f"[DASHBOARD STATS ERROR] {e}", exc_info=True)
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Internal Server Error"}), 500
 
 
 @app.route('/api/teacher/active-batches', methods=['GET'])
@@ -4405,8 +4407,15 @@ def get_batch_workspace(batch_id):
         # with the same name under this teacher.
         # For now, we'll fetch students from the 'StudentProfile' model linked via 'Batch'
         # which shares the same name and course context.
+        # S4 FIX: Filter batch through teacher's courses to prevent cross-teacher data leak.
+        # Only match batches belonging to courses owned by current_user.
         students = []
-        matching_batch = Batch.query.filter_by(name=batch.batch_name).first()
+        matching_batch = (
+            Batch.query
+            .join(CourseClass, Batch.course_id == CourseClass.id)
+            .filter(Batch.name == batch.batch_name, CourseClass.user_id == current_user.id)
+            .first()
+        )
         if matching_batch:
             students = [{
                 "id": s.id,
@@ -4427,7 +4436,8 @@ def get_batch_workspace(batch_id):
 
     except Exception as e:
         db.session.rollback()
-        return jsonify({"error": "Internal Server Error", "details": str(e)}), 500
+        # S9 FIX: Never expose internal error details to clients
+        return jsonify({"error": "Internal Server Error"}), 500
 
 
 @app.route('/api/classes/<int:batch_id>/syllabus/toggle', methods=['POST'])
@@ -4468,7 +4478,7 @@ def toggle_syllabus_topic(batch_id):
 
     except Exception as e:
         db.session.rollback()
-        return jsonify({"error": "Internal Server Error", "details": str(e)}), 500
+        return jsonify({"error": "Internal Server Error"}), 500
 
 
 if __name__ == '__main__':
@@ -4523,7 +4533,7 @@ def generate_ai_quiz(topic_id):
         return jsonify({'success': True, 'quiz_id': quiz.id})
     except Exception as e:
         db.session.rollback()
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': 'Quiz generation failed'}), 500
 
 
 @app.route('/api/student/quest_data')
