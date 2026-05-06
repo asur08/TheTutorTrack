@@ -1,9 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>TutorTrack — Intelligent Tutoring Platform</title>
+{% extends "base_public.html" %}
+
+{% block title %}TutorTrack — Intelligent Tutoring Platform{% endblock %}
+
+{% block extra_head %}
 <meta name="description" content="Empowering Kochi's best tutors with real-time AI insights and Quest Maps." />
 <meta property="og:title" content="TutorTrack" />
 <meta property="og:site_name" content="TutorTrack" />
@@ -11,27 +10,9 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://www.thetutortrack.com" />
 <meta property="og:image" content="/static/images/icon-512x512.webp" />
-<script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
-<script>
-tailwind.config = {
-  theme: {
-    extend: {
-      fontFamily: { sans: ["Geist", "ui-sans-serif", "system-ui"] },
-      colors: {
-        primary: "#00685f",
-        "teal-glow": "#2dd4bf",
-      },
-    },
-  },
-}
-</script>
 <style>
 html { scroll-behavior: smooth; }
-*, *::before, *::after { box-sizing: border-box; }
-body { font-family: 'Geist', ui-sans-serif; -webkit-font-smoothing: antialiased; }
-
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50%       { transform: translateY(-8px); }
@@ -73,15 +54,11 @@ body { font-family: 'Geist', ui-sans-serif; -webkit-font-smoothing: antialiased;
   50%       { opacity: 0.3; }
 }
 .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
-
-.navbar-logo {
-  height: 40px;
-  width: auto;
-  filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.1));
-}
 </style>
-</head>
-<body style="background: #080b10; min-height: 100vh; overflow-x: hidden;">
+{% endblock %}
+
+{% block content %}
+<div style="background: #080b10; min-height: 100vh; overflow-x: hidden;" class="relative">
 
 <!-- Background ambient glow -->
 <div style="position:fixed; inset:0; pointer-events:none; z-index:0;">

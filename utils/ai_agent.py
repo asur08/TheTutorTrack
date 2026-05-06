@@ -22,6 +22,11 @@ def draft_parent_update(
     if not _api_key:
         return ""
 
+    # HIGH [S12]: Add input length validation to prevent prompt injection or cost spikes
+    student_name = (student_name or "Student")[:50]
+    exam_name = (exam_name or "Assessment")[:100]
+    topic = (topic or "General")[:100]
+
     prompt = (
         f"You are an empathetic tuition assistant. A student named {student_name} scored "
         f"{score}/{total_marks} in a {topic} test called {exam_name}. "

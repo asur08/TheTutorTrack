@@ -87,7 +87,7 @@
       </div>
       <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Students</span>
     </div>
-    <h3 class="text-display-sm text-zinc-900">{{ all_students|length }}</h3>
+    <h3 class="text-display-sm text-zinc-900">{{ summary_metrics.total_students }}</h3>
     <p class="text-body-sm text-zinc-500 mt-1">Across {{ courses|length }} active classes</p>
   </div>
 
@@ -99,12 +99,9 @@
       </div>
       <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Overall Progress</span>
     </div>
-    {% set total_p = 0 %}
-    {% for c in courses %}{% set total_p = total_p + (course_stats[c.id].syllabus_pct | int) %}{% endfor %}
-    {% set avg_p = (total_p / courses|length)|round(0)|int if courses|length > 0 else 0 %}
-    <h3 class="text-display-sm text-zinc-900">{{ avg_p }}%</h3>
+    <h3 class="text-display-sm text-zinc-900">{{ summary_metrics.overall_syllabus }}%</h3>
     <div class="h-1.5 w-full bg-zinc-100 rounded-full mt-3 overflow-hidden">
-      <div class="h-full bg-indigo-500 rounded-full js-progress-bar" data-pct="{{ avg_p or 0 }}"></div>
+      <div class="h-full bg-indigo-500 rounded-full js-progress-bar" data-pct="{{ summary_metrics.overall_syllabus }}"></div>
     </div>
   </div>
 
@@ -116,8 +113,7 @@
       </div>
       <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Pending Dues</span>
     </div>
-    {% set unpaid = all_students|rejectattr('fee_status')|list|length %}
-    <h3 class="text-display-sm text-zinc-900">{{ unpaid }}</h3>
+    <h3 class="text-display-sm text-zinc-900">{{ summary_metrics.unpaid_dues }}</h3>
     <p class="text-body-sm text-rose-500 mt-1">Require immediate attention</p>
   </div>
 </div>

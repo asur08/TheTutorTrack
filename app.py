@@ -96,8 +96,13 @@ mail = Mail(app)
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 csrf = CSRFProtect(app)
-limiter = Limiter(key_func=get_remote_address, app=app,
-                  default_limits=["500 per day", "100 per hour"])
+# --- Core Config ---
+limiter = Limiter(
+    key_func=get_remote_address,
+    app=app,
+    storage_uri="memory://",  # Default to memory storage
+    strategy="fixed-window",
+)
 if not os.environ.get('DATABASE_URL'):
     limiter.enabled = False
 # VULN-07 FIX: per-family-code limit for student PIN login.
@@ -291,7 +296,14 @@ def calculate_teacher_bill(teacher):
         "student_breakdown": student_breakdown
     }
 
-# --- Models ---
+# Context processor for global variables
+@app.context_processor
+def inject_globals():
+    return {
+        'default_upi': os.environ.get('DEFAULT_UPI_ID', 'tutortrack.billing@okhdfcbank')
+    }
+
+# --- Database Models ---
 
 
 class User(UserMixin, db.Model):
@@ -332,6 +344,11 @@ class User(UserMixin, db.Model):
     linked_at = db.Column(db.DateTime, nullable=True)
     parent_guardian_email = db.Column(db.String(255), nullable=True)
     age = db.Column(db.Integer, nullable=True)
+
+    __table_args__ = (
+        db.Index('idx_user_role', 'role'),
+        db.Index('idx_user_username', 'username'),
+    )
 
     @property
     def is_student_linked(self):
@@ -476,6 +493,12 @@ class FeeLedger(db.Model):
     status = db.Column(db.String(20), default='unpaid')
     created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
 
+    __table_args__ = (
+        db.UniqueConstraint('student_id', 'class_id', 'month_year', name='uq_student_class_month'),
+        db.Index('idx_fee_student', 'student_id'),
+        db.Index('idx_fee_status', 'status'),
+    )
+
     student_user = db.relationship('User', backref='fee_records')
     course = db.relationship('CourseClass', backref='fee_records')
 
@@ -492,7 +515,7 @@ class Batch(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
     course_class_id = db.Column(db.Integer, db.ForeignKey(
-        'course_classes.id'), nullable=False)
+        'course_classes.id', ondelete='CASCADE'), nullable=False)
     students = db.relationship(
         'StudentProfile', backref='batch', lazy=True, cascade="all, delete-orphan")
     exams = db.relationship('Exam', backref='batch',
@@ -518,6 +541,11 @@ class StudentProfile(db.Model):
     has_deep_insight = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
     parent = db.relationship('User', backref='student_profiles', lazy=True)
+
+    __table_args__ = (
+        db.Index('idx_student_batch', 'batch_id'),
+        db.Index('idx_student_parent', 'parent_id'),
+    )
 
     def check_pin(self, pin):
         if not self.student_pin:
@@ -1105,7 +1133,8 @@ def signup():
         hashed_password = generate_password_hash(
             password, method='pbkdf2:sha256')
         role = request.form.get('role', 'student')
-        if role not in ['teacher', 'student', 'admin']:
+        # S1 FIX: Block admin self-signup. Admin accounts must be created by existing admins only.
+        if role not in ['teacher', 'student']:
             role = 'student'
 
         is_superadmin = False
@@ -1243,17 +1272,7 @@ def login():
         return redirect(url_for('dashboard'))
 
     if request.method == 'POST':
-        # Testing Bypass for Playwright
-        import os
-        if os.environ.get('APP_ENV') == 'testing' and os.environ.get('APP_ENV') != 'production' and not os.environ.get('RENDER'):
-            test_secret = os.environ.get('TEST_SECRET_KEY')
-            submitted_secret = request.form.get('test_secret_key') or request.headers.get('X-Test-Secret-Key')
-            if test_secret and submitted_secret == test_secret:
-                user = User.query.filter_by(username=request.form.get('username')).first()
-                if user:
-                    session.clear()
-                    login_user(user)
-                    return redirect(url_for('dashboard'))
+        # S6 FIX: Testing bypass removed. Use proper test fixtures instead.
 
         # Student PIN login (family code + PIN)
         if request.form.get('login_type') == 'student':
@@ -1434,7 +1453,9 @@ def auth_google_callback():
 
 
 @app.route('/api/auth/reconcile', methods=['POST'])
+@login_required
 def auth_reconcile():
+    """S7 FIX: Added @login_required + user can only reconcile their own account."""
     data = request.get_json()
     email = data.get('email', '').lower().strip()
     uuid = data.get('uuid')
@@ -1442,13 +1463,13 @@ def auth_reconcile():
     if not email or not uuid:
         return jsonify({'error': 'Missing email or uuid'}), 400
 
-    user = User.query.filter_by(username=email).first()
-    if user:
-        user.uuid = uuid
-        db.session.commit()
-        return jsonify({'status': 'success', 'role': user.role})
+    # Only allow reconciling your own account
+    if current_user.username != email:
+        return jsonify({'error': 'Forbidden'}), 403
 
-    return jsonify({'status': 'not_found'}), 404
+    current_user.uuid = uuid
+    db.session.commit()
+    return jsonify({'status': 'success', 'role': current_user.role})
 
 
 @app.route('/admin/setup-master', methods=['POST'])
@@ -2261,6 +2282,16 @@ def contact_submit():
         return jsonify({"success": True, "message": "Message saved/sent successfully!"})
 
 
+@app.route('/healthz')
+def healthz():
+    try:
+        from sqlalchemy import text
+        db.session.execute(text('SELECT 1'))
+        return jsonify({"status": "healthy", "database": "connected", "timestamp": datetime.datetime.utcnow().isoformat()}), 200
+    except Exception as e:
+        return jsonify({"status": "unhealthy", "database": "disconnected", "error": str(e)}), 500
+
+
 # --- Main App Routes ---
 @app.route('/')
 def dashboard():
@@ -2383,8 +2414,34 @@ def dashboard():
 
             teacher_code = get_or_create_teacher_code(current_user.id)
 
+            # --- Dashboard Summary Metrics ---
+            total_students = sum(c['student_count'] for c in course_stats.values())
+            
+            # Overall Syllabus Mastery (avg across courses)
+            all_syllabus_pcts = [c['syllabus_pct'] for c in course_stats.values() if c['batch_count'] > 0]
+            overall_syllabus_mastery = round(sum(all_syllabus_pcts) / len(all_syllabus_pcts)) if all_syllabus_pcts else 0
+            
+            # Unpaid Dues
+            unpaid_fees = FeeLedger.query.join(CourseClass).filter(
+                CourseClass.user_id == current_user.id,
+                FeeLedger.status != 'confirmed'
+            ).all()
+            total_unpaid_amount = sum(f.amount_due for f in unpaid_fees)
+            pending_fee_count = len([f for f in unpaid_fees if f.status == 'claimed_paid'])
+
+            summary_metrics = {
+                'total_students': total_students,
+                'overall_syllabus_mastery': overall_syllabus_mastery,
+                'total_unpaid_amount': total_unpaid_amount,
+                'pending_fee_count': pending_fee_count
+            }
+
             return render_template('index.html', courses=courses, pending_requests=pending_requests,
                                    all_students=all_students, current_date=current_date,
+                                   course_stats=course_stats, this_week_sessions=this_week_sessions,
+                                   rostered_students=rostered_students, pending_posts=pending_posts,
+                                   approved_posts_teacher=approved_posts_teacher,
+                                   teacher_code=teacher_code, summary_metrics=summary_metrics)
                                    this_week_sessions=this_week_sessions,
                                    course_stats=course_stats, today=today,
                                    rostered_students=rostered_students,

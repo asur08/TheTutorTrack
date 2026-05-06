@@ -1,30 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Terms of Service - The Tutor Track</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
-<style>
-body { font-family: 'Geist', ui-sans-serif; -webkit-font-smoothing: antialiased; }
-</style>
-</head>
-<body class="bg-zinc-950 min-h-screen text-zinc-200 antialiased flex flex-col justify-between">
+{% extends "base_public.html" %}
 
-  <!-- Nav -->
-  <nav class="flex items-center justify-between px-6 md:px-12 pt-6">
-    <a href="/" class="flex items-center gap-2.5 text-decoration-none">
-      <div style="width:32px; height:32px; border-radius:10px; background:#00685f;
-                  display:flex; align-items:center; justify-content:center;
-                  box-shadow: 0 0 18px rgba(0,104,95,0.6);">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.246.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-        </svg>
-      </div>
-      <span style="font-size:15px; font-weight:600; color:rgba(255,255,255,0.9); letter-spacing:-0.01em;">The Tutor Track</span>
-    </a>
-  </nav>
+{% block title %}Terms of Service - The Tutor Track{% endblock %}
+
+{% block content %}
+<main class="max-w-4xl mx-auto px-6 py-12 md:py-16">
 
   <main class="max-w-4xl mx-auto px-6 py-12 md:py-16">
     <div class="space-y-6">
@@ -91,16 +70,5 @@ body { font-family: 'Geist', ui-sans-serif; -webkit-font-smoothing: antialiased;
     </div>
   </main>
 
-  <!-- Footer -->
-  <footer class="text-center pb-8 flex flex-col items-center gap-2">
-    <p style="font-size:11px; color:rgba(255,255,255,0.18); letter-spacing:0.04em;">
-      © 2026 The Tutor Track · Built for educators who care
-    </p>
-    <div class="flex items-center gap-4">
-      <a href="/privacy" class="text-[11px] text-zinc-500 hover:text-white transition-colors">Privacy Policy</a>
-      <a href="/terms" class="text-[11px] text-zinc-500 hover:text-white transition-colors">Terms of Service</a>
-    </div>
-  </footer>
-
-</body>
-</html>
+  </main>
+{% endblock %}
