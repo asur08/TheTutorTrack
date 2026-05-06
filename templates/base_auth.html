@@ -79,6 +79,17 @@ body { font-family: 'Inter', sans-serif; }
   border-color: #7c3aed !important;
   box-shadow: 0 0 0 3px rgba(124,58,237,0.12) !important;
 }
+.navbar-logo {
+  height: 2.5rem; /* mobile */
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+@media (min-width: 768px) {
+  .navbar-logo {
+    height: 3.5rem; /* md:h-14 equivalent */
+  }
+}
 .input-dark:-webkit-autofill,
 .input-dark:-webkit-autofill:hover,
 .input-dark:-webkit-autofill:focus {
@@ -195,7 +206,7 @@ body { font-family: 'Inter', sans-serif; }
   <div class="w-full max-w-md">
     <div class="mb-10 flex justify-center">
       <a href="/">
-        <img src="{{ url_for('static', filename='images/logo_v2.png') }}" alt="TutorTrack Logo" class="navbar-logo">
+        <img src="{{ url_for('static', filename='images/logo_v3.png') }}" alt="TutorTrack Logo" class="navbar-logo">
       </a>
     </div>
     {% with messages = get_flashed_messages(with_categories=true) %}

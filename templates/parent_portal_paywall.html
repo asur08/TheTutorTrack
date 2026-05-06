@@ -126,7 +126,20 @@
           width: auto;
           filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.1));
         }
-    </style>
+    .navbar-logo {
+  height: 2.5rem; /* mobile */
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+  transition: transform 0.3s ease;
+}
+@media (min-width: 768px) {
+  .navbar-logo {
+    height: 3.5rem; /* md:h-14 equivalent */
+  }
+}
+.navbar-logo:hover { transform: scale(1.02); }
+</style>
 </head>
 <body class="bg-[#FAFAFA] font-body-md text-on-surface antialiased">
 <!-- TopAppBar Shell -->
@@ -185,7 +198,7 @@
 <div class="max-w-5xl mx-auto">
 <div class="mb-8">
   <a href="/">
-    <img src="{{ url_for('static', filename='images/logo_v2.png') }}" alt="TutorTrack Logo" class="navbar-logo">
+    <img src="{{ url_for('static', filename='images/logo_v3.png') }}" alt="TutorTrack Logo" class="navbar-logo">
   </a>
 </div>
 <!-- Welcome Section -->

@@ -15,9 +15,9 @@ const Branding = () => (
   <div className="relative w-full px-8 sm:px-16 pt-10 pb-4 flex justify-start z-10">
     <a href="/" className="transition-all duration-300 hover:opacity-80">
       <img 
-        src="/logo_v2.png" 
+        src="/logo_v3.png" 
         alt="TutorTrack Logo" 
-        className="h-14 w-auto drop-shadow-sm"
+        className="h-10 md:h-14 w-auto drop-shadow-sm flex-shrink-0"
       />
     </a>
   </div>
