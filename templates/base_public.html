@@ -5,63 +5,122 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>{% block title %}TutorTrack — Intelligent Tutoring Platform{% endblock %}</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/lucide@latest"></script>
 <script>
 tailwind.config = {
   theme: {
     extend: {
       colors: {
-        "primary": "#00685f",
-        "primary-dark": "#004d46",
-        "teal-glow": "#2dd4bf",
+        "primary": "#4f46e5", /* indigo-600 */
+        "primary-dark": "#4338ca", /* indigo-700 */
       },
       fontFamily: {
-        "sans": ["Geist", "ui-sans-serif", "system-ui"]
+        "sans": ["Inter", "ui-sans-serif", "system-ui"]
+      },
+      animation: {
+        'bounce-slow': 'bounce-slow 3s ease-in-out infinite',
+      },
+      keyframes: {
+        'bounce-slow': {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-10px)' },
+        }
       }
     }
   }
 }
 </script>
 <style>
-body { font-family: 'Geist', ui-sans-serif, system-ui; -webkit-font-smoothing: antialiased; }
+:root { scroll-behavior: smooth; }
+body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: antialiased; }
 .navbar-logo {
-    height: 40px;
+    height: 12rem; /* h-48 equivalent */
     width: auto;
-    filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.1));
+    object-contain;
+    transition: transform 0.3s ease;
 }
+.navbar-logo:hover { transform: scale(1.05); }
 </style>
 {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-zinc-950 min-h-screen text-zinc-200 antialiased flex flex-col justify-between">
+<body class="bg-white min-h-screen text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900 flex flex-col">
 
-  <!-- Nav -->
-  <nav class="flex items-center justify-between px-6 md:px-12 pt-6">
-    <a href="/" class="flex items-center gap-2.5 text-decoration-none">
-      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="TutorTrack Logo" class="navbar-logo">
-      <span style="font-size:15px; font-weight:600; color:rgba(255,255,255,0.9); letter-spacing:-0.01em;">The Tutor Track</span>
-    </a>
-    <div class="flex items-center gap-6">
-      <a href="/pricing" class="text-sm font-medium text-zinc-400 hover:text-white transition-colors">Pricing</a>
-      <a href="/login" class="text-sm font-medium bg-primary text-white px-4 py-1.5 rounded-lg hover:bg-primary-dark transition-all">Login</a>
+  <!-- Navbar -->
+  <header class="fixed top-0 left-0 right-0 z-50 px-8 sm:px-16 py-8 flex justify-between items-center pointer-events-none">
+    <div class="flex-shrink-0 pointer-events-auto">
+      <a href="/">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="TutorTrack Logo" class="navbar-logo">
+      </a>
     </div>
-  </nav>
+
+    <!-- Navigation Pill -->
+    <nav class="hidden lg:flex items-center bg-white/95 backdrop-blur-md border border-slate-200/60 shadow-[0_15px_35px_-12px_rgba(0,0,0,0.1)] rounded-full p-1.5 pointer-events-auto">
+      <div class="flex items-center gap-1 bg-slate-50/80 px-2 rounded-full border border-slate-100/50">
+        <a href="/#features" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-5 py-2.5 rounded-full transition-all tracking-tight">Features</a>
+        <a href="/#roles" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-5 py-2.5 rounded-full transition-all tracking-tight">Who it's for</a>
+        <a href="/pricing" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-5 py-2.5 rounded-full transition-all tracking-tight">Pricing</a>
+        <a href="/#testimonials" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-5 py-2.5 rounded-full transition-all tracking-tight">Testimonials</a>
+        <a href="/contact" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-5 py-2.5 rounded-full transition-all tracking-tight">Contact</a>
+      </div>
+    </nav>
+
+    <div class="flex-shrink-0 pointer-events-auto">
+      <a href="/login" class="bg-indigo-600 text-white px-10 py-4 rounded-2xl text-[16px] font-extrabold hover:bg-indigo-700 shadow-xl shadow-indigo-200 transition-all active:scale-95 inline-block no-underline">
+        Sign in
+      </a>
+    </div>
+  </header>
 
   <main class="flex-1">
     {% block content %}{% endblock %}
   </main>
 
   <!-- Footer -->
-  <footer class="text-center py-12 flex flex-col items-center gap-4 border-t border-white/5">
-    <p style="font-size:11px; color:rgba(255,255,255,0.18); letter-spacing:0.04em;">
-      © 2026 The Tutor Track · Built for educators who care
-    </p>
-    <div class="flex items-center gap-6">
-      <a href="/contact" class="text-[11px] text-zinc-500 hover:text-white transition-colors">Contact</a>
-      <a href="/privacy" class="text-[11px] text-zinc-500 hover:text-white transition-colors">Privacy Policy</a>
-      <a href="/terms" class="text-[11px] text-zinc-500 hover:text-white transition-colors">Terms of Service</a>
+  <footer class="bg-slate-50 border-t border-slate-200 pt-20 pb-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-12 mb-16">
+        <div class="col-span-2 lg:col-span-2">
+          <div class="flex items-center mb-6">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="TutorTrack Logo" class="h-32 w-auto object-contain">
+          </div>
+          <p class="text-slate-600 mb-8 max-w-sm">
+            The most advanced AI-powered platform for tutors, parents, and students in Kochi. Redefining the future of education.
+          </p>
+        </div>
+        <div>
+          <h4 class="font-bold text-slate-900 mb-6">Platform</h4>
+          <ul class="space-y-4 text-slate-600">
+            <li><a href="/signup?role=teacher" class="hover:text-indigo-600 transition-colors">Tutor Portal</a></li>
+            <li><a href="/signup?role=parent" class="hover:text-indigo-600 transition-colors">Parent Portal</a></li>
+            <li><a href="/signup?role=student" class="hover:text-indigo-600 transition-colors">Student Corner</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-bold text-slate-900 mb-6">Support</h4>
+          <ul class="space-y-4 text-slate-600">
+            <li><a href="/contact" class="hover:text-indigo-600 transition-colors">Contact Us</a></li>
+            <li><a href="mailto:support@thetutortrack.com" class="hover:text-indigo-600 transition-colors">Email Support</a></li>
+            <li><a href="#" class="hover:text-indigo-600 transition-colors">Kochi Network</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-bold text-slate-900 mb-6">Legal</h4>
+          <ul class="space-y-4 text-slate-600">
+            <li><a href="/privacy" class="hover:text-indigo-600 transition-colors">Privacy Policy</a></li>
+            <li><a href="/terms" class="hover:text-indigo-600 transition-colors">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="pt-8 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-slate-500">
+        <p>© 2026 The Tutor Track · Made with love, from God's own country.</p>
+      </div>
     </div>
   </footer>
 
-{% block extra_scripts %}{% endblock %}
+  <script>
+    lucide.createIcons();
+  </script>
+  {% block extra_scripts %}{% endblock %}
 </body>
 </html>

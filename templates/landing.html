@@ -1,389 +1,454 @@
 {% extends "base_public.html" %}
 
-{% block title %}TutorTrack — Intelligent Tutoring Platform{% endblock %}
+{% block title %}The Tutor Track | AI-Powered Tutoring Platform in Kochi{% endblock %}
 
 {% block extra_head %}
-<meta name="description" content="Empowering Kochi's best tutors with real-time AI insights and Quest Maps." />
-<meta property="og:title" content="TutorTrack" />
-<meta property="og:site_name" content="TutorTrack" />
-<meta property="og:description" content="Empowering Kochi's best tutors with real-time AI insights and Quest Maps." />
-<meta property="og:type" content="website" />
-<meta property="og:url" content="https://www.thetutortrack.com" />
-<meta property="og:image" content="/static/images/icon-512x512.webp" />
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<meta name="description" content="Real-time progress tracking and AI-driven Quest Maps for Kochi's best tutors, parents, and students." />
 <style>
-html { scroll-behavior: smooth; }
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50%       { transform: translateY(-8px); }
-}
-.float-anim { animation: float 4s ease-in-out infinite; }
-
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.fade-up { animation: fade-up 600ms cubic-bezier(0.4,0,0.2,1) both; }
-
-.persona-card {
-  position: relative;
-  border-radius: 20px;
-  border: 1px solid rgba(255,255,255,0.18);
-  background: rgba(255,255,255,0.07);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  transition: transform 300ms ease, box-shadow 300ms ease, border-color 300ms ease;
-  cursor: pointer;
-  overflow: hidden;
-}
-.persona-card::before {
-  content: '';
-  position: absolute; inset: 0;
-  background: radial-gradient(ellipse at 50% 0%, var(--card-glow) 0%, transparent 70%);
-  opacity: 0;
-  transition: opacity 300ms ease;
-}
-.persona-card:hover { transform: translateY(-6px); }
-.persona-card:hover::before { opacity: 1; }
-.persona-card:hover { border-color: rgba(255,255,255,0.32); }
-
-.material-symbols-outlined { line-height: 1; vertical-align: middle; }
-
-@keyframes pulse-dot {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.3; }
-}
-.pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+  @keyframes fade-in-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-in-up {
+    animation: fade-in-up 0.6s ease-out forwards;
+  }
 </style>
 {% endblock %}
 
 {% block content %}
-<div style="background: #080b10; min-height: 100vh; overflow-x: hidden;" class="relative">
-
-<!-- Background ambient glow -->
-<div style="position:fixed; inset:0; pointer-events:none; z-index:0;">
-  <div style="position:absolute; top:-20%; left:-10%; width:60vw; height:60vh;
-              background: radial-gradient(ellipse, rgba(0,104,95,0.18) 0%, transparent 70%);"></div>
-  <div style="position:absolute; bottom:-20%; right:-10%; width:50vw; height:50vh;
-              background: radial-gradient(ellipse, rgba(45,212,191,0.08) 0%, transparent 70%);"></div>
-</div>
-
-<div class="relative z-10 min-h-screen flex flex-col">
-
-  <!-- Nav -->
-  <nav class="flex items-center justify-between px-6 md:px-12 pt-6">
-    <div class="flex items-center gap-2.5">
-      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="TutorTrack Logo" class="navbar-logo">
-    </div>
-    <div class="flex items-center gap-4">
-      <a href="/pricing"
-         style="font-size:13px; font-weight:500; color:rgba(255,255,255,0.55); text-decoration:none;"
-         class="hover:text-white transition-colors">Pricing</a>
-      <a href="#contact"
-         style="font-size:13px; font-weight:500; color:rgba(255,255,255,0.55); text-decoration:none;"
-         class="hover:text-white transition-colors">Contact Us</a>
-      <a href="/login"
-         style="font-size:13px; font-weight:500; color:rgba(255,255,255,0.55); text-decoration:none;"
-         class="hover:text-white transition-colors">Sign in</a>
-      <a href="/signup"
-         style="font-size:13px; font-weight:600; background:#00685f; color:#fff;
-                padding:7px 16px; border-radius:8px; text-decoration:none;
-                box-shadow: 0 0 12px rgba(0,104,95,0.4);"
-         class="hover:brightness-110 transition-all">Get started</a>
-    </div>
-  </nav>
-
-  <!-- Hero -->
-  <div class="flex-1 flex flex-col items-center justify-center px-6 py-16 text-center">
-
-    <!-- Live indicator -->
-    <div class="fade-up inline-flex items-center gap-2 px-3 py-1.5 rounded-full mb-8"
-         style="background: rgba(45,212,191,0.1); border: 1px solid rgba(45,212,191,0.2); animation-delay:0ms;">
-      <div class="w-1.5 h-1.5 rounded-full bg-teal-400 pulse-dot"></div>
-      <span style="font-size:11px; font-weight:600; color:#2dd4bf; letter-spacing:0.06em; text-transform:uppercase;">
-        AI-Powered Tutoring Platform
-      </span>
-    </div>
-
-    <h1 class="fade-up text-white font-bold tracking-tight mb-5"
-        style="font-size: clamp(2.2rem, 5vw, 3.6rem); line-height:1.15; animation-delay:80ms;">
-      Real-Time Progress Tracking for<br>
-      <span style="color:#2dd4bf;">Kochi’s Best Tutors</span>
-    </h1>
-
-    <p class="fade-up max-w-xl mx-auto mb-12"
-       style="font-size:clamp(0.95rem, 2vw, 1.15rem); color:rgba(255,255,255,0.65);
-              line-height:1.7; animation-delay:160ms;">
-      Empowering students through AI-driven Quest Maps.
-    </p>
-
-    <!-- Persona Cards -->
-    <div class="fade-up grid grid-cols-1 sm:grid-cols-3 gap-5 w-full max-w-3xl"
-         style="animation-delay:240ms;">
-
-      <!-- Teacher -->
-      <a href="/signup?role=teacher" class="persona-card p-7 flex flex-col items-center text-center no-underline"
-         style="--card-glow: rgba(0,104,95,0.25);"
-         onclick="this.href='/signup?role=teacher'">
-        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-5 float-anim"
-             style="background: rgba(0,104,95,0.25); border: 1px solid rgba(0,104,95,0.4); animation-delay:0s;">
-          <span class="material-symbols-outlined" style="font-size:28px; color:#2dd4bf; font-variation-settings:'FILL' 1;">school</span>
-        </div>
-        <h3 style="font-size:17px; font-weight:700; color:#fff; margin-bottom:8px; letter-spacing:-0.01em;">
-          I'm a Tutor
-        </h3>
-        <p style="font-size:13px; color:rgba(255,255,255,0.45); line-height:1.6; margin-bottom:20px;">
-          Manage classes, track attendance, grade exams, and get AI-drafted parent updates.
-        </p>
-        <span style="font-size:12px; font-weight:600; color:#2dd4bf; letter-spacing:0.04em;">
-          Start teaching →
-        </span>
-      </a>
-
-      <!-- Parent -->
-      <a href="/signup?role=parent" class="persona-card p-7 flex flex-col items-center text-center no-underline"
-         style="--card-glow: rgba(139,92,246,0.2);">
-        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-5 float-anim"
-             style="background: rgba(139,92,246,0.15); border: 1px solid rgba(139,92,246,0.3); animation-delay:0.5s;">
-          <span class="material-symbols-outlined" style="font-size:28px; color:#a78bfa; font-variation-settings:'FILL' 1;">family_restroom</span>
-        </div>
-        <h3 style="font-size:17px; font-weight:700; color:#fff; margin-bottom:8px; letter-spacing:-0.01em;">
-          I'm a Parent
-        </h3>
-        <p style="font-size:13px; color:rgba(255,255,255,0.45); line-height:1.6; margin-bottom:20px;">
-          Monitor your child's progress, fee payments, and receive real-time performance updates.
-        </p>
-        <span style="font-size:12px; font-weight:600; color:#a78bfa; letter-spacing:0.04em;">
-          View progress →
-        </span>
-      </a>
-
-      <!-- Student -->
-      <a href="/signup?role=student" class="persona-card p-7 flex flex-col items-center text-center no-underline"
-         style="--card-glow: rgba(251,146,60,0.15);">
-        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-5 float-anim"
-             style="background: rgba(251,146,60,0.12); border: 1px solid rgba(251,146,60,0.25); animation-delay:1s;">
-          <span class="material-symbols-outlined" style="font-size:28px; color:#fb923c; font-variation-settings:'FILL' 1;">person_book</span>
-        </div>
-        <h3 style="font-size:17px; font-weight:700; color:#fff; margin-bottom:8px; letter-spacing:-0.01em;">
-          I'm a Student
-        </h3>
-        <p style="font-size:13px; color:rgba(255,255,255,0.45); line-height:1.6; margin-bottom:20px;">
-          Create your account to track progress, take quizzes, and earn rewards on your learning quest.
-        </p>
-        <span style="font-size:12px; font-weight:600; color:#fb923c; letter-spacing:0.04em;">
-          Create account →
-        </span>
-      </a>
-
-    </div>
-
-    <!-- Already have account -->
-    <p class="fade-up mt-10" style="font-size:13px; color:rgba(255,255,255,0.3); animation-delay:360ms;">
-      Already have an account?
-      <a href="/login" style="color:rgba(255,255,255,0.6); text-decoration:none; font-weight:500;"
-         class="hover:text-white transition-colors">Sign in</a>
-    </p>
-
-  </div>
-
-  <!-- Contact Section -->
-  <section id="contact" class="max-w-4xl mx-auto px-6 py-20 mt-12 border-t border-white/10 w-full">
-    <div class="text-center mb-12">
-      <h2 class="text-3xl font-extrabold tracking-tight mb-3 text-white">
-        Get in Touch with the Founders.
-      </h2>
-      <p class="text-base text-zinc-400 mb-1">
-        Have questions about Quest Maps or AI Insights? We're here to help.
-      </p>
-      <p class="text-sm font-medium text-teal-400 italic">
-        Founded in Kochi to bridge the gap between tuition and technology.
-      </p>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-start">
-      <div class="space-y-6">
-        <div>
-          <h3 class="text-lg font-bold text-white mb-2">Direct Contact</h3>
-          <p class="text-sm text-zinc-400 leading-relaxed mb-1">
-            Reach out to us anytime. We try our best to respond within 24 hours.
+<div class="overflow-hidden">
+  
+  <!-- Hero Section -->
+  <section id="hero" class="pt-64 pb-20 overflow-hidden bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid lg:grid-cols-2 gap-12 items-center">
+        <div class="animate-fade-in-up">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold uppercase tracking-wider mb-6">
+            <i data-lucide="brain-circuit" class="w-4 h-4"></i>
+            AI-Powered Tutoring Platform
+          </div>
+          <h1 class="text-5xl lg:text-6xl font-extrabold text-slate-900 leading-tight mb-6 tracking-tight">
+            Real-Time Progress Tracking for <span class="text-indigo-600">Kochi’s Best Tutors</span>
+          </h1>
+          <p class="text-lg text-slate-600 mb-8 max-w-xl leading-relaxed">
+            Empowering students through AI-driven Quest Maps. Bridge the gap between tuition and technology with the most advanced management platform.
           </p>
-          <a href="mailto:support@thetutortrack.com" class="text-base font-semibold text-teal-400 hover:underline">
-            support@thetutortrack.com
-          </a>
+          <div class="flex flex-col sm:flex-row gap-4">
+            <a href="/signup" class="bg-indigo-600 text-white px-8 py-4 rounded-xl font-semibold hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-200 flex items-center justify-center gap-2 no-underline">
+              Start Your Journey <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </a>
+            <a href="#roles" class="bg-white text-slate-700 border border-slate-200 px-8 py-4 rounded-xl font-semibold hover:bg-slate-50 transition-all flex items-center justify-center gap-2 no-underline">
+              View Personas
+            </a>
+          </div>
         </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-white mb-2">Ready to transform your teaching?</h3>
-          <p class="text-sm text-zinc-400 leading-relaxed">
-            Join forward-thinking educators and parents today. Sign up and start creating better learning outcomes.
-          </p>
+        
+        <div class="relative animate-fade-in-up" style="animation-delay: 0.2s;">
+          <div class="relative z-10 rounded-2xl overflow-hidden shadow-2xl border border-slate-200">
+            <img src="{{ url_for('static', filename='images/hero-education.jpg') }}" alt="Education in Kochi" class="w-full h-auto">
+          </div>
+          
+          <div class="absolute -top-6 -right-6 bg-white p-4 rounded-xl shadow-lg border border-slate-100 z-20 animate-bounce-slow">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                <i data-lucide="check-circle-2" class="text-green-600 w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500 font-medium">Daily Attendance</p>
+                <p class="text-sm font-bold text-slate-900">98% Logged</p>
+              </div>
+            </div>
+          </div>
+          
+          <div class="absolute -bottom-6 -left-6 bg-white p-4 rounded-xl shadow-lg border border-slate-100 z-20">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center">
+                <i data-lucide="bar-chart-3" class="text-indigo-600 w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500 font-medium">AI Insight</p>
+                <p class="text-sm font-bold text-slate-900">Math Skills +15%</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Decorative blobs -->
+          <div class="absolute -z-10 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-indigo-50 rounded-full blur-3xl opacity-50"></div>
         </div>
-      </div>
-
-      <div>
-        <form id="contact-form" onsubmit="submitContactForm(event)" class="space-y-4 bg-white/5 border border-white/10 p-6 rounded-2xl">
-          <div>
-            <label for="contact-name" class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">
-              Name
-            </label>
-            <input
-              type="text"
-              id="contact-name"
-              name="name"
-              required
-              class="w-full bg-white/5 border border-white/10 text-sm text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
-              placeholder="Your full name"
-            />
-          </div>
-
-          <div>
-            <label for="contact-email" class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">
-              Email
-            </label>
-            <input
-              type="email"
-              id="contact-email"
-              name="email"
-              required
-              class="w-full bg-white/5 border border-white/10 text-sm text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
-              placeholder="Your email address"
-            />
-          </div>
-
-          <div>
-            <label for="contact-role" class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">
-              I am a
-            </label>
-            <select
-              id="contact-role"
-              name="role"
-              class="w-full bg-white/5 border border-white/10 text-sm text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
-            >
-              <option value="Teacher" class="bg-zinc-900 text-white">Teacher</option>
-              <option value="Parent" class="bg-zinc-900 text-white">Parent</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="contact-message" class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">
-              Message
-            </label>
-            <textarea
-              id="contact-message"
-              name="message"
-              rows="4"
-              required
-              class="w-full bg-white/5 border border-white/10 text-sm text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
-              placeholder="Tell us about your questions"
-            ></textarea>
-          </div>
-
-          <button
-            type="submit"
-            id="contact-submit-btn"
-            class="w-full py-3 px-4 bg-teal-500 hover:bg-teal-600 text-white font-semibold rounded-xl text-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500"
-          >
-            Send Message
-          </button>
-
-          <div id="contact-status" class="hidden mt-4 px-4 py-2 text-sm rounded-xl font-medium"></div>
-        </form>
       </div>
     </div>
   </section>
 
-  <script>
-    async function submitContactForm(event) {
-      event.preventDefault();
-      const btn = document.getElementById('contact-submit-btn');
-      const statusBox = document.getElementById('contact-status');
+  <!-- Roles Section -->
+  <section id="roles" class="py-24 bg-slate-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <h2 class="text-3xl font-bold text-slate-900 mb-4">Tailored for the Whole Ecosystem</h2>
+        <p class="text-slate-600">Whether you're teaching, learning, or supporting, TutorTrack provides the tools you need to succeed.</p>
+      </div>
       
-      btn.disabled = true;
-      btn.textContent = 'Sending...';
-      statusBox.classList.add('hidden');
-      statusBox.className = 'mt-4 px-4 py-2 text-sm rounded-xl font-medium';
+      <div class="grid md:grid-cols-3 gap-8">
+        <!-- Tutor Card -->
+        <div class="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group cursor-default">
+          <div class="w-14 h-14 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <i data-lucide="graduation-cap" class="w-7 h-7"></i>
+          </div>
+          <h3 class="text-2xl font-bold text-slate-900 mb-4">I'm a Tutor</h3>
+          <p class="text-slate-600 mb-8 leading-relaxed">
+            Manage classes, track attendance, grade exams, and get AI-drafted parent updates automatically.
+          </p>
+          <a href="/signup?role=teacher" class="flex items-center gap-2 font-semibold text-indigo-600 hover:gap-3 transition-all no-underline">
+            Start teaching <i data-lucide="arrow-right" class="w-5 h-5"></i>
+          </a>
+        </div>
+        
+        <!-- Parent Card -->
+        <div class="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group cursor-default">
+          <div class="w-14 h-14 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <i data-lucide="users" class="w-7 h-7"></i>
+          </div>
+          <h3 class="text-2xl font-bold text-slate-900 mb-4">I'm a Parent</h3>
+          <p class="text-slate-600 mb-8 leading-relaxed">
+            Monitor your child's progress, fee payments, and receive real-time performance updates on your phone.
+          </p>
+          <a href="/signup?role=parent" class="flex items-center gap-2 font-semibold text-indigo-600 hover:gap-3 transition-all no-underline">
+            View progress <i data-lucide="arrow-right" class="w-5 h-5"></i>
+          </a>
+        </div>
+        
+        <!-- Student Card -->
+        <div class="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group cursor-default">
+          <div class="w-14 h-14 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <i data-lucide="book-open" class="w-7 h-7"></i>
+          </div>
+          <h3 class="text-2xl font-bold text-slate-900 mb-4">I'm a Student</h3>
+          <p class="text-slate-600 mb-8 leading-relaxed">
+            Create your account to track progress, take quizzes, and earn rewards on your personalized learning quest.
+          </p>
+          <a href="/signup?role=student" class="flex items-center gap-2 font-semibold text-indigo-600 hover:gap-3 transition-all no-underline">
+            Create account <i data-lucide="arrow-right" class="w-5 h-5"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
 
-      const formData = {
-        name: document.getElementById('contact-name').value,
-        email: document.getElementById('contact-email').value,
-        role: document.getElementById('contact-role').value,
-        message: document.getElementById('contact-message').value
-      };
+  <!-- Quest Map Section -->
+  <section id="features" class="py-24 overflow-hidden bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid lg:grid-cols-2 gap-16 items-center">
+        <div class="order-2 lg:order-1 relative">
+          <div class="absolute inset-0 bg-indigo-50 rounded-3xl -rotate-3 scale-105"></div>
+          <img 
+            src="{{ url_for('static', filename='images/quest-map-minimal.png') }}" 
+            alt="AI Quest Map" 
+            class="relative rounded-3xl shadow-xl border border-slate-100 w-full z-10"
+          />
+        </div>
+        <div class="order-1 lg:order-2">
+          <div class="w-12 h-1 bg-indigo-600 mb-6"></div>
+          <h2 class="text-4xl font-bold text-slate-900 mb-6 tracking-tight">Gamify Learning with <span class="text-indigo-600">Quest Maps</span></h2>
+          <p class="text-lg text-slate-600 mb-8 leading-relaxed">
+            Our proprietary AI creates dynamic learning paths for every student. It's not just a syllabus; it's a journey where every milestone achieved unlocks new potential.
+          </p>
+          <ul class="space-y-4">
+            <li class="flex items-center gap-3 text-slate-700 font-medium">
+              <div class="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-green-600"></i>
+              </div>
+              Personalized learning trajectories
+            </li>
+            <li class="flex items-center gap-3 text-slate-700 font-medium">
+              <div class="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-green-600"></i>
+              </div>
+              Real-time difficulty adjustment
+            </li>
+            <li class="flex items-center gap-3 text-slate-700 font-medium">
+              <div class="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-green-600"></i>
+              </div>
+              Visual milestone tracking
+            </li>
+            <li class="flex items-center gap-3 text-slate-700 font-medium">
+              <div class="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-green-600"></i>
+              </div>
+              Reward-based motivation system
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
 
-      try {
-        const response = await fetch('/api/contact', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': '{{ csrf_token() }}'
-          },
-          body: JSON.stringify(formData)
-        });
-        const data = await response.json();
-        if (data.success) {
-          statusBox.textContent = data.message || 'Message sent successfully!';
-          statusBox.classList.add('bg-teal-500/10', 'text-teal-400', 'border', 'border-teal-500/20');
-          statusBox.classList.remove('hidden');
-          document.getElementById('contact-form').reset();
-        } else {
-          statusBox.textContent = data.error || 'Something went wrong. Please try again.';
-          statusBox.classList.add('bg-red-500/10', 'text-red-400', 'border', 'border-red-500/20');
-          statusBox.classList.remove('hidden');
-        }
-      } catch (err) {
-        statusBox.textContent = 'Failed to send message. Please try again later.';
+  <!-- Pricing Section -->
+  <section id="pricing" class="py-24 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <h2 class="text-3xl font-bold text-slate-900 mb-4">Simple, Transparent Pricing</h2>
+        <p class="text-slate-600">Everything you need to manage your tutoring business at a price that makes sense.</p>
+      </div>
+      
+      <div class="max-w-md mx-auto">
+        <div class="bg-white rounded-3xl border-2 border-indigo-600 p-8 shadow-xl relative overflow-hidden">
+          <div class="absolute top-0 right-0 bg-indigo-600 text-white px-4 py-1 rounded-bl-xl text-xs font-bold uppercase">
+            Most Popular
+          </div>
+          <h3 class="text-2xl font-bold text-slate-900 mb-2">Pro Plan</h3>
+          <div class="flex items-baseline gap-1 mb-6">
+            <span class="text-4xl font-extrabold text-slate-900">Rs. 50</span>
+            <span class="text-slate-500 font-medium">/student/month</span>
+          </div>
+          <ul class="space-y-4 mb-8">
+            <li class="flex items-center gap-3 text-slate-700">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-indigo-600 flex-shrink-0"></i>
+              <span>Unlimited Classes & Batches</span>
+            </li>
+            <li class="flex items-center gap-3 text-slate-700">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-indigo-600 flex-shrink-0"></i>
+              <span>AI-Driven Quest Maps</span>
+            </li>
+            <li class="flex items-center gap-3 text-slate-700">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-indigo-600 flex-shrink-0"></i>
+              <span>Automated Parent Updates</span>
+            </li>
+            <li class="flex items-center gap-3 text-slate-700">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-indigo-600 flex-shrink-0"></i>
+              <span>Attendance & Exam Tracking</span>
+            </li>
+            <li class="flex items-center gap-3 text-slate-700">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-indigo-600 flex-shrink-0"></i>
+              <span>Student Performance Analytics</span>
+            </li>
+            <li class="flex items-center gap-3 text-slate-700">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-indigo-600 flex-shrink-0"></i>
+              <span>Real-time Progress Dashboard</span>
+            </li>
+          </ul>
+          <a href="/signup" class="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200 text-center block no-underline">
+            Start Your 90-Day Trial
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials Section -->
+  <section id="testimonials" class="py-24 bg-slate-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <h2 class="text-3xl font-bold text-slate-900 mb-4">Trusted by Educators</h2>
+        <p class="text-slate-600">Hear from the tutors and parents who are already transforming their educational experience.</p>
+      </div>
+      
+      <div class="grid md:grid-cols-3 gap-8">
+        <div class="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm hover:-translate-y-1 transition-transform">
+          <div class="flex gap-1 mb-4 text-yellow-400">
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+          </div>
+          <p class="text-slate-700 italic mb-6">"The Quest Maps have completely changed how my students engage with difficult topics. They actually look forward to 'leveling up'."</p>
+          <div>
+            <p class="font-bold text-slate-900">Priya Nair</p>
+            <p class="text-sm text-slate-500">Senior Math Tutor, Kochi</p>
+          </div>
+        </div>
+        
+        <div class="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm hover:-translate-y-1 transition-transform">
+          <div class="flex gap-1 mb-4 text-yellow-400">
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+          </div>
+          <p class="text-slate-700 italic mb-6">"As a parent, being able to see real-time updates on my son's progress has given me so much peace of mind. Highly recommended."</p>
+          <div>
+            <p class="font-bold text-slate-900">Rajesh Kumar</p>
+            <p class="text-sm text-slate-500">Parent</p>
+          </div>
+        </div>
+        
+        <div class="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm hover:-translate-y-1 transition-transform">
+          <div class="flex gap-1 mb-4 text-yellow-400">
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+            <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+          </div>
+          <p class="text-slate-700 italic mb-6">"Managing 5 different batches used to be a nightmare. TutorTrack's automated attendance and grading saved me hours every week."</p>
+          <div>
+            <p class="font-bold text-slate-900">Anjali Menon</p>
+            <p class="text-sm text-slate-500">Science Educator</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Trial Section -->
+  <section id="trial" class="py-24 bg-indigo-50">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="bg-white rounded-[2.5rem] p-8 md:p-16 shadow-xl shadow-indigo-100 border border-indigo-100 text-center relative overflow-hidden">
+        <div class="absolute top-0 right-0 p-8">
+          <div class="bg-indigo-600 text-white text-xs font-bold px-4 py-1 rounded-full uppercase tracking-widest rotate-12">
+            Limited Time
+          </div>
+        </div>
+        <div class="relative z-10">
+          <h2 class="text-4xl md:text-5xl font-extrabold text-slate-900 mb-6">
+            Try it Risk-Free for <span class="text-indigo-600">90 Days</span>
+          </h2>
+          <p class="text-xl text-slate-600 mb-10 max-w-2xl mx-auto leading-relaxed">
+            We're so confident TutorTrack will transform your teaching business that we're offering a full 90-day free trial. No credit card required to start.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <a href="/signup" class="bg-indigo-600 text-white px-10 py-5 rounded-2xl font-bold text-lg hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-200 no-underline">
+              Claim Your 90-Day Free Trial
+            </a>
+            <p class="text-sm text-slate-500 font-medium">
+              *Full access to all AI features included
+            </p>
+          </div>
+          
+          <div class="mt-12 grid grid-cols-2 md:grid-cols-4 gap-8 border-t border-slate-100 pt-12">
+            <div class="flex flex-col items-center gap-2">
+              <i data-lucide="check-circle-2" class="w-6 h-6 text-green-500"></i>
+              <span class="text-sm font-semibold text-slate-700">No Credit Card</span>
+            </div>
+            <div class="flex flex-col items-center gap-2">
+              <i data-lucide="check-circle-2" class="w-6 h-6 text-green-500"></i>
+              <span class="text-sm font-semibold text-slate-700">Full AI Access</span>
+            </div>
+            <div class="flex flex-col items-center gap-2">
+              <i data-lucide="check-circle-2" class="w-6 h-6 text-green-500"></i>
+              <span class="text-sm font-semibold text-slate-700">Kochi Support</span>
+            </div>
+            <div class="flex flex-col items-center gap-2">
+              <i data-lucide="check-circle-2" class="w-6 h-6 text-green-500"></i>
+              <span class="text-sm font-semibold text-slate-700">Cancel Anytime</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact Section -->
+  <section id="contact" class="py-24 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="bg-indigo-900 rounded-[3rem] p-8 md:p-16 text-white overflow-hidden relative">
+        <div class="relative z-10 grid lg:grid-cols-2 gap-12">
+          <div>
+            <h2 class="text-4xl font-bold mb-6">Get in Touch with the Founders</h2>
+            <p class="text-indigo-200 mb-8 text-lg">
+              Founded in Kochi to bridge the gap between tuition and technology. Have questions about Quest Maps or AI Insights? We're here to help.
+            </p>
+            <div class="space-y-6">
+              <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-indigo-800 rounded-xl flex items-center justify-center">
+                  <i data-lucide="mail" class="w-6 h-6 text-indigo-300"></i>
+                </div>
+                <div>
+                  <p class="text-sm text-indigo-300 font-medium">Direct Contact</p>
+                  <p class="font-bold">support@thetutortrack.com</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="bg-white rounded-2xl p-8 text-slate-900">
+            <h3 class="text-xl font-bold mb-6">Send us a message</h3>
+            <form id="contact-form" onsubmit="submitContactForm(event)" class="space-y-4">
+              <div class="grid sm:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                  <label class="text-sm font-semibold text-slate-700">Name</label>
+                  <input type="text" id="contact-name" name="name" required class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all" placeholder="John Doe" />
+                </div>
+                <div class="space-y-2">
+                  <label class="text-sm font-semibold text-slate-700">Email</label>
+                  <input type="email" id="contact-email" name="email" required class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all" placeholder="john@example.com" />
+                </div>
+              </div>
+              <div class="space-y-2">
+                <label class="text-sm font-semibold text-slate-700">I am a</label>
+                <select id="contact-role" name="role" class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all">
+                  <option value="Teacher">Teacher</option>
+                  <option value="Parent">Parent</option>
+                  <option value="Student">Student</option>
+                </select>
+              </div>
+              <div class="space-y-2">
+                <label class="text-sm font-semibold text-slate-700">Message</label>
+                <textarea id="contact-message" name="message" required class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all h-32" placeholder="How can we help you?"></textarea>
+              </div>
+              <button type="submit" id="contact-submit-btn" class="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200">
+                Send Message
+              </button>
+              <div id="contact-status" class="hidden mt-4 px-4 py-2 text-sm rounded-xl font-medium text-center"></div>
+            </form>
+          </div>
+        </div>
+        
+        <!-- Abstract background elements -->
+        <div class="absolute top-0 right-0 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl -mr-32 -mt-32"></div>
+        <div class="absolute bottom-0 left-0 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl -ml-32 -mb-32"></div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  async function submitContactForm(event) {
+    event.preventDefault();
+    const btn = document.getElementById('contact-submit-btn');
+    const statusBox = document.getElementById('contact-status');
+    btn.disabled = true;
+    btn.textContent = 'Sending...';
+    statusBox.classList.add('hidden');
+
+    const formData = {
+      name: document.getElementById('contact-name').value,
+      email: document.getElementById('contact-email').value,
+      role: document.getElementById('contact-role').value,
+      message: document.getElementById('contact-message').value
+    };
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify(formData)
+      });
+      const data = await response.json();
+      if (data.success) {
+        statusBox.textContent = data.message || 'Message sent successfully!';
+        statusBox.classList.add('bg-teal-500/10', 'text-teal-400', 'border', 'border-teal-500/20');
+        statusBox.classList.remove('hidden');
+        document.getElementById('contact-form').reset();
+      } else {
+        statusBox.textContent = data.error || 'Something went wrong.';
         statusBox.classList.add('bg-red-500/10', 'text-red-400', 'border', 'border-red-500/20');
         statusBox.classList.remove('hidden');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Send Message';
       }
+    } catch (err) {
+      statusBox.textContent = 'Failed to send message.';
+      statusBox.classList.add('bg-red-500/10', 'text-red-400', 'border', 'border-red-500/20');
+      statusBox.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Send Message';
     }
-  </script>
-
-  <!-- Footer -->
-  <footer class="text-center pb-12 flex flex-col items-center gap-6 border-t border-white/5 pt-12">
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-left w-full max-w-4xl px-6">
-      <div>
-        <h4 class="text-[11px] font-bold text-white uppercase tracking-wider mb-4">Platform</h4>
-        <ul class="space-y-2">
-          <li><a href="/signup?role=teacher" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Tutor Portal</a></li>
-          <li><a href="/signup?role=parent" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Parent Portal</a></li>
-          <li><a href="/signup?role=student" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Student Corner</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4 class="text-[11px] font-bold text-white uppercase tracking-wider mb-4">Support</h4>
-        <ul class="space-y-2">
-          <li><a href="/contact" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Contact Us</a></li>
-          <li><a href="mailto:support@thetutortrack.com" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Email Support</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4 class="text-[11px] font-bold text-white uppercase tracking-wider mb-4">Legal</h4>
-        <ul class="space-y-2">
-          <li><a href="/privacy" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Privacy Policy</a></li>
-          <li><a href="/terms" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Terms of Service</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4 class="text-[11px] font-bold text-white uppercase tracking-wider mb-4">Community</h4>
-        <ul class="space-y-2">
-          <li><a href="#" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Founders' Blog</a></li>
-          <li><a href="#" class="text-[13px] text-zinc-500 hover:text-white transition-colors">Kochi Tutors Network</a></li>
-        </ul>
-      </div>
-    </div>
-    
-    <div class="flex flex-col items-center gap-2">
-      <p style="font-size:11px; color:rgba(255,255,255,0.18); letter-spacing:0.04em;">
-        © 2026 The Tutor Track · Built for educators who care in Kochi
-      </p>
-    </div>
-  </footer>
-
-</div>
-
-</body>
-</html>
+  }
+</script>
+{% endblock %}
