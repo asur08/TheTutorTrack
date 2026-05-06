@@ -20,53 +20,23 @@ tailwind.config = {
   theme: {
     extend: {
       "colors": {
-              "on-tertiary-fixed-variant": "#792e31",
-              "surface-dim": "#d7dbd6",
-              "tertiary-container": "#a95355",
-              "surface-container-low": "#f1f5ef",
-              "on-background": "#181d19",
-              "primary-container": "#1c7c54",
-              "outline": "#6f7a72",
+              "primary": "#4f46e5",
+              "primary-dark": "#4338ca",
+              "primary-light": "#eef2ff",
+              "primary-container": "#312e81",
+              "on-primary-container": "#eef2ff",
+              "accent": "#7c3aed",
+              "accent-dark": "#6d28d9",
               "secondary": "#505f76",
-              "background": "#f6fbf5",
-              "surface-variant": "#dfe4de",
-              "primary-fixed": "#9bf5c4",
-              "inverse-surface": "#2d322e",
-              "surface-container-highest": "#dfe4de",
-              "on-error": "#ffffff",
-              "on-secondary-fixed-variant": "#38485d",
-              "on-primary-fixed-variant": "#005234",
-              "outline-variant": "#bec9c0",
-              "inverse-primary": "#7fd8a9",
-              "primary-fixed-dim": "#7fd8a9",
-              "primary": "#00623f",
-              "secondary-fixed": "#d3e4fe",
-              "tertiary-fixed": "#ffdad9",
-              "error": "#ba1a1a",
-              "secondary-container": "#d0e1fb",
-              "on-tertiary": "#ffffff",
-              "on-error-container": "#93000a",
-              "on-secondary-container": "#54647a",
-              "tertiary-fixed-dim": "#ffb3b2",
-              "on-surface": "#181d19",
-              "error-container": "#ffdad6",
-              "surface": "#f6fbf5",
-              "on-primary-fixed": "#002112",
-              "on-primary": "#ffffff",
-              "surface-bright": "#f6fbf5",
-              "on-primary-container": "#bdffd8",
-              "on-secondary": "#ffffff",
-              "surface-container": "#ebefe9",
-              "on-secondary-fixed": "#0b1c30",
-              "surface-container-lowest": "#ffffff",
-              "surface-tint": "#006c46",
-              "inverse-on-surface": "#eef2ec",
-              "secondary-fixed-dim": "#b7c8e1",
-              "on-tertiary-fixed": "#3f030a",
-              "on-tertiary-container": "#ffeceb",
-              "tertiary": "#8b3c3e",
-              "surface-container-high": "#e5e9e4",
-              "on-surface-variant": "#3f4942"
+              "background": "#f9f9f9",
+              "surface": "#ffffff",
+              "on-background": "#111827",
+              "on-surface": "#111827",
+              "outline": "#6f7a72",
+              "error": "#dc2626",
+              "success": "#059669",
+              "warning": "#d97706",
+              "info": "#2563eb"
       },
       "borderRadius": {
               "DEFAULT": "0.125rem",
@@ -222,7 +192,7 @@ tailwind.config = {
 
   /* Syllabus progress bar fill — width set via JS from data-progress */
   .progress-bar-fill {
-    background: linear-gradient(90deg, #00685f, #0d9488);
+    background: linear-gradient(90deg, #4f46e5, #7c3aed);
   }
 
   /* Sidebar section label */
@@ -245,7 +215,7 @@ tailwind.config = {
   select:focus {
     outline: none !important;
     box-shadow: 0 0 0 3px rgba(0, 104, 95, 0.1) !important;
-    border-color: #00685f !important;
+    border-color: #4f46e5 !important;
   }
 
   /* Phosphor icon baseline (used for content-area icons) */

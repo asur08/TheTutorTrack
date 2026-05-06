@@ -4,15 +4,19 @@
    ══════════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* Primary */
-  --color-primary: #00685f;
-  --color-primary-dark: #004d46;
-  --color-primary-light: #ccfbf1;
-  --color-primary-glow: rgba(0, 104, 95, 0.35);
+  /* Primary - Indigo */
+  --color-primary: #4f46e5;
+  --color-primary-dark: #4338ca;
+  --color-primary-light: #eef2ff;
+  --color-primary-glow: rgba(79, 70, 229, 0.35);
 
-  /* Teal neon accent */
-  --color-neon: #2dd4bf;
-  --color-neon-dim: rgba(45, 212, 191, 0.12);
+  /* Accent - Violet */
+  --color-accent: #7c3aed;
+  --color-accent-dark: #6d28d9;
+  --color-accent-glow: rgba(124, 58, 237, 0.35);
+
+  /* Dark Background - Indigo-900 */
+  --color-bg-dark: #312e81;
 
   /* Surface / background */
   --color-bg: #f9f9f9;

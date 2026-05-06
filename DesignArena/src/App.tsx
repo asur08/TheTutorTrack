@@ -51,7 +51,7 @@ const Navbar = () => (
 
     {/* Sign In Button - Top Right, Violet Box */}
     <div className="flex-shrink-0 pointer-events-auto">
-      <button className="bg-indigo-600 text-white px-10 py-4 rounded-2xl text-[16px] font-extrabold hover:bg-indigo-700 shadow-xl shadow-indigo-200 transition-all active:scale-95">
+      <button className="bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-10 py-4 rounded-2xl text-[16px] font-extrabold hover:from-indigo-700 hover:to-violet-700 shadow-xl shadow-indigo-200 transition-all active:scale-95">
         Sign in
       </button>
     </div>
@@ -72,13 +72,13 @@ const Hero = () => (
             AI-Powered Tutoring Platform
           </div>
           <h1 className="text-5xl lg:text-6xl font-extrabold text-slate-900 leading-tight mb-6">
-            Real-Time Progress Tracking for <span className="text-indigo-600">Kochi’s Best Tutors</span>
+            Real-Time Progress Tracking for <span className="bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-violet-600">Kochi’s Best Tutors</span>
           </h1>
           <p className="text-lg text-slate-600 mb-8 max-w-xl leading-relaxed">
             Empowering students through AI-driven Quest Maps. Bridge the gap between tuition and technology with the most advanced management platform.
           </p>
           <div className="flex flex-col sm:flex-row gap-4">
-            <button className="bg-indigo-600 text-white px-8 py-4 rounded-xl font-semibold hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-200 flex items-center justify-center gap-2">
+            <button className="bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-8 py-4 rounded-xl font-semibold hover:from-indigo-700 hover:to-violet-700 transition-all shadow-xl shadow-indigo-200 flex items-center justify-center gap-2">
               Start Your Journey <ArrowRight className="w-5 h-5" />
             </button>
             <button className="bg-white text-slate-700 border border-slate-200 px-8 py-4 rounded-xl font-semibold hover:bg-slate-50 transition-all flex items-center justify-center gap-2">
@@ -145,7 +145,7 @@ const RoleCard = ({ icon: Icon, title, description, buttonText, colorClass }: Ro
     <p className="text-slate-600 mb-8 leading-relaxed">
       {description}
     </p>
-    <button className="flex items-center gap-2 font-semibold text-indigo-600 hover:gap-3 transition-all">
+    <button className="flex items-center gap-2 font-semibold text-violet-600 hover:gap-3 transition-all">
       {buttonText} <ArrowRight className="w-5 h-5" />
     </button>
   </motion.div>
@@ -198,8 +198,8 @@ const QuestMapSection = () => (
           />
         </div>
         <div className="order-1 lg:order-2">
-          <div className="w-12 h-1 bg-indigo-600 mb-6"></div>
-          <h2 className="text-4xl font-bold text-slate-900 mb-6 tracking-tight">Gamify Learning with <span className="text-indigo-600">Quest Maps</span></h2>
+          <div className="w-12 h-1 bg-violet-600 mb-6"></div>
+          <h2 className="text-4xl font-bold text-slate-900 mb-6 tracking-tight">Gamify Learning with <span className="bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-violet-600">Quest Maps</span></h2>
           <p className="text-lg text-slate-600 mb-8 leading-relaxed">
             Our proprietary AI creates dynamic learning paths for every student. It's not just a syllabus; it's a journey where every milestone achieved unlocks new potential.
           </p>
@@ -232,8 +232,8 @@ const PricingSection = () => (
         <p className="text-slate-600">Everything you need to manage your tutoring business at a price that makes sense.</p>
       </div>
       <div className="max-w-md mx-auto">
-        <div className="bg-white rounded-3xl border-2 border-indigo-600 p-8 shadow-xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 bg-indigo-600 text-white px-4 py-1 rounded-bl-xl text-xs font-bold uppercase">
+        <div className="bg-white rounded-3xl border-2 border-violet-600 p-8 shadow-xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 bg-violet-600 text-white px-4 py-1 rounded-bl-xl text-xs font-bold uppercase">
             Most Popular
           </div>
           <h3 className="text-2xl font-bold text-slate-900 mb-2">Pro Plan</h3>
@@ -435,7 +435,7 @@ const TrialSection = () => (
             We're so confident TutorTrack will transform your teaching business that we're offering a full 90-day free trial. No credit card required to start.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <button className="bg-indigo-600 text-white px-10 py-5 rounded-2xl font-bold text-lg hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-200">
+            <button className="bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-10 py-5 rounded-2xl font-bold text-lg hover:from-indigo-700 hover:to-violet-700 transition-all shadow-xl shadow-indigo-200">
               Claim Your 90-Day Free Trial
             </button>
             <p className="text-sm text-slate-500 font-medium">

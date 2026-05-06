@@ -14,6 +14,8 @@ tailwind.config = {
       colors: {
         "primary": "#4f46e5", /* indigo-600 */
         "primary-dark": "#4338ca", /* indigo-700 */
+        "accent": "#7c3aed", /* violet-600 */
+        "accent-dark": "#6d28d9", /* violet-700 */
       },
       fontFamily: {
         "sans": ["Inter", "ui-sans-serif", "system-ui"]
@@ -69,7 +71,7 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
     </nav>
 
     <div class="flex-shrink-0 pointer-events-auto">
-      <a href="/login" class="bg-indigo-600 text-white px-10 py-4 rounded-2xl text-[16px] font-extrabold hover:bg-indigo-700 shadow-xl shadow-indigo-200 transition-all active:scale-95 inline-block no-underline">
+      <a href="/login" class="bg-gradient-to-r from-primary to-accent text-white px-10 py-4 rounded-2xl text-[16px] font-extrabold hover:from-primary-dark hover:to-accent-dark shadow-xl shadow-indigo-200 transition-all active:scale-95 inline-block no-underline">
         Sign in
       </a>
     </div>

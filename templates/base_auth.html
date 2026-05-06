@@ -12,9 +12,9 @@ tailwind.config = {
   theme: {
     extend: {
       colors: {
-        "primary": "#00685f",
-        "teal-glow": "#2dd4bf",
-        "background": "#0d1117",
+        "primary": "#4f46e5",
+        "accent": "#7c3aed",
+        "background": "#312e81",
         "surface": "#161b22",
         "on-background": "#f0f6fc",
         "secondary": "rgba(240,246,252,0.45)",
@@ -36,9 +36,9 @@ body { font-family: 'Inter', sans-serif; }
   inset: 0;
   z-index: 0;
   background:
-    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(0,104,95,0.40) 0%, transparent 65%),
-    radial-gradient(ellipse 55% 45% at 85% 85%, rgba(45,212,191,0.07) 0%, transparent 55%),
-    #0d1117;
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(79,70,229,0.40) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 45% at 85% 85%, rgba(124,58,237,0.15) 0%, transparent 55%),
+    #312e81;
 }
 
 .auth-grid {
@@ -57,7 +57,7 @@ body { font-family: 'Inter', sans-serif; }
   -webkit-backdrop-filter: blur(24px);
   border: 1px solid rgba(255,255,255,0.07);
   box-shadow:
-    0 0 0 1px rgba(45,212,191,0.05),
+    0 0 0 1px rgba(79,70,229,0.05),
     0 32px 80px -16px rgba(0,0,0,0.65),
     0 8px 32px -8px rgba(0,0,0,0.45);
 }
@@ -76,8 +76,8 @@ body { font-family: 'Inter', sans-serif; }
 .input-dark::placeholder { color: rgba(255,255,255,0.42) !important; }
 .input-dark:focus {
   outline: none;
-  border-color: #2dd4bf !important;
-  box-shadow: 0 0 0 3px rgba(45,212,191,0.12) !important;
+  border-color: #7c3aed !important;
+  box-shadow: 0 0 0 3px rgba(124,58,237,0.12) !important;
 }
 .input-dark:-webkit-autofill,
 .input-dark:-webkit-autofill:hover,
