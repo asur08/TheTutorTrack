@@ -1,0 +1,62 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('Landing Page', () => {
+  test.beforeEach(async ({ page }) => {
+    // Go to the landing page
+    await page.goto('/');
+  });
+
+  test('should have the correct title and meta description', async ({ page }) => {
+    await expect(page).toHaveTitle(/The Tutor Track/);
+    const description = await page.locator('meta[name="description"]').getAttribute('content');
+    expect(description).toContain('AI-powered');
+  });
+
+  test('should display the hero section', async ({ page }) => {
+    const heroSection = page.locator('#hero');
+    await expect(heroSection).toBeVisible();
+    await expect(heroSection).toContainText('AI-Powered Tutoring Platform');
+    await expect(heroSection).toContainText('Real-Time Progress Tracking');
+  });
+
+  test('should have functional CTAs', async ({ page }) => {
+    const startJourneyBtn = page.locator('a:has-text("Start Your Journey")');
+    await expect(startJourneyBtn).toBeVisible();
+    await expect(startJourneyBtn).toHaveAttribute('href', '/signup');
+    
+    // Check if clicking it takes us to signup
+    await startJourneyBtn.click();
+    await expect(page).toHaveURL(/\/signup/);
+  });
+
+  test('should display role cards', async ({ page }) => {
+    await page.goto('/');
+    const rolesSection = page.locator('#roles');
+    await expect(rolesSection).toBeVisible();
+    
+    await expect(rolesSection.locator('h3:has-text("I\'m a Tutor")')).toBeVisible();
+    await expect(rolesSection.locator('h3:has-text("I\'m a Parent")')).toBeVisible();
+    await expect(rolesSection.locator('h3:has-text("I\'m a Student")')).toBeVisible();
+  });
+
+  test('should display pricing section', async ({ page }) => {
+    const pricingSection = page.locator('#pricing');
+    await expect(pricingSection).toBeVisible();
+    await expect(pricingSection).toContainText('Rs. 50');
+  });
+
+  test('should display contact form', async ({ page }) => {
+    const contactSection = page.locator('#contact');
+    await expect(contactSection).toBeVisible();
+    
+    const nameInput = page.locator('#contact-name');
+    const emailInput = page.locator('#contact-email');
+    const messageInput = page.locator('#contact-message');
+    const submitBtn = page.locator('#contact-submit-btn');
+    
+    await expect(nameInput).toBeVisible();
+    await expect(emailInput).toBeVisible();
+    await expect(messageInput).toBeVisible();
+    await expect(submitBtn).toBeVisible();
+  });
+});
