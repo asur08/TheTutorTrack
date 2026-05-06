@@ -12,12 +12,12 @@ import {
 } from 'lucide-react';
 
 const Branding = () => (
-  <div className="relative w-full px-8 sm:px-16 pt-10 pb-4 flex justify-start z-10">
+  <div className="relative w-full px-8 sm:px-16 pt-12 pb-8 flex justify-start z-10">
     <a href="/" className="transition-all duration-300 hover:opacity-80">
       <img 
         src="/logo_v3.png" 
         alt="TutorTrack Logo" 
-        className="h-10 md:h-14 w-auto drop-shadow-sm flex-shrink-0"
+        className="h-10 md:h-16 w-auto drop-shadow-sm flex-shrink-0 origin-left transform scale-125 md:scale-150"
       />
     </a>
   </div>
