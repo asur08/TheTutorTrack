@@ -90,7 +90,7 @@ body { font-family: 'Inter', sans-serif; background-color: #f6fbf5; }
 .stripe-shadow { box-shadow: 0 2px 5px -1px rgba(50,50,93,0.05), 0 1px 3px -1px rgba(0,0,0,0.03); }
 
 .navbar-logo {
-  height: 40px;
+  height: 48px;
   width: auto;
   filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.1));
 }
@@ -101,10 +101,7 @@ body { font-family: 'Inter', sans-serif; background-color: #f6fbf5; }
 <body class="bg-background text-on-surface">
 
 <!-- Topbar -->
-<header class="bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md flex justify-between items-center h-14 px-6 w-full sticky top-0 z-50 border-b border-zinc-200">
-  <div class="flex items-center gap-4">
-    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="TutorTrack Logo" class="navbar-logo">
-  </div>
+<header class="bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md flex justify-end items-center h-14 px-6 w-full sticky top-0 z-50 border-b border-zinc-200">
   <div class="flex items-center gap-3">
     {% block topbar_actions %}{% endblock %}
     {% if current_user.is_authenticated and (current_user.role != 'student' or current_user.is_student_linked) %}
@@ -141,7 +138,13 @@ body { font-family: 'Inter', sans-serif; background-color: #f6fbf5; }
 {% endwith %}
 
 <!-- Content -->
-{% block content %}{% endblock %}
+{% block content %}
+<div class="px-6 pt-6">
+  <a href="/">
+    <img src="{{ url_for('static', filename='images/logo_v2.png') }}" alt="TutorTrack Logo" class="navbar-logo">
+  </a>
+</div>
+{% endblock %}
 
 {% block after_main %}{% endblock %}
 {% block extra_scripts %}{% endblock %}

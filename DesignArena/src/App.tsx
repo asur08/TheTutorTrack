@@ -11,16 +11,22 @@ import {
   Mail,
 } from 'lucide-react';
 
+const Branding = () => (
+  <div className="relative w-full px-8 sm:px-16 pt-10 pb-4 flex justify-start z-10">
+    <a href="/" className="transition-all duration-300 hover:opacity-80">
+      <img 
+        src="/logo_v2.png" 
+        alt="TutorTrack Logo" 
+        className="h-14 w-auto drop-shadow-sm"
+      />
+    </a>
+  </div>
+);
+
 const Navbar = () => (
   <header className="fixed top-0 left-0 right-0 z-50 px-8 sm:px-16 py-8 flex justify-between items-center pointer-events-none">
-    {/* Logo Section - Top Left, 4x larger than standard */}
-    <div className="flex-shrink-0 pointer-events-auto">
-      <img 
-        src="/logo.png" 
-        alt="TutorTrack Logo" 
-        className="h-48 w-auto object-contain hover:scale-105 transition-transform duration-300 cursor-pointer" 
-      />
-    </div>
+    {/* Placeholder Section to balance the navbar */}
+    <div className="flex-shrink-0 w-[200px]"></div>
 
     {/* Navigation Pill - Center, shrunk to just the links */}
     <nav className="hidden lg:flex items-center bg-white/95 backdrop-blur-md border border-slate-200/60 shadow-[0_15px_35px_-12px_rgba(0,0,0,0.1)] rounded-full p-1.5 pointer-events-auto">
@@ -375,7 +381,7 @@ const Footer = () => (
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-12 mb-16">
         <div className="col-span-2 lg:col-span-2">
           <div className="flex items-center mb-6">
-            <img src="/logo.png" alt="TutorTrack Logo" className="h-32 w-auto object-contain" />
+            <img src="/logo_v2.png" alt="TutorTrack Logo" className="h-24 w-auto object-contain" />
           </div>
           <p className="text-slate-600 mb-8 max-w-sm">
             The most advanced AI-powered platform for tutors, parents, and students in Kochi. Redefining the future of education.
@@ -458,6 +464,7 @@ const TrialSection = () => (
 const App = () => {
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
+      <Branding />
       <Navbar />
       <main>
         <Hero />

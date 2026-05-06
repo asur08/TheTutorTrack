@@ -35,7 +35,7 @@ tailwind.config = {
 :root { scroll-behavior: smooth; }
 body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: antialiased; }
 .navbar-logo {
-    height: 12rem; /* h-48 equivalent */
+    height: 3.5rem; /* Increased legibility for text-based logo */
     width: auto;
     object-fit: contain;
     transition: transform 0.3s ease;
@@ -46,13 +46,16 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
 </head>
 <body class="bg-white min-h-screen text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900 flex flex-col">
 
+  <!-- Top Branding (Static, scrolls away) -->
+  <div class="relative w-full px-8 sm:px-16 pt-10 pb-4 flex justify-start z-10">
+    <a href="/" class="transition-all duration-300 hover:opacity-80">
+      <img src="{{ url_for('static', filename='images/logo_v2.png') }}" alt="TutorTrack Logo" class="navbar-logo">
+    </a>
+  </div>
+
   <!-- Navbar -->
   <header class="fixed top-0 left-0 right-0 z-50 px-8 sm:px-16 py-8 flex justify-between items-center pointer-events-none">
-    <div class="flex-shrink-0 pointer-events-auto">
-      <a href="/">
-        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="TutorTrack Logo" class="navbar-logo">
-      </a>
-    </div>
+    <div class="flex-shrink-0 w-[200px]"></div> <!-- Placeholder for layout balance -->
 
     <!-- Navigation Pill -->
     <nav class="hidden lg:flex items-center bg-white/95 backdrop-blur-md border border-slate-200/60 shadow-[0_15px_35px_-12px_rgba(0,0,0,0.1)] rounded-full p-1.5 pointer-events-auto">
@@ -82,7 +85,7 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
       <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-12 mb-16">
         <div class="col-span-2 lg:col-span-2">
           <div class="flex items-center mb-6">
-            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="TutorTrack Logo" class="h-32 w-auto object-contain">
+            <img src="{{ url_for('static', filename='images/logo_v2.png') }}" alt="TutorTrack Logo" class="h-24 w-auto object-contain">
           </div>
           <p class="text-slate-600 mb-8 max-w-sm">
             The most advanced AI-powered platform for tutors, parents, and students in Kochi. Redefining the future of education.

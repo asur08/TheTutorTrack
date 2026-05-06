@@ -130,9 +130,8 @@
 </head>
 <body class="bg-[#FAFAFA] font-body-md text-on-surface antialiased">
 <!-- TopAppBar Shell -->
-<header class="bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md text-zinc-500 dark:text-zinc-400 font-sans antialiased text-sm tracking-tight border-b border-zinc-200 dark:border-zinc-800 flex justify-between items-center h-14 px-6 w-full sticky top-0 z-50">
+<header class="bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md text-zinc-500 dark:text-zinc-400 font-sans antialiased text-sm tracking-tight border-b border-zinc-200 dark:border-zinc-800 flex justify-end items-center h-14 px-6 w-full sticky top-0 z-50">
 <div class="flex items-center gap-8">
-<img src="{{ url_for('static', filename='images/logo.png') }}" alt="TutorTrack Logo" class="navbar-logo">
 <nav class="hidden md:flex gap-6">
 <a class="text-teal-700 dark:text-teal-400 font-semibold transition-colors" href="#">Dashboard</a>
 <a class="hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors px-2 py-1 rounded" href="#">My Ward</a>
@@ -184,6 +183,11 @@
 <!-- Main Content Canvas -->
 <main class="flex-1 md:ml-60 p-10 min-h-screen">
 <div class="max-w-5xl mx-auto">
+<div class="mb-8">
+  <a href="/">
+    <img src="{{ url_for('static', filename='images/logo_v2.png') }}" alt="TutorTrack Logo" class="navbar-logo">
+  </a>
+</div>
 <!-- Welcome Section -->
 <header class="mb-16 pt-16">
 <h1 class="font-h1 text-h1 text-on-background mb-2">Welcome back, Mr. Sharma</h1>

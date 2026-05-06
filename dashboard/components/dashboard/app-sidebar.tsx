@@ -80,7 +80,7 @@ export function AppSidebar() {
           <img 
             src="/logo.png" 
             alt="TutorTrack Logo" 
-            className="h-10 w-auto [filter:drop-shadow(0px_2px_4px_rgba(0,0,0,0.1))]" 
+            className="h-12 w-auto [filter:drop-shadow(0px_2px_4px_rgba(0,0,0,0.1))]" 
           />
           <div className="flex flex-col group-data-[collapsible=icon]:hidden">
             <span className="text-xs text-muted-foreground font-medium">Teacher Portal</span>

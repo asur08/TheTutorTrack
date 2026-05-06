@@ -172,7 +172,7 @@ body { font-family: 'Inter', sans-serif; }
 .flash-info   { background: rgba(88,166,255,0.10); color: #58a6ff; border: 1px solid rgba(88,166,255,0.20); }
 
 .navbar-logo {
-  height: 40px;
+  height: 48px;
   width: auto;
   filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.1));
 }
@@ -186,14 +186,18 @@ body { font-family: 'Inter', sans-serif; }
 <div class="auth-bg"></div>
 <div class="auth-grid"></div>
 
-<!-- Header -->
+<!-- Header (Empty spacer if needed, or remove logo) -->
 <header class="relative z-10 h-14 flex items-center px-8" style="border-bottom: 1px solid rgba(255,255,255,0.06);">
-  <img src="{{ url_for('static', filename='images/logo.png') }}" alt="TutorTrack Logo" class="navbar-logo">
 </header>
 
 <!-- Main -->
 <main class="relative z-10 flex-1 flex items-center justify-center px-4 py-12">
   <div class="w-full max-w-md">
+    <div class="mb-10 flex justify-center">
+      <a href="/">
+        <img src="{{ url_for('static', filename='images/logo_v2.png') }}" alt="TutorTrack Logo" class="navbar-logo">
+      </a>
+    </div>
     {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
     <div class="mb-6 space-y-2">
