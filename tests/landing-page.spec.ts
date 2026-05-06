@@ -9,7 +9,7 @@ test.describe('Landing Page', () => {
   test('should have the correct title and meta description', async ({ page }) => {
     await expect(page).toHaveTitle(/The Tutor Track/);
     const description = await page.locator('meta[name="description"]').getAttribute('content');
-    expect(description).toContain('AI-powered');
+    expect(description).toContain('AI-driven');
   });
 
   test('should display the hero section', async ({ page }) => {
