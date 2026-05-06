@@ -1,22 +1,6 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  
-  --color-primary: #4f46e5;
-  --color-primary-hover: #4338ca;
-  --color-accent: #7c3aed;
-  --color-accent-hover: #6d28d9;
-  --color-brand-dark: #312e81;
-  --color-brand-light: #eef2ff;
 
-  @keyframes bounce-slow {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
-  }
-  
-  --animate-bounce-slow: bounce-slow 3s ease-in-out infinite;
-}
 
 :root {
   scroll-behavior: smooth;
