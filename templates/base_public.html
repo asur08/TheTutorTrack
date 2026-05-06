@@ -49,6 +49,27 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
     }
 }
 .navbar-logo:hover { opacity: 0.85; }
+
+/* Site header — pin to viewport, force own compositor layer so iOS Safari
+   does not detach `position: fixed` during momentum scroll. */
+#site-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    transform: translateZ(0);
+    will-change: backdrop-filter, background-color;
+    transition: background-color 250ms ease, backdrop-filter 250ms ease, box-shadow 250ms ease, padding 250ms ease;
+}
+#site-header.is-scrolled {
+    background-color: rgba(255, 255, 255, 0.85);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    backdrop-filter: saturate(180%) blur(14px);
+    box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06), 0 10px 30px -18px rgba(15, 23, 42, 0.18);
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+}
 </style>
 {% block extra_head %}{% endblock %}
 </head>
@@ -57,7 +78,7 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
 
 
   <!-- Navbar -->
-  <header class="fixed top-0 left-0 right-0 z-50 px-8 sm:px-16 py-8 flex justify-between items-center pointer-events-none">
+  <header id="site-header" class="px-8 sm:px-16 py-8 flex justify-between items-center pointer-events-none">
     <div class="flex-shrink-0 pointer-events-auto">
       <a href="/" class="transition-opacity hover:opacity-80">
         <img src="{{ url_for('static', filename='images/logo_h.png') }}" alt="TutorTrack Logo" class="h-10 md:h-14 w-auto object-contain">
@@ -132,5 +153,26 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
     lucide.createIcons();
   </script>
   {% block extra_scripts %}{% endblock %}
+
+  <script>
+    // Site header scroll state. Adds .is-scrolled past 16px so the fixed
+    // logo + nav pill sit on a translucent surface instead of floating over
+    // raw page content. rAF-throttled to avoid scroll jank.
+    (function () {
+      var header = document.getElementById('site-header');
+      if (!header) return;
+      var ticking = false;
+      function update() {
+        var scrolled = (window.pageYOffset || document.documentElement.scrollTop) > 16;
+        header.classList.toggle('is-scrolled', scrolled);
+        ticking = false;
+      }
+      function onScroll() {
+        if (!ticking) { window.requestAnimationFrame(update); ticking = true; }
+      }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      update();
+    })();
+  </script>
 </body>
 </html>
