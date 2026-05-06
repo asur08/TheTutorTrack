@@ -22,7 +22,13 @@
                 </div>
                 {% set trial_progress = ((90 - current_user.trial_days_left) / 90 * 100) | round | int %}
                 <div class="h-2 bg-emerald-700/50 rounded-full overflow-hidden">
-                    <div class="h-full bg-white rounded-full transition-all duration-700" {{ 'style="width: ' ~ trial_progress ~ '%;"' | safe }}></div>
+                    <div id="trial-progress-bar" class="h-full bg-white rounded-full transition-all duration-700" data-width="{{ trial_progress }}%"></div>
+                    <script>
+                        (function() {
+                            var el = document.getElementById('trial-progress-bar');
+                            if (el) el.style.width = el.getAttribute('data-width');
+                        })();
+                    </script>
                 </div>
             </div>
         </div>
