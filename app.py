@@ -2488,17 +2488,19 @@ def dashboard():
                 'pending_fee_count': pending_fee_count
             }
 
-            return render_template('index.html', courses=courses, pending_requests=pending_requests,
-                                   all_students=all_students, current_date=current_date,
-                                   course_stats=course_stats, this_week_sessions=this_week_sessions,
-                                   rostered_students=rostered_students, pending_posts=pending_posts,
-                                   approved_posts_teacher=approved_posts_teacher,
-                                   teacher_code=teacher_code, summary_metrics=summary_metrics)
+            return render_template('index.html', 
+                                   courses=courses, 
+                                   pending_requests=pending_requests,
+                                   all_students=all_students, 
+                                   current_date=current_date,
+                                   course_stats=course_stats, 
                                    this_week_sessions=this_week_sessions,
-                                   course_stats=course_stats, today=today,
-                                   rostered_students=rostered_students,
-                                   pending_posts=pending_posts, approved_posts=approved_posts_teacher,
-                                   teacher_code=teacher_code,
+                                   rostered_students=rostered_students, 
+                                   pending_posts=pending_posts,
+                                   approved_posts=approved_posts_teacher,
+                                   teacher_code=teacher_code, 
+                                   summary_metrics=summary_metrics,
+                                   today=today,
                                    notification_alert=notification_alert)
         except Exception as e:
             app.logger.error(f"Dashboard error for teacher {current_user.id}: {e}", exc_info=True)
