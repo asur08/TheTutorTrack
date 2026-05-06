@@ -58,5 +58,17 @@ test.describe('Landing Page', () => {
     await expect(emailInput).toBeVisible();
     await expect(messageInput).toBeVisible();
     await expect(submitBtn).toBeVisible();
+
+    // Fill the form
+    await nameInput.fill('Test User');
+    await emailInput.fill('test@example.com');
+    await messageInput.fill('This is a test message from Playwright.');
+    
+    // Intercept the API call or just check the status box
+    await submitBtn.click();
+    
+    const statusBox = page.locator('#contact-status');
+    await expect(statusBox).toBeVisible();
+    await expect(statusBox).toContainText(/Message sent successfully|Message saved\/sent successfully/);
   });
 });
