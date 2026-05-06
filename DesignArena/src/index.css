@@ -23,5 +23,7 @@
 }
 
 body {
-  @apply antialiased text-slate-900;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: #0f172a; /* slate-900 */
 }
