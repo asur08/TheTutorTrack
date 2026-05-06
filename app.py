@@ -19,6 +19,7 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.middleware.proxy_fix import ProxyFix
 from authlib.integrations.flask_client import OAuth
+from urllib.parse import urlparse, urljoin
 load_dotenv()
 
 # Configure Gemini — accept either GEMINI_API_KEY or GOOGLE_API_KEY
@@ -67,6 +68,14 @@ app.config['WTF_CSRF_SSL_STRICT'] = False
 app.config['SESSION_COOKIE_SECURE'] = bool(os.environ.get('DATABASE_URL'))
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+
+def is_safe_url(target):
+    if not target:
+        return False
+    ref_url = urlparse(request.host_url)
+    test_url = urlparse(urljoin(request.host_url, target))
+    return test_url.scheme in ('http', 'https') and \
+           ref_url.netloc == test_url.netloc
 
 # Database Configuration
 DB_URL = os.environ.get('DATABASE_URL')
@@ -787,10 +796,23 @@ with app.app_context():
     from sqlalchemy import inspect, text
     inspector = inspect(db.engine)
 
-    if 'users' in inspector.get_table_names():
+    def is_migration_done(key):
+        try:
+            return MigrationLog.query.filter_by(migration_key=key).first() is not None
+        except Exception:
+            return False
+
+    def mark_migration_done(key):
+        try:
+            db.session.add(MigrationLog(migration_key=key))
+            db.session.commit()
+        except Exception as e:
+            db.session.rollback()
+            print(f"[MIGRATION] Failed to log migration {key}: {e}")
+
+    if 'users' in inspector.get_table_names() and not is_migration_done('users_column_migrations_v2'):
         existing_columns = {col['name']
                             for col in inspector.get_columns('users')}
-
         migrations = {
             'uuid': "ALTER TABLE users ADD COLUMN uuid VARCHAR(36)",
             'is_verified': "ALTER TABLE users ADD COLUMN is_verified BOOLEAN DEFAULT FALSE",
@@ -820,20 +842,19 @@ with app.app_context():
             'parent_guardian_email': "ALTER TABLE users ADD COLUMN parent_guardian_email VARCHAR(255)",
             'age': "ALTER TABLE users ADD COLUMN age INTEGER",
         }
-
         for col_name, alter_sql in migrations.items():
             if col_name not in existing_columns:
                 try:
                     db.session.execute(text(alter_sql))
                     db.session.commit()
-                    print(
-                        f"[MIGRATION] Added missing column: users.{col_name}")
+                    print(f"[MIGRATION] Added missing column: users.{col_name}")
                 except Exception as e:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping users.{col_name}: {e}")
+        mark_migration_done('users_column_migrations_v2')
 
     # Migrate course_classes table
-    if 'course_classes' in inspector.get_table_names():
+    if 'course_classes' in inspector.get_table_names() and not is_migration_done('cc_column_migrations_v1'):
         cc_columns = {col['name']
                       for col in inspector.get_columns('course_classes')}
         cc_migrations = {
@@ -850,9 +871,10 @@ with app.app_context():
                 except Exception as e:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping course_classes.{col_name}: {e}")
+        mark_migration_done('cc_column_migrations_v1')
 
     # Migrate homeworks table
-    if 'homeworks' in inspector.get_table_names():
+    if 'homeworks' in inspector.get_table_names() and not is_migration_done('hw_column_migrations_v2'):
         hw_columns = {col['name']
                       for col in inspector.get_columns('homeworks')}
         hw_migrations = {
@@ -870,10 +892,11 @@ with app.app_context():
                 except Exception as e:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping homeworks.{col_name}: {e}")
+        mark_migration_done('hw_column_migrations_v2')
 
         # One-time migration: mark pre-existing users as verified/approved.
         # Uses MigrationLog to ensure this only runs once, not on every restart.
-        if not MigrationLog.query.filter_by(migration_key='initial_user_verification').first():
+        if not is_migration_done('initial_user_verification_v3'):
             try:
                 db.session.execute(text(
                     "UPDATE users SET is_verified = TRUE WHERE is_verified IS NULL OR is_verified = FALSE"))
@@ -881,9 +904,7 @@ with app.app_context():
                     "UPDATE users SET is_approved = TRUE WHERE is_approved IS NULL OR is_approved = FALSE"))
                 db.session.execute(text(
                     "UPDATE users SET is_superadmin = TRUE, role = 'admin' WHERE username = 'tutortrackerai@gmail.com'"))
-                db.session.add(MigrationLog(
-                    migration_key='initial_user_verification'))
-                db.session.commit()
+                mark_migration_done('initial_user_verification_v3')
                 print(
                     "[MIGRATION] One-time: marked existing users verified/approved. Master admin promoted.")
             except Exception as e:
@@ -891,13 +912,11 @@ with app.app_context():
                 print(f"[MIGRATION] Could not update existing users: {e}")
 
         # One-time migration: set all existing teachers' AI credits to 50
-        if not MigrationLog.query.filter_by(migration_key='teacher_credits_50_v1').first():
+        if not is_migration_done('teacher_credits_50_v2'):
             try:
                 db.session.execute(text(
                     "UPDATE users SET ai_credits = 50 WHERE role = 'teacher'"))
-                db.session.add(MigrationLog(
-                    migration_key='teacher_credits_50_v1'))
-                db.session.commit()
+                mark_migration_done('teacher_credits_50_v2')
                 print("[MIGRATION] One-time: updated AI credits for all teachers to 50.")
             except Exception as e:
                 db.session.rollback()
@@ -914,7 +933,7 @@ with app.app_context():
                 print(f"[MIGRATION] Plan seeding failed: {e}")
 
     # Migrate students table
-    if 'students' in inspector.get_table_names():
+    if 'students' in inspector.get_table_names() and not is_migration_done('students_column_migrations_v2'):
         st_columns = {col['name'] for col in inspector.get_columns('students')}
         st_migrations = {
             'roll_number': "ALTER TABLE students ADD COLUMN roll_number VARCHAR(50)",
@@ -931,8 +950,9 @@ with app.app_context():
                 except Exception as e:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping students.{col_name}: {e}")
+        mark_migration_done('students_column_migrations_v2')
 
-    if 'student_profiles' in inspector.get_table_names():
+    if 'student_profiles' in inspector.get_table_names() and not is_migration_done('sp_column_migrations_v2'):
         sp_columns = {col['name'] for col in inspector.get_columns('student_profiles')}
         if 'created_at' not in sp_columns:
             try:
@@ -942,9 +962,17 @@ with app.app_context():
             except Exception as e:
                 db.session.rollback()
                 print(f"[MIGRATION] Skipping student_profiles.created_at: {e}")
+        if 'has_deep_insight' not in sp_columns:
+            try:
+                db.session.execute(text("ALTER TABLE student_profiles ADD COLUMN has_deep_insight BOOLEAN DEFAULT FALSE"))
+                db.session.commit()
+                print("[MIGRATION] Added has_deep_insight column to student_profiles.")
+            except Exception as e:
+                db.session.rollback()
+                print(f"[MIGRATION] Skipping student_profiles.has_deep_insight: {e}")
+        mark_migration_done('sp_column_migrations_v2')
 
-    # Migrate scores table
-    if 'scores' in inspector.get_table_names():
+    if 'scores' in inspector.get_table_names() and not is_migration_done('scores_column_migrations_v2'):
         sc_columns = {col['name'] for col in inspector.get_columns('scores')}
         sc_migrations = {
             'drafted_message': "ALTER TABLE scores ADD COLUMN drafted_message TEXT",
@@ -960,9 +988,9 @@ with app.app_context():
                 except Exception as e:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping scores.{col_name}: {e}")
+        mark_migration_done('scores_column_migrations_v2')
 
-    # Migrate class_sessions table
-    if 'class_sessions' in inspector.get_table_names():
+    if 'class_sessions' in inspector.get_table_names() and not is_migration_done('cs_column_migrations_v2'):
         cs_columns = {col['name']
                       for col in inspector.get_columns('class_sessions')}
         cs_migrations = {
@@ -980,21 +1008,10 @@ with app.app_context():
                 except Exception as e:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping class_sessions.{col_name}: {e}")
+        mark_migration_done('cs_column_migrations_v2')
 
-    # Migrate student_profiles table
-    if 'student_profiles' in inspector.get_table_names():
-        sp_columns = {col['name'] for col in inspector.get_columns('student_profiles')}
-        if 'has_deep_insight' not in sp_columns:
-            try:
-                db.session.execute(text("ALTER TABLE student_profiles ADD COLUMN has_deep_insight BOOLEAN DEFAULT FALSE"))
-                db.session.commit()
-                print("[MIGRATION] Added has_deep_insight column to student_profiles.")
-            except Exception as e:
-                db.session.rollback()
-                print(f"[MIGRATION] Skipping student_profiles.has_deep_insight: {e}")
 
-    # Migrate batches table
-    if 'batches' in inspector.get_table_names():
+    if 'batches' in inspector.get_table_names() and not is_migration_done('batches_column_migrations_v2'):
         b_columns = {col['name'] for col in inspector.get_columns('batches')}
         b_migrations = {
             'is_dormant': "ALTER TABLE batches ADD COLUMN is_dormant BOOLEAN DEFAULT FALSE",
@@ -1010,6 +1027,7 @@ with app.app_context():
                 except Exception as e:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping batches.{col_name}: {e}")
+        mark_migration_done('batches_column_migrations_v2')
 
     # Pre-load MasterSyllabus if empty
     if MasterSyllabus.query.count() == 0:
@@ -1359,7 +1377,15 @@ def auth_google():
     if role not in ('teacher', 'parent'):
         role = 'teacher'
     session['oauth_role'] = role
-    # Dynamic callback URL for local and production
+    
+    # Whitelist check for next parameter
+    next_url = request.args.get('next')
+    if next_url:
+        if is_safe_url(next_url):
+            session['oauth_next'] = next_url
+        else:
+            app.logger.warning(f"Unsafe next URL blocked in OAuth start: {next_url}")
+            
     redirect_uri = url_for('auth_google_callback', _external=True)
     return google_oauth.authorize_redirect(redirect_uri)
 
@@ -1441,6 +1467,11 @@ def auth_google_callback():
 
         session.clear()
         login_user(user)
+        
+        next_url = session.pop('oauth_next', None)
+        if next_url and is_safe_url(next_url):
+            return redirect(next_url)
+            
         if user.role == 'student':
             return redirect(url_for('student_dashboard'))
         elif user.role == 'parent':
@@ -2284,12 +2315,33 @@ def contact_submit():
 
 @app.route('/healthz')
 def healthz():
+    health_status = {"status": "ok", "timestamp": datetime.datetime.utcnow().isoformat(), "services": {}}
+    overall_ok = True
+
+    # 1. Check Database
     try:
         from sqlalchemy import text
         db.session.execute(text('SELECT 1'))
-        return jsonify({"status": "healthy", "database": "connected", "timestamp": datetime.datetime.utcnow().isoformat()}), 200
+        health_status["services"]["database"] = "ok"
     except Exception as e:
-        return jsonify({"status": "unhealthy", "database": "disconnected", "error": str(e)}), 500
+        health_status["services"]["database"] = f"error: {str(e)}"
+        overall_ok = False
+
+    # 2. Check Google AI (Gemini)
+    if gemini_client:
+        health_status["services"]["google_ai"] = "configured"
+    else:
+        health_status["services"]["google_ai"] = "not_configured"
+
+    # 3. Check SMTP (Mail)
+    if app.config.get('MAIL_USERNAME'):
+        health_status["services"]["mail"] = "configured"
+    else:
+        health_status["services"]["mail"] = "not_configured"
+
+    status_code = 200 if overall_ok else 503
+    health_status["status"] = "ok" if overall_ok else "degraded"
+    return jsonify(health_status), status_code
 
 
 # --- Main App Routes ---

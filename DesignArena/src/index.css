@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  
+  @keyframes bounce-slow {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  
+  --animate-bounce-slow: bounce-slow 3s ease-in-out infinite;
+}
+
+:root {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply antialiased text-slate-900;
+}
