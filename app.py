@@ -1547,11 +1547,7 @@ def login():
     return render_template('login.html')
 
 
-@app.route('/logout')
-@login_required
-def logout():
-    logout_user()
-    return redirect(url_for('login'))
+# logout() moved to blueprints/auth.py
 
 
 @app.route('/auth/google')
@@ -1669,20 +1665,7 @@ def auth_google_callback():
 # auth_reconcile() moved to blueprints/auth.py
 
 
-@app.route('/admin/setup-master', methods=['POST'])
-@login_required
-def setup_master():
-    token = request.form.get('token', '')
-    master_token = os.environ.get('MASTER_SETUP_TOKEN', '')
-    if not master_token or token != master_token:
-        from flask import abort
-        abort(403)
-    current_user.is_superadmin = True
-    current_user.role = 'admin'
-    current_user.is_approved = True
-    db.session.commit()
-    flash('Superadmin privileges granted.', 'success')
-    return redirect(url_for('dashboard'))
+# setup_master() moved to blueprints/auth.py
 
 
 # billing(), pricing(), billing_pay(), forgot_password(), reset_password()

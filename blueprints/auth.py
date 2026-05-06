@@ -19,11 +19,44 @@ from flask import (
     Blueprint, render_template, request, redirect,
     url_for, flash, jsonify, abort,
 )
-from flask_login import login_required, current_user
+from flask_login import login_required, current_user, logout_user
 from werkzeug.security import generate_password_hash
 from itsdangerous import SignatureExpired, BadSignature
+import os
 
 bp = Blueprint('auth', __name__)
+
+
+# ---------------------------------------------------------------------------
+# Logout
+# ---------------------------------------------------------------------------
+
+@bp.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for('login'))
+
+
+# ---------------------------------------------------------------------------
+# Admin: master setup (gated by env-token)
+# ---------------------------------------------------------------------------
+
+@bp.route('/admin/setup-master', methods=['POST'])
+@login_required
+def setup_master():
+    from app import db
+
+    token = request.form.get('token', '')
+    master_token = os.environ.get('MASTER_SETUP_TOKEN', '')
+    if not master_token or token != master_token:
+        abort(403)
+    current_user.is_superadmin = True
+    current_user.role = 'admin'
+    current_user.is_approved = True
+    db.session.commit()
+    flash('Superadmin privileges granted.', 'success')
+    return redirect(url_for('dashboard'))
 
 
 @bp.route('/api/auth/reconcile', methods=['POST'])
