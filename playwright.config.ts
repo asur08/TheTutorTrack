@@ -62,6 +62,10 @@ export default defineConfig({
       command: 'cd dashboard && npm run dev',
       url: 'http://localhost:3000',
       reuseExistingServer: !process.env.CI,
+      env: {
+        NEXT_PUBLIC_SUPABASE_URL: 'http://localhost:54321',
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: 'dummy-anon-key'
+      }
     }
   ],
 });

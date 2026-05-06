@@ -3,33 +3,7 @@ from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash
 
-app = Flask(__name__)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///tutortrack.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-db = SQLAlchemy(app)
-
-class User(db.Model):
-    __tablename__ = 'users'
-    id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(100), unique=True, nullable=False)
-    password_hash = db.Column(db.String(200), nullable=False)
-    role = db.Column(db.String(20), default='student')
-    is_verified = db.Column(db.Boolean, default=True)
-    is_approved = db.Column(db.Boolean, default=True)
-    ai_credits = db.Column(db.Integer, default=10)
-
-class CourseClass(db.Model):
-    __tablename__ = 'course_classes'
-    id = db.Column(db.Integer, primary_key=True)
-    grade_level = db.Column(db.Integer, nullable=False)
-    subject = db.Column(db.String(100), nullable=False)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-
-class Batch(db.Model):
-    __tablename__ = 'batches'
-    id = db.Column(db.Integer, primary_key=True)
-    course_id = db.Column(db.Integer, db.ForeignKey('course_classes.id'), nullable=False)
-    name = db.Column(db.String(255), nullable=False)
+from app import app, db, User, CourseClass, Batch
 
 def seed_dashboard_data():
     with app.app_context():

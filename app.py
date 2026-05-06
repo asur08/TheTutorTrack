@@ -764,6 +764,7 @@ with app.app_context():
                             for col in inspector.get_columns('users')}
 
         migrations = {
+            'uuid': "ALTER TABLE users ADD COLUMN uuid VARCHAR(36)",
             'is_verified': "ALTER TABLE users ADD COLUMN is_verified BOOLEAN DEFAULT FALSE",
             'otp_code': "ALTER TABLE users ADD COLUMN otp_code VARCHAR(6)",
             'otp_expiry': "ALTER TABLE users ADD COLUMN otp_expiry TIMESTAMP",
