@@ -1108,7 +1108,7 @@ def check_teacher_onboarding(user):
 # --- Helpers ---
 def send_reset_email(user):
     token = ts.dumps(user.username, salt='password-reset-salt')
-    reset_url = url_for('reset_password', token=token, _external=True)
+    reset_url = url_for('auth.reset_password', token=token, _external=True)
     msg = Message(
         subject="Password Reset Request - TutorTrack AI",
         sender='tutortrackerai@gmail.com',
@@ -1483,24 +1483,7 @@ def auth_google_callback():
         return redirect(url_for('login'))
 
 
-@app.route('/api/auth/reconcile', methods=['POST'])
-@login_required
-def auth_reconcile():
-    """S7 FIX: Added @login_required + user can only reconcile their own account."""
-    data = request.get_json()
-    email = data.get('email', '').lower().strip()
-    uuid = data.get('uuid')
-
-    if not email or not uuid:
-        return jsonify({'error': 'Missing email or uuid'}), 400
-
-    # Only allow reconciling your own account
-    if current_user.username != email:
-        return jsonify({'error': 'Forbidden'}), 403
-
-    current_user.uuid = uuid
-    db.session.commit()
-    return jsonify({'status': 'success', 'role': current_user.role})
+# auth_reconcile() moved to blueprints/auth.py
 
 
 @app.route('/admin/setup-master', methods=['POST'])
@@ -1519,87 +1502,8 @@ def setup_master():
     return redirect(url_for('dashboard'))
 
 
-@app.route('/billing')
-@login_required
-def billing():
-    if current_user.role != 'teacher':
-        flash('Only teachers can access the billing dashboard.', 'error')
-        return redirect(url_for('dashboard'))
-    
-    bill_data = calculate_teacher_bill(current_user)
-    return render_template('billing.html', bill=bill_data)
-
-
-@app.route('/pricing')
-def pricing():
-    return render_template('pricing.html')
-
-
-@app.route('/billing/pay')
-@login_required
-def billing_pay():
-    if current_user.role != 'teacher':
-        abort(403)
-    bill_data = calculate_teacher_bill(current_user)
-    return render_template('pay.html', bill=bill_data)
-
-
-@app.route('/forgot-password', methods=['GET', 'POST'])
-@limiter.limit("5 per hour")
-def forgot_password():
-    if request.method == 'POST':
-        email = request.form.get('email', '').strip()
-        user = User.query.filter_by(username=email).first()
-        if user:
-            try:
-                send_reset_email(user)
-            except Exception:
-                pass  # Don't leak mail errors to user
-
-            if supabase_client:
-                try:
-                    supabase_client.auth.reset_password_for_email(user.username)
-                except Exception as e:
-                    print(f"Supabase recovery email failed: {e}")
-
-        flash('If an account exists with that email, a reset link has been sent.', 'info')
-        return redirect(url_for('forgot_password'))
-    return render_template('forgot_password.html')
-
-
-@app.route('/reset-password/<token>', methods=['GET', 'POST'])
-def reset_password(token):
-    try:
-        email = ts.loads(token, salt='password-reset-salt', max_age=3600)
-    except SignatureExpired:
-        flash('Reset link has expired. Please request a new one.', 'error')
-        return redirect(url_for('login'))
-    except BadSignature:
-        flash('Invalid reset link.', 'error')
-        return redirect(url_for('login'))
-
-    if request.method == 'POST':
-        new_password = request.form.get('password', '')
-        confirm_password = request.form.get('confirm_password', '')
-        # VULN-08 FIX: enforce minimum length at reset as well, so the rule
-        # cannot be bypassed by skipping normal signup.
-        if not new_password or len(new_password) < 8:
-            flash('Password must be at least 8 characters.', 'error')
-            return render_template('reset_password.html', token=token)
-        if new_password != confirm_password:
-            flash('Passwords do not match.', 'error')
-            return render_template('reset_password.html', token=token)
-        user = User.query.filter_by(username=email).first()
-        if not user:
-            flash('Account not found.', 'error')
-            return redirect(url_for('login'))
-        user.password_hash = generate_password_hash(
-            new_password, method='pbkdf2:sha256')
-        db.session.commit()
-        flash('Password updated successfully. Please sign in.', 'success')
-        return redirect(url_for('login'))
-
-    return render_template('reset_password.html', token=token)
+# billing(), pricing(), billing_pay(), forgot_password(), reset_password()
+# moved to blueprints/auth.py
 
 
 def admin_required(f):
@@ -4748,3 +4652,20 @@ def buy_extension(batch_id):
     db.session.commit()
     flash('10-Day Dormant Extension Pack purchased successfully for ₹150.', 'success')
     return redirect(url_for('edit_batch', batch_id=batch.id))
+
+
+# --- Blueprint Registration ---
+# Routes extracted from this file live in blueprints/. Registration MUST happen
+# at the bottom so all helpers (calculate_teacher_bill, send_reset_email, etc.)
+# are defined before blueprint modules import them.
+from blueprints.auth import bp as auth_bp
+app.register_blueprint(auth_bp)
+
+# Re-apply rate limit on the migrated forgot_password route. The original
+# decorator was lost during extraction; we re-attach it via the limiter API.
+try:
+    _fp_view = app.view_functions.get('auth.forgot_password')
+    if _fp_view is not None:
+        app.view_functions['auth.forgot_password'] = limiter.limit("5 per hour")(_fp_view)
+except Exception as _e:
+    print(f"[limiter] Could not attach rate limit to auth.forgot_password: {_e}")

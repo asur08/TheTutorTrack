@@ -83,7 +83,7 @@
         <div class="bg-white border border-outline-variant rounded-2xl p-6 stripe-shadow flex flex-col">
             <h3 class="text-label-md mb-6">Quick Actions</h3>
             <div class="space-y-3 flex-1">
-                <a href="{{ url_for('billing_pay') }}" 
+                <a href="{{ url_for('auth.billing_pay') }}" 
                    class="w-full h-12 flex items-center justify-center gap-2 rounded-xl font-bold transition-all
                    {% if current_user.is_trial_active %}
                    bg-zinc-100 text-zinc-400 cursor-not-allowed
@@ -98,7 +98,7 @@
                     Pay ₹{{ bill.total_due }} via UPI
                     {% endif %}
                 </a>
-                <a href="{{ url_for('pricing') }}" class="w-full h-12 flex items-center justify-center gap-2 rounded-xl font-bold text-secondary border border-outline-variant hover:bg-zinc-50 transition-all">
+                <a href="{{ url_for('auth.pricing') }}" class="w-full h-12 flex items-center justify-center gap-2 rounded-xl font-bold text-secondary border border-outline-variant hover:bg-zinc-50 transition-all">
                     View Pricing Plans
                 </a>
             </div>

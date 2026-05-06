@@ -39,7 +39,7 @@
         </div>
 
         <div class="pt-8 border-t border-outline-variant flex flex-col sm:flex-row items-center justify-center gap-4">
-            <a href="{{ url_for('billing') }}" class="w-full sm:w-auto px-8 py-3 rounded-xl font-bold text-secondary border border-outline-variant hover:bg-zinc-50 transition-all text-center">
+            <a href="{{ url_for('auth.billing') }}" class="w-full sm:w-auto px-8 py-3 rounded-xl font-bold text-secondary border border-outline-variant hover:bg-zinc-50 transition-all text-center">
                 Back to Billing
             </a>
             <a href="mailto:support@thetutortrack.com?subject=Payment%20Screenshot%20-%20{{ bill.billing_month }}" class="w-full sm:w-auto px-8 py-3 rounded-xl font-bold bg-primary text-white hover:bg-primary-dark transition-all shadow-lg shadow-primary/20 text-center">

@@ -95,7 +95,7 @@
     </div>
 
     <div class="border-t border-outline-variant pt-5">
-      <a href="{{ url_for('billing') }}" class="inline-flex items-center gap-2 text-primary hover:text-primary-dark font-bold text-sm transition-colors group">
+      <a href="{{ url_for('auth.billing') }}" class="inline-flex items-center gap-2 text-primary hover:text-primary-dark font-bold text-sm transition-colors group">
         View full billing breakdown
         <span class="material-symbols-outlined transition-transform group-hover:translate-x-1">arrow_forward</span>
       </a>
@@ -175,7 +175,7 @@
       </div>
 
       <div class="flex items-center justify-between pt-2">
-        <a href="{{ url_for('forgot_password') }}" class="text-xs text-teal-600 hover:text-teal-700 font-medium">Forgot your password?</a>
+        <a href="{{ url_for('auth.forgot_password') }}" class="text-xs text-teal-600 hover:text-teal-700 font-medium">Forgot your password?</a>
         <button type="submit" id="changePwBtn"
           class="px-5 py-2.5 rounded-lg text-sm font-semibold text-white transition-all active:scale-95"
           style="background: #0d9488;">
