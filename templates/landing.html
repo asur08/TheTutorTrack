@@ -73,6 +73,12 @@ body { font-family: 'Geist', ui-sans-serif; -webkit-font-smoothing: antialiased;
   50%       { opacity: 0.3; }
 }
 .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+
+.navbar-logo {
+  height: 40px;
+  width: auto;
+  filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.1));
+}
 </style>
 </head>
 <body style="background: #080b10; min-height: 100vh; overflow-x: hidden;">
@@ -90,12 +96,7 @@ body { font-family: 'Geist', ui-sans-serif; -webkit-font-smoothing: antialiased;
   <!-- Nav -->
   <nav class="flex items-center justify-between px-6 md:px-12 pt-6">
     <div class="flex items-center gap-2.5">
-      <div style="width:32px; height:32px; border-radius:10px; background:#00685f;
-                  display:flex; align-items:center; justify-content:center;
-                  box-shadow: 0 0 18px rgba(0,104,95,0.6);">
-        <span class="material-symbols-outlined text-white" style="font-size:17px; font-variation-settings:'FILL' 1;">school</span>
-      </div>
-      <span style="font-size:15px; font-weight:600; color:rgba(255,255,255,0.9); letter-spacing:-0.01em;">The Tutor Track</span>
+      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="TutorTrack Logo" class="navbar-logo">
     </div>
     <div class="flex items-center gap-4">
       <a href="/pricing"

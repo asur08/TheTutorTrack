@@ -250,6 +250,12 @@ tailwind.config = {
 
   /* Phosphor icon baseline (used for content-area icons) */
   i.ph, i[class^="ph-"] { font-style: normal; line-height: 1; vertical-align: middle; }
+
+  .navbar-logo {
+    height: 40px;
+    width: auto;
+    filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.1));
+  }
 </style>
 {% block extra_head %}{% endblock %}
 </head>
@@ -268,10 +274,8 @@ tailwind.config = {
 
   <div class="p-6">
     <div class="flex items-center gap-3">
-      <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white">
-        <span class="material-symbols-outlined text-sm">school</span>
-      </div>
-      <div>
+      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="TutorTrack Logo" class="navbar-logo">
+      <div class="flex flex-col group-data-[collapsible=icon]:hidden">
         <h1 class="text-teal-700 font-bold font-h3 text-sm leading-tight">TutorTrack AI</h1>
         <p class="text-zinc-500 font-label-sm uppercase tracking-widest text-[9px]">Academic Management</p>
       </div>
