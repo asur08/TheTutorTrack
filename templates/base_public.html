@@ -96,12 +96,42 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
       </div>
     </nav>
 
-    <div class="flex-shrink-0 pointer-events-auto">
-      <a href="/login" class="bg-gradient-to-r from-primary to-accent text-white px-10 py-4 rounded-2xl text-[16px] font-extrabold hover:from-primary-dark hover:to-accent-dark shadow-xl shadow-indigo-200 transition-all active:scale-95 inline-block no-underline">
+    <div class="flex items-center gap-3 flex-shrink-0 pointer-events-auto">
+      <a href="/login" class="hidden md:inline-block bg-gradient-to-r from-primary to-accent text-white px-10 py-4 rounded-2xl text-[16px] font-extrabold hover:from-primary-dark hover:to-accent-dark shadow-xl shadow-indigo-200 transition-all active:scale-95 no-underline">
         Sign in
       </a>
+      <!-- F6: mobile menu trigger -->
+      <button id="mobile-menu-btn"
+              type="button"
+              class="lg:hidden inline-flex items-center justify-center w-12 h-12 rounded-xl bg-white border border-slate-200 shadow-sm hover:bg-slate-50 active:scale-95 transition"
+              aria-label="Open navigation menu"
+              aria-controls="mobile-menu"
+              aria-expanded="false">
+        <svg id="mobile-menu-icon-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+        <svg id="mobile-menu-icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
     </div>
   </header>
+
+  <!-- F6: mobile slide-down menu. Hidden until #mobile-menu-btn toggles. -->
+  <div id="mobile-menu"
+       class="lg:hidden fixed inset-x-0 top-0 z-40 hidden bg-white/97 backdrop-blur-xl border-b border-slate-200 shadow-xl pt-24 pb-8 px-8"
+       role="dialog"
+       aria-modal="true"
+       aria-label="Mobile navigation">
+    <nav class="flex flex-col gap-2">
+      <a href="/#features"     class="px-4 py-3 rounded-xl text-base font-bold text-slate-700 hover:bg-slate-50">Features</a>
+      <a href="/#roles"        class="px-4 py-3 rounded-xl text-base font-bold text-slate-700 hover:bg-slate-50">Who it's for</a>
+      <a href="/pricing"       class="px-4 py-3 rounded-xl text-base font-bold text-slate-700 hover:bg-slate-50">Pricing</a>
+      <a href="/#testimonials" class="px-4 py-3 rounded-xl text-base font-bold text-slate-700 hover:bg-slate-50">Testimonials</a>
+      <a href="/contact"       class="px-4 py-3 rounded-xl text-base font-bold text-slate-700 hover:bg-slate-50">Contact</a>
+      <a href="/login"         class="mt-2 px-4 py-4 rounded-xl text-center text-base font-extrabold text-white bg-gradient-to-r from-primary to-accent shadow-lg shadow-indigo-200">Sign in</a>
+    </nav>
+  </div>
 
   <main class="flex-1">
     {% block content %}{% endblock %}
@@ -172,6 +202,32 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
       }
       window.addEventListener('scroll', onScroll, { passive: true });
       update();
+    })();
+
+    // F6: mobile menu toggle.
+    (function () {
+      var btn  = document.getElementById('mobile-menu-btn');
+      var menu = document.getElementById('mobile-menu');
+      var iOpen = document.getElementById('mobile-menu-icon-open');
+      var iClose = document.getElementById('mobile-menu-icon-close');
+      if (!btn || !menu) return;
+      function setOpen(open) {
+        menu.classList.toggle('hidden', !open);
+        iOpen.classList.toggle('hidden', open);
+        iClose.classList.toggle('hidden', !open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.body.style.overflow = open ? 'hidden' : '';
+      }
+      btn.addEventListener('click', function () {
+        setOpen(menu.classList.contains('hidden'));
+      });
+      menu.addEventListener('click', function (e) {
+        // Close when a link inside is tapped.
+        if (e.target.closest('a')) setOpen(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') setOpen(false);
+      });
     })();
   </script>
 </body>

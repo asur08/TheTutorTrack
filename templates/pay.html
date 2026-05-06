@@ -49,10 +49,15 @@
     </div>
 </div>
 
+<div id="copy-toast" role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">UPI ID copied</div>
 <script>
 function copyToClipboard(text) {
     navigator.clipboard.writeText(text).then(() => {
-        alert('UPI ID copied to clipboard');
+        var t = document.getElementById("copy-toast");
+        if (!t) return;
+        t.classList.remove("opacity-0"); t.classList.add("opacity-100");
+        clearTimeout(window.__copyToastTimer);
+        window.__copyToastTimer = setTimeout(function(){ t.classList.remove("opacity-100"); t.classList.add("opacity-0"); }, 1800);
     });
 }
 </script>

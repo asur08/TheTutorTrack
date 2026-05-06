@@ -56,7 +56,32 @@
             </div>
         </div>
 
-        <button onclick="alert('This is a sample! Real quizzes will save your progress and show AI feedback.')" class="w-full btn-teal py-4 rounded-2xl shadow-xl shadow-primary/20">Submit Quiz</button>
+        <button id="sample-quiz-submit"
+                type="button"
+                class="w-full btn-teal py-4 rounded-2xl shadow-xl shadow-primary/20">
+          Submit Quiz
+        </button>
+
+        <div id="sample-quiz-feedback"
+             role="status"
+             aria-live="polite"
+             class="hidden mt-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800">
+          This is a sample. Real quizzes save your progress and show AI feedback after submission.
+        </div>
     </div>
 </main>
+
+<script>
+  (function () {
+    var btn = document.getElementById('sample-quiz-submit');
+    var msg = document.getElementById('sample-quiz-feedback');
+    if (!btn || !msg) return;
+    btn.addEventListener('click', function () {
+      msg.classList.remove('hidden');
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-not-allowed');
+      msg.focus && msg.focus();
+    });
+  })();
+</script>
 {% endblock %}

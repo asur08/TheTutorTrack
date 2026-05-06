@@ -22,12 +22,128 @@ from authlib.integrations.flask_client import OAuth
 from urllib.parse import urlparse, urljoin
 load_dotenv()
 
+# O3 FIX: structured logging. Replace ad-hoc print() noise with the
+# stdlib logger so Render aggregates per-line, with severity + module.
+import logging
+import sys as _sys
+logging.basicConfig(
+    level=logging.INFO if os.environ.get('FLASK_ENV') == 'production' else logging.DEBUG,
+    format='%(asctime)s %(levelname)s [%(name)s] %(message)s',
+    stream=_sys.stdout,
+)
+log = logging.getLogger("tutortrack")
+
+# O5 FIX: validate required env vars at startup IN PRODUCTION ONLY.
+# Crashes loudly with a list of what's missing instead of failing
+# obscurely at first use.
+_REQUIRED_PROD_ENV = (
+    'FLASK_SECRET_KEY',
+    'DATABASE_URL',
+)
+_RECOMMENDED_PROD_ENV = (
+    'GEMINI_API_KEY',
+    'SUPABASE_URL',
+    'SUPABASE_SERVICE_KEY',
+    'GOOGLE_CLIENT_ID',
+    'GOOGLE_CLIENT_SECRET',
+    'MAIL_USERNAME',
+    'MAIL_PASSWORD',
+)
+if os.environ.get('FLASK_ENV') == 'production' or os.environ.get('RENDER'):
+    _missing = [k for k in _REQUIRED_PROD_ENV if not os.environ.get(k)]
+    if _missing:
+        log.critical(
+            "FATAL: required env vars missing in production: %s. "
+            "Refusing to start.", ", ".join(_missing)
+        )
+        _sys.exit(1)
+    _soft_missing = [k for k in _RECOMMENDED_PROD_ENV if not os.environ.get(k)]
+    if _soft_missing:
+        log.warning(
+            "Missing recommended env vars (feature will be disabled): %s",
+            ", ".join(_soft_missing),
+        )
+
+# S12 FIX: cap on prompt length sent to Gemini. Stops a malicious user
+# from crafting a 100KB prompt to drain billing credits.
+GEMINI_PROMPT_MAX_CHARS = int(os.environ.get('GEMINI_PROMPT_MAX_CHARS', '20000'))
+
 # Configure Gemini — accept either GEMINI_API_KEY or GOOGLE_API_KEY
 GEMINI_API_KEY = os.environ.get(
     "GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
 gemini_client = None
 if GEMINI_API_KEY:
     gemini_client = genai.Client(api_key=GEMINI_API_KEY)
+
+
+class GeminiPromptTooLarge(ValueError):
+    """Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS."""
+
+
+# S12 FIX: install a single chokepoint that enforces the prompt cap on
+# EVERY existing call site, even ones we forgot to migrate to the helper
+# below. We monkey-patch generate_content on the live client.
+if gemini_client is not None:
+    _orig_generate_content = gemini_client.models.generate_content
+
+    def _guarded_generate_content(*args, **kwargs):
+        contents = kwargs.get('contents')
+        if contents is None and len(args) >= 2:
+            contents = args[1]  # (model, contents, ...)
+        size = 0
+        if contents is not None:
+            if isinstance(contents, str):
+                size = len(contents)
+            else:
+                try:
+                    size = len(repr(contents))
+                except Exception:
+                    size = 0
+        if size > GEMINI_PROMPT_MAX_CHARS:
+            raise GeminiPromptTooLarge(
+                f"Prompt size {size} exceeds cap of {GEMINI_PROMPT_MAX_CHARS} chars"
+            )
+        return _orig_generate_content(*args, **kwargs)
+
+    gemini_client.models.generate_content = _guarded_generate_content
+
+
+def _gemini_prompt_len(contents) -> int:
+    """Best-effort character count for a Gemini `contents` argument.
+
+    google-genai accepts: str, list[str], list[dict], list[Part], etc.
+    We only need a rough size estimate to cap abuse, so we serialize to
+    repr and measure that length.
+    """
+    if contents is None:
+        return 0
+    if isinstance(contents, str):
+        return len(contents)
+    try:
+        # Most structured payloads survive repr() well enough for sizing.
+        return len(repr(contents))
+    except Exception:
+        return 0
+
+
+def gemini_generate(contents, *, model: str = "gemini-2.0-flash", **kwargs):
+    """S12 FIX: single chokepoint for Gemini calls. Enforces the prompt
+    length cap before we spend tokens on a malicious payload.
+
+    Raises GeminiPromptTooLarge if the rough size of `contents` exceeds
+    GEMINI_PROMPT_MAX_CHARS. Callers should convert to a 400-class HTTP
+    error for the user.
+    """
+    if not gemini_client:
+        raise RuntimeError("Gemini client not configured (missing GEMINI_API_KEY)")
+    size = _gemini_prompt_len(contents)
+    if size > GEMINI_PROMPT_MAX_CHARS:
+        raise GeminiPromptTooLarge(
+            f"Prompt size {size} exceeds cap of {GEMINI_PROMPT_MAX_CHARS} chars"
+        )
+    return gemini_client.models.generate_content(
+        model=model, contents=contents, **kwargs
+    )
 
 # Supabase Client Initialization
 supabase_client = None
@@ -105,6 +221,66 @@ mail = Mail(app)
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 csrf = CSRFProtect(app)
+
+# S14, S15 FIX: security headers via Flask-Talisman.
+# CSP allows the third-party CDNs we already pull in (Tailwind, Lucide,
+# Google Fonts, QRServer image API). HSTS + frame-deny + nosniff +
+# referrer-policy are on by default in production. Disabled locally
+# (no DATABASE_URL) so http:// dev does not fight HTTPS upgrades.
+try:
+    from flask_talisman import Talisman
+    _csp = {
+        'default-src': "'self'",
+        'script-src': [
+            "'self'",
+            "'unsafe-inline'",  # Tailwind play-CDN inline config block
+            "https://cdn.tailwindcss.com",
+            "https://unpkg.com",
+            "https://accounts.google.com",
+        ],
+        'style-src': [
+            "'self'",
+            "'unsafe-inline'",  # Tailwind utility styles + inline style attrs
+            "https://fonts.googleapis.com",
+            "https://cdn.jsdelivr.net",
+        ],
+        'font-src': ["'self'", "https://fonts.gstatic.com", "data:"],
+        'img-src': [
+            "'self'", "data:", "blob:", "https:",
+            # Supabase storage + QR API
+        ],
+        'connect-src': [
+            "'self'",
+            "https://*.supabase.co",
+            "https://accounts.google.com",
+            "https://generativelanguage.googleapis.com",
+        ],
+        'frame-src': ["'self'", "https://accounts.google.com"],
+        'object-src': "'none'",
+        'base-uri': "'self'",
+    }
+    # Production = explicit FLASK_ENV=production OR Render-injected RENDER env var.
+    # `.env` files often define DATABASE_URL locally, so we don't key on that.
+    _is_production = (
+        os.environ.get('FLASK_ENV') == 'production'
+        or bool(os.environ.get('RENDER'))
+    )
+    Talisman(
+        app,
+        force_https=_is_production,
+        strict_transport_security=_is_production,
+        strict_transport_security_max_age=31536000,
+        strict_transport_security_include_subdomains=True,
+        strict_transport_security_preload=False,
+        content_security_policy=_csp,
+        content_security_policy_nonce_in=[],
+        frame_options='DENY',
+        referrer_policy='strict-origin-when-cross-origin',
+        session_cookie_secure=_is_production,
+        session_cookie_http_only=True,
+    )
+except ImportError:
+    print("[security] flask-talisman not installed; security headers OFF")
 # --- Core Config ---
 limiter = Limiter(
     key_func=get_remote_address,
@@ -181,11 +357,18 @@ def format_ist_date(dt_obj):
 
 @app.errorhandler(Exception)
 def handle_exception(e):
+    # Let werkzeug HTTPExceptions (404, 401, 403, 405, ...) render their
+    # proper response. The catch-all below is for *unexpected* errors only,
+    # otherwise a 404 silently became a 500.
+    from werkzeug.exceptions import HTTPException
+    if isinstance(e, HTTPException):
+        return e
+
     # Print the traceback to the terminal
     traceback.print_exc()
     # Rollback any pending database transactions
     db.session.rollback()
-    
+
     if request.path.startswith('/api/') or request.is_json or request.accept_mimetypes.accept_json:
         # S9 FIX: Never expose internal error details to clients
         return jsonify({
@@ -193,7 +376,7 @@ def handle_exception(e):
             "error_code": "INTERNAL_SERVER_ERROR",
             "message": "An internal server error occurred."
         }), 500
-        
+
     return "Internal Server Error", 500
 
 

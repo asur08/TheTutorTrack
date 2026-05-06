@@ -3,9 +3,35 @@ services:
     name: tutortrack-ai
     env: python
     buildCommand: "./build.sh"
-    startCommand: "gunicorn app:app"
+    # Use the gunicorn config so we get preload_app, recycling, and JSON
+    # access logs (see gunicorn_config.py).
+    startCommand: "gunicorn -c gunicorn_config.py app:app"
+    healthCheckPath: /healthz
     envVars:
       - key: FLASK_APP
         value: app.py
       - key: FLASK_ENV
         value: production
+      - key: PYTHON_VERSION
+        value: "3.11"
+      # Required env vars — set the actual values in the Render dashboard,
+      # never commit secrets. `sync: false` makes Render treat them as
+      # required and surfaces an error if missing on deploy.
+      - key: FLASK_SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
