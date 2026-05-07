@@ -235,8 +235,6 @@ try:
         'default-src': "'self'",
         'script-src': [
             "'self'",
-            "'unsafe-inline'",  # Tailwind play-CDN inline config block
-            "https://cdn.tailwindcss.com",
             "https://unpkg.com",
             "https://accounts.google.com",
         ],
