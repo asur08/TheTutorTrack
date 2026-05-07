@@ -37,7 +37,7 @@ tailwind.config = {
 :root { scroll-behavior: smooth; }
 body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: antialiased; }
 .navbar-logo {
-    height: 2.5rem;
+    height: 5rem;
     width: auto;
     object-fit: contain;
     transition: all 0.3s ease;
@@ -45,7 +45,7 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
 }
 @media (min-width: 768px) {
     .navbar-logo {
-        height: 3.5rem;
+        height: 7rem;
     }
 }
 .navbar-logo:hover { opacity: 0.85; }
@@ -81,7 +81,7 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
   <header id="site-header" class="px-8 sm:px-16 py-4 flex justify-between items-center pointer-events-none">
     <div class="flex-shrink-0 pointer-events-auto">
       <a href="/" class="transition-opacity hover:opacity-80">
-        <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" class="h-48 md:h-72 w-auto object-contain">
+        <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" class="navbar-logo">
       </a>
     </div>
 
@@ -143,8 +143,8 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
   <footer class="bg-slate-50 border-t border-slate-200 pt-20 pb-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-12 mb-16">
-        <div class="col-span-2 lg:col-span-2 -mt-10">
-          <div class="flex items-center mb-2">
+        <div class="col-span-2 lg:col-span-2 -mt-20">
+          <div class="flex items-center mb-0">
             <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" class="h-44 md:h-64 w-auto object-contain">
           </div>
           <p class="text-slate-600 mb-8 max-w-sm">
