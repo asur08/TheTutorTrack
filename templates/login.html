@@ -28,7 +28,7 @@
 
   <!-- Form 1: Teacher/Parent -->
   <div id="form-teacher">
-    <form action="{{ url_for('login') }}" method="POST" class="space-y-5">
+    <form action="{{ url_for('auth.login') }}" method="POST" class="space-y-5">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="test_secret_key" id="test_secret_key" value="">
       <div>
@@ -49,7 +49,7 @@
       <button type="submit" class="btn-teal mt-2">Sign In</button>
     </form>
     <div class="oauth-divider">or continue with</div>
-    <a href="{{ url_for('auth_google', role='teacher') }}" class="btn-google">
+    <a href="{{ url_for('auth.auth_google', role='teacher') }}" class="btn-google">
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
         <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.909-2.259c-.805.54-1.836.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/>
@@ -60,13 +60,13 @@
     </a>
     <p class="mt-6 text-center text-sm" style="color: rgba(255,255,255,0.32);">
       Don't have an account?
-      <a href="{{ url_for('signup') }}" class="text-[#2dd4bf] font-semibold hover:opacity-75 transition-opacity ml-1">Sign Up</a>
+      <a href="{{ url_for('auth.signup') }}" class="text-[#2dd4bf] font-semibold hover:opacity-75 transition-opacity ml-1">Sign Up</a>
     </p>
   </div>
 
   <!-- Form 2: Student -->
   <div id="form-student" class="hidden">
-    <form action="{{ url_for('login') }}" method="POST" class="space-y-5">
+    <form action="{{ url_for('auth.login') }}" method="POST" class="space-y-5">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="login_type" value="student">
       <div>

@@ -149,16 +149,18 @@ def gemini_generate(contents, *, model: str = "gemini-2.0-flash", **kwargs):
 supabase_client = None
 SUPABASE_URL = os.environ.get("SUPABASE_URL") or os.environ.get("NEXT_PUBLIC_SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_KEY") or os.environ.get("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+# I5 FIX: bucket name driven by env so we can swap buckets without code changes.
+SUPABASE_HOMEWORK_BUCKET = os.environ.get('SUPABASE_HOMEWORK_BUCKET', 'homework-materials')
 
 if SUPABASE_URL and SUPABASE_KEY:
     try:
         from supabase import create_client
         supabase_client = create_client(SUPABASE_URL, SUPABASE_KEY)
-        # Ensure 'homework-materials' bucket exists
+        # Ensure homework storage bucket exists (name from env, default 'homework-materials')
         try:
             buckets = supabase_client.storage.list_buckets()
-            if not any(b.name == 'homework-materials' for b in buckets):
-                supabase_client.storage.create_bucket('homework-materials', options={"public": False})
+            if not any(b.name == SUPABASE_HOMEWORK_BUCKET for b in buckets):
+                supabase_client.storage.create_bucket(SUPABASE_HOMEWORK_BUCKET, options={"public": False})
         except Exception as e:
             print(f"[SUPABASE] Could not verify/create bucket: {e}")
     except Exception as e:
@@ -185,7 +187,7 @@ app.config['SESSION_COOKIE_SECURE'] = bool(os.environ.get('DATABASE_URL'))
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
-def is_safe_url(target):
+def is_safe_url(target: str | None) -> bool:
     if not target:
         return False
     ref_url = urlparse(request.host_url)
@@ -282,13 +284,32 @@ try:
 except ImportError:
     print("[security] flask-talisman not installed; security headers OFF")
 # --- Core Config ---
+# S10 FIX: Limiter storage selection.
+# - REDIS_URL (preferred in prod): shared across gunicorn workers.
+# - DATABASE_URL (Postgres): falls back to a `flask_limiter` table in the
+#   app database. Cross-worker safe.
+# - Otherwise (local dev): memory:// per-process, but ENABLE the limiter
+#   so dev exercises the same code paths as prod. The previous behaviour
+#   silently disabled the limiter locally, which let bugs hide.
+def _resolve_limiter_storage_uri() -> str:
+    redis_url = os.environ.get('REDIS_URL')
+    if redis_url:
+        return redis_url
+    db_url = os.environ.get('DATABASE_URL', '')
+    if db_url.startswith('postgres://'):
+        db_url = db_url.replace('postgres://', 'postgresql://', 1)
+    if db_url.startswith('postgresql://'):
+        return db_url
+    return "memory://"
+
 limiter = Limiter(
     key_func=get_remote_address,
     app=app,
-    storage_uri="memory://",  # Default to memory storage
+    storage_uri=_resolve_limiter_storage_uri(),
     strategy="fixed-window",
 )
-if not os.environ.get('DATABASE_URL'):
+# Allow forcing-off in local dev only via env. Production always limits.
+if os.environ.get('LIMITER_DISABLED') == '1':
     limiter.enabled = False
 # VULN-07 FIX: per-family-code limit for student PIN login.
 # Keying on family_access_code (not IP) prevents distributed brute-force across
@@ -306,7 +327,7 @@ ts = URLSafeTimedSerializer(app.secret_key)
 # Login Manager
 login_manager = LoginManager()
 login_manager.init_app(app)
-login_manager.login_view = 'login'
+login_manager.login_view = 'auth.login'
 
 @login_manager.request_loader
 def load_user_from_request(req):
@@ -327,7 +348,7 @@ def unauthorized():
             "details": "No Bearer token or active session found."
         }), 401
     flash('Please log in to access this page.', 'error')
-    return redirect(url_for('login', next=request.path))
+    return redirect(url_for('auth.login', next=request.path))
 
 oauth = OAuth(app)
 google_oauth = oauth.register(
@@ -342,12 +363,13 @@ google_oauth = oauth.register(
 @app.errorhandler(CSRFError)
 def handle_csrf_error(e):
     flash('Session expired. Please try again.', 'error')
-    return redirect(request.referrer or url_for('login'))
+    return redirect(request.referrer or url_for('auth.login'))
 
 
 import traceback
 
-def format_ist_date(dt_obj):
+def format_ist_date(dt_obj):  # type: ignore[no-untyped-def]
+    # Returns ISO-8601 string in IST or None if dt_obj is None.
     if not dt_obj:
         return None
     if dt_obj.tzinfo is None:
@@ -406,7 +428,7 @@ def inject_teacher_courses():
 
 
 
-def send_smart_email(recipient_email, subject, template_name, **kwargs):
+def send_smart_email(recipient_email: str, subject: str, template_name: str, **kwargs) -> bool:
     """Sends a professional email using a Jinja2 template."""
     try:
         msg = Message(subject, recipients=[recipient_email])
@@ -418,7 +440,7 @@ def send_smart_email(recipient_email, subject, template_name, **kwargs):
         return False
 
 
-def generate_upi_link(upi_id, name, amount, note):
+def generate_upi_link(upi_id: str, name: str, amount, note: str) -> str:
     """Generates a standard UPI payment link."""
     import urllib.parse
     clean_name = urllib.parse.quote(name)
@@ -426,14 +448,14 @@ def generate_upi_link(upi_id, name, amount, note):
     return f"upi://pay?pa={upi_id}&pn={clean_name}&am={amount}&cu=INR&tn={clean_note}"
 
 
-def generate_qr_url(data):
+def generate_qr_url(data: str) -> str:
     """Generates a QR code URL using the QRServer API."""
     import urllib.parse
     encoded_data = urllib.parse.quote(data)
     return f"https://api.qrserver.com/v1/create-qr-code/?size=300x300&data={encoded_data}"
 
 
-def calculate_teacher_bill(teacher):
+def calculate_teacher_bill(teacher) -> dict:
     """Calculates the monthly bill for a teacher based on active students."""
     now = datetime.datetime.utcnow()
     billing_month = now.strftime("%B %Y")
@@ -580,6 +602,35 @@ class User(UserMixin, db.Model):
     tickets = db.relationship(
         'SupportTicket', backref='user', lazy=True, cascade="all, delete-orphan")
 
+    # ------------------------------------------------------------------
+    # A7 FIX: presentational helpers so templates do not embed business
+    # logic. Use {{ user.status_label }} / {{ user.status_color }} in
+    # Jinja instead of three nested {% if %} branches.
+    # ------------------------------------------------------------------
+    @property
+    def status_label(self) -> str:
+        if self.is_suspended:
+            return 'Suspended'
+        if self.account_status == 'deleted':
+            return 'Deleted'
+        return 'Active'
+
+    @property
+    def status_color(self) -> str:
+        # Tailwind utility class fragment; matches existing palette.
+        if self.is_suspended:
+            return 'bg-error'
+        if self.account_status == 'deleted':
+            return 'bg-outline'
+        return 'bg-primary'
+
+    @property
+    def is_active_account(self) -> bool:
+        return (
+            not bool(self.is_suspended)
+            and self.account_status not in ('deleted', 'suspended')
+        )
+
 
 class SupportTicket(db.Model):
     __tablename__ = 'support_tickets'
@@ -693,6 +744,36 @@ class FeeLedger(db.Model):
 
     student_user = db.relationship('User', backref='fee_records')
     course = db.relationship('CourseClass', backref='fee_records')
+
+    # A7 FIX: presentational helpers for templates.
+    @property
+    def is_paid(self) -> bool:
+        return self.status == 'confirmed'
+
+    @property
+    def is_pending_verification(self) -> bool:
+        return self.status == 'claimed_paid'
+
+    @property
+    def is_unpaid(self) -> bool:
+        return self.status == 'unpaid'
+
+    @property
+    def status_label(self) -> str:
+        return {
+            'unpaid': 'Unpaid',
+            'claimed_paid': 'Awaiting verification',
+            'confirmed': 'Paid',
+        }.get(self.status or 'unpaid', 'Unknown')
+
+    @property
+    def status_color(self) -> str:
+        # Tailwind class fragment; templates concat with bg-/text-.
+        return {
+            'unpaid': 'bg-amber-100 text-amber-800',
+            'claimed_paid': 'bg-blue-100 text-blue-800',
+            'confirmed': 'bg-emerald-100 text-emerald-800',
+        }.get(self.status or 'unpaid', 'bg-zinc-100 text-zinc-800')
 
 
 class MigrationLog(db.Model):
@@ -956,8 +1037,29 @@ class Plan(db.Model):
     tier = db.Column(db.String(50), nullable=False)
 
 
-# Initialize DB tables
+# --- A2 FIX: Inline startup migrations are now opt-in --------------------
+# This 330-line block was running on EVERY app boot, in EVERY gunicorn
+# worker. Race conditions on multi-worker deploys + repeated work on
+# every restart. Real migrations live in migrations/versions/ and run
+# once at deploy time via `flask db upgrade` in build.sh.
+#
+# To re-run the legacy in-process shims (one-time data backfills, ad-hoc
+# DDL fixes), set RUN_INLINE_MIGRATIONS=1 in the environment. Otherwise
+# we still call db.create_all() so a fresh local SQLite gets schema, but
+# the heavy backfill/repair logic is skipped.
+_RUN_INLINE_MIGRATIONS = os.environ.get('RUN_INLINE_MIGRATIONS') == '1'
+
 with app.app_context():
+    if not _RUN_INLINE_MIGRATIONS:
+        # Minimal path: ensure schema exists for local dev. Production
+        # already ran Alembic in build.sh, so create_all() is a no-op there.
+        try:
+            db.create_all()
+        except Exception as _e:
+            log.warning(f"[startup] db.create_all skipped: {_e}")
+
+if _RUN_INLINE_MIGRATIONS:
+ with app.app_context():
     # --- Emergency Type Fix: Drop tables with mismatched UUID columns ---
     # This ensures db.create_all() recreates them with the correct INTEGER type.
     from sqlalchemy import inspect, text
@@ -1265,7 +1367,7 @@ def require_ai_credits(f):
 
 # --- Onboarding Mission Tracker ---
 
-def check_teacher_onboarding(user):
+def check_teacher_onboarding(user) -> None:
     """Auto-complete onboarding when teacher hits all three milestones."""
     if user.has_completed_onboarding:
         return
@@ -1289,7 +1391,7 @@ def check_teacher_onboarding(user):
 
 
 # --- Helpers ---
-def send_reset_email(user):
+def send_reset_email(user) -> None:
     token = ts.dumps(user.username, salt='password-reset-salt')
     reset_url = url_for('auth.reset_password', token=token, _external=True)
     msg = Message(
@@ -1312,355 +1414,9 @@ def send_reset_email(user):
 
 
 # --- Auth Routes ---
-@app.route('/signup', methods=['GET', 'POST'])
-@limiter.limit("5 per hour")
-def signup():
-    if current_user.is_authenticated:
-        return redirect(url_for('dashboard'))
-
-    if request.method == 'POST':
-        username = request.form.get('username')
-        password = request.form.get('password')
-
-        # VULN-08 FIX: enforce minimum password length at registration.
-        if not password or len(password) < 8:
-            flash('Password must be at least 8 characters.', 'error')
-            return redirect(url_for('signup'))
-
-        if User.query.filter_by(username=username).first():
-            flash('Username/Email already exists.', 'error')
-            return redirect(url_for('signup'))
-
-        hashed_password = generate_password_hash(
-            password, method='pbkdf2:sha256')
-        role = request.form.get('role', 'student')
-        # S1 FIX: Block admin self-signup. Admin accounts must be created by existing admins only.
-        if role not in ['teacher', 'student']:
-            role = 'student'
-
-        is_superadmin = False
-        is_approved = True
-        referral_code = None
-        referred_by = request.form.get('referred_by', None)
-
-        if username == 'tutortrackerai@gmail.com':
-            role = 'admin'
-            is_superadmin = True
-            is_approved = True
-
-        teacher_id = None
-        student_code = None
-        parent_guardian_email = None
-        age = None
-        display_name = request.form.get('display_name')
-
-        if role == 'teacher':
-            is_approved = False
-            import string
-            import random
-            while True:
-                code = 'TCH-' + \
-                    ''.join(random.choices(
-                        string.ascii_uppercase + string.digits, k=6))
-                if not User.query.filter_by(referral_code=code).first():
-                    referral_code = code
-                    break
-            # Generate unique numeric teacher ID: TCH-1001, TCH-1002, ...
-            offset = User.query.filter_by(role='teacher').count() + 1001
-            candidate = f'TCH-{offset}'
-            while User.query.filter_by(teacher_id=candidate).first():
-                offset += 1
-                candidate = f'TCH-{offset}'
-            teacher_id = candidate
-        
-        elif role == 'student':
-            student_code = _generate_student_code()
-            parent_guardian_email = request.form.get('parent_guardian_email')
-            try:
-                age = int(request.form.get('age', 0))
-                if age < 10 or age > 20:
-                    flash('Please enter a valid age between 10 and 20.', 'error')
-                    return redirect(url_for('signup', role='student'))
-            except ValueError:
-                flash('Please enter a valid age.', 'error')
-                return redirect(url_for('signup', role='student'))
-
-        otp = str(random.randint(100000, 999999))
-        expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
-
-        ai_credits = 50 if role == 'teacher' else 10
-
-        trial_started_at = None
-        trial_ends_at = None
-        if role == 'teacher':
-            trial_started_at = datetime.datetime.utcnow()
-            trial_ends_at = trial_started_at + datetime.timedelta(days=90)
-
-        new_user = User(username=username, password_hash=hashed_password, role=role, otp_code=otp, otp_expiry=expiry,
-                        is_superadmin=is_superadmin, is_approved=is_approved, referral_code=referral_code,
-                        referred_by=referred_by, teacher_id=teacher_id, ai_credits=ai_credits,
-                        trial_started_at=trial_started_at, trial_ends_at=trial_ends_at,
-                        student_code=student_code, parent_guardian_email=parent_guardian_email,
-                        age=age, display_name=display_name)
-        db.session.add(new_user)
-        db.session.commit()
-
-        try:
-            msg = Message("Your TutorTrack AI Verification Code",
-                          recipients=[username])
-            msg.body = f"Your verification code is: {otp}. It expires in 10 minutes."
-            mail.send(msg)
-            flash('Verification code sent to your email.', 'success')
-        except Exception as e:
-            print(f"FAILED TO SEND EMAIL: {e}")
-            flash('Failed to send verification email. Please contact support.', 'error')
-
-        return redirect(url_for('verify', user_id=new_user.id))
-
-    return render_template('signup.html')
-
-
-@app.route('/verify/<int:user_id>', methods=['GET', 'POST'])
-@limiter.limit("10 per 10 minutes")
-def verify(user_id):
-    user = User.query.get_or_404(user_id)
-    if user.is_verified:
-        return redirect(url_for('login'))
-
-    if request.method == 'POST':
-        otp_input = request.form.get('otp')
-        if user.otp_code == otp_input and user.otp_expiry and datetime.datetime.now() <= user.otp_expiry:
-            user.is_verified = True
-            user.otp_code = None
-            user.otp_expiry = None
-            db.session.commit()
-
-            # Send parent notification for self-registered students
-            if user.role == 'student' and user.parent_guardian_email:
-                try:
-                    msg = Message(
-                        subject=f"{user.display_name or 'Your child'} just joined TutorTrack",
-                        recipients=[user.parent_guardian_email]
-                    )
-                    msg.body = (
-                        f"Hi,\n\n"
-                        f"{user.display_name or 'Your child'} created a free TutorTrack account — a "
-                        f"platform their school teacher may use to share class updates, "
-                        f"quizzes, and scores. Their dashboard will only activate once "
-                        f"their teacher links them to a class.\n\n"
-                        f"You can also create a parent account to monitor their progress "
-                        f"at: {url_for('signup', role='parent', _external=True)}\n\n"
-                        f"If you did not expect this email, no action is needed.\n\n"
-                        f"— TutorTrack AI Team"
-                    )
-                    mail.send(msg)
-                except Exception as e:
-                    app.logger.error(f"[EMAIL ERROR] Failed to send parent notification: {e}")
-
-            flash('Account verified successfully! You can now log in.', 'success')
-            return redirect(url_for('login'))
-        else:
-            flash('Invalid or expired OTP. Please try again.', 'error')
-
-    return render_template('verify.html', user_id=user_id)
-
-
-@app.route('/login', methods=['GET', 'POST'])
-@limiter.limit("10 per minute")
-@_student_pin_limit
-def login():
-    if current_user.is_authenticated:
-        return redirect(url_for('dashboard'))
-
-    if request.method == 'POST':
-        # S6 FIX: Testing bypass removed. Use proper test fixtures instead.
-
-        # Student PIN login (family code + PIN)
-        if request.form.get('login_type') == 'student':
-            family_code = request.form.get(
-                'family_access_code', '').strip().upper()
-            pin = request.form.get('student_pin', '').strip()
-            sp = StudentProfile.query.filter_by(
-                family_access_code=family_code).first()
-            if sp and sp.account_status == 'active' and sp.check_pin(pin):
-                session.clear()
-                session['student_profile_id'] = sp.id
-                session['student_profile_name'] = sp.name
-                return redirect(url_for('student_home'))
-            flash('Invalid family code or PIN.', 'error')
-            return redirect(url_for('login'))
-
-        username = request.form.get('username')
-        password = request.form.get('password')
-
-        user = User.query.filter_by(username=username).first()
-
-        try:
-            password_valid = user and check_password_hash(
-                user.password_hash, password)
-        except Exception:
-            # Hash was created with scrypt (unsupported on this Python/OpenSSL build).
-            # Force user to reset via forgot-password flow.
-            flash('Your account requires a password reset. Please use "Forgot password?" to set a new one.', 'error')
-            return redirect(url_for('login'))
-
-        if password_valid:
-            # Block suspended or soft-deleted accounts
-            if bool(user.is_suspended) or (hasattr(user, 'account_status') and user.account_status == 'deleted'):
-                flash(
-                    'This account has been suspended or deleted. Please contact support.', 'error')
-                return redirect(url_for('login'))
-
-            if not bool(user.is_verified):
-                otp = str(random.randint(100000, 999999))
-                user.otp_code = otp
-                user.otp_expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
-                db.session.commit()
-                try:
-                    msg = Message(
-                        "Your TutorTrack AI Verification Code", recipients=[username])
-                    msg.body = f"Your new verification code is: {otp}. It expires in 10 minutes."
-                    mail.send(msg)
-                except Exception as e:
-                    print(f"FAILED TO SEND EMAIL: {e}")
-                flash(
-                    'Please verify your account first. A new code has been sent.', 'error')
-                return redirect(url_for('verify', user_id=user.id))
-
-            try:
-                session.clear()
-                login_user(user)
-                if user.role == 'student':
-                    return redirect(url_for('student_dashboard'))
-                elif user.role == 'parent':
-                    return redirect(url_for('parent_dashboard'))
-                else:
-                    return redirect(url_for('dashboard'))
-            except Exception as e:
-                app.logger.error(
-                    f"Login session creation failed for user {user.id}: {e}")
-                flash('Login failed due to a server error. Please try again.', 'error')
-                return redirect(url_for('login'))
-        else:
-            flash('Invalid username or password.', 'error')
-
-    return render_template('login.html')
-
-
-# logout() moved to blueprints/auth.py
-
-
-@app.route('/auth/google')
-def auth_google():
-    role = request.args.get('role', 'teacher')
-    if role not in ('teacher', 'parent'):
-        role = 'teacher'
-    session['oauth_role'] = role
-    
-    # Whitelist check for next parameter
-    next_url = request.args.get('next')
-    if next_url:
-        if is_safe_url(next_url):
-            session['oauth_next'] = next_url
-        else:
-            app.logger.warning(f"Unsafe next URL blocked in OAuth start: {next_url}")
-            
-    redirect_uri = url_for('auth_google_callback', _external=True)
-    return google_oauth.authorize_redirect(redirect_uri)
-
-
-@app.route('/auth/google/callback')
-def auth_google_callback():
-    try:
-        token = google_oauth.authorize_access_token()
-        user_info = token.get('userinfo') or google_oauth.userinfo()
-        email = user_info.get('email', '').lower().strip()
-        if not email:
-            flash('Google did not return an email address.', 'error')
-            return redirect(url_for('login'))
-
-        user = User.query.filter_by(username=email).first()
-        if not user:
-            role = session.pop('oauth_role', 'teacher')
-            is_superadmin = False
-            is_approved = True
-            referral_code = None
-            teacher_id = None
-
-            if email == 'tutortrackerai@gmail.com':
-                role = 'admin'
-                is_superadmin = True
-
-            if role == 'teacher':
-                is_approved = False
-                import string as _string
-                while True:
-                    code = 'TCH-' + ''.join(random.choices(
-                        _string.ascii_uppercase + _string.digits, k=6))
-                    if not User.query.filter_by(referral_code=code).first():
-                        referral_code = code
-                        break
-                offset = User.query.filter_by(role='teacher').count() + 1001
-                candidate = f'TCH-{offset}'
-                while User.query.filter_by(teacher_id=candidate).first():
-                    offset += 1
-                    candidate = f'TCH-{offset}'
-                teacher_id = candidate
-
-            ai_credits = 50 if role == 'teacher' else 10
-
-            trial_started_at = None
-            trial_ends_at = None
-            if role == 'teacher':
-                trial_started_at = datetime.datetime.utcnow()
-                trial_ends_at = trial_started_at + datetime.timedelta(days=90)
-
-            user = User(
-                username=email,
-                password_hash=generate_password_hash(
-                    os.urandom(32).hex(), method='pbkdf2:sha256'),
-                role=role,
-                is_verified=True,
-                is_superadmin=is_superadmin,
-                is_approved=is_approved,
-                referral_code=referral_code,
-                teacher_id=teacher_id,
-                ai_credits=ai_credits,
-                trial_started_at=trial_started_at,
-                trial_ends_at=trial_ends_at,
-            )
-            user.app_metadata = {'provider': 'google'}
-            db.session.add(user)
-            db.session.commit()
-        else:
-            session.pop('oauth_role', None)
-            meta = user.app_metadata or {}
-            if not meta.get('provider'):
-                meta['provider'] = 'google'
-                user.app_metadata = meta
-                db.session.commit()
-
-        if bool(user.is_suspended):
-            flash('Your account has been suspended.', 'error')
-            return redirect(url_for('login'))
-
-        session.clear()
-        login_user(user)
-        
-        next_url = session.pop('oauth_next', None)
-        if next_url and is_safe_url(next_url):
-            return redirect(next_url)
-            
-        if user.role == 'student':
-            return redirect(url_for('student_dashboard'))
-        elif user.role == 'parent':
-            return redirect(url_for('parent_dashboard'))
-        return redirect(url_for('dashboard'))
-    except Exception as e:
-        app.logger.error(f"Google OAuth callback failed: {e}", exc_info=True)
-        flash('Google sign-in failed. Please try again.', 'error')
-        return redirect(url_for('login'))
-
+# All auth/login/signup/oauth routes moved to blueprints/auth.py.
+# Rate limits + per-family-code shared limit are reattached after
+# blueprint registration at the bottom of this file.
 
 # auth_reconcile() moved to blueprints/auth.py
 
@@ -2127,7 +1883,7 @@ def delete_my_account():
     db.session.commit()
     logout_user()
     flash('Your account has been deleted. We are sorry to see you go.', 'success')
-    return redirect(url_for('signup'))
+    return redirect(url_for('auth.signup'))
 
 
 @app.route('/submit_ticket', methods=['POST'])
@@ -2385,6 +2141,13 @@ def contact_submit():
         return jsonify({"success": True, "message": "Message saved/sent successfully!"})
 
 
+# I6 FIX: PWA offline fallback. Cached by service worker on install,
+# served when navigation hits the network-failure branch.
+@app.route('/offline')
+def offline():
+    return render_template('offline.html'), 200
+
+
 @app.route('/healthz')
 def healthz():
     health_status = {"status": "ok", "timestamp": datetime.datetime.utcnow().isoformat(), "services": {}}
@@ -2426,7 +2189,7 @@ def dashboard():
         # FIX 3: Redirect students who signed up via email to the proper login
         flash("Email login is for teachers and parents. Students should use their Family Access Code on the Student Login tab.", "info")
         logout_user()
-        return redirect(url_for('login') + '#student-tab')
+        return redirect(url_for('auth.login') + '#student-tab')
     current_date = datetime.datetime.now().strftime("%A, %B %d, %Y")
 
     if current_user.is_superadmin:
@@ -3149,7 +2912,7 @@ def student_home():
     sp_id = session.get('student_profile_id')
     if not sp_id:
         flash('Please log in as a student.', 'error')
-        return redirect(url_for('login'))
+        return redirect(url_for('auth.login'))
     sp = StudentProfile.query.get_or_404(sp_id)
     homework_statuses = (HomeworkStatus.query
                          .join(Homework)
@@ -3232,7 +2995,7 @@ def sample_quiz():
 def student_logout():
     session.pop('student_profile_id', None)
     session.pop('student_profile_name', None)
-    return redirect(url_for('login'))
+    return redirect(url_for('auth.login'))
 
 
 # --- Batch Management Routes ---
@@ -3245,7 +3008,7 @@ def _generate_family_code():
             return code
 
 
-def _generate_student_code():
+def _generate_student_code() -> str:
     import string as _string
     chars = _string.ascii_uppercase + _string.digits
     while True:
@@ -3270,14 +3033,24 @@ def create_batch(course_id):
         flash('Batch name is required.', 'error')
         return redirect(url_for('view_course', course_id=course_id))
 
-    new_batch = Batch(name=batch_name, course_class_id=course_id)
-    db.session.add(new_batch)
-    db.session.flush()
+    # A5 FIX: dual-write Batch + DashboardBatch atomically. Both inserts
+    # share one SQLAlchemy session, so the single commit() at the bottom
+    # of this block is the transaction boundary. If either flush() or
+    # the topic insert raises, the global error handler rolls back the
+    # session and neither row persists. Wrap explicitly so an unrelated
+    # exception (e.g. NCERT_SYLLABUS lookup) cannot orphan one half.
+    try:
+        new_batch = Batch(name=batch_name, course_class_id=course_id)
+        db.session.add(new_batch)
+        db.session.flush()
 
-    # Mirror in dashboard_batches
-    db_batch = DashboardBatch(teacher_id=current_user.id, batch_name=batch_name, subject=subject)
-    db.session.add(db_batch)
-    db.session.flush()
+        # Mirror in dashboard_batches
+        db_batch = DashboardBatch(teacher_id=current_user.id, batch_name=batch_name, subject=subject)
+        db.session.add(db_batch)
+        db.session.flush()
+    except Exception:
+        db.session.rollback()
+        raise
 
     from utils.curriculum_data import NCERT_SYLLABUS
     chapters = NCERT_SYLLABUS.get(str(grade), {}).get(subject, [])
@@ -3328,15 +3101,20 @@ def api_create_batch():
         db.session.add(course)
         db.session.flush()
 
-    new_batch = Batch(name=batch_name, course_class_id=course.id)
-    db.session.add(new_batch)
-    db.session.flush()
+    # A5 FIX: same atomic dual-write pattern as the form-based handler.
+    try:
+        new_batch = Batch(name=batch_name, course_class_id=course.id)
+        db.session.add(new_batch)
+        db.session.flush()
 
-    batch_id = new_batch.id
+        batch_id = new_batch.id
 
-    db_batch = DashboardBatch(teacher_id=current_user.id, batch_name=batch_name, subject=subject)
-    db.session.add(db_batch)
-    db.session.flush()
+        db_batch = DashboardBatch(teacher_id=current_user.id, batch_name=batch_name, subject=subject)
+        db.session.add(db_batch)
+        db.session.flush()
+    except Exception:
+        db.session.rollback()
+        raise
 
     from utils.curriculum_data import NCERT_SYLLABUS
     chapters = NCERT_SYLLABUS.get(grade, {}).get(subject, [])
@@ -3508,7 +3286,7 @@ def homework_and_assignments():
                     match = re.search(r'homework-materials/([^?]+)', old.resource_url or '')
                     if match:
                         supa_path = match.group(1)
-                        supabase_client.storage.from_('homework-materials').remove([supa_path])
+                        supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).remove([supa_path])
                 except Exception:
                     pass
         HomeworkStatus.query.filter_by(homework_id=old.id).delete()
@@ -3558,12 +3336,12 @@ def homework_and_assignments():
                     if supabase_client:
                         try:
                             supabase_path = f"{file_hash}/{filename}"
-                            supabase_client.storage.from_('homework-materials').upload(
+                            supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).upload(
                                 path=supabase_path,
                                 file=file_bytes,
                                 file_options={"content-type": file.content_type or "application/octet-stream"}
                             )
-                            res_signed = supabase_client.storage.from_('homework-materials').create_signed_url(
+                            res_signed = supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).create_signed_url(
                                 path=supabase_path,
                                 expires_in=31536000
                             )
@@ -3572,7 +3350,7 @@ def homework_and_assignments():
                             elif isinstance(res_signed, str):
                                 resource_url = res_signed
                             else:
-                                res_pub = supabase_client.storage.from_('homework-materials').get_public_url(supabase_path)
+                                res_pub = supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).get_public_url(supabase_path)
                                 resource_url = res_pub if isinstance(res_pub, str) else res_pub.get("publicURL")
                         except Exception as e:
                             print(f"[SUPABASE] Upload failed: {e}")
@@ -3629,7 +3407,7 @@ def delete_homework(hw_id):
                 match = re.search(r'homework-materials/([^?]+)', hw.resource_url or '')
                 if match:
                     supa_path = match.group(1)
-                    supabase_client.storage.from_('homework-materials').remove([supa_path])
+                    supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).remove([supa_path])
             except Exception as e:
                 print(f"[SUPABASE] Cleanup on delete failed: {e}")
 
@@ -3685,12 +3463,12 @@ def api_create_homework():
                 if supabase_client:
                     try:
                         supabase_path = f"{file_hash}/{filename}"
-                        supabase_client.storage.from_('homework-materials').upload(
+                        supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).upload(
                             path=supabase_path,
                             file=file_bytes,
                             file_options={"content-type": file.content_type or "application/octet-stream"}
                         )
-                        res_signed = supabase_client.storage.from_('homework-materials').create_signed_url(
+                        res_signed = supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).create_signed_url(
                             path=supabase_path,
                             expires_in=31536000
                         )
@@ -3699,7 +3477,7 @@ def api_create_homework():
                         elif isinstance(res_signed, str):
                             resource_url = res_signed
                         else:
-                            res_pub = supabase_client.storage.from_('homework-materials').get_public_url(supabase_path)
+                            res_pub = supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).get_public_url(supabase_path)
                             resource_url = res_pub if isinstance(res_pub, str) else res_pub.get("publicURL")
                     except Exception as e:
                         print(f"[SUPABASE] Upload failed: {e}")
@@ -4827,11 +4605,24 @@ def buy_extension(batch_id):
 from blueprints.auth import bp as auth_bp
 app.register_blueprint(auth_bp)
 
-# Re-apply rate limit on the migrated forgot_password route. The original
-# decorator was lost during extraction; we re-attach it via the limiter API.
-try:
-    _fp_view = app.view_functions.get('auth.forgot_password')
-    if _fp_view is not None:
-        app.view_functions['auth.forgot_password'] = limiter.limit("5 per hour")(_fp_view)
-except Exception as _e:
-    print(f"[limiter] Could not attach rate limit to auth.forgot_password: {_e}")
+# Re-apply rate limits on routes that were originally decorated in app.py
+# but moved to blueprints/auth.py. We re-attach via the limiter API rather
+# than @decorators because the blueprint module cannot import `limiter`
+# without a circular import.
+def _attach_limit(endpoint: str, rule: str):
+    view = app.view_functions.get(endpoint)
+    if view is None:
+        log.warning(f"[limiter] endpoint not registered: {endpoint}")
+        return
+    app.view_functions[endpoint] = limiter.limit(rule)(view)
+
+_attach_limit('auth.forgot_password', "5 per hour")
+_attach_limit('auth.signup',          "5 per hour")
+_attach_limit('auth.verify',          "10 per 10 minutes")
+_attach_limit('auth.login',           "10 per minute")
+
+# Per-family-code shared limit on the student-PIN side of auth.login.
+# Same key_func as before — keys on family_access_code, falls back to IP.
+_login_view = app.view_functions.get('auth.login')
+if _login_view is not None:
+    app.view_functions['auth.login'] = _student_pin_limit(_login_view)

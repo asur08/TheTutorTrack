@@ -1,0 +1,40 @@
+{# F4 partial: reusable empty-state card.
+
+Usage:
+  {% with empty_title="No classes yet",
+          empty_body="Create your first class to start enrolling students.",
+          empty_action_url=url_for('create_class'),
+          empty_action_label="Create class",
+          empty_icon="plus" %}
+    {% include "_partials/empty_state.html" %}
+  {% endwith %}
+
+All vars optional except empty_title.
+#}
+<div class="rounded-2xl border border-dashed border-slate-200 bg-white px-8 py-12 text-center">
+  {% if empty_icon %}
+    <div class="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500" aria-hidden="true">
+      <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        {% if empty_icon == "plus" %}
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        {% elif empty_icon == "inbox" %}
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0l-4 4H8l-4-4m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5"/>
+        {% else %}
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2a4 4 0 014-4h6m-6 0V7a4 4 0 00-4-4H3"/>
+        {% endif %}
+      </svg>
+    </div>
+  {% endif %}
+  <h3 class="text-lg font-bold text-slate-900">{{ empty_title }}</h3>
+  {% if empty_body %}
+    <p class="mt-1 text-sm text-slate-600">{{ empty_body }}</p>
+  {% endif %}
+  {% if empty_action_url and empty_action_label %}
+    <div class="mt-6">
+      <a href="{{ empty_action_url }}"
+         class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-md hover:bg-indigo-700 active:scale-95 transition">
+        {{ empty_action_label }}
+      </a>
+    </div>
+  {% endif %}
+</div>

@@ -17,12 +17,16 @@ Routes still in app.py (pending migration):
 """
 from flask import (
     Blueprint, render_template, request, redirect,
-    url_for, flash, jsonify, abort,
+    url_for, flash, jsonify, abort, session, current_app,
 )
-from flask_login import login_required, current_user, logout_user
-from werkzeug.security import generate_password_hash
+from flask_login import login_required, current_user, login_user, logout_user
+from werkzeug.security import generate_password_hash, check_password_hash
 from itsdangerous import SignatureExpired, BadSignature
+from flask_mail import Message
+import datetime
 import os
+import random
+import string
 
 bp = Blueprint('auth', __name__)
 
@@ -35,7 +39,7 @@ bp = Blueprint('auth', __name__)
 @login_required
 def logout():
     logout_user()
-    return redirect(url_for('login'))
+    return redirect(url_for('auth.login'))
 
 
 # ---------------------------------------------------------------------------
@@ -142,10 +146,10 @@ def reset_password(token):
         email = ts.loads(token, salt='password-reset-salt', max_age=3600)
     except SignatureExpired:
         flash('Reset link has expired. Please request a new one.', 'error')
-        return redirect(url_for('login'))
+        return redirect(url_for('auth.login'))
     except BadSignature:
         flash('Invalid reset link.', 'error')
-        return redirect(url_for('login'))
+        return redirect(url_for('auth.login'))
 
     if request.method == 'POST':
         new_password = request.form.get('password', '')
@@ -161,11 +165,365 @@ def reset_password(token):
         user = User.query.filter_by(username=email).first()
         if not user:
             flash('Account not found.', 'error')
-            return redirect(url_for('login'))
+            return redirect(url_for('auth.login'))
         user.password_hash = generate_password_hash(
             new_password, method='pbkdf2:sha256')
         db.session.commit()
         flash('Password updated successfully. Please sign in.', 'success')
-        return redirect(url_for('login'))
+        return redirect(url_for('auth.login'))
 
     return render_template('reset_password.html', token=token)
+
+
+# ---------------------------------------------------------------------------
+# Signup / verify / login / OAuth (extracted from app.py — A1)
+# ---------------------------------------------------------------------------
+
+def _generate_unique_referral_code():
+    from app import User
+    while True:
+        code = 'TCH-' + ''.join(random.choices(
+            string.ascii_uppercase + string.digits, k=6))
+        if not User.query.filter_by(referral_code=code).first():
+            return code
+
+
+def _generate_unique_teacher_id():
+    from app import User
+    offset = User.query.filter_by(role='teacher').count() + 1001
+    candidate = f'TCH-{offset}'
+    while User.query.filter_by(teacher_id=candidate).first():
+        offset += 1
+        candidate = f'TCH-{offset}'
+    return candidate
+
+
+@bp.route('/signup', methods=['GET', 'POST'])
+def signup():
+    """User registration. Rate-limit attached at blueprint registration."""
+    from app import db, mail, User, _generate_student_code, log
+
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+
+    if request.method != 'POST':
+        return render_template('signup.html')
+
+    username = request.form.get('username')
+    password = request.form.get('password')
+
+    # VULN-08 FIX: enforce minimum password length at registration.
+    if not password or len(password) < 8:
+        flash('Password must be at least 8 characters.', 'error')
+        return redirect(url_for('auth.signup'))
+
+    if User.query.filter_by(username=username).first():
+        flash('Username/Email already exists.', 'error')
+        return redirect(url_for('auth.signup'))
+
+    hashed_password = generate_password_hash(password, method='pbkdf2:sha256')
+    role = request.form.get('role', 'student')
+    # S1 FIX: block admin self-signup.
+    if role not in ('teacher', 'student', 'parent'):
+        role = 'student'
+
+    is_superadmin = False
+    is_approved = True
+    referral_code = None
+    referred_by = request.form.get('referred_by', None)
+
+    if username == 'tutortrackerai@gmail.com':
+        role = 'admin'
+        is_superadmin = True
+        is_approved = True
+
+    teacher_id = None
+    student_code = None
+    parent_guardian_email = None
+    age = None
+    display_name = request.form.get('display_name')
+
+    if role == 'teacher':
+        is_approved = False
+        referral_code = _generate_unique_referral_code()
+        teacher_id = _generate_unique_teacher_id()
+
+    elif role == 'student':
+        student_code = _generate_student_code()
+        parent_guardian_email = request.form.get('parent_guardian_email')
+        try:
+            age = int(request.form.get('age', 0))
+            if age < 10 or age > 20:
+                flash('Please enter a valid age between 10 and 20.', 'error')
+                return redirect(url_for('auth.signup', role='student'))
+        except ValueError:
+            flash('Please enter a valid age.', 'error')
+            return redirect(url_for('auth.signup', role='student'))
+
+    otp = str(random.randint(100000, 999999))
+    expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
+
+    ai_credits = 50 if role == 'teacher' else 10
+
+    trial_started_at = None
+    trial_ends_at = None
+    if role == 'teacher':
+        trial_started_at = datetime.datetime.utcnow()
+        trial_ends_at = trial_started_at + datetime.timedelta(days=90)
+
+    new_user = User(
+        username=username, password_hash=hashed_password, role=role,
+        otp_code=otp, otp_expiry=expiry,
+        is_superadmin=is_superadmin, is_approved=is_approved,
+        referral_code=referral_code, referred_by=referred_by,
+        teacher_id=teacher_id, ai_credits=ai_credits,
+        trial_started_at=trial_started_at, trial_ends_at=trial_ends_at,
+        student_code=student_code, parent_guardian_email=parent_guardian_email,
+        age=age, display_name=display_name,
+    )
+    db.session.add(new_user)
+    db.session.commit()
+
+    try:
+        msg = Message("Your TutorTrack AI Verification Code",
+                      recipients=[username])
+        msg.body = f"Your verification code is: {otp}. It expires in 10 minutes."
+        mail.send(msg)
+        flash('Verification code sent to your email.', 'success')
+    except Exception as e:
+        log.warning(f"signup email failed for {username}: {e}")
+        flash('Failed to send verification email. Please contact support.', 'error')
+
+    return redirect(url_for('auth.verify', user_id=new_user.id))
+
+
+@bp.route('/verify/<int:user_id>', methods=['GET', 'POST'])
+def verify(user_id):
+    """OTP verification. Rate-limit attached at blueprint registration."""
+    from app import db, mail, User, log
+
+    user = User.query.get_or_404(user_id)
+    if user.is_verified:
+        return redirect(url_for('auth.login'))
+
+    if request.method == 'POST':
+        otp_input = request.form.get('otp')
+        if (user.otp_code == otp_input and user.otp_expiry
+                and datetime.datetime.now() <= user.otp_expiry):
+            user.is_verified = True
+            user.otp_code = None
+            user.otp_expiry = None
+            db.session.commit()
+
+            # Notify parent for self-registered students
+            if user.role == 'student' and user.parent_guardian_email:
+                try:
+                    msg = Message(
+                        subject=f"{user.display_name or 'Your child'} just joined TutorTrack",
+                        recipients=[user.parent_guardian_email],
+                    )
+                    msg.body = (
+                        f"Hi,\n\n"
+                        f"{user.display_name or 'Your child'} created a free TutorTrack "
+                        f"account. Their dashboard activates once their teacher links them "
+                        f"to a class.\n\n"
+                        f"Create a parent account to monitor progress at: "
+                        f"{url_for('auth.signup', role='parent', _external=True)}\n\n"
+                        f"— TutorTrack AI Team"
+                    )
+                    mail.send(msg)
+                except Exception as e:
+                    log.warning(f"parent notification email failed: {e}")
+
+            flash('Account verified successfully! You can now log in.', 'success')
+            return redirect(url_for('auth.login'))
+        flash('Invalid or expired OTP. Please try again.', 'error')
+
+    return render_template('verify.html', user_id=user_id)
+
+
+@bp.route('/login', methods=['GET', 'POST'])
+def login():
+    """Email/password and student-PIN login. Rate-limits attached at registration."""
+    from app import db, mail, User, StudentProfile, log
+
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+
+    if request.method != 'POST':
+        return render_template('login.html')
+
+    # Student PIN login (family code + PIN)
+    if request.form.get('login_type') == 'student':
+        family_code = request.form.get('family_access_code', '').strip().upper()
+        pin = request.form.get('student_pin', '').strip()
+        sp = StudentProfile.query.filter_by(family_access_code=family_code).first()
+        if sp and sp.account_status == 'active' and sp.check_pin(pin):
+            session.clear()
+            session['student_profile_id'] = sp.id
+            session['student_profile_name'] = sp.name
+            return redirect(url_for('student_home'))
+        flash('Invalid family code or PIN.', 'error')
+        return redirect(url_for('auth.login'))
+
+    username = request.form.get('username')
+    password = request.form.get('password')
+    user = User.query.filter_by(username=username).first()
+
+    try:
+        password_valid = user and check_password_hash(user.password_hash, password)
+    except Exception:
+        # Hash created with scrypt etc; force reset.
+        flash(
+            'Your account requires a password reset. Please use "Forgot password?" to set a new one.',
+            'error',
+        )
+        return redirect(url_for('auth.login'))
+
+    if not password_valid:
+        flash('Invalid username or password.', 'error')
+        return render_template('login.html')
+
+    # Block suspended/deleted accounts
+    if bool(getattr(user, 'is_suspended', False)) or (
+        getattr(user, 'account_status', None) == 'deleted'
+    ):
+        flash('This account has been suspended or deleted. Please contact support.', 'error')
+        return redirect(url_for('auth.login'))
+
+    if not bool(user.is_verified):
+        otp = str(random.randint(100000, 999999))
+        user.otp_code = otp
+        user.otp_expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
+        db.session.commit()
+        try:
+            msg = Message(
+                "Your TutorTrack AI Verification Code", recipients=[username])
+            msg.body = f"Your new verification code is: {otp}. It expires in 10 minutes."
+            mail.send(msg)
+        except Exception as e:
+            log.warning(f"login resend OTP email failed: {e}")
+        flash('Please verify your account first. A new code has been sent.', 'error')
+        return redirect(url_for('auth.verify', user_id=user.id))
+
+    try:
+        session.clear()
+        login_user(user)
+    except Exception as e:
+        log.error(f"Login session creation failed for user {user.id}: {e}")
+        flash('Login failed due to a server error. Please try again.', 'error')
+        return redirect(url_for('auth.login'))
+
+    if user.role == 'student':
+        return redirect(url_for('student_dashboard'))
+    if user.role == 'parent':
+        return redirect(url_for('parent_dashboard'))
+    return redirect(url_for('dashboard'))
+
+
+# ---------------------------------------------------------------------------
+# Google OAuth
+# ---------------------------------------------------------------------------
+
+@bp.route('/auth/google')
+def auth_google():
+    from app import google_oauth, is_safe_url, log
+
+    role = request.args.get('role', 'teacher')
+    if role not in ('teacher', 'parent'):
+        role = 'teacher'
+    session['oauth_role'] = role
+
+    next_url = request.args.get('next')
+    if next_url:
+        if is_safe_url(next_url):
+            session['oauth_next'] = next_url
+        else:
+            log.warning(f"Unsafe next URL blocked in OAuth start: {next_url}")
+
+    redirect_uri = url_for('auth.auth_google_callback', _external=True)
+    return google_oauth.authorize_redirect(redirect_uri)
+
+
+@bp.route('/auth/google/callback')
+def auth_google_callback():
+    from app import db, google_oauth, User, is_safe_url, log
+
+    try:
+        token = google_oauth.authorize_access_token()
+        user_info = token.get('userinfo') or google_oauth.userinfo()
+        email = user_info.get('email', '').lower().strip()
+        if not email:
+            flash('Google did not return an email address.', 'error')
+            return redirect(url_for('auth.login'))
+
+        user = User.query.filter_by(username=email).first()
+        if not user:
+            role = session.pop('oauth_role', 'teacher')
+            is_superadmin = False
+            is_approved = True
+            referral_code = None
+            teacher_id = None
+
+            if email == 'tutortrackerai@gmail.com':
+                role = 'admin'
+                is_superadmin = True
+
+            if role == 'teacher':
+                is_approved = False
+                referral_code = _generate_unique_referral_code()
+                teacher_id = _generate_unique_teacher_id()
+
+            ai_credits = 50 if role == 'teacher' else 10
+
+            trial_started_at = None
+            trial_ends_at = None
+            if role == 'teacher':
+                trial_started_at = datetime.datetime.utcnow()
+                trial_ends_at = trial_started_at + datetime.timedelta(days=90)
+
+            user = User(
+                username=email,
+                password_hash=generate_password_hash(
+                    os.urandom(32).hex(), method='pbkdf2:sha256'),
+                role=role,
+                is_verified=True,
+                is_superadmin=is_superadmin,
+                is_approved=is_approved,
+                referral_code=referral_code,
+                teacher_id=teacher_id,
+                ai_credits=ai_credits,
+                trial_started_at=trial_started_at,
+                trial_ends_at=trial_ends_at,
+            )
+            user.app_metadata = {'provider': 'google'}
+            db.session.add(user)
+            db.session.commit()
+        else:
+            session.pop('oauth_role', None)
+            meta = user.app_metadata or {}
+            if not meta.get('provider'):
+                meta['provider'] = 'google'
+                user.app_metadata = meta
+                db.session.commit()
+
+        if bool(getattr(user, 'is_suspended', False)):
+            flash('Your account has been suspended.', 'error')
+            return redirect(url_for('auth.login'))
+
+        session.clear()
+        login_user(user)
+
+        next_url = session.pop('oauth_next', None)
+        if next_url and is_safe_url(next_url):
+            return redirect(next_url)
+
+        if user.role == 'student':
+            return redirect(url_for('student_dashboard'))
+        if user.role == 'parent':
+            return redirect(url_for('parent_dashboard'))
+        return redirect(url_for('dashboard'))
+    except Exception as e:
+        log.error(f"Google OAuth callback failed: {e}", exc_info=True)
+        flash('Google sign-in failed. Please try again.', 'error')
+        return redirect(url_for('auth.login'))
