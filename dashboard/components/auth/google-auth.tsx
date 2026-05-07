@@ -67,7 +67,7 @@ export function GoogleAuthCard() {
         <CardHeader className="text-center space-y-2 pb-6 pt-10">
           <div className="mx-auto mb-6">
             <img 
-              src="/logo_v6.png" 
+              src="/logo_v7.png" 
               alt="TutorTrack AI Logo" 
               className="h-16 w-auto mx-auto hover:scale-105 transition-transform duration-500" 
             />

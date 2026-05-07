@@ -81,13 +81,13 @@ body { font-family: 'Inter', sans-serif; }
   width: auto;
   object-fit: contain;
   flex-shrink: 0;
-  transform: scale(1.25);
+  transform: scale(1.5);
   transform-origin: right center;
 }
 @media (min-width: 768px) {
   .navbar-logo {
     height: 8rem; /* md:h-32 equivalent */
-    transform: scale(1.5);
+    transform: scale(2.0);
   }
 }
 .input-dark:-webkit-autofill,
@@ -206,7 +206,7 @@ body { font-family: 'Inter', sans-serif; }
   <div class="w-full max-w-md">
     <div class="mb-10 flex justify-end">
       <a href="/">
-        <img src="{{ url_for('static', filename='images/logo_v6.png') }}" alt="TutorTrack Logo" class="navbar-logo">
+        <img src="{{ url_for('static', filename='images/logo_v7.png') }}" alt="TutorTrack Logo" class="navbar-logo">
       </a>
     </div>
     {% with messages = get_flashed_messages(with_categories=true) %}

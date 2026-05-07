@@ -227,13 +227,13 @@ tailwind.config = {
     object-fit: contain;
     filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.1));
     flex-shrink: 0;
-    transform: scale(1.25);
+    transform: scale(1.5);
     transform-origin: right center;
   }
   @media (min-width: 768px) {
     .navbar-logo {
       height: 8rem; /* md:h-32 equivalent */
-      transform: scale(1.5);
+      transform: scale(2.0);
     }
   }
 </style>
@@ -425,7 +425,7 @@ tailwind.config = {
   <main class="flex-1 px-4 md:px-6 py-5 md:py-6 page-content">
     <div class="mb-14 mt-6 flex justify-end">
       <a href="/">
-        <img src="{{ url_for('static', filename='images/logo_v6.png') }}" alt="TutorTrack Logo" class="navbar-logo">
+        <img src="{{ url_for('static', filename='images/logo_v7.png') }}" alt="TutorTrack Logo" class="navbar-logo">
       </a>
     </div>
     {% block content %}{% endblock %}
