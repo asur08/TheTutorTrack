@@ -67,8 +67,8 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
     -webkit-backdrop-filter: saturate(180%) blur(14px);
     backdrop-filter: saturate(180%) blur(14px);
     box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06), 0 10px 30px -18px rgba(15, 23, 42, 0.18);
-    padding-top: 1rem;
-    padding-bottom: 1rem;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
 }
 </style>
 {% block extra_head %}{% endblock %}
@@ -78,26 +78,26 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
 
 
   <!-- Navbar -->
-  <header id="site-header" class="px-8 sm:px-16 py-8 flex justify-between items-center pointer-events-none">
+  <header id="site-header" class="px-8 sm:px-16 py-4 flex justify-between items-center pointer-events-none">
     <div class="flex-shrink-0 pointer-events-auto">
       <a href="/" class="transition-opacity hover:opacity-80">
-        <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" class="h-28 md:h-44 w-auto object-contain">
+        <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" class="h-24 md:h-36 w-auto object-contain">
       </a>
     </div>
 
     <!-- Navigation Pill -->
     <nav class="hidden lg:flex items-center bg-white/95 backdrop-blur-md border border-slate-200/60 shadow-[0_15px_35px_-12px_rgba(0,0,0,0.1)] rounded-full p-1.5 pointer-events-auto">
       <div class="flex items-center gap-1 bg-slate-50/80 px-2 rounded-full border border-slate-100/50">
-        <a href="/#features" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-5 py-2.5 rounded-full transition-all tracking-tight">Features</a>
-        <a href="/#roles" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-5 py-2.5 rounded-full transition-all tracking-tight">Who it's for</a>
-        <a href="/pricing" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-5 py-2.5 rounded-full transition-all tracking-tight">Pricing</a>
-        <a href="/#testimonials" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-5 py-2.5 rounded-full transition-all tracking-tight">Testimonials</a>
-        <a href="/contact" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-5 py-2.5 rounded-full transition-all tracking-tight">Contact</a>
+        <a href="/#features" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-4 py-2 rounded-full transition-all tracking-tight">Features</a>
+        <a href="/#roles" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-4 py-2 rounded-full transition-all tracking-tight">Who it's for</a>
+        <a href="/pricing" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-4 py-2 rounded-full transition-all tracking-tight">Pricing</a>
+        <a href="/#testimonials" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-4 py-2 rounded-full transition-all tracking-tight">Testimonials</a>
+        <a href="/contact" class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-4 py-2 rounded-full transition-all tracking-tight">Contact</a>
       </div>
     </nav>
 
     <div class="flex items-center gap-3 flex-shrink-0 pointer-events-auto">
-      <a href="/login" class="hidden md:inline-block bg-gradient-to-r from-primary to-accent text-white px-10 py-4 rounded-2xl text-[16px] font-extrabold hover:from-primary-dark hover:to-accent-dark shadow-xl shadow-indigo-200 transition-all active:scale-95 no-underline">
+      <a href="/login" class="hidden md:inline-block bg-gradient-to-r from-primary to-accent text-white px-8 py-3 rounded-2xl text-[16px] font-extrabold hover:from-primary-dark hover:to-accent-dark shadow-xl shadow-indigo-200 transition-all active:scale-95 no-underline">
         Sign in
       </a>
       <!-- F6: mobile menu trigger -->
@@ -143,7 +143,7 @@ body { font-family: 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: a
       <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-12 mb-16">
         <div class="col-span-2 lg:col-span-2">
           <div class="flex items-center mb-6">
-            <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" class="h-32 md:h-44 w-auto object-contain">
+            <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" class="h-44 md:h-64 w-auto object-contain">
           </div>
           <p class="text-slate-600 mb-8 max-w-sm">
             The most advanced AI-powered platform for tutors, parents, and students in Kochi. Redefining the future of education.
