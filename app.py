@@ -285,21 +285,32 @@ except ImportError:
     print("[security] flask-talisman not installed; security headers OFF")
 # --- Core Config ---
 # S10 FIX: Limiter storage selection.
-# - REDIS_URL (preferred in prod): shared across gunicorn workers.
-# - DATABASE_URL (Postgres): falls back to a `flask_limiter` table in the
-#   app database. Cross-worker safe.
-# - Otherwise (local dev): memory:// per-process, but ENABLE the limiter
-#   so dev exercises the same code paths as prod. The previous behaviour
-#   silently disabled the limiter locally, which let bugs hide.
+#
+# `flask-limiter` -> `limits` library supports these schemes ONLY:
+#   memory://, redis://, rediss://, memcached://, mongodb://, etcd://
+#   (plus their async+... variants).
+#
+# Postgres is NOT a supported limits backend (a previous version of
+# this code returned `postgresql://...` and crashed boot:
+#   limits.errors.ConfigurationError: unknown storage scheme).
+#
+# Resolution order:
+#   1. LIMITER_STORAGE_URI -- explicit override, e.g. a managed Redis URL
+#   2. REDIS_URL           -- standard env var on most hosts (Render, Heroku)
+#   3. memory://           -- per-worker, ephemeral. Acceptable fallback:
+#                             2 gunicorn workers = 2x looser limits, still
+#                             enough to throttle abuse; brute-force keyed
+#                             by family_access_code below stays IP-bound.
+#
+# To upgrade to cross-worker rate limits in production, provision a
+# Render Redis instance and set REDIS_URL in the service env.
 def _resolve_limiter_storage_uri() -> str:
+    explicit = os.environ.get('LIMITER_STORAGE_URI')
+    if explicit:
+        return explicit
     redis_url = os.environ.get('REDIS_URL')
     if redis_url:
         return redis_url
-    db_url = os.environ.get('DATABASE_URL', '')
-    if db_url.startswith('postgres://'):
-        db_url = db_url.replace('postgres://', 'postgresql://', 1)
-    if db_url.startswith('postgresql://'):
-        return db_url
     return "memory://"
 
 limiter = Limiter(
