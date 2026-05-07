@@ -9,8 +9,8 @@
   
   <!-- Heading -->
   <div class="mb-7">
-    <h2 class="text-2xl font-bold text-white tracking-tight mb-1">Create account</h2>
-    <p class="text-sm" style="color: rgba(255,255,255,0.38);">
+    <h2 class="text-2xl font-bold text-slate-900 tracking-tight mb-1">Create account</h2>
+    <p class="text-sm text-slate-500">
       {% if role == 'student' %}
       Ready to start your learning journey?
       {% else %}
@@ -49,7 +49,7 @@
       <input type="email" id="parent_guardian_email" name="parent_guardian_email" {{ 'required' if role == 'student' else '' }}
         class="input-dark"
         placeholder="parent@example.com"/>
-      <p class="text-[11px] mt-1.5 leading-relaxed" style="color: rgba(255,255,255,0.25);">
+      <p class="text-[11px] mt-1.5 leading-relaxed text-slate-400">
         We'll let your parent know you've joined. That's it — no approval needed.
       </p>
     </div>
@@ -72,23 +72,23 @@
       <label class="label-dim">I am a</label>
       <div class="grid grid-cols-2 gap-3">
         <label class="role-option flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all"
-               style="border: 1.5px solid rgba(255,255,255,0.10);" data-role="student">
+               style="border: 1.5px solid rgba(0,0,0,0.10);" data-role="student">
           <input type="radio" name="role" value="student" class="sr-only" {{ 'checked' if role == 'student' else '' }}/>
-          <span class="material-symbols-outlined text-[22px]" style="color: rgba(255,255,255,0.4);">school</span>
-          <span class="text-sm font-semibold" style="color: rgba(255,255,255,0.7);">Student</span>
+          <span class="material-symbols-outlined text-[22px] text-slate-400">school</span>
+          <span class="text-sm font-semibold text-slate-600">Student</span>
         </label>
         <label class="role-option flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all"
-               style="border: 1.5px solid rgba(255,255,255,0.10);" data-role="teacher">
+               style="border: 1.5px solid rgba(0,0,0,0.10);" data-role="teacher">
           <input type="radio" name="role" value="teacher" class="sr-only" {{ 'checked' if role != 'student' else '' }}/>
-          <span class="material-symbols-outlined text-[22px]" style="color: rgba(255,255,255,0.4);">cast_for_education</span>
-          <span class="text-sm font-semibold" style="color: rgba(255,255,255,0.7);">Teacher</span>
+          <span class="material-symbols-outlined text-[22px] text-slate-400">cast_for_education</span>
+          <span class="text-sm font-semibold text-slate-600">Teacher</span>
         </label>
       </div>
     </div>
 
     <div id="referral-group" class="hidden">
       <label for="referred_by" class="label-dim">
-        Referral Code <span style="text-transform:none; font-weight:400; color: rgba(255,255,255,0.22);">(optional)</span>
+        Referral Code <span style="text-transform:none; font-weight:400; color: rgba(0,0,0,0.22);">(optional)</span>
       </label>
       <input type="text" id="referred_by" name="referred_by"
         class="input-dark"
@@ -109,7 +109,7 @@
     Continue with Google
   </a>
 
-  <p class="mt-6 text-center text-sm" style="color: rgba(255,255,255,0.32);">
+  <p class="mt-6 text-center text-sm text-slate-400">
     Already have an account?
     <a href="{{ url_for('auth.login') }}" class="text-[#2dd4bf] font-semibold hover:opacity-75 transition-opacity ml-1">Sign In</a>
   </p>
@@ -123,19 +123,19 @@ var referralGroup = document.getElementById('referral-group');
 
 function setRoleActive(activeOption) {
   roleOptions.forEach(function(o) {
-    o.style.borderColor = 'rgba(255,255,255,0.10)';
+    o.style.borderColor = 'rgba(0,0,0,0.10)';
     o.style.background = 'transparent';
     var icon = o.querySelector('.material-symbols-outlined');
     var label = o.querySelector('span:last-child');
-    if (icon) icon.style.color = 'rgba(255,255,255,0.4)';
-    if (label) label.style.color = 'rgba(255,255,255,0.7)';
+    if (icon) icon.style.color = 'rgba(0,0,0,0.4)';
+    if (label) label.style.color = 'rgba(0,0,0,0.7)';
   });
   activeOption.style.borderColor = 'rgba(45,212,191,0.50)';
   activeOption.style.background = 'rgba(45,212,191,0.07)';
   var icon = activeOption.querySelector('.material-symbols-outlined');
   var label = activeOption.querySelector('span:last-child');
   if (icon) icon.style.color = '#2dd4bf';
-  if (label) label.style.color = '#f0f6fc';
+  if (label) label.style.color = '#0f172a';
 }
 
 var ageGroup = document.getElementById('age-group');
@@ -145,7 +145,7 @@ var parentEmailInput = document.getElementById('parent_guardian_email');
 
 function setRoleActive(opt) {
   roleOptions.forEach(function(el) {
-    el.style.borderColor = 'rgba(255,255,255,0.10)';
+    el.style.borderColor = 'rgba(0,0,0,0.10)';
     el.style.backgroundColor = 'transparent';
   });
   if (opt) {

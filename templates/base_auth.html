@@ -35,10 +35,7 @@ body { font-family: 'Inter', sans-serif; }
   position: fixed;
   inset: 0;
   z-index: 0;
-  background:
-    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(79,70,229,0.40) 0%, transparent 65%),
-    radial-gradient(ellipse 55% 45% at 85% 85%, rgba(124,58,237,0.15) 0%, transparent 55%),
-    #312e81;
+  background: white;
 }
 
 .auth-grid {
@@ -46,26 +43,26 @@ body { font-family: 'Inter', sans-serif; }
   inset: 0;
   z-index: 0;
   background-image:
-    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    linear-gradient(rgba(0,0,0,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,0,0,0.02) 1px, transparent 1px);
   background-size: 52px 52px;
 }
 
 .glass-card {
-  background: rgba(22, 27, 34, 0.82);
+  background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255,255,255,0.07);
+  border: 1px solid rgba(0,0,0,0.07);
   box-shadow:
     0 0 0 1px rgba(79,70,229,0.05),
-    0 32px 80px -16px rgba(0,0,0,0.65),
-    0 8px 32px -8px rgba(0,0,0,0.45);
+    0 32px 80px -16px rgba(0,0,0,0.1),
+    0 8px 32px -8px rgba(0,0,0,0.05);
 }
 
 .input-dark {
-  background: rgba(255,255,255,0.05) !important;
-  border: 1px solid rgba(255,255,255,0.09) !important;
-  color: #f0f6fc !important;
+  background: rgba(0,0,0,0.02) !important;
+  border: 1px solid rgba(0,0,0,0.09) !important;
+  color: #1e293b !important;
   width: 100%;
   border-radius: 0.75rem;
   padding: 0 1rem;
@@ -73,11 +70,11 @@ body { font-family: 'Inter', sans-serif; }
   font-size: 0.875rem;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
-.input-dark::placeholder { color: rgba(255,255,255,0.42) !important; }
+.input-dark::placeholder { color: rgba(0,0,0,0.3) !important; }
 .input-dark:focus {
   outline: none;
-  border-color: #7c3aed !important;
-  box-shadow: 0 0 0 3px rgba(124,58,237,0.12) !important;
+  border-color: #4f46e5 !important;
+  box-shadow: 0 0 0 3px rgba(79,70,229,0.1) !important;
 }
 .navbar-logo {
   height: 3.5rem; /* mobile */
@@ -110,9 +107,9 @@ body { font-family: 'Inter', sans-serif; }
   width: 100%;
   height: 3rem;
   border-radius: 0.75rem;
-  border: 1px solid rgba(255,255,255,0.12);
-  background: rgba(255,255,255,0.04);
-  color: #f0f6fc;
+  border: 1px solid rgba(0,0,0,0.1);
+  background: rgba(0,0,0,0.02);
+  color: #1e293b;
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
@@ -120,8 +117,8 @@ body { font-family: 'Inter', sans-serif; }
   text-decoration: none;
 }
 .btn-google:hover {
-  background: rgba(255,255,255,0.08);
-  border-color: rgba(255,255,255,0.22);
+  background: rgba(0,0,0,0.05);
+  border-color: rgba(0,0,0,0.2);
 }
 .btn-google svg { flex-shrink: 0; }
 
@@ -130,7 +127,7 @@ body { font-family: 'Inter', sans-serif; }
   align-items: center;
   gap: 0.75rem;
   margin: 1.25rem 0;
-  color: rgba(255,255,255,0.28);
+  color: rgba(0,0,0,0.28);
   font-size: 0.75rem;
 }
 .oauth-divider::before,
@@ -138,7 +135,7 @@ body { font-family: 'Inter', sans-serif; }
   content: '';
   flex: 1;
   height: 1px;
-  background: rgba(255,255,255,0.08);
+  background: rgba(0,0,0,0.08);
 }
 
 .btn-teal {
@@ -173,7 +170,7 @@ body { font-family: 'Inter', sans-serif; }
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: rgba(255,255,255,0.38);
+  color: rgba(0,0,0,0.4);
   display: block;
   margin-bottom: 0.5rem;
 }
@@ -194,14 +191,14 @@ body { font-family: 'Inter', sans-serif; }
 {% block extra_head %}{% endblock %}
 </head>
 
-<body class="min-h-screen flex flex-col relative bg-[#0d1117] text-[#f0f6fc]">
+<body class="min-h-screen flex flex-col relative bg-white text-slate-900">
 
 <!-- Cinematic background -->
 <div class="auth-bg"></div>
 <div class="auth-grid"></div>
 
 <!-- Header (Empty spacer if needed, or remove logo) -->
-<header class="relative z-10 h-14 flex items-center px-8" style="border-bottom: 1px solid rgba(255,255,255,0.06);">
+<header class="relative z-10 h-14 flex items-center px-8" style="border-bottom: 1px solid rgba(0,0,0,0.06);">
 </header>
 
 <!-- Main -->
@@ -209,7 +206,7 @@ body { font-family: 'Inter', sans-serif; }
   <div class="w-full max-w-md">
     <div class="mb-10 flex justify-end">
       <a href="/">
-        <img src="{{ url_for('static', filename='images/logo_v4.png') }}" alt="TutorTrack Logo" class="navbar-logo">
+        <img src="{{ url_for('static', filename='images/logo_v5.png') }}" alt="TutorTrack Logo" class="navbar-logo">
       </a>
     </div>
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -233,7 +230,7 @@ body { font-family: 'Inter', sans-serif; }
 </main>
 
 <footer class="relative z-10 py-6 text-center flex-shrink-0">
-  <p class="text-xs" style="color: rgba(255,255,255,0.18);">© 2026 TutorTrack AI Academic Management. All rights reserved.</p>
+  <p class="text-xs" style="color: rgba(0,0,0,0.3);">© 2026 TutorTrack AI Academic Management. All rights reserved.</p>
 </footer>
 
 {% block extra_scripts %}{% endblock %}

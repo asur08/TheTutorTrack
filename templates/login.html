@@ -7,12 +7,12 @@
 
   <!-- Heading -->
   <div class="mb-7">
-    <h2 class="text-2xl font-bold text-white tracking-tight mb-1">Welcome back</h2>
-    <p class="text-sm" style="color: rgba(255,255,255,0.38);">Sign in to your TutorTrack AI account</p>
+    <h2 class="text-2xl font-bold text-slate-900 tracking-tight mb-1">Welcome back</h2>
+    <p class="text-sm text-slate-500">Sign in to your TutorTrack AI account</p>
   </div>
 
   <!-- Tab switcher -->
-  <div class="flex mb-2" style="border-bottom: 1px solid rgba(255,255,255,0.08);">
+  <div class="flex mb-2" style="border-bottom: 1px solid rgba(0,0,0,0.08);">
     <button id="tab-teacher" onclick="switchTab('teacher')"
       class="flex-1 py-2.5 text-sm font-semibold transition-all tab-active">
       Teacher / Parent
@@ -22,7 +22,7 @@
       Student Login
     </button>
   </div>
-  <p class="text-center text-xs mb-7" style="color: rgba(255,255,255,0.32);">
+  <p class="text-center text-xs mb-7 text-slate-400">
     Teachers and parents both sign in here with email and password.
   </p>
 
@@ -58,7 +58,7 @@
       </svg>
       Continue with Google
     </a>
-    <p class="mt-6 text-center text-sm" style="color: rgba(255,255,255,0.32);">
+    <p class="mt-6 text-center text-sm text-slate-400">
       Don't have an account?
       <a href="{{ url_for('auth.signup') }}" class="text-[#2dd4bf] font-semibold hover:opacity-75 transition-opacity ml-1">Sign Up</a>
     </p>
@@ -74,7 +74,7 @@
         <input type="text" name="family_access_code" maxlength="9"
           class="input-dark tracking-widest uppercase"
           placeholder="TT-XXXXXX"/>
-        <p class="mt-1.5 text-xs" style="color: rgba(255,255,255,0.22);">Shared by your teacher — starts with TT-</p>
+        <p class="mt-1.5 text-xs text-slate-400">Shared by your teacher — starts with TT-</p>
       </div>
       <div>
         <label class="label-dim">4-Digit PIN</label>
@@ -84,7 +84,7 @@
       </div>
       <button type="submit" class="btn-teal mt-2">Enter as Student</button>
     </form>
-    <p class="mt-6 text-center text-sm" style="color: rgba(255,255,255,0.32);">
+    <p class="mt-6 text-center text-sm text-slate-400">
       First time? Ask your parent to
       <a href="{{ url_for('claim_student') }}" class="text-[#2dd4bf] font-semibold hover:opacity-75 transition-opacity">claim your profile</a>.
     </p>

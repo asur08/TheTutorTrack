@@ -56,27 +56,31 @@ export function GoogleAuthCard() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      {/* Glassmorphism backdrop */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 -right-40 size-80 rounded-full bg-primary/10 blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 size-80 rounded-full bg-primary/5 blur-3xl" />
+    <div className="min-h-screen flex items-center justify-center bg-white p-4">
+      {/* Background AI Glow */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-40 -right-40 size-80 rounded-full bg-indigo-100/40 blur-3xl" />
+        <div className="absolute -bottom-40 -left-40 size-80 rounded-full bg-violet-100/30 blur-3xl" />
       </div>
       
-      <Card className="relative w-full max-w-md backdrop-blur-sm bg-card/95 border-border/50 shadow-xl">
-        <CardHeader className="text-center space-y-2 pb-4">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold text-xl mb-2">
-            T
+      <Card className="relative w-full max-w-md backdrop-blur-xl bg-white/70 border-slate-200/60 shadow-[0_32px_64px_-12px_rgba(79,70,229,0.1)] rounded-[2rem] overflow-hidden">
+        <CardHeader className="text-center space-y-2 pb-6 pt-10">
+          <div className="mx-auto mb-6">
+            <img 
+              src="/logo_v5.png" 
+              alt="TutorTrack AI Logo" 
+              className="h-16 w-auto mx-auto hover:scale-105 transition-transform duration-500" 
+            />
           </div>
-          <CardTitle className="text-2xl font-bold">Welcome to TutorTrack AI</CardTitle>
-          <CardDescription className="text-base">
-            Sign in to access your Teacher Command Center
+          <CardTitle className="text-3xl font-black text-slate-900 tracking-tighter">Welcome back</CardTitle>
+          <CardDescription className="text-base font-medium text-slate-500">
+            Sign in to your Teacher Command Center
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-6 pb-12 px-10">
           <Button
             variant="outline"
-            className="w-full h-12 text-base font-medium gap-3 hover:bg-muted transition-colors"
+            className="w-full h-14 text-base font-bold gap-3 hover:bg-slate-50 border-slate-200 rounded-2xl shadow-sm transition-all active:scale-[0.98]"
             onClick={handleSignIn}
             disabled={loading}
           >
@@ -84,8 +88,8 @@ export function GoogleAuthCard() {
             {loading ? "Connecting..." : "Continue with Google"}
           </Button>
           
-          <p className="text-center text-xs text-muted-foreground px-6">
-            By continuing, you agree to our Terms of Service and Privacy Policy
+          <p className="text-center text-xs font-bold text-slate-400 px-6 uppercase tracking-widest leading-loose">
+            Secure Academic Access
           </p>
         </CardContent>
       </Card>
