@@ -187,7 +187,9 @@ app.config['SESSION_COOKIE_SECURE'] = bool(os.environ.get('DATABASE_URL'))
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
-def is_safe_url(target: str | None) -> bool:
+from typing import Union, Optional
+
+def is_safe_url(target: Optional[str]) -> bool:
     if not target:
         return False
     ref_url = urlparse(request.host_url)
@@ -235,19 +237,24 @@ try:
         'default-src': "'self'",
         'script-src': [
             "'self'",
+            "'unsafe-inline'",  # Required for template logic and Tailwind config
+            "'unsafe-eval'",    # Required for some Tailwind Play CDN features
             "https://unpkg.com",
             "https://accounts.google.com",
+            "https://cdn.tailwindcss.com",
+            "https://cdn.jsdelivr.net",
         ],
         'style-src': [
             "'self'",
             "'unsafe-inline'",  # Tailwind utility styles + inline style attrs
             "https://fonts.googleapis.com",
             "https://cdn.jsdelivr.net",
+            "https://unpkg.com",    # For Phosphor icons
         ],
         'font-src': ["'self'", "https://fonts.gstatic.com", "data:"],
         'img-src': [
             "'self'", "data:", "blob:", "https:",
-            # Supabase storage + QR API
+            # Allow all HTTPS images (Supabase, QR API, etc.)
         ],
         'connect-src': [
             "'self'",
