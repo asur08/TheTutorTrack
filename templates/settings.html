@@ -80,7 +80,7 @@
         <div>
           <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-2">Progress</p>
           <div class="h-1.5 bg-zinc-100 rounded-full overflow-hidden">
-            <div class="h-full bg-indigo-500 transition-all duration-1000" style="width: {{ ((90 - current_user.trial_days_left) / 90 * 100) | round | int }}%"></div>
+            <div class="h-full bg-indigo-500 transition-all duration-1000 js-progress-bar" data-pct="{{ ((90 - current_user.trial_days_left) / 90 * 100) | round | int }}"></div>
           </div>
         </div>
       </div>
