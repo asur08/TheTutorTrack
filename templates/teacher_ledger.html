@@ -105,7 +105,7 @@
           </div>
           <form action="{{ url_for('confirm_payment', ledger_id=record.id) }}" method="POST">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-xl text-label-md hover:bg-green-700 transition-colors">
+            <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-label-md hover:bg-indigo-700 transition-colors">
               Confirm Payment
             </button>
           </form>
@@ -152,7 +152,7 @@
               {% elif record.status == 'claimed_paid' %}
               <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-label-sm">● Verifying</span>
               {% elif record.status == 'confirmed' %}
-              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-100 text-green-800 text-label-sm">● Paid</span>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700 text-label-sm">● Paid</span>
               {% endif %}
             </td>
           </tr>

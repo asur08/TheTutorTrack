@@ -13,8 +13,8 @@
   }
   /* ── Stat badges ── */
   .stat-badge {
-    background: rgba(45,212,191,0.08);
-    border: 1px solid rgba(45,212,191,0.18);
+    background: rgba(79, 70, 229, 0.08);
+    border: 1px solid rgba(79, 70, 229, 0.18);
     border-radius: 0.75rem;
     padding: 1rem 1.25rem;
   }
@@ -31,9 +31,9 @@
   }
   .cd-tab:hover { color: rgba(255,255,255,0.65); background: rgba(255,255,255,0.04); }
   .cd-tab.active {
-    background: rgba(45,212,191,0.12);
-    color: #2dd4bf;
-    border: 1px solid rgba(45,212,191,0.22);
+    background: rgba(79, 70, 229, 0.12);
+    color: #4f46e5;
+    border: 1px solid rgba(79, 70, 229, 0.22);
   }
   /* ── Inputs ── */
   .cd-input {
@@ -47,10 +47,10 @@
     outline: none;
     transition: border-color 0.15s;
   }
-  .cd-input:focus { border-color: rgba(45,212,191,0.45); }
-  /* ── Teal button ── */
-  .cd-btn-teal {
-    background: linear-gradient(135deg, #0d9488 0%, #2dd4bf 100%);
+  .cd-input:focus { border-color: rgba(79, 70, 229, 0.45); }
+  /* ── Indigo button ── */
+  .cd-btn-indigo {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
     color: #fff; font-weight: 700; font-size: 0.8125rem;
     padding: 0.55rem 1.4rem;
     border-radius: 0.5rem;
@@ -58,16 +58,16 @@
     transition: all 0.18s;
     display: inline-flex; align-items: center; gap: 0.4rem;
   }
-  .cd-btn-teal:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(45,212,191,0.30); }
+  .cd-btn-indigo:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(79, 70, 229, 0.30); }
   /* ── Topic pill ── */
-  .topic-done  { color: #2dd4bf; }
+  .topic-done  { color: #4f46e5; }
   .topic-todo  { color: rgba(255,255,255,0.30); }
   /* ── Student avatar ── */
   .stu-avatar {
     width: 32px; height: 32px; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center;
     font-size: 0.75rem; font-weight: 700; color: #fff;
-    background: linear-gradient(135deg, #0d9488, #2dd4bf);
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
     flex-shrink: 0;
   }
   /* ── Session row ── */
@@ -105,7 +105,7 @@
   <!-- ── Stats strip ── -->
   <div class="grid grid-cols-3 gap-4 mb-6">
     <div class="stat-badge text-center">
-      <p class="text-2xl font-bold" style="color: #2dd4bf;">{{ syllabus_pct }}%</p>
+      <p class="text-2xl font-bold" style="color: #4f46e5;">{{ syllabus_pct }}%</p>
       <p class="text-[11px] mt-0.5" style="color: rgba(255, 255, 255, 0.38);">Syllabus covered</p>
     </div>
     <div class="stat-badge text-center">
@@ -134,7 +134,7 @@
       <!-- Radar chart -->
       <div class="cd-card p-5">
         <p class="text-xs font-bold uppercase tracking-widest mb-4"
-           style="color: rgba(45,212,191,0.65);">Class Performance Radar</p>
+           style="color: rgba(79, 70, 229, 0.65);">Class Performance Radar</p>
         <div style="position: relative;">
           <canvas id="classRadar" height="220"></canvas>
           <div id="radar-overlay"
@@ -142,7 +142,7 @@
                       background: rgba(13,17,23,0.60); backdrop-filter: blur(2px);
                       border-radius: 0.5rem; align-items: center; justify-content: center;
                       flex-direction: column; gap: 0.5rem; text-align: center;">
-            <span class="material-symbols-outlined" style="font-size: 28px; color: rgba(45, 212, 191, 0.45);">radar</span>
+            <span class="material-symbols-outlined" style="font-size: 28px; color: rgba(79, 70, 229, 0.45);">radar</span>
             <p style="color: rgba(255, 255, 255, 0.55); font-size: 0.8125rem; font-weight: 600;">Waiting for Data</p>
             <p style="color: rgba(255, 255, 255, 0.28); font-size: 0.7rem;">Add exams &amp; scores to see real results</p>
           </div>
@@ -152,13 +152,13 @@
       <!-- Syllabus progress -->
       <div class="cd-card p-5">
         <p class="text-xs font-bold uppercase tracking-widest mb-4"
-           style="color: rgba(45,212,191,0.65);">Syllabus ({{ covered }}/{{ total_topics }} topics)</p>
+           style="color: rgba(79, 70, 229, 0.65);">Syllabus ({{ covered }}/{{ total_topics }} topics)</p>
 
         <!-- Progress bar -->
         <div class="w-full rounded-full h-2 mb-4" style="background: rgba(255,255,255,0.07);">
           <div class="h-2 rounded-full transition-all js-progress-bar"
                data-pct="{{ syllabus_pct }}"
-               style="background: linear-gradient(90deg, #0d9488, #2dd4bf);"></div>
+               style="background: linear-gradient(90deg, #4f46e5, #7c3aed);"></div>
         </div>
 
         <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
@@ -177,7 +177,7 @@
             {% endfor %}
           {% else %}
             <div class="flex flex-col items-center py-6 gap-2 text-center">
-              <span class="material-symbols-outlined" style="font-size: 32px; color: rgba(45, 212, 191, 0.25);">menu_book</span>
+              <span class="material-symbols-outlined" style="font-size: 32px; color: rgba(79, 70, 229, 0.25);">menu_book</span>
               <p class="text-[13px] font-semibold" style="color: rgba(255, 255, 255, 0.35);">No topics loaded yet</p>
               <p class="text-[11px]" style="color: rgba(255,255,255,0.20);">
                 Create a new class with "Import NCERT syllabus" checked<br>to auto-populate 13 topics.
@@ -196,7 +196,7 @@
       {% for batch in course.batches %}
       <div class="cd-card p-5 mb-4">
         <p class="text-xs font-bold uppercase tracking-widest mb-4"
-           style="color: rgba(45,212,191,0.65);">{{ batch.name }}</p>
+           style="color: rgba(79, 70, 229, 0.65);">{{ batch.name }}</p>
         {% if batch.students %}
         <div class="space-y-3">
           {% for stu in batch.students %}
@@ -207,11 +207,11 @@
             <div class="flex-1 min-w-0">
               <p class="text-sm font-semibold text-white truncate">{{ stu.name }}</p>
               <p class="text-[11px]" style="color: rgba(255,255,255,0.35);">
-                Code: <span style="color: #2dd4bf; font-family: monospace;">{{ stu.family_access_code }}</span>
+                Code: <span style="color: #4f46e5; font-family: monospace;">{{ stu.family_access_code }}</span>
               </p>
             </div>
             <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full
-                         {% if stu.parent %}bg-teal-500/10 text-teal-400 border border-teal-500/20{% else %}bg-white/5 text-white/30 border border-white/10{% endif %}">
+                         {% if stu.parent %}bg-indigo-500/10 text-indigo-400 border border-indigo-500/20{% else %}bg-white/5 text-white/30 border border-white/10{% endif %}">
               {% if stu.parent %}active{% else %}pending{% endif %}
             </span>
             <form action="{{ url_for('delete_student_profile', id=stu.id) }}" method="POST"
@@ -245,7 +245,7 @@
   <div id="tab-schedule" class="tab-panel">
     <div class="cd-card p-5 mb-5">
       <p class="text-xs font-bold uppercase tracking-widest mb-4"
-         style="color: rgba(45,212,191,0.65);">Add New Session</p>
+         style="color: rgba(79, 70, 229, 0.65);">Add New Session</p>
 
       {% if course.batches %}
       <form id="scheduleForm" method="POST"
@@ -275,7 +275,7 @@
           </div>
         </div>
         <div class="mt-4">
-          <button type="submit" class="cd-btn-teal">
+          <button type="submit" class="cd-btn-indigo">
             <span class="material-symbols-outlined text-[16px]">add_circle</span>
             Add Session
           </button>
@@ -292,7 +292,7 @@
     {% if batch_sessions %}
     <div class="cd-card p-5 mb-4">
       <p class="text-xs font-bold uppercase tracking-widest mb-3"
-         style="color: rgba(45,212,191,0.65);">{{ batch.name }} Sessions</p>
+         style="color: rgba(79, 70, 229, 0.65);">{{ batch.name }} Sessions</p>
       {% for item in batch_sessions %}
       <div class="sess-row">
         <div>
@@ -315,7 +315,7 @@
     {% if all_sessions %}
     <div class="cd-card p-5">
       <p class="text-xs font-bold uppercase tracking-widest mb-4"
-         style="color: rgba(45,212,191,0.65);">All Sessions — Attendance</p>
+         style="color: rgba(79, 70, 229, 0.65);">All Sessions — Attendance</p>
       {% for item in all_sessions %}
       {% set session = item.session %}
       {% set batch = item.batch %}
@@ -335,14 +335,14 @@
         </div>
         <div class="flex items-center gap-3">
           {% if session.attendance | length > 0 %}
-          <span class="text-[12px] font-semibold {% if present_count == total_stu %}text-[#2dd4bf]{% else %}text-white/55{% endif %}">
+          <span class="text-[12px] font-semibold {% if present_count == total_stu %}text-indigo-600{% else %}text-white/55{% endif %}">
             {{ present_count }}/{{ total_stu }}
           </span>
           {% else %}
           <span class="text-[11px]" style="color: rgba(255,255,255,0.28);">Not taken</span>
           {% endif %}
           <a href="{{ url_for('take_attendance', session_id=session.id) }}"
-             class="cd-btn-teal" style="padding: 0.35rem 0.85rem; font-size: 0.75rem;">
+             class="cd-btn-indigo" style="padding: 0.35rem 0.85rem; font-size: 0.75rem;">
             <span class="material-symbols-outlined text-[14px]">how_to_reg</span>
             {% if session.attendance | length > 0 %}Edit{% else %}Mark{% endif %}
           </a>
@@ -365,9 +365,9 @@
     <div class="cd-card p-5 mb-5">
       <div class="flex items-center justify-between mb-4">
         <p class="text-xs font-bold uppercase tracking-widest"
-           style="color: rgba(45,212,191,0.65);">Homework Management — {{ batch.name }}</p>
+           style="color: rgba(79, 70, 229, 0.65);">Homework Management — {{ batch.name }}</p>
         <button onclick="document.getElementById('hw-form-{{ batch.id }}').classList.toggle('hidden')"
-                class="cd-btn-teal" style="padding: 0.35rem 0.85rem; font-size: 0.75rem;">
+                class="cd-btn-indigo" style="padding: 0.35rem 0.85rem; font-size: 0.75rem;">
           <span class="material-symbols-outlined text-[14px]">add</span>
           New Assignment
         </button>
@@ -393,10 +393,10 @@
           </div>
           <div class="flex items-center justify-between pt-2">
             <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" name="notify_parents" class="w-3.5 h-3.5 rounded border-white/20 bg-white/5 text-[#2dd4bf] focus:ring-0" />
+              <input type="checkbox" name="notify_parents" class="w-3.5 h-3.5 rounded border-white/20 bg-white/5 text-[#4f46e5] focus:ring-0" />
               <span class="text-[11px] text-zinc-400">Notify parents via email</span>
             </label>
-            <button type="submit" class="cd-btn-teal">Assign to {{ batch.students|length }} Students</button>
+            <button type="submit" class="cd-btn-indigo">Assign to {{ batch.students|length }} Students</button>
           </div>
         </form>
       </div>
@@ -479,8 +479,8 @@
     const scores  = isEmpty ? [62, 74, 55, 80, 66] : data.scores;
 
     const alpha = isEmpty ? 0.06 : 0.12;
-    const border = isEmpty ? 'rgba(45,212,191,0.22)' : '#2dd4bf';
-    const point  = isEmpty ? 'rgba(45,212,191,0.22)' : '#2dd4bf';
+    const border = isEmpty ? 'rgba(79, 70, 229, 0.22)' : '#4f46e5';
+    const point  = isEmpty ? 'rgba(79, 70, 229, 0.22)' : '#4f46e5';
     const labelColor = isEmpty ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0.55)';
 
     new Chart(document.getElementById('classRadar'), {
@@ -490,7 +490,7 @@
         datasets: [{
           label: 'Avg Score %',
           data: scores,
-          backgroundColor: `rgba(45,212,191,${alpha})`,
+          backgroundColor: `rgba(79, 70, 229, ${alpha})`,
           borderColor: border,
           pointBackgroundColor: point,
           pointRadius: isEmpty ? 3 : 4,

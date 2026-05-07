@@ -105,8 +105,8 @@ tailwind.config = {
     color: #111827;
   }
   .nav-link.active {
-    background: var(--color-sidebar-active, #f0fdfa);
-    color: var(--color-sidebar-active-text, #0f766e);
+    background: var(--color-sidebar-active, #eef2ff);
+    color: var(--color-sidebar-active-text, #4f46e5);
   }
   .nav-link .material-symbols-outlined {
     font-size: 17px; flex-shrink: 0;
@@ -119,8 +119,8 @@ tailwind.config = {
 
   /* AI energy pulse animation */
   @keyframes energy-pulse {
-    0%, 100% { box-shadow: 0 0 5px rgba(45,212,191,0.5), 0 0 10px rgba(45,212,191,0.2); }
-    50%       { box-shadow: 0 0 10px rgba(45,212,191,0.8), 0 0 20px rgba(45,212,191,0.35); }
+    0%, 100% { box-shadow: 0 0 5px rgba(79,70,229,0.5), 0 0 10px rgba(79,70,229,0.2); }
+    50%       { box-shadow: 0 0 10px rgba(79,70,229,0.8), 0 0 20px rgba(79,70,229,0.35); }
   }
   .energy-pulse { animation: energy-pulse 2.4s ease-in-out infinite; }
 
@@ -143,8 +143,8 @@ tailwind.config = {
 
   /* AI Energy container breathing glow */
   @keyframes breath-glow {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(45,212,191,0); border-color: rgba(45,212,191,0.18); }
-    50%       { box-shadow: 0 0 14px rgba(45,212,191,0.22), 0 0 4px rgba(45,212,191,0.1); border-color: rgba(45,212,191,0.35); }
+    0%, 100% { box-shadow: 0 0 0 0 rgba(79,70,229,0); border-color: rgba(79,70,229,0.18); }
+    50%       { box-shadow: 0 0 14px rgba(79,70,229,0.22), 0 0 4px rgba(79,70,229,0.1); border-color: rgba(79,70,229,0.35); }
   }
   .breath-glow { animation: breath-glow 3.2s ease-in-out infinite; }
 
@@ -153,7 +153,7 @@ tailwind.config = {
     transition: transform 280ms ease, box-shadow 280ms ease;
   }
   .btn-glow:hover {
-    box-shadow: 0 0 18px rgba(0,104,95,0.4), 0 4px 10px rgba(0,104,95,0.2);
+    box-shadow: 0 0 18px rgba(79, 70, 229, 0.4), 0 4px 10px rgba(79, 70, 229, 0.2);
     transform: translateY(-1px);
   }
   .btn-glow:active { transform: scale(0.98); box-shadow: none; }
@@ -180,14 +180,19 @@ tailwind.config = {
     box-shadow: 0 1px 3px 0 rgba(0,0,0,0.04), 0 1px 2px -1px rgba(0,0,0,0.04);
   }
 
+  .text-indigo-glow {
+    color: #4f46e5;
+    text-shadow: 0 0 8px rgba(79, 70, 229, 0.4);
+  }
+
   /* Material symbols baseline */
   .material-symbols-outlined { line-height: 1; vertical-align: middle; }
 
   /* AI energy progress bar — width set via JS from data-pct */
   .energy-bar {
-    background: linear-gradient(90deg, #0d9488, #2dd4bf);
+    background: linear-gradient(90deg, #4f46e5, #7c3aed);
     transition: width 700ms ease;
-    box-shadow: 0 0 8px rgba(45,212,191,0.55);
+    box-shadow: 0 0 8px rgba(79,70,229,0.55);
   }
 
   /* Syllabus progress bar fill — width set via JS from data-progress */
@@ -214,7 +219,7 @@ tailwind.config = {
   textarea:focus,
   select:focus {
     outline: none !important;
-    box-shadow: 0 0 0 3px rgba(0, 104, 95, 0.1) !important;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1) !important;
     border-color: #4f46e5 !important;
   }
 
@@ -255,7 +260,7 @@ tailwind.config = {
   <div class="p-6">
     <div class="flex items-center gap-3">
       <div class="flex flex-col group-data-[collapsible=icon]:hidden">
-        <h1 class="text-teal-700 font-bold font-h3 text-sm leading-tight">TutorTrack AI</h1>
+        <h1 class="text-indigo-700 font-bold font-h3 text-sm leading-tight">TutorTrack AI</h1>
         <p class="text-zinc-500 font-label-sm uppercase tracking-widest text-[9px]">Academic Management</p>
       </div>
     </div>
@@ -265,13 +270,13 @@ tailwind.config = {
     {% if current_user.role == 'teacher' %}
       <a href="{{ url_for('dashboard') }}"
          class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-                {% if request.endpoint == 'dashboard' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
+                {% if request.endpoint == 'dashboard' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">home</span>
         <span>Home</span>
       </a>
       <a href="{{ url_for('my_classes') }}"
          class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-                {% if request.endpoint == 'my_classes' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
+                {% if request.endpoint == 'my_classes' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">school</span>
         <span>Classes</span>
       </a>
@@ -285,25 +290,25 @@ tailwind.config = {
       {% endif %}
       <a href="{{ url_for('teacher_ledger') }}"
          class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-                {% if request.endpoint == 'teacher_ledger' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
+                {% if request.endpoint == 'teacher_ledger' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">account_balance_wallet</span>
         <span>Fee Ledger</span>
       </a>
       <a href="{{ url_for('student_records') }}"
          class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-                {% if request.endpoint == 'student_records' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
+                {% if request.endpoint == 'student_records' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">group</span>
         <span>Students</span>
       </a>
       <a href="{{ url_for('homework_and_assignments') }}"
          class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-                {% if request.endpoint == 'homework_and_assignments' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
+                {% if request.endpoint == 'homework_and_assignments' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">assignment</span>
         <span>Homework</span>
       </a>
       <a href="{{ url_for('auth.billing') }}"
          class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-                {% if request.endpoint == 'billing' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
+                {% if request.endpoint == 'billing' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">receipt_long</span>
         <span>Billing</span>
       </a>
@@ -311,7 +316,7 @@ tailwind.config = {
 
     <a href="{{ url_for('settings') }}"
        class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-              {% if request.endpoint == 'settings' %}bg-white text-teal-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
+              {% if request.endpoint == 'settings' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
       <span class="material-symbols-outlined">settings</span>
       <span>Settings</span>
     </a>
@@ -325,15 +330,15 @@ tailwind.config = {
         Schedule Class
       </button>
       
-      <div class="bg-teal-50 border border-teal-100 rounded-xl p-3">
+      <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3">
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-1.5">
             <span class="material-symbols-outlined text-primary text-[16px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
-            <span class="text-[10px] font-bold text-teal-700 uppercase tracking-wider">AI Energy</span>
+            <span class="text-[10px] font-bold text-indigo-700 uppercase tracking-wider">AI Energy</span>
           </div>
-          <span class="text-[11px] font-bold text-teal-700">{{ current_user.ai_credits }}</span>
+          <span class="text-[11px] font-bold text-indigo-700">{{ current_user.ai_credits }}</span>
         </div>
-        <div class="h-1.5 bg-teal-100 rounded-full overflow-hidden">
+        <div class="h-1.5 bg-indigo-100 rounded-full overflow-hidden">
           {% set _pct = [(current_user.ai_credits or 0) * 10, 100] | min %}
           <div class="h-full bg-primary rounded-full transition-all duration-700 js-progress-bar" data-pct="{{ _pct or 0 }}"></div>
         </div>
@@ -371,7 +376,7 @@ tailwind.config = {
       </div>
       <div class="flex items-center gap-2">
         <div class="flex items-center gap-2 p-1 pl-2 pr-3 hover:bg-zinc-50 rounded-full transition-colors border border-zinc-100 cursor-pointer">
-          <img src="https://ui-avatars.com/api/?name={{ current_user.username | urlencode }}&background=ccfbf1&color=0f766e&rounded=true&size=64&bold=true"
+          <img src="https://ui-avatars.com/api/?name={{ current_user.username | urlencode }}&background=eef2ff&color=4f46e5&rounded=true&size=64&bold=true"
                alt="Profile" class="w-7 h-7 rounded-full object-cover"/>
           <span class="text-sm font-label-md text-zinc-700 hidden sm:inline-block">
             {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}
@@ -404,7 +409,7 @@ tailwind.config = {
     {% for category, message in messages %}
     <div class="px-4 py-2.5 rounded-xl text-[13px] font-medium flex items-center gap-2
       {% if category in ('error','danger') %}bg-red-50 text-red-700 border border-red-100
-      {% elif category == 'success'         %}bg-emerald-50 text-emerald-800 border border-emerald-100
+      {% elif category == 'success'         %}bg-indigo-50 text-indigo-800 border border-indigo-100
       {% elif category == 'warning'         %}bg-amber-50 text-amber-800 border border-amber-100
       {% else                               %}bg-blue-50 text-blue-800 border border-blue-100
       {% endif %}">
@@ -439,7 +444,7 @@ tailwind.config = {
   {% if current_user.is_authenticated %}
   <a href="{{ url_for('dashboard') }}"
      class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
-            {% if request.endpoint == 'dashboard' %}text-teal-glow{% else %}text-white/40{% endif %}
+            {% if request.endpoint == 'dashboard' %}text-indigo-glow{% else %}text-white/40{% endif %}
             transition-colors">
     <span class="material-symbols-outlined" style="font-size: 22px;">home</span>
     <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Home</span>
@@ -447,7 +452,7 @@ tailwind.config = {
   {% if current_user.role == 'teacher' %}
   <a href="{{ url_for('teacher_ledger') }}"
      class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
-            {% if request.endpoint == 'teacher_ledger' %}text-teal-glow{% else %}text-white/40{% endif %}
+            {% if request.endpoint == 'teacher_ledger' %}text-indigo-glow{% else %}text-white/40{% endif %}
             transition-colors">
     <span class="material-symbols-outlined" style="font-size: 22px;">account_balance_wallet</span>
     <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Fees</span>
@@ -455,7 +460,7 @@ tailwind.config = {
   {% elif current_user.role == 'parent' %}
   <a href="{{ url_for('student_fees') }}"
      class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
-            {% if request.endpoint == 'student_fees' %}text-teal-glow{% else %}text-white/40{% endif %}
+            {% if request.endpoint == 'student_fees' %}text-indigo-glow{% else %}text-white/40{% endif %}
             transition-colors">
     <span class="material-symbols-outlined" style="font-size: 22px;">payments</span>
     <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Fees</span>
@@ -463,7 +468,7 @@ tailwind.config = {
   {% endif %}
   <a href="{{ url_for('settings') }}"
      class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
-            {% if request.endpoint == 'settings' %}text-teal-glow{% else %}text-white/40{% endif %}
+            {% if request.endpoint == 'settings' %}text-indigo-glow{% else %}text-white/40{% endif %}
             transition-colors">
     <span class="material-symbols-outlined" style="font-size: 22px;">settings</span>
     <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Settings</span>

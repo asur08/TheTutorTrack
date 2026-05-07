@@ -40,13 +40,13 @@
       <div>
         <div class="flex items-center justify-between mb-2">
           <label for="password" class="label-dim" style="margin-bottom:0;">Password</label>
-          <a href="{{ url_for('auth.forgot_password') }}" class="text-xs font-medium text-[#2dd4bf] hover:opacity-75 transition-opacity">Forgot password?</a>
+          <a href="{{ url_for('auth.forgot_password') }}" class="text-xs font-medium text-indigo-600 hover:opacity-75 transition-opacity">Forgot password?</a>
         </div>
         <input type="password" id="password" name="password"
           class="input-dark"
           placeholder="••••••••"/>
       </div>
-      <button type="submit" class="btn-teal mt-2">Sign In</button>
+      <button type="submit" class="btn-indigo mt-2">Sign In</button>
     </form>
     <div class="oauth-divider">or continue with</div>
     <a href="{{ url_for('auth.auth_google', role='teacher') }}" class="btn-google">
@@ -60,7 +60,7 @@
     </a>
     <p class="mt-6 text-center text-sm text-slate-400">
       Don't have an account?
-      <a href="{{ url_for('auth.signup') }}" class="text-[#2dd4bf] font-semibold hover:opacity-75 transition-opacity ml-1">Sign Up</a>
+      <a href="{{ url_for('auth.signup') }}" class="text-indigo-600 font-semibold hover:opacity-75 transition-opacity ml-1">Sign Up</a>
     </p>
   </div>
 
@@ -82,11 +82,11 @@
           class="input-dark tracking-widest"
           placeholder="••••"/>
       </div>
-      <button type="submit" class="btn-teal mt-2">Enter as Student</button>
+      <button type="submit" class="btn-indigo mt-2">Enter as Student</button>
     </form>
     <p class="mt-6 text-center text-sm text-slate-400">
       First time? Ask your parent to
-      <a href="{{ url_for('claim_student') }}" class="text-[#2dd4bf] font-semibold hover:opacity-75 transition-opacity">claim your profile</a>.
+      <a href="{{ url_for('claim_student') }}" class="text-indigo-600 font-semibold hover:opacity-75 transition-opacity">claim your profile</a>.
     </p>
   </div>
 

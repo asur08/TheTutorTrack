@@ -11,12 +11,12 @@
 <body>
     <div class="container">
         <div class="header">
-            <h2 style="color: #0d9488;">TutorTrack AI</h2>
+            <h2 style="color: #4f46e5;">TutorTrack AI</h2>
         </div>
         <p>Dear Parent,</p>
         <p>A new homework assignment has been posted for <strong>{{ student.name }}</strong> in the class <strong>{{ course.grade_level }} {{ course.subject }}</strong> (Batch: {{ batch.name }}).</p>
         
-        <div style="background-color: #f8fafc; padding: 15px; border-radius: 6px; margin: 20px 0; border-left: 4px solid #0d9488;">
+        <div style="background-color: #f8fafc; padding: 15px; border-radius: 6px; margin: 20px 0; border-left: 4px solid #4f46e5;">
             <p style="margin: 0;"><strong>Title:</strong> {{ homework.title }}</p>
             <p style="margin: 5px 0 0 0;"><strong>Due Date:</strong> {{ homework.due_date.strftime('%d %B, %Y') }}</p>
             {% if homework.description %}

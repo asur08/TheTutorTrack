@@ -10,7 +10,7 @@
     tailwind.config = {
       theme: {
         extend: {
-          colors: { primary: '#0d9488' }
+          colors: { primary: '#4f46e5' }
         }
       }
     }
@@ -44,7 +44,7 @@
         {% for category, message in messages %}
           <div class="px-4 py-3 rounded-xl text-sm font-medium
             {% if category == 'error' %}bg-red-50 text-red-700 border border-red-100
-            {% else %}bg-teal-50 text-teal-700 border border-teal-100{% endif %}">
+            {% else %}bg-indigo-50 text-indigo-700 border border-indigo-100{% endif %}">
             {{ message }}
           </div>
         {% endfor %}
@@ -85,7 +85,7 @@
         <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-100">
           <p class="text-xs uppercase tracking-widest text-zinc-400 mb-1">Status</p>
           <span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold
-            {% if student.account_status == 'active' %}bg-teal-100 text-teal-700{% else %}bg-zinc-100 text-zinc-500{% endif %}">
+            {% if student.account_status == 'active' %}bg-indigo-100 text-indigo-700{% else %}bg-zinc-100 text-zinc-500{% endif %}">
             {{ student.account_status.title() }}
           </span>
         </div>
@@ -128,7 +128,7 @@
         {% if pending_count > 0 %}
         <span class="bg-primary/10 text-primary text-xs font-bold px-2 py-0.5 rounded-full">{{ pending_count }} pending</span>
         {% else %}
-        <span class="bg-teal-50 text-teal-600 text-xs font-bold px-2 py-0.5 rounded-full">All done!</span>
+        <span class="bg-indigo-50 text-indigo-600 text-xs font-bold px-2 py-0.5 rounded-full">All done!</span>
         {% endif %}
       </div>
       {% if homework_statuses %}
@@ -257,7 +257,7 @@
                     html += `
                     <div class="flex items-center gap-6 group">
                         <div class="w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold border-4 transition-all duration-500
-                            ${isCompleted ? 'bg-teal-500 border-teal-200 text-white shadow-lg shadow-teal-200' : 
+                            ${isCompleted ? 'bg-indigo-500 border-indigo-200 text-white shadow-lg shadow-indigo-200' : 
                               isUnlocked ? 'bg-white border-primary text-primary shadow-lg shadow-primary/10' : 
                               'bg-zinc-100 border-zinc-200 text-zinc-400'}">
                             ${isCompleted ? '✓' : idx + 1}
@@ -266,7 +266,7 @@
                             <h3 class="font-bold ${isUnlocked ? 'text-zinc-800' : 'text-zinc-400'}">${topic.name}</h3>
                             <div class="flex items-center gap-2 mt-1">
                                 ${isCompleted ? 
-                                    `<span class="text-xs font-bold text-teal-600 bg-teal-50 px-2 py-0.5 rounded">Score: ${topic.score}/${topic.total}</span>` :
+                                    `<span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">Score: ${topic.score}/${topic.total}</span>` :
                                     topic.has_quiz ? 
                                     `<a href="/quiz/${topic.id}" class="text-xs font-bold text-primary hover:underline flex items-center gap-1">
                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>

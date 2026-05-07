@@ -17,7 +17,7 @@ export default function ContactUs() {
             <p className="text-sm text-zinc-400 mb-4">
               Our team typically responds within 24 hours.
             </p>
-            <a href="mailto:support@thetutortrack.com" className="text-teal-400 font-bold hover:underline text-lg">
+            <a href="mailto:support@thetutortrack.com" className="text-indigo-400 font-bold hover:underline text-lg">
               support@thetutortrack.com
             </a>
           </div>
@@ -35,17 +35,17 @@ export default function ContactUs() {
           <form className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Name</label>
-              <input type="text" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-teal-500 outline-none" placeholder="Your name" />
+              <input type="text" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-indigo-600 outline-none" placeholder="Your name" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Email</label>
-              <input type="email" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-teal-500 outline-none" placeholder="Your email" />
+              <input type="email" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-indigo-600 outline-none" placeholder="Your email" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Message</label>
-              <textarea rows="4" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-teal-500 outline-none" placeholder="How can we help?"></textarea>
+              <textarea rows="4" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-indigo-600 outline-none" placeholder="How can we help?"></textarea>
             </div>
-            <button type="submit" className="w-full bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 rounded-xl transition-all">
+            <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-all">
               Send Message
             </button>
           </form>

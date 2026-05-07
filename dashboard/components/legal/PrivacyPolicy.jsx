@@ -59,7 +59,7 @@ export default function PrivacyPolicy() {
           <p>
             If you have any questions about this Privacy Policy, please contact us at:
             <br />
-            <a href="mailto:support@thetutortrack.com" className="text-teal-400 hover:underline">
+            <a href="mailto:support@thetutortrack.com" className="text-indigo-400 hover:underline">
               support@thetutortrack.com
             </a>
           </p>

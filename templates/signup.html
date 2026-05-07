@@ -95,7 +95,7 @@
         placeholder="e.g. TCH-123456"/>
     </div>
 
-    <button type="submit" class="btn-teal mt-2">Create Account</button>
+    <button type="submit" class="btn-indigo mt-2">Create Account</button>
   </form>
 
   <div class="oauth-divider">or sign up with</div>
@@ -111,7 +111,7 @@
 
   <p class="mt-6 text-center text-sm text-slate-400">
     Already have an account?
-    <a href="{{ url_for('auth.login') }}" class="text-[#2dd4bf] font-semibold hover:opacity-75 transition-opacity ml-1">Sign In</a>
+    <a href="{{ url_for('auth.login') }}" class="text-indigo-600 font-semibold hover:opacity-75 transition-opacity ml-1">Sign In</a>
   </p>
 </div>
 {% endblock %}
@@ -130,11 +130,11 @@ function setRoleActive(activeOption) {
     if (icon) icon.style.color = 'rgba(0,0,0,0.4)';
     if (label) label.style.color = 'rgba(0,0,0,0.7)';
   });
-  activeOption.style.borderColor = 'rgba(45,212,191,0.50)';
-  activeOption.style.background = 'rgba(45,212,191,0.07)';
+  activeOption.style.borderColor = 'rgba(79, 70, 229, 0.50)';
+  activeOption.style.background = 'rgba(79, 70, 229, 0.07)';
   var icon = activeOption.querySelector('.material-symbols-outlined');
   var label = activeOption.querySelector('span:last-child');
-  if (icon) icon.style.color = '#2dd4bf';
+  if (icon) icon.style.color = '#4f46e5';
   if (label) label.style.color = '#0f172a';
 }
 
@@ -149,8 +149,8 @@ function setRoleActive(opt) {
     el.style.backgroundColor = 'transparent';
   });
   if (opt) {
-    opt.style.borderColor = '#2dd4bf';
-    opt.style.backgroundColor = 'rgba(45, 212, 191, 0.05)';
+    opt.style.borderColor = '#4f46e5';
+    opt.style.backgroundColor = 'rgba(79, 70, 229, 0.05)';
   }
 }
 

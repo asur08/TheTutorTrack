@@ -50,14 +50,14 @@
             {% elif not teacher.is_approved %}
             <span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Pending</span>
             {% else %}
-            <span class="inline-block px-2 py-0.5 rounded-full bg-green-100 text-green-800">Active</span>
+            <span class="inline-block px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Active</span>
             {% endif %}
           </p>
         </div>
       </div>
       <div class="flex items-center gap-2 flex-shrink-0 ml-4">
         <a href="{{ url_for('admin_impersonate', user_id=teacher.id) }}"
-          class="px-3 py-1.5 text-label-md rounded-lg bg-teal-100 text-teal-800 hover:bg-teal-200 transition-colors flex items-center gap-1">
+          class="px-3 py-1.5 text-label-md rounded-lg bg-indigo-100 text-indigo-800 hover:bg-indigo-200 transition-colors flex items-center gap-1">
           <span class="material-symbols-outlined text-[16px]">visibility</span>
           View As
         </a>
@@ -74,7 +74,7 @@
         {% if teacher.is_suspended %}
         <form action="{{ url_for('unsuspend_user', user_id=teacher.id) }}" method="POST">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-green-100 text-green-800 hover:bg-green-200 transition-colors">Reactivate</button>
+          <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors">Reactivate</button>
         </form>
         {% else %}
         <form action="{{ url_for('suspend_user', user_id=teacher.id) }}" method="POST">
@@ -116,14 +116,14 @@
             {% elif student.account_status == 'deleted' %}
             <span class="inline-block px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Deleted</span>
             {% else %}
-            <span class="inline-block px-2 py-0.5 rounded-full bg-green-100 text-green-800">Active</span>
+            <span class="inline-block px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Active</span>
             {% endif %}
           </p>
         </div>
       </div>
       <div class="flex items-center gap-2 flex-shrink-0 ml-4">
         <a href="{{ url_for('admin_impersonate', user_id=student.id) }}"
-          class="px-3 py-1.5 text-label-md rounded-lg bg-teal-100 text-teal-800 hover:bg-teal-200 transition-colors flex items-center gap-1">
+          class="px-3 py-1.5 text-label-md rounded-lg bg-indigo-100 text-indigo-800 hover:bg-indigo-200 transition-colors flex items-center gap-1">
           <span class="material-symbols-outlined text-[16px]">visibility</span>
           View As
         </a>
@@ -140,7 +140,7 @@
         {% if student.is_suspended %}
         <form action="{{ url_for('unsuspend_user', user_id=student.id) }}" method="POST">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-green-100 text-green-800 hover:bg-green-200 transition-colors">Reactivate</button>
+          <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors">Reactivate</button>
         </form>
         {% else %}
         <form action="{{ url_for('suspend_user', user_id=student.id) }}" method="POST">

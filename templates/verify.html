@@ -6,8 +6,8 @@
 <div class="glass-card rounded-2xl p-8 text-center">
 
   <div class="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6"
-       style="background: rgba(45,212,191,0.12);">
-    <span class="material-symbols-outlined text-[32px]" style="color:#2dd4bf;">mark_email_read</span>
+       style="background: rgba(79, 70, 229, 0.12);">
+    <span class="material-symbols-outlined text-[32px]" style="color:#4f46e5;">mark_email_read</span>
   </div>
 
   <h2 class="text-2xl font-bold text-white tracking-tight mb-2">Check your inbox</h2>
@@ -24,12 +24,12 @@
         inputmode="numeric"
         autocomplete="one-time-code"/>
     </div>
-    <button type="submit" class="btn-teal">Verify Account</button>
+    <button type="submit" class="btn-indigo">Verify Account</button>
   </form>
 
   <p class="mt-6 text-sm" style="color: rgba(255,255,255,0.32);">
     Didn't receive a code?
-    <a href="{{ url_for('auth.login') }}" class="text-[#2dd4bf] font-semibold hover:opacity-75 transition-opacity ml-1">Back to Login</a>
+    <a href="{{ url_for('auth.login') }}" class="text-indigo-600 font-semibold hover:opacity-75 transition-opacity ml-1">Back to Login</a>
   </p>
 </div>
 {% endblock %}

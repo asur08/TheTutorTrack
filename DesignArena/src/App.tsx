@@ -116,8 +116,8 @@ const Hero = () => (
             className="absolute -top-10 -right-10 bg-white/90 backdrop-blur-md p-6 rounded-3xl shadow-2xl border border-slate-100 z-20"
           >
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-green-100 rounded-2xl flex items-center justify-center">
-                <CheckCircle2 className="text-green-600 w-7 h-7" />
+              <div className="w-12 h-12 bg-indigo-100 rounded-2xl flex items-center justify-center">
+                <CheckCircle2 className="text-indigo-600 w-7 h-7" />
               </div>
               <div>
                 <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">Attendance</p>
@@ -274,7 +274,7 @@ const QuestMapSection = () => (
             {/* Overlay Indicator */}
             <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 bg-white px-8 py-4 rounded-2xl shadow-xl border border-slate-100 z-20">
                <div className="flex items-center gap-3">
-                 <div className="w-2 h-2 rounded-full bg-green-500 animate-ping"></div>
+                 <div className="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></div>
                  <span className="text-sm font-bold text-slate-800 tracking-tight">AI Generating Path...</span>
                </div>
             </div>
@@ -298,8 +298,8 @@ const QuestMapSection = () => (
                 { title: "Reward System", desc: "Points for every win" }
               ].map((item, i) => (
                 <div key={i} className="flex gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center flex-shrink-0">
-                    <CheckCircle2 className="w-6 h-6 text-green-600" />
+                  <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center flex-shrink-0">
+                    <CheckCircle2 className="w-6 h-6 text-indigo-600" />
                   </div>
                   <div>
                     <h4 className="font-bold text-slate-900 text-base">{item.title}</h4>
@@ -570,7 +570,7 @@ const TrialSection = () => (
               { label: "Cancel Anytime", icon: CheckCircle2 }
             ].map((item, i) => (
               <div key={i} className="flex flex-col items-center gap-2">
-                <item.icon className="w-6 h-6 text-green-500" />
+                <item.icon className="w-6 h-6 text-indigo-600" />
                 <span className="text-sm font-semibold text-slate-700">{item.label}</span>
               </div>
             ))}

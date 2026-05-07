@@ -50,7 +50,7 @@
       <div class="text-center py-2.5 bg-surface-container rounded-lg border border-outline-variant">
         {% if stats.attendance_pct is not none %}
         <p class="text-[18px] font-bold leading-none
-           {% if stats.attendance_pct >= 75 %}text-emerald-600{% elif stats.attendance_pct >= 50 %}text-amber-500{% else %}text-red-500{% endif %}">
+           {% if stats.attendance_pct >= 75 %}text-indigo-600{% elif stats.attendance_pct >= 50 %}text-amber-500{% else %}text-red-500{% endif %}">
           {{ stats.attendance_pct }}%
         </p>
         {% else %}
@@ -61,7 +61,7 @@
       <div class="text-center py-2.5 bg-surface-container rounded-lg border border-outline-variant">
         {% if stats.avg_score is not none %}
         <p class="text-[18px] font-bold leading-none
-           {% if stats.avg_score >= 70 %}text-emerald-600{% elif stats.avg_score >= 50 %}text-amber-500{% else %}text-red-500{% endif %}">
+           {% if stats.avg_score >= 70 %}text-indigo-600{% elif stats.avg_score >= 50 %}text-amber-500{% else %}text-red-500{% endif %}">
           {{ stats.avg_score }}%
         </p>
         {% else %}

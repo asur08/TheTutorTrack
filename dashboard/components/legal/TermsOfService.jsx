@@ -21,7 +21,7 @@ export default function TermsOfService() {
         <section>
           <h2 className="text-xl font-bold mb-3 text-white">2. Dormant Mode & Extension Policy</h2>
           <p className="mb-4">
-            <strong className="text-teal-400">Important:</strong> To maintain system integrity and resource availability, accounts must remain active.
+            <strong className="text-indigo-400">Important:</strong> To maintain system integrity and resource availability, accounts must remain active.
           </p>
           <p className="mb-4">
             An account will automatically enter <strong>Dormant Mode</strong> if it remains inactive or has an overdue balance for a minimum period of <strong>15 days</strong>. While in Dormant Mode, access to dashboards and AI insights will be restricted.
@@ -57,7 +57,7 @@ export default function TermsOfService() {
           <p>
             For support or legal inquiries, please email:
             <br />
-            <a href="mailto:support@thetutortrack.com" className="text-teal-400 hover:underline">
+            <a href="mailto:support@thetutortrack.com" className="text-indigo-400 hover:underline">
               support@thetutortrack.com
             </a>
           </p>

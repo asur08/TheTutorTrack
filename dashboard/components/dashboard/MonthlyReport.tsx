@@ -25,7 +25,7 @@ export function MonthlyReport({
   return (
     <div className="bg-zinc-950 text-white rounded-2xl border border-zinc-800 p-6 shadow-2xl relative overflow-hidden max-w-2xl mx-auto my-8 font-sans">
       {/* Background Math Arcade gradient */}
-      <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 via-transparent to-teal-500/5 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 via-transparent to-violet-600/5 pointer-events-none" />
 
       {/* Header section */}
       <div className="flex justify-between items-start border-b border-zinc-800/80 pb-4 mb-6 relative">
@@ -42,7 +42,7 @@ export function MonthlyReport({
         </div>
         <div className="text-right">
           <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">Overall Rating</p>
-          <p className="text-xl font-black text-teal-400 mt-0.5">S-TIER</p>
+          <p className="text-xl font-black text-indigo-400 mt-0.5">S-TIER</p>
         </div>
       </div>
 
@@ -57,7 +57,7 @@ export function MonthlyReport({
         </div>
 
         <div className="bg-zinc-900/50 backdrop-blur-md border border-zinc-800/60 p-4 rounded-xl flex items-center gap-4">
-          <CircularProgress value={quizScore} size={48} strokeWidth={4} className="text-teal-500" />
+          <CircularProgress value={quizScore} size={48} strokeWidth={4} className="text-indigo-500" />
           <div>
             <p className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Quiz Performance</p>
             <p className="text-lg font-black mt-0.5 text-zinc-100">{quizScore}%</p>
@@ -81,7 +81,7 @@ export function MonthlyReport({
         <div className="flex justify-between items-center mb-3">
           <div className="flex items-center gap-2">
             <span className="text-base">🗺️</span>
-            <p className="text-xs font-bold uppercase tracking-wider text-teal-400">Quest Map Preview</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-indigo-400">Quest Map Preview</p>
           </div>
           <p className="text-xs text-zinc-500 font-semibold">
             {completedChapters.length} / {totalChapters} chapters
@@ -97,16 +97,16 @@ export function MonthlyReport({
                 key={i}
                 className={`flex flex-col items-center justify-center p-2 rounded-md border text-center transition-all duration-300 ${
                   isCompleted
-                    ? 'bg-teal-500/10 border-teal-500/40 shadow-sm shadow-teal-500/5 scale-100'
+                    ? 'bg-indigo-600/10 border-indigo-600/40 shadow-sm shadow-indigo-600/5 scale-100'
                     : 'bg-zinc-900 border-zinc-800 opacity-40 scale-95'
                 }`}
               >
                 <div className={`w-3 h-3 rounded-full mb-1 border-2 flex items-center justify-center text-[8px] font-black ${
-                  isCompleted ? 'bg-teal-500 border-teal-200 text-white' : 'bg-zinc-800 border-zinc-600 text-zinc-500'
+                  isCompleted ? 'bg-indigo-600 border-indigo-200 text-white' : 'bg-zinc-800 border-zinc-600 text-zinc-500'
                 }`}>
                   {isCompleted ? '✓' : ''}
                 </div>
-                <p className={`text-[9px] font-bold ${isCompleted ? 'text-teal-400' : 'text-zinc-600'}`}>
+                <p className={`text-[9px] font-bold ${isCompleted ? 'text-indigo-400' : 'text-zinc-600'}`}>
                   LVL {i + 1}
                 </p>
               </div>

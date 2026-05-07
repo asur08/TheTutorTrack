@@ -60,7 +60,7 @@ export default function ContactSection() {
               <p className="text-sm text-zinc-400 leading-relaxed">
                 Reach out to us anytime. We try our best to respond within 24 hours.
               </p>
-              <a href="mailto:support@thetutortrack.com" className="text-base font-semibold text-teal-400 hover:underline">
+              <a href="mailto:support@thetutortrack.com" className="text-base font-semibold text-indigo-400 hover:underline">
                 support@thetutortrack.com
               </a>
             </div>
@@ -86,7 +86,7 @@ export default function ContactSection() {
                   required
                   value={formData.name}
                   onChange={handleChange}
-                  className="w-full bg-zinc-800 border border-zinc-700 text-sm text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full bg-zinc-800 border border-zinc-700 text-sm text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                   placeholder="Your full name"
                 />
               </div>
@@ -142,13 +142,13 @@ export default function ContactSection() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 px-4 bg-teal-500 hover:bg-teal-600 text-white font-semibold rounded-xl text-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 disabled:opacity-50"
+                className="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-600 disabled:opacity-50"
               >
                 {loading ? 'Sending...' : 'Send Message'}
               </button>
 
               {status && (
-                <div className={`mt-4 px-4 py-2 text-sm rounded-xl font-medium ${status.type === 'success' ? 'bg-teal-500/10 text-teal-400 border border-teal-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
+                <div className={`mt-4 px-4 py-2 text-sm rounded-xl font-medium ${status.type === 'success' ? 'bg-indigo-600/10 text-indigo-400 border border-indigo-600/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
                   {status.message}
                 </div>
               )}

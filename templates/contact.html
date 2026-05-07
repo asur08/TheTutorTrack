@@ -104,7 +104,7 @@
       const data = await response.json();
       if (data.success) {
         statusBox.textContent = data.message || 'Message sent successfully!';
-        statusBox.classList.add('bg-green-50', 'text-green-600', 'border', 'border-green-100');
+        statusBox.classList.add('bg-green-50', 'text-indigo-600', 'border', 'border-green-100');
         statusBox.classList.remove('hidden');
         document.getElementById('contact-form').reset();
       } else {

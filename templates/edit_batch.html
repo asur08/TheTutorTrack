@@ -22,7 +22,7 @@
       {% for category, message in messages %}
         <div class="mb-4 px-4 py-3 rounded-xl text-sm font-medium
           {% if category in ('danger','error') %}bg-red-50 text-red-700 border border-red-100
-          {% else %}bg-teal-50 text-teal-700 border border-teal-100{% endif %}">
+          {% else %}bg-indigo-50 text-indigo-700 border border-indigo-100{% endif %}">
           {{ message }}
         </div>
       {% endfor %}
@@ -94,7 +94,7 @@
     </p>
 
     {% if batch.is_dormant %}
-    <div class="bg-teal-50 border border-teal-100 p-4 rounded-xl text-teal-800 text-sm mb-4">
+    <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-xl text-indigo-800 text-sm mb-4">
       This batch is currently dormant until <strong>{{ batch.dormant_until }}</strong>.
     </div>
     {% endif %}
@@ -139,7 +139,7 @@
       </div>
       <form action="{{ url_for('buy_extension', batch_id=batch.id) }}" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition-all shadow-sm">
+        <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-all shadow-sm">
           Buy 10-Day Extension (₹150)
         </button>
       </form>

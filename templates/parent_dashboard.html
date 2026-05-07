@@ -29,7 +29,7 @@
     </span>
     {% else %}
     <span class="flex-shrink-0 text-label-xs font-semibold px-2.5 py-1 rounded-full"
-          style="background: rgba(45,212,191,0.10); color: #0d9488; border: 1px solid rgba(45,212,191,0.25);">
+          style="background: rgba(79, 70, 229, 0.10); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.25);">
       All caught up
     </span>
     {% endif %}
@@ -44,14 +44,14 @@
       {% if item.attendance_rate is not none %}
       <div class="flex items-end gap-2 mb-2">
         <span class="text-[28px] font-bold leading-none
-          {% if item.attendance_rate >= 80 %}text-emerald-600{% else %}text-red-500{% endif %}">
+          {% if item.attendance_rate >= 80 %}text-indigo-600{% else %}text-red-500{% endif %}">
           {{ item.attendance_rate }}%
         </span>
         <span class="text-body-xs text-secondary mb-1">of {{ item.total_sessions }} sessions</span>
       </div>
       <div class="h-1.5 w-full rounded-full overflow-hidden bg-outline-variant">
         <div class="h-full rounded-full attendance-bar
-          {% if item.attendance_rate >= 80 %}bg-emerald-500{% else %}bg-red-400{% endif %}"
+          {% if item.attendance_rate >= 80 %}bg-indigo-500{% else %}bg-red-400{% endif %}"
              data-pct="{{ item.attendance_rate }}"></div>
       </div>
       {% else %}
@@ -104,14 +104,14 @@
             datasets: [{
               label: 'Score %',
               data: scores,
-              borderColor: '#2dd4bf',
+              borderColor: '#4f46e5',
               borderWidth: 2,
-              pointBackgroundColor: '#2dd4bf',
+              pointBackgroundColor: '#4f46e5',
               pointBorderColor: '#fff',
               pointBorderWidth: 1.5,
               pointRadius: 4,
               pointHoverRadius: 6,
-              backgroundColor: 'rgba(45,212,191,0.10)',
+              backgroundColor: 'rgba(79, 70, 229, 0.10)',
               fill: true,
               spanGaps: true
             }]
@@ -124,8 +124,8 @@
               tooltip: {
                 backgroundColor: '#0d1117',
                 titleColor: 'rgba(255,255,255,0.6)',
-                bodyColor: '#2dd4bf',
-                borderColor: 'rgba(45,212,191,0.2)',
+                bodyColor: '#4f46e5',
+                borderColor: 'rgba(79, 70, 229, 0.2)',
                 borderWidth: 1,
                 callbacks: {
                   label: function(c) { return c.parsed.r !== null ? c.parsed.r + '%' : 'Not graded'; }
@@ -169,8 +169,8 @@
         var labels = JSON.parse(el.getAttribute('data-labels'));
         var scores = JSON.parse(el.getAttribute('data-scores'));
         var grad = ctx.createLinearGradient(0, 0, 0, 208);
-        grad.addColorStop(0, 'rgba(45,212,191,0.22)');
-        grad.addColorStop(1, 'rgba(45,212,191,0)');
+        grad.addColorStop(0, 'rgba(79, 70, 229, 0.22)');
+        grad.addColorStop(1, 'rgba(79, 70, 229, 0)');
         new Chart(ctx, {
           type: 'line',
           data: {
@@ -178,9 +178,9 @@
             datasets: [{
               label: 'Score %',
               data: scores,
-              borderColor: '#2dd4bf',
+              borderColor: '#4f46e5',
               borderWidth: 2,
-              pointBackgroundColor: '#2dd4bf',
+              pointBackgroundColor: '#4f46e5',
               pointBorderColor: '#fff',
               pointBorderWidth: 1.5,
               pointRadius: 4,
@@ -199,8 +199,8 @@
               tooltip: {
                 backgroundColor: '#0d1117',
                 titleColor: 'rgba(255,255,255,0.6)',
-                bodyColor: '#2dd4bf',
-                borderColor: 'rgba(45,212,191,0.2)',
+                bodyColor: '#4f46e5',
+                borderColor: 'rgba(79, 70, 229, 0.2)',
                 borderWidth: 1,
                 callbacks: {
                   label: function(c) { return c.parsed.y !== null ? c.parsed.y + '%' : 'Not graded'; }
@@ -252,9 +252,9 @@
       </ul>
       {% else %}
       <div class="h-full min-h-[8rem] flex flex-col items-center justify-center rounded-xl gap-2"
-           style="background: rgba(45,212,191,0.06); border: 1px solid rgba(45,212,191,0.18);">
-        <span class="material-symbols-outlined" style="font-size:24px; color:#2dd4bf; font-variation-settings:'FILL' 1;">check_circle</span>
-        <p class="text-body-xs font-semibold" style="color:#0d9488;">No pending homework!</p>
+           style="background: rgba(79, 70, 229, 0.06); border: 1px solid rgba(79, 70, 229, 0.18);">
+        <span class="material-symbols-outlined" style="font-size:24px; color:#4f46e5; font-variation-settings:'FILL' 1;">check_circle</span>
+        <p class="text-body-xs font-semibold" style="color:#4338ca;">No pending homework!</p>
       </div>
       {% endif %}
     </div>
@@ -262,12 +262,12 @@
     <!-- ── Deep AI Performance Narrative Section ────────────────────── -->
     <div class="px-6 py-5 border-t border-outline-variant">
       <div class="flex items-center gap-2 mb-3">
-        <span class="material-symbols-outlined text-teal-600" style="font-size:20px; font-variation-settings:'FILL' 1;">auto_awesome</span>
+        <span class="material-symbols-outlined text-indigo-600" style="font-size:20px; font-variation-settings:'FILL' 1;">auto_awesome</span>
         <p class="text-label-sm font-semibold text-secondary uppercase tracking-widest">Deep AI Performance Narrative</p>
       </div>
 
       {% if item.child.has_deep_insight %}
-      <div class="bg-teal-50/50 p-4 rounded-xl border border-teal-100/80 text-body-sm text-on-background leading-relaxed shadow-sm">
+      <div class="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100/80 text-body-sm text-on-background leading-relaxed shadow-sm">
         {{ item.ai_insight }}
       </div>
       {% else %}
