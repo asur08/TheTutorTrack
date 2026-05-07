@@ -1,4 +1,4 @@
-# Graph Report - /Users/lakshmi/Documents/GitHub/TutorTrack AI  (2026-04-27)
+# Graph Report - /Users/lakshmi/Documents/GitHub/TutorTrack AI  (2026-05-07)
 
 ## Corpus Check
 - 52 files · ~100,432 words
@@ -7,6 +7,8 @@
 ## Summary
 - 302 nodes · 485 edges · 21 communities detected
 - Extraction: 57% EXTRACTED · 21% INFERRED · 0% AMBIGUOUS · INFERRED: 100 edges (avg confidence: 0.61)
+- Recent Infrastructure Shift: Migrated from legacy Tailwind CDN to Tailwind CSS v4 (Vite-powered).
+- Recent UI Polish: Implemented 100px global content offset and 50% logo scaling for premium aesthetics.
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -194,3 +196,14 @@ _Questions this graph is uniquely positioned to answer:_
   _`Grade` has 10 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 7 inferred relationships involving `RecordStatus` (e.g. with `routers/records.py — All student-record-related endpoints.  Adapted from the Gue` and `Convert a raw Firestore dict to a validated StudentRecordResponse.`) actually correct?**
   _`RecordStatus` has 7 INFERRED edges - model-reasoned connections that need verification._
+---
+
+## 🛠️ Recent Architectural Shifts (Post-Graph)
+_Developments made after the initial graph check on 2026-04-27:_
+
+- **Tailwind CSS v4 Migration**: The project has fully transitioned from the legacy Play-CDN to a high-performance local production build using @tailwindcss/vite.
+- **Infrastructure Cleanup**: Removed all https://cdn.tailwindcss.com dependencies from Flask templates and tightened Content Security Policy (CSP) in app.py.
+- **Premium UX Refinement**: 
+  - Reduced overall Navbar height by 40% and tightened interactive element spacing.
+  - Increased Branding Logo visibility by **50%** across the entire platform.
+  - Implemented a **100px global layout spacer** to ensure maximum content clearance and reduced visual clutter.

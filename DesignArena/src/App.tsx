@@ -586,6 +586,7 @@ const App = () => {
     <div className="min-h-screen bg-white font-sans text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
       <Branding />
       <Navbar />
+      <div className="h-[100px]" />
       <main>
         <Hero />
         <Roles />

@@ -74,7 +74,8 @@ TutorTrack AI is an all-in-one academic management and student success platform 
 - **Secure Authentication**: OTP-based signup, time-limited password reset tokens, and seamless auth account linking.
 - **Set Password for Social Users**: Users signing up via Google can configure a password on their settings page to enable manual login.
 - **Forgot Password Flow with Recovery Email**: Sends recovery links directly via Email/Supabase for quick and secure access.
-- **Cinematic UI**: A premium, dark glassmorphism interface built with Next.js, React, and Tailwind CSS.
+- **Cinematic UI (v4)**: A premium, dark glassmorphism interface built with Next.js 15+, React 19, and Tailwind CSS v4.
+- **Enhanced Layout Spacing**: Implemented a 100px global offset for better content clearance and a slimmer, more modern navigation profile.
 - **Rate Limiting**: Protection against brute-force attacks and spam.
 
 ---
@@ -103,7 +104,7 @@ TutorTrack AI is an all-in-one academic management and student success platform 
 *Robust, scalable, and modern.*
 
 - **Backend**: Python / Flask 3 (REST API)
-- **Frontend**: Next.js 15+, React 19, Tailwind CSS
+- **Frontend**: Next.js 15+, React 19, Tailwind CSS v4 (Vite-powered)
 - **Database**: PostgreSQL (Production via Supabase) / SQLite (Development)
 - **AI Engine**: Google Gemini Pro & Flash (Generative AI + Vision)
 - **Analytics**: Recharts (Modern Dashboard Analytics)
