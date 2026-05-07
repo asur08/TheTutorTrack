@@ -13,3 +13,7 @@ test-results/
 instance/*.db
 package-lock.json
 instance/tutortrack.db
+frontend/node_modules
+frontend/dist
+frontend/coverage
+frontend/storybook-static
