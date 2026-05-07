@@ -1,0 +1,134 @@
+openapi: 3.1.0
+info:
+  title: TutorTrack AI API
+  version: '0.1.0'
+  description: >
+    Minimal OpenAPI describing the JSON endpoints exposed by the Flask
+    monolith. Schemathesis fuzzes against this spec — every endpoint
+    listed here gets random valid + invalid payloads thrown at it on
+    every CI run. Add new routes here as they ship; an undeclared route
+    is an unfuzzed route.
+servers:
+  - url: http://localhost:5001
+    description: Local dev
+  - url: https://www.thetutortrack.com
+    description: Production
+security:
+  - sessionCookie: []
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+  schemas:
+    Error:
+      type: object
+      additionalProperties: true
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        success:
+          type: boolean
+        error_code:
+          type: string
+    AuthReconcile:
+      type: object
+      required: [email, uuid]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 200
+        uuid:
+          type: string
+          maxLength: 64
+    HealthOk:
+      type: object
+      properties:
+        status:
+          type: string
+        timestamp:
+          type: string
+        services:
+          type: object
+          additionalProperties: true
+paths:
+  /healthz:
+    get:
+      operationId: healthz
+      summary: Liveness + dependency probe
+      security: []
+      responses:
+        '200':
+          description: All dependencies reachable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthOk' }
+        '503':
+          description: Degraded (one or more services failing)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthOk' }
+
+  /api/auth/reconcile:
+    post:
+      operationId: authReconcile
+      summary: Reconcile Supabase UUID with our internal user record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthReconcile' }
+      responses:
+        '200':
+          description: Reconciled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+                  role:   { type: string }
+        '400':
+          description: Missing email/uuid
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Tried to reconcile a different account
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /payment/{ledger_id}:
+    get:
+      operationId: paymentPage
+      summary: Fee payment view (protected)
+      parameters:
+        - in: path
+          name: ledger_id
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200': { description: Payment page rendered }
+        '302': { description: Redirect to login }
+        '401': { description: Unauthenticated }
+        '403': { description: Not the owner }
+        '404': { description: Not found }
+
+  /topup:
+    post:
+      operationId: topupCredits
+      summary: Add AI credits (protected)
+      responses:
+        '302': { description: Redirect post-action }
+        '401': { description: Unauthenticated }
+        '403': { description: Not a teacher }

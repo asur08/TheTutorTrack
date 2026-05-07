@@ -1,0 +1,92 @@
+# Argos visual regression on /, /pricing, /login.
+# Free tier: 5,000 screenshots/month. We currently use 9 per run; with
+# typical PR cadence this stays well under the cap.
+#
+# Required GitHub repo secrets:
+#   ARGOS_TOKEN  -- from https://app.argos-ci.com after installing the
+#                   Argos GitHub App on this repo.
+#
+# Security note: no untrusted user input (PR title/body/branch name)
+# is interpolated into any run: block, so command-injection vectors
+# documented at github.blog/security do not apply here.
+name: Visual regression
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  argos:
+    name: Argos screenshots
+    runs-on: ubuntu-latest
+    # Skip forks (they cannot read secrets anyway) and untrusted PRs.
+    if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+    env:
+      ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
+      FLASK_SECRET_KEY: ci-test-key-not-for-prod
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # Argos needs git history for baseline lookup
+
+      - name: Gate on ARGOS_TOKEN presence
+        id: gate
+        run: |
+          if [ -z "$ARGOS_TOKEN" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.skip != 'true'
+        with:
+          python-version: '3.11'
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.skip != 'true'
+        with:
+          node-version: '20'
+
+      - name: Install Python deps
+        if: steps.gate.outputs.skip != 'true'
+        run: pip install --no-cache-dir -r requirements.txt
+
+      - name: Install Node deps
+        if: steps.gate.outputs.skip != 'true'
+        run: npm ci || npm install
+
+      - name: Install Playwright browser
+        if: steps.gate.outputs.skip != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Boot Flask app
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          python -m flask --app app run --host 0.0.0.0 --port 5001 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5001/healthz >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Flask did not come up" >&2
+          exit 1
+
+      - name: Run visual-regression spec
+        if: steps.gate.outputs.skip != 'true'
+        run: npx playwright test tests/visual-regression.spec.ts --project=chromium
+
+      - name: Upload Playwright artifacts on failure
+        if: failure() && steps.gate.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

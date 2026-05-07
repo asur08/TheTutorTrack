@@ -1,0 +1,59 @@
+# Schemathesis fuzz against /api/* using openapi.yaml as the contract.
+# Free, OSS, no token required. Catches schema drift, 5xx-on-bad-input,
+# and missing-auth-default regressions.
+#
+# Security: no untrusted user input is interpolated into any run: block.
+name: API fuzz
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 4 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  schemathesis:
+    name: Schemathesis property tests
+    runs-on: ubuntu-latest
+    env:
+      FLASK_SECRET_KEY: ci-test-key-not-for-prod
+      SCHEMATHESIS_BASE_URL: http://127.0.0.1:5001
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install deps
+        run: pip install --no-cache-dir -r requirements.txt
+
+      - name: Boot Flask app
+        run: |
+          python -m flask --app app run --host 0.0.0.0 --port 5001 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5001/healthz >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Flask did not come up" >&2
+          exit 1
+
+      - name: Run Schemathesis (CLI mode)
+        run: |
+          schemathesis run \
+            --base-url "$SCHEMATHESIS_BASE_URL" \
+            --checks all \
+            --hypothesis-deadline 5000 \
+            --hypothesis-max-examples 25 \
+            --validate-schema true \
+            openapi.yaml
+
+      - name: Run pytest module too (fast path)
+        run: pytest -q tests/test_schemathesis.py
