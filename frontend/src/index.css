@@ -1,6 +1,4 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
 /* react-phone-number-input ships its own base CSS. Import here so the
    component is styled wherever it appears. */

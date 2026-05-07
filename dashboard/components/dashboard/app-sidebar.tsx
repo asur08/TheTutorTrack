@@ -78,7 +78,7 @@ export function AppSidebar() {
       <SidebarHeader className="border-b border-sidebar-border px-4 py-4">
         <div className="flex items-center gap-3">
           <img 
-            src="/logo_v7.png" 
+            src="/logo_v8.png" 
             alt="TutorTrack Logo" 
             className="h-12 w-auto [filter:drop-shadow(0px_2px_4px_rgba(0,0,0,0.1))]" 
           />

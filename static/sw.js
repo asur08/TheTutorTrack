@@ -15,7 +15,7 @@ const SHELL_ASSETS = [
   '/static/manifest.json',
   '/static/images/icon-192x192.webp',
   '/static/images/icon-512x512.webp',
-  '/static/images/logo_v7.png',
+  '/static/images/logo_v8.png',
 ];
 
 self.addEventListener('install', (event) => {
