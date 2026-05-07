@@ -171,8 +171,13 @@ if os.environ.get('DATABASE_URL'):
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 # S8 FIX: In production (DATABASE_URL set), crash if FLASK_SECRET_KEY missing.
 # Locally, allow fallback for development convenience.
+_is_production = (
+    os.environ.get('FLASK_ENV') == 'production'
+    or bool(os.environ.get('RENDER'))
+)
+
 import sys
-if os.environ.get('DATABASE_URL') and not os.environ.get('FLASK_SECRET_KEY'):
+if _is_production and not os.environ.get('FLASK_SECRET_KEY'):
     print(
         "\n[FATAL] FLASK_SECRET_KEY is not set in production. "
         "Session cookies, CSRF tokens, and password-reset links can be forged "
@@ -183,7 +188,7 @@ if os.environ.get('DATABASE_URL') and not os.environ.get('FLASK_SECRET_KEY'):
 app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-secret-key')
 app.config['WTF_CSRF_ENABLED'] = True
 app.config['WTF_CSRF_SSL_STRICT'] = False
-app.config['SESSION_COOKIE_SECURE'] = bool(os.environ.get('DATABASE_URL'))
+app.config['SESSION_COOKIE_SECURE'] = _is_production
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
@@ -2201,13 +2206,15 @@ def healthz():
 @app.route('/')
 def dashboard():
     if not current_user.is_authenticated:
+        if session.get('student_profile_id'):
+            return redirect(url_for('student_home'))
         return render_template('landing.html')
 
     if current_user.role == 'student':
-        # FIX 3: Redirect students who signed up via email to the proper login
-        flash("Email login is for teachers and parents. Students should use their Family Access Code on the Student Login tab.", "info")
-        logout_user()
-        return redirect(url_for('auth.login') + '#student-tab')
+        # S15 FIX: Instead of logging out students who hit the root, redirect
+        # them to their proper dashboard. This fixes the 'cannot stay logged in'
+        # issue when students click the logo or Home link.
+        return redirect(url_for('student_dashboard'))
     current_date = datetime.datetime.now().strftime("%A, %B %d, %Y")
 
     if current_user.is_superadmin:

@@ -28,7 +28,7 @@
 
   <!-- Form 1: Teacher/Parent -->
   <div id="form-teacher">
-    <form action="{{ url_for('auth.login') }}" method="POST" class="space-y-5">
+    <form action="{{ url_for('auth.login', next=next) }}" method="POST" class="space-y-5">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="test_secret_key" id="test_secret_key" value="">
       <div>
@@ -66,7 +66,7 @@
 
   <!-- Form 2: Student -->
   <div id="form-student" class="hidden">
-    <form action="{{ url_for('auth.login') }}" method="POST" class="space-y-5">
+    <form action="{{ url_for('auth.login', next=next) }}" method="POST" class="space-y-5">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="login_type" value="student">
       <div>

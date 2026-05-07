@@ -360,13 +360,15 @@ def verify(user_id):
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
     """Email/password and student-PIN login. Rate-limits attached at registration."""
-    from app import db, mail, User, StudentProfile, log
+    from app import db, mail, User, StudentProfile, log, is_safe_url
 
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
 
+    next_url = request.args.get('next')
+
     if request.method != 'POST':
-        return render_template('login.html')
+        return render_template('login.html', next=next_url)
 
     # Student PIN login (family code + PIN)
     if request.form.get('login_type') == 'student':
@@ -387,7 +389,9 @@ def login():
 
     try:
         password_valid = user and check_password_hash(user.password_hash, password)
-    except Exception:
+    except Exception as e:
+        # S18 FIX: Log the actual error to help diagnose hashing issues (e.g. missing scrypt)
+        log.error(f"Password check failed for user {username}: {e}")
         # Hash created with scrypt etc; force reset.
         flash(
             'Your account requires a password reset. Please use "Forgot password?" to set a new one.',
@@ -397,7 +401,7 @@ def login():
 
     if not password_valid:
         flash('Invalid username or password.', 'error')
-        return render_template('login.html')
+        return render_template('login.html', next=next_url)
 
     # Block suspended/deleted accounts
     if bool(getattr(user, 'is_suspended', False)) or (
@@ -436,6 +440,10 @@ def login():
         log.error(f"Login session creation failed for user {user.id}: {e}")
         flash('Login failed due to a server error. Please try again.', 'error')
         return redirect(url_for('auth.login'))
+
+    # Redirect to 'next' if safe, else role-based dashboard
+    if next_url and is_safe_url(next_url):
+        return redirect(next_url)
 
     if user.role == 'student':
         return redirect(url_for('student_dashboard'))
