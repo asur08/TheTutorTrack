@@ -14,9 +14,7 @@ import {
 const Branding = () => (
   <div className="relative w-full px-8 sm:px-16 pt-12 pb-8 flex justify-end z-10">
     <a href="/" className="transition-all duration-500 hover:scale-105 active:scale-95 group">
-      <span className="text-4xl font-black tracking-tighter text-indigo-600 drop-shadow-sm">
-        TutorTrack<span className="text-slate-900 group-hover:text-violet-600 transition-colors">AI</span>
-      </span>
+      <img src="/logo_v6.png" alt="TutorTrack Logo" className="h-16 md:h-24 w-auto" />
     </a>
   </div>
 );
@@ -493,9 +491,7 @@ const Footer = () => (
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-12 mb-24">
         <div className="col-span-2 lg:col-span-2">
           <div className="flex items-center mb-8">
-            <span className="text-3xl font-black tracking-tighter text-indigo-600">
-              TutorTrack<span className="text-slate-900">AI</span>
-            </span>
+            <img src="/logo_v6.png" alt="TutorTrack Logo" className="h-12 w-auto" />
           </div>
           <p className="text-slate-500 mb-10 max-w-sm text-lg font-medium leading-relaxed">
             The most advanced AI-powered platform for tutors, parents, and students in Kochi. Redefining the future of education.

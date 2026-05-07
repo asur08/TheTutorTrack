@@ -1199,7 +1199,8 @@ if _RUN_INLINE_MIGRATIONS:
                 db.session.execute(text(
                     "UPDATE users SET is_approved = TRUE WHERE is_approved IS NULL OR is_approved = FALSE"))
                 db.session.execute(text(
-                    "UPDATE users SET is_superadmin = TRUE, role = 'admin' WHERE username = 'tutortrackerai@gmail.com'"))
+                    "UPDATE users SET is_superadmin = TRUE, role = 'admin' WHERE username = :admin_email"),
+                    {"admin_email": os.environ.get('ADMIN_EMAILS', 'tutortrackerai@gmail.com').split(',')[0].strip()})
                 mark_migration_done('initial_user_verification_v3')
                 print(
                     "[MIGRATION] One-time: marked existing users verified/approved. Master admin promoted.")
@@ -1407,7 +1408,7 @@ def send_reset_email(user) -> None:
     reset_url = url_for('auth.reset_password', token=token, _external=True)
     msg = Message(
         subject="Password Reset Request - TutorTrack AI",
-        sender='tutortrackerai@gmail.com',
+        sender=os.environ.get('MAIL_DEFAULT_SENDER', 'tutortrackerai@gmail.com'),
         recipients=[user.username],
         body=(
             f"Hi,\n\n"
@@ -1909,8 +1910,9 @@ def submit_ticket():
     db.session.commit()
 
     try:
+        support_email = os.environ.get('SUPPORT_EMAIL', 'tutortrackerai@gmail.com')
         msg = Message(f"New Ticket from {current_user.username}: {subject}", recipients=[
-                      'tutortrackerai@gmail.com'])
+                      support_email])
         msg.body = f"User: {current_user.username}\nRole: {current_user.role}\n\nSubject: {subject}\n\nMessage:\n{message}"
         mail.send(msg)
     except Exception as e:

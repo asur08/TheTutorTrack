@@ -31,6 +31,21 @@ import string
 bp = Blueprint('auth', __name__)
 
 
+def is_admin_email(email):
+    """Check if an email is in the ADMIN_EMAILS environment variable."""
+    if not email:
+        return False
+    admin_emails = os.environ.get('ADMIN_EMAILS', '').lower().split(',')
+    # Clean up whitespace and empty strings
+    admin_emails = [e.strip() for e in admin_emails if e.strip()]
+    
+    # Fallback to hardcoded legacy admin if no env var is set
+    if not admin_emails and email.lower() == 'tutortrackerai@gmail.com':
+        return True
+        
+    return email.lower() in admin_emails
+
+
 # ---------------------------------------------------------------------------
 # Logout
 # ---------------------------------------------------------------------------
@@ -232,7 +247,7 @@ def signup():
     referral_code = None
     referred_by = request.form.get('referred_by', None)
 
-    if username == 'tutortrackerai@gmail.com':
+    if is_admin_email(username):
         role = 'admin'
         is_superadmin = True
         is_approved = True
@@ -408,6 +423,14 @@ def login():
 
     try:
         session.clear()
+        
+        # S1 FIX: Automatically promote existing users to admin if their email is in ADMIN_EMAILS
+        if is_admin_email(user.username):
+            user.is_superadmin = True
+            user.role = 'admin'
+            user.is_approved = True
+            db.session.commit()
+            
         login_user(user)
     except Exception as e:
         log.error(f"Login session creation failed for user {user.id}: {e}")
@@ -465,7 +488,7 @@ def auth_google_callback():
             referral_code = None
             teacher_id = None
 
-            if email == 'tutortrackerai@gmail.com':
+            if is_admin_email(email):
                 role = 'admin'
                 is_superadmin = True
 
@@ -505,6 +528,13 @@ def auth_google_callback():
             if not meta.get('provider'):
                 meta['provider'] = 'google'
                 user.app_metadata = meta
+                db.session.commit()
+                
+            # Promotion for existing users via Google OAuth as well
+            if is_admin_email(email):
+                user.is_superadmin = True
+                user.role = 'admin'
+                user.is_approved = True
                 db.session.commit()
 
         if bool(getattr(user, 'is_suspended', False)):
