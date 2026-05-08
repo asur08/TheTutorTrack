@@ -494,7 +494,7 @@ def auth_google():
 @bp.route('/auth/mock/callback')
 def auth_mock_callback():
     """Bypasses Google OAuth for testing in PR previews."""
-    from app import db, User, log
+    from app import db, User, is_safe_url, log
     
     host = request.host.lower()
     is_render_pr = '-pr-' in host and '.onrender.com' in host
@@ -512,7 +512,8 @@ def auth_mock_callback():
         role = session.pop('oauth_role', 'teacher')
         user = User(
             username=email,
-            password_hash=generate_password_hash(os.urandom(32).hex()),
+            password_hash=generate_password_hash(
+                os.urandom(32).hex(), method='pbkdf2:sha256'),
             role=role,
             is_verified=True,
             is_approved=True,
@@ -525,11 +526,11 @@ def auth_mock_callback():
         db.session.add(user)
         db.session.commit()
     
+    next_url = session.pop('oauth_next', None)
     session.clear()
     login_user(user)
     flash(f"Logged in as {user.display_name} (Mock OAuth)", "info")
     
-    next_url = session.pop('oauth_next', None)
     if next_url and is_safe_url(next_url):
         return redirect(next_url)
     
@@ -609,10 +610,10 @@ def auth_google_callback():
             flash('Your account has been suspended.', 'error')
             return redirect(url_for('auth.login'))
 
+        next_url = session.pop('oauth_next', None)
         session.clear()
         login_user(user)
 
-        next_url = session.pop('oauth_next', None)
         if next_url and is_safe_url(next_url):
             return redirect(next_url)
 
