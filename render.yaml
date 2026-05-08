@@ -2,6 +2,7 @@ services:
   - type: web
     name: tutortrack-ai
     env: python
+    previewsEnabled: true
     buildCommand: "./build.sh"
     # Use the gunicorn config so we get preload_app, recycling, and JSON
     # access logs (see gunicorn_config.py).
