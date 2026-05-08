@@ -58,6 +58,17 @@
       </svg>
       Continue with Google
     </a>
+    
+    {% if config.get('ENABLE_MOCK_OAUTH') or os.environ.get('ENABLE_MOCK_OAUTH') == 'true' %}
+    <div class="mt-4">
+      <a href="{{ url_for('auth.auth_mock_callback') }}" class="btn-indigo bg-emerald-600 hover:bg-emerald-700 border-none">
+        Sign in with Mock OAuth (Preview Only)
+      </a>
+      <p class="text-[10px] text-center text-slate-400 mt-1 italic">
+        Bypasses Google Redirect URI check for PR testing.
+      </p>
+    </div>
+    {% endif %}
     <p class="mt-6 text-center text-sm text-slate-400">
       Don't have an account?
       <a href="{{ url_for('auth.signup') }}" class="text-indigo-600 font-semibold hover:opacity-75 transition-opacity ml-1">Sign Up</a>

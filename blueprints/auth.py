@@ -473,8 +473,11 @@ def auth_google():
             log.warning(f"Unsafe next URL blocked in OAuth start: {next_url}")
 
     # Mock OAuth for PR Previews to bypass Google Redirect URI mismatch
-    if os.environ.get('IS_PULL_REQUEST') and os.environ.get('ENABLE_MOCK_OAUTH') == 'true':
-        log.info("Mock OAuth enabled for PR Preview. Redirecting to mock callback.")
+    is_preview = str(os.environ.get('IS_PULL_REQUEST')).lower() == 'true'
+    mock_enabled = str(os.environ.get('ENABLE_MOCK_OAUTH')).lower() == 'true'
+    
+    if mock_enabled and (is_preview or os.environ.get('RENDER')):
+        log.info("Mock OAuth triggered. Redirecting to mock callback.")
         return redirect(url_for('auth.auth_mock_callback'))
 
     redirect_uri = url_for('auth.auth_google_callback', _external=True)
@@ -486,7 +489,9 @@ def auth_mock_callback():
     """Bypasses Google OAuth for testing in PR previews."""
     from app import db, User, log
     
-    if not (os.environ.get('IS_PULL_REQUEST') and os.environ.get('ENABLE_MOCK_OAUTH') == 'true'):
+    mock_enabled = str(os.environ.get('ENABLE_MOCK_OAUTH')).lower() == 'true'
+    is_preview = str(os.environ.get('IS_PULL_REQUEST')).lower() == 'true'
+    if not (mock_enabled and (is_preview or os.environ.get('RENDER'))):
         abort(403)
 
     email = "preview-test@thetutortrack.com"
