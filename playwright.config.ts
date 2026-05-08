@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import 'dotenv/config';
 
 process.env.APP_ENV = 'testing';
 process.env.TEST_SECRET_KEY = 'super_secret_test_key_2026';
@@ -61,7 +62,9 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       env: {
         APP_ENV: 'testing',
-        TEST_SECRET_KEY: 'super_secret_test_key_2026'
+        TEST_SECRET_KEY: 'super_secret_test_key_2026',
+        ENABLE_MOCK_OAUTH: 'true',
+        IS_PULL_REQUEST: 'true'
       }
     },
     {
