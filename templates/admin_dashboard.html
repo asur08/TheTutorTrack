@@ -1,265 +1,427 @@
 {% extends "base.html" %}
 
 {% block title %}Admin Dashboard - TutorTrack AI{% endblock %}
-
 {% block page_title %}Super Admin Dashboard{% endblock %}
 
+{% block hero_logo %}{% endblock %}
+
 {% block content %}
-<!-- Tab Bar -->
-<div class="flex gap-0 border-b border-outline-variant mb-6 overflow-x-auto -mx-6 px-6">
-  <button id="tab-users-btn" onclick="showTab('users')"
-    class="tab-btn px-5 py-3 text-label-md border-b-2 border-primary text-primary whitespace-nowrap transition-colors">
-    User Management
-  </button>
-  <button id="tab-approvals-btn" onclick="showTab('approvals')"
-    class="tab-btn px-5 py-3 text-label-md border-b-2 border-transparent text-on-surface-variant hover:text-on-background whitespace-nowrap transition-colors">
-    Approvals
-  </button>
-  <button id="tab-financials-btn" onclick="showTab('financials')"
-    class="tab-btn px-5 py-3 text-label-md border-b-2 border-transparent text-on-surface-variant hover:text-on-background whitespace-nowrap transition-colors">
-    Financials
-  </button>
-  <button id="tab-support-btn" onclick="showTab('support')"
-    class="tab-btn px-5 py-3 text-label-md border-b-2 border-transparent text-on-surface-variant hover:text-on-background whitespace-nowrap transition-colors">
-    Support Inbox
-  </button>
-</div>
-
-<!-- User Management Tab -->
-<div id="tab-users">
-  <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-3">
-    Teachers
-    <span class="ml-1.5 bg-surface-container text-on-surface-variant px-2 py-0.5 rounded-full">{{ all_teachers|length }}</span>
-  </p>
-  {% if all_teachers %}
-    {% for teacher in all_teachers %}
-    <div class="flex items-center justify-between px-5 py-4 bg-white border border-outline-variant rounded-xl mb-2 stripe-shadow hover:border-outline transition-colors">
-      <div class="flex items-center gap-3 flex-1 min-w-0">
-        <div class="h-10 w-10 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0
-          {% if teacher.is_suspended %}bg-error{% elif teacher.account_status == 'deleted' %}bg-outline{% else %}bg-primary{% endif %}">
-          {{ teacher.username[0]|upper }}
-        </div>
-        <div class="min-w-0">
-          <p class="text-body-sm font-semibold text-on-background truncate">{{ teacher.username }}</p>
-          <p class="text-label-sm text-on-surface-variant mt-0.5">
-            Referral: {{ teacher.referral_code or '—' }} · Classes: {{ teacher.courses|length }} ·
-            {% if teacher.is_suspended %}
-            <span class="inline-block px-2 py-0.5 rounded-full bg-error-container text-on-error-container">Suspended</span>
-            {% elif teacher.account_status == 'deleted' %}
-            <span class="inline-block px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Deleted</span>
-            {% elif not teacher.is_approved %}
-            <span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Pending</span>
-            {% else %}
-            <span class="inline-block px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Active</span>
-            {% endif %}
-          </p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2 flex-shrink-0 ml-4">
-        <a href="{{ url_for('admin_impersonate', user_id=teacher.id) }}"
-          class="px-3 py-1.5 text-label-md rounded-lg bg-indigo-100 text-indigo-800 hover:bg-indigo-200 transition-colors flex items-center gap-1">
-          <span class="material-symbols-outlined text-[16px]">visibility</span>
-          View As
-        </a>
-        <form action="{{ url_for('update_role', user_id=teacher.id) }}" method="POST">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <select name="role" onchange="this.form.submit()"
-            class="text-label-md border border-outline-variant rounded-lg px-2 py-1.5 bg-surface-container-low text-on-background focus:outline-none focus:border-primary cursor-pointer">
-            <option value="teacher" {% if teacher.role=='teacher' %}selected{% endif %}>Teacher</option>
-            <option value="student" {% if teacher.role=='student' %}selected{% endif %}>Student</option>
-            <option value="parent" {% if teacher.role=='parent' %}selected{% endif %}>Parent</option>
-            <option value="admin" {% if teacher.role=='admin' %}selected{% endif %}>Admin</option>
-          </select>
-        </form>
-        {% if teacher.is_suspended %}
-        <form action="{{ url_for('unsuspend_user', user_id=teacher.id) }}" method="POST">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors">Reactivate</button>
-        </form>
-        {% else %}
-        <form action="{{ url_for('suspend_user', user_id=teacher.id) }}" method="POST">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">Suspend</button>
-        </form>
-        {% endif %}
-        <form action="{{ url_for('delete_user', user_id=teacher.id) }}" method="POST"
-          onsubmit="return confirm('Permanently delete this user and all their data? This cannot be undone.')">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-error-container text-on-error-container hover:bg-red-200 transition-colors">Delete</button>
-        </form>
-      </div>
+<div class="max-w-6xl mx-auto" data-motion="container">
+  
+  <!-- Header & Segmented Tabs -->
+  <div class="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6" data-motion="header">
+    <div>
+      <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Admin Dashboard</h1>
+      <p class="text-slate-500 mt-1 text-sm font-medium">Manage users, approvals, and platform financials.</p>
     </div>
-    {% endfor %}
-  {% else %}
-    <p class="text-body-sm text-on-surface-variant mt-2">No teachers registered yet.</p>
-  {% endif %}
-
-  <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mt-8 mb-3">
-    Students
-    <span class="ml-1.5 bg-surface-container text-on-surface-variant px-2 py-0.5 rounded-full">{{ all_students|length }}</span>
-  </p>
-  {% if all_students %}
-    {% for student in all_students %}
-    <div class="flex items-center justify-between px-5 py-4 bg-white border border-outline-variant rounded-xl mb-2 stripe-shadow hover:border-outline transition-colors">
-      <div class="flex items-center gap-3 flex-1 min-w-0">
-        <div class="h-10 w-10 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0
-          {% if student.is_suspended %}bg-error{% elif student.account_status == 'deleted' %}bg-outline{% endif %}"
-          {% if not student.is_suspended and student.account_status != 'deleted' %}style="background:#8b5cf6"{% endif %}>
-          {{ student.username[0]|upper }}
-        </div>
-        <div class="min-w-0">
-          <p class="text-body-sm font-semibold text-on-background truncate">{{ student.username }}</p>
-          <p class="text-label-sm text-on-surface-variant mt-0.5">
-            Referred by: {{ student.referred_by or '—' }} ·
-            {% if student.is_suspended %}
-            <span class="inline-block px-2 py-0.5 rounded-full bg-error-container text-on-error-container">Suspended</span>
-            {% elif student.account_status == 'deleted' %}
-            <span class="inline-block px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Deleted</span>
-            {% else %}
-            <span class="inline-block px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Active</span>
-            {% endif %}
-          </p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2 flex-shrink-0 ml-4">
-        <a href="{{ url_for('admin_impersonate', user_id=student.id) }}"
-          class="px-3 py-1.5 text-label-md rounded-lg bg-indigo-100 text-indigo-800 hover:bg-indigo-200 transition-colors flex items-center gap-1">
-          <span class="material-symbols-outlined text-[16px]">visibility</span>
-          View As
-        </a>
-        <form action="{{ url_for('update_role', user_id=student.id) }}" method="POST">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <select name="role" onchange="this.form.submit()"
-            class="text-label-md border border-outline-variant rounded-lg px-2 py-1.5 bg-surface-container-low text-on-background focus:outline-none focus:border-primary cursor-pointer">
-            <option value="student" {% if student.role=='student' %}selected{% endif %}>Student</option>
-            <option value="teacher" {% if student.role=='teacher' %}selected{% endif %}>Teacher</option>
-            <option value="parent" {% if student.role=='parent' %}selected{% endif %}>Parent</option>
-            <option value="admin" {% if student.role=='admin' %}selected{% endif %}>Admin</option>
-          </select>
-        </form>
-        {% if student.is_suspended %}
-        <form action="{{ url_for('unsuspend_user', user_id=student.id) }}" method="POST">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors">Reactivate</button>
-        </form>
-        {% else %}
-        <form action="{{ url_for('suspend_user', user_id=student.id) }}" method="POST">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">Suspend</button>
-        </form>
-        {% endif %}
-        <form action="{{ url_for('delete_user', user_id=student.id) }}" method="POST"
-          onsubmit="return confirm('Permanently delete this user? This cannot be undone.')">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="px-3 py-1.5 text-label-md rounded-lg bg-error-container text-on-error-container hover:bg-red-200 transition-colors">Delete</button>
-        </form>
-      </div>
+    
+    <!-- Premium Segmented Control -->
+    <div class="inline-flex p-1 bg-slate-100/80 backdrop-blur rounded-xl border border-slate-200/60 shadow-sm relative overflow-hidden">
+      <!-- Active background highlight (managed by JS, but we provide a default state via classes) -->
+      <button id="tab-users-btn" onclick="showTab('users')"
+        class="tab-btn relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all text-indigo-700 bg-white shadow-sm ring-1 ring-slate-900/5">
+        User Management
+      </button>
+      <button id="tab-approvals-btn" onclick="showTab('approvals')"
+        class="tab-btn relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-200/50">
+        Approvals
+      </button>
+      <button id="tab-financials-btn" onclick="showTab('financials')"
+        class="tab-btn relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-200/50">
+        Financials
+      </button>
+      <button id="tab-support-btn" onclick="showTab('support')"
+        class="tab-btn relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-200/50">
+        Support Inbox
+      </button>
     </div>
-    {% endfor %}
-  {% else %}
-    <p class="text-body-sm text-on-surface-variant mt-2">No students registered yet.</p>
-  {% endif %}
-</div>
+  </div>
 
-<!-- Approvals Tab -->
-<div id="tab-approvals" class="hidden">
-  <h2 class="text-h2 text-on-background mb-4">Pending Teacher Approvals</h2>
-  {% if pending_teachers %}
-  <div class="overflow-x-auto">
-    <table class="w-full border-collapse">
-      <thead>
-        <tr class="border-b border-outline-variant">
-          <th class="text-left py-3 px-4 text-label-sm text-on-surface-variant tracking-widest uppercase">Email</th>
-          <th class="text-left py-3 px-4 text-label-sm text-on-surface-variant tracking-widest uppercase">Referral Code Used</th>
-          <th class="text-right py-3 px-4 text-label-sm text-on-surface-variant tracking-widest uppercase">Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for teacher in pending_teachers %}
-        <tr class="border-b border-outline-variant last:border-0 hover:bg-surface-container-low transition-colors">
-          <td class="py-3 px-4 text-body-sm text-on-background">{{ teacher.username }}</td>
-          <td class="py-3 px-4 text-body-sm text-on-surface-variant">{{ teacher.referred_by or 'None' }}</td>
-          <td class="py-3 px-4 text-right">
-            <form action="{{ url_for('approve_teacher', teacher_id=teacher.id) }}" method="POST">
+  <!-- User Management Tab -->
+  <div id="tab-users" class="tab-content block">
+    <div class="flex items-center gap-3 mb-4 mt-8" data-motion="section-title">
+      <h2 class="text-xs font-bold text-slate-400 tracking-widest uppercase">Teachers</h2>
+      <span class="bg-indigo-50 text-indigo-600 font-bold text-xs px-2.5 py-0.5 rounded-full">{{ all_teachers|length }}</span>
+      <div class="h-px bg-slate-200 flex-1 ml-2"></div>
+    </div>
+    
+    <div class="space-y-3" id="teachers-list">
+      {% if all_teachers %}
+        {% for teacher in all_teachers %}
+        <div class="data-row flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white/80 backdrop-blur border border-slate-200/60 rounded-2xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:border-indigo-200 transition-all duration-300 gap-4">
+          <div class="flex items-center gap-4 flex-1 min-w-0">
+            <div class="h-11 w-11 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0 shadow-inner
+              {% if teacher.is_suspended %}bg-gradient-to-br from-red-400 to-red-600{% elif teacher.account_status == 'deleted' %}bg-gradient-to-br from-slate-300 to-slate-500{% else %}bg-gradient-to-br from-indigo-500 to-indigo-700{% endif %}">
+              {{ teacher.username[0]|upper }}
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-slate-900 truncate">{{ teacher.username }}</p>
+              <div class="flex items-center flex-wrap gap-2 mt-1">
+                <span class="text-xs text-slate-500 font-medium">Ref: {{ teacher.referral_code or '—' }}</span>
+                <span class="text-slate-300 text-[10px]">●</span>
+                <span class="text-xs text-slate-500 font-medium">Classes: {{ teacher.courses|length }}</span>
+                <span class="text-slate-300 text-[10px]">●</span>
+                {% if teacher.is_suspended %}
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-red-50 text-red-700 text-[11px] font-bold tracking-wide"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Suspended</span>
+                {% elif teacher.account_status == 'deleted' %}
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold tracking-wide"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Deleted</span>
+                {% elif not teacher.is_approved %}
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[11px] font-bold tracking-wide"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Pending</span>
+                {% else %}
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold tracking-wide"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Active</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+            <a href="{{ url_for('admin_impersonate', user_id=teacher.id) }}"
+              class="px-3 py-2 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-800 transition-colors flex items-center gap-1.5" data-motion="btn">
+              <span class="material-symbols-outlined text-[16px]">visibility</span>
+              View As
+            </a>
+            <form action="{{ url_for('update_role', user_id=teacher.id) }}" method="POST" class="m-0">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="px-4 py-1.5 bg-primary text-white text-label-md rounded-lg hover:bg-primary/90 transition-colors">Approve</button>
+              <select name="role" onchange="this.form.submit()"
+                class="text-xs font-semibold border border-slate-200 rounded-lg px-2.5 py-2 bg-white text-slate-700 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer transition-all hover:bg-slate-50">
+                <option value="teacher" {% if teacher.role=='teacher' %}selected{% endif %}>Teacher</option>
+                <option value="student" {% if teacher.role=='student' %}selected{% endif %}>Student</option>
+                <option value="parent" {% if teacher.role=='parent' %}selected{% endif %}>Parent</option>
+                <option value="admin" {% if teacher.role=='admin' %}selected{% endif %}>Admin</option>
+              </select>
             </form>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-    <p class="text-body-sm text-on-surface-variant mt-2">No pending teacher approvals at the moment.</p>
-  {% endif %}
-</div>
-
-<!-- Financials Tab -->
-<div id="tab-financials" class="hidden">
-  <h2 class="text-h2 text-on-background mb-6">Financial Overview</h2>
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div class="bg-white border border-outline-variant rounded-xl p-6 stripe-shadow">
-      <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-2">Active Trials</p>
-      <p class="text-display-sm font-bold text-primary">{{ active_trials }}</p>
-    </div>
-    <div class="bg-white border border-outline-variant rounded-xl p-6 stripe-shadow">
-      <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-2">Expired Trials</p>
-      <p class="text-display-sm font-bold text-error">{{ expired_trials }}</p>
-    </div>
-    <div class="bg-white border border-outline-variant rounded-xl p-6 stripe-shadow">
-      <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-2">Referrals Used</p>
-      <p class="text-display-sm font-bold text-secondary">{{ referrals_count }}</p>
-    </div>
-  </div>
-</div>
-
-<!-- Support Tab -->
-<div id="tab-support" class="hidden">
-  <h2 class="text-h2 text-on-background mb-4">Support Inbox</h2>
-  {% if open_tickets %}
-    {% for ticket in open_tickets %}
-    <div class="bg-white border border-outline-variant rounded-xl p-5 mb-3 stripe-shadow">
-      <div class="flex items-start justify-between gap-4">
-        <div class="flex-1 min-w-0">
-          <h3 class="text-h3 text-on-background mb-1">{{ ticket.subject }}</h3>
-          <p class="text-label-sm text-on-surface-variant">
-            From: {{ ticket.user.username }} · Role: {{ ticket.user.role }} · {{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}
-          </p>
+            {% if teacher.is_suspended %}
+            <form action="{{ url_for('unsuspend_user', user_id=teacher.id) }}" method="POST" class="m-0">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="px-3 py-2 text-xs font-bold rounded-lg bg-slate-800 text-white hover:bg-slate-900 transition-colors shadow-sm" data-motion="btn">Reactivate</button>
+            </form>
+            {% else %}
+            <form action="{{ url_for('suspend_user', user_id=teacher.id) }}" method="POST" class="m-0">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="px-3 py-2 text-xs font-bold rounded-lg bg-white border border-amber-200 text-amber-700 hover:bg-amber-50 hover:border-amber-300 transition-colors" data-motion="btn">Suspend</button>
+            </form>
+            {% endif %}
+            <form action="{{ url_for('delete_user', user_id=teacher.id) }}" method="POST" class="m-0"
+              onsubmit="return confirm('Permanently delete this user and all their data? This cannot be undone.')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="p-2 text-xs font-bold rounded-lg bg-white border border-red-100 text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors flex items-center justify-center" title="Delete" data-motion="btn">
+                <span class="material-symbols-outlined text-[18px]">delete</span>
+              </button>
+            </form>
+          </div>
         </div>
-        <form action="{{ url_for('resolve_ticket', ticket_id=ticket.id) }}" method="POST" class="flex-shrink-0">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="px-4 py-1.5 bg-primary text-white text-label-md rounded-lg hover:bg-primary/90 transition-colors">Mark Resolved</button>
-        </form>
-      </div>
-      <div class="mt-3 p-4 bg-surface-container-low rounded-lg">
-        <p class="text-body-sm text-on-background">{{ ticket.message }}</p>
+        {% endfor %}
+      {% else %}
+        <div class="p-8 text-center bg-white/50 border border-slate-200/50 rounded-2xl border-dashed">
+          <p class="text-sm font-medium text-slate-500">No teachers registered yet.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="flex items-center gap-3 mb-4 mt-12" data-motion="section-title">
+      <h2 class="text-xs font-bold text-slate-400 tracking-widest uppercase">Students</h2>
+      <span class="bg-indigo-50 text-indigo-600 font-bold text-xs px-2.5 py-0.5 rounded-full">{{ all_students|length }}</span>
+      <div class="h-px bg-slate-200 flex-1 ml-2"></div>
+    </div>
+    
+    <div class="space-y-3" id="students-list">
+      {% if all_students %}
+        {% for student in all_students %}
+        <div class="data-row flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white/80 backdrop-blur border border-slate-200/60 rounded-2xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:border-indigo-200 transition-all duration-300 gap-4">
+          <div class="flex items-center gap-4 flex-1 min-w-0">
+            <div class="h-11 w-11 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0 shadow-inner
+              {% if student.is_suspended %}bg-gradient-to-br from-red-400 to-red-600{% elif student.account_status == 'deleted' %}bg-gradient-to-br from-slate-300 to-slate-500{% else %}bg-gradient-to-br from-violet-500 to-violet-700{% endif %}">
+              {{ student.username[0]|upper }}
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-slate-900 truncate">{{ student.username }}</p>
+              <div class="flex items-center flex-wrap gap-2 mt-1">
+                <span class="text-xs text-slate-500 font-medium">Referred by: {{ student.referred_by or '—' }}</span>
+                <span class="text-slate-300 text-[10px]">●</span>
+                {% if student.is_suspended %}
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-red-50 text-red-700 text-[11px] font-bold tracking-wide"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Suspended</span>
+                {% elif student.account_status == 'deleted' %}
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold tracking-wide"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Deleted</span>
+                {% else %}
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold tracking-wide"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Active</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+            <a href="{{ url_for('admin_impersonate', user_id=student.id) }}"
+              class="px-3 py-2 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-800 transition-colors flex items-center gap-1.5" data-motion="btn">
+              <span class="material-symbols-outlined text-[16px]">visibility</span>
+              View As
+            </a>
+            <form action="{{ url_for('update_role', user_id=student.id) }}" method="POST" class="m-0">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="role" onchange="this.form.submit()"
+                class="text-xs font-semibold border border-slate-200 rounded-lg px-2.5 py-2 bg-white text-slate-700 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer transition-all hover:bg-slate-50">
+                <option value="student" {% if student.role=='student' %}selected{% endif %}>Student</option>
+                <option value="teacher" {% if student.role=='teacher' %}selected{% endif %}>Teacher</option>
+                <option value="parent" {% if student.role=='parent' %}selected{% endif %}>Parent</option>
+                <option value="admin" {% if student.role=='admin' %}selected{% endif %}>Admin</option>
+              </select>
+            </form>
+            {% if student.is_suspended %}
+            <form action="{{ url_for('unsuspend_user', user_id=student.id) }}" method="POST" class="m-0">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="px-3 py-2 text-xs font-bold rounded-lg bg-slate-800 text-white hover:bg-slate-900 transition-colors shadow-sm" data-motion="btn">Reactivate</button>
+            </form>
+            {% else %}
+            <form action="{{ url_for('suspend_user', user_id=student.id) }}" method="POST" class="m-0">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="px-3 py-2 text-xs font-bold rounded-lg bg-white border border-amber-200 text-amber-700 hover:bg-amber-50 hover:border-amber-300 transition-colors" data-motion="btn">Suspend</button>
+            </form>
+            {% endif %}
+            <form action="{{ url_for('delete_user', user_id=student.id) }}" method="POST" class="m-0"
+              onsubmit="return confirm('Permanently delete this user? This cannot be undone.')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="p-2 text-xs font-bold rounded-lg bg-white border border-red-100 text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors flex items-center justify-center" title="Delete" data-motion="btn">
+                <span class="material-symbols-outlined text-[18px]">delete</span>
+              </button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="p-8 text-center bg-white/50 border border-slate-200/50 rounded-2xl border-dashed">
+          <p class="text-sm font-medium text-slate-500">No students registered yet.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Approvals Tab -->
+  <div id="tab-approvals" class="tab-content hidden">
+    <div class="flex items-center gap-3 mb-6" data-motion="section-title">
+      <h2 class="text-xs font-bold text-slate-400 tracking-widest uppercase">Pending Approvals</h2>
+      <div class="h-px bg-slate-200 flex-1 ml-2"></div>
+    </div>
+    
+    {% if pending_teachers %}
+    <div class="bg-white/80 backdrop-blur border border-slate-200/60 rounded-2xl shadow-sm overflow-hidden" data-motion="table">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/50 border-b border-slate-200/60">
+              <th class="py-4 px-6 text-xs font-bold text-slate-500 uppercase tracking-wider">Email</th>
+              <th class="py-4 px-6 text-xs font-bold text-slate-500 uppercase tracking-wider">Referral Code Used</th>
+              <th class="py-4 px-6 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for teacher in pending_teachers %}
+            <tr class="data-row hover:bg-slate-50/50 transition-colors group">
+              <td class="py-4 px-6">
+                <div class="flex items-center gap-3">
+                  <div class="h-8 w-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-bold">
+                    {{ teacher.username[0]|upper }}
+                  </div>
+                  <span class="text-sm font-semibold text-slate-900">{{ teacher.username }}</span>
+                </div>
+              </td>
+              <td class="py-4 px-6 text-sm text-slate-500 font-medium">
+                {{ teacher.referred_by or '<span class="text-slate-300">None</span>'|safe }}
+              </td>
+              <td class="py-4 px-6 text-right">
+                <form action="{{ url_for('approve_teacher', teacher_id=teacher.id) }}" method="POST" class="m-0 inline-block">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-lg shadow-sm shadow-indigo-200 hover:bg-indigo-700 hover:shadow-md hover:-translate-y-0.5 transition-all" data-motion="btn">Approve Access</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
     </div>
-    {% endfor %}
-  {% else %}
-    <p class="text-body-sm text-on-surface-variant mt-2">All caught up! No open support tickets.</p>
-  {% endif %}
+    {% else %}
+      <div class="p-12 text-center bg-white/50 border border-slate-200/50 rounded-2xl border-dashed" data-motion="empty">
+        <div class="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4">
+          <span class="material-symbols-outlined text-3xl">done_all</span>
+        </div>
+        <h3 class="text-base font-bold text-slate-900 mb-1">You're all caught up!</h3>
+        <p class="text-sm font-medium text-slate-500">No pending teacher approvals at the moment.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Financials Tab -->
+  <div id="tab-financials" class="tab-content hidden">
+    <div class="flex items-center gap-3 mb-6" data-motion="section-title">
+      <h2 class="text-xs font-bold text-slate-400 tracking-widest uppercase">Financial Overview</h2>
+      <div class="h-px bg-slate-200 flex-1 ml-2"></div>
+    </div>
+    
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+      <div class="kpi-card relative overflow-hidden bg-white/80 backdrop-blur border border-slate-200/60 rounded-2xl p-6 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:-translate-y-1 transition-all duration-300 group">
+        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+          <span class="material-symbols-outlined text-6xl text-emerald-500">trending_up</span>
+        </div>
+        <p class="text-xs font-bold text-slate-500 tracking-widest uppercase mb-3 relative z-10">Active Trials</p>
+        <p class="text-4xl font-black text-slate-900 relative z-10">{{ active_trials }}</p>
+        <div class="mt-4 flex items-center gap-2 text-xs font-semibold text-emerald-600 bg-emerald-50 w-max px-2.5 py-1 rounded-md">
+          <span class="material-symbols-outlined text-[14px]">arrow_upward</span> Healthy
+        </div>
+      </div>
+      
+      <div class="kpi-card relative overflow-hidden bg-white/80 backdrop-blur border border-slate-200/60 rounded-2xl p-6 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:-translate-y-1 transition-all duration-300 group">
+        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+          <span class="material-symbols-outlined text-6xl text-red-500">timer_off</span>
+        </div>
+        <p class="text-xs font-bold text-slate-500 tracking-widest uppercase mb-3 relative z-10">Expired Trials</p>
+        <p class="text-4xl font-black text-slate-900 relative z-10">{{ expired_trials }}</p>
+        <div class="mt-4 flex items-center gap-2 text-xs font-semibold text-red-600 bg-red-50 w-max px-2.5 py-1 rounded-md">
+          <span class="material-symbols-outlined text-[14px]">info</span> Action Needed
+        </div>
+      </div>
+      
+      <div class="kpi-card relative overflow-hidden bg-white/80 backdrop-blur border border-slate-200/60 rounded-2xl p-6 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:-translate-y-1 transition-all duration-300 group">
+        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+          <span class="material-symbols-outlined text-6xl text-indigo-500">group_add</span>
+        </div>
+        <p class="text-xs font-bold text-slate-500 tracking-widest uppercase mb-3 relative z-10">Referrals Used</p>
+        <p class="text-4xl font-black text-slate-900 relative z-10">{{ referrals_count }}</p>
+        <div class="mt-4 flex items-center gap-2 text-xs font-semibold text-indigo-600 bg-indigo-50 w-max px-2.5 py-1 rounded-md">
+          <span class="material-symbols-outlined text-[14px]">groups</span> Growing
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Support Tab -->
+  <div id="tab-support" class="tab-content hidden">
+    <div class="flex items-center gap-3 mb-6" data-motion="section-title">
+      <h2 class="text-xs font-bold text-slate-400 tracking-widest uppercase">Support Inbox</h2>
+      <div class="h-px bg-slate-200 flex-1 ml-2"></div>
+    </div>
+    
+    <div class="space-y-4">
+      {% if open_tickets %}
+        {% for ticket in open_tickets %}
+        <div class="data-row bg-white/80 backdrop-blur border border-slate-200/60 rounded-2xl p-5 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:border-indigo-200 transition-all duration-300">
+          <div class="flex flex-col sm:flex-row items-start justify-between gap-4">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-3 mb-2">
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
+                  {{ ticket.user.username[0]|upper }}
+                </span>
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900 truncate">{{ ticket.subject }}</h3>
+                  <p class="text-xs text-slate-500 font-medium">
+                    {{ ticket.user.username }} <span class="text-slate-300 mx-1">●</span> <span class="capitalize">{{ ticket.user.role }}</span> <span class="text-slate-300 mx-1">●</span> {{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <form action="{{ url_for('resolve_ticket', ticket_id=ticket.id) }}" method="POST" class="flex-shrink-0 m-0">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="px-4 py-2 bg-white border border-emerald-200 text-emerald-700 font-bold text-xs rounded-lg shadow-sm hover:bg-emerald-50 hover:border-emerald-300 transition-colors flex items-center gap-1.5" data-motion="btn">
+                <span class="material-symbols-outlined text-[16px]">check_circle</span> Mark Resolved
+              </button>
+            </form>
+          </div>
+          <div class="mt-4 p-4 bg-slate-50/80 rounded-xl border border-slate-100 text-sm text-slate-700 leading-relaxed font-medium">
+            {{ ticket.message }}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="p-12 text-center bg-white/50 border border-slate-200/50 rounded-2xl border-dashed" data-motion="empty">
+          <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4">
+            <span class="material-symbols-outlined text-3xl">inbox</span>
+          </div>
+          <h3 class="text-base font-bold text-slate-900 mb-1">Inbox Zero</h3>
+          <p class="text-sm font-medium text-slate-500">All caught up! No open support tickets.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<!-- Framer Motion Vanilla JS via CDN -->
+<script type="module">
+  import { animate, stagger, spring } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm"
+
+  // Initial load animations
+  document.addEventListener("DOMContentLoaded", () => {
+    // Header slides down
+    animate("[data-motion='header']", { opacity: [0, 1], y: [-20, 0] }, { duration: 0.6, easing: spring({ stiffness: 100, damping: 20 }) });
+    
+    // Animate active tab contents on load
+    animateActiveTabContent();
+    
+    // Add micro-interactions to buttons
+    document.querySelectorAll("[data-motion='btn']").forEach(btn => {
+      btn.addEventListener("mousedown", () => animate(btn, { scale: 0.95 }, { duration: 0.1 }));
+      btn.addEventListener("mouseup", () => animate(btn, { scale: 1 }, { duration: 0.15, easing: spring() }));
+      btn.addEventListener("mouseleave", () => animate(btn, { scale: 1 }, { duration: 0.15, easing: spring() }));
+    });
+  });
+
+  // Function to animate the contents of the currently visible tab
+  window.animateActiveTabContent = function() {
+    // Animate section titles
+    animate(".tab-content:not(.hidden) [data-motion='section-title']", 
+            { opacity: [0, 1], x: [-20, 0] }, 
+            { duration: 0.5, easing: spring() });
+            
+    // Stagger data rows (tables, lists)
+    const rows = document.querySelectorAll(".tab-content:not(.hidden) .data-row");
+    if (rows.length > 0) {
+      animate(rows, 
+              { opacity: [0, 1], y: [20, 0] }, 
+              { delay: stagger(0.05), duration: 0.4, easing: spring({ stiffness: 100, damping: 20 }) });
+    }
+    
+    // Stagger KPI cards
+    const cards = document.querySelectorAll(".tab-content:not(.hidden) .kpi-card");
+    if (cards.length > 0) {
+      animate(cards, 
+              { opacity: [0, 1], scale: [0.95, 1], y: [20, 0] }, 
+              { delay: stagger(0.1), duration: 0.5, easing: spring({ stiffness: 100, damping: 20 }) });
+    }
+    
+    // Empty states
+    animate(".tab-content:not(.hidden) [data-motion='empty']", 
+            { opacity: [0, 1], scale: [0.98, 1] }, 
+            { duration: 0.4 });
+  };
+
+  // Original tab switching logic, enhanced with animations
   var tabIds = ['users', 'approvals', 'financials', 'support'];
 
-  function showTab(id) {
-    tabIds.forEach(function(tid) {
-      var content = document.getElementById('tab-' + tid);
-      var btn = document.getElementById('tab-' + tid + '-btn');
-      if (tid === id) {
-        content.classList.remove('hidden');
-        btn.classList.remove('border-transparent', 'text-on-surface-variant');
-        btn.classList.add('border-primary', 'text-primary');
-      } else {
-        content.classList.add('hidden');
-        btn.classList.remove('border-primary', 'text-primary');
-        btn.classList.add('border-transparent', 'text-on-surface-variant');
-      }
+  window.showTab = function(id) {
+    // First, fade out current content slightly
+    animate(".tab-content:not(.hidden)", { opacity: 0, y: 10 }, { duration: 0.2 }).finished.then(() => {
+      
+      tabIds.forEach(function(tid) {
+        var content = document.getElementById('tab-' + tid);
+        var btn = document.getElementById('tab-' + tid + '-btn');
+        
+        if (tid === id) {
+          content.classList.remove('hidden');
+          // Reset opacity/y for the incoming animation
+          content.style.opacity = '0';
+          
+          // Premium Active Button Styles
+          btn.classList.remove('text-slate-600', 'hover:text-slate-900', 'hover:bg-slate-200/50');
+          btn.classList.add('text-indigo-700', 'bg-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5');
+        } else {
+          content.classList.add('hidden');
+          
+          // Premium Inactive Button Styles
+          btn.classList.remove('text-indigo-700', 'bg-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5');
+          btn.classList.add('text-slate-600', 'hover:text-slate-900', 'hover:bg-slate-200/50');
+        }
+      });
+      
+      // Animate the new content in
+      window.animateActiveTabContent();
     });
   }
 </script>
