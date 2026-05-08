@@ -11,7 +11,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Teacher Dashboard - Batch Management', () => {
   
   // Base URL should be configured in playwright.config.ts or passed as an environment variable
-  const BASE_URL = process.env.BASE_URL || 'http://localhost:5001';
+  const BASE_URL = process.env.BASE_URL || 'http://localhost:5005';
 
   test.beforeEach(async ({ page }) => {
     // Global Network Guard: Fail and log on non-200 OK responses
