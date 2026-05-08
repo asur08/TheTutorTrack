@@ -167,6 +167,19 @@ if SUPABASE_URL and SUPABASE_KEY:
         print(f"[SUPABASE] Failed to initialize Supabase client: {e}")
 
 app = Flask(__name__)
+
+# O3/S18 FIX: When running app.py directly as __main__, blueprints that
+# import "from app import db" would normally trigger a second import of
+# app.py (as the 'app' module), creating a second db instance. We alias
+# __main__ to 'app' in sys.modules to prevent this duplication.
+if __name__ == '__main__':
+    import sys as _sys
+    _sys.modules['app'] = _sys.modules['__main__']
+
+if os.environ.get('APP_ENV') == 'testing':
+    app.config['TESTING'] = True
+    app.config['RATELIMIT_ENABLED'] = False
+    app.config['WTF_CSRF_ENABLED'] = False
 if os.environ.get('DATABASE_URL'):
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 # S8 FIX: In production (DATABASE_URL set), crash if FLASK_SECRET_KEY missing.
@@ -186,7 +199,8 @@ if _is_production and not os.environ.get('FLASK_SECRET_KEY'):
     )
     sys.exit(1)
 app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-secret-key')
-app.config['WTF_CSRF_ENABLED'] = True
+if app.config.get('WTF_CSRF_ENABLED') is not False:
+    app.config['WTF_CSRF_ENABLED'] = True
 app.config['WTF_CSRF_SSL_STRICT'] = False
 app.config['SESSION_COOKIE_SECURE'] = _is_production
 app.config['SESSION_COOKIE_HTTPONLY'] = True
@@ -1588,6 +1602,38 @@ def student_join():
     return jsonify({'success': True, 'message': 'Successfully joined the teacher roster!', 'status': 'Unassigned'}), 201
 
 
+@app.route('/api/students', methods=['GET'])
+@login_required
+def api_students():
+    """
+    Returns a JSON list of students associated with the current teacher.
+    Used by E2E tests and dashboard widgets.
+    """
+    if current_user.role != 'teacher':
+        return jsonify({'success': False, 'message': 'Only teachers can access student lists'}), 403
+        
+    students_data = []
+    try:
+        # Get students from batches owned by the teacher
+        my_courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+        for course in my_courses:
+            for batch in course.batches:
+                # 'students' is the relationship name in the Batch model
+                for sp in batch.students:
+                    students_data.append({
+                        'id': sp.id,
+                        'name': sp.name,
+                        'grade': course.grade_level,
+                        'subject': course.subject,
+                        'batch': batch.name,
+                        'family_code': sp.family_access_code
+                    })
+    except Exception as e:
+        log.warning(f"Failed to fetch students from batches: {e}")
+        
+    return jsonify(students_data)
+
+
 @app.route('/api/schedule/create', methods=['POST'])
 @login_required
 def schedule_create():
@@ -2252,9 +2298,10 @@ def dashboard():
 
             all_students = []
             for sp in all_students_raw:
-                attendance_cnt = Attendance.query.filter_by(student_id=sp.id).count() if hasattr(sp, 'batch_id') else 0
-                quiz_cnt = QuizAttempt.query.filter_by(student_id=sp.id).count() if hasattr(sp, 'batch_id') else 0
-                is_profile = hasattr(sp, 'batch_id')
+                is_profile = isinstance(sp, StudentProfile)
+                attendance_cnt = Attendance.query.filter_by(student_id=sp.id).count() if is_profile else 0
+                quiz_cnt = QuizAttempt.query.filter_by(student_id=sp.id).count() if is_profile else 0
+                
                 batch_name = 'No Batch'
                 if is_profile and sp.batch:
                     batch_name = sp.batch.name
@@ -2319,9 +2366,16 @@ def dashboard():
             this_week_sessions.sort(key=lambda x: x['session'].date)
 
             # Fetch roster and student corner posts for teacher
-            rostered_students = StudentRoster.query.filter_by(teacher_id=current_user.id).all()
-            pending_posts = StudentPost.query.join(Batch).join(CourseClass).filter(CourseClass.user_id == current_user.id, StudentPost.status == 'Pending').all()
-            approved_posts_teacher = StudentPost.query.join(Batch).join(CourseClass).filter(CourseClass.user_id == current_user.id, StudentPost.status == 'Published').all()
+            try:
+                rostered_students = StudentRoster.query.filter_by(teacher_id=current_user.id).all()
+                pending_posts = StudentPost.query.join(Batch).join(CourseClass).filter(CourseClass.user_id == current_user.id, StudentPost.status == 'Pending').all()
+                approved_posts_teacher = StudentPost.query.join(Batch).join(CourseClass).filter(CourseClass.user_id == current_user.id, StudentPost.status == 'Published').all()
+            except Exception as e:
+                db.session.rollback()
+                app.logger.warning(f"Failed to fetch roster/posts (missing tables): {e}")
+                rostered_students = []
+                pending_posts = []
+                approved_posts_teacher = []
 
             teacher_code = get_or_create_teacher_code(current_user.id)
 
@@ -2333,18 +2387,24 @@ def dashboard():
             overall_syllabus_mastery = round(sum(all_syllabus_pcts) / len(all_syllabus_pcts)) if all_syllabus_pcts else 0
             
             # Unpaid Dues
-            unpaid_fees = FeeLedger.query.join(CourseClass).filter(
-                CourseClass.user_id == current_user.id,
-                FeeLedger.status != 'confirmed'
-            ).all()
-            total_unpaid_amount = sum(f.amount_due for f in unpaid_fees)
-            pending_fee_count = len([f for f in unpaid_fees if f.status == 'claimed_paid'])
+            try:
+                unpaid_fees = FeeLedger.query.join(CourseClass).filter(
+                    CourseClass.user_id == current_user.id,
+                    FeeLedger.status != 'confirmed'
+                ).all()
+                total_unpaid_amount = sum(f.amount_due for f in unpaid_fees)
+                pending_fee_count = len([f for f in unpaid_fees if f.status == 'claimed_paid'])
+            except Exception as e:
+                db.session.rollback()
+                app.logger.warning(f"Failed to fetch fee ledger (missing tables): {e}")
+                total_unpaid_amount = 0
+                pending_fee_count = 0
 
             summary_metrics = {
                 'total_students': total_students,
-                'overall_syllabus_mastery': overall_syllabus_mastery,
+                'overall_syllabus': overall_syllabus_mastery,
                 'total_unpaid_amount': total_unpaid_amount,
-                'pending_fee_count': pending_fee_count
+                'unpaid_dues': pending_fee_count
             }
 
             return render_template('index.html', 
@@ -4353,9 +4413,7 @@ def toggle_syllabus_topic(batch_id):
         return jsonify({"error": "Internal Server Error"}), 500
 
 
-if __name__ == '__main__':
-    app.run(debug=os.environ.get('FLASK_DEBUG',
-            'false').lower() == 'true', port=5001)
+
 @app.route('/ai/generate_quiz/<int:topic_id>', methods=['POST'])
 @login_required
 def generate_ai_quiz(topic_id):
@@ -4650,3 +4708,7 @@ _attach_limit('auth.login',           "10 per minute")
 _login_view = app.view_functions.get('auth.login')
 if _login_view is not None:
     app.view_functions['auth.login'] = _student_pin_limit(_login_view)
+
+if __name__ == '__main__':
+    app.run(debug=os.environ.get('FLASK_DEBUG',
+            'false').lower() == 'true', port=5005)
