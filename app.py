@@ -49,14 +49,16 @@ _RECOMMENDED_PROD_ENV = (
     'MAIL_USERNAME',
     'MAIL_PASSWORD',
 )
-if os.environ.get('FLASK_ENV') == 'production' or os.environ.get('RENDER'):
+if (os.environ.get('FLASK_ENV') == 'production' or os.environ.get('RENDER')) and not os.environ.get('IS_PULL_REQUEST'):
     _missing = [k for k in _REQUIRED_PROD_ENV if not os.environ.get(k)]
     if _missing:
         log.critical(
             "FATAL: required env vars missing in production: %s. "
-            "Refusing to start.", ", ".join(_missing)
+            "Refusing to start (IS_PULL_REQUEST not detected).", ", ".join(_missing)
         )
         _sys.exit(1)
+elif os.environ.get('IS_PULL_REQUEST'):
+    log.info("Pull Request Preview detected. Skipping fatal env checks and falling back to defaults.")
     _soft_missing = [k for k in _RECOMMENDED_PROD_ENV if not os.environ.get(k)]
     if _soft_missing:
         log.warning(
@@ -190,7 +192,7 @@ _is_production = (
 )
 
 import sys
-if _is_production and not os.environ.get('FLASK_SECRET_KEY'):
+if _is_production and not os.environ.get('FLASK_SECRET_KEY') and not os.environ.get('IS_PULL_REQUEST'):
     print(
         "\n[FATAL] FLASK_SECRET_KEY is not set in production. "
         "Session cookies, CSRF tokens, and password-reset links can be forged "
