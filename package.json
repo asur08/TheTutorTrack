@@ -9,7 +9,9 @@
   "scripts": {
     "test": "playwright test",
     "test:visual": "playwright test tests/visual-regression.spec.ts",
-    "test:journey": "playwright test tests/journey-onboarding.spec.ts"
+    "test:journey": "playwright test tests/journey-onboarding.spec.ts",
+    "build:css": "npx tailwindcss -i ./static/css/input.css -o ./static/css/main.css --content './templates/**/*.html' --content './DesignArena/src/**/*.tsx'",
+    "watch:css": "npx tailwindcss -i ./static/css/input.css -o ./static/css/main.css --content './templates/**/*.html' --content './DesignArena/src/**/*.tsx' --watch"
   },
   "repository": {
     "type": "git",
@@ -26,6 +28,7 @@
   "devDependencies": {
     "@argos-ci/playwright": "^4.0.0",
     "@playwright/test": "^1.59.1",
+    "@tailwindcss/cli": "^4.2.4",
     "@types/node": "^25.6.0",
     "tailwindcss": "^4.2.4",
     "typescript": "^6.0.3"

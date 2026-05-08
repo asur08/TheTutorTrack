@@ -6,26 +6,7 @@
 <title>{% block title %}TutorTrack AI{% endblock %}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet"/>
-<script id="tailwind-config">
-tailwind.config = {
-  theme: {
-    extend: {
-      colors: {
-        "primary": "#4f46e5",
-        "accent": "#7c3aed",
-        "background": "#312e81",
-        "surface": "#161b22",
-        "on-background": "#f0f6fc",
-        "secondary": "rgba(240,246,252,0.45)",
-        "outline-variant": "rgba(255,255,255,0.08)"
-      },
-      fontFamily: {
-        "sans": ["Inter", "ui-sans-serif", "system-ui"]
-      }
-    }
-  }
-}
-</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
 <style>
 * { box-sizing: border-box; }
 body { font-family: 'Inter', sans-serif; }

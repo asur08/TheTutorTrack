@@ -6,6 +6,10 @@ set -euo pipefail
 echo "[build] installing python deps"
 pip install --no-cache-dir -r requirements.txt
 
+echo "[build] installing node deps and building css"
+npm install
+npm run build:css
+
 echo "[build] running database migrations (alembic)"
 FLASK_APP=app.py flask db upgrade
 
