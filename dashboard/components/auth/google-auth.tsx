@@ -49,7 +49,7 @@ export function GoogleAuthCard() {
 
       if (error) throw error
     } catch (error) {
-      console.error('Error signing in:', error)
+      console.error("🚨 GOOGLE AUTH FAILURE DETECTED:", error.message || error);
     } finally {
       setLoading(false)
     }

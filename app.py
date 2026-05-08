@@ -246,7 +246,6 @@ try:
             "'unsafe-eval'",    # Required for some Tailwind Play CDN features
             "https://unpkg.com",
             "https://accounts.google.com",
-            "https://cdn.tailwindcss.com",
             "https://cdn.jsdelivr.net",
         ],
         'style-src': [
