@@ -368,7 +368,9 @@ def login():
     next_url = request.args.get('next')
 
     if request.method != 'POST':
-        mock_enabled = str(os.environ.get('ENABLE_MOCK_OAUTH')).lower() == 'true'
+        host = request.host.lower()
+        is_render_pr = '-pr-' in host and '.onrender.com' in host
+        mock_enabled = is_render_pr or str(os.environ.get('ENABLE_MOCK_OAUTH', 'false')).lower() == 'true'
         return render_template('login.html', next=next_url, mock_enabled=mock_enabled)
 
 
@@ -475,11 +477,14 @@ def auth_google():
             log.warning(f"Unsafe next URL blocked in OAuth start: {next_url}")
 
     # Mock OAuth for PR Previews to bypass Google Redirect URI mismatch
+    host = request.host.lower()
+    is_render_pr = '-pr-' in host and '.onrender.com' in host
     is_preview = str(os.environ.get('IS_PULL_REQUEST')).lower() == 'true'
-    mock_enabled = str(os.environ.get('ENABLE_MOCK_OAUTH')).lower() == 'true'
+    mock_enabled = str(os.environ.get('ENABLE_MOCK_OAUTH', 'false')).lower() == 'true'
     
-    if mock_enabled and (is_preview or os.environ.get('RENDER')):
-        log.info("Mock OAuth triggered. Redirecting to mock callback.")
+    # Trigger mock if explicitly enabled OR if we're clearly on a Render PR preview
+    if (mock_enabled and (is_preview or os.environ.get('RENDER'))) or is_render_pr:
+        log.info(f"Mock OAuth triggered for host: {host}. Redirecting to mock callback.")
         return redirect(url_for('auth.auth_mock_callback'))
 
     redirect_uri = url_for('auth.auth_google_callback', _external=True)
@@ -491,9 +496,12 @@ def auth_mock_callback():
     """Bypasses Google OAuth for testing in PR previews."""
     from app import db, User, log
     
-    mock_enabled = str(os.environ.get('ENABLE_MOCK_OAUTH')).lower() == 'true'
+    host = request.host.lower()
+    is_render_pr = '-pr-' in host and '.onrender.com' in host
+    mock_enabled = str(os.environ.get('ENABLE_MOCK_OAUTH', 'false')).lower() == 'true'
     is_preview = str(os.environ.get('IS_PULL_REQUEST')).lower() == 'true'
-    if not (mock_enabled and (is_preview or os.environ.get('RENDER'))):
+    
+    if not (is_render_pr or (mock_enabled and (is_preview or os.environ.get('RENDER')))):
         abort(403)
 
     email = "preview-test@thetutortrack.com"
