@@ -472,8 +472,53 @@ def auth_google():
         else:
             log.warning(f"Unsafe next URL blocked in OAuth start: {next_url}")
 
+    # Mock OAuth for PR Previews to bypass Google Redirect URI mismatch
+    if os.environ.get('IS_PULL_REQUEST') and os.environ.get('ENABLE_MOCK_OAUTH') == 'true':
+        log.info("Mock OAuth enabled for PR Preview. Redirecting to mock callback.")
+        return redirect(url_for('auth.auth_mock_callback'))
+
     redirect_uri = url_for('auth.auth_google_callback', _external=True)
     return google_oauth.authorize_redirect(redirect_uri)
+
+
+@bp.route('/auth/mock/callback')
+def auth_mock_callback():
+    """Bypasses Google OAuth for testing in PR previews."""
+    from app import db, User, log
+    
+    if not (os.environ.get('IS_PULL_REQUEST') and os.environ.get('ENABLE_MOCK_OAUTH') == 'true'):
+        abort(403)
+
+    email = "preview-test@thetutortrack.com"
+    log.info(f"Mock OAuth callback triggered for {email}")
+    
+    user = User.query.filter_by(username=email).first()
+    if not user:
+        role = session.pop('oauth_role', 'teacher')
+        user = User(
+            username=email,
+            password_hash=generate_password_hash(os.urandom(32).hex()),
+            role=role,
+            is_verified=True,
+            is_approved=True,
+            display_name="Preview Test User"
+        )
+        if role == 'teacher':
+            user.referral_code = _generate_unique_referral_code()
+            user.teacher_id = _generate_unique_teacher_id()
+        
+        db.session.add(user)
+        db.session.commit()
+    
+    session.clear()
+    login_user(user)
+    flash(f"Logged in as {user.display_name} (Mock OAuth)", "info")
+    
+    next_url = session.pop('oauth_next', None)
+    if next_url and is_safe_url(next_url):
+        return redirect(next_url)
+    
+    return redirect(url_for('dashboard'))
 
 
 @bp.route('/auth/google/callback')
