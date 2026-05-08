@@ -368,7 +368,9 @@ def login():
     next_url = request.args.get('next')
 
     if request.method != 'POST':
-        return render_template('login.html', next=next_url)
+        mock_enabled = str(os.environ.get('ENABLE_MOCK_OAUTH')).lower() == 'true'
+        return render_template('login.html', next=next_url, mock_enabled=mock_enabled)
+
 
     # Student PIN login (family code + PIN)
     if request.form.get('login_type') == 'student':
