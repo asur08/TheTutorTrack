@@ -2695,6 +2695,13 @@ def dashboard():
 
 
 
+@app.route('/teacher/syllabus')
+@login_required
+def teacher_syllabus():
+    """Syllabus overview — redirects to My Classes where syllabus is managed per-batch."""
+    return redirect(url_for('my_classes'))
+
+
 @app.route('/my-classes')
 @login_required
 def my_classes():
@@ -2900,6 +2907,15 @@ def submit_post():
     db.session.add(post)
     db.session.commit()
     flash('Post submitted for Teacher approval.', 'success')
+    return redirect(url_for('dashboard'))
+
+
+@app.route('/teacher/moderation')
+@login_required
+def moderate_student_corner():
+    """Student post moderation queue — redirects to dashboard where posts are managed."""
+    if current_user.role != 'teacher':
+        abort(403)
     return redirect(url_for('dashboard'))
 
 
