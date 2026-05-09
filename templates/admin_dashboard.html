@@ -17,22 +17,27 @@
     
     <!-- Premium Segmented Control -->
     <div class="inline-flex p-1 bg-slate-100/80 backdrop-blur rounded-xl border border-slate-200/60 shadow-sm relative overflow-hidden">
-      <!-- Active background highlight (managed by JS, but we provide a default state via classes) -->
       <button id="tab-users-btn" onclick="showTab('users')"
-        class="tab-btn relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all text-indigo-700 bg-white shadow-sm ring-1 ring-slate-900/5">
+        class="tab-btn cursor-pointer relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all duration-200 text-indigo-700 bg-white shadow-sm ring-1 ring-slate-900/5 flex items-center gap-2">
         User Management
       </button>
       <button id="tab-approvals-btn" onclick="showTab('approvals')"
-        class="tab-btn relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-200/50">
+        class="tab-btn cursor-pointer relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 flex items-center gap-2">
         Approvals
+        {% if pending_teachers and pending_teachers|length > 0 %}
+        <span id="badge-approvals" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold leading-none">{{ pending_teachers|length }}</span>
+        {% endif %}
       </button>
       <button id="tab-financials-btn" onclick="showTab('financials')"
-        class="tab-btn relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-200/50">
+        class="tab-btn cursor-pointer relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 flex items-center gap-2">
         Financials
       </button>
       <button id="tab-support-btn" onclick="showTab('support')"
-        class="tab-btn relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-200/50">
+        class="tab-btn cursor-pointer relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 flex items-center gap-2">
         Support Inbox
+        {% if open_tickets and open_tickets|length > 0 %}
+        <span id="badge-support" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold leading-none">{{ open_tickets|length }}</span>
+        {% endif %}
       </button>
     </div>
   </div>
@@ -351,78 +356,81 @@
   document.addEventListener("DOMContentLoaded", () => {
     // Header slides down
     animate("[data-motion='header']", { opacity: [0, 1], y: [-20, 0] }, { duration: 0.6, easing: spring({ stiffness: 100, damping: 20 }) });
-    
+
     // Animate active tab contents on load
     animateActiveTabContent();
-    
+
     // Add micro-interactions to buttons
     document.querySelectorAll("[data-motion='btn']").forEach(btn => {
       btn.addEventListener("mousedown", () => animate(btn, { scale: 0.95 }, { duration: 0.1 }));
-      btn.addEventListener("mouseup", () => animate(btn, { scale: 1 }, { duration: 0.15, easing: spring() }));
-      btn.addEventListener("mouseleave", () => animate(btn, { scale: 1 }, { duration: 0.15, easing: spring() }));
+      btn.addEventListener("mouseup",   () => animate(btn, { scale: 1 },    { duration: 0.15, easing: spring() }));
+      btn.addEventListener("mouseleave",() => animate(btn, { scale: 1 },    { duration: 0.15, easing: spring() }));
     });
   });
 
   // Function to animate the contents of the currently visible tab
   window.animateActiveTabContent = function() {
     // Animate section titles
-    animate(".tab-content:not(.hidden) [data-motion='section-title']", 
-            { opacity: [0, 1], x: [-20, 0] }, 
+    animate(".tab-content:not(.hidden) [data-motion='section-title']",
+            { opacity: [0, 1], x: [-20, 0] },
             { duration: 0.5, easing: spring() });
-            
+
     // Stagger data rows (tables, lists)
     const rows = document.querySelectorAll(".tab-content:not(.hidden) .data-row");
     if (rows.length > 0) {
-      animate(rows, 
-              { opacity: [0, 1], y: [20, 0] }, 
+      animate(rows,
+              { opacity: [0, 1], y: [20, 0] },
               { delay: stagger(0.05), duration: 0.4, easing: spring({ stiffness: 100, damping: 20 }) });
     }
-    
+
     // Stagger KPI cards
     const cards = document.querySelectorAll(".tab-content:not(.hidden) .kpi-card");
     if (cards.length > 0) {
-      animate(cards, 
-              { opacity: [0, 1], scale: [0.95, 1], y: [20, 0] }, 
+      animate(cards,
+              { opacity: [0, 1], scale: [0.95, 1], y: [20, 0] },
               { delay: stagger(0.1), duration: 0.5, easing: spring({ stiffness: 100, damping: 20 }) });
     }
-    
+
     // Empty states
-    animate(".tab-content:not(.hidden) [data-motion='empty']", 
-            { opacity: [0, 1], scale: [0.98, 1] }, 
+    animate(".tab-content:not(.hidden) [data-motion='empty']",
+            { opacity: [0, 1], scale: [0.98, 1] },
             { duration: 0.4 });
   };
 
-  // Original tab switching logic, enhanced with animations
+  // Tab IDs list
   var tabIds = ['users', 'approvals', 'financials', 'support'];
 
+  // FIXED: Tab switching is now synchronous — classes are toggled first to
+  // guarantee the content is always visible, then the entry animation runs.
+  // The previous .finished.then() async pattern caused tabs to go blank
+  // when the promise resolved after a user clicked another tab mid-animation.
   window.showTab = function(id) {
-    // First, fade out current content slightly
-    animate(".tab-content:not(.hidden)", { opacity: 0, y: 10 }, { duration: 0.2 }).finished.then(() => {
-      
-      tabIds.forEach(function(tid) {
-        var content = document.getElementById('tab-' + tid);
-        var btn = document.getElementById('tab-' + tid + '-btn');
-        
-        if (tid === id) {
-          content.classList.remove('hidden');
-          // Reset opacity/y for the incoming animation
-          content.style.opacity = '0';
-          
-          // Premium Active Button Styles
-          btn.classList.remove('text-slate-600', 'hover:text-slate-900', 'hover:bg-slate-200/50');
-          btn.classList.add('text-indigo-700', 'bg-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5');
-        } else {
-          content.classList.add('hidden');
-          
-          // Premium Inactive Button Styles
-          btn.classList.remove('text-indigo-700', 'bg-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5');
-          btn.classList.add('text-slate-600', 'hover:text-slate-900', 'hover:bg-slate-200/50');
-        }
-      });
-      
-      // Animate the new content in
-      window.animateActiveTabContent();
+    tabIds.forEach(function(tid) {
+      var content = document.getElementById('tab-' + tid);
+      var btn     = document.getElementById('tab-' + tid + '-btn');
+
+      if (tid === id) {
+        // Show content immediately — no async gap
+        content.classList.remove('hidden');
+        content.style.opacity = '1';
+
+        // Active button style
+        btn.classList.remove('text-slate-600', 'hover:text-slate-900', 'hover:bg-slate-200/50');
+        btn.classList.add('text-indigo-700', 'bg-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5');
+      } else {
+        // Hide other tabs immediately
+        content.classList.add('hidden');
+        content.style.opacity  = '';
+
+        // Inactive button style
+        btn.classList.remove('text-indigo-700', 'bg-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5');
+        btn.classList.add('text-slate-600', 'hover:text-slate-900', 'hover:bg-slate-200/50');
+      }
     });
-  }
+
+    // Animate the newly visible tab's content in
+    window.animateActiveTabContent();
+  };
 </script>
 {% endblock %}
+

@@ -3,96 +3,142 @@
 {% block title %}Student Dashboard - TutorTrack AI{% endblock %}
 
 {% block content %}
-<main class="max-w-[800px] mx-auto px-6 pt-16 pb-24">
+<main class="max-w-[900px] mx-auto px-6 pt-16 pb-24">
     <!-- Header / Welcome -->
-    <div class="text-center mb-12">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary font-label-sm uppercase tracking-widest mb-4">
+    <div class="text-center mb-16 motion-element opacity-0" data-delay="0.1">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold uppercase tracking-[0.15em] mb-6">
             <span class="material-symbols-outlined text-[16px]">verified_user</span>
             Account Verified
         </div>
-        <h1 class="font-h1 text-h1 text-on-background mb-3">Welcome, {{ current_user.display_name or current_user.username.split('@')[0] }}!</h1>
-        <p class="font-body-md text-body-md text-secondary">You've successfully created your student account.</p>
+        <h1 class="text-4xl md:text-5xl font-extrabold text-zinc-900 mb-4 tracking-tight">Welcome, {{ current_user.display_name or current_user.username.split('@')[0] }}!</h1>
+        <p class="text-lg text-zinc-500 font-medium max-w-xl mx-auto">You've successfully created your student account. Just one more step to get started.</p>
     </div>
 
-    <!-- Status Card -->
-    <div class="bg-white rounded-3xl p-8 stripe-shadow border border-zinc-100 mb-10 text-center relative overflow-hidden">
-        <div class="absolute top-0 left-0 w-full h-1 bg-amber-400"></div>
+    <!-- Premium Status Card -->
+    <div class="bg-white rounded-[2.5rem] p-10 md:p-16 shadow-sm border border-zinc-200 mb-12 text-center relative overflow-hidden group motion-element opacity-0" data-delay="0.2">
+        <div class="absolute -top-32 -right-32 w-80 h-80 bg-indigo-50/50 rounded-full blur-3xl group-hover:bg-indigo-100/50 transition-colors duration-1000"></div>
         
-        <div class="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-600 mx-auto mb-6">
-            <span class="material-symbols-outlined text-[32px]">hourglass_empty</span>
-        </div>
-        
-        <h2 class="font-h2 text-h2 text-on-background mb-2">Waiting to be Linked</h2>
-        <p class="font-body-md text-body-md text-secondary mb-8">
-            Your dashboard is currently in a "waiting" state. Share your unique code with your teacher to get linked to your class.
-        </p>
-
-        <!-- Student Code Display -->
-        <div class="bg-zinc-50 rounded-2xl p-6 border border-zinc-200 inline-block min-w-[280px]">
-            <span class="font-label-sm text-label-sm text-zinc-400 uppercase tracking-[0.2em] block mb-2">Your Student Code</span>
-            <div class="flex items-center justify-center gap-3">
-                <span class="font-mono text-3xl font-bold text-on-background tracking-wider">{{ current_user.student_code }}</span>
-                <button onclick="copyCode('{{ current_user.student_code }}')" class="p-2 rounded-lg hover:bg-zinc-200 transition-colors text-zinc-500" title="Copy Code">
-                    <span class="material-symbols-outlined text-[20px]">content_copy</span>
-                </button>
+        <div class="relative z-10">
+            <div class="mx-auto mb-10 w-56 h-56 md:w-72 md:h-72 flex items-center justify-center">
+                <img src="/static/images/empty_states/student.png" alt="Quest Map Preview" class="w-full h-full object-contain drop-shadow-2xl animate-float">
             </div>
+            
+            <h2 class="text-3xl md:text-4xl font-extrabold text-zinc-900 mb-4 tracking-tight">Unlock Your Learning Quest</h2>
+            <p class="text-lg text-zinc-500 mb-12 max-w-lg mx-auto font-medium leading-relaxed">
+                Your personalized learning journey is ready. Link your account to start earning XP, completing quests, and mastering your subjects.
+            </p>
+
+            <!-- Student Code Display -->
+            <div class="bg-zinc-50 rounded-3xl p-10 border border-zinc-200 inline-block min-w-[340px] shadow-inner relative group/code">
+                <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-zinc-900 text-white text-[10px] font-black uppercase tracking-widest rounded-full">
+                    SHARE THIS CODE
+                </div>
+                <div class="flex items-center justify-center gap-6 mt-2">
+                    <span class="font-mono text-5xl font-black text-zinc-900 tracking-[0.15em] drop-shadow-sm">{{ current_user.student_code }}</span>
+                    <button onclick="copyCode('{{ current_user.student_code }}')" 
+                            class="p-4 bg-white border border-zinc-200 rounded-2xl hover:border-indigo-600 hover:text-indigo-600 hover:shadow-xl transition-all text-zinc-400 shadow-sm active:scale-90" 
+                            title="Copy Code">
+                        <span class="material-symbols-outlined text-[24px]">content_copy</span>
+                    </button>
+                </div>
+            </div>
+            
+            <p class="mt-10 text-sm text-zinc-400 font-bold flex items-center justify-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                Waiting for teacher to link your account...
+            </p>
         </div>
-        
-        <p class="mt-6 text-xs text-zinc-400">Once your teacher enters this code, your full dashboard will unlock automatically.</p>
     </div>
+
 
     <!-- How it works -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="bg-white p-8 rounded-3xl stripe-shadow border border-zinc-100">
-            <h3 class="font-h3 text-h3 text-on-background mb-6 flex items-center gap-2">
-                <span class="material-symbols-outlined text-primary">auto_fix_high</span>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="bg-white p-8 md:p-10 rounded-3xl shadow-sm border border-zinc-200 motion-element opacity-0" data-delay="0.3">
+            <h3 class="text-xl font-bold text-zinc-900 mb-8 flex items-center gap-3">
+                <div class="p-2 bg-primary/10 rounded-lg text-primary">
+                    <span class="material-symbols-outlined">auto_fix_high</span>
+                </div>
                 How to get linked
             </h3>
-            <ul class="space-y-6">
-                <li class="flex gap-4">
-                    <div class="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center font-bold text-zinc-600 flex-shrink-0">1</div>
-                    <p class="font-body-sm text-body-sm text-secondary pt-1">Give the code above to your teacher or center manager.</p>
+            <ul class="space-y-8">
+                <li class="flex gap-5">
+                    <div class="w-10 h-10 rounded-full bg-zinc-50 border border-zinc-200 flex items-center justify-center font-bold text-zinc-600 flex-shrink-0 text-sm shadow-sm">1</div>
+                    <p class="text-sm text-zinc-600 leading-relaxed pt-2">Give the code above to your teacher or center manager.</p>
                 </li>
-                <li class="flex gap-4">
-                    <div class="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center font-bold text-zinc-600 flex-shrink-0">2</div>
-                    <p class="font-body-sm text-body-sm text-secondary pt-1">They will link you to your specific batch (e.g., Grade 10 Math).</p>
+                <li class="flex gap-5">
+                    <div class="w-10 h-10 rounded-full bg-zinc-50 border border-zinc-200 flex items-center justify-center font-bold text-zinc-600 flex-shrink-0 text-sm shadow-sm">2</div>
+                    <p class="text-sm text-zinc-600 leading-relaxed pt-2">They will link you to your specific batch (e.g., Grade 10 Math).</p>
                 </li>
-                <li class="flex gap-4">
-                    <div class="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center font-bold text-zinc-600 flex-shrink-0">3</div>
-                    <p class="font-body-sm text-body-sm text-secondary pt-1">Refresh this page to see your class schedule and progress.</p>
+                <li class="flex gap-5">
+                    <div class="w-10 h-10 rounded-full bg-zinc-50 border border-zinc-200 flex items-center justify-center font-bold text-zinc-600 flex-shrink-0 text-sm shadow-sm">3</div>
+                    <p class="text-sm text-zinc-600 leading-relaxed pt-2">Refresh this page to see your class schedule and progress.</p>
                 </li>
             </ul>
         </div>
 
-        <div class="flex flex-col gap-6">
+        <div class="flex flex-col gap-8">
             <!-- Sample Quiz Card -->
-            <a href="{{ url_for('sample_quiz') }}" class="group bg-zinc-900 text-white p-8 rounded-3xl transition-all hover:scale-[1.02] active:scale-95 block">
-                <div class="flex justify-between items-start mb-6">
-                    <div class="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center">
-                        <span class="material-symbols-outlined text-indigo-400">quiz</span>
-                    </div>
-                    <span class="material-symbols-outlined text-white/20 group-hover:text-white transition-colors">arrow_forward</span>
+            <a href="{{ url_for('sample_quiz') }}" class="group bg-zinc-900 text-white p-8 md:p-10 rounded-3xl transition-all hover:shadow-xl hover:-translate-y-1 block relative overflow-hidden motion-element opacity-0" data-delay="0.4">
+                <div class="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
+                    <span class="material-symbols-outlined text-[80px]">quiz</span>
                 </div>
-                <h3 class="font-h3 text-h3 mb-2">Try a Sample Quiz</h3>
-                <p class="font-body-sm text-white/60">See how TutorTrack helps you improve with AI-powered feedback.</p>
+                <div class="relative z-10">
+                    <div class="flex justify-between items-start mb-8">
+                        <div class="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center border border-white/5">
+                            <span class="material-symbols-outlined text-indigo-400">psychology</span>
+                        </div>
+                        <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-white transition-colors">
+                            <span class="material-symbols-outlined text-white group-hover:text-zinc-900 text-[18px]">arrow_forward</span>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold text-white mb-3 tracking-tight">Try a Sample Quiz</h3>
+                    <p class="text-sm text-zinc-400 leading-relaxed max-w-[85%]">See how TutorTrack helps you improve with AI-powered feedback.</p>
+                </div>
             </a>
 
             <!-- Pricing / Pro Card -->
-            <div class="bg-indigo-50 border border-indigo-100 p-8 rounded-3xl relative overflow-hidden">
+            <div class="bg-indigo-50 border border-indigo-100 p-8 md:p-10 rounded-3xl relative overflow-hidden motion-element opacity-0" data-delay="0.5">
                 <div class="relative z-10">
-                    <h3 class="font-h3 text-h3 text-indigo-900 mb-2">Free for Students</h3>
-                    <p class="font-body-sm text-indigo-700">TutorTrack is always free for students. Your teacher handles the subscription.</p>
+                    <h3 class="text-xl font-bold text-indigo-900 mb-3 tracking-tight">Free for Students</h3>
+                    <p class="text-sm text-indigo-700/80 leading-relaxed max-w-[85%]">TutorTrack is always free for students. Your teacher handles the subscription.</p>
                 </div>
-                <span class="material-symbols-outlined absolute -bottom-6 -right-6 text-[120px] text-indigo-200/40 rotate-12">school</span>
+                <span class="material-symbols-outlined absolute -bottom-8 -right-8 text-[140px] text-indigo-200/30 rotate-12">school</span>
             </div>
         </div>
     </div>
 </main>
 
-<script>
-function copyCode(code) {
+<script type="module">
+import { animate, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
+
+document.addEventListener("DOMContentLoaded", () => {
+    // Select all elements with the motion-element class
+    const elements = document.querySelectorAll('.motion-element');
+    
+    // Animate them individually based on their data-delay attribute
+    elements.forEach((el) => {
+        const delay = parseFloat(el.getAttribute('data-delay') || '0');
+        animate(
+            el,
+            { opacity: [0, 1], y: [20, 0] },
+            { duration: 0.6, delay: delay, easing: [0.22, 1, 0.36, 1] }
+        );
+    });
+});
+
+window.copyCode = function(code) {
     navigator.clipboard.writeText(code).then(() => {
-        alert('Code copied to clipboard!');
+        // Find the button and show a temporary success state
+        const btn = event.currentTarget;
+        const icon = btn.querySelector('span');
+        const originalText = icon.textContent;
+        icon.textContent = 'check';
+        btn.classList.add('text-green-600', 'bg-green-50', 'border-green-200');
+        
+        setTimeout(() => {
+            icon.textContent = originalText;
+            btn.classList.remove('text-green-600', 'bg-green-50', 'border-green-200');
+        }, 2000);
     });
 }
 </script>

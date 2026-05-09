@@ -297,16 +297,48 @@
 </div>
 
 {% else %}
-<!-- Empty state -->
-<div class="max-w-sm mx-auto mt-20 text-center">
-  <div class="w-14 h-14 rounded-xl bg-surface-container border border-outline-variant flex items-center justify-center mx-auto mb-5">
-    <span class="material-symbols-outlined text-secondary" style="font-size:26px;">family_restroom</span>
-  </div>
-  <h3 class="text-title-sm font-semibold text-on-background mb-2">No children linked yet</h3>
-  <p class="text-body-sm text-secondary">Ask your teacher for the Family Access Code to connect your account.</p>
+<!-- Premium Onboarding Wizard for Parents -->
+<div class="max-w-[800px] mx-auto mt-12 pb-24">
+    <div class="bg-white rounded-[2.5rem] p-10 md:p-16 shadow-sm border border-zinc-200 text-center relative overflow-hidden group motion-element opacity-0" data-delay="0.2">
+        <div class="absolute -top-32 -right-32 w-80 h-80 bg-indigo-50/50 rounded-full blur-3xl group-hover:bg-indigo-100/50 transition-colors duration-1000"></div>
+        
+        <div class="relative z-10">
+            <div class="mx-auto mb-10 w-56 h-56 md:w-72 md:h-72 flex items-center justify-center">
+                <img src="/static/images/empty_states/parent.png" alt="Link Child Wizard" class="w-full h-full object-contain drop-shadow-2xl animate-float">
+            </div>
+            
+            <h2 class="text-3xl md:text-4xl font-extrabold text-zinc-900 mb-4 tracking-tight">Stay Connected to Their Progress</h2>
+            <p class="text-lg text-zinc-500 mb-12 max-w-lg mx-auto font-medium leading-relaxed">
+                Link your children to your account to monitor their attendance, exam scores, and AI-powered performance insights in real-time.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                <div class="p-6 bg-zinc-50 rounded-2xl border border-zinc-100 text-left">
+                    <div class="w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center text-xs font-bold mb-4 shadow-md">1</div>
+                    <p class="text-xs font-bold text-zinc-900 mb-1">Get the Code</p>
+                    <p class="text-[11px] text-zinc-500 leading-tight">Ask your teacher for the Family Access Code.</p>
+                </div>
+                <div class="p-6 bg-zinc-50 rounded-2xl border border-zinc-100 text-left">
+                    <div class="w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center text-xs font-bold mb-4 shadow-md">2</div>
+                    <p class="text-xs font-bold text-zinc-900 mb-1">Link Account</p>
+                    <p class="text-[11px] text-zinc-500 leading-tight">Enter the code and set a secure 4-digit PIN.</p>
+                </div>
+                <div class="p-6 bg-zinc-50 rounded-2xl border border-zinc-100 text-left">
+                    <div class="w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center text-xs font-bold mb-4 shadow-md">3</div>
+                    <p class="text-xs font-bold text-zinc-900 mb-1">View Insights</p>
+                    <p class="text-[11px] text-zinc-500 leading-tight">Get deep AI-powered analysis of their studies.</p>
+                </div>
+            </div>
+
+            <a href="{{ url_for('claim_student') }}" 
+               class="inline-flex items-center gap-3 rounded-2xl bg-indigo-600 px-10 py-4.5 text-base font-bold text-white shadow-xl shadow-indigo-200 hover:bg-indigo-700 hover:shadow-indigo-300 active:scale-95 transition-all duration-200 group/btn">
+                <span>Link a Child Now</span>
+                <span class="material-symbols-outlined text-[20px] group-hover/btn:translate-x-1 transition-transform">add_link</span>
+            </a>
+        </div>
+    </div>
 </div>
 {% endif %}
-
 {% endblock %}
 
 {% block after_main %}

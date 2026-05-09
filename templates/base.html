@@ -280,20 +280,24 @@ tailwind.config = {
         <span class="material-symbols-outlined">school</span>
         <span>Classes</span>
       </a>
-      {% if pending_requests %}
       <a href="{{ url_for('dashboard') }}#requests"
          class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50">
         <span class="material-symbols-outlined">pending_actions</span>
         <span class="flex-1">Waiting Room</span>
-        <span class="bg-rose-50 text-rose-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ pending_requests|length }}</span>
+        {% if pending_enrollments_count > 0 %}
+        <span class="bg-rose-50 text-rose-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ pending_enrollments_count }}</span>
+        {% endif %}
       </a>
-      {% endif %}
       <a href="{{ url_for('teacher_ledger') }}"
          class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
                 {% if request.endpoint == 'teacher_ledger' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
         <span class="material-symbols-outlined">account_balance_wallet</span>
-        <span>Fee Ledger</span>
+        <span class="flex-1">Fee Ledger</span>
+        {% if pending_fees_count > 0 %}
+        <span class="bg-amber-50 text-amber-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ pending_fees_count }}</span>
+        {% endif %}
       </a>
+
       <a href="{{ url_for('student_records') }}"
          class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
                 {% if request.endpoint == 'student_records' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
@@ -306,6 +310,15 @@ tailwind.config = {
         <span class="material-symbols-outlined">assignment</span>
         <span>Homework</span>
       </a>
+      <a href="{{ url_for('dashboard') }}#moderation"
+         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50">
+        <span class="material-symbols-outlined">forum</span>
+        <span class="flex-1">Student Corner</span>
+        {% if pending_posts_count > 0 %}
+        <span class="bg-indigo-50 text-indigo-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ pending_posts_count }}</span>
+        {% endif %}
+      </a>
+
       <a href="{{ url_for('auth.billing') }}"
          class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
                 {% if request.endpoint == 'billing' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
@@ -632,5 +645,21 @@ tailwind.config = {
   </button>
 </div>
 
+<script type="module">
+import { animate, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
+
+document.addEventListener("DOMContentLoaded", () => {
+    const elements = document.querySelectorAll('.motion-element');
+    elements.forEach((el) => {
+        const delay = parseFloat(el.getAttribute('data-delay') || '0');
+        animate(
+            el,
+            { opacity: [0, 1], y: [20, 0] },
+            { duration: 0.6, delay: delay, easing: [0.22, 1, 0.36, 1] }
+        );
+    });
+});
+</script>
 </body>
+
 </html>

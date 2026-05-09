@@ -67,7 +67,10 @@ TutorTrack AI is an all-in-one academic management and student success platform 
 - **Verification Queue**: Teachers approve or reject payment claims with a single tap.
 
 ### 11. Multi-Role Ecosystem
-- **Master Admin Control**: Global user management, role assignment, and system-wide security audits.
+- **Master Admin Control**: Global user management, role assignment, and system-wide security audits via a premium animated dashboard.
+- **Live Tab Badge Counts**: The Admin Dashboard tabs (Approvals, Support Inbox) display real-time numeric badges showing pending items at a glance.
+- **Safe User Deletion**: User deletion is implemented as a safe soft-delete — PII is anonymised and the row is flagged `deleted`, preserving referential integrity across all related tables (enrollments, fee ledger, etc.).
+- **Reliable Tab Navigation**: Admin dashboard tabs (User Management, Approvals, Financials, Support Inbox) switch instantly without blank screens, using a synchronous JS toggle pattern (fixed Framer Motion async bug).
 - **Parental Transparency**: Dedicated parent portal to track child performance, attendance, and syllabus coverage.
 
 ### 12. Security & UX Excellence
@@ -75,8 +78,16 @@ TutorTrack AI is an all-in-one academic management and student success platform 
 - **Set Password for Social Users**: Users signing up via Google can configure a password on their settings page to enable manual login.
 - **Forgot Password Flow with Recovery Email**: Sends recovery links directly via Email/Supabase for quick and secure access.
 - **Cinematic UI (v4)**: A premium, dark glassmorphism interface built with Next.js 15+, React 19, and Tailwind CSS v4.
+- **Framer Motion Micro-Interactions**: Staggered entry animations on all dashboards (Teacher, Student, Admin) using the Vanilla JS Motion API for a polished first-load experience.
 - **Enhanced Layout Spacing**: Implemented a 100px global offset for better content clearance and a slimmer, more modern navigation profile.
 - **Rate Limiting**: Protection against brute-force attacks and spam.
+
+### 13. Hardened Portal Infrastructure (Phase 4 Refinement)
+- **Premium Empty States**: Every portal (Admin, Teacher, Student, Parent) features professional 3D illustrations and "Next Step" CTAs, ensuring new users are never met with a blank screen.
+- **Teacher Quick Actions**: A centralized command center on the teacher dashboard for one-tap access to "New Class," "Schedule Session," "Link Student," and "Fee Ledger."
+- **Parent "Link Child" Wizard**: A streamlined 3-step onboarding flow for parents to connect their account to their child's record using a Family Access Code.
+- **Student "Quest Preview"**: Unlinked students see a cinematic 3D preview of their future learning quest, encouraging immediate engagement.
+- **Automated Verification Bots**: The entire portal architecture is audited daily by automated Playwright "Testing Bots" that simulate real user journeys across all four roles to identify functional regressions.
 
 ---
 
@@ -105,10 +116,12 @@ TutorTrack AI is an all-in-one academic management and student success platform 
 
 - **Backend**: Python / Flask 3 (REST API)
 - **Frontend**: Next.js 15+, React 19, Tailwind CSS v4 (Vite-powered)
-- **Database**: PostgreSQL (Production via Supabase) / SQLite (Development)
+- **Database**: PostgreSQL (Production via Supabase, Transaction Pooler for IPv4) / SQLite (Development)
 - **AI Engine**: Google Gemini Pro & Flash (Generative AI + Vision)
 - **Analytics**: Recharts (Modern Dashboard Analytics)
-- **Security**: JWT & Session-based Auth, ItsDangerous (Timed Tokens), Flask-Limiter (Rate Limiting)
+- **Animations**: Framer Motion (Vanilla JS CDN) — staggered entry animations across all dashboards
+- **Testing**: Playwright (E2E, cross-browser) + Argos-CI (visual regression, PR-gated)
+- **Security**: JWT & Session-based Auth, ItsDangerous (Timed Tokens), Flask-Limiter (Rate Limiting), Flask-Talisman (CSP headers)
 
 ---
 

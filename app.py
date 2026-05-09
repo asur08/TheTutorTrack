@@ -463,6 +463,40 @@ def inject_teacher_courses():
     return {'all_teacher_courses': courses}
 
 
+@app.context_processor
+def inject_teacher_notifications():
+    from flask_login import current_user
+    counts = {
+        'pending_enrollments_count': 0,
+        'pending_fees_count': 0,
+        'pending_posts_count': 0
+    }
+    if current_user and current_user.is_authenticated and current_user.role == 'teacher':
+        try:
+            course_ids = [c.id for c in CourseClass.query.filter_by(user_id=current_user.id).all()]
+            if course_ids:
+                counts['pending_enrollments_count'] = Enrollment.query.filter(
+                    Enrollment.class_id.in_(course_ids),
+                    Enrollment.status == 'pending'
+                ).count()
+                
+                counts['pending_fees_count'] = FeeLedger.query.filter(
+                    FeeLedger.class_id.in_(course_ids),
+                    FeeLedger.status == 'claimed_paid'
+                ).count()
+
+                # Student Corner posts pending approval
+                counts['pending_posts_count'] = StudentPost.query.join(Batch).join(CourseClass).filter(
+                    CourseClass.user_id == current_user.id,
+                    StudentPost.status == 'Pending'
+                ).count()
+        except Exception:
+            pass
+    return counts
+
+
+
+
 
 def send_smart_email(recipient_email: str, subject: str, template_name: str, **kwargs) -> bool:
     """Sends a professional email using a Jinja2 template."""
@@ -1475,6 +1509,117 @@ def admin_required(f):
     return decorated_function
 
 
+@app.route('/testing/login-as-admin')
+def testing_login_as_admin():
+    """Test-only backdoor: upserts a superadmin and calls login_user().
+    Returns 404 in any non-testing environment."""
+    if os.environ.get('APP_ENV') != 'testing':
+        from flask import abort
+        abort(404)
+    from werkzeug.security import generate_password_hash
+    test_username = 'qa-admin@tutortrack.test'
+    try:
+        admin_user = User.query.filter_by(username=test_username).first()
+        if not admin_user:
+            admin_user = User(
+                username=test_username,
+                password_hash=generate_password_hash('TestAdmin!2026'),
+                role='admin',
+                is_superadmin=True,
+                is_approved=True,
+                is_verified=True,
+                account_status='active',
+            )
+            db.session.add(admin_user)
+            db.session.commit()
+    except Exception:
+        db.session.rollback()
+        admin_user = User.query.filter_by(username=test_username).first()
+    login_user(admin_user)
+    return redirect(url_for('admin_dashboard'))
+
+
+@app.route('/testing/login-as-teacher')
+def testing_login_as_teacher():
+    if os.environ.get('APP_ENV') != 'testing':
+        from flask import abort
+        abort(404)
+    from werkzeug.security import generate_password_hash
+    test_username = 'qa-teacher@tutortrack.test'
+    try:
+        user = User.query.filter_by(username=test_username).first()
+        if not user:
+            user = User(
+                username=test_username,
+                password_hash=generate_password_hash('TestTeacher!2026'),
+                role='teacher',
+                is_approved=True,
+                is_verified=True,
+                account_status='active',
+            )
+            db.session.add(user)
+            db.session.commit()
+    except Exception:
+        db.session.rollback()
+        user = User.query.filter_by(username=test_username).first()
+    login_user(user)
+    return redirect(url_for('dashboard'))
+
+
+@app.route('/testing/login-as-student')
+def testing_login_as_student():
+    if os.environ.get('APP_ENV') != 'testing':
+        from flask import abort
+        abort(404)
+    from werkzeug.security import generate_password_hash
+    test_username = 'qa-student@tutortrack.test'
+    try:
+        user = User.query.filter_by(username=test_username).first()
+        if not user:
+            user = User(
+                username=test_username,
+                password_hash=generate_password_hash('TestStudent!2026'),
+                role='student',
+                is_approved=True,
+                is_verified=True,
+                account_status='active',
+            )
+            db.session.add(user)
+            db.session.commit()
+    except Exception:
+        db.session.rollback()
+        user = User.query.filter_by(username=test_username).first()
+    login_user(user)
+    return redirect(url_for('student_dashboard'))
+
+
+@app.route('/testing/login-as-parent')
+def testing_login_as_parent():
+    if os.environ.get('APP_ENV') != 'testing':
+        from flask import abort
+        abort(404)
+    from werkzeug.security import generate_password_hash
+    test_username = 'qa-parent@tutortrack.test'
+    try:
+        user = User.query.filter_by(username=test_username).first()
+        if not user:
+            user = User(
+                username=test_username,
+                password_hash=generate_password_hash('TestParent!2026'),
+                role='parent',
+                is_approved=True,
+                is_verified=True,
+                account_status='active',
+            )
+            db.session.add(user)
+            db.session.commit()
+    except Exception:
+        db.session.rollback()
+        user = User.query.filter_by(username=test_username).first()
+    login_user(user)
+    return redirect(url_for('parent_dashboard'))
+
+
 @app.route('/admin/dashboard')
 @login_required
 @admin_required
@@ -1859,9 +2004,21 @@ def delete_user(user_id):
         flash('Cannot delete a superadmin account.', 'error')
         return redirect(url_for('admin_dashboard'))
     username = user.username
-    db.session.delete(user)
+    # Soft-delete: anonymise PII and mark as deleted.
+    # A hard db.session.delete() is intentionally avoided here because related
+    # tables (Enrollment, FeeLedger, RosterEntry, etc.) hold foreign keys
+    # to the User row without ON DELETE CASCADE, which would raise an
+    # IntegrityError. Soft-delete keeps referential integrity intact.
+    import uuid
+    user.account_status = 'deleted'
+    user.email = f'deleted_{user_id}_{uuid.uuid4().hex[:8]}@tutortrack.invalid'
+    user.username = f'Deleted User #{user_id}'
+    user.password_hash = None
+    user.google_id = None
+    user.is_approved = False
+    user.is_suspended = True
     db.session.commit()
-    flash(f'User {username} has been permanently deleted.', 'success')
+    flash(f'User "{username}" has been deleted and their data anonymised.', 'success')
     return redirect(url_for('admin_dashboard'))
 
 

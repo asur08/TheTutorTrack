@@ -51,7 +51,18 @@ graph TD
 2. **Interactive Ledger**: Claim fee payments by submitting your payment information (e.g., transaction ID, UPI reference) directly.
 3. **Performance Notifications**: Gain deep clarity via direct AI-generated analyses of child performance over time.
 
+### 🔐 Admins (Super Admin Command Centre)
+1. **User Management**: View, suspend, reactivate, and soft-delete all teachers and students from a unified, searchable table.
+2. **Approvals Queue**: Teachers awaiting platform approval appear under the Approvals tab, with a **live amber badge** showing the pending count.
+3. **Support Inbox**: All open support tickets are surfaced instantly, with a **live red badge** count for immediate prioritisation.
+4. **Financial Overview**: Snapshot KPI cards for Active Trials, Expired Trials, and total Referral usage across the platform.
 ---
+
+### 🛡️ 3. Platform Stability & Hardening
+TutorTrack AI is built for reliability. We've implemented a robust "Portal Hardening" layer to ensure a premium experience from day one:
+1. **Zero-Blank-Screen Guarantee**: Intelligent "Empty State" illustrations and onboarding wizards guide new users through their first steps, ensuring no dashboard ever feels "empty" or "broken."
+2. **Backdoor Testing Bots**: Our internal E2E testing bots continuously audit every portal journey to identify and resolve issues before they affect real users.
+3. **Link Wizardry**: Standardized 3-step onboarding flows for Students and Parents eliminate friction during account linking and activation.
 
 ## 💰 3. Subscription & Fee Structure
 
