@@ -368,10 +368,7 @@ def login():
     next_url = request.args.get('next')
 
     if request.method != 'POST':
-        host = request.host.lower()
-        is_render_pr = '-pr-' in host and '.onrender.com' in host
-        mock_enabled = is_render_pr or str(os.environ.get('ENABLE_MOCK_OAUTH', 'false')).lower() == 'true'
-        return render_template('login.html', next=next_url, mock_enabled=mock_enabled)
+        return render_template('login.html', next=next_url)
 
 
     # Student PIN login (family code + PIN)
@@ -476,65 +473,9 @@ def auth_google():
         else:
             log.warning(f"Unsafe next URL blocked in OAuth start: {next_url}")
 
-    # Mock OAuth for PR Previews to bypass Google Redirect URI mismatch
-    host = request.host.lower()
-    is_render_pr = '-pr-' in host and '.onrender.com' in host
-    is_preview = str(os.environ.get('IS_PULL_REQUEST')).lower() == 'true'
-    mock_enabled = str(os.environ.get('ENABLE_MOCK_OAUTH', 'false')).lower() == 'true'
-    
-    # Trigger mock if explicitly enabled OR if we're clearly on a Render PR preview
-    if (mock_enabled and (is_preview or os.environ.get('RENDER'))) or is_render_pr:
-        log.info(f"Mock OAuth triggered for host: {host}. Redirecting to mock callback.")
-        return redirect(url_for('auth.auth_mock_callback'))
 
     redirect_uri = url_for('auth.auth_google_callback', _external=True)
     return google_oauth.authorize_redirect(redirect_uri)
-
-
-@bp.route('/auth/mock/callback')
-def auth_mock_callback():
-    """Bypasses Google OAuth for testing in PR previews."""
-    from app import db, User, is_safe_url, log
-    
-    host = request.host.lower()
-    is_render_pr = '-pr-' in host and '.onrender.com' in host
-    mock_enabled = str(os.environ.get('ENABLE_MOCK_OAUTH', 'false')).lower() == 'true'
-    is_preview = str(os.environ.get('IS_PULL_REQUEST')).lower() == 'true'
-    
-    if not (is_render_pr or (mock_enabled and (is_preview or os.environ.get('RENDER')))):
-        abort(403)
-
-    email = "preview-test@thetutortrack.com"
-    log.info(f"Mock OAuth callback triggered for {email}")
-    
-    user = User.query.filter_by(username=email).first()
-    if not user:
-        role = session.pop('oauth_role', 'teacher')
-        user = User(
-            username=email,
-            password_hash=generate_password_hash(
-                os.urandom(32).hex(), method='pbkdf2:sha256'),
-            role=role,
-            is_verified=True,
-            is_approved=True,
-            display_name="Preview Test User"
-        )
-        if role == 'teacher':
-            user.referral_code = _generate_unique_referral_code()
-            user.teacher_id = _generate_unique_teacher_id()
-        
-        db.session.add(user)
-        db.session.commit()
-    
-    next_url = session.pop('oauth_next', None)
-    session.clear()
-    login_user(user)
-    flash(f"Logged in as {user.display_name} (Mock OAuth)", "info")
-    
-    if next_url and is_safe_url(next_url):
-        return redirect(next_url)
-    
-    return redirect(url_for('dashboard'))
 
 
 @bp.route('/auth/google/callback')
