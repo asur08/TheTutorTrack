@@ -2220,6 +2220,46 @@ def submit_ticket():
     return redirect(request.referrer or url_for('dashboard'))
 
 
+@app.route('/support-center')
+@login_required
+def support_center():
+    tickets = SupportTicket.query.filter_by(user_id=current_user.id).order_by(SupportTicket.created_at.desc()).all()
+    return render_template('support_center.html', tickets=tickets)
+
+
+@app.route('/api/platform-assistant/query', methods=['POST'])
+@login_required
+def platform_assistant_query():
+    data = request.json
+    query = data.get('query')
+    if not query:
+        return jsonify({'error': 'No query provided'}), 400
+
+    # System prompt for the platform assistant
+    system_prompt = """
+    You are the TutorTrack Platform Assistant. Your job is to help users (Teachers, Students, and Parents) 
+    understand how to use the platform.
+    
+    KEY FEATURES TO MENTION:
+    - Quest Map: Gamified learning path for students.
+    - Study Lab: AI-powered RAG based on class materials (available in class detail).
+    - Smart Ledger: Fee management for teachers.
+    - AI Ghostwriter: Helps teachers write feedback.
+    - Badges: Rewards for students.
+    
+    If you don't know the answer, suggest they "Raise a Ticket" to speak with a human advisor.
+    Keep answers concise, professional, and helpful.
+    """
+
+    try:
+        from utils.rag_engine import get_gemini_response # We'll reuse the helper if it exists or define a simpler one
+        response = get_gemini_response(query, context="TutorTrack Platform Documentation: [Help Center, Dashboards, Payments, Exams]", system_prompt=system_prompt)
+        return jsonify({'response': response})
+    except Exception as e:
+        app.logger.error(f"Platform Assistant Error: {e}")
+        return jsonify({'error': 'Assistant is currently offline. Please raise a ticket.'}), 500
+
+
 # --- Fee Ledger Routes ---
 @app.route('/teacher/ledger')
 @login_required

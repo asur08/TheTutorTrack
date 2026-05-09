@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Support Center — TutorTrack AI{% endblock %}
+
+{% block content %}
+<div class="max-w-[1600px] mx-auto">
+    <!-- Header -->
+    <header class="mb-8 motion-element opacity-0" data-delay="0.1">
+        <p class="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-1">Help & Feedback</p>
+        <h1 class="text-h1 text-zinc-900">Support <span class="text-primary">Center</span></h1>
+        <p class="text-body text-zinc-500 font-medium">How can we assist you today?</p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Left Col: AI Platform Assistant -->
+        <div class="lg:col-span-2">
+            <div class="bento-card h-[600px] flex flex-col motion-element opacity-0" data-delay="0.2">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600">
+                        <span class="material-symbols-outlined animate-pulse">auto_awesome</span>
+                    </div>
+                    <div>
+                        <h2 class="text-h2 text-zinc-900">Platform Assistant</h2>
+                        <p class="text-[11px] text-zinc-500">Instant answers about TutorTrack features.</p>
+                    </div>
+                </div>
+
+                <!-- Chat Area -->
+                <div id="ai-chat-window" class="flex-1 overflow-y-auto space-y-4 mb-6 pr-2 custom-scrollbar">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center flex-shrink-0">
+                            <span class="material-symbols-outlined text-[18px] text-zinc-500">robot_2</span>
+                        </div>
+                        <div class="bg-zinc-100 rounded-2xl rounded-tl-none p-4 max-w-[80%]">
+                            <p class="text-sm text-zinc-800 leading-relaxed">
+                                Hello! I'm your AI assistant. I can help you with:
+                                <ul class="list-disc ml-4 mt-2 space-y-1 text-zinc-600">
+                                    <li>Setting up classes</li>
+                                    <li>Using the Quest Map</li>
+                                    <li>Managing student fees</li>
+                                    <li>Understanding Study Lab</li>
+                                </ul>
+                                <br/>
+                                How can I help you today?
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="flex gap-2 p-1 bg-zinc-50 rounded-2xl border border-zinc-100">
+                    <input type="text" id="ai-query" placeholder="Ask anything about the platform..." 
+                           class="flex-1 bg-transparent border-none focus:ring-0 text-sm px-4 h-12 outline-none">
+                    <button onclick="askPlatformAssistant()" class="h-12 px-6 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition-all flex items-center gap-2 active:scale-95">
+                        <span>Send</span>
+                        <span class="material-symbols-outlined text-[18px]">send</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Col: Raise Ticket -->
+        <div class="lg:col-span-1 space-y-6">
+            <!-- Ticket Form -->
+            <div class="bento-card motion-element opacity-0" data-delay="0.3">
+                <h3 class="text-h3 text-zinc-900 mb-4 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary text-[20px]">confirmation_number</span>
+                    Raise a Ticket
+                </h3>
+                <form action="{{ url_for('submit_ticket') }}" method="POST" class="space-y-4">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div>
+                        <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5 ml-1">Subject</label>
+                        <input type="text" name="subject" required placeholder="Brief description..." 
+                               class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5 ml-1">Details</label>
+                        <textarea name="message" required rows="4" placeholder="Tell us more..." 
+                                  class="w-full p-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm resize-none"></textarea>
+                    </div>
+                    <button type="submit" class="w-full h-12 bg-zinc-900 hover:bg-black text-white font-bold rounded-xl transition-all active:scale-[0.98]">
+                        SUBMIT TICKET
+                    </button>
+                </form>
+            </div>
+
+            <!-- Recent Tickets -->
+            <div class="bento-card motion-element opacity-0 overflow-hidden !p-0" data-delay="0.4">
+                <div class="p-5 border-b border-zinc-100">
+                    <h3 class="text-h3 text-zinc-900">My Tickets</h3>
+                </div>
+                <div class="max-h-[300px] overflow-y-auto custom-scrollbar">
+                    {% if tickets %}
+                        {% for ticket in tickets %}
+                        <div class="p-4 border-b border-zinc-50 hover:bg-zinc-50 transition-colors cursor-pointer group">
+                            <div class="flex justify-between items-start mb-1">
+                                <h4 class="text-xs font-bold text-zinc-900 truncate pr-2">{{ ticket.subject }}</h4>
+                                <span class="text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-widest 
+                                    {% if ticket.status == 'open' %}bg-amber-100 text-amber-700{% else %}bg-emerald-100 text-emerald-700{% endif %}">
+                                    {{ ticket.status }}
+                                </span>
+                            </div>
+                            <p class="text-[10px] text-zinc-400 font-medium">{{ ticket.created_at.strftime('%b %d, %Y') }}</p>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="p-10 text-center text-zinc-400">
+                            <span class="material-symbols-outlined text-3xl mb-2 opacity-20">history</span>
+                            <p class="text-[10px] font-bold uppercase tracking-widest">No tickets yet</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+async function askPlatformAssistant() {
+    const queryInput = document.getElementById('ai-query');
+    const chatWindow = document.getElementById('ai-chat-window');
+    const query = queryInput.value.trim();
+    
+    if (!query) return;
+    
+    // Add User Message
+    const userMsg = document.createElement('div');
+    userMsg.className = 'flex items-start gap-3 justify-end';
+    userMsg.innerHTML = `
+        <div class="bg-primary text-white rounded-2xl rounded-tr-none p-4 max-w-[80%]">
+            <p class="text-sm leading-relaxed">${query}</p>
+        </div>
+        <div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+            <span class="material-symbols-outlined text-[18px] text-primary">person</span>
+        </div>
+    `;
+    chatWindow.appendChild(userMsg);
+    queryInput.value = '';
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+
+    // Loading State
+    const loadingMsg = document.createElement('div');
+    loadingMsg.className = 'flex items-start gap-3';
+    loadingMsg.id = 'ai-loading';
+    loadingMsg.innerHTML = `
+        <div class="w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center flex-shrink-0">
+            <span class="material-symbols-outlined text-[18px] text-zinc-500 animate-spin">sync</span>
+        </div>
+        <div class="bg-zinc-100 rounded-2xl rounded-tl-none p-4">
+            <div class="flex gap-1">
+                <div class="w-1.5 h-1.5 bg-zinc-400 rounded-full animate-bounce"></div>
+                <div class="w-1.5 h-1.5 bg-zinc-400 rounded-full animate-bounce [animation-delay:0.2s]"></div>
+                <div class="w-1.5 h-1.5 bg-zinc-400 rounded-full animate-bounce [animation-delay:0.4s]"></div>
+            </div>
+        </div>
+    `;
+    chatWindow.appendChild(loadingMsg);
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+
+    try {
+        const response = await fetch('/api/platform-assistant/query', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ query: query })
+        });
+        const data = await response.json();
+        
+        document.getElementById('ai-loading').remove();
+        
+        const aiMsg = document.createElement('div');
+        aiMsg.className = 'flex items-start gap-3';
+        aiMsg.innerHTML = `
+            <div class="w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center flex-shrink-0">
+                <span class="material-symbols-outlined text-[18px] text-zinc-500">robot_2</span>
+            </div>
+            <div class="bg-zinc-100 rounded-2xl rounded-tl-none p-4 max-w-[80%]">
+                <p class="text-sm text-zinc-800 leading-relaxed">${data.response || data.error}</p>
+            </div>
+        `;
+        chatWindow.appendChild(aiMsg);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    } catch (err) {
+        console.error(err);
+        document.getElementById('ai-loading').remove();
+    }
+}
+
+// Allow Enter key to send
+document.getElementById('ai-query').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') askPlatformAssistant();
+});
+</script>
+{% endblock %}

@@ -197,18 +197,18 @@
       </div>
 
       <!-- Support Actions -->
-      <div class="bento-card motion-element opacity-0 !py-4 bg-zinc-900 text-white border-zinc-800" data-delay="0.6">
+      <a href="{{ url_for('support_center') }}" class="bento-card motion-element opacity-0 !py-4 bg-zinc-900 text-white border-zinc-800 hover:scale-[1.02] transition-all group block" data-delay="0.6">
         <div class="flex items-center gap-2 mb-4">
-          <div class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center text-indigo-400">
-            <span class="material-symbols-outlined text-[18px]">support_agent</span>
+          <div class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center text-indigo-400 group-hover:animate-pulse">
+            <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
           </div>
-          <p class="text-[10px] font-black text-white/40 uppercase tracking-widest">Support Hub</p>
+          <p class="text-[10px] font-black text-white/40 uppercase tracking-widest">Platform Assistant</p>
         </div>
-        <p class="text-[11px] text-zinc-400 leading-snug mb-4">Need help with a topic or technical issue?</p>
-        <button class="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] transition-all">
-          Contact Advisor
-        </button>
-      </div>
+        <p class="text-[11px] text-zinc-400 leading-snug mb-4">Ask our AI about features or raise a support ticket instantly.</p>
+        <div class="w-full py-2 bg-white/5 group-hover:bg-white/10 border border-white/10 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] transition-all text-center">
+          Open Support Hub
+        </div>
+      </a>
 
     </div>
 </div>
