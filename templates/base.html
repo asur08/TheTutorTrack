@@ -885,15 +885,6 @@ document.addEventListener("DOMContentLoaded", () => {
             setTimeout(hideResults, 200);
         });
 
-        searchIcon.addEventListener('pointerdown', () => {
-            animate(searchIcon, { scale: 0.88 }, { duration: 0.1 });
-        });
-        searchIcon.addEventListener('pointerup', () => {
-            animate(searchIcon, { scale: 1 }, { type: 'spring', stiffness: 600, damping: 20 });
-        });
-        searchIcon.addEventListener('pointerleave', () => {
-            animate(searchIcon, { scale: 1 }, { duration: 0.2 });
-        });
         // ── Dashboard Animation Orchestration ─────────────────────────
         const dashCards = document.querySelectorAll('.page-content .bento-card, .page-content .motion-element');
         if (dashCards.length > 0) {
@@ -907,6 +898,24 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             );
         }
+
+        // ── Global Event Handlers ─────────────────────────────────────
+        // 1. Data-Href redirection
+        document.addEventListener('click', (e) => {
+            const clickable = e.target.closest('[data-href]');
+            if (clickable && !e.target.closest('a, button')) {
+                window.location.href = clickable.dataset.href;
+            }
+        });
+
+        // 2. Automated Progress Bars
+        const initProgressBars = () => {
+            document.querySelectorAll('.js-progress-bar').forEach(bar => {
+                const pct = bar.dataset.pct || 0;
+                bar.style.width = pct + '%';
+            });
+        };
+        setTimeout(initProgressBars, 500);
     }
 });
 </script>

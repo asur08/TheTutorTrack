@@ -108,7 +108,7 @@
                 <span class="text-primary">{{ stats.syllabus_pct }}%</span>
               </div>
               <div class="h-1.5 w-full bg-zinc-200 rounded-full overflow-hidden">
-                <div class="h-full bg-primary rounded-full transition-all duration-1000" style="width: {{ stats.syllabus_pct }}%"></div>
+                <div class="h-full bg-primary rounded-full transition-all duration-1000 js-progress-bar" data-pct="{{ stats.syllabus_pct }}"></div>
               </div>
             </div>
             <div class="text-right">
@@ -188,7 +188,7 @@
   </div>
 
   <!-- Financials Overview -->
-  <div onclick="window.location.href='{{ url_for('teacher_ledger') }}'" class="bento-card motion-element opacity-0 cursor-pointer group !py-4" data-delay="0.5">
+  <div data-href="{{ url_for('teacher_ledger') }}" class="bento-card motion-element opacity-0 cursor-pointer group !py-4" data-delay="0.5">
     <div class="flex items-center justify-between mb-4">
       <div class="flex items-center gap-2">
         <div class="w-8 h-8 bg-rose-50 rounded-lg flex items-center justify-center text-rose-600 group-hover:scale-105 transition-transform">
