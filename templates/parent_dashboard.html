@@ -15,7 +15,7 @@
                 <p class="text-lg text-zinc-500 font-medium mt-3">Monitor your children's learning progress and performance.</p>
             </div>
             <div class="flex items-center gap-3">
-                <div class="bg-white border border-zinc-100 rounded-2xl px-5 py-3.5 flex items-center gap-4 shadow-sm hover:border-primary/30 hover:shadow-md hover:-translate-y-0.5 transition-all group cursor-pointer" onclick="window.location.href='{{ url_for('claim_student') }}';">
+                <div class="bg-white border border-zinc-100 rounded-2xl px-5 py-3.5 flex items-center gap-4 shadow-sm hover:border-primary/30 hover:shadow-md hover:-translate-y-0.5 transition-all group cursor-pointer" data-href="{{ url_for('claim_student') }}" onclick="window.location.href=this.dataset.href;">
                     <div class="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
                         <span class="material-symbols-outlined text-[20px]">add_link</span>
                     </div>
