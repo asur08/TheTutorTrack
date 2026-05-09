@@ -4766,6 +4766,68 @@ def submit_quiz():
     return jsonify({'success': True, 'score': score, 'total': total})
 
 
+
+@app.route('/api/search')
+@login_required
+def global_search():
+    query = request.args.get('q', '').strip()
+    if not query or len(query) < 2:
+        return jsonify({"results": []})
+
+    results = []
+    
+    if current_user.role == 'teacher':
+        # Search Students (Manual)
+        manual_students = Student.query.join(CourseClass).filter(
+            CourseClass.user_id == current_user.id,
+            Student.name.ilike(f'%{query}%')
+        ).limit(5).all()
+        for s in manual_students:
+            results.append({
+                "id": f"student_{s.id}",
+                "type": "Student",
+                "title": s.name,
+                "subtitle": f"Class {s.course.grade_level} {s.course.subject}",
+                "url": url_for('view_course', course_id=s.course_id),
+                "icon": "person"
+            })
+
+        # Search Classes
+        classes = CourseClass.query.filter(
+            CourseClass.user_id == current_user.id,
+            CourseClass.subject.ilike(f'%{query}%')
+        ).limit(5).all()
+        for c in classes:
+            results.append({
+                "id": f"class_{c.id}",
+                "type": "Class",
+                "title": c.subject,
+                "subtitle": f"Grade {c.grade_level} · {c.class_code}",
+                "url": url_for('view_course', course_id=c.id),
+                "icon": "school"
+            })
+
+        # Search Fees
+        fees = FeeLedger.query.join(User, FeeLedger.student_id == User.id).join(CourseClass).filter(
+            CourseClass.user_id == current_user.id,
+            db.or_(
+                User.username.ilike(f'%{query}%'),
+                FeeLedger.month_year.ilike(f'%{query}%')
+            )
+        ).limit(5).all()
+        for f in fees:
+            results.append({
+                "id": f"fee_{f.id}",
+                "type": "Fee Record",
+                "title": f"Fee: {f.student_user.username}",
+                "subtitle": f"{f.month_year} · ₹{f.amount_due} ({f.status})",
+                "url": url_for('teacher_ledger'),
+                "icon": "payments"
+            })
+
+    return jsonify({"results": results})
+
+
 @app.route('/api/v1/reports/dispatch-monthly', methods=['POST'])
 @login_required
 def dispatch_monthly_reports():

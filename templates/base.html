@@ -285,11 +285,31 @@
       <button onclick="openSidebar();" class="lg:hidden p-2.5 text-zinc-500 hover:bg-zinc-50 rounded-xl transition-colors">
         <span class="material-symbols-outlined">menu</span>
       </button>
-      <div class="relative w-full max-w-md hidden md:block">
-        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 material-symbols-outlined text-[18px]">search</span>
-        <input class="w-full pl-12 pr-4 h-11 bg-zinc-100/50 border-none rounded-xl text-sm focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-zinc-400"
-               placeholder="Search students, classes, reports..." type="text"/>
+      <div id="global-search-wrap" class="relative w-full max-w-md hidden md:block transition-all duration-300">
+        <input id="global-search-input"
+               class="w-full pl-4 pr-12 h-11 bg-zinc-100/50 border border-transparent rounded-xl text-sm transition-all duration-300 placeholder:text-zinc-400 focus:outline-none focus:border-primary/30 focus:ring-[3px] focus:ring-primary/10 focus:bg-white"
+               placeholder="Search students, classes, reports..." type="text" autocomplete="off"/>
+        <button id="global-search-icon" class="absolute right-3.5 top-1/2 -translate-y-1/2 flex items-center justify-center text-[#A0AEC0] transition-colors duration-300 cursor-pointer">
+          <span id="search-magnifier" class="material-symbols-outlined text-[20px]">search</span>
+          <svg id="search-loading" class="hidden animate-spin h-5 w-5 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+        </button>
+
+        <!-- Search Results Dropdown -->
+        <div id="search-results-portal" class="hidden absolute top-full left-0 right-0 mt-2 bg-white/80 backdrop-blur-md border border-zinc-200 rounded-2xl shadow-2xl z-[150] overflow-hidden origin-top">
+          <div id="search-results-list" class="max-h-[400px] overflow-y-auto p-2 space-y-1">
+            <!-- Results injected here -->
+          </div>
+          <div id="search-empty-state" class="hidden p-8 text-center">
+            <p class="text-sm text-zinc-500">No matches found for '<span id="search-term-display" class="font-bold text-zinc-900"></span>'</p>
+          </div>
+        </div>
       </div>
+      <style>
+        .search-focused #global-search-icon { color: #4f46e5; }
+      </style>
     </div>
 
     <div class="flex items-center gap-5">
@@ -355,14 +375,7 @@
   {% endwith %}
 
   <!-- Page content -->
-  <main class="flex-1 px-4 md:px-6 py-5 md:py-6 page-content">
-    {% block hero_logo %}
-    <div class="mb-14 mt-6 flex justify-end">
-      <a href="/">
-        <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" class="navbar-logo">
-      </a>
-    </div>
-    {% endblock %}
+  <main class="flex-1 px-4 md:px-6 lg:px-10 py-5 md:py-6 page-content">
     {% block content %}{% endblock %}
   </main>
 
@@ -660,6 +673,7 @@
 import { animate, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
 
 document.addEventListener("DOMContentLoaded", () => {
+    // ── Staggered entry animations ──
     const elements = document.querySelectorAll('.motion-element');
     elements.forEach((el) => {
         const delay = parseFloat(el.getAttribute('data-delay') || '0');
@@ -669,6 +683,211 @@ document.addEventListener("DOMContentLoaded", () => {
             { duration: 0.6, delay: delay, easing: [0.22, 1, 0.36, 1] }
         );
     });
+
+    // ── Global Search Bar – Framer Motion interactions ──
+    const searchWrap = document.getElementById('global-search-wrap');
+    const searchInput = document.getElementById('global-search-input');
+    const searchIcon = document.getElementById('global-search-icon');
+    const searchResultsPortal = document.getElementById('search-results-portal');
+    const searchResultsList = document.getElementById('search-results-list');
+    const searchEmptyState = document.getElementById('search-empty-state');
+    const searchTermDisplay = document.getElementById('search-term-display');
+    const searchLoading = document.getElementById('search-loading');
+    const searchMagnifier = document.getElementById('search-magnifier');
+
+    if (searchWrap && searchInput && searchIcon) {
+        let baseWidth = searchWrap.offsetWidth;
+        let debounceTimer;
+        let selectedIndex = -1;
+        let currentResults = [];
+        
+        window.addEventListener('resize', () => {
+            if (!searchInput.matches(':focus')) {
+                baseWidth = searchWrap.offsetWidth;
+            }
+        });
+
+        const performSearch = async (query) => {
+            if (query.length < 2) {
+                hideResults();
+                return;
+            }
+
+            searchMagnifier.classList.add('hidden');
+            searchLoading.classList.remove('hidden');
+
+            try {
+                const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+                const data = await response.json();
+                renderResults(data.results, query);
+            } catch (err) {
+                console.error('Search error:', err);
+            } finally {
+                searchLoading.classList.add('hidden');
+                searchMagnifier.classList.remove('hidden');
+            }
+        };
+
+        const renderResults = (results, query) => {
+            currentResults = results;
+            selectedIndex = -1;
+            searchResultsList.innerHTML = '';
+            
+            if (results.length === 0) {
+                searchTermDisplay.innerText = query;
+                searchEmptyState.classList.remove('hidden');
+                searchResultsList.classList.add('hidden');
+            } else {
+                searchEmptyState.classList.add('hidden');
+                searchResultsList.classList.remove('hidden');
+                
+                results.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'search-result-item flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all hover:bg-primary/10 group';
+                    div.dataset.index = index;
+                    div.innerHTML = `
+                        <div class="w-10 h-10 rounded-lg bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 group-hover:bg-primary/20 group-hover:text-primary transition-all">
+                            <span class="material-symbols-outlined text-[20px]">${item.icon}</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-black text-zinc-400 uppercase tracking-widest leading-none mb-1">${item.type}</p>
+                            <p class="text-sm font-bold text-zinc-900 truncate">${item.title}</p>
+                            <p class="text-[11px] font-medium text-zinc-500 truncate">${item.subtitle}</p>
+                        </div>
+                        <span class="material-symbols-outlined text-zinc-300 opacity-0 group-hover:opacity-100 transition-all">chevron_right</span>
+                    `;
+                    div.onclick = () => window.location.href = item.url;
+                    searchResultsList.appendChild(div);
+                });
+            }
+
+            showResults();
+            
+            // Staggered entrance for items
+            const items = searchResultsList.querySelectorAll('.search-result-item');
+            if (items.length > 0) {
+                animate(
+                    items,
+                    { opacity: [0, 1], x: [-10, 0] },
+                    { delay: stagger(0.05), duration: 0.4, easing: [0.22, 1, 0.36, 1] }
+                );
+            }
+        };
+
+        const showResults = () => {
+            if (searchResultsPortal.classList.contains('hidden')) {
+                searchResultsPortal.classList.remove('hidden');
+                animate(
+                    searchResultsPortal,
+                    { opacity: [0, 1], scale: [0.95, 1], y: [-10, 0] },
+                    { type: 'spring', stiffness: 400, damping: 25 }
+                );
+            }
+        };
+
+        const hideResults = () => {
+            if (!searchResultsPortal.classList.contains('hidden')) {
+                animate(
+                    searchResultsPortal,
+                    { opacity: 0, scale: 0.95, y: -10 },
+                    { duration: 0.2 }
+                ).then(() => {
+                    searchResultsPortal.classList.add('hidden');
+                });
+            }
+        };
+
+        const updateSelection = () => {
+            const items = document.querySelectorAll('.search-result-item');
+            items.forEach((item, idx) => {
+                if (idx === selectedIndex) {
+                    item.classList.add('bg-primary/10', 'ring-1', 'ring-primary/20');
+                    item.scrollIntoView({ block: 'nearest' });
+                } else {
+                    item.classList.remove('bg-primary/10', 'ring-1', 'ring-primary/20');
+                }
+            });
+        };
+
+        const filterOnPageCards = (query) => {
+            const cards = document.querySelectorAll('.page-content .bento-card, .page-content .search-result-item, .page-content tr');
+            if (!query) {
+                cards.forEach(card => card.style.display = '');
+                return;
+            }
+
+            const lowerQuery = query.toLowerCase();
+            cards.forEach(card => {
+                const text = card.innerText.toLowerCase();
+                if (text.includes(lowerQuery)) {
+                    card.style.display = '';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        };
+
+        searchInput.addEventListener('input', (e) => {
+            clearTimeout(debounceTimer);
+            const query = e.target.value.trim();
+            filterOnPageCards(query);
+            debounceTimer = setTimeout(() => performSearch(query), 300);
+        });
+
+        searchInput.addEventListener('keydown', (e) => {
+            if (searchResultsPortal.classList.contains('hidden')) return;
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                selectedIndex = Math.min(selectedIndex + 1, currentResults.length - 1);
+                updateSelection();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                selectedIndex = Math.max(selectedIndex - 1, 0);
+                updateSelection();
+            } else if (e.key === 'Enter' && selectedIndex >= 0) {
+                e.preventDefault();
+                window.location.href = currentResults[selectedIndex].url;
+            } else if (e.key === 'Escape') {
+                hideResults();
+                searchInput.blur();
+            }
+        });
+
+        searchInput.addEventListener('focus', () => {
+            searchWrap.classList.add('search-focused');
+            baseWidth = searchWrap.offsetWidth;
+            animate(
+                searchWrap,
+                { width: (baseWidth + 15) + 'px' },
+                { type: 'spring', stiffness: 400, damping: 28 }
+            );
+            if (searchInput.value.trim().length >= 2) performSearch(searchInput.value.trim());
+        });
+
+        searchInput.addEventListener('blur', () => {
+            searchWrap.classList.remove('search-focused');
+            animate(
+                searchWrap,
+                { width: baseWidth + 'px' },
+                { type: 'spring', stiffness: 400, damping: 28 }
+            ).then(() => {
+                searchWrap.style.width = '';
+            });
+            // Delay hide to allow clicks on results
+            setTimeout(hideResults, 200);
+        });
+
+        searchIcon.addEventListener('pointerdown', () => {
+            animate(searchIcon, { scale: 0.88 }, { duration: 0.1 });
+        });
+        searchIcon.addEventListener('pointerup', () => {
+            animate(searchIcon, { scale: 1 }, { type: 'spring', stiffness: 600, damping: 20 });
+        });
+        searchIcon.addEventListener('pointerleave', () => {
+            animate(searchIcon, { scale: 1 }, { duration: 0.2 });
+        });
+    }
 });
 </script>
 </body>

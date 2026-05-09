@@ -39,11 +39,54 @@
 
 {% else %}
 
-<!-- ── Dashboard Header ────────────────────────────────────────────────── -->
-<header class="mb-12 motion-element opacity-0" data-delay="0.1">
-  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+<!-- ── Quick Actions Chips ──────────────────────────────────────────── -->
+<div class="flex flex-wrap items-center gap-3 mb-6 motion-element opacity-0" data-delay="0.05">
+  <div class="flex items-center gap-2.5 bg-white/80 backdrop-blur-sm border border-zinc-100 rounded-2xl px-4 py-2.5 shadow-sm hover:border-primary/20 hover:shadow-md transition-all cursor-default group">
+    <div class="w-8 h-8 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
+      <span class="material-symbols-outlined text-[16px]">group</span>
+    </div>
     <div>
-      <h1 class="text-4xl md:text-5xl font-extrabold text-zinc-900 tracking-tight leading-[1.1]">
+      <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none">Students</p>
+      <p class="text-sm font-extrabold text-zinc-900 leading-tight mt-0.5">{{ summary_metrics.total_students }}</p>
+    </div>
+  </div>
+  <div class="flex items-center gap-2.5 bg-white/80 backdrop-blur-sm border border-zinc-100 rounded-2xl px-4 py-2.5 shadow-sm hover:border-rose-200 hover:shadow-md transition-all cursor-default group">
+    <div class="w-8 h-8 bg-rose-50 rounded-xl flex items-center justify-center text-rose-600 group-hover:scale-110 transition-transform">
+      <span class="material-symbols-outlined text-[16px]">payments</span>
+    </div>
+    <div>
+      <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none">Pending Fees</p>
+      <p class="text-sm font-extrabold text-zinc-900 leading-tight mt-0.5">{{ summary_metrics.unpaid_dues }}</p>
+    </div>
+  </div>
+  <div class="flex items-center gap-2.5 bg-white/80 backdrop-blur-sm border border-zinc-100 rounded-2xl px-4 py-2.5 shadow-sm hover:border-emerald-200 hover:shadow-md transition-all cursor-default group">
+    <div class="w-8 h-8 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
+      <span class="material-symbols-outlined text-[16px]">schedule</span>
+    </div>
+    <div>
+      <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none">Next Class</p>
+      <p class="text-sm font-extrabold text-zinc-900 leading-tight mt-0.5">
+        {% if this_week_sessions %}{{ this_week_sessions[0].session.date.strftime('%a %I:%M %p') }}{% else %}—{% endif %}
+      </p>
+    </div>
+  </div>
+  <div class="flex items-center gap-2.5 bg-white/80 backdrop-blur-sm border border-zinc-100 rounded-2xl px-4 py-2.5 shadow-sm hover:border-primary/20 hover:shadow-md transition-all cursor-default group">
+    <div class="w-8 h-8 bg-primary/5 rounded-xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+      <span class="material-symbols-outlined text-[16px]">auto_stories</span>
+    </div>
+    <div>
+      <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none">Syllabus</p>
+      <p class="text-sm font-extrabold text-zinc-900 leading-tight mt-0.5">{{ summary_metrics.overall_syllabus }}%</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── Dashboard Header ────────────────────────────────────────────────── -->
+<header class="mb-10 motion-element opacity-0" data-delay="0.1">
+  <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+    <div>
+      <p class="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-2">Dashboard Overview</p>
+      <h1 class="text-5xl md:text-6xl font-extrabold text-zinc-900 tracking-tight leading-[1.05]">
         Welcome, <span class="text-primary">{{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</span>
       </h1>
       <p class="text-lg text-zinc-500 font-medium mt-3">Your educational ecosystem is performing optimally today.</p>
