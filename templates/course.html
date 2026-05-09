@@ -301,7 +301,7 @@
               <div class="flex items-center gap-3">
                 <div class="text-right">
                   <p class="text-label-sm text-secondary mb-0.5">Family Code</p>
-                  <code class="text-label-sm font-bold text-primary tracking-widest bg-primary/5 px-2 py-0.5 rounded">{{ sp.family_access_code }}</code>
+                  <code class="family-code-display text-label-sm font-bold text-primary tracking-widest bg-primary/5 px-2 py-0.5 rounded">{{ sp.family_access_code }}</code>
                   <p class="text-label-sm mt-0.5
                     {% if sp.account_status == 'active' %}text-indigo-600{% else %}text-secondary{% endif %}">
                     {{ sp.account_status.title() }}

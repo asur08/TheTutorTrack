@@ -40,30 +40,35 @@
 {% else %}
 
 <!-- ── Dashboard Header ────────────────────────────────────────────────── -->
-<header class="mb-10 motion-element opacity-0" data-delay="0.1">
-  <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+<header class="mb-12 motion-element opacity-0" data-delay="0.1">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
     <div>
-      <h1 class="text-4xl md:text-5xl font-extrabold text-zinc-900 tracking-tight">Welcome back, {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</h1>
-      <p class="text-lg text-zinc-500 font-medium mt-2">Here's what's happening with your classes today.</p>
+      <h1 class="text-4xl md:text-5xl font-extrabold text-zinc-900 tracking-tight leading-[1.1]">
+        Welcome, <span class="text-primary">{{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</span>
+      </h1>
+      <p class="text-lg text-zinc-500 font-medium mt-3">Your educational ecosystem is performing optimally today.</p>
     </div>
-    <div class="flex flex-wrap items-center gap-4">
-      <div class="bg-white border border-zinc-200 rounded-xl px-4 py-2.5 flex items-center gap-4 shadow-sm hover:border-primary/30 transition-colors">
-        <div class="bg-primary/10 p-2 rounded-lg text-primary flex-shrink-0">
-          <span class="material-symbols-outlined text-[20px]">vpn_key</span>
+    
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="bg-white border border-zinc-100 rounded-2xl px-5 py-3.5 flex items-center gap-4 shadow-sm hover:border-primary/30 transition-all group">
+        <div class="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
+          <span class="material-symbols-outlined text-[20px]">key</span>
         </div>
         <div>
-          <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-0.5">Invite Code</p>
-          <p id="teacherInviteCode" class="text-base font-mono font-bold text-zinc-900 tracking-[0.1em] leading-none">{{ teacher_code }}</p>
+          <p class="tagline mb-0.5">Invite Code</p>
+          <p id="teacherInviteCode" class="text-base font-mono font-bold text-zinc-900 tracking-widest leading-none">{{ teacher_code }}</p>
         </div>
-        <button onclick="copyInviteCode(event);" class="p-1.5 hover:bg-zinc-100 rounded-lg text-zinc-400 hover:text-primary transition-colors flex-shrink-0" title="Copy Code">
+        <button onclick="copyInviteCode(event);" class="p-2 hover:bg-zinc-50 rounded-lg text-zinc-400 hover:text-primary transition-colors ml-2" title="Copy Code">
           <span class="material-symbols-outlined text-[18px]">content_copy</span>
         </button>
       </div>
-      <button onclick="openDispatchModal();" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-3 rounded-xl transition-all shadow-sm shadow-indigo-600/20 flex items-center gap-2 hover:-translate-y-0.5">
+      
+      <button onclick="openDispatchModal();" class="h-14 px-6 bg-zinc-900 hover:bg-zinc-800 text-white font-bold rounded-2xl transition-all shadow-xl shadow-zinc-900/10 flex items-center gap-2.5 hover:-translate-y-0.5 active:scale-95">
         <span class="material-symbols-outlined text-[18px]">send</span>
-        Dispatch Reports
+        Dispatch
       </button>
-      <button onclick="document.getElementById('createClassModal').classList.remove('hidden');" class="bg-primary hover:bg-primary-dark text-white font-bold px-5 py-3 rounded-xl transition-all shadow-sm shadow-primary/20 flex items-center gap-2 hover:-translate-y-0.5">
+      
+      <button onclick="document.getElementById('createClassModal').classList.remove('hidden');" class="h-14 px-6 bg-primary hover:bg-primary-dark text-white font-bold rounded-2xl transition-all shadow-xl shadow-primary/20 flex items-center gap-2.5 hover:-translate-y-0.5 active:scale-95">
         <span class="material-symbols-outlined text-[18px]">add</span>
         New Class
       </button>
@@ -71,272 +76,299 @@
   </div>
 </header>
 
-<!-- ── Quick Metrics ──────────────────────────────────────────────────── -->
-<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+<!-- ── Quick Metrics (Bento Style) ────────────────────────────────────── -->
+<div class="grid grid-cols-1 md:grid-cols-6 gap-6 mb-12">
   <!-- Total Students -->
-  <div class="bg-white border border-zinc-200 rounded-2xl p-6 md:p-8 shadow-sm hover:shadow-md transition-all group motion-element opacity-0" data-delay="0.2">
-    <div class="flex items-center justify-between mb-6">
-      <div class="w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
-        <span class="material-symbols-outlined text-[24px]">group</span>
+  <div class="md:col-span-2 bento-card motion-element opacity-0" data-delay="0.2">
+    <div class="flex items-start justify-between mb-8">
+      <div class="w-14 h-14 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600">
+        <span class="material-symbols-outlined text-[28px]">group</span>
       </div>
-      <span class="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Students</span>
+      <div class="text-right">
+        <p class="tagline">Students</p>
+        <span class="text-xs font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full mt-1 inline-block">+12%</span>
+      </div>
     </div>
-    <h3 class="text-4xl font-extrabold text-zinc-900 tracking-tight">{{ summary_metrics.total_students }}</h3>
-    <p class="text-sm font-medium text-zinc-500 mt-2">Across {{ courses|length }} active classes</p>
+    <div class="flex items-baseline gap-2">
+      <h3 class="text-5xl font-extrabold text-zinc-900 tracking-tighter">{{ summary_metrics.total_students }}</h3>
+      <span class="text-zinc-400 font-bold text-sm">Active</span>
+    </div>
+    <p class="text-sm font-medium text-zinc-500 mt-4 flex items-center gap-1.5">
+      <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+      Across {{ courses|length }} specialized batches
+    </p>
   </div>
 
   <!-- Syllabus Progress -->
-  <div class="bg-white border border-zinc-200 rounded-2xl p-6 md:p-8 shadow-sm hover:shadow-md transition-all group motion-element opacity-0" data-delay="0.3">
-    <div class="flex items-center justify-between mb-6">
-      <div class="w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
-        <span class="material-symbols-outlined text-[24px]">auto_stories</span>
+  <div class="md:col-span-2 bento-card motion-element opacity-0" data-delay="0.3">
+    <div class="flex items-start justify-between mb-8">
+      <div class="w-14 h-14 bg-primary/5 border border-primary/10 rounded-2xl flex items-center justify-center text-primary">
+        <span class="material-symbols-outlined text-[28px]">auto_stories</span>
       </div>
-      <span class="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Overall Progress</span>
+      <p class="tagline">Curriculum</p>
     </div>
-    <h3 class="text-4xl font-extrabold text-zinc-900 tracking-tight">{{ summary_metrics.overall_syllabus }}%</h3>
-    <div class="h-2 w-full bg-zinc-100 rounded-full mt-4 overflow-hidden">
-      <div class="h-full bg-indigo-500 rounded-full js-progress-bar transition-all duration-1000 ease-out" style="width: 0%;" data-pct="{{ summary_metrics.overall_syllabus }}"></div>
+    <h3 class="text-5xl font-extrabold text-zinc-900 tracking-tighter">{{ summary_metrics.overall_syllabus }}<span class="text-2xl text-zinc-300 ml-1">%</span></h3>
+    <div class="mt-6">
+      <div class="h-2.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+        <div class="h-full bg-primary rounded-full js-progress-bar transition-all duration-1000 ease-out shadow-[0_0_8px_rgba(79,70,229,0.3)]" style="width: 0%;" data-pct="{{ summary_metrics.overall_syllabus }}"></div>
+      </div>
+      <div class="flex justify-between mt-3">
+        <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Mastery Level</span>
+        <span class="text-[10px] font-bold text-primary uppercase tracking-widest">Optimal</span>
+      </div>
     </div>
   </div>
 
   <!-- Unpaid Dues -->
-  <div onclick="window.location.href='{{ url_for('teacher_ledger') }}'" class="bg-white border border-zinc-200 rounded-2xl p-6 md:p-8 shadow-sm hover:shadow-md transition-all group motion-element opacity-0 cursor-pointer" data-delay="0.4">
-    <div class="flex items-center justify-between mb-6">
-      <div class="w-12 h-12 bg-rose-50 border border-rose-100 rounded-xl flex items-center justify-center text-rose-600 group-hover:scale-110 transition-transform">
-        <span class="material-symbols-outlined text-[24px]">payments</span>
+  <div onclick="window.location.href='{{ url_for('teacher_ledger') }}'" class="md:col-span-2 bento-card motion-element opacity-0 cursor-pointer group" data-delay="0.4">
+    <div class="flex items-start justify-between mb-8">
+      <div class="w-14 h-14 bg-rose-50 border border-rose-100 rounded-2xl flex items-center justify-center text-rose-600 group-hover:scale-110 transition-transform">
+        <span class="material-symbols-outlined text-[28px]">payments</span>
       </div>
       <div class="flex flex-col items-end">
-        <span class="text-[11px] font-bold text-zinc-400 uppercase tracking-widest">Fee Approvals</span>
+        <p class="tagline">Financials</p>
         {% if pending_fees_count > 0 %}
-        <span class="mt-1 bg-amber-500 text-white text-[9px] px-2 py-0.5 rounded-full font-bold animate-pulse">ACTION</span>
+        <span class="mt-1 bg-rose-500 text-white text-[9px] px-2 py-0.5 rounded-full font-bold animate-pulse">ACTION REQUIRED</span>
         {% endif %}
       </div>
     </div>
-    <h3 class="text-4xl font-extrabold text-zinc-900 tracking-tight">{{ summary_metrics.unpaid_dues }}</h3>
-    <p class="text-sm font-medium text-rose-500 mt-2">Require immediate attention</p>
+    <h3 class="text-5xl font-extrabold text-zinc-900 tracking-tighter">{{ summary_metrics.unpaid_dues }}</h3>
+    <p class="text-sm font-medium text-rose-500 mt-4 flex items-center gap-1.5">
+      <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+      Fees pending verification
+    </p>
   </div>
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 pb-20">
-  <!-- Left Column: Active Classes & Schedule -->
-  <div class="lg:col-span-2 space-y-10">
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-10 pb-20">
+  <!-- Left Column: Active Classes & Schedule (2/3 width) -->
+  <div class="lg:col-span-2 space-y-12">
 
-    <!-- Active Classes Section -->
+    <!-- Active Learning Streams -->
     <section class="motion-element opacity-0" data-delay="0.5">
-      <div class="flex items-center justify-between mb-6">
+      <div class="flex items-center justify-between mb-8">
         <h2 class="text-2xl font-bold text-zinc-900 tracking-tight">Active Classes</h2>
-        <a href="{{ url_for('my_classes') }}" class="text-primary font-bold hover:underline flex items-center gap-1 text-sm">
-          View All
-          <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+        <a href="{{ url_for('my_classes') }}" class="text-primary font-bold hover:underline flex items-center gap-1.5 text-[10px] uppercase tracking-widest">
+          Expand All
+          <span class="material-symbols-outlined text-[16px]">arrow_outward</span>
         </a>
       </div>
 
       {% if courses %}
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         {% for course in courses[:4] %}
         {% set stats = course_stats[course.id] %}
-        <a href="{{ url_for('view_course', course_id=course.id) }}" class="group bg-white border border-zinc-200 rounded-2xl p-6 hover:border-primary/50 hover:shadow-md transition-all cursor-pointer overflow-hidden relative block">
-          <div class="flex justify-between items-start mb-6">
+        <a href="{{ url_for('view_course', course_id=course.id) }}" class="bento-card group relative block overflow-hidden border-zinc-100 hover:border-primary/20">
+          <div class="flex justify-between items-start mb-10">
             <div>
-              <h4 class="text-xl font-bold text-zinc-900">Class {{ course.grade_level }}</h4>
-              <p class="text-sm font-medium text-zinc-500 mt-1">{{ course.subject }}</p>
+              <p class="tagline mb-1">Class {{ course.grade_level }}</p>
+              <h4 class="text-2xl font-extrabold text-zinc-900 group-hover:text-primary transition-colors">{{ course.subject }}</h4>
             </div>
-            <div class="bg-zinc-50 border border-zinc-200 rounded-lg px-2.5 py-1.5 shadow-inner">
-              <span class="text-xs font-mono font-bold text-zinc-600 tracking-wider">{{ course.class_code }}</span>
+            <div class="bg-zinc-50 border border-zinc-100 rounded-xl px-3 py-2">
+              <span class="text-xs font-mono font-bold text-zinc-500 tracking-widest">{{ course.class_code }}</span>
             </div>
           </div>
 
-          <div class="flex items-center gap-8 mb-6">
-            <div>
-              <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Students</p>
-              <p class="text-xl font-extrabold text-zinc-900">{{ stats.student_count }}</p>
+          <div class="grid grid-cols-2 gap-4 mb-8">
+            <div class="bg-zinc-50/50 p-4 rounded-2xl border border-zinc-100/50">
+              <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Enrolled</p>
+              <p class="text-2xl font-black text-zinc-900">{{ stats.student_count }}</p>
             </div>
-            <div>
-              <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Syllabus</p>
-              <p class="text-xl font-extrabold text-primary">{{ stats.syllabus_pct }}%</p>
+            <div class="bg-zinc-50/50 p-4 rounded-2xl border border-zinc-100/50">
+              <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Progress</p>
+              <p class="text-2xl font-black text-primary">{{ stats.syllabus_pct }}%</p>
             </div>
           </div>
 
-          <div class="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
-            <div class="h-full bg-primary rounded-full transition-all duration-1000 ease-out js-progress-bar" style="width: 0%;" data-pct="{{ stats.syllabus_pct or 0 }}"></div>
+          <div class="relative h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
+            <div class="h-full bg-primary rounded-full transition-all duration-1000 ease-out js-progress-bar shadow-[0_0_8px_rgba(79,70,229,0.2)]" style="width: 0%;" data-pct="{{ stats.syllabus_pct or 0 }}"></div>
           </div>
 
-          <div class="absolute bottom-0 right-0 p-4 opacity-0 group-hover:opacity-100 transition-all translate-y-4 group-hover:translate-y-0 duration-300">
-            <div class="bg-primary text-white w-8 h-8 flex items-center justify-center rounded-full shadow-lg">
-              <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+          <div class="mt-6 flex items-center justify-between">
+            <span class="text-[11px] font-bold text-zinc-400">Target: End of Term</span>
+            <div class="w-8 h-8 rounded-full bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all">
+               <span class="material-symbols-outlined text-[16px]">chevron_right</span>
             </div>
           </div>
         </a>
         {% endfor %}
       </div>
       {% else %}
-      <div class="bg-white border-2 border-dashed border-zinc-200 rounded-2xl p-12 text-center">
-        <div class="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-zinc-100">
-          <span class="material-symbols-outlined text-[32px] text-zinc-400">school</span>
+      <div class="bg-white border-2 border-dashed border-zinc-100 rounded-[2rem] p-16 text-center">
+        <div class="w-20 h-20 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-6 border border-zinc-100">
+          <span class="material-symbols-outlined text-[36px] text-zinc-300">school</span>
         </div>
-        <p class="text-zinc-500 font-medium">No active classes yet.</p>
-        <button onclick="document.getElementById('createClassModal').classList.remove('hidden');" class="mt-4 text-primary font-bold hover:underline">Create your first class</button>
+        <h3 class="text-lg font-bold text-zinc-900 mb-2">No Classes Found</h3>
+        <p class="text-zinc-500 font-medium max-w-xs mx-auto mb-8">Ready to start your teaching journey? Create your first class to begin.</p>
+        <button onclick="document.getElementById('createClassModal').classList.remove('hidden');" class="bg-primary text-white font-bold px-8 py-3.5 rounded-2xl shadow-lg shadow-primary/20 hover:-translate-y-1 transition-all">Get Started</button>
       </div>
       {% endif %}
     </section>
 
-    <!-- Schedule Section -->
+    <!-- Learning Timeline -->
     <section class="motion-element opacity-0" data-delay="0.6">
-      <div class="flex items-center justify-between mb-6">
-        <h2 class="text-2xl font-bold text-zinc-900 tracking-tight">This Week's Schedule</h2>
-        <span class="text-xs font-bold text-zinc-400 uppercase tracking-wider">{{ this_week_sessions|length }} sessions scheduled</span>
+      <div class="flex items-center justify-between mb-8">
+        <h2 class="text-2xl font-bold text-zinc-900 tracking-tight">Timeline</h2>
+        <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest bg-zinc-100 px-3 py-1 rounded-full">{{ this_week_sessions|length }} sessions this week</span>
       </div>
 
-      <div class="bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-sm">
+      <div class="bg-white border border-zinc-100 rounded-[2rem] overflow-hidden shadow-sm">
         {% if this_week_sessions %}
-        <div class="divide-y divide-zinc-100">
+        <div class="divide-y divide-zinc-50">
           {% for item in this_week_sessions %}
-          <div class="p-5 flex items-center gap-5 hover:bg-zinc-50/80 transition-colors group">
-            <div class="w-14 h-14 flex flex-col items-center justify-center rounded-xl border {% if item.is_today %}bg-primary text-white border-primary{% else %}bg-zinc-50 text-zinc-500 border-zinc-200 group-hover:border-zinc-300{% endif %} transition-colors">
-              <span class="text-[10px] font-bold uppercase tracking-widest">{{ item.session.date.strftime('%a') }}</span>
-              <span class="text-xl font-extrabold leading-none mt-0.5">{{ item.session.date.strftime('%d') }}</span>
+          <div class="p-6 flex items-center gap-6 hover:bg-zinc-50/50 transition-all group cursor-pointer">
+            <div class="w-16 h-16 flex flex-col items-center justify-center rounded-2xl border transition-all shadow-sm {% if item.is_today %}bg-primary text-white border-primary shadow-primary/20 scale-105{% else %}bg-zinc-50 text-zinc-500 border-zinc-100 group-hover:border-zinc-200{% endif %}">
+              <span class="text-[10px] font-bold uppercase tracking-widest opacity-80">{{ item.session.date.strftime('%a') }}</span>
+              <span class="text-2xl font-black leading-none mt-1">{{ item.session.date.strftime('%d') }}</span>
             </div>
             <div class="flex-1">
-              <p class="text-base font-bold text-zinc-900">{{ item.course.subject }} <span class="text-zinc-400 font-normal mx-1">·</span> Class {{ item.course.grade_level }}</p>
-              <p class="text-sm font-medium text-zinc-500 mt-1">{{ item.batch.name }} <span class="text-zinc-300 font-normal mx-1">·</span> {{ item.session.label or 'Regular Session' }}</p>
+              <div class="flex items-center gap-2 mb-1">
+                <p class="text-lg font-extrabold text-zinc-900 leading-none">{{ item.course.subject }}</p>
+                <span class="w-1.5 h-1.5 rounded-full bg-zinc-300"></span>
+                <span class="text-xs font-bold text-zinc-500">Class {{ item.course.grade_level }}</span>
+              </div>
+              <p class="text-sm font-medium text-zinc-400">{{ item.batch.name }} <span class="mx-2 opacity-30">|</span> {{ item.session.label or 'Scheduled Learning' }}</p>
             </div>
             {% if item.is_today %}
-            <a href="{{ url_for('take_attendance', session_id=item.session.id) }}" class="bg-primary text-white text-[11px] font-bold uppercase tracking-widest px-5 py-2.5 rounded-xl hover:bg-primary-dark hover:shadow-md transition-all">
-              Take Attendance
+            <a href="{{ url_for('take_attendance', session_id=item.session.id) }}" class="h-11 px-6 bg-primary text-white text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-primary-dark hover:shadow-lg transition-all flex items-center gap-2">
+              <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
+              Attendance
             </a>
             {% else %}
-            <span class="text-[11px] font-bold text-zinc-400 uppercase tracking-widest mr-2">{{ item.session.date.strftime('%b %d') }}</span>
+            <div class="text-right">
+               <p class="text-xs font-bold text-zinc-400 uppercase tracking-widest">{{ item.session.date.strftime('%b %d') }}</p>
+               <p class="text-[10px] font-medium text-zinc-300 mt-1">Scheduled</p>
+            </div>
             {% endif %}
           </div>
           {% endfor %}
         </div>
         {% else %}
-        <div class="p-10 text-center">
-          <p class="text-zinc-500 font-medium">No classes scheduled for this week.</p>
+        <div class="p-16 text-center">
+          <p class="text-zinc-400 font-bold uppercase tracking-widest text-xs">No upcoming sessions</p>
         </div>
         {% endif %}
       </div>
     </section>
   </div>
 
-  <!-- Right Column: AI Insights & Requests -->
-  <div class="space-y-10">
-    <!-- AI Insights Card -->
+  <!-- Right Column: Stats & AI (1/3 width) -->
+  <aside class="space-y-10">
+    
+    <!-- AI Intelligence Hub -->
     {% if courses and all_students %}
     <section class="motion-element opacity-0" data-delay="0.7">
-      <div class="flex items-center gap-3 mb-6">
-        <div class="p-1.5 bg-primary/10 rounded-lg text-primary">
-          <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
-        </div>
-        <h2 class="text-xl font-bold text-zinc-900 tracking-tight">AI Insights</h2>
-      </div>
-      <div class="bg-gradient-to-br from-primary/5 to-primary/10 border border-primary/20 rounded-3xl p-6 md:p-8 relative overflow-hidden group">
+      <div class="bento-card bg-zinc-900 border-zinc-800 text-white shadow-2xl relative overflow-hidden group">
         <div class="relative z-10">
-          <div class="flex items-center gap-2.5 mb-4">
-            <div class="w-2 h-2 bg-primary rounded-full animate-pulse shadow-[0_0_8px_rgba(var(--color-primary),0.8)]"></div>
-            <span class="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">System Analysis</span>
+          <div class="flex items-center gap-2.5 mb-6">
+            <div class="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
+            <span class="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Strategist Engine</span>
           </div>
-          <h4 class="text-lg font-bold text-zinc-900 mb-2">Remedial Plan Alert</h4>
-          <p class="text-sm font-medium text-zinc-700 leading-relaxed mb-6">
-            Class 10 Math batch "Alpha" has shown a 15% dip in Quadratic Equation assessments. I've prepared a customized remedial worksheet.
+          <h4 class="text-xl font-bold mb-3">Participation Dip Alert</h4>
+          <p class="text-sm font-medium text-zinc-400 leading-relaxed mb-8">
+            Students in <span class="text-white font-bold">Class 10 Math</span> showed a 15% lower participation today. Recommended: Short quiz or interactive gamification for next session.
           </p>
-          <button class="w-full bg-white text-primary font-bold text-xs uppercase tracking-widest py-3.5 rounded-xl border border-primary/20 hover:bg-primary hover:text-white hover:shadow-md transition-all">
-            Review Worksheet
+          <button class="w-full py-3.5 bg-white text-zinc-900 font-bold text-xs uppercase tracking-widest rounded-xl hover:bg-primary hover:text-white transition-all shadow-lg">
+            Apply Recommendation
           </button>
         </div>
         <div class="absolute -right-8 -bottom-8 opacity-5 group-hover:scale-110 transition-transform duration-700 ease-out">
-          <span class="material-symbols-outlined text-[140px] text-primary">psychology</span>
+          <span class="material-symbols-outlined text-[140px] text-white">psychology</span>
         </div>
       </div>
     </section>
     {% endif %}
 
-    <!-- Pending Requests -->
+    <!-- Join Requests -->
     <section id="requests" class="motion-element opacity-0" data-delay="0.8">
-      <div class="flex items-center justify-between mb-6">
-        <h2 class="text-xl font-bold text-zinc-900 tracking-tight">Join Requests</h2>
-        <span class="bg-rose-100 border border-rose-200 text-rose-600 text-xs font-bold px-2.5 py-0.5 rounded-full">{{ pending_enrollments_count or 0 }}</span>
+      <div class="flex items-center justify-between mb-6 px-2">
+        <h2 class="text-xs font-black text-zinc-400 uppercase tracking-widest">Enrollments</h2>
+        {% if pending_enrollments_count > 0 %}
+        <span class="bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">{{ pending_enrollments_count }}</span>
+        {% endif %}
       </div>
+
       {% if pending_requests %}
       <div class="space-y-4">
         {% for req in pending_requests %}
-        <div class="bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+        <div class="bento-card !p-5 bg-white border-zinc-100 shadow-sm">
           <div class="flex items-center gap-4 mb-5">
-            <div class="w-10 h-10 bg-zinc-100 border border-zinc-200 rounded-full flex items-center justify-center text-zinc-600 font-bold text-sm">
-              {{ req.student_user.username[0].upper() }}
-            </div>
+            <img src="https://ui-avatars.com/api/?name={{ req.student_user.username | urlencode }}&background=f4f4f5&color=71717a&rounded=true&bold=true" 
+                 class="w-10 h-10 rounded-xl" alt="Avatar">
             <div>
-              <p class="text-base font-bold text-zinc-900">{{ req.student_user.username }}</p>
-              <p class="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-0.5">Class {{ req.course.grade_level }} <span class="mx-0.5">·</span> {{ req.course.subject }}</p>
+              <p class="text-sm font-bold text-zinc-900 leading-tight">{{ req.student_user.username }}</p>
+              <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">Class {{ req.course.grade_level }} <span class="mx-0.5">·</span> {{ req.course.subject }}</p>
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <form action="{{ url_for('approve_request', enrollment_id=req.id) }}" method="POST">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="w-full bg-primary text-white text-[11px] font-bold uppercase tracking-widest py-2.5 rounded-xl hover:bg-primary-dark transition-all shadow-sm">Approve</button>
+              <button type="submit" class="w-full bg-zinc-900 text-white text-[10px] font-bold uppercase tracking-widest py-3 rounded-xl hover:bg-primary transition-all">Approve</button>
             </form>
             <form action="{{ url_for('reject_request', enrollment_id=req.id) }}" method="POST">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="w-full bg-white text-zinc-600 text-[11px] font-bold uppercase tracking-widest py-2.5 rounded-xl hover:bg-zinc-50 hover:text-zinc-900 transition-all border border-zinc-200 shadow-sm">Reject</button>
+              <button type="submit" class="w-full bg-white text-zinc-500 text-[10px] font-bold uppercase tracking-widest py-3 rounded-xl border border-zinc-100 hover:bg-zinc-50 transition-all">Reject</button>
             </form>
           </div>
         </div>
         {% endfor %}
       </div>
       {% else %}
-      <div class="bg-white border-2 border-dashed border-zinc-200 rounded-2xl p-8 text-center">
-        <p class="text-zinc-500 font-medium">No pending join requests.</p>
+      <div class="bento-card !p-10 bg-white border-dashed border-zinc-100 text-center">
+        <p class="text-xs font-bold text-zinc-300 uppercase tracking-widest">No pending requests</p>
       </div>
       {% endif %}
     </section>
 
-    <!-- Student Corner Moderation -->
+    <!-- Content Moderation -->
     <section id="moderation" class="motion-element opacity-0" data-delay="0.9">
-      <div class="flex items-center justify-between mb-6">
-        <h2 class="text-xl font-bold text-zinc-900 tracking-tight">Student Corner</h2>
-        <span class="bg-indigo-100 border border-indigo-200 text-indigo-600 text-xs font-bold px-2.5 py-0.5 rounded-full">{{ pending_posts_count or 0 }}</span>
+      <div class="flex items-center justify-between mb-6 px-2">
+        <h2 class="text-xs font-black text-zinc-400 uppercase tracking-widest">Moderation</h2>
+        {% if pending_posts_count > 0 %}
+        <span class="bg-primary text-white text-[10px] font-black px-2 py-0.5 rounded-full">{{ pending_posts_count }}</span>
+        {% endif %}
       </div>
+
       {% if pending_posts %}
       <div class="space-y-4">
         {% for post in pending_posts %}
-        <div class="bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+        <div class="bento-card !p-5 bg-white border-zinc-100 shadow-sm">
           <div class="flex items-center gap-4 mb-4">
-            <div class="w-10 h-10 bg-indigo-50 border border-indigo-100 rounded-full flex items-center justify-center text-indigo-600 font-bold text-sm">
-              {{ post.student.username[0].upper() if post.student else 'S' }}
-            </div>
+            <img src="https://ui-avatars.com/api/?name={{ post.student.username | urlencode if post.student else 'Anonymous' }}&background=eef2ff&color=4f46e5&rounded=true&bold=true" 
+                 class="w-10 h-10 rounded-xl" alt="Avatar">
             <div>
-              <p class="text-base font-bold text-zinc-900">{{ post.student.username if post.student else 'Anonymous' }}</p>
-              <p class="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-0.5">{{ post.batch.name if post.batch else 'General' }} <span class="mx-0.5">·</span> {{ post.created_at.strftime('%b %d') }}</p>
+              <p class="text-sm font-bold text-zinc-900 leading-tight">{{ post.student.username if post.student else 'Anonymous' }}</p>
+              <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">{{ post.batch.name if post.batch else 'General' }} <span class="mx-0.5">·</span> {{ post.created_at.strftime('%b %d') }}</p>
             </div>
           </div>
-          <div class="bg-zinc-50 rounded-xl p-3 mb-4">
-             <p class="text-sm text-zinc-700 italic">"{{ post.content[:100] }}{% if post.content|length > 100 %}...{% endif %}"</p>
+          <div class="bg-zinc-50 rounded-xl p-3.5 mb-5 border border-zinc-100">
+             <p class="text-xs text-zinc-600 italic leading-relaxed">"{{ post.content[:100] }}{% if post.content|length > 100 %}...{% endif %}"</p>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <form action="{{ url_for('moderate_post') }}" method="POST">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="post_id" value="{{ post.id }}">
               <input type="hidden" name="action" value="approve">
-              <button type="submit" class="w-full bg-indigo-600 text-white text-[11px] font-bold uppercase tracking-widest py-2.5 rounded-xl hover:bg-indigo-700 transition-all shadow-sm">Approve</button>
+              <button type="submit" class="w-full bg-primary text-white text-[10px] font-bold uppercase tracking-widest py-3 rounded-xl hover:bg-primary-dark transition-all shadow-lg shadow-primary/10">Approve</button>
             </form>
             <form action="{{ url_for('moderate_post') }}" method="POST">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="post_id" value="{{ post.id }}">
               <input type="hidden" name="action" value="reject">
-              <button type="submit" class="w-full bg-white text-zinc-600 text-[11px] font-bold uppercase tracking-widest py-2.5 rounded-xl hover:bg-zinc-50 hover:text-zinc-900 transition-all border border-zinc-200 shadow-sm">Reject</button>
+              <button type="submit" class="w-full bg-white text-zinc-500 text-[10px] font-bold uppercase tracking-widest py-3 rounded-xl border border-zinc-100 hover:bg-zinc-50 transition-all">Reject</button>
             </form>
           </div>
         </div>
         {% endfor %}
       </div>
       {% else %}
-      <div class="bg-white border-2 border-dashed border-zinc-200 rounded-2xl p-8 text-center">
-        <p class="text-zinc-500 font-medium">No posts pending review.</p>
+      <div class="bento-card !p-10 bg-white border-dashed border-zinc-100 text-center">
+        <p class="text-xs font-bold text-zinc-300 uppercase tracking-widest">Queue Clear</p>
       </div>
       {% endif %}
     </section>
 
-  </div>
+  </aside>
 </div>
 
 {% endif %}

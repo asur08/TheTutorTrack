@@ -10,390 +10,279 @@
 <meta property="og:image" content="/static/images/icon-512x512.webp" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="TutorTrack" />
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Inter:opsz,wght@14..32,300..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..700,0..1,-50..200" />
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css"/>
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css"/>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
-<script id="tailwind-config">
-tailwind.config = {
-  theme: {
-    extend: {
-      "colors": {
-              "primary": "#4f46e5",
-              "primary-dark": "#4338ca",
-              "primary-light": "#eef2ff",
-              "primary-container": "#312e81",
-              "on-primary-container": "#eef2ff",
-              "accent": "#7c3aed",
-              "accent-dark": "#6d28d9",
-              "secondary": "#505f76",
-              "background": "#f9f9f9",
-              "surface": "#ffffff",
-              "on-background": "#111827",
-              "on-surface": "#111827",
-              "outline": "#6f7a72",
-              "error": "#dc2626",
-              "success": "#059669",
-              "warning": "#d97706",
-              "info": "#2563eb"
-      },
-      "borderRadius": {
-              "DEFAULT": "0.125rem",
-              "lg": "0.25rem",
-              "xl": "0.5rem",
-              "full": "0.75rem"
-      },
-      "spacing": {
-              "unit": "8px",
-              "margin": "40px",
-              "grid-line": "1px solid #EAEAEA",
-              "gutter": "24px",
-              "container-max": "1280px"
-      },
-      "fontFamily": {
-              "sans": ["Inter", "sans-serif"],
-              "label-md": ["Inter"],
-              "display-lg": ["Inter"],
-              "h1": ["Inter"],
-              "h2": ["Inter"],
-              "h3": ["Inter"],
-              "body-sm": ["Inter"],
-              "body-md": ["Inter"],
-              "body-lg": ["Inter"],
-              "label-sm": ["Inter"]
-      },
-      "fontSize": {
-              "label-md": ["13px", {"lineHeight": "1", "letterSpacing": "0.02em", "fontWeight": "600"}],
-              "display-lg": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}],
-              "h2": ["24px", {"lineHeight": "1.4", "letterSpacing": "-0.01em", "fontWeight": "600"}],
-              "h3": ["20px", {"lineHeight": "1.5", "fontWeight": "600"}],
-              "body-sm": ["14px", {"lineHeight": "1.6", "fontWeight": "400"}],
-              "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}],
-              "body-md": ["16px", {"lineHeight": "1.6", "fontWeight": "400"}],
-              "display-sm": ["36px", {"lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700"}],
-              "label-sm": ["11px", {"lineHeight": "1", "letterSpacing": "0.05em", "fontWeight": "600"}],
-              "h1": ["30px", {"lineHeight": "1.3", "letterSpacing": "-0.01em", "fontWeight": "600"}]
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          primary: {
+            DEFAULT: '#4f46e5',
+            dark: '#4338ca',
+            light: '#6366f1',
+          },
+          zinc: {
+            950: '#09090b',
+          }
+        },
+        fontFamily: {
+          sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', '"Noto Sans"', 'sans-serif'],
+        },
+        borderRadius: {
+          '2xl': '1rem',
+          '3xl': '1.5rem',
+          '4xl': '2rem',
+        },
+        gridTemplateColumns: {
+          'bento': 'repeat(auto-fit, minmax(240px, 1fr))',
+        },
+        animation: {
+          'float': 'float 6s ease-in-out infinite',
+          'glow': 'glow 2s ease-in-out infinite',
+        },
+        keyframes: {
+          float: {
+            '0%, 100%': { transform: 'translateY(0)' },
+            '50%': { transform: 'translateY(-10px)' },
+          },
+          glow: {
+            '0%, 100%': { opacity: '0.8', transform: 'scale(1)' },
+            '50%': { opacity: '1', transform: 'scale(1.05)' },
+          }
+        }
       }
     }
   }
-};
 </script>
 <style>
-  /* Resets */
-  *, *::before, *::after { box-sizing: border-box; }
-  body { font-family: 'Geist', 'Inter', ui-sans-serif, system-ui; -webkit-font-smoothing: antialiased; }
-
-  /* Custom scrollbar */
-  ::-webkit-scrollbar { width: 4px; height: 4px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 9999px; }
-
-  /* Sidebar nav links */
-  .nav-link {
-    display: flex; align-items: center; gap: 9px;
-    padding: 7px 10px; border-radius: 6px;
-    font-size: 13px; font-weight: 500;
-    color: var(--color-sidebar-text, #4b5563);
-    text-decoration: none;
-    transition: background 300ms cubic-bezier(0.4, 0, 0.2, 1), color 300ms cubic-bezier(0.4, 0, 0.2, 1);
-    letter-spacing: 0.01em;
-    white-space: nowrap;
+  :root {
+    --grid-unit: 8px;
+    --sidebar-width: 260px;
   }
-  .nav-link:hover {
-    background: var(--color-sidebar-hover, #f9fafb);
-    color: #111827;
-  }
-  .nav-link.active {
-    background: var(--color-sidebar-active, #eef2ff);
-    color: var(--color-sidebar-active-text, #4f46e5);
-  }
-  .nav-link .material-symbols-outlined {
-    font-size: 17px; flex-shrink: 0;
-    font-variation-settings: 'FILL' 0, 'wght' 300;
-    transition: font-variation-settings 300ms cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  .nav-link.active .material-symbols-outlined {
-    font-variation-settings: 'FILL' 1, 'wght' 400;
+  
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
   }
 
-  /* AI energy pulse animation */
-  @keyframes energy-pulse {
-    0%, 100% { box-shadow: 0 0 5px rgba(79,70,229,0.5), 0 0 10px rgba(79,70,229,0.2); }
-    50%       { box-shadow: 0 0 10px rgba(79,70,229,0.8), 0 0 20px rgba(79,70,229,0.35); }
-  }
-  .energy-pulse { animation: energy-pulse 2.4s ease-in-out infinite; }
-
-  /* Page content fade-in */
-  .page-content { animation: page-fade 300ms cubic-bezier(0.4, 0, 0.2, 1); }
-  @keyframes page-fade {
-    from { opacity: 0; transform: translateY(5px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  /* Bento card stagger reveal */
-  @keyframes card-reveal {
-    from { opacity: 0; transform: translateY(10px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  .card-reveal {
-    opacity: 0;
-    animation: card-reveal 360ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-  }
-
-  /* AI Energy container breathing glow */
-  @keyframes breath-glow {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(79,70,229,0); border-color: rgba(79,70,229,0.18); }
-    50%       { box-shadow: 0 0 14px rgba(79,70,229,0.22), 0 0 4px rgba(79,70,229,0.1); border-color: rgba(79,70,229,0.35); }
-  }
-  .breath-glow { animation: breath-glow 3.2s ease-in-out infinite; }
-
-  /* Button glow */
-  .btn-glow {
-    transition: transform 280ms ease, box-shadow 280ms ease;
-  }
-  .btn-glow:hover {
-    box-shadow: 0 0 18px rgba(79, 70, 229, 0.4), 0 4px 10px rgba(79, 70, 229, 0.2);
-    transform: translateY(-1px);
-  }
-  .btn-glow:active { transform: scale(0.98); box-shadow: none; }
-
-  /* Card hover lift */
-  .card-lift {
-    transition: transform 280ms ease, box-shadow 280ms ease;
-  }
-  .card-lift:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px -4px rgba(0,0,0,0.08), 0 4px 12px -4px rgba(0,0,0,0.06);
-  }
-
-  /* Glass utility */
-  .glass {
-    background: rgba(255,255,255,0.08);
+  .glass-sidebar {
+    background: rgba(255, 255, 255, 0.7);
     backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 0.5px solid rgba(255,255,255,0.1);
+    border-right: 1px solid rgba(0, 0, 0, 0.05);
   }
 
-  /* Stripe shadow */
-  .stripe-shadow {
-    box-shadow: 0 1px 3px 0 rgba(0,0,0,0.04), 0 1px 2px -1px rgba(0,0,0,0.04);
+  .dark .glass-sidebar {
+    background: rgba(9, 9, 11, 0.8);
+    backdrop-filter: blur(16px);
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
   }
 
-  .text-indigo-glow {
+  .nav-pill {
+    position: relative;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .nav-pill.active {
+    background: rgba(79, 70, 229, 0.08);
     color: #4f46e5;
-    text-shadow: 0 0 8px rgba(79, 70, 229, 0.4);
   }
 
-  /* Material symbols baseline */
-  .material-symbols-outlined { line-height: 1; vertical-align: middle; }
-
-  /* AI energy progress bar — width set via JS from data-pct */
-  .energy-bar {
-    background: linear-gradient(90deg, #4f46e5, #7c3aed);
-    transition: width 700ms ease;
-    box-shadow: 0 0 8px rgba(79,70,229,0.55);
+  .nav-pill.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 60%;
+    width: 4px;
+    background: #4f46e5;
+    border-radius: 0 4px 4px 0;
+    box-shadow: 0 0 12px rgba(79, 70, 229, 0.5);
   }
 
-  /* Syllabus progress bar fill — width set via JS from data-progress */
-  .progress-bar-fill {
-    background: linear-gradient(90deg, #4f46e5, #7c3aed);
+  .bento-card {
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-radius: 1.5rem;
+    padding: 2rem;
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  /* Sidebar section label */
-  .nav-section-label {
-    font-size: 9.5px; font-weight: 600; letter-spacing: 0.1em;
-    text-transform: uppercase; color: var(--color-sidebar-text-dim, #9ca3af);
-    padding: 10px 10px 4px;
+  .bento-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(79, 70, 229, 0.2);
+    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.05);
   }
 
-  /* Spec: 4px-rounded inputs (Linear aesthetic) — overrides per-template rounded-lg/xl */
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="submit"]):not([type="button"]),
-  textarea,
-  select {
-    border-radius: 6px !important;
-    transition: border-color 200ms cubic-bezier(0.4, 0, 0.2, 1),
-                box-shadow   200ms cubic-bezier(0.4, 0, 0.2, 1) !important;
-  }
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="submit"]):not([type="button"]):focus,
-  textarea:focus,
-  select:focus {
-    outline: none !important;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1) !important;
-    border-color: #4f46e5 !important;
+  .text-muted {
+    color: #71717a;
+    font-weight: 500;
   }
 
-  /* Phosphor icon baseline (used for content-area icons) */
-  i.ph, i[class^="ph-"] { font-style: normal; line-height: 1; vertical-align: middle; }
+  .tagline {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    font-weight: 700;
+    color: #a1a1aa;
+  }
 
-  .navbar-logo {
-    height: 7rem; /* mobile */
-    width: auto;
-    object-fit: contain;
-    filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.1));
-    flex-shrink: 0;
-    transform: scale(1.5);
-    transform-origin: right center;
-  }
-  @media (min-width: 768px) {
-    .navbar-logo {
-      height: 16rem; /* md:h-32 equivalent */
-      transform: scale(2.0);
-    }
-  }
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: #d4d4d8; }
 </style>
 {% block extra_head %}{% endblock %}
 </head>
 
-<body class="bg-background text-on-surface font-sans">
+<body class="bg-[#FAFAFA] text-zinc-900 font-sans">
 
-<!-- ═══ Mobile overlay (tapping closes sidebar) ══════════════════════════ -->
-<div id="sidebar-overlay"
-     class="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm hidden md:hidden"
-     onclick="closeSidebar();"></div>
-
-<!-- Sidebar -->
-<aside id="main-sidebar"
-       class="fixed inset-y-0 left-0 w-60 flex flex-col z-50 border-r border-zinc-200 bg-zinc-50
-              -translate-x-full md:translate-x-0 transition-transform duration-300 ease-out">
-
-  <div class="p-6">
-    <div class="flex items-center gap-3">
-      <div class="flex flex-col group-data-[collapsible=icon]:hidden">
-        <h1 class="text-indigo-700 font-bold font-h3 text-sm leading-tight">TutorTrack AI</h1>
-        <p class="text-zinc-500 font-label-sm uppercase tracking-widest text-[9px]">Academic Management</p>
+  <!-- ── Sidebar ────────────────────────────────────────────────────────── -->
+  <aside class="fixed left-0 top-0 h-screen w-[260px] glass-sidebar z-[100] flex flex-col hidden lg:flex">
+    <!-- Branding -->
+    <div class="px-8 py-10">
+      <div class="flex flex-col">
+        <span class="text-xl font-extrabold text-zinc-900 tracking-tight flex items-center gap-2">
+          <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center shadow-lg shadow-primary/20">
+            <span class="material-symbols-outlined text-white text-[18px]">auto_graph</span>
+          </div>
+          TheTutorTrack
+        </span>
+        <span class="tagline mt-1.5 ml-10">Tracking Simplified. Insights Amplified.</span>
       </div>
     </div>
-  </div>
 
-  <nav class="flex-1 px-4 space-y-1 overflow-y-auto">
-    {% if current_user.role == 'teacher' %}
-      <a href="{{ url_for('dashboard') }}"
-         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-                {% if request.endpoint == 'dashboard' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
-        <span class="material-symbols-outlined">home</span>
-        <span>Home</span>
-      </a>
-      <a href="{{ url_for('my_classes') }}"
-         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-                {% if request.endpoint == 'my_classes' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
-        <span class="material-symbols-outlined">school</span>
-        <span>Classes</span>
-      </a>
-      <a href="{{ url_for('dashboard') }}#requests"
-         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50">
-        <span class="material-symbols-outlined">pending_actions</span>
-        <span class="flex-1">Waiting Room</span>
-        {% if pending_enrollments_count > 0 %}
-        <span class="bg-rose-50 text-rose-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ pending_enrollments_count }}</span>
-        {% endif %}
-      </a>
-      <a href="{{ url_for('teacher_ledger') }}"
-         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-                {% if request.endpoint == 'teacher_ledger' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
-        <span class="material-symbols-outlined">account_balance_wallet</span>
-        <span class="flex-1">Fee Ledger</span>
-        {% if pending_fees_count > 0 %}
-        <span class="bg-amber-50 text-amber-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ pending_fees_count }}</span>
-        {% endif %}
-      </a>
-
-      <a href="{{ url_for('student_records') }}"
-         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-                {% if request.endpoint == 'student_records' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
-        <span class="material-symbols-outlined">group</span>
-        <span>Students</span>
-      </a>
-      <a href="{{ url_for('homework_and_assignments') }}"
-         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-                {% if request.endpoint == 'homework_and_assignments' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
-        <span class="material-symbols-outlined">assignment</span>
-        <span>Homework</span>
-      </a>
-      <a href="{{ url_for('dashboard') }}#moderation"
-         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50">
-        <span class="material-symbols-outlined">forum</span>
-        <span class="flex-1">Student Corner</span>
-        {% if pending_posts_count > 0 %}
-        <span class="bg-indigo-50 text-indigo-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ pending_posts_count }}</span>
-        {% endif %}
-      </a>
-
-      <a href="{{ url_for('auth.billing') }}"
-         class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-                {% if request.endpoint == 'billing' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
-        <span class="material-symbols-outlined">receipt_long</span>
-        <span>Billing</span>
-      </a>
-    {% endif %}
-
-    <a href="{{ url_for('settings') }}"
-       class="flex items-center gap-3 px-3 py-2 transition-all duration-200 ease-in-out font-label-md rounded-lg
-              {% if request.endpoint == 'settings' %}bg-white text-indigo-700 shadow-sm ring-1 ring-zinc-200{% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50{% endif %}">
-      <span class="material-symbols-outlined">settings</span>
-      <span>Settings</span>
-    </a>
-  </nav>
-
-  <div class="p-4 mt-auto space-y-3">
-    {% if current_user.role == 'teacher' %}
-      <button onclick="document.getElementById('scheduleClassModal').classList.remove('hidden');"
-              class="w-full bg-primary text-white py-2.5 rounded-lg font-label-md hover:opacity-90 transition-opacity flex items-center justify-center gap-2 shadow-sm">
-        <span class="material-symbols-outlined text-[18px]">add_circle</span>
-        Schedule Class
-      </button>
+    <!-- Navigation -->
+    <nav class="flex-1 px-4 space-y-1.5 overflow-y-auto">
+      {% if current_user.role == 'teacher' %}
+        <a href="{{ url_for('dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px]">grid_view</span>
+          Dashboard
+        </a>
+        <a href="{{ url_for('my_classes') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'my_classes' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px]">school</span>
+          My Classes
+        </a>
+        <a href="{{ url_for('teacher_ledger') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher_ledger' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+          Ledger
+          {% if pending_fees_count and pending_fees_count > 0 %}
+          <span class="ml-auto w-5 h-5 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm">{{ pending_fees_count }}</span>
+          {% endif %}
+        </a>
+        <a href="{{ url_for('teacher_syllabus') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher_syllabus' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px]">menu_book</span>
+          Syllabus
+        </a>
+        <a href="{{ url_for('moderate_student_corner') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'moderate_student_corner' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px]">forum</span>
+          Moderation
+          {% if pending_posts_count and pending_posts_count > 0 %}
+          <span class="ml-auto w-5 h-5 bg-primary text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm">{{ pending_posts_count }}</span>
+          {% endif %}
+        </a>
+      {% elif current_user.role == 'student' %}
+        <a href="{{ url_for('dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px]">home</span>
+          Overview
+        </a>
+        <a href="#" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold text-zinc-400 cursor-not-allowed">
+          <span class="material-symbols-outlined text-[20px]">map</span>
+          Quest Map
+          <span class="ml-auto text-[9px] bg-zinc-100 text-zinc-400 px-1.5 py-0.5 rounded uppercase tracking-widest font-black">Soon</span>
+        </a>
+      {% elif current_user.role == 'parent' %}
+        <a href="{{ url_for('parent_dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'parent_dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px]">family_restroom</span>
+          Parent Portal
+        </a>
+        <a href="{{ url_for('claim_student') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'claim_student' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px]">person_add</span>
+          Add Child
+        </a>
+      {% elif current_user.role == 'admin' %}
+        <a href="{{ url_for('admin_dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'admin_dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+          Super Admin
+          {% set total_admin_alerts = (pending_approvals_count or 0) + (open_tickets_count or 0) %}
+          {% if total_admin_alerts > 0 %}
+          <span class="ml-auto w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm">{{ total_admin_alerts }}</span>
+          {% endif %}
+        </a>
+      {% endif %}
       
-      <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3">
-        <div class="flex items-center justify-between mb-2">
-          <div class="flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-primary text-[16px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
-            <span class="text-[10px] font-bold text-indigo-700 uppercase tracking-wider">AI Energy</span>
+      <a href="{{ url_for('auth.logout') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900 transition-all mt-10">
+        <span class="material-symbols-outlined text-[20px]">logout</span>
+        Logout
+      </a>
+    </nav>
+
+    <!-- Footer Stats / AI Credits -->
+    <div class="px-4 py-8 mt-auto border-t border-zinc-100/50">
+      <div class="bg-zinc-900 rounded-2xl p-5 shadow-xl shadow-zinc-950/20 relative overflow-hidden group">
+        <div class="relative z-10">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">AI Credits</span>
+            <span id="ai-credit-pct" class="text-[10px] font-bold text-primary">85%</span>
           </div>
-          <span class="text-[11px] font-bold text-indigo-700">{{ current_user.ai_credits }}</span>
+          <div class="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+            <div id="ai-credit-bar" class="h-full bg-primary rounded-full transition-all duration-1000" style="width: 85%;"></div>
+          </div>
+          <button class="mt-4 w-full py-2.5 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-[10px] font-bold text-white uppercase tracking-widest transition-all">
+            Upgrade Plan
+          </button>
         </div>
-        <div class="h-1.5 bg-indigo-100 rounded-full overflow-hidden">
-          {% set _pct = [(current_user.ai_credits or 0) * 10, 100] | min %}
-          <div class="h-full bg-primary rounded-full transition-all duration-700 js-progress-bar" data-pct="{{ _pct or 0 }}"></div>
+        <div class="absolute -right-4 -bottom-4 opacity-5 rotate-12 group-hover:scale-110 transition-transform">
+          <span class="material-symbols-outlined text-[80px] text-white">bolt</span>
         </div>
       </div>
-    {% endif %}
-
-    <a href="{{ url_for('auth.logout') }}" class="flex items-center gap-3 px-3 py-2 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50 transition-all duration-200 ease-in-out font-label-md rounded-lg">
-      <span class="material-symbols-outlined">logout</span>
-      <span>Logout</span>
-    </a>
-  </div>
-</aside>
+    </div>
+  </aside>
 <!-- ═══════════════════════════════════════════════════════════════════════ -->
 
 <!-- Main area -->
-<div class="md:ml-60 flex flex-col min-h-screen bg-[#FAFAFA]">
-
+<div class="lg:ml-[260px] flex flex-col min-h-screen bg-[#FAFAFA]">
 
   <!-- Topbar -->
-  <header class="sticky top-0 z-40 flex justify-between items-center h-14 px-8 w-full bg-white/80 backdrop-blur-md border-b border-zinc-200">
-    <div class="flex items-center gap-4 flex-1">
-      <button onclick="openSidebar();" class="md:hidden p-2 text-zinc-500 hover:bg-zinc-50 rounded-lg transition-colors">
+  <header class="sticky top-0 z-40 flex justify-between items-center h-20 px-10 w-full bg-white/60 backdrop-blur-xl border-b border-zinc-100">
+    <div class="flex items-center gap-6 flex-1">
+      <button onclick="openSidebar();" class="lg:hidden p-2.5 text-zinc-500 hover:bg-zinc-50 rounded-xl transition-colors">
         <span class="material-symbols-outlined">menu</span>
       </button>
       <div class="relative w-full max-w-md hidden md:block">
-        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 material-symbols-outlined text-[18px]">search</span>
-        <input class="w-full pl-10 pr-4 py-1.5 bg-zinc-100/50 border-none rounded-lg text-sm focus:ring-1 focus:ring-primary transition-all"
-               placeholder="Search students, classes..." type="text"/>
+        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 material-symbols-outlined text-[18px]">search</span>
+        <input class="w-full pl-12 pr-4 h-11 bg-zinc-100/50 border-none rounded-xl text-sm focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-zinc-400"
+               placeholder="Search students, classes, reports..." type="text"/>
       </div>
     </div>
 
-    <div class="flex items-center gap-3">
-      <div class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-zinc-50 rounded-lg border border-zinc-100">
-        <span class="text-xs font-label-md text-zinc-500">{{ current_date }}</span>
+    <div class="flex items-center gap-5">
+      <div class="hidden lg:flex items-center gap-2 px-4 py-2 bg-white rounded-xl border border-zinc-100 shadow-sm">
+        <span class="material-symbols-outlined text-zinc-400 text-[18px]">calendar_today</span>
+        <span class="text-xs font-bold text-zinc-600">{{ current_date }}</span>
       </div>
-      <div class="flex items-center gap-2">
-        <div class="flex items-center gap-2 p-1 pl-2 pr-3 hover:bg-zinc-50 rounded-full transition-colors border border-zinc-100 cursor-pointer">
-          <img src="https://ui-avatars.com/api/?name={{ current_user.username | urlencode }}&background=eef2ff&color=4f46e5&rounded=true&size=64&bold=true"
-               alt="Profile" class="w-7 h-7 rounded-full object-cover"/>
-          <span class="text-sm font-label-md text-zinc-700 hidden sm:inline-block">
-            {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}
-          </span>
+      
+      <div class="h-10 w-px bg-zinc-100 mx-1"></div>
+
+      <div class="flex items-center gap-3 pl-2">
+        <div class="flex flex-col items-end hidden sm:flex">
+          <span class="text-sm font-bold text-zinc-900 leading-none">{{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</span>
+          <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">{{ current_user.role | title }}</span>
+        </div>
+        <div class="relative group">
+          <img src="https://ui-avatars.com/api/?name={{ current_user.username | urlencode }}&background=eef2ff&color=4f46e5&rounded=true&size=128&bold=true"
+               alt="Profile" class="w-10 h-10 rounded-xl object-cover ring-2 ring-white shadow-md group-hover:scale-105 transition-transform cursor-pointer"/>
+          <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
         </div>
       </div>
     </div>
@@ -644,6 +533,10 @@ tailwind.config = {
     <span class="material-symbols-outlined text-[24px]">phone_callback</span>
   </button>
 </div>
+
+{% if current_user.role == 'teacher' %}
+  {% include "_partials/create_class_modal.html" %}
+{% endif %}
 
 <script type="module">
 import { animate, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";

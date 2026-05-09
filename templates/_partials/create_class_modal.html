@@ -1,0 +1,98 @@
+<!-- Global Create Class Modal -->
+<div id="createClassModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
+     style="background: rgba(0,0,0,0.45); backdrop-filter: blur(8px);">
+  <div class="bg-white rounded-2xl p-7 w-full max-w-lg shadow-modal border border-zinc-200">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h3 class="text-xl font-bold text-zinc-900 tracking-tight">Create New Class</h3>
+        <p class="text-sm font-medium text-zinc-500 mt-0.5">Define your subject and grade level to start tracking progress.</p>
+      </div>
+      <button onclick="document.getElementById('createClassModal').classList.add('hidden')"
+        class="w-10 h-10 rounded-full hover:bg-zinc-100 flex items-center justify-center transition-colors text-zinc-400">
+        <span class="material-symbols-outlined" style="font-size:20px;">close</span>
+      </button>
+    </div>
+
+    <form action="{{ url_for('create_course') }}" method="POST" class="space-y-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div>
+        <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Grade Level</label>
+        <select name="grade_level" id="global_mc_grade_level" required
+          class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-zinc-50 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none text-sm font-bold text-zinc-900 appearance-none cursor-pointer">
+          <option value="" disabled selected>Select a grade</option>
+          <option value="8">Class 8</option>
+          <option value="9">Class 9</option>
+          <option value="10">Class 10</option>
+          <option value="11">Class 11</option>
+          <option value="12">Class 12</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Subject</label>
+        <select name="subject" id="global_mc_subject" required
+          class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-zinc-50 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none text-sm font-bold text-zinc-900 appearance-none cursor-pointer">
+          <option value="" disabled selected>Select subject</option>
+        </select>
+      </div>
+
+      <div class="bg-indigo-50/50 p-4 rounded-2xl border border-indigo-100/50">
+        <label class="flex items-start gap-3 cursor-pointer group">
+          <input type="checkbox" name="import_ncert" checked
+            class="mt-1 w-4 h-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-600"/>
+          <div class="flex-1">
+            <p class="text-xs font-bold text-indigo-900 group-hover:text-indigo-700 transition-colors">Import Official NCERT Syllabus</p>
+            <p class="text-[10px] text-indigo-500 font-medium mt-0.5">Automatically load chapters and topics for the 2026-27 academic year.</p>
+          </div>
+        </label>
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        <button type="button" onclick="document.getElementById('createClassModal').classList.add('hidden')"
+          class="flex-1 h-12 border border-zinc-200 rounded-xl text-sm font-bold text-zinc-600 hover:bg-zinc-50 transition-all">
+          Cancel
+        </button>
+        <button type="submit"
+          class="flex-1 h-12 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-indigo-600/20">
+          Create Class
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const gradeSelect = document.getElementById('global_mc_grade_level');
+  const subjectSelect = document.getElementById('global_mc_subject');
+  if (!gradeSelect || !subjectSelect) return;
+
+  const standardSubjects = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'History', 'Geography'];
+  const higherSubjects   = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'History', 'Geography', 'Economics', 'Business Studies', 'Computer Science', 'Accountancy'];
+
+  function updateGlobalSubjects() {
+    const val = parseInt(gradeSelect.value) || 0;
+    const list = val >= 11 ? higherSubjects : standardSubjects;
+    
+    // Save current selection if any
+    const currentVal = subjectSelect.value;
+    
+    subjectSelect.innerHTML = '<option value="" disabled ' + (currentVal ? '' : 'selected') + '>Select subject</option>';
+    list.forEach(sub => {
+      const opt = document.createElement('option');
+      opt.value = sub;
+      opt.textContent = sub;
+      if (sub === currentVal) opt.selected = true;
+      subjectSelect.appendChild(opt);
+    });
+  }
+
+  gradeSelect.addEventListener('change', updateGlobalSubjects);
+  
+  // Initial population if grade is already selected (e.g. on page reload with state)
+  if (gradeSelect.value) {
+    updateGlobalSubjects();
+  }
+});
+</script>

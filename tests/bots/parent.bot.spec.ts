@@ -1,40 +1,44 @@
 import { test, expect } from '@playwright/test';
+import { readSharedState } from './utils';
 
-async function loginAsParent(page: any) {
-  const response = await page.goto('/testing/login-as-parent', { waitUntil: 'domcontentloaded' });
-  if (!response || response.status() === 404) {
-    test.skip(true, 'Parent backdoor not available. Start server with APP_ENV=testing.');
-  }
-}
+test.describe.configure({ mode: 'serial' });
 
 test.describe('Parent Bot', () => {
-  test.beforeEach(async ({ page }) => {
-    await loginAsParent(page);
+  test('Claim Student Profile', async ({ page }) => {
+    console.log("Bot Info: Starting Parent Claim flow");
+    await page.goto('/testing/login-as-parent');
+    await page.waitForURL('**/parent/dashboard');
+    
+    const familyCode = readSharedState('last_family_code');
+    console.log(`Bot Info: Claiming Student with Family Code: ${familyCode}`);
+    
+    if (!familyCode) {
+      throw new Error('Bot Error: No family code found in shared state!');
+    }
+
+    await page.goto('/claim-student');
+    await page.locator('input[name="family_access_code"]').fill(familyCode);
+    await page.locator('input[name="student_pin"]').fill('1234');
+    await page.locator('input[name="confirm_pin"]').fill('1234');
+    
+    // Resilient click and wait
+    const claimButton = page.locator('button:has-text("Activate Account")');
+    await Promise.all([
+      page.waitForURL(url => url.pathname.includes('dashboard') || url.pathname === '/', { timeout: 30000 }).catch(e => console.log("Bot Warning: Redirect timeout, checking dashboard manually")),
+      claimButton.click()
+    ]);
+    
+    // Explicitly navigate to dashboard to verify
+    await page.goto('/parent/dashboard');
+    // Look for indicators that a child is linked
+    await expect(page.locator('body')).toContainText(/Attendance|Syllabus|Insights|My Children/i);
+    console.log("Bot Info: Claim verified on dashboard");
   });
 
   test('Health Check: Parent Dashboard', async ({ page }) => {
-    await expect(page).toHaveURL(/\/parent\/dashboard/);
-    
-    // Check for child selector or performance view
-    const childInfo = page.locator('.child-card, .student-info');
-    if (await childInfo.count() === 0) {
-       console.log('Bot Note: No child profile linked to this parent yet.');
-    }
-
-    // Check for Fee Ledger or Onboarding Wizard
-    const feeLedger = page.locator('text=/Fee Ledger/i');
-    const wizard = page.locator('text=/Link a Child Now/i');
-    if (await feeLedger.count() === 0 && await wizard.count() === 0) {
-       console.log('Bot Warning: Fee Ledger or Onboarding Wizard not found.');
-    }
-  });
-
-  test('Health Check: Performance Reports', async ({ page }) => {
-    const reportBtn = page.getByRole('button', { name: /view report/i }).first();
-    if (await reportBtn.count() > 0) {
-       await reportBtn.click();
-       await page.waitForTimeout(1000);
-       // Should show some modal or new page
-    }
+    await page.goto('/testing/login-as-parent');
+    await page.waitForURL('**/parent/dashboard');
+    await expect(page.locator('body')).toContainText(/Logout/i);
+    console.log("Bot Info: Health Check Passed");
   });
 });

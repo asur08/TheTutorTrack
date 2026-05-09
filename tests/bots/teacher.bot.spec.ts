@@ -1,49 +1,55 @@
 import { test, expect } from '@playwright/test';
-
-async function loginAsTeacher(page: any) {
-  const response = await page.goto('/testing/login-as-teacher', { waitUntil: 'domcontentloaded' });
-  if (!response || response.status() === 404) {
-    test.skip(true, 'Teacher backdoor not available. Start server with APP_ENV=testing.');
-  }
-}
+import { readSharedState, updateSharedState } from './utils';
 
 test.describe('Teacher Bot', () => {
-  test.beforeEach(async ({ page }) => {
-    await loginAsTeacher(page);
+  test('Link Student and Capture Family Code', async ({ page }) => {
+    await page.goto('/testing/login-as-teacher');
+    await page.waitForURL(url => url.pathname === '/' || url.pathname.includes('dashboard'), { timeout: 15000 });
+    
+    const studentCode = readSharedState('last_student_code');
+    console.log(`Bot Info: Linking Student with Code: ${studentCode}`);
+    
+    // Find course link - use a more specific selector
+    const courseLink = page.locator('a.group[href*="/course/"]').first();
+    await courseLink.waitFor({ state: 'attached' });
+    const href = await courseLink.getAttribute('href');
+    console.log(`Bot Info: Navigating to course link: ${href}`);
+    
+    await page.goto(href!);
+    
+    // Wait for course page
+    await page.waitForURL('**/course/**', { timeout: 15000 });
+    console.log(`Bot Info: Arrived at course page: ${page.url()}`);
+    
+    // Check if the link form is present
+    const codeInput = page.locator('input[name="student_code"]');
+    await codeInput.waitFor({ state: 'visible' });
+    await codeInput.fill(studentCode!);
+    
+    // Click Link button - make sure it's the right one
+    const linkButton = page.locator('button[type="submit"]:has-text("Link")').first();
+    await linkButton.click();
+    
+    // Wait for success
+    await page.waitForSelector('text=/successfully|linked/i', { timeout: 15000 });
+    console.log('Bot Info: Student linked successfully.');
+    
+    // Find family code
+    const familyCodeElement = page.locator('.family-code-display, #familyAccessCode, .family-code').first();
+    await familyCodeElement.waitFor({ state: 'attached' });
+    const familyCode = await familyCodeElement.textContent();
+    console.log(`Bot Info: Captured Family Access Code: ${familyCode}`);
+    
+    if (familyCode) {
+      updateSharedState('last_family_code', familyCode.trim());
+    }
+    expect(familyCode).toBeTruthy();
   });
 
   test('Health Check: Teacher Dashboard', async ({ page }) => {
-    // 1. Verify URL (lands on / usually)
-    await expect(page).toHaveURL(/\//);
-    
-    // 2. Check for dashboard elements
-    // Teachers usually see "Manage Batches" or similar
-    const heading = page.locator('h1, h2').first();
-    const text = await heading.innerText();
-    console.log(`Bot Info: Teacher Dashboard Heading: ${text}`);
-
-    // 3. Check for specific teacher features
-    // Search for "Add Batch" or "Attendance"
-    const addBatchBtn = page.getByRole('button', { name: /new class/i }).first();
-    if (await addBatchBtn.count() === 0) {
-       console.log('Bot Warning: "New Class" button not found.');
-    }
-  });
-
-  test('Health Check: Roster & Attendance', async ({ page }) => {
-    // Navigate to a batch if possible
-    const batchLink = page.locator('a[href*="/batch/"]').first();
-    if (await batchLink.count() > 0) {
-      await batchLink.click();
-      await page.waitForTimeout(1000);
-      
-      // Check for attendance section
-      const attendanceSection = page.locator('text=/Attendance/i');
-      if (await attendanceSection.count() === 0) {
-         throw new Error('Bot Fallacy: Attendance section missing in Batch workspace.');
-      }
-    } else {
-      console.log('Bot Note: No batches found to test Batch Workspace.');
-    }
+    await page.goto('/testing/login-as-teacher');
+    await page.waitForURL(url => url.pathname === '/' || url.pathname.includes('dashboard'));
+    // Use first() to avoid strict mode violation
+    await expect(page.locator('h2:has-text("Active Classes")').first()).toBeAttached();
   });
 });

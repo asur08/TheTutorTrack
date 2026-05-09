@@ -1,436 +1,337 @@
 {% extends "base.html" %}
 
-{% block title %}Admin Dashboard - TutorTrack AI{% endblock %}
-{% block page_title %}Super Admin Dashboard{% endblock %}
+{% block title %}Super Admin — TheTutorTrack{% endblock %}
 
 {% block hero_logo %}{% endblock %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto" data-motion="container">
+<div class="max-w-7xl mx-auto px-4 md:px-8 py-12">
   
-  <!-- Header & Segmented Tabs -->
-  <div class="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6" data-motion="header">
-    <div>
-      <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Admin Dashboard</h1>
-      <p class="text-slate-500 mt-1 text-sm font-medium">Manage users, approvals, and platform financials.</p>
+  <!-- ── Dashboard Header ────────────────────────────────────────────────── -->
+  <header class="mb-12 motion-element opacity-0" data-delay="0.1">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-8">
+        <div>
+            <h1 class="text-4xl md:text-5xl font-extrabold text-zinc-900 tracking-tight leading-[1.1]">
+                Admin <span class="text-primary">Control</span>
+            </h1>
+            <p class="text-lg text-zinc-500 font-medium mt-3">Platform-wide management and operational insights.</p>
+        </div>
+        
+        <!-- Premium Segmented Control -->
+        <div class="inline-flex p-1.5 bg-zinc-100 rounded-2xl border border-zinc-200/50 shadow-sm">
+            <button onclick="showTab('users')" id="tab-users-btn" 
+                class="tab-btn h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 bg-white text-zinc-900 shadow-md shadow-zinc-900/5">
+                <span class="material-symbols-outlined text-[18px]">group</span>
+                Users
+            </button>
+            <button onclick="showTab('approvals')" id="tab-approvals-btn" 
+                class="tab-btn h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
+                <span class="material-symbols-outlined text-[18px]">verified</span>
+                Approvals
+                {% if pending_teachers|length > 0 %}
+                <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                {% endif %}
+            </button>
+            <button onclick="showTab('financials')" id="tab-financials-btn" 
+                class="tab-btn h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
+                <span class="material-symbols-outlined text-[18px]">payments</span>
+                Stats
+            </button>
+            <button onclick="showTab('support')" id="tab-support-btn" 
+                class="tab-btn h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
+                <span class="material-symbols-outlined text-[18px]">support_agent</span>
+                Support
+                {% if open_tickets|length > 0 %}
+                <span class="w-5 h-5 rounded-lg bg-red-500 text-white flex items-center justify-center text-[10px]">{{ open_tickets|length }}</span>
+                {% endif %}
+            </button>
+        </div>
     </div>
-    
-    <!-- Premium Segmented Control -->
-    <div class="inline-flex p-1 bg-slate-100/80 backdrop-blur rounded-xl border border-slate-200/60 shadow-sm relative overflow-hidden">
-      <button id="tab-users-btn" onclick="showTab('users')"
-        class="tab-btn cursor-pointer relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all duration-200 text-indigo-700 bg-white shadow-sm ring-1 ring-slate-900/5 flex items-center gap-2">
-        User Management
-      </button>
-      <button id="tab-approvals-btn" onclick="showTab('approvals')"
-        class="tab-btn cursor-pointer relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 flex items-center gap-2">
-        Approvals
-        {% if pending_teachers and pending_teachers|length > 0 %}
-        <span id="badge-approvals" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold leading-none">{{ pending_teachers|length }}</span>
-        {% endif %}
-      </button>
-      <button id="tab-financials-btn" onclick="showTab('financials')"
-        class="tab-btn cursor-pointer relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 flex items-center gap-2">
-        Financials
-      </button>
-      <button id="tab-support-btn" onclick="showTab('support')"
-        class="tab-btn cursor-pointer relative z-10 px-5 py-2 text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 flex items-center gap-2">
-        Support Inbox
-        {% if open_tickets and open_tickets|length > 0 %}
-        <span id="badge-support" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold leading-none">{{ open_tickets|length }}</span>
-        {% endif %}
-      </button>
-    </div>
+  </header>
+
+  <!-- ── Tab Contents ────────────────────────────────────────────────────── -->
+  
+  <!-- 1. User Management -->
+  <div id="tab-users" class="tab-content block space-y-12">
+    <!-- Teachers Section -->
+    <section>
+        <div class="flex items-center justify-between mb-8 px-2">
+            <div class="flex items-center gap-3">
+                <h2 class="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Teachers</h2>
+                <span class="bg-primary/10 text-primary text-[10px] font-black px-2 py-0.5 rounded-full border border-primary/20">{{ all_teachers|length }}</span>
+            </div>
+            <div class="h-px bg-zinc-100 flex-1 ml-6"></div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for teacher in all_teachers %}
+            <div class="bento-card !p-5 flex items-center gap-5 group hover:border-primary/30 transition-all">
+                <div class="w-12 h-12 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-lg font-black text-zinc-400 group-hover:bg-primary group-hover:text-white transition-all shadow-sm">
+                    {{ teacher.username[0]|upper }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-bold text-zinc-900 truncate">{{ teacher.username }}</p>
+                    <div class="flex items-center gap-2 mt-1">
+                        {% if teacher.is_suspended %}
+                        <span class="bg-red-50 text-red-600 text-[9px] font-black uppercase px-2 py-0.5 rounded border border-red-100">Suspended</span>
+                        {% elif not teacher.is_approved %}
+                        <span class="bg-amber-50 text-amber-600 text-[9px] font-black uppercase px-2 py-0.5 rounded border border-amber-100">Pending</span>
+                        {% else %}
+                        <span class="bg-green-50 text-green-600 text-[9px] font-black uppercase px-2 py-0.5 rounded border border-green-100">Active</span>
+                        {% endif %}
+                        <span class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">Ref: {{ teacher.referral_code or '—' }}</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a href="{{ url_for('admin_impersonate', user_id=teacher.id) }}" class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-primary hover:bg-white transition-all" title="View As">
+                        <span class="material-symbols-outlined text-[20px]">visibility</span>
+                    </a>
+                    <form action="{{ url_for('delete_user', user_id=teacher.id) }}" method="POST" onsubmit="return confirm('Delete user?')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="w-10 h-10 rounded-xl bg-white border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-red-500 hover:border-red-100 transition-all">
+                            <span class="material-symbols-outlined text-[20px]">delete</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Students Section -->
+    <section>
+        <div class="flex items-center justify-between mb-8 px-2">
+            <div class="flex items-center gap-3">
+                <h2 class="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Students</h2>
+                <span class="bg-indigo-50 text-indigo-600 text-[10px] font-black px-2 py-0.5 rounded-full border border-indigo-100">{{ all_students|length }}</span>
+            </div>
+            <div class="h-px bg-zinc-100 flex-1 ml-6"></div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for student in all_students %}
+            <div class="bento-card !p-5 flex items-center gap-5 group hover:border-indigo-300 transition-all">
+                <div class="w-12 h-12 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-lg font-black text-zinc-400 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-sm">
+                    {{ student.username[0]|upper }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-bold text-zinc-900 truncate">{{ student.username }}</p>
+                    <div class="flex items-center gap-2 mt-1">
+                        {% if student.is_suspended %}
+                        <span class="bg-red-50 text-red-600 text-[9px] font-black uppercase px-2 py-0.5 rounded border border-red-100">Suspended</span>
+                        {% else %}
+                        <span class="bg-emerald-50 text-emerald-600 text-[9px] font-black uppercase px-2 py-0.5 rounded border border-emerald-100">Active</span>
+                        {% endif %}
+                        <span class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">Referred: {{ student.referred_by or '—' }}</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a href="{{ url_for('admin_impersonate', user_id=student.id) }}" class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-indigo-600 hover:bg-white transition-all" title="View As">
+                        <span class="material-symbols-outlined text-[20px]">visibility</span>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
   </div>
 
-  <!-- User Management Tab -->
-  <div id="tab-users" class="tab-content block">
-    <div class="flex items-center gap-3 mb-4 mt-8" data-motion="section-title">
-      <h2 class="text-xs font-bold text-slate-400 tracking-widest uppercase">Teachers</h2>
-      <span class="bg-indigo-50 text-indigo-600 font-bold text-xs px-2.5 py-0.5 rounded-full">{{ all_teachers|length }}</span>
-      <div class="h-px bg-slate-200 flex-1 ml-2"></div>
-    </div>
-    
-    <div class="space-y-3" id="teachers-list">
-      {% if all_teachers %}
-        {% for teacher in all_teachers %}
-        <div class="data-row flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white/80 backdrop-blur border border-slate-200/60 rounded-2xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:border-indigo-200 transition-all duration-300 gap-4">
-          <div class="flex items-center gap-4 flex-1 min-w-0">
-            <div class="h-11 w-11 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0 shadow-inner
-              {% if teacher.is_suspended %}bg-gradient-to-br from-red-400 to-red-600{% elif teacher.account_status == 'deleted' %}bg-gradient-to-br from-slate-300 to-slate-500{% else %}bg-gradient-to-br from-indigo-500 to-indigo-700{% endif %}">
-              {{ teacher.username[0]|upper }}
-            </div>
-            <div class="min-w-0">
-              <p class="text-sm font-bold text-slate-900 truncate">{{ teacher.username }}</p>
-              <div class="flex items-center flex-wrap gap-2 mt-1">
-                <span class="text-xs text-slate-500 font-medium">Ref: {{ teacher.referral_code or '—' }}</span>
-                <span class="text-slate-300 text-[10px]">●</span>
-                <span class="text-xs text-slate-500 font-medium">Classes: {{ teacher.courses|length }}</span>
-                <span class="text-slate-300 text-[10px]">●</span>
-                {% if teacher.is_suspended %}
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-red-50 text-red-700 text-[11px] font-bold tracking-wide"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Suspended</span>
-                {% elif teacher.account_status == 'deleted' %}
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold tracking-wide"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Deleted</span>
-                {% elif not teacher.is_approved %}
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[11px] font-bold tracking-wide"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Pending</span>
-                {% else %}
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold tracking-wide"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Active</span>
-                {% endif %}
-              </div>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
-            <a href="{{ url_for('admin_impersonate', user_id=teacher.id) }}"
-              class="px-3 py-2 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-800 transition-colors flex items-center gap-1.5" data-motion="btn">
-              <span class="material-symbols-outlined text-[16px]">visibility</span>
-              View As
-            </a>
-            <form action="{{ url_for('update_role', user_id=teacher.id) }}" method="POST" class="m-0">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <select name="role" onchange="this.form.submit()"
-                class="text-xs font-semibold border border-slate-200 rounded-lg px-2.5 py-2 bg-white text-slate-700 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer transition-all hover:bg-slate-50">
-                <option value="teacher" {% if teacher.role=='teacher' %}selected{% endif %}>Teacher</option>
-                <option value="student" {% if teacher.role=='student' %}selected{% endif %}>Student</option>
-                <option value="parent" {% if teacher.role=='parent' %}selected{% endif %}>Parent</option>
-                <option value="admin" {% if teacher.role=='admin' %}selected{% endif %}>Admin</option>
-              </select>
-            </form>
-            {% if teacher.is_suspended %}
-            <form action="{{ url_for('unsuspend_user', user_id=teacher.id) }}" method="POST" class="m-0">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="px-3 py-2 text-xs font-bold rounded-lg bg-slate-800 text-white hover:bg-slate-900 transition-colors shadow-sm" data-motion="btn">Reactivate</button>
-            </form>
-            {% else %}
-            <form action="{{ url_for('suspend_user', user_id=teacher.id) }}" method="POST" class="m-0">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="px-3 py-2 text-xs font-bold rounded-lg bg-white border border-amber-200 text-amber-700 hover:bg-amber-50 hover:border-amber-300 transition-colors" data-motion="btn">Suspend</button>
-            </form>
-            {% endif %}
-            <form action="{{ url_for('delete_user', user_id=teacher.id) }}" method="POST" class="m-0"
-              onsubmit="return confirm('Permanently delete this user and all their data? This cannot be undone.')">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="p-2 text-xs font-bold rounded-lg bg-white border border-red-100 text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors flex items-center justify-center" title="Delete" data-motion="btn">
-                <span class="material-symbols-outlined text-[18px]">delete</span>
-              </button>
-            </form>
-          </div>
-        </div>
-        {% endfor %}
-      {% else %}
-        <div class="p-8 text-center bg-white/50 border border-slate-200/50 rounded-2xl border-dashed">
-          <p class="text-sm font-medium text-slate-500">No teachers registered yet.</p>
-        </div>
-      {% endif %}
-    </div>
-
-    <div class="flex items-center gap-3 mb-4 mt-12" data-motion="section-title">
-      <h2 class="text-xs font-bold text-slate-400 tracking-widest uppercase">Students</h2>
-      <span class="bg-indigo-50 text-indigo-600 font-bold text-xs px-2.5 py-0.5 rounded-full">{{ all_students|length }}</span>
-      <div class="h-px bg-slate-200 flex-1 ml-2"></div>
-    </div>
-    
-    <div class="space-y-3" id="students-list">
-      {% if all_students %}
-        {% for student in all_students %}
-        <div class="data-row flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white/80 backdrop-blur border border-slate-200/60 rounded-2xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:border-indigo-200 transition-all duration-300 gap-4">
-          <div class="flex items-center gap-4 flex-1 min-w-0">
-            <div class="h-11 w-11 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0 shadow-inner
-              {% if student.is_suspended %}bg-gradient-to-br from-red-400 to-red-600{% elif student.account_status == 'deleted' %}bg-gradient-to-br from-slate-300 to-slate-500{% else %}bg-gradient-to-br from-violet-500 to-violet-700{% endif %}">
-              {{ student.username[0]|upper }}
-            </div>
-            <div class="min-w-0">
-              <p class="text-sm font-bold text-slate-900 truncate">{{ student.username }}</p>
-              <div class="flex items-center flex-wrap gap-2 mt-1">
-                <span class="text-xs text-slate-500 font-medium">Referred by: {{ student.referred_by or '—' }}</span>
-                <span class="text-slate-300 text-[10px]">●</span>
-                {% if student.is_suspended %}
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-red-50 text-red-700 text-[11px] font-bold tracking-wide"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Suspended</span>
-                {% elif student.account_status == 'deleted' %}
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold tracking-wide"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Deleted</span>
-                {% else %}
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold tracking-wide"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Active</span>
-                {% endif %}
-              </div>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
-            <a href="{{ url_for('admin_impersonate', user_id=student.id) }}"
-              class="px-3 py-2 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-800 transition-colors flex items-center gap-1.5" data-motion="btn">
-              <span class="material-symbols-outlined text-[16px]">visibility</span>
-              View As
-            </a>
-            <form action="{{ url_for('update_role', user_id=student.id) }}" method="POST" class="m-0">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <select name="role" onchange="this.form.submit()"
-                class="text-xs font-semibold border border-slate-200 rounded-lg px-2.5 py-2 bg-white text-slate-700 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer transition-all hover:bg-slate-50">
-                <option value="student" {% if student.role=='student' %}selected{% endif %}>Student</option>
-                <option value="teacher" {% if student.role=='teacher' %}selected{% endif %}>Teacher</option>
-                <option value="parent" {% if student.role=='parent' %}selected{% endif %}>Parent</option>
-                <option value="admin" {% if student.role=='admin' %}selected{% endif %}>Admin</option>
-              </select>
-            </form>
-            {% if student.is_suspended %}
-            <form action="{{ url_for('unsuspend_user', user_id=student.id) }}" method="POST" class="m-0">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="px-3 py-2 text-xs font-bold rounded-lg bg-slate-800 text-white hover:bg-slate-900 transition-colors shadow-sm" data-motion="btn">Reactivate</button>
-            </form>
-            {% else %}
-            <form action="{{ url_for('suspend_user', user_id=student.id) }}" method="POST" class="m-0">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="px-3 py-2 text-xs font-bold rounded-lg bg-white border border-amber-200 text-amber-700 hover:bg-amber-50 hover:border-amber-300 transition-colors" data-motion="btn">Suspend</button>
-            </form>
-            {% endif %}
-            <form action="{{ url_for('delete_user', user_id=student.id) }}" method="POST" class="m-0"
-              onsubmit="return confirm('Permanently delete this user? This cannot be undone.')">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="p-2 text-xs font-bold rounded-lg bg-white border border-red-100 text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors flex items-center justify-center" title="Delete" data-motion="btn">
-                <span class="material-symbols-outlined text-[18px]">delete</span>
-              </button>
-            </form>
-          </div>
-        </div>
-        {% endfor %}
-      {% else %}
-        <div class="p-8 text-center bg-white/50 border border-slate-200/50 rounded-2xl border-dashed">
-          <p class="text-sm font-medium text-slate-500">No students registered yet.</p>
-        </div>
-      {% endif %}
-    </div>
-  </div>
-
-  <!-- Approvals Tab -->
+  <!-- 2. Approvals -->
   <div id="tab-approvals" class="tab-content hidden">
-    <div class="flex items-center gap-3 mb-6" data-motion="section-title">
-      <h2 class="text-xs font-bold text-slate-400 tracking-widest uppercase">Pending Approvals</h2>
-      <div class="h-px bg-slate-200 flex-1 ml-2"></div>
+    <div class="flex items-center gap-3 mb-8 px-2">
+        <h2 class="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Pending Teacher Approvals</h2>
+        <div class="h-px bg-zinc-100 flex-1 ml-6"></div>
     </div>
     
     {% if pending_teachers %}
-    <div class="bg-white/80 backdrop-blur border border-slate-200/60 rounded-2xl shadow-sm overflow-hidden" data-motion="table">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-slate-50/50 border-b border-slate-200/60">
-              <th class="py-4 px-6 text-xs font-bold text-slate-500 uppercase tracking-wider">Email</th>
-              <th class="py-4 px-6 text-xs font-bold text-slate-500 uppercase tracking-wider">Referral Code Used</th>
-              <th class="py-4 px-6 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            {% for teacher in pending_teachers %}
-            <tr class="data-row hover:bg-slate-50/50 transition-colors group">
-              <td class="py-4 px-6">
-                <div class="flex items-center gap-3">
-                  <div class="h-8 w-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-bold">
-                    {{ teacher.username[0]|upper }}
-                  </div>
-                  <span class="text-sm font-semibold text-slate-900">{{ teacher.username }}</span>
-                </div>
-              </td>
-              <td class="py-4 px-6 text-sm text-slate-500 font-medium">
-                {{ teacher.referred_by or '<span class="text-slate-300">None</span>'|safe }}
-              </td>
-              <td class="py-4 px-6 text-right">
-                <form action="{{ url_for('approve_teacher', teacher_id=teacher.id) }}" method="POST" class="m-0 inline-block">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-lg shadow-sm shadow-indigo-200 hover:bg-indigo-700 hover:shadow-md hover:-translate-y-0.5 transition-all" data-motion="btn">Approve Access</button>
-                </form>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
+    <div class="bento-card !p-0 overflow-hidden">
+        <table class="w-full text-left">
+            <thead>
+                <tr class="bg-zinc-50 border-b border-zinc-100">
+                    <th class="py-5 px-8 tagline">Teacher Identity</th>
+                    <th class="py-5 px-8 tagline">Referral Context</th>
+                    <th class="py-5 px-8 text-right tagline">Operation</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-50">
+                {% for teacher in pending_teachers %}
+                <tr class="group hover:bg-zinc-50/50 transition-colors">
+                    <td class="py-6 px-8">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-sm font-black text-amber-600">
+                                {{ teacher.username[0]|upper }}
+                            </div>
+                            <span class="text-sm font-bold text-zinc-900">{{ teacher.username }}</span>
+                        </div>
+                    </td>
+                    <td class="py-6 px-8 text-xs font-bold text-zinc-500 uppercase tracking-widest">
+                        {{ teacher.referred_by or 'None' }}
+                    </td>
+                    <td class="py-6 px-8 text-right">
+                        <form action="{{ url_for('approve_teacher', teacher_id=teacher.id) }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="h-10 px-6 bg-primary text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-xl shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all active:scale-95">
+                                Grant Access
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
         </table>
-      </div>
     </div>
     {% else %}
-      <div class="p-12 text-center bg-white/50 border border-slate-200/50 rounded-2xl border-dashed" data-motion="empty">
-        <div class="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4">
-          <span class="material-symbols-outlined text-3xl">done_all</span>
+    <div class="bento-card !p-20 text-center border-dashed">
+        <div class="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center text-green-500 mx-auto mb-6">
+            <span class="material-symbols-outlined text-[32px]">verified</span>
         </div>
-        <h3 class="text-base font-bold text-slate-900 mb-1">You're all caught up!</h3>
-        <p class="text-sm font-medium text-slate-500">No pending teacher approvals at the moment.</p>
-      </div>
+        <h3 class="text-xl font-bold text-zinc-900 mb-2">Approvals Clear</h3>
+        <p class="text-sm font-medium text-zinc-400">All registered teachers have been verified.</p>
+    </div>
     {% endif %}
   </div>
 
-  <!-- Financials Tab -->
+  <!-- 3. Stats / Financials -->
   <div id="tab-financials" class="tab-content hidden">
-    <div class="flex items-center gap-3 mb-6" data-motion="section-title">
-      <h2 class="text-xs font-bold text-slate-400 tracking-widest uppercase">Financial Overview</h2>
-      <div class="h-px bg-slate-200 flex-1 ml-2"></div>
+    <div class="flex items-center gap-3 mb-8 px-2">
+        <h2 class="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Platform Metrics</h2>
+        <div class="h-px bg-zinc-100 flex-1 ml-6"></div>
     </div>
     
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-      <div class="kpi-card relative overflow-hidden bg-white/80 backdrop-blur border border-slate-200/60 rounded-2xl p-6 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:-translate-y-1 transition-all duration-300 group">
-        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-          <span class="material-symbols-outlined text-6xl text-emerald-500">trending_up</span>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bento-card !p-8 group hover:border-primary/30 transition-all">
+            <div class="flex items-center gap-4 mb-6">
+                <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                    <span class="material-symbols-outlined text-[20px]">trending_up</span>
+                </div>
+                <p class="tagline">Active Trials</p>
+            </div>
+            <h3 class="text-5xl font-black text-zinc-900 tracking-tight">{{ active_trials }}</h3>
+            <div class="mt-6 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                <span class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Healthy Growth</span>
+            </div>
         </div>
-        <p class="text-xs font-bold text-slate-500 tracking-widest uppercase mb-3 relative z-10">Active Trials</p>
-        <p class="text-4xl font-black text-slate-900 relative z-10">{{ active_trials }}</p>
-        <div class="mt-4 flex items-center gap-2 text-xs font-semibold text-emerald-600 bg-emerald-50 w-max px-2.5 py-1 rounded-md">
-          <span class="material-symbols-outlined text-[14px]">arrow_upward</span> Healthy
+
+        <div class="bento-card !p-8 group hover:border-red-300 transition-all">
+            <div class="flex items-center gap-4 mb-6">
+                <div class="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center text-red-600 group-hover:scale-110 transition-transform">
+                    <span class="material-symbols-outlined text-[20px]">timer_off</span>
+                </div>
+                <p class="tagline">Expired Trials</p>
+            </div>
+            <h3 class="text-5xl font-black text-zinc-900 tracking-tight">{{ expired_trials }}</h3>
+            <div class="mt-6 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                <span class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Action Needed</span>
+            </div>
         </div>
-      </div>
-      
-      <div class="kpi-card relative overflow-hidden bg-white/80 backdrop-blur border border-slate-200/60 rounded-2xl p-6 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:-translate-y-1 transition-all duration-300 group">
-        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-          <span class="material-symbols-outlined text-6xl text-red-500">timer_off</span>
+
+        <div class="bento-card !p-8 group hover:border-indigo-300 transition-all">
+            <div class="flex items-center gap-4 mb-6">
+                <div class="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
+                    <span class="material-symbols-outlined text-[20px]">share</span>
+                </div>
+                <p class="tagline">Total Referrals</p>
+            </div>
+            <h3 class="text-5xl font-black text-zinc-900 tracking-tight">{{ referrals_count }}</h3>
+            <div class="mt-6 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                <span class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Community Vitality</span>
+            </div>
         </div>
-        <p class="text-xs font-bold text-slate-500 tracking-widest uppercase mb-3 relative z-10">Expired Trials</p>
-        <p class="text-4xl font-black text-slate-900 relative z-10">{{ expired_trials }}</p>
-        <div class="mt-4 flex items-center gap-2 text-xs font-semibold text-red-600 bg-red-50 w-max px-2.5 py-1 rounded-md">
-          <span class="material-symbols-outlined text-[14px]">info</span> Action Needed
-        </div>
-      </div>
-      
-      <div class="kpi-card relative overflow-hidden bg-white/80 backdrop-blur border border-slate-200/60 rounded-2xl p-6 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:-translate-y-1 transition-all duration-300 group">
-        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-          <span class="material-symbols-outlined text-6xl text-indigo-500">group_add</span>
-        </div>
-        <p class="text-xs font-bold text-slate-500 tracking-widest uppercase mb-3 relative z-10">Referrals Used</p>
-        <p class="text-4xl font-black text-slate-900 relative z-10">{{ referrals_count }}</p>
-        <div class="mt-4 flex items-center gap-2 text-xs font-semibold text-indigo-600 bg-indigo-50 w-max px-2.5 py-1 rounded-md">
-          <span class="material-symbols-outlined text-[14px]">groups</span> Growing
-        </div>
-      </div>
     </div>
   </div>
 
-  <!-- Support Tab -->
+  <!-- 4. Support Inbox -->
   <div id="tab-support" class="tab-content hidden">
-    <div class="flex items-center gap-3 mb-6" data-motion="section-title">
-      <h2 class="text-xs font-bold text-slate-400 tracking-widest uppercase">Support Inbox</h2>
-      <div class="h-px bg-slate-200 flex-1 ml-2"></div>
+    <div class="flex items-center gap-3 mb-8 px-2">
+        <h2 class="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Live Support Inbox</h2>
+        <div class="h-px bg-zinc-100 flex-1 ml-6"></div>
     </div>
     
     <div class="space-y-4">
-      {% if open_tickets %}
-        {% for ticket in open_tickets %}
-        <div class="data-row bg-white/80 backdrop-blur border border-slate-200/60 rounded-2xl p-5 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:border-indigo-200 transition-all duration-300">
-          <div class="flex flex-col sm:flex-row items-start justify-between gap-4">
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-3 mb-2">
-                <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
-                  {{ ticket.user.username[0]|upper }}
-                </span>
-                <div>
-                  <h3 class="text-sm font-bold text-slate-900 truncate">{{ ticket.subject }}</h3>
-                  <p class="text-xs text-slate-500 font-medium">
-                    {{ ticket.user.username }} <span class="text-slate-300 mx-1">●</span> <span class="capitalize">{{ ticket.user.role }}</span> <span class="text-slate-300 mx-1">●</span> {{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}
-                  </p>
+        {% if open_tickets %}
+            {% for ticket in open_tickets %}
+            <div class="bento-card !p-8 group hover:border-primary/30 transition-all">
+                <div class="flex flex-col md:flex-row md:items-start justify-between gap-6">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-xs font-black text-zinc-400">
+                                {{ ticket.user.username[0]|upper }}
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-zinc-900 leading-none">{{ ticket.subject }}</h3>
+                                <p class="tagline mt-1.5">{{ ticket.user.username }} <span class="mx-1.5 text-zinc-300">·</span> {{ ticket.created_at.strftime('%b %d, %H:%M') }}</p>
+                            </div>
+                        </div>
+                        <div class="p-6 bg-zinc-50 rounded-2xl border border-zinc-100 text-zinc-600 font-medium text-sm leading-relaxed">
+                            {{ ticket.message }}
+                        </div>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <form action="{{ url_for('resolve_ticket', ticket_id=ticket.id) }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="h-11 px-6 bg-emerald-600 text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-xl shadow-lg shadow-emerald-600/20 hover:bg-emerald-700 transition-all active:scale-95 flex items-center gap-2">
+                                <span class="material-symbols-outlined text-[18px]">check_circle</span>
+                                Resolve
+                            </button>
+                        </form>
+                    </div>
                 </div>
-              </div>
             </div>
-            <form action="{{ url_for('resolve_ticket', ticket_id=ticket.id) }}" method="POST" class="flex-shrink-0 m-0">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="px-4 py-2 bg-white border border-emerald-200 text-emerald-700 font-bold text-xs rounded-lg shadow-sm hover:bg-emerald-50 hover:border-emerald-300 transition-colors flex items-center gap-1.5" data-motion="btn">
-                <span class="material-symbols-outlined text-[16px]">check_circle</span> Mark Resolved
-              </button>
-            </form>
-          </div>
-          <div class="mt-4 p-4 bg-slate-50/80 rounded-xl border border-slate-100 text-sm text-slate-700 leading-relaxed font-medium">
-            {{ ticket.message }}
-          </div>
-        </div>
-        {% endfor %}
-      {% else %}
-        <div class="p-12 text-center bg-white/50 border border-slate-200/50 rounded-2xl border-dashed" data-motion="empty">
-          <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4">
-            <span class="material-symbols-outlined text-3xl">inbox</span>
-          </div>
-          <h3 class="text-base font-bold text-slate-900 mb-1">Inbox Zero</h3>
-          <p class="text-sm font-medium text-slate-500">All caught up! No open support tickets.</p>
-        </div>
-      {% endif %}
+            {% endfor %}
+        {% else %}
+            <div class="bento-card !p-20 text-center border-dashed">
+                <div class="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center text-zinc-300 mx-auto mb-6">
+                    <span class="material-symbols-outlined text-[32px]">inbox_customize</span>
+                </div>
+                <h3 class="text-xl font-bold text-zinc-900 mb-2">Inbox Zero</h3>
+                <p class="text-sm font-medium text-zinc-400">All support queries have been resolved.</p>
+            </div>
+        {% endif %}
     </div>
   </div>
-  
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
-<!-- Framer Motion Vanilla JS via CDN -->
 <script type="module">
-  import { animate, stagger, spring } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm"
+import { animate, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
 
-  // Initial load animations
-  document.addEventListener("DOMContentLoaded", () => {
-    // Header slides down
-    animate("[data-motion='header']", { opacity: [0, 1], y: [-20, 0] }, { duration: 0.6, easing: spring({ stiffness: 100, damping: 20 }) });
-
-    // Animate active tab contents on load
-    animateActiveTabContent();
-
-    // Add micro-interactions to buttons
-    document.querySelectorAll("[data-motion='btn']").forEach(btn => {
-      btn.addEventListener("mousedown", () => animate(btn, { scale: 0.95 }, { duration: 0.1 }));
-      btn.addEventListener("mouseup",   () => animate(btn, { scale: 1 },    { duration: 0.15, easing: spring() }));
-      btn.addEventListener("mouseleave",() => animate(btn, { scale: 1 },    { duration: 0.15, easing: spring() }));
+document.addEventListener("DOMContentLoaded", () => {
+    const elements = document.querySelectorAll('.motion-element');
+    elements.forEach((el) => {
+        const delay = parseFloat(el.getAttribute('data-delay') || '0');
+        animate(
+            el,
+            { opacity: [0, 1], y: [20, 0] },
+            { duration: 0.6, delay: delay, easing: [0.22, 1, 0.36, 1] }
+        );
     });
-  });
+});
 
-  // Function to animate the contents of the currently visible tab
-  window.animateActiveTabContent = function() {
-    // Animate section titles
-    animate(".tab-content:not(.hidden) [data-motion='section-title']",
-            { opacity: [0, 1], x: [-20, 0] },
-            { duration: 0.5, easing: spring() });
+window.showTab = function(id) {
+    // 1. Toggle visibility
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+    document.getElementById('tab-' + id).classList.remove('hidden');
 
-    // Stagger data rows (tables, lists)
-    const rows = document.querySelectorAll(".tab-content:not(.hidden) .data-row");
-    if (rows.length > 0) {
-      animate(rows,
-              { opacity: [0, 1], y: [20, 0] },
-              { delay: stagger(0.05), duration: 0.4, easing: spring({ stiffness: 100, damping: 20 }) });
-    }
-
-    // Stagger KPI cards
-    const cards = document.querySelectorAll(".tab-content:not(.hidden) .kpi-card");
-    if (cards.length > 0) {
-      animate(cards,
-              { opacity: [0, 1], scale: [0.95, 1], y: [20, 0] },
-              { delay: stagger(0.1), duration: 0.5, easing: spring({ stiffness: 100, damping: 20 }) });
-    }
-
-    // Empty states
-    animate(".tab-content:not(.hidden) [data-motion='empty']",
-            { opacity: [0, 1], scale: [0.98, 1] },
-            { duration: 0.4 });
-  };
-
-  // Tab IDs list
-  var tabIds = ['users', 'approvals', 'financials', 'support'];
-
-  // FIXED: Tab switching is now synchronous — classes are toggled first to
-  // guarantee the content is always visible, then the entry animation runs.
-  // The previous .finished.then() async pattern caused tabs to go blank
-  // when the promise resolved after a user clicked another tab mid-animation.
-  window.showTab = function(id) {
-    tabIds.forEach(function(tid) {
-      var content = document.getElementById('tab-' + tid);
-      var btn     = document.getElementById('tab-' + tid + '-btn');
-
-      if (tid === id) {
-        // Show content immediately — no async gap
-        content.classList.remove('hidden');
-        content.style.opacity = '1';
-
-        // Active button style
-        btn.classList.remove('text-slate-600', 'hover:text-slate-900', 'hover:bg-slate-200/50');
-        btn.classList.add('text-indigo-700', 'bg-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5');
-      } else {
-        // Hide other tabs immediately
-        content.classList.add('hidden');
-        content.style.opacity  = '';
-
-        // Inactive button style
-        btn.classList.remove('text-indigo-700', 'bg-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5');
-        btn.classList.add('text-slate-600', 'hover:text-slate-900', 'hover:bg-slate-200/50');
-      }
+    // 2. Update button styles
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-zinc-900', 'shadow-md', 'shadow-zinc-900/5');
+        btn.classList.add('text-zinc-500', 'hover:text-zinc-900');
     });
+    
+    const activeBtn = document.getElementById('tab-' + id + '-btn');
+    activeBtn.classList.remove('text-zinc-500', 'hover:text-zinc-900');
+    activeBtn.classList.add('bg-white', 'text-zinc-900', 'shadow-md', 'shadow-zinc-900/5');
 
-    // Animate the newly visible tab's content in
-    window.animateActiveTabContent();
-  };
+    // 3. Animate the new content
+    animate(
+        '#tab-' + id + ' .bento-card',
+        { opacity: [0, 1], y: [10, 0] },
+        { delay: stagger(0.05), duration: 0.4 }
+    );
+}
 </script>
 {% endblock %}
-

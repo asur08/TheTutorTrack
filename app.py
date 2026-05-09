@@ -440,15 +440,20 @@ def handle_exception(e):
 
 @app.context_processor
 def inject_pending_approvals():
-    count = 0
+    approvals_count = 0
+    tickets_count = 0
     try:
         from flask_login import current_user as cu
         if cu.is_authenticated and (cu.is_superadmin or cu.role == 'admin'):
-            count = User.query.filter_by(
+            approvals_count = User.query.filter_by(
                 role='teacher', is_approved=False).count()
+            tickets_count = SupportTicket.query.filter_by(status='open').count()
     except Exception:
         pass
-    return {'pending_approvals_count': count}
+    return {
+        'pending_approvals_count': approvals_count,
+        'open_tickets_count': tickets_count
+    }
 
 
 @app.context_processor
@@ -619,7 +624,7 @@ class User(UserMixin, db.Model):
     display_name = db.Column(db.String(150), nullable=True)
     app_metadata_json = db.Column(db.String, nullable=True)
     trial_started_at = db.Column(db.DateTime, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
     
     # Student Self-Registration Fields
     student_code = db.Column(db.String(12), unique=True, nullable=True)
@@ -709,7 +714,7 @@ class SupportTicket(db.Model):
     subject = db.Column(db.String(200), nullable=False)
     message = db.Column(db.Text, nullable=False)
     status = db.Column(db.String(20), default='open')
-    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
 
 
 class MasterSyllabus(db.Model):
@@ -804,7 +809,7 @@ class FeeLedger(db.Model):
     amount_due = db.Column(db.Integer, nullable=False)
     # unpaid, claimed_paid, confirmed
     status = db.Column(db.String(20), default='unpaid')
-    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
 
     __table_args__ = (
         db.UniqueConstraint('student_id', 'class_id', 'month_year', name='uq_student_class_month'),
@@ -882,7 +887,7 @@ class StudentProfile(db.Model):
     student_pin = db.Column(db.String(200), nullable=True)
     account_status = db.Column(db.String(20), default='pending')
     has_deep_insight = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
     parent = db.relationship('User', backref='student_profiles', lazy=True)
 
     __table_args__ = (
@@ -907,7 +912,7 @@ class Homework(db.Model):
     resource_url = db.Column(db.String(500), nullable=True)
     topic_name = db.Column(db.String(200), nullable=True)
     file_hash = db.Column(db.String(128), nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
     statuses = db.relationship(
         'HomeworkStatus', backref='homework', lazy=True, cascade='all, delete-orphan')
 
@@ -967,7 +972,7 @@ class Quiz(db.Model):
     title = db.Column(db.String(200), nullable=False)
     # List of questions in JSON format
     content = db.Column(db.JSON, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
     
     topic = db.relationship('Topic', backref='quizzes', lazy=True)
 
@@ -1057,7 +1062,7 @@ class TeacherCode(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     teacher_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     code = db.Column(db.String(6), unique=True, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
 
     teacher = db.relationship('User', backref='codes', lazy=True)
 
@@ -1086,7 +1091,7 @@ class StudentPost(db.Model):
     student_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     content = db.Column(db.Text, nullable=False)
     status = db.Column(db.String(50), default='Pending')
-    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
 
     batch = db.relationship('Batch', backref='posts', lazy=True)
     student = db.relationship('User', backref='posts', lazy=True)
@@ -1097,7 +1102,7 @@ class StudentPost(db.Model):
 
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    return db.session.get(User, int(user_id))
 
 class Plan(db.Model):
     __tablename__ = 'plans'
@@ -1542,27 +1547,39 @@ def testing_login_as_admin():
 @app.route('/testing/login-as-teacher')
 def testing_login_as_teacher():
     if os.environ.get('APP_ENV') != 'testing':
-        from flask import abort
         abort(404)
-    from werkzeug.security import generate_password_hash
+    
     test_username = 'qa-teacher@tutortrack.test'
-    try:
-        user = User.query.filter_by(username=test_username).first()
-        if not user:
-            user = User(
-                username=test_username,
-                password_hash=generate_password_hash('TestTeacher!2026'),
-                role='teacher',
-                is_approved=True,
-                is_verified=True,
-                account_status='active',
-            )
-            db.session.add(user)
-            db.session.commit()
-    except Exception:
-        db.session.rollback()
-        user = User.query.filter_by(username=test_username).first()
+    user = User.query.filter_by(username=test_username).first()
+    
+    if not user:
+        from werkzeug.security import generate_password_hash
+        user = User(
+            username=test_username,
+            password_hash=generate_password_hash('TestTeacher!2026'),
+            role='teacher',
+            is_approved=True,
+            is_verified=True,
+            account_status='active'
+        )
+        db.session.add(user)
+        db.session.commit()
+    
+    # Provision testing data
+    c = CourseClass.query.filter_by(user_id=user.id).first()
+    if not c:
+        c = CourseClass(grade_level=10, subject='Mathematics', user_id=user.id, class_code='TST001')
+        db.session.add(c)
+        db.session.commit()
+    
+    b = Batch.query.filter_by(course_class_id=c.id).first()
+    if not b:
+        b = Batch(name='Batch Alpha', course_class_id=c.id)
+        db.session.add(b)
+        db.session.commit()
+        
     login_user(user)
+    print(f"DEBUG: Logged in user {user.username} with role {user.role}")
     return redirect(url_for('dashboard'))
 
 
@@ -1583,8 +1600,17 @@ def testing_login_as_student():
                 is_approved=True,
                 is_verified=True,
                 account_status='active',
+                student_code=_generate_student_code()
             )
             db.session.add(user)
+            db.session.commit()
+        elif user:
+            user.student_code = user.student_code or _generate_student_code()
+            user.linked_teacher_id = None
+            user.linked_batch_id = None
+            user.linked_at = None
+            # Clear existing profiles to allow re-claiming in E2E tests
+            StudentProfile.query.filter_by(parent_id=user.id).delete()
             db.session.commit()
     except Exception:
         db.session.rollback()
@@ -1596,26 +1622,24 @@ def testing_login_as_student():
 @app.route('/testing/login-as-parent')
 def testing_login_as_parent():
     if os.environ.get('APP_ENV') != 'testing':
-        from flask import abort
         abort(404)
-    from werkzeug.security import generate_password_hash
+        
     test_username = 'qa-parent@tutortrack.test'
-    try:
-        user = User.query.filter_by(username=test_username).first()
-        if not user:
-            user = User(
-                username=test_username,
-                password_hash=generate_password_hash('TestParent!2026'),
-                role='parent',
-                is_approved=True,
-                is_verified=True,
-                account_status='active',
-            )
-            db.session.add(user)
-            db.session.commit()
-    except Exception:
-        db.session.rollback()
-        user = User.query.filter_by(username=test_username).first()
+    user = User.query.filter_by(username=test_username).first()
+    
+    if not user:
+        from werkzeug.security import generate_password_hash
+        user = User(
+            username=test_username,
+            password_hash=generate_password_hash('TestParent!2026'),
+            role='parent',
+            is_approved=True,
+            is_verified=True,
+            account_status='active',
+        )
+        db.session.add(user)
+        db.session.commit()
+    
     login_user(user)
     return redirect(url_for('parent_dashboard'))
 
@@ -1912,7 +1936,7 @@ def delete_student_from_roster(student_id):
         
     s = StudentProfile.query.filter_by(id=student_id).first()
     if s:
-        b = Batch.query.get(s.batch_id)
+        b = db.session.get(Batch, s.batch_id)
         if b and b.course_class and b.course_class.user_id == current_user.id:
             db.session.delete(s)
             db.session.commit()
@@ -2176,7 +2200,7 @@ def save_fee_settings():
     class_id = request.form.get('class_id')
     monthly_fee = request.form.get('monthly_fee', 0, type=int)
     if class_id:
-        course = CourseClass.query.get(int(class_id))
+        course = db.session.get(CourseClass, int(class_id))
         if course and course.user_id == current_user.id:
             course.monthly_fee = monthly_fee
     
@@ -2825,11 +2849,11 @@ def assign_roster_student():
 
     profile = StudentProfile.query.filter_by(parent_id=entry.student_id, batch_id=batch_id).first()
     if not profile and batch_id:
-        batch = Batch.query.get(batch_id)
+        batch = db.session.get(Batch, batch_id)
         if batch:
             import string
             code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
-            student_user = User.query.get(entry.student_id)
+            student_user = db.session.get(User, entry.student_id)
             profile = StudentProfile(
                 name=student_user.display_name or student_user.username.split('@')[0],
                 batch_id=batch_id,
@@ -3196,22 +3220,22 @@ def link_student_by_code(batch_id):
     code = request.form.get('student_code', '').strip().upper()
     if not code:
         flash("Please enter a student code.", "error")
-        return redirect(url_for('course_detail', id=batch.course_class_id))
+        return redirect(url_for('view_course', course_id=batch.course_class_id))
         
     student_user = User.query.filter_by(student_code=code, role='student').first()
     
     if not student_user:
         flash("No student found with that code.", "error")
-        return redirect(url_for('course_detail', id=batch.course_class_id))
+        return redirect(url_for('view_course', course_id=batch.course_class_id))
         
     if student_user.is_student_linked:
         flash("This student is already linked to a class.", "error")
-        return redirect(url_for('course_detail', id=batch.course_class_id))
+        return redirect(url_for('view_course', course_id=batch.course_class_id))
         
     # Link the student
     student_user.linked_teacher_id = current_user.id
     student_user.linked_batch_id = batch.id
-    student_user.linked_at = datetime.datetime.utcnow()
+    student_user.linked_at = datetime.datetime.now(datetime.UTC)
     
     # Create StudentProfile
     new_sp = StudentProfile(
@@ -3220,13 +3244,13 @@ def link_student_by_code(batch_id):
         batch_id=batch.id,
         parent_id=student_user.id,
         family_access_code=_generate_family_code(),
-        account_status='active'
+        account_status='pending'
     )
     db.session.add(new_sp)
     db.session.commit()
     
     flash(f"{new_sp.name} has been linked to {batch.name}. They can now access their full dashboard.", "success")
-    return redirect(url_for('course_detail', id=batch.course_class_id))
+    return redirect(url_for('view_course', course_id=batch.course_class_id))
 
 
 @app.route('/student/sample-quiz')
@@ -4116,7 +4140,7 @@ def save_attendance():
 
     # If is_final_lesson is True, mark the linked topic as completed
     if is_final_lesson and cs.topic_id:
-        topic = Topic.query.get(cs.topic_id)
+        topic = db.session.get(Topic, cs.topic_id)
         if topic:
             topic.is_completed = True
             db.session.commit()
@@ -4148,7 +4172,7 @@ def parent_dashboard():
             student_id=child.id, is_completed=False).all()
         pending_titles = []
         for hs in pending_hw:
-            hw = Homework.query.get(hs.homework_id)
+            hw = db.session.get(Homework, hs.homework_id)
             if hw:
                 pending_titles.append(
                     {'title': hw.title, 'due': hw.due_date.strftime('%d %b')})
@@ -4177,6 +4201,9 @@ def parent_dashboard():
                 ai_narrative = response.text.strip()
             except Exception as e:
                 print(f"Gemini error: {e}")
+        # Fetch fee information
+        fee_records = FeeLedger.query.filter_by(student_id=child.id).order_by(FeeLedger.created_at.desc()).all()
+        pending_fees_count = sum(1 for f in fee_records if f.status != 'confirmed')
 
         children_data.append({
             'child': child,
@@ -4189,6 +4216,8 @@ def parent_dashboard():
             'covered_topics': covered_topics,
             'total_topics': total_topics,
             'ai_insight': ai_narrative,
+            'fee_records': fee_records,
+            'pending_fees_count': pending_fees_count,
         })
     return render_template('parent_dashboard.html', children_data=children_data)
 

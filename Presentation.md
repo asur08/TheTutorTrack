@@ -56,13 +56,20 @@ graph TD
 2. **Approvals Queue**: Teachers awaiting platform approval appear under the Approvals tab, with a **live amber badge** showing the pending count.
 3. **Support Inbox**: All open support tickets are surfaced instantly, with a **live red badge** count for immediate prioritisation.
 4. **Financial Overview**: Snapshot KPI cards for Active Trials, Expired Trials, and total Referral usage across the platform.
+
+### 👨‍🏫 Tutors (Operational Visibility)
+1. **Notification Badges**: Real-time counters in the sidebar for "Waiting Room" (Enrollments), "Fee Ledger" (Payments), and "Student Corner" (Moderation).
+2. **Synchronous Batch Creation**: A prominent "Add Batch" action in the class workspace for instant roster organization.
+3. **One-Tap Moderation**: Approve or reject Student Corner social posts directly from the dashboard.
+
 ---
 
-### 🛡️ 3. Platform Stability & Hardening
+### 🛡️ 4. Platform Stability & Hardening
 TutorTrack AI is built for reliability. We've implemented a robust "Portal Hardening" layer to ensure a premium experience from day one:
 1. **Zero-Blank-Screen Guarantee**: Intelligent "Empty State" illustrations and onboarding wizards guide new users through their first steps, ensuring no dashboard ever feels "empty" or "broken."
-2. **Backdoor Testing Bots**: Our internal E2E testing bots continuously audit every portal journey to identify and resolve issues before they affect real users.
+2. **Backdoor Testing Bots**: Our internal E2E testing bots (Admin, Teacher, Parent, Student) continuously audit every portal journey to identify functional regressions.
 3. **Link Wizardry**: Standardized 3-step onboarding flows for Students and Parents eliminate friction during account linking and activation.
+4. **Notification Infrastructure**: Globally injected counters ensure teachers never miss an enrollment request or a fee verification task.
 
 ## 💰 3. Subscription & Fee Structure
 
