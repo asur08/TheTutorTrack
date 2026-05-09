@@ -427,7 +427,7 @@ def handle_exception(e):
     # Rollback any pending database transactions
     db.session.rollback()
 
-    if request.path.startswith('/api/') or request.is_json or request.accept_mimetypes.accept_json:
+    if request.path.startswith('/api/') or request.is_json or (request.accept_mimetypes.accept_json and not request.accept_mimetypes.accept_html):
         # S9 FIX: Never expose internal error details to clients
         return jsonify({
             "success": False,
@@ -435,7 +435,9 @@ def handle_exception(e):
             "message": "An internal server error occurred."
         }), 500
 
-    return "Internal Server Error", 500
+    # In development, it's sometimes helpful to return the exception for debugging.
+    # We will raise it again so Flask's built-in debugger catches it if debug is on.
+    raise e
 
 
 @app.context_processor
