@@ -65,7 +65,7 @@
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             {% for teacher in all_teachers %}
-            <div class="bento-card !p-5 flex items-center gap-5 group hover:border-primary/30 transition-all">
+            <div class="bento-card !p-5 flex items-center gap-5 group hover:border-primary/30 transition-all user-card" data-user-id="{{ teacher.id }}">
                 <div class="w-12 h-12 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-lg font-black text-zinc-400 group-hover:bg-primary group-hover:text-white transition-all shadow-sm">
                     {{ teacher.username[0]|upper }}
                 </div>
@@ -86,12 +86,9 @@
                     <a href="{{ url_for('admin_impersonate', user_id=teacher.id) }}" class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-primary hover:bg-white transition-all" title="View As">
                         <span class="material-symbols-outlined text-[20px]">visibility</span>
                     </a>
-                    <form action="{{ url_for('delete_user', user_id=teacher.id) }}" method="POST" onsubmit="return confirm('Delete user?')">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="w-10 h-10 rounded-xl bg-white border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-red-500 hover:border-red-100 transition-all">
-                            <span class="material-symbols-outlined text-[20px]">delete</span>
-                        </button>
-                    </form>
+                    <button onclick="deleteUser({{ teacher.id }}, '{{ teacher.username }}')" class="w-10 h-10 rounded-xl bg-white border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-red-500 hover:border-red-100 transition-all">
+                        <span class="material-symbols-outlined text-[20px]">delete</span>
+                    </button>
                 </div>
             </div>
             {% endfor %}
@@ -326,12 +323,41 @@ window.showTab = function(id) {
     activeBtn.classList.remove('text-zinc-500', 'hover:text-zinc-900');
     activeBtn.classList.add('bg-white', 'text-zinc-900', 'shadow-md', 'shadow-zinc-900/5');
 
-    // 3. Animate the new content
     animate(
         '#tab-' + id + ' .bento-card',
         { opacity: [0, 1], y: [10, 0] },
         { delay: stagger(0.05), duration: 0.4 }
     );
+}
+
+window.deleteUser = async function(userId, username) {
+    if (!confirm(`Are you sure you want to delete user "${username}"? This is a soft-delete.`)) return;
+    
+    try {
+        const response = await fetch(`/admin/delete_user/${userId}`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+            showToast(data.message, 'success');
+            // Remove the row from the table
+            const card = document.querySelector(`.user-card[data-user-id="${userId}"]`);
+            if (card) {
+                animate(card, { opacity: 0, x: -20, scale: 0.95 }, { duration: 0.4, easing: [0.22, 1, 0.36, 1] }).then(() => card.remove());
+            } else {
+                setTimeout(() => window.location.reload(), 1500);
+            }
+        } else {
+            showToast(data.message || 'Error deleting user', 'error');
+        }
+    } catch (err) {
+        console.error('Delete error:', err);
+        showToast('Network error or server unavailable', 'error');
+    }
 }
 </script>
 {% endblock %}

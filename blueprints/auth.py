@@ -404,14 +404,16 @@ def login():
         flash('Invalid username or password.', 'error')
         return render_template('login.html', next=next_url)
 
-    # Block suspended/deleted accounts
-    if bool(getattr(user, 'is_suspended', False)) or (
-        getattr(user, 'account_status', None) == 'deleted'
-    ):
-        flash('This account has been suspended or deleted. Please contact support.', 'error')
+    # Block suspended/deleted accounts safely handling NULLs for legacy users
+    is_suspended = user.is_suspended if getattr(user, 'is_suspended', None) is not None else False
+    status = getattr(user, 'account_status', 'active') or 'active'
+    if is_suspended or status == 'deleted':
+        flash('Account requires update. Please check your email or contact support.', 'error')
         return redirect(url_for('auth.login'))
 
-    if not bool(user.is_verified):
+    # If is_verified is None, treat as verified for legacy. Otherwise, check standard bool.
+    is_verified = True if getattr(user, 'is_verified', None) is None else bool(user.is_verified)
+    if not is_verified:
         otp = str(random.randint(100000, 999999))
         user.otp_code = otp
         user.otp_expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)

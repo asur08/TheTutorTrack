@@ -2019,31 +2019,45 @@ def unsuspend_user(user_id):
     return redirect(url_for('admin_dashboard'))
 
 
-@app.route('/admin/delete_user/<int:user_id>', methods=['POST'])
+@app.route('/admin/delete_user/<int:user_id>', methods=['POST', 'DELETE'])
 @login_required
 @admin_required
 def delete_user(user_id):
-    user = User.query.get_or_404(user_id)
-    if user.is_superadmin:
-        flash('Cannot delete a superadmin account.', 'error')
-        return redirect(url_for('admin_dashboard'))
-    username = user.username
-    # Soft-delete: anonymise PII and mark as deleted.
-    # A hard db.session.delete() is intentionally avoided here because related
-    # tables (Enrollment, FeeLedger, RosterEntry, etc.) hold foreign keys
-    # to the User row without ON DELETE CASCADE, which would raise an
-    # IntegrityError. Soft-delete keeps referential integrity intact.
-    import uuid
-    user.account_status = 'deleted'
-    user.email = f'deleted_{user_id}_{uuid.uuid4().hex[:8]}@tutortrack.invalid'
-    user.username = f'Deleted User #{user_id}'
-    user.password_hash = None
-    user.google_id = None
-    user.is_approved = False
-    user.is_suspended = True
-    db.session.commit()
-    flash(f'User "{username}" has been deleted and their data anonymised.', 'success')
-    return redirect(url_for('admin_dashboard'))
+    try:
+        user = db.session.get(User, user_id)
+        if not user:
+            return jsonify({"success": False, "message": "User not found"}), 404
+            
+        if user.is_superadmin:
+            return jsonify({"success": False, "message": "Cannot delete a superadmin account."}), 400
+            
+        if user.id == current_user.id:
+            return jsonify({"success": False, "message": "You cannot delete your own account."}), 400
+
+        username = user.username
+        
+        # Soft-delete: anonymise PII and mark as deleted.
+        import uuid
+        user.account_status = 'deleted'
+        user.email = f'deleted_{user_id}_{uuid.uuid4().hex[:8]}@tutortrack.invalid'
+        user.username = f'Deleted User #{user_id}'
+        user.password_hash = None
+        user.google_id = None
+        user.is_approved = False
+        user.is_suspended = True
+        
+        db.session.commit()
+        return jsonify({
+            "success": True, 
+            "message": f"User '{username}' has been deleted and their data anonymised."
+        }), 200
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Delete user failed: {str(e)}")
+        return jsonify({
+            "success": False, 
+            "message": f"An internal error occurred: {str(e)}"
+        }), 500
 
 
 @app.route('/admin/update_role/<int:user_id>', methods=['POST'])
