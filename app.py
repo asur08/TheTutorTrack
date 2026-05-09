@@ -1098,6 +1098,38 @@ class StudentPost(db.Model):
     batch = db.relationship('Batch', backref='posts', lazy=True)
     student = db.relationship('User', backref='posts', lazy=True)
 
+
+class Badge(db.Model):
+    __tablename__ = 'badges'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), unique=True, nullable=False)
+    description = db.Column(db.String(255), nullable=False)
+    icon_name = db.Column(db.String(50), nullable=False) # Phosphor/Lucide icon name
+    criteria_type = db.Column(db.String(50), nullable=False) # attendance_streak, exam_ace, consistent_learner
+
+class StudentBadge(db.Model):
+    __tablename__ = 'student_badges'
+    id = db.Column(db.Integer, primary_key=True)
+    student_profile_id = db.Column(db.Integer, db.ForeignKey('student_profiles.id', ondelete='CASCADE'), nullable=False)
+    badge_id = db.Column(db.Integer, db.ForeignKey('badges.id', ondelete='CASCADE'), nullable=False)
+    awarded_at = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
+
+    student_profile = db.relationship('StudentProfile', backref='earned_badges', lazy=True)
+    badge = db.relationship('Badge', backref='awarded_to', lazy=True)
+
+class StudyResource(db.Model):
+    """Foundation for NotebookLM-style Study Studio (RAG)."""
+    __tablename__ = 'study_resources'
+    id = db.Column(db.Integer, primary_key=True)
+    course_id = db.Column(db.Integer, db.ForeignKey('course_class.id', ondelete='CASCADE'), nullable=False)
+    title = db.Column(db.String(255), nullable=False)
+    file_path = db.Column(db.String(512))
+    content_text = db.Column(db.Text) # Extracted text for RAG
+    vector_id = db.Column(db.String(100)) # ID in vector DB (e.g. Pinecone/Chroma)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
+
+    course = db.relationship('CourseClass', backref='study_resources', lazy=True)
+
     @property
     def student_user(self):
         return self.student
@@ -1402,6 +1434,18 @@ if _RUN_INLINE_MIGRATIONS:
             for t in topics:
                 db.session.add(MasterSyllabus(grade_level=grade,
                                subject='Science', topic_name=t))
+        db.session.commit()
+
+    # Seed Badges if empty
+    if Badge.query.count() == 0:
+        badges = [
+            ('7-Day Streak', 'Attended 7 classes in a row!', 'calendar-check', 'attendance_streak'),
+            ('Exam Ace', 'Scored above 90% in an exam!', 'trophy', 'exam_ace'),
+            ('Homework Hero', 'Completed all homework this week!', 'pencil-line', 'consistent_learner'),
+            ('Rising Star', 'Consistent improvement in last 3 tests!', 'star', 'improvement')
+        ]
+        for name, desc, icon, criteria in badges:
+            db.session.add(Badge(name=name, description=desc, icon_name=icon, criteria_type=criteria))
         db.session.commit()
 
 
@@ -2342,6 +2386,14 @@ def confirm_payment(ledger_id):
         return redirect(url_for('teacher_ledger'))
     record.status = 'confirmed'
     db.session.commit()
+    
+    # Award Early Bird badge if applicable
+    try:
+        from utils.badge_logic import check_fee_badges
+        check_fee_badges(record)
+    except Exception as e:
+        app.logger.error(f"Badge award failed: {e}")
+
     flash(f'Payment confirmed for {record.student_user.username}.', 'success')
     return redirect(url_for('teacher_ledger'))
 
@@ -3913,9 +3965,19 @@ def grade_exam(batch_id, exam_id):
             if existing:
                 existing.marks_obtained = marks
             else:
-                db.session.add(
-                    Score(exam_id=exam_id, student_id=student.id, marks_obtained=marks))
+                score = Score(exam_id=exam_id, student_id=student.id, marks_obtained=marks)
+                db.session.add(score)
         db.session.commit()
+
+        # Check badges (Exam Ace, etc)
+        try:
+            from utils.badge_logic import check_exam_badges
+            # Re-fetch or just check all scores for this exam/batch
+            scores = Score.query.filter_by(exam_id=exam_id).all()
+            for s in scores:
+                check_exam_badges(s)
+        except Exception as e:
+            app.logger.error(f"Exam badge check failed: {e}")
         check_teacher_onboarding(current_user)
         flash('Scores saved.', 'success')
         return redirect(url_for('view_course', course_id=batch.course_class_id))
@@ -4035,6 +4097,56 @@ def reset_batch(batch_id):
     db.session.commit()
     flash('Batch reset for new year. Attendance cleared and syllabus reset.', 'success')
     return redirect(url_for('edit_batch', batch_id=batch_id))
+
+
+@app.route('/api/ledger/remind/<int:fee_id>', methods=['POST'])
+@login_required
+def api_remind_fee(fee_id):
+    """API version of remind_fee for AJAX calls if needed."""
+    if current_user.role != 'teacher':
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+    
+    fee = FeeLedger.query.get_or_404(fee_id)
+    # ... logic already in remind_fee ...
+    # For now let's just make it call the main one's logic but return JSON
+    parent_email = fee.student_user.username
+    payment_url = url_for('pay_fee', ledger_id=fee.id, _external=True)
+    
+    success = send_smart_email(
+        parent_email,
+        f"Fee Reminder: {fee.month_year} - TutorTrack AI",
+        "fee_reminder",
+        record=fee,
+        tutor=current_user,
+        payment_url=payment_url
+    )
+    return jsonify({'success': success, 'message': 'Reminder sent' if success else 'Failed to send'})
+
+@app.route('/api/ai/draft-single-comment', methods=['POST'])
+@login_required
+@require_ai_credits
+def draft_single_comment():
+    data = request.get_json() or {}
+    marks = data.get('marks')
+    total = data.get('total')
+    student_name = data.get('student_name', 'Student')
+    exam_name = data.get('exam_name', 'Assessment')
+    
+    if marks is None or total is None:
+        return jsonify({'success': False, 'error': 'Marks and total marks required.'}), 400
+        
+    try:
+        from utils.ai_agent import draft_parent_update
+        msg = draft_parent_update(
+            student_name=student_name,
+            exam_name=exam_name,
+            score=float(marks),
+            total_marks=int(total),
+            topic=exam_name
+        )
+        return jsonify({'success': True, 'comment': msg})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 # ─── Vision Grading (OCR via Gemini) ─────────────────────────────────────────

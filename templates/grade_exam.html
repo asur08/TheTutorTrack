@@ -95,9 +95,16 @@
   </div>
             <span class="text-body-sm font-medium text-on-background">{{ student.name }}</span>
           </div>
-          <input type="number" name="marks_{{ student.id }}" value="{{ existing_scores.get(student.id, '') }}" min="0"
-            max="{{ exam.total_marks }}" step="0.5" placeholder="—"
-            class="w-32 px-3 py-1.5 rounded-lg border border-outline-variant text-body-sm text-right bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+          <div class="flex items-center gap-2">
+            <input type="number" name="marks_{{ student.id }}" id="marks_{{ student.id }}" value="{{ existing_scores.get(student.id, '') }}" min="0"
+              max="{{ exam.total_marks }}" step="0.5" placeholder="—"
+              class="w-24 px-3 py-1.5 rounded-lg border border-outline-variant text-body-sm text-right bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+            <button type="button" onclick="draftSingleAI('{{ student.id }}', '{{ student.name }}')" 
+              class="w-8 h-8 flex items-center justify-center rounded-lg border border-outline-variant hover:border-primary hover:text-primary transition-all active:scale-90 group"
+              title="AI Ghostwriter">
+              <span class="material-symbols-outlined text-[18px] group-hover:fill-1">auto_awesome</span>
+            </button>
+          </div>
         </li>
         {% endfor %}
       </ul>
@@ -282,6 +289,61 @@
     result.classList.add('hidden');
     errBox.textContent = msg;
     errBox.classList.remove('hidden');
+  }
+
+  async function draftSingleAI(studentId, studentName) {
+    const marks = document.getElementById(`marks_${studentId}`).value;
+    const total = "{{ exam.total_marks }}";
+    const examName = "{{ exam.name }}";
+
+    if (!marks) {
+      alert("Please enter marks first.");
+      return;
+    }
+
+    const btn = event.currentTarget;
+    const icon = btn.querySelector('.material-symbols-outlined');
+    const originalIcon = icon.textContent;
+    icon.textContent = 'hourglass_empty';
+    btn.disabled = true;
+
+    try {
+      const resp = await fetch('/api/ai/draft-single-comment', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({
+          marks: marks,
+          total: total,
+          student_name: studentName,
+          exam_name: examName
+        })
+      });
+
+      const data = await resp.json();
+      if (data.success) {
+        // Find if this student already has a review card
+        let textArea = document.getElementById(`msg_${studentId}`);
+        if (textArea) {
+          textArea.value = data.comment;
+          textArea.scrollIntoView({ behavior: 'smooth' });
+          textArea.classList.add('ring-2', 'ring-primary');
+          setTimeout(() => textArea.classList.remove('ring-2', 'ring-primary'), 2000);
+        } else {
+          // If no card exists, alert or dynamically create (for now alert)
+          alert("AI Draft: " + data.comment + "\n\nSave scores to see the review card.");
+        }
+      } else {
+        alert("Error: " + (data.error || "Failed to draft comment"));
+      }
+    } catch (e) {
+      alert("Network error.");
+    } finally {
+      icon.textContent = originalIcon;
+      btn.disabled = false;
+    }
   }
 </script>
 {% endblock %}

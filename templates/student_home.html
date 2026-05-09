@@ -93,6 +93,46 @@
         </div>
       </div>
 
+      <!-- Achievements Card -->
+      <div class="lg:col-span-1">
+        <div class="bento-card motion-element opacity-0 h-full" data-delay="0.35">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-h2 text-zinc-900 flex items-center gap-2">
+              <span class="material-symbols-outlined text-amber-500 text-[20px]">military_tech</span>
+              Achievements
+            </h2>
+            <span class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">{{ student.earned_badges|length if student.earned_badges else 0 }} Earned</span>
+          </div>
+          
+          <div class="grid grid-cols-4 gap-3">
+            {% if student.earned_badges %}
+                {% for sb in student.earned_badges %}
+                <div class="group relative">
+                    <div class="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600 border border-amber-100 transition-all hover:scale-110 hover:shadow-lg">
+                        <span class="material-symbols-outlined text-[24px]">{{ sb.badge.icon_name }}</span>
+                    </div>
+                    <!-- Tooltip -->
+                    <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-32 bg-zinc-900 text-white text-[9px] p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                        <p class="font-bold mb-0.5">{{ sb.badge.name }}</p>
+                        <p class="text-zinc-400 leading-tight">{{ sb.badge.description }}</p>
+                        <div class="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-zinc-900"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% endif %}
+            
+            <!-- Empty slots if fewer than 4 -->
+            {% set earned_count = student.earned_badges|length if student.earned_badges else 0 %}
+            {% for i in range([0, 4 - earned_count]|max) %}
+            <div class="w-12 h-12 bg-zinc-50 rounded-xl flex items-center justify-center text-zinc-200 border border-zinc-100 border-dashed">
+                <span class="material-symbols-outlined text-[20px]">lock</span>
+            </div>
+            {% endfor %}
+          </div>
+          <p class="text-[10px] text-zinc-400 mt-6 font-medium">Keep learning to unlock more rewards!</p>
+        </div>
+      </div>
+
       <!-- Row 2: Performance & Stats -->
       <!-- Attendance Stats -->
       <div class="bento-card motion-element opacity-0 !py-4" data-delay="0.4">
