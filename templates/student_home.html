@@ -133,6 +133,36 @@
         </div>
       </div>
 
+      <!-- Study Lab Card -->
+      <div class="lg:col-span-1">
+        <div class="bento-card motion-element opacity-0 h-full" data-delay="0.38">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-h2 text-zinc-900 flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary text-[20px]">auto_awesome</span>
+              Study Lab
+            </h2>
+          </div>
+          <p class="text-[11px] text-zinc-500 mb-4">AI-powered assistant based on your class materials.</p>
+          
+          <div class="space-y-2">
+            {% if student.batches %}
+                {% for batch in student.batches %}
+                <a href="{{ url_for('study_lab', class_id=batch.course.id) }}" 
+                   class="flex items-center justify-between p-3 bg-primary/5 hover:bg-primary/10 rounded-xl border border-primary/10 transition-all group">
+                   <div>
+                       <p class="text-[11px] font-bold text-zinc-900">{{ batch.course.subject }}</p>
+                       <p class="text-[9px] text-zinc-500">{{ batch.course.grade_level }}</p>
+                   </div>
+                   <span class="material-symbols-outlined text-[18px] text-primary group-hover:translate-x-1 transition-transform">arrow_forward</span>
+                </a>
+                {% endfor %}
+            {% else %}
+                <p class="text-[9px] text-zinc-400 italic">No enrolled classes found.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
       <!-- Row 2: Performance & Stats -->
       <!-- Attendance Stats -->
       <div class="bento-card motion-element opacity-0 !py-4" data-delay="0.4">

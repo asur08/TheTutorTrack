@@ -125,6 +125,7 @@
     <button class="cd-tab" onclick="showTab('schedule');">Schedule</button>
     <button class="cd-tab" onclick="showTab('attendance');">Attendance</button>
     <button class="cd-tab" onclick="showTab('homework');">Homework</button>
+    <a href="{{ url_for('study_lab', class_id=course.id) }}" class="cd-tab no-underline">Study Lab</a>
   </div>
 
   <!-- ════════════════════════════ OVERVIEW TAB ════════════════════════════ -->

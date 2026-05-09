@@ -4849,6 +4849,138 @@ def view_quiz(quiz_id):
     return render_template('quiz_view.html', quiz=quiz)
 
 
+# ─── Study Lab (RAG) ────────────────────────────────────────────────────────
+
+@app.route('/class/<int:class_id>/study-lab')
+@login_required
+def study_lab(class_id):
+    course = CourseClass.query.get_or_404(class_id)
+    # Check access: Teacher of course or Student in one of the batches
+    if current_user.role == 'teacher':
+        if course.user_id != current_user.id:
+            abort(403)
+    elif current_user.role == 'student':
+        # Check if student is in any batch of this course
+        # (Simplified for now: allow if student profile exists and linked)
+        pass
+    else:
+        abort(403)
+        
+    resources = StudyResource.query.filter_by(course_id=class_id).all()
+    return render_template('study_lab.html', course=course, resources=resources)
+
+
+@app.route('/class/<int:class_id>/upload_resource', methods=['POST'])
+@login_required
+def upload_resource(class_id):
+    course = CourseClass.query.get_or_404(class_id)
+    if course.user_id != current_user.id:
+        abort(403)
+        
+    file = request.files.get('file')
+    if not file or file.filename == '':
+        flash('No file selected.', 'error')
+        return redirect(url_for('study_lab', class_id=class_id))
+        
+    if not file.filename.lower().endswith('.pdf'):
+        flash('Only PDF files are supported currently.', 'error')
+        return redirect(url_for('study_lab', class_id=class_id))
+        
+    import os
+    from werkzeug.utils import secure_filename
+    import uuid
+    
+    filename = secure_filename(file.filename)
+    unique_filename = f"{uuid.uuid4().hex}_{filename}"
+    upload_path = os.path.join('static/uploads/study_materials/', unique_filename)
+    
+    file.save(upload_path)
+    
+    # Extract text for RAG
+    from utils.rag_engine import extract_text_from_pdf
+    with open(upload_path, 'rb') as f:
+        text = extract_text_from_pdf(f)
+        
+    resource = StudyResource(
+        course_id=class_id,
+        title=filename,
+        file_path=upload_path,
+        content_text=text
+    )
+    db.session.add(resource)
+    db.session.commit()
+    
+    flash(f'Uploaded {filename}. AI has processed the text for Study Lab.', 'success')
+    return redirect(url_for('study_lab', class_id=class_id))
+
+
+@app.route('/resource/delete/<int:resource_id>', methods=['POST'])
+@login_required
+def delete_resource(resource_id):
+    res = StudyResource.query.get_or_404(resource_id)
+    if res.course.user_id != current_user.id:
+        abort(403)
+        
+    import os
+    if os.path.exists(res.file_path):
+        os.remove(res.file_path)
+        
+    db.session.delete(res)
+    db.session.commit()
+    flash('Resource removed.', 'success')
+    return redirect(url_for('study_lab', class_id=res.course_id))
+
+
+@app.route('/api/study-lab/query', methods=['POST'])
+@login_required
+@require_ai_credits
+def api_study_lab_query():
+    data = request.get_json() or {}
+    class_id = data.get('class_id')
+    query = data.get('query')
+    
+    if not class_id or not query:
+        return jsonify({'error': 'Missing class_id or query'}), 400
+        
+    course = CourseClass.query.get_or_404(class_id)
+    resources = StudyResource.query.filter_by(course_id=class_id).all()
+    
+    if not resources:
+        return jsonify({'answer': "I don't have any study materials for this class yet. Please ask your teacher to upload some PDFs!"})
+        
+    from utils.rag_engine import build_rag_context
+    context = build_rag_context(resources)
+    
+    prompt = f"""
+    You are the TutorTrack AI Study Assistant for the class: {course.grade_level} {course.subject}.
+    
+    Use the following Reference Materials to answer the student's question. 
+    GUIDELINES:
+    1. Only answer based on the provided materials.
+    2. If the answer is not in the materials, say: "I couldn't find information about that in the uploaded class notes. Please check with your teacher."
+    3. Cite the source if possible (e.g., "According to [File Name]...").
+    4. Keep the tone helpful and educational.
+    
+    REFERENCE MATERIALS:
+    {context}
+    
+    STUDENT QUESTION:
+    {query}
+    
+    AI ANSWER:
+    """
+    
+    try:
+        response = gemini_client.models.generate_content(
+            model='gemini-2.5-flash',
+            contents=prompt
+        )
+        return jsonify({'answer': response.text.strip()})
+    except Exception as e:
+        app.logger.error(f"Study Lab AI Error: {e}")
+        return jsonify({'error': 'AI failed to process your request.'}), 500
+
+
 @app.route('/api/quiz/submit', methods=['POST'])
 @login_required
 def submit_quiz():

@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Study Lab — {{ course.subject }} - TutorTrack AI{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto flex flex-col md:flex-row gap-6 h-[calc(100vh-120px)]">
+    
+    <!-- Sidebar: Resources & Upload -->
+    <div class="w-full md:w-80 flex flex-col gap-4">
+        <div class="bg-white rounded-2xl border border-outline-variant p-5 flex flex-col h-full overflow-hidden">
+            <div class="flex items-center gap-2 mb-4">
+                <span class="material-symbols-outlined text-primary text-[20px]">folder_open</span>
+                <h2 class="text-title-sm font-semibold text-on-background">Study Materials</h2>
+            </div>
+
+            {% if current_user.role == 'teacher' %}
+            <form action="{{ url_for('upload_resource', class_id=course.id) }}" method="POST" enctype="multipart/form-data" class="mb-6">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="flex flex-col gap-2">
+                    <label class="relative flex flex-col items-center justify-center py-4 border-2 border-dashed border-outline-variant rounded-xl hover:bg-surface-container-low transition-colors cursor-pointer group">
+                        <span class="material-symbols-outlined text-secondary group-hover:text-primary transition-colors">upload_file</span>
+                        <span class="text-[10px] font-bold text-secondary uppercase tracking-widest mt-1">Upload PDF</span>
+                        <input type="file" name="file" accept=".pdf" class="hidden" onchange="this.form.submit()">
+                    </label>
+                </div>
+            </form>
+            {% endif %}
+
+            <div class="flex-1 overflow-y-auto custom-scrollbar pr-1">
+                {% if resources %}
+                <ul class="space-y-2">
+                    {% for res in resources %}
+                    <li class="p-3 bg-surface-container-low rounded-xl border border-outline-variant flex items-center justify-between group">
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            <span class="material-symbols-outlined text-red-500 text-[18px]">picture_as_pdf</span>
+                            <span class="text-body-xs font-medium text-on-background truncate" title="{{ res.title }}">{{ res.title }}</span>
+                        </div>
+                        {% if current_user.role == 'teacher' %}
+                        <form action="{{ url_for('delete_resource', resource_id=res.id) }}" method="POST" onsubmit="return confirm('Remove this resource?')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="opacity-0 group-hover:opacity-100 p-1 text-secondary hover:text-error transition-all">
+                                <span class="material-symbols-outlined text-[16px]">delete</span>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="h-full flex flex-col items-center justify-center opacity-40 text-center py-10">
+                    <span class="material-symbols-outlined text-3xl mb-2">auto_stories</span>
+                    <p class="text-[9px] font-bold uppercase tracking-widest">No materials yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Main: AI Chat Interface -->
+    <div class="flex-1 flex flex-col bg-white rounded-2xl border border-outline-variant overflow-hidden">
+        <div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between bg-surface-container-low">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
+                    <span class="material-symbols-outlined text-[24px]">auto_awesome</span>
+                </div>
+                <div>
+                    <h1 class="text-title-md font-bold text-on-background">Study Assistant</h1>
+                    <p class="text-body-xs text-secondary">Ask anything based on your class materials</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-3 py-1 bg-amber-50 rounded-full border border-amber-100">
+                <span class="material-symbols-outlined text-amber-600 text-[14px]">bolt</span>
+                <span class="text-[10px] font-bold text-amber-700 uppercase tracking-widest">Powered by Gemini</span>
+            </div>
+        </div>
+
+        <!-- Chat History -->
+        <div id="chat-window" class="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
+            <div class="flex gap-4">
+                <div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
+                    <span class="material-symbols-outlined text-[18px]">smart_toy</span>
+                </div>
+                <div class="bg-surface-container-low p-4 rounded-2xl rounded-tl-none border border-outline-variant max-w-[80%]">
+                    <p class="text-body-sm text-on-background">Hi! I'm your class study assistant. I've read all the PDFs uploaded by your teacher. What would you like to know today?</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="p-4 border-t border-outline-variant bg-surface-container-low">
+            <div class="relative max-w-3xl mx-auto">
+                <textarea id="user-input" rows="1" placeholder="Type your question..." 
+                    class="w-full pl-4 pr-12 py-3 bg-white border border-outline-variant rounded-2xl text-body-sm text-on-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none overflow-hidden"></textarea>
+                <button onclick="sendQuery()" id="send-btn"
+                    class="absolute right-2 top-1.5 w-9 h-9 bg-primary text-white rounded-xl flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container transition-all active:scale-95 disabled:opacity-50">
+                    <span class="material-symbols-outlined text-[20px]">send</span>
+                </button>
+            </div>
+            <p class="text-center text-[10px] text-secondary mt-2 uppercase tracking-widest">AI uses 1 credit per query</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const chatWindow = document.getElementById('chat-window');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    // Auto-resize textarea
+    userInput.addEventListener('input', () => {
+        userInput.style.height = 'auto';
+        userInput.style.height = userInput.scrollHeight + 'px';
+    });
+
+    userInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendQuery();
+        }
+    });
+
+    function addMessage(text, isUser = false) {
+        const div = document.createElement('div');
+        div.className = `flex gap-4 ${isUser ? 'flex-row-reverse' : ''}`;
+        
+        const avatar = document.createElement('div');
+        avatar.className = `w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${isUser ? 'bg-secondary/10 text-secondary' : 'bg-primary/10 text-primary'}`;
+        avatar.innerHTML = `<span class="material-symbols-outlined text-[18px]">${isUser ? 'person' : 'smart_toy'}</span>`;
+        
+        const content = document.createElement('div');
+        content.className = `${isUser ? 'bg-primary text-white' : 'bg-surface-container-low border border-outline-variant'} p-4 rounded-2xl ${isUser ? 'rounded-tr-none' : 'rounded-tl-none'} max-w-[80%]`;
+        content.innerHTML = `<p class="text-body-sm">${text}</p>`;
+        
+        div.appendChild(avatar);
+        div.appendChild(content);
+        chatWindow.appendChild(div);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    async function sendQuery() {
+        const query = userInput.value.trim();
+        if (!query) return;
+
+        addMessage(query, true);
+        userInput.value = '';
+        userInput.style.height = 'auto';
+        
+        // Disable input while thinking
+        userInput.disabled = true;
+        sendBtn.disabled = true;
+
+        // Add thinking indicator
+        const thinkingDiv = document.createElement('div');
+        thinkingDiv.className = 'flex gap-4 animate-pulse';
+        thinkingDiv.innerHTML = `
+            <div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+            </div>
+            <div class="bg-surface-container-low p-4 rounded-2xl rounded-tl-none border border-outline-variant">
+                <p class="text-body-sm text-secondary">AI is thinking...</p>
+            </div>
+        `;
+        chatWindow.appendChild(thinkingDiv);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+
+        try {
+            const res = await fetch('/api/study-lab/query', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    class_id: {{ course.id }},
+                    query: query
+                })
+            });
+
+            const data = await res.json();
+            chatWindow.removeChild(thinkingDiv);
+
+            if (data.answer) {
+                addMessage(data.answer);
+            } else {
+                addMessage("Sorry, I encountered an error: " + (data.error || "Unknown error"));
+            }
+        } catch (e) {
+            chatWindow.removeChild(thinkingDiv);
+            addMessage("Sorry, network error occurred.");
+        } finally {
+            userInput.disabled = false;
+            sendBtn.disabled = false;
+            userInput.focus();
+        }
+    }
+</script>
+{% endblock %}
