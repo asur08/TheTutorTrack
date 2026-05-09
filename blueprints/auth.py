@@ -565,5 +565,5 @@ def auth_google_callback():
         return redirect(url_for('dashboard'))
     except Exception as e:
         log.error(f"Google OAuth callback failed: {e}", exc_info=True)
-        flash('Google sign-in failed. Please try again.', 'error')
+        flash(f'Google sign-in failed: {str(e)}', 'error')
         return redirect(url_for('auth.login'))
