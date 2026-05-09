@@ -26,615 +26,226 @@
 {% endif %}
 
 {% if unapproved_teacher %}
-<!-- ── Pending Approval ─────────────────────────────────────────────────── -->
+<!-- ── Pending Approval ────────────────────────────────────────────────── -->
 <div class="max-w-md mx-auto mt-32 text-center motion-element opacity-0" data-delay="0.1">
   <div class="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center mx-auto mb-6 ring-8 ring-amber-50/50">
     <span class="material-symbols-outlined text-amber-500 text-[32px]">hourglass_empty</span>
   </div>
-  <h2 class="text-3xl font-bold text-zinc-900 mb-3 tracking-tight">Account Pending</h2>
-  <p class="text-base text-zinc-500 leading-relaxed max-w-sm mx-auto">
-    Your teacher account is under review. You'll be able to create and manage classes once approved by our administration.
+  <h2 class="text-h1 text-zinc-900 mb-3">Account Pending</h2>
+  <p class="text-body text-zinc-500 max-w-sm mx-auto">
+    Your teacher account is under review. You'll be able to create and manage classes once approved.
   </p>
 </div>
 
 {% else %}
 
-<!-- ── Quick Actions Chips ──────────────────────────────────────────── -->
-<div class="flex flex-wrap items-center gap-3 mb-6 motion-element opacity-0" data-delay="0.05">
-  <div class="flex items-center gap-2.5 bg-white/80 backdrop-blur-sm border border-zinc-100 rounded-2xl px-4 py-2.5 shadow-sm hover:border-primary/20 hover:shadow-md transition-all cursor-default group">
-    <div class="w-8 h-8 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
-      <span class="material-symbols-outlined text-[16px]">group</span>
-    </div>
-    <div>
-      <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none">Students</p>
-      <p class="text-sm font-extrabold text-zinc-900 leading-tight mt-0.5">{{ summary_metrics.total_students }}</p>
-    </div>
-  </div>
-  <div class="flex items-center gap-2.5 bg-white/80 backdrop-blur-sm border border-zinc-100 rounded-2xl px-4 py-2.5 shadow-sm hover:border-rose-200 hover:shadow-md transition-all cursor-default group">
-    <div class="w-8 h-8 bg-rose-50 rounded-xl flex items-center justify-center text-rose-600 group-hover:scale-110 transition-transform">
-      <span class="material-symbols-outlined text-[16px]">payments</span>
-    </div>
-    <div>
-      <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none">Pending Fees</p>
-      <p class="text-sm font-extrabold text-zinc-900 leading-tight mt-0.5">{{ summary_metrics.unpaid_dues }}</p>
-    </div>
-  </div>
-  <div class="flex items-center gap-2.5 bg-white/80 backdrop-blur-sm border border-zinc-100 rounded-2xl px-4 py-2.5 shadow-sm hover:border-emerald-200 hover:shadow-md transition-all cursor-default group">
-    <div class="w-8 h-8 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
-      <span class="material-symbols-outlined text-[16px]">schedule</span>
-    </div>
-    <div>
-      <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none">Next Class</p>
-      <p class="text-sm font-extrabold text-zinc-900 leading-tight mt-0.5">
-        {% if this_week_sessions %}{{ this_week_sessions[0].session.date.strftime('%a %I:%M %p') }}{% else %}—{% endif %}
-      </p>
-    </div>
-  </div>
-  <div class="flex items-center gap-2.5 bg-white/80 backdrop-blur-sm border border-zinc-100 rounded-2xl px-4 py-2.5 shadow-sm hover:border-primary/20 hover:shadow-md transition-all cursor-default group">
-    <div class="w-8 h-8 bg-primary/5 rounded-xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-      <span class="material-symbols-outlined text-[16px]">auto_stories</span>
-    </div>
-    <div>
-      <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none">Syllabus</p>
-      <p class="text-sm font-extrabold text-zinc-900 leading-tight mt-0.5">{{ summary_metrics.overall_syllabus }}%</p>
-    </div>
-  </div>
-</div>
-
 <!-- ── Dashboard Header ────────────────────────────────────────────────── -->
-<header class="mb-10 motion-element opacity-0" data-delay="0.1">
-  <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+<header class="mb-8 motion-element opacity-0" data-delay="0.1">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
     <div>
-      <p class="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-2">Dashboard Overview</p>
-      <h1 class="text-5xl md:text-6xl font-extrabold text-zinc-900 tracking-tight leading-[1.05]">
+      <p class="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-1">Dashboard Overview</p>
+      <h1 class="text-h1 text-zinc-900">
         Welcome, <span class="text-primary">{{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</span>
       </h1>
-      <p class="text-lg text-zinc-500 font-medium mt-3">Your educational ecosystem is performing optimally today.</p>
+      <p class="text-body text-zinc-500 font-medium">Your educational ecosystem is performing optimally.</p>
     </div>
     
-    <div class="flex flex-wrap items-center gap-3">
-      <div class="bg-white border border-zinc-100 rounded-2xl px-5 py-3.5 flex items-center gap-4 shadow-sm hover:border-primary/30 transition-all group">
-        <div class="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
-          <span class="material-symbols-outlined text-[20px]">key</span>
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="bg-white border border-zinc-100 rounded-xl px-3 py-2 flex items-center gap-3 shadow-sm hover:border-primary/30 transition-all group h-10">
+        <div class="w-7 h-7 bg-indigo-50 rounded-lg flex items-center justify-center text-indigo-600 group-hover:scale-105 transition-transform">
+          <span class="material-symbols-outlined text-[16px]">key</span>
         </div>
         <div>
-          <p class="tagline mb-0.5">Invite Code</p>
-          <p id="teacherInviteCode" class="text-base font-mono font-bold text-zinc-900 tracking-widest leading-none">{{ teacher_code }}</p>
+          <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none">Invite Code</p>
+          <p class="text-xs font-black text-zinc-900 leading-none">{{ teacher_code }}</p>
         </div>
-        <button onclick="copyInviteCode(event);" class="p-2 hover:bg-zinc-50 rounded-lg text-zinc-400 hover:text-primary transition-colors ml-2" title="Copy Code">
-          <span class="material-symbols-outlined text-[18px]">content_copy</span>
-        </button>
       </div>
       
-      <button onclick="openDispatchModal();" class="h-14 px-6 bg-zinc-900 hover:bg-zinc-800 text-white font-bold rounded-2xl transition-all shadow-xl shadow-zinc-900/10 flex items-center gap-2.5 hover:-translate-y-0.5 active:scale-95">
-        <span class="material-symbols-outlined text-[18px]">send</span>
+      <button onclick="dispatchMonthlyReports()" class="h-10 px-4 bg-zinc-900 hover:bg-black text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-zinc-200/50">
+        <span class="material-symbols-outlined text-[16px]">send</span>
         Dispatch
       </button>
-      
-      <button onclick="document.getElementById('createClassModal').classList.remove('hidden');" class="h-14 px-6 bg-primary hover:bg-primary-dark text-white font-bold rounded-2xl transition-all shadow-xl shadow-primary/20 flex items-center gap-2.5 hover:-translate-y-0.5 active:scale-95">
-        <span class="material-symbols-outlined text-[18px]">add</span>
+
+      <button onclick="openCreateClassModal()" class="h-10 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-primary/20">
+        <span class="material-symbols-outlined text-[16px]">add_circle</span>
         New Class
       </button>
     </div>
   </div>
 </header>
 
-<!-- ── Quick Metrics (Bento Style) ────────────────────────────────────── -->
-<div class="grid grid-cols-1 md:grid-cols-6 gap-6 mb-12">
-  <!-- Total Students -->
-  <div class="md:col-span-2 bento-card motion-element opacity-0" data-delay="0.2">
-    <div class="flex items-start justify-between mb-8">
-      <div class="w-14 h-14 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600">
-        <span class="material-symbols-outlined text-[28px]">group</span>
-      </div>
-      <div class="text-right">
-        <p class="tagline">Students</p>
-        <span class="text-xs font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full mt-1 inline-block">+12%</span>
-      </div>
-    </div>
-    <div class="flex items-baseline gap-2">
-      <h3 class="text-5xl font-extrabold text-zinc-900 tracking-tighter">{{ summary_metrics.total_students }}</h3>
-      <span class="text-zinc-400 font-bold text-sm">Active</span>
-    </div>
-    <p class="text-sm font-medium text-zinc-500 mt-4 flex items-center gap-1.5">
-      <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-      Across {{ courses|length }} specialized batches
-    </p>
-  </div>
-
-  <!-- Syllabus Progress -->
-  <div class="md:col-span-2 bento-card motion-element opacity-0" data-delay="0.3">
-    <div class="flex items-start justify-between mb-8">
-      <div class="w-14 h-14 bg-primary/5 border border-primary/10 rounded-2xl flex items-center justify-center text-primary">
-        <span class="material-symbols-outlined text-[28px]">auto_stories</span>
-      </div>
-      <p class="tagline">Curriculum</p>
-    </div>
-    <h3 class="text-5xl font-extrabold text-zinc-900 tracking-tighter">{{ summary_metrics.overall_syllabus }}<span class="text-2xl text-zinc-300 ml-1">%</span></h3>
-    <div class="mt-6">
-      <div class="h-2.5 w-full bg-zinc-100 rounded-full overflow-hidden">
-        <div class="h-full bg-primary rounded-full js-progress-bar transition-all duration-1000 ease-out shadow-[0_0_8px_rgba(79,70,229,0.3)]" style="width: 0%;" data-pct="{{ summary_metrics.overall_syllabus }}"></div>
-      </div>
-      <div class="flex justify-between mt-3">
-        <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Mastery Level</span>
-        <span class="text-[10px] font-bold text-primary uppercase tracking-widest">Optimal</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Unpaid Dues -->
-  <div onclick="window.location.href='{{ url_for('teacher_ledger') }}'" class="md:col-span-2 bento-card motion-element opacity-0 cursor-pointer group" data-delay="0.4">
-    <div class="flex items-start justify-between mb-8">
-      <div class="w-14 h-14 bg-rose-50 border border-rose-100 rounded-2xl flex items-center justify-center text-rose-600 group-hover:scale-110 transition-transform">
-        <span class="material-symbols-outlined text-[28px]">payments</span>
-      </div>
-      <div class="flex flex-col items-end">
-        <p class="tagline">Financials</p>
-        {% if pending_fees_count > 0 %}
-        <span class="mt-1 bg-rose-500 text-white text-[9px] px-2 py-0.5 rounded-full font-bold animate-pulse">ACTION REQUIRED</span>
-        {% endif %}
-      </div>
-    </div>
-    <h3 class="text-5xl font-extrabold text-zinc-900 tracking-tighter">{{ summary_metrics.unpaid_dues }}</h3>
-    <p class="text-sm font-medium text-rose-500 mt-4 flex items-center gap-1.5">
-      <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-      Fees pending verification
-    </p>
-  </div>
-</div>
-
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-10 pb-20">
-  <!-- Left Column: Active Classes & Schedule (2/3 width) -->
-  <div class="lg:col-span-2 space-y-12">
-
-    <!-- Active Learning Streams -->
-    <section class="motion-element opacity-0" data-delay="0.5">
-      <div class="flex items-center justify-between mb-8">
-        <h2 class="text-2xl font-bold text-zinc-900 tracking-tight">Active Classes</h2>
-        <a href="{{ url_for('my_classes') }}" class="text-primary font-bold hover:underline flex items-center gap-1.5 text-[10px] uppercase tracking-widest">
-          Expand All
-          <span class="material-symbols-outlined text-[16px]">arrow_outward</span>
+<!-- ── 3-Column Bento Grid ──────────────────────────────────────────── -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20">
+  
+  <!-- Row 1: Analytics & Schedule -->
+  <!-- Active Classes Overview (Wide: 2 Cols) -->
+  <div class="lg:col-span-2 space-y-6">
+    <div class="bento-card motion-element opacity-0" data-delay="0.2">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-h2 text-zinc-900">Active Learning Streams</h2>
+        <a href="{{ url_for('my_classes') }}" class="text-[10px] font-black text-primary uppercase tracking-widest flex items-center gap-1 hover:underline">
+          View All
+          <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
         </a>
       </div>
 
       {% if courses %}
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         {% for course in courses[:4] %}
         {% set stats = course_stats[course.id] %}
-        <a href="{{ url_for('view_course', course_id=course.id) }}" class="bento-card group relative block overflow-hidden border-zinc-100 hover:border-primary/20">
-          <div class="flex justify-between items-start mb-10">
+        <a href="{{ url_for('view_course', course_id=course.id) }}" class="p-4 bg-zinc-50 border border-zinc-100 rounded-xl group hover:border-primary/30 transition-all block">
+          <div class="flex justify-between items-start mb-4">
             <div>
-              <p class="tagline mb-1">Class {{ course.grade_level }}</p>
-              <h4 class="text-2xl font-extrabold text-zinc-900 group-hover:text-primary transition-colors">{{ course.subject }}</h4>
+              <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none mb-1">Class {{ course.grade_level }}</p>
+              <h4 class="text-base font-bold text-zinc-900 group-hover:text-primary transition-colors">{{ course.subject }}</h4>
             </div>
-            <div class="bg-zinc-50 border border-zinc-100 rounded-xl px-3 py-2">
-              <span class="text-xs font-mono font-bold text-zinc-500 tracking-widest">{{ course.class_code }}</span>
-            </div>
+            <div class="text-[10px] font-mono font-bold text-zinc-400">{{ course.class_code }}</div>
           </div>
-
-          <div class="grid grid-cols-2 gap-4 mb-8">
-            <div class="bg-zinc-50/50 p-4 rounded-2xl border border-zinc-100/50">
-              <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Enrolled</p>
-              <p class="text-2xl font-black text-zinc-900">{{ stats.student_count }}</p>
+          <div class="flex items-center gap-4">
+            <div class="flex-1">
+              <div class="flex justify-between text-[9px] font-bold text-zinc-400 uppercase mb-1">
+                <span>Progress</span>
+                <span class="text-primary">{{ stats.syllabus_pct }}%</span>
+              </div>
+              <div class="h-1.5 w-full bg-zinc-200 rounded-full overflow-hidden">
+                <div class="h-full bg-primary rounded-full transition-all duration-1000" style="width: {{ stats.syllabus_pct }}%"></div>
+              </div>
             </div>
-            <div class="bg-zinc-50/50 p-4 rounded-2xl border border-zinc-100/50">
-              <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Progress</p>
-              <p class="text-2xl font-black text-primary">{{ stats.syllabus_pct }}%</p>
-            </div>
-          </div>
-
-          <div class="relative h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
-            <div class="h-full bg-primary rounded-full transition-all duration-1000 ease-out js-progress-bar shadow-[0_0_8px_rgba(79,70,229,0.2)]" style="width: 0%;" data-pct="{{ stats.syllabus_pct or 0 }}"></div>
-          </div>
-
-          <div class="mt-6 flex items-center justify-between">
-            <span class="text-[11px] font-bold text-zinc-400">Target: End of Term</span>
-            <div class="w-8 h-8 rounded-full bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all">
-               <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+            <div class="text-right">
+              <p class="text-[9px] font-bold text-zinc-400 uppercase">Enrolled</p>
+              <p class="text-sm font-black text-zinc-900">{{ stats.student_count }}</p>
             </div>
           </div>
         </a>
         {% endfor %}
       </div>
       {% else %}
-      <div class="bg-white border-2 border-dashed border-zinc-100 rounded-[2rem] p-16 text-center">
-        <div class="w-20 h-20 bg-zinc-50 rounded-full flex items-center justify-center mx-auto mb-6 border border-zinc-100">
-          <span class="material-symbols-outlined text-[36px] text-zinc-300">school</span>
-        </div>
-        <h3 class="text-lg font-bold text-zinc-900 mb-2">No Classes Found</h3>
-        <p class="text-zinc-500 font-medium max-w-xs mx-auto mb-8">Ready to start your teaching journey? Create your first class to begin.</p>
-        <button onclick="document.getElementById('createClassModal').classList.remove('hidden');" class="bg-primary text-white font-bold px-8 py-3.5 rounded-2xl shadow-lg shadow-primary/20 hover:-translate-y-1 transition-all">Get Started</button>
+      <div class="py-12 text-center bg-zinc-50 border border-dashed border-zinc-200 rounded-2xl">
+        <p class="text-metadata uppercase">No active classes yet</p>
+        <button onclick="openCreateClassModal()" class="mt-4 text-xs font-bold text-primary hover:underline">Create your first class</button>
       </div>
       {% endif %}
-    </section>
+    </div>
+  </div>
 
-    <!-- Learning Timeline -->
-    <section class="motion-element opacity-0" data-delay="0.6">
-      <div class="flex items-center justify-between mb-8">
-        <h2 class="text-2xl font-bold text-zinc-900 tracking-tight">Timeline</h2>
-        <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest bg-zinc-100 px-3 py-1 rounded-full">{{ this_week_sessions|length }} sessions this week</span>
+  <!-- Upcoming Sessions (Single Col) -->
+  <div class="lg:col-span-1">
+    <div class="bento-card motion-element opacity-0 h-full flex flex-col" data-delay="0.3">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-h2 text-zinc-900">Timeline</h2>
+        <span class="text-[9px] font-bold text-zinc-400 uppercase bg-zinc-100 px-2 py-0.5 rounded-full">{{ this_week_sessions|length }} sessions</span>
       </div>
 
-      <div class="bg-white border border-zinc-100 rounded-[2rem] overflow-hidden shadow-sm">
+      <div class="flex-1 space-y-3 overflow-y-auto custom-scrollbar pr-1">
         {% if this_week_sessions %}
-        <div class="divide-y divide-zinc-50">
-          {% for item in this_week_sessions %}
-          <div class="p-6 flex items-center gap-6 hover:bg-zinc-50/50 transition-all group cursor-pointer">
-            <div class="w-16 h-16 flex flex-col items-center justify-center rounded-2xl border transition-all shadow-sm {% if item.is_today %}bg-primary text-white border-primary shadow-primary/20 scale-105{% else %}bg-zinc-50 text-zinc-500 border-zinc-100 group-hover:border-zinc-200{% endif %}">
-              <span class="text-[10px] font-bold uppercase tracking-widest opacity-80">{{ item.session.date.strftime('%a') }}</span>
-              <span class="text-2xl font-black leading-none mt-1">{{ item.session.date.strftime('%d') }}</span>
+          {% for item in this_week_sessions[:5] %}
+          <div class="p-3 bg-zinc-50 border border-zinc-100 rounded-xl hover:bg-white transition-all group flex items-center gap-3">
+            <div class="w-10 h-10 flex flex-col items-center justify-center rounded-lg {% if item.is_today %}bg-primary text-white{% else %}bg-white text-zinc-500 border border-zinc-100{% endif %}">
+              <span class="text-[8px] font-bold uppercase">{{ item.session.date.strftime('%a') }}</span>
+              <span class="text-sm font-black">{{ item.session.date.strftime('%d') }}</span>
             </div>
-            <div class="flex-1">
-              <div class="flex items-center gap-2 mb-1">
-                <p class="text-lg font-extrabold text-zinc-900 leading-none">{{ item.course.subject }}</p>
-                <span class="w-1.5 h-1.5 rounded-full bg-zinc-300"></span>
-                <span class="text-xs font-bold text-zinc-500">Class {{ item.course.grade_level }}</span>
-              </div>
-              <p class="text-sm font-medium text-zinc-400">{{ item.batch.name }} <span class="mx-2 opacity-30">|</span> {{ item.session.label or 'Scheduled Learning' }}</p>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-bold text-zinc-900 truncate">{{ item.course.subject }}</p>
+              <p class="text-[10px] text-zinc-400 truncate">{{ item.batch.name }}</p>
             </div>
             {% if item.is_today %}
-            <a href="{{ url_for('take_attendance', session_id=item.session.id) }}" class="h-11 px-6 bg-primary text-white text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-primary-dark hover:shadow-lg transition-all flex items-center gap-2">
-              <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
-              Attendance
+            <a href="{{ url_for('take_attendance', session_id=item.session.id) }}" class="w-8 h-8 bg-primary/10 text-primary rounded-lg flex items-center justify-center hover:bg-primary hover:text-white transition-all">
+              <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
             </a>
-            {% else %}
-            <div class="text-right">
-               <p class="text-xs font-bold text-zinc-400 uppercase tracking-widest">{{ item.session.date.strftime('%b %d') }}</p>
-               <p class="text-[10px] font-medium text-zinc-300 mt-1">Scheduled</p>
-            </div>
             {% endif %}
           </div>
           {% endfor %}
-        </div>
         {% else %}
-        <div class="p-16 text-center">
-          <p class="text-zinc-400 font-bold uppercase tracking-widest text-xs">No upcoming sessions</p>
+        <div class="h-full flex flex-col items-center justify-center text-center opacity-40">
+          <span class="material-symbols-outlined text-3xl mb-2">event_busy</span>
+          <p class="text-[10px] font-bold uppercase tracking-widest">No sessions</p>
         </div>
         {% endif %}
       </div>
-    </section>
+    </div>
   </div>
 
-  <!-- Right Column: Stats & AI (1/3 width) -->
-  <aside class="space-y-10">
-    
-    <!-- AI Intelligence Hub -->
-    {% if courses and all_students %}
-    <section class="motion-element opacity-0" data-delay="0.7">
-      <div class="bento-card bg-zinc-900 border-zinc-800 text-white shadow-2xl relative overflow-hidden group">
-        <div class="relative z-10">
-          <div class="flex items-center gap-2.5 mb-6">
-            <div class="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
-            <span class="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Strategist Engine</span>
-          </div>
-          <h4 class="text-xl font-bold mb-3">Participation Dip Alert</h4>
-          <p class="text-sm font-medium text-zinc-400 leading-relaxed mb-8">
-            Students in <span class="text-white font-bold">Class 10 Math</span> showed a 15% lower participation today. Recommended: Short quiz or interactive gamification for next session.
-          </p>
-          <button class="w-full py-3.5 bg-white text-zinc-900 font-bold text-xs uppercase tracking-widest rounded-xl hover:bg-primary hover:text-white transition-all shadow-lg">
-            Apply Recommendation
-          </button>
+  <!-- Row 2: Secondary Insights -->
+  <!-- Curriculum Progress -->
+  <div class="bento-card motion-element opacity-0 !py-4" data-delay="0.4">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 bg-primary/5 rounded-lg flex items-center justify-center text-primary">
+          <span class="material-symbols-outlined text-[18px]">auto_stories</span>
         </div>
-        <div class="absolute -right-8 -bottom-8 opacity-5 group-hover:scale-110 transition-transform duration-700 ease-out">
-          <span class="material-symbols-outlined text-[140px] text-white">psychology</span>
-        </div>
+        <p class="text-metadata uppercase">Curriculum</p>
       </div>
-    </section>
-    {% endif %}
+    </div>
+    <div class="flex items-baseline gap-1">
+      <h3 class="text-3xl font-extrabold text-zinc-900 tracking-tight">{{ summary_metrics.overall_syllabus }}</h3>
+      <span class="text-lg text-zinc-300 font-bold">%</span>
+    </div>
+    <div class="mt-3">
+      <div class="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+        <div class="h-full bg-primary rounded-full js-progress-bar" style="width: 0%;" data-pct="{{ summary_metrics.overall_syllabus }}"></div>
+      </div>
+    </div>
+  </div>
 
-    <!-- Join Requests -->
-    <section id="requests" class="motion-element opacity-0" data-delay="0.8">
-      <div class="flex items-center justify-between mb-6 px-2">
-        <h2 class="text-xs font-black text-zinc-400 uppercase tracking-widest">Enrollments</h2>
-        {% if pending_enrollments_count > 0 %}
-        <span class="bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">{{ pending_enrollments_count }}</span>
-        {% endif %}
-      </div>
-
-      {% if pending_requests %}
-      <div class="space-y-4">
-        {% for req in pending_requests %}
-        <div class="bento-card !p-5 bg-white border-zinc-100 shadow-sm">
-          <div class="flex items-center gap-4 mb-5">
-            <img src="https://ui-avatars.com/api/?name={{ req.student_user.username | urlencode }}&background=f4f4f5&color=71717a&rounded=true&bold=true" 
-                 class="w-10 h-10 rounded-xl" alt="Avatar">
-            <div>
-              <p class="text-sm font-bold text-zinc-900 leading-tight">{{ req.student_user.username }}</p>
-              <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">Class {{ req.course.grade_level }} <span class="mx-0.5">·</span> {{ req.course.subject }}</p>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <form action="{{ url_for('approve_request', enrollment_id=req.id) }}" method="POST">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="w-full bg-zinc-900 text-white text-[10px] font-bold uppercase tracking-widest py-3 rounded-xl hover:bg-primary transition-all">Approve</button>
-            </form>
-            <form action="{{ url_for('reject_request', enrollment_id=req.id) }}" method="POST">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="w-full bg-white text-zinc-500 text-[10px] font-bold uppercase tracking-widest py-3 rounded-xl border border-zinc-100 hover:bg-zinc-50 transition-all">Reject</button>
-            </form>
-          </div>
+  <!-- Financials Overview -->
+  <div onclick="window.location.href='{{ url_for('teacher_ledger') }}'" class="bento-card motion-element opacity-0 cursor-pointer group !py-4" data-delay="0.5">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 bg-rose-50 rounded-lg flex items-center justify-center text-rose-600 group-hover:scale-105 transition-transform">
+          <span class="material-symbols-outlined text-[18px]">payments</span>
         </div>
-        {% endfor %}
+        <p class="text-metadata uppercase">Financials</p>
       </div>
-      {% else %}
-      <div class="bento-card !p-10 bg-white border-dashed border-zinc-100 text-center">
-        <p class="text-xs font-bold text-zinc-300 uppercase tracking-widest">No pending requests</p>
-      </div>
+      {% if pending_fees_count > 0 %}
+      <span class="bg-rose-500 text-white text-[8px] px-1.5 py-0.5 rounded-full font-bold">ACTION</span>
       {% endif %}
-    </section>
+    </div>
+    <div class="flex items-baseline gap-1">
+      <h3 class="text-3xl font-extrabold text-zinc-900 tracking-tight">{{ summary_metrics.unpaid_dues }}</h3>
+      <span class="text-zinc-400 font-bold text-xs">Pending</span>
+    </div>
+  </div>
 
-    <!-- Content Moderation -->
-    <section id="moderation" class="motion-element opacity-0" data-delay="0.9">
-      <div class="flex items-center justify-between mb-6 px-2">
-        <h2 class="text-xs font-black text-zinc-400 uppercase tracking-widest">Moderation</h2>
-        {% if pending_posts_count > 0 %}
-        <span class="bg-primary text-white text-[10px] font-black px-2 py-0.5 rounded-full">{{ pending_posts_count }}</span>
-        {% endif %}
-      </div>
-
-      {% if pending_posts %}
-      <div class="space-y-4">
-        {% for post in pending_posts %}
-        <div class="bento-card !p-5 bg-white border-zinc-100 shadow-sm">
-          <div class="flex items-center gap-4 mb-4">
-            <img src="https://ui-avatars.com/api/?name={{ post.student.username | urlencode if post.student else 'Anonymous' }}&background=eef2ff&color=4f46e5&rounded=true&bold=true" 
-                 class="w-10 h-10 rounded-xl" alt="Avatar">
-            <div>
-              <p class="text-sm font-bold text-zinc-900 leading-tight">{{ post.student.username if post.student else 'Anonymous' }}</p>
-              <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">{{ post.batch.name if post.batch else 'General' }} <span class="mx-0.5">·</span> {{ post.created_at.strftime('%b %d') }}</p>
-            </div>
+  <!-- AI Intelligence / Credits -->
+  <div class="bento-card motion-element opacity-0 !py-4 bg-zinc-950 border-zinc-800 relative overflow-hidden group" data-delay="0.6">
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,rgba(79,70,229,0.1),transparent)] pointer-events-none"></div>
+    <div class="relative z-10 flex flex-col justify-between h-full">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-indigo-400">
+            <span class="material-symbols-outlined text-[18px] animate-pulse">auto_awesome</span>
           </div>
-          <div class="bg-zinc-50 rounded-xl p-3.5 mb-5 border border-zinc-100">
-             <p class="text-xs text-zinc-600 italic leading-relaxed">"{{ post.content[:100] }}{% if post.content|length > 100 %}...{% endif %}"</p>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <form action="{{ url_for('moderate_post') }}" method="POST">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="hidden" name="post_id" value="{{ post.id }}">
-              <input type="hidden" name="action" value="approve">
-              <button type="submit" class="w-full bg-primary text-white text-[10px] font-bold uppercase tracking-widest py-3 rounded-xl hover:bg-primary-dark transition-all shadow-lg shadow-primary/10">Approve</button>
-            </form>
-            <form action="{{ url_for('moderate_post') }}" method="POST">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="hidden" name="post_id" value="{{ post.id }}">
-              <input type="hidden" name="action" value="reject">
-              <button type="submit" class="w-full bg-white text-zinc-500 text-[10px] font-bold uppercase tracking-widest py-3 rounded-xl border border-zinc-100 hover:bg-zinc-50 transition-all">Reject</button>
-            </form>
-          </div>
+          <p class="text-[10px] font-black text-white/40 uppercase tracking-widest">AI Intelligence</p>
         </div>
-        {% endfor %}
       </div>
-      {% else %}
-      <div class="bento-card !p-10 bg-white border-dashed border-zinc-100 text-center">
-        <p class="text-xs font-bold text-zinc-300 uppercase tracking-widest">Queue Clear</p>
+      <div class="flex flex-col gap-1">
+        <p class="text-xs text-zinc-400 leading-snug">
+          {% if all_students %}{{ all_students|length }} students analyzed.{% else %}Awaiting student data.{% endif %}
+        </p>
+        <div class="flex items-center gap-2 mt-2">
+          <div class="flex-1 h-1 bg-white/5 rounded-full overflow-hidden">
+            <div class="h-full bg-primary rounded-full" style="width: 85%"></div>
+          </div>
+          <span class="text-[9px] font-black text-white/60">85% Credits</span>
+        </div>
       </div>
-      {% endif %}
-    </section>
+    </div>
+  </div>
 
-  </aside>
 </div>
-
 {% endif %}
-
-<!-- Support Ticket Modal -->
-<div id="ticketModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4" style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
-  <div class="bg-white rounded-3xl p-8 w-full max-w-md shadow-2xl border border-zinc-200">
-    <div class="flex items-center justify-between mb-8">
-      <div>
-        <h3 class="text-2xl font-bold text-zinc-900 tracking-tight">Contact Support</h3>
-        <p class="text-sm font-medium text-zinc-500 mt-1">We'll get back to you within 24 hours.</p>
-      </div>
-      <button onclick="document.getElementById('ticketModal').classList.add('hidden');" class="w-10 h-10 rounded-full bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 flex items-center justify-center transition-colors text-zinc-500">
-        <span class="material-symbols-outlined text-[20px]">close</span>
-      </button>
-    </div>
-    <form action="{{ url_for('submit_ticket') }}" method="POST" class="space-y-5">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div>
-        <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Subject</label>
-        <input type="text" name="subject" required class="w-full h-12 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium transition-all" />
-      </div>
-      <div>
-        <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Description</label>
-        <textarea name="message" rows="4" required class="w-full p-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium transition-all resize-none"></textarea>
-      </div>
-      <button type="submit" class="w-full h-12 bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-sm rounded-xl transition-all shadow-md mt-2">
-        Submit Ticket
-      </button>
-    </form>
-  </div>
-</div>
-
-<!-- ── Dispatch Reports Modal ────────────────────────────────────── -->
-<div id="dispatchModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4" style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
-  <div class="bg-white rounded-3xl p-8 w-full max-w-lg shadow-2xl border border-zinc-200">
-    <div class="flex items-center justify-between mb-8">
-      <div>
-        <h3 class="text-2xl font-bold text-zinc-900 tracking-tight">Dispatch Monthly Reports</h3>
-        <p class="text-sm font-medium text-zinc-500 mt-1">Review students and add optional remarks.</p>
-      </div>
-      <button onclick="document.getElementById('dispatchModal').classList.add('hidden');" class="w-10 h-10 rounded-full bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 flex items-center justify-center transition-colors text-zinc-500">
-        <span class="material-symbols-outlined text-[20px]">close</span>
-      </button>
-    </div>
-    <form id="dispatchForm" onsubmit="handleDispatch(event)" class="space-y-5">
-      <div class="max-h-80 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
-        {% if all_students %}
-          {% for student in all_students %}
-          <div class="p-4 bg-white border border-zinc-200 rounded-2xl shadow-sm flex flex-col gap-3">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <input type="checkbox" id="dispatch_student_{{ student.id }}" checked
-                  data-student-id="{{ student.id }}" data-student-name="{{ student.name }}" data-has-data="{{ student.has_data | lower }}"
-                  class="dispatch-student-chk w-4 h-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-600" />
-                <label for="dispatch_student_{{ student.id }}" class="text-sm font-bold text-zinc-900">{{ student.name }}</label>
-              </div>
-              <span class="text-[10px] font-bold px-2.5 py-1 rounded-md bg-zinc-100 text-zinc-600 border border-zinc-200 tracking-wider">
-                {{ student.batch_name }}
-              </span>
-            </div>
-            {% if not student.has_data %}
-            <p class="text-xs text-amber-600 font-medium ml-7 flex items-center gap-1.5 bg-amber-50 py-1.5 px-2.5 rounded-lg border border-amber-100">
-              <span class="material-symbols-outlined text-[14px]">warning</span>
-              No data uploaded for this student this month.
-            </p>
-            {% endif %}
-            <div class="ml-7">
-              <input type="text" id="remark_student_{{ student.id }}" placeholder="Custom remark (Optional)" 
-                class="student-remark-input w-full h-10 px-3.5 rounded-xl border border-zinc-200 focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10 outline-none bg-zinc-50 hover:bg-white transition-colors text-xs font-medium" />
-            </div>
-          </div>
-          {% endfor %}
-        {% else %}
-          <div class="p-6 bg-zinc-50 rounded-2xl border border-zinc-200 text-center">
-            <div class="w-10 h-10 bg-zinc-100 rounded-full flex items-center justify-center mx-auto mb-3 text-zinc-400">
-              <span class="material-symbols-outlined text-[20px]">person_off</span>
-            </div>
-            <p class="text-zinc-500 font-medium text-sm">Add a student to dispatch their monthly report.</p>
-          </div>
-        {% endif %}
-      </div>
-      <div class="pt-2">
-        <button type="submit" class="w-full h-12 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-indigo-600/20 transition-all active:scale-[0.98]">
-          Send Reports
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<style>
-/* Custom scrollbar for modal */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: #E4E4E7;
-  border-radius: 20px;
-}
-</style>
 
 {% endblock %}
 
 {% block extra_scripts %}
-<script type="module">
-  import { animate, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
-  
-  document.addEventListener("DOMContentLoaded", () => {
-    // 1. Staggered fade-up for main layout elements
-    const elements = document.querySelectorAll('.motion-element');
-    elements.forEach((el) => {
-        const delay = parseFloat(el.getAttribute('data-delay') || '0');
-        animate(
-            el,
-            { opacity: [0, 1], y: [20, 0] },
-            { duration: 0.6, delay: delay, easing: [0.22, 1, 0.36, 1] }
-        );
-    });
-
-    // 2. Animate progress bars smoothly from 0 to target width
-    setTimeout(() => {
-      const bars = document.querySelectorAll('.js-progress-bar');
-      bars.forEach(bar => {
-        const targetPct = bar.getAttribute('data-pct');
-        if (targetPct) {
-          bar.style.width = targetPct + '%';
-        }
-      });
-    }, 500); // Wait for entry animations to complete
-  });
-</script>
-
+<!-- Ensure progress bars animate -->
 <script>
-  function copyInviteCode(e) {
-    const btn = e.currentTarget;
-    const code = document.getElementById('teacherInviteCode').textContent.trim();
-    navigator.clipboard.writeText(code).then(() => {
-      const icon = btn.querySelector('span');
-      const originalText = icon.textContent;
-      icon.textContent = 'check';
-      btn.classList.add('text-green-600', 'bg-green-50');
-      
-      setTimeout(() => {
-        icon.textContent = originalText;
-        btn.classList.remove('text-green-600', 'bg-green-50');
-      }, 2000);
-    }).catch(err => {
-      alert('Failed to copy: ' + err);
-    });
-  }
-
-  function openDispatchModal() {
-    const studentsCount = document.querySelectorAll('.dispatch-student-chk').length;
-    if (studentsCount === 0) {
-      alert("Add a student to dispatch their monthly report");
-      return;
-    }
-    document.getElementById('dispatchModal').classList.remove('hidden');
-  }
-
-  async function handleDispatch(event) {
-    event.preventDefault();
-    const chks = document.querySelectorAll('.dispatch-student-chk');
-    const selectedStudents = [];
-
-    for (let i = 0; i < chks.length; i++) {
-      const chk = chks[i];
-      if (chk.checked) {
-        const studentId = chk.getAttribute('data-student-id');
-        const studentName = chk.getAttribute('data-student-name');
-        const hasData = chk.getAttribute('data-has-data') === 'true';
-        const remark = document.getElementById('remark_student_' + studentId).value;
-
-        if (!hasData) {
-          const proceed = confirm(`There is no data uploaded for ${studentName} this month. Do you still want to dispatch the report?`);
-          if (!proceed) {
-            continue;
-          }
-        }
-        selectedStudents.push({ id: studentId, remark: remark });
-      }
-    }
-
-    if (selectedStudents.length === 0) {
-      alert("Please select at least one student to dispatch a report.");
-      return;
-    }
-
-    const btn = document.querySelector('#dispatchForm button[type="submit"]');
-    const originalBtnText = btn.innerText;
-    btn.innerText = 'Sending...';
-    btn.disabled = true;
-
-    try {
-      const res = await fetch('/api/v1/reports/dispatch-monthly', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': '{{ csrf_token() }}'
-        },
-        body: JSON.stringify({ students: selectedStudents })
+  document.addEventListener("DOMContentLoaded", () => {
+    setTimeout(() => {
+      document.querySelectorAll('.js-progress-bar').forEach(function(el) {
+        el.style.width = el.dataset.pct + '%';
       });
-      const data = await res.json();
-      if (!res.ok) {
-        alert(data.error || data.message || 'Error dispatching reports.');
-        btn.innerText = originalBtnText;
-        btn.disabled = false;
-        return;
-      }
-      alert(data.message);
-      document.getElementById('dispatchModal').classList.add('hidden');
-      document.getElementById('dispatchForm').reset();
-    } catch (err) {
-      console.error(err);
-      alert('An error occurred. Please try again.');
-    } finally {
-      btn.innerText = originalBtnText;
-      btn.disabled = false;
-    }
-  }
+    }, 500);
+  });
 </script>
 {% endblock %}

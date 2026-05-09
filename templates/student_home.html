@@ -1,320 +1,208 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{{ student.name }} - TutorTrack AI</title>
-    <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: { primary: '#4f46e5' }
-        }
-      }
-    }
-  </script>
-</head>
-<body class="bg-zinc-50 min-h-screen flex flex-col">
+{% extends "base.html" %}
 
-  <!-- Topbar -->
-  <header class="bg-white border-b border-zinc-100 px-6 py-4 flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-        </svg>
-      </div>
-      <span class="font-semibold text-zinc-800">TutorTrack AI</span>
-    </div>
-    <a href="{{ url_for('student_logout') }}"
-      class="text-sm text-zinc-500 hover:text-zinc-800 transition-colors flex items-center gap-1">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
-      </svg>
-      Log Out
-    </a>
-  </header>
+{% block title %}{{ student.name }} — TutorTrack AI{% endblock %}
 
-  <div class="h-[100px]"></div>
+{% block content %}
+<div class="max-w-[1600px] mx-auto">
 
-  <!-- Flash messages -->
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      <div class="max-w-xl mx-auto w-full px-4 pt-4 space-y-2">
-        {% for category, message in messages %}
-          <div class="px-4 py-3 rounded-xl text-sm font-medium
-            {% if category == 'error' %}bg-red-50 text-red-700 border border-red-100
-            {% else %}bg-indigo-50 text-indigo-700 border border-indigo-100{% endif %}">
-            {{ message }}
-          </div>
-        {% endfor %}
-      </div>
-    {% endif %}
-  {% endwith %}
-
-  <!-- Main content -->
-  <main class="flex-1 max-w-xl mx-auto w-full px-4 py-10 space-y-6">
-
-    <!-- Welcome card -->
-    <div class="bg-white rounded-2xl p-8 border border-zinc-100 shadow-sm">
-      <div class="flex items-center gap-4 mb-6">
-        <div class="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-2xl font-bold text-primary">
-          {{ student.name[0].upper() }}
-        </div>
+    <!-- ── Dashboard Header ────────────────────────────────────────────────── -->
+    <header class="mb-8 motion-element opacity-0" data-delay="0.1">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 class="text-xl font-bold text-zinc-800">Hi, {{ student.name }}!</h1>
-          <p class="text-sm text-zinc-400">Student Portal</p>
+          <p class="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-1">Student Portal</p>
+          <h1 class="text-h1 text-zinc-900">
+            Hi, <span class="text-primary">{{ student.name }}</span>!
+          </h1>
+          <p class="text-body text-zinc-500 font-medium">Your learning journey is progressing nicely.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="bg-white border border-zinc-100 rounded-xl px-3 py-2 flex items-center gap-3 shadow-sm h-10">
+            <div class="w-7 h-7 bg-indigo-50 rounded-lg flex items-center justify-center text-indigo-600">
+              <span class="material-symbols-outlined text-[16px]">school</span>
+            </div>
+            <div>
+              <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none">Batch</p>
+              <p class="text-xs font-black text-zinc-900 leading-none">{{ student.batch.name }}</p>
+            </div>
+          </div>
         </div>
       </div>
+    </header>
 
-      <div class="grid grid-cols-2 gap-4">
-        <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-100">
-          <p class="text-xs uppercase tracking-widest text-zinc-400 mb-1">Batch</p>
-          <p class="font-semibold text-zinc-800">{{ student.batch.name }}</p>
-        </div>
-        <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-100">
-          <p class="text-xs uppercase tracking-widest text-zinc-400 mb-1">Class</p>
-          <p class="font-semibold text-zinc-800">Grade {{ student.batch.course.grade_level }} — {{ student.batch.course.subject }}</p>
-        </div>
-        {% if student.age %}
-        <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-100">
-          <p class="text-xs uppercase tracking-widest text-zinc-400 mb-1">Age</p>
-          <p class="font-semibold text-zinc-800">{{ student.age }} years</p>
-        </div>
-        {% endif %}
-        <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-100">
-          <p class="text-xs uppercase tracking-widest text-zinc-400 mb-1">Status</p>
-          <span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold
-            {% if student.account_status == 'active' %}bg-indigo-100 text-indigo-700{% else %}bg-zinc-100 text-zinc-500{% endif %}">
-            {{ student.account_status.title() }}
-          </span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Quest Map (Progress Timeline) -->
-    <div class="bg-white rounded-2xl border border-zinc-100 shadow-sm overflow-hidden">
-      <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between bg-zinc-50/50">
-        <h2 class="font-bold text-zinc-800 flex items-center gap-2">
-          <span class="text-xl">🗺️</span> Your Learning Quest
-        </h2>
-        <div id="quest-progress-text" class="text-xs font-bold text-primary bg-primary/10 px-2 py-1 rounded-full">
-          0/0 Completed
-        </div>
-      </div>
+    <!-- ── 3-Column Bento Grid ──────────────────────────────────────────── -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20">
       
-      <div class="p-8 relative">
-        <!-- Connecting Line -->
-        <div class="absolute left-[3.25rem] top-8 bottom-8 w-1 bg-zinc-100 rounded-full z-0"></div>
-        
-        <div id="quest-trail" class="space-y-12 relative z-10">
-          <!-- Quest nodes will be injected here -->
-          <div class="flex items-center gap-6 animate-pulse">
-            <div class="w-10 h-10 rounded-full bg-zinc-100"></div>
-            <div class="space-y-2 flex-1">
-              <div class="h-4 bg-zinc-100 rounded w-1/2"></div>
-              <div class="h-3 bg-zinc-100 rounded w-1/3"></div>
+      <!-- Row 1: Learning Quest & Homework -->
+      <!-- Quest Map (Wide: 2 Cols) -->
+      <div class="lg:col-span-2">
+        <div class="bento-card motion-element opacity-0 h-full" data-delay="0.2">
+          <div class="flex items-center justify-between mb-8">
+            <h2 class="text-h2 text-zinc-900 flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary text-[20px]">map</span>
+              Learning Quest
+            </h2>
+            <div id="quest-progress-text" class="text-[10px] font-bold text-primary bg-primary/5 px-2 py-1 rounded-full uppercase tracking-widest">
+              0/0 Completed
+            </div>
+          </div>
+          
+          <div class="relative pl-4 pb-4">
+            <div class="absolute left-[23px] top-4 bottom-4 w-0.5 bg-zinc-100 rounded-full z-0"></div>
+            <div id="quest-trail" class="space-y-6 relative z-10">
+              <!-- Quest nodes injected here -->
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- Homework Checklist -->
-    <div class="bg-white rounded-2xl border border-zinc-100 shadow-sm overflow-hidden">
-      <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between">
-        <h2 class="font-semibold text-zinc-800">Homework</h2>
-        {% set pending_count = homework_statuses | selectattr('is_completed', 'equalto', false) | list | length %}
-        {% if pending_count > 0 %}
-        <span class="bg-primary/10 text-primary text-xs font-bold px-2 py-0.5 rounded-full">{{ pending_count }} pending</span>
-        {% else %}
-        <span class="bg-indigo-50 text-indigo-600 text-xs font-bold px-2 py-0.5 rounded-full">All done!</span>
-        {% endif %}
-      </div>
-      {% if homework_statuses %}
-      <ul class="divide-y divide-zinc-50">
-        {% for hs in homework_statuses %}
-        <li class="flex items-start gap-4 px-6 py-4 transition-colors {% if hs.is_completed %}bg-zinc-50{% endif %}"
-            id="hw-item-{{ hs.id }}">
-          <button
-            onclick="toggleHomework('{{ hs.id }}', this)"
-            data-task-id="{{ hs.homework.id }}"
-            class="mt-0.5 w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center transition-all
-              {% if hs.is_completed %}bg-primary border-primary{% else %}border-zinc-300 hover:border-primary{% endif %}"
-            aria-label="Mark homework complete">
-            <svg class="w-3 h-3 text-white {% if not hs.is_completed %}opacity-0{% endif %}"
-                 id="hw-check-{{ hs.id }}"
-                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
-            </svg>
-          </button>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-start justify-between flex-wrap gap-2">
-              <p class="text-sm font-bold {% if hs.is_completed %}line-through text-zinc-400{% else %}text-zinc-800{% endif %}"
-                 id="hw-title-{{ hs.id }}">{{ hs.homework.title }}</p>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
-                {{ hs.homework.topic_name or 'General' }}
-              </span>
-            </div>
-            {% if hs.homework.description %}
-            <p class="text-xs text-zinc-600 mt-1.5 leading-relaxed">{{ hs.homework.description }}</p>
-            {% endif %}
-            
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 pt-2 border-t border-zinc-50 text-[11px] text-zinc-500">
-              <div>
-                <span class="block font-medium text-zinc-400">Subject</span>
-                <span class="font-semibold text-zinc-700">{{ student.batch.course_class.subject }}</span>
-              </div>
-              <div>
-                <span class="block font-medium text-zinc-400">Teacher</span>
-                <span class="font-semibold text-zinc-700">{{ student.batch.course_class.tutor.display_name or student.batch.course_class.tutor.username }}</span>
-              </div>
-              <div>
-                <span class="block font-medium text-zinc-400">Submission Date</span>
-                <span class="font-semibold text-zinc-700">{{ hs.homework.due_date.strftime('%d %b %Y') }}</span>
-              </div>
-            </div>
-
-            {% if hs.homework.resource_url %}
-            <a href="{{ hs.homework.resource_url }}" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-1 mt-2.5 text-xs font-semibold text-primary hover:underline">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-              </svg>
-              View Reference Material
-            </a>
+      <!-- Homework Checklist (Single Col) -->
+      <div class="lg:col-span-1">
+        <div class="bento-card motion-element opacity-0 h-full flex flex-col" data-delay="0.3">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-h2 text-zinc-900">Homework</h2>
+            {% set pending_count = homework_statuses | selectattr('is_completed', 'equalto', false) | list | length %}
+            {% if pending_count > 0 %}
+            <span class="bg-rose-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-widest">{{ pending_count }} Pending</span>
+            {% else %}
+            <span class="bg-emerald-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-widest">Done</span>
             {% endif %}
           </div>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <div class="px-6 py-8 text-center text-zinc-400 text-sm">
-        No homework assigned yet. Check back soon!
+
+          <div class="space-y-3 flex-1 overflow-y-auto custom-scrollbar pr-1">
+            {% if homework_statuses %}
+              {% for hs in homework_statuses %}
+              <div class="p-3 bg-zinc-50 border border-zinc-100 rounded-xl transition-all group hover:bg-white {% if hs.is_completed %}opacity-60{% endif %}" id="hw-item-{{ hs.id }}">
+                <div class="flex items-start gap-3">
+                  <button onclick="toggleHomework('{{ hs.id }}', this)" class="mt-0.5 w-4 h-4 rounded border-2 flex-shrink-0 flex items-center justify-center transition-all {% if hs.is_completed %}bg-primary border-primary{% else %}border-zinc-300 hover:border-primary{% endif %}">
+                    <span class="material-symbols-outlined text-white text-[10px] {% if not hs.is_completed %}hidden{% endif %}" id="hw-check-{{ hs.id }}">check</span>
+                  </button>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-xs font-bold text-zinc-900 leading-tight {% if hs.is_completed %}line-through text-zinc-400{% endif %}" id="hw-title-{{ hs.id }}">{{ hs.homework.title }}</p>
+                    <p class="text-[9px] font-black text-zinc-400 uppercase tracking-widest mt-1">Due {{ hs.homework.due_date.strftime('%d %b') }}</p>
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="h-full flex flex-col items-center justify-center opacity-40">
+                <span class="material-symbols-outlined text-3xl mb-2">task</span>
+                <p class="text-[9px] font-bold uppercase tracking-widest">No homework</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
       </div>
-      {% endif %}
+
+      <!-- Row 2: Performance & Stats -->
+      <!-- Attendance Stats -->
+      <div class="bento-card motion-element opacity-0 !py-4" data-delay="0.4">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center text-blue-600">
+            <span class="material-symbols-outlined text-[18px]">calendar_today</span>
+          </div>
+          <p class="text-metadata uppercase">Attendance</p>
+        </div>
+        <div class="flex items-baseline gap-1">
+          <h3 class="text-3xl font-extrabold text-zinc-900 tracking-tight">{% if attendance_rate %}{{ attendance_rate }}{% else %}100{% endif %}</h3>
+          <span class="text-lg text-zinc-300 font-bold">%</span>
+        </div>
+        <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-2">Overall Presence</p>
+      </div>
+
+      <!-- Syllabus Progress -->
+      <div class="bento-card motion-element opacity-0 !py-4" data-delay="0.5">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-8 h-8 bg-primary/5 rounded-lg flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined text-[18px]">menu_book</span>
+          </div>
+          <p class="text-metadata uppercase">Syllabus</p>
+        </div>
+        <div class="flex items-baseline gap-1">
+          <h3 class="text-3xl font-extrabold text-zinc-900 tracking-tight">45</h3>
+          <span class="text-lg text-zinc-300 font-bold">%</span>
+        </div>
+        <div class="mt-3 h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+          <div class="h-full bg-primary rounded-full" style="width: 45%"></div>
+        </div>
+      </div>
+
+      <!-- Support Actions -->
+      <div class="bento-card motion-element opacity-0 !py-4 bg-zinc-900 text-white border-zinc-800" data-delay="0.6">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center text-indigo-400">
+            <span class="material-symbols-outlined text-[18px]">support_agent</span>
+          </div>
+          <p class="text-[10px] font-black text-white/40 uppercase tracking-widest">Support Hub</p>
+        </div>
+        <p class="text-[11px] text-zinc-400 leading-snug mb-4">Need help with a topic or technical issue?</p>
+        <button class="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] transition-all">
+          Contact Advisor
+        </button>
+      </div>
+
     </div>
+</div>
 
-  </main>
+{% endblock %}
 
-  <script>
+{% block extra_scripts %}
+<script>
     async function toggleHomework(statusId, btn) {
-      var csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
       try {
-        var res = await fetch('/homework/' + statusId + '/toggle', {
+        const res = await fetch('/homework/' + statusId + '/toggle', {
           method: 'POST',
-          headers: { 'X-CSRFToken': csrfToken, 'Content-Type': 'application/json' }
+          headers: { 'X-CSRFToken': csrfToken || '', 'Content-Type': 'application/json' }
         });
-        
-        var data = await res.json();
-        
-        if (!res.ok) {
-          alert(data.error || data.details || 'An error occurred while toggling homework status.');
-          return;
-        }
-        
-        var item = document.getElementById('hw-item-' + statusId);
-        var title = document.getElementById('hw-title-' + statusId);
-        var check = document.getElementById('hw-check-' + statusId);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        const item = document.getElementById('hw-item-' + statusId);
+        const title = document.getElementById('hw-title-' + statusId);
+        const check = document.getElementById('hw-check-' + statusId);
         if (data.is_completed) {
           btn.classList.add('bg-primary', 'border-primary');
-          btn.classList.remove('border-zinc-300');
-          check.classList.remove('opacity-0');
-          item.classList.add('bg-zinc-50');
+          check.classList.remove('hidden');
+          item.classList.add('opacity-60');
           title.classList.add('line-through', 'text-zinc-400');
-          title.classList.remove('text-zinc-800');
         } else {
           btn.classList.remove('bg-primary', 'border-primary');
-          btn.classList.add('border-zinc-300');
-          check.classList.add('opacity-0');
-          item.classList.remove('bg-zinc-50');
+          check.classList.add('hidden');
+          item.classList.remove('opacity-60');
           title.classList.remove('line-through', 'text-zinc-400');
-          title.classList.add('text-zinc-800');
         }
-      } catch (e) {
-        console.error(e);
-        alert('A network error occurred. Please try again later.');
-      }
+      } catch (e) { console.error(e); }
     }
+
     async function initQuestMap() {
         const trail = document.getElementById('quest-trail');
         const progressText = document.getElementById('quest-progress-text');
-        
         try {
             const res = await fetch('/api/student/quest_data');
             const data = await res.json();
-            
             if (data.courses && data.courses.length > 0) {
-                const topics = (data.courses && data.courses.length > 0) ? data.courses[0].topics : []; 
-                const completedCount = topics.filter(t => t.status === 'completed').length;
-                progressText.innerText = `${completedCount}/${topics.length} Completed`;
-                
+                const topics = data.courses[0].topics || []; 
+                progressText.innerText = `${topics.filter(t => t.status === 'completed').length}/${topics.length} Completed`;
                 let html = '';
                 topics.forEach((topic, idx) => {
-                    const isCompleted = topic.status === 'completed';
-                    const isUnlocked = topic.status === 'unlocked' || isCompleted;
-                    
+                    const isComp = topic.status === 'completed';
+                    const isUnl = topic.status === 'unlocked' || isComp;
                     html += `
-                    <div class="flex items-center gap-6 group">
-                        <div class="w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold border-4 transition-all duration-500
-                            ${isCompleted ? 'bg-indigo-500 border-indigo-200 text-white shadow-lg shadow-indigo-200' : 
-                              isUnlocked ? 'bg-white border-primary text-primary shadow-lg shadow-primary/10' : 
-                              'bg-zinc-100 border-zinc-200 text-zinc-400'}">
-                            ${isCompleted ? '✓' : idx + 1}
+                    <div class="flex items-center gap-4 group">
+                        <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black border-2 transition-all duration-500 z-10
+                            ${isComp ? 'bg-primary border-primary text-white' : isUnl ? 'bg-white border-primary text-primary' : 'bg-zinc-100 border-zinc-200 text-zinc-400'}">
+                            ${isComp ? '✓' : idx + 1}
                         </div>
                         <div class="flex-1">
-                            <h3 class="font-bold ${isUnlocked ? 'text-zinc-800' : 'text-zinc-400'}">${topic.name}</h3>
-                            <div class="flex items-center gap-2 mt-1">
-                                ${isCompleted ? 
-                                    `<span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">Score: ${topic.score}/${topic.total}</span>` :
-                                    topic.has_quiz ? 
-                                    `<a href="/quiz/${topic.id}" class="text-xs font-bold text-primary hover:underline flex items-center gap-1">
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                                        Take Challenge
-                                    </a>` :
-                                    `<span class="text-xs text-zinc-400">${isUnlocked ? 'Ready to learn' : 'Locked'}</span>`
-                                }
-                            </div>
+                            <h3 class="text-xs font-bold ${isUnl ? 'text-zinc-800' : 'text-zinc-400'}">${topic.name}</h3>
+                            <p class="text-[9px] font-black text-zinc-400 uppercase tracking-widest mt-0.5">${isComp ? 'Completed' : isUnl ? 'Ready' : 'Locked'}</p>
                         </div>
                     </div>
                     `;
                 });
                 trail.innerHTML = html;
-            } else {
-                trail.innerHTML = '<p class="text-zinc-400 text-sm text-center">No quest topics available yet.</p>';
             }
-        } catch (e) {
-            console.error(e);
-        }
+        } catch (e) { console.error(e); }
     }
-
-    document.addEventListener('DOMContentLoaded', () => {
-        initQuestMap();
-    });
-  </script>
-<!-- Floating Collapsible Support Icon -->
-<div class="fixed bottom-6 right-6 z-[110] flex flex-col items-end gap-3">
-  <div id="support-widget" class="hidden bg-zinc-900 text-white rounded-2xl p-5 w-64 shadow-2xl border border-white/10 relative overflow-hidden transition-all duration-300">
-    <button onclick="document.getElementById('support-widget').classList.add('hidden');" 
-      class="absolute top-3 right-3 text-zinc-400 hover:text-white transition-colors">
-      <span class="material-symbols-outlined text-[18px]">close</span>
-    </button>
-    <h4 class="text-sm font-bold text-white mb-1 relative z-10">Need help?</h4>
-    <p class="text-[11px] text-zinc-400 mb-3 relative z-10 leading-relaxed">Our academic advisors are available 24/7 for you.</p>
-    <a href="mailto:support@tutortrack.ai"
-      class="w-full bg-white/10 hover:bg-white/20 text-white font-bold text-[11px] px-4 py-2.5 rounded-xl border border-white/10 transition-all text-center block">
-      CONTACT SUPPORT
-    </a>
-    <span class="absolute -right-4 -bottom-4 material-symbols-outlined text-[60px] text-white/5">headset_mic</span>
-  </div>
-  <button onclick="document.getElementById('support-widget').classList.toggle('hidden');"
-    class="w-14 h-14 bg-zinc-900 hover:bg-zinc-800 text-white rounded-full flex items-center justify-center shadow-2xl cursor-pointer hover:scale-105 transition-all border border-white/10">
-    <span class="material-symbols-outlined text-[24px]">phone_callback</span>
-  </button>
-</div>
-
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-
-</body>
-</html>
+    document.addEventListener('DOMContentLoaded', initQuestMap);
+</script>
+{% endblock %}
