@@ -260,33 +260,43 @@
 
     <!-- Footer Stats / AI Credits -->
     <div id="sidebar-footer" class="px-4 py-8 mt-auto border-t border-zinc-100/50">
-      <div id="ai-credits-block" class="bg-zinc-900 rounded-2xl p-4 shadow-xl shadow-zinc-950/20 relative overflow-hidden group">
-        <div class="relative z-10 block-content">
-          <div class="flex items-center gap-3 mb-1">
-            <div class="w-10 h-10 relative flex-shrink-0">
-                <svg class="w-full h-full transform -rotate-90">
-                    <circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="2.5" fill="transparent" class="text-white/5" />
-                    <circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="2.5" fill="transparent" stroke-dasharray="113" stroke-dashoffset="17" class="text-primary" />
-                </svg>
-                <div class="absolute inset-0 flex items-center justify-center">
-                    <span class="text-[9px] font-black text-white">85%</span>
-                </div>
-            </div>
-            <div class="flex flex-col">
-                <span class="text-[10px] font-bold text-zinc-300 uppercase tracking-widest label">AI Credits</span>
-                <span class="text-[9px] text-zinc-500 font-medium label-sub">Starter Plan</span>
-            </div>
+      <div id="ai-credits-block" class="bg-zinc-900 rounded-2xl p-4 shadow-xl shadow-zinc-950/20 relative overflow-hidden group cursor-pointer"
+           {% if current_user.ai_credits is defined %}data-credits="{{ current_user.ai_credits }}"{% else %}data-credits="50"{% endif %} 
+           data-max="50">
+        
+        <!-- Expanded View (Horizontal Bar) -->
+        <div id="ai-expanded-view" class="relative z-10 block-content">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[10px] font-bold text-zinc-300 uppercase tracking-widest label">AI Credits</span>
+            <span class="text-[10px] font-bold text-primary">{{ current_user.ai_credits or 0 }}/50</span>
           </div>
-          <button class="mt-4 w-full py-2 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-[9px] font-black text-white uppercase tracking-[0.2em] transition-all upgrade-btn">
-            Upgrade
+          <div class="h-1.5 w-full bg-white/5 rounded-full overflow-hidden mb-4">
+            <div class="h-full bg-gradient-to-r from-primary to-indigo-400 js-progress-bar" 
+                 data-pct="{{ ((current_user.ai_credits or 0) / 50 * 100) | round }}"></div>
+          </div>
+          <button class="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-[9px] font-black text-white uppercase tracking-[0.2em] transition-all upgrade-btn">
+            Upgrade Plan
           </button>
         </div>
-        <!-- Minimal Progress Ring (Visible when collapsed) -->
-        <div id="ai-credits-ring" class="hidden absolute inset-0 flex items-center justify-center">
-            <svg class="w-10 h-10 transform -rotate-90">
-                <circle cx="20" cy="20" r="16" stroke="currentColor" stroke-width="3" fill="transparent" class="text-white/5" />
-                <circle cx="20" cy="20" r="16" stroke="currentColor" stroke-width="3" fill="transparent" stroke-dasharray="100.5" stroke-dashoffset="15" class="text-primary" />
+
+        <!-- Collapsed View (Circular Ring) -->
+        <div id="ai-collapsed-view" class="hidden absolute inset-0 flex items-center justify-center">
+          <div class="relative w-12 h-12 flex items-center justify-center group/ring">
+            <svg class="w-full h-full transform -rotate-90">
+              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent" class="text-white/5" />
+              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent" 
+                      stroke-dasharray="125.6" 
+                      stroke-dashoffset="{{ 125.6 * (1 - (current_user.ai_credits or 0) / 50) }}" 
+                      class="text-primary" />
             </svg>
+            <span class="absolute text-[11px] font-bold text-white">{{ current_user.ai_credits or 0 }}</span>
+            
+            <!-- Tooltip -->
+            <div class="absolute left-full ml-4 px-2.5 py-1.5 bg-zinc-900 border border-white/10 rounded-lg text-[10px] font-bold text-white whitespace-nowrap opacity-0 group-hover/ring:opacity-100 pointer-events-none transition-all duration-200 translate-x-[-10px] group-hover/ring:translate-x-0 z-[110] shadow-2xl">
+              AI Energy: {{ current_user.ai_credits or 0 }}/50
+              <div class="absolute right-full top-1/2 -translate-y-1/2 w-2 h-2 bg-zinc-900 border-l border-t border-white/10 rotate-[-45deg] -mr-1"></div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -577,8 +587,8 @@
     const brandTagline = sidebar.querySelector('.brand-tagline');
     const navLabels = sidebar.querySelectorAll('.nav-label');
     const navBadges = sidebar.querySelectorAll('.nav-badge');
-    const aiBlock = sidebar.querySelector('#ai-credits-block .block-content');
-    const aiRing = sidebar.querySelector('#ai-credits-ring');
+    const aiExpanded = sidebar.querySelector('#ai-expanded-view');
+    const aiCollapsed = sidebar.querySelector('#ai-collapsed-view');
 
     // Initial State: Hidden labels
     [brandText, brandTagline, ...navLabels, ...navBadges].forEach(el => {
@@ -594,11 +604,17 @@
                 { opacity: 1 }, 
                 { delay: stagger(0.04), duration: 0.3 }
             );
-            if (aiBlock) {
-                aiBlock.style.display = 'block';
-                animate(aiBlock, { opacity: 1, scale: 1 }, { duration: 0.3 });
+            
+            // Cross-fade AI Credits
+            if (aiCollapsed) {
+                animate(aiCollapsed, { opacity: 0, scale: 0.8 }, { duration: 0.2 }).then(() => {
+                    aiCollapsed.style.display = 'none';
+                });
             }
-            if (aiRing) animate(aiRing, { opacity: 0, scale: 0.8 }, { duration: 0.2 });
+            if (aiExpanded) {
+                aiExpanded.style.display = 'block';
+                animate(aiExpanded, { opacity: 1, scale: 1 }, { duration: 0.3 });
+            }
         };
 
         const collapse = () => {
@@ -607,14 +623,16 @@
                 { opacity: 0 }, 
                 { duration: 0.2 }
             );
-            if (aiBlock) {
-                animate(aiBlock, { opacity: 0, scale: 0.8 }, { duration: 0.2 }).then(() => {
-                    aiBlock.style.display = 'none';
+            
+            // Cross-fade AI Credits
+            if (aiExpanded) {
+                animate(aiExpanded, { opacity: 0, scale: 0.8 }, { duration: 0.2 }).then(() => {
+                    aiExpanded.style.display = 'none';
                 });
             }
-            if (aiRing) {
-                aiRing.classList.remove('hidden');
-                animate(aiRing, { opacity: 1, scale: 1 }, { duration: 0.3 });
+            if (aiCollapsed) {
+                aiCollapsed.style.display = 'flex';
+                animate(aiCollapsed, { opacity: 1, scale: 1 }, { duration: 0.3 });
             }
         };
 

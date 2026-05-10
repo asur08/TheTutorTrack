@@ -68,47 +68,44 @@
 <div class="flex min-h-screen">
   
   <!-- Left Side: Feature Showcase (60%) -->
-  <div id="showcase-side" class="hidden lg:flex w-3/5 relative overflow-hidden bg-gradient-to-br from-indigo-700 via-purple-700 to-indigo-900">
-    <!-- Mesh Noise -->
-    <div class="absolute inset-0 mesh-noise pointer-events-none"></div>
-    
-    <!-- Decorative Elements -->
-    <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/20 blur-[120px] rounded-full animate-pulse"></div>
-    <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/20 blur-[120px] rounded-full animate-pulse" style="animation-delay: 2s;"></div>
-
-    <div class="relative z-10 w-full h-full flex flex-col items-center justify-center p-20 text-white">
-      <div class="max-w-xl w-full">
-        <!-- Bento Style Preview -->
-        <div class="grid grid-cols-2 gap-6" id="bento-container">
-          <div class="col-span-2 glass-icon-container p-8 rounded-[2rem] motion-element" data-delay="0.2">
-            <div class="flex items-center gap-4 mb-6">
-              <div class="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center">
-                <span class="material-symbols-outlined text-white">analytics</span>
-              </div>
-              <h3 class="text-xl font-bold">Intelligent Dashboards</h3>
+  <div id="showcase-side" class="hidden lg:flex w-3/5 relative overflow-hidden bg-slate-900">
+    <!-- Branding Overlay (Fixed to top-left of this side) -->
+    <div class="absolute top-8 left-12 z-50 pointer-events-none">
+        <div class="flex items-center gap-4">
+            <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" 
+                 class="w-12 h-12 object-contain filter brightness-0 invert">
+            <div class="flex flex-col">
+                <span class="text-2xl font-black text-white tracking-tighter leading-none">TheTutorTrack</span>
+                <span class="text-[11px] font-bold text-white/60 uppercase tracking-[0.2em] mt-2 leading-tight">
+                    Tracking Simplified.<br/>
+                    Insights Amplified.
+                </span>
             </div>
-            <img src="{{ url_for('static', filename='images/quest-map-minimal.png') }}" class="w-full rounded-xl shadow-2xl opacity-80 border border-white/10" alt="Dashboard Preview">
-          </div>
-          
-          <div class="glass-icon-container p-6 rounded-[2rem] motion-element" data-delay="0.3">
-            <div class="w-10 h-10 bg-indigo-500/20 rounded-lg flex items-center justify-center mb-4">
-              <span class="material-symbols-outlined text-indigo-300">verified_user</span>
-            </div>
-            <p class="text-sm font-bold text-white/90">Simplified Tracking</p>
-            <p class="text-[11px] text-white/60 mt-1">Automate attendance and fee management.</p>
-          </div>
-
-          <div class="glass-icon-container p-6 rounded-[2rem] motion-element" data-delay="0.4">
-            <div class="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center mb-4">
-              <span class="material-symbols-outlined text-purple-300">insights</span>
-            </div>
-            <p class="text-sm font-bold text-white/90">Amplified Insights</p>
-            <p class="text-[11px] text-white/60 mt-1">AI-powered student performance tracking.</p>
-          </div>
         </div>
-      </div>
+    </div>
+
+    <!-- Carousel Container -->
+    <div id="carousel-container" class="absolute inset-0 z-0">
+      <!-- Slides will be rendered here via JS -->
+    </div>
+
+    <!-- Gradient Overlay for Legibility -->
+    <div class="absolute inset-0 z-10 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none"></div>
+
+    <!-- Narrative Overlay -->
+    <div class="absolute bottom-24 left-12 right-12 z-20 max-w-2xl pointer-events-none">
+        <div id="carousel-text-wrapper">
+          <h2 id="carousel-headline" class="text-4xl lg:text-5xl font-bold text-white mb-4 leading-tight"></h2>
+          <p id="carousel-subtext" class="text-lg lg:text-xl text-white/70 font-light max-w-lg"></p>
+        </div>
+    </div>
+
+    <!-- Pagination Indicators -->
+    <div id="carousel-pagination" class="absolute bottom-12 left-12 z-20 flex gap-3">
+      <!-- Generated via JS -->
     </div>
   </div>
+
 
   <!-- Right Side: Login Form (40%) -->
   <div id="form-side" class="w-full lg:w-2/5 flex flex-col items-center justify-center p-8 lg:p-20 bg-white">
@@ -210,8 +207,144 @@
   }
 </style>
 
+<style>
+  /* Hide global branding from base_auth.html on this page */
+  body > div.fixed.top-8.left-8.z-50 { display: none !important; }
+  
+  .carousel-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.8s ease-in-out;
+  }
+  .carousel-slide.active {
+    opacity: 1;
+    z-index: 1;
+  }
+  .carousel-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .pagination-dash {
+    width: 32px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+  .pagination-dash.active {
+    background: white;
+    width: 48px;
+  }
+</style>
+
 <script type="module">
-import { animate, spring } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
+import { animate, spring, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
+
+// Carousel Data (Placeholders for now)
+const carouselData = [
+  { 
+    image: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=2070&auto=format&fit=crop', // Placeholder Image 1
+    headline: 'Simplified Tracking.', 
+    subtext: 'Automate attendance and fee management so you can focus on teaching.' 
+  },
+  { 
+    image: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=2071&auto=format&fit=crop', // Placeholder Image 2
+    headline: 'Amplified Insights.', 
+    subtext: 'AI-powered analytics that turn student data into actionable growth paths.' 
+  },
+  { 
+    image: 'https://images.unsplash.com/photo-1524178232363-1fb28f74b671?q=80&w=2070&auto=format&fit=crop', // Placeholder Image 3
+    headline: 'Seamless Connection.', 
+    subtext: 'Bridge the gap between tutors, students, and parents with real-time updates.' 
+  }
+];
+
+let currentIndex = 0;
+let carouselInterval;
+const SLIDE_DURATION = 5000;
+
+function initCarousel() {
+  const container = document.getElementById('carousel-container');
+  const pagination = document.getElementById('carousel-pagination');
+  
+  // Create slides and pagination
+  carouselData.forEach((item, index) => {
+    // Slide
+    const slide = document.createElement('div');
+    slide.className = `carousel-slide ${index === 0 ? 'active' : ''}`;
+    slide.innerHTML = `<img src="${item.image}" class="carousel-image" alt="Slide ${index + 1}">`;
+    container.appendChild(slide);
+    
+    // Dash
+    const dash = document.createElement('div');
+    dash.className = `pagination-dash ${index === 0 ? 'active' : ''}`;
+    dash.onclick = () => goToSlide(index);
+    pagination.appendChild(dash);
+  });
+  
+  updateText(0);
+  startTimer();
+  
+  // Hover Pause
+  const showcase = document.getElementById('showcase-side');
+  showcase.onmouseenter = () => clearInterval(carouselInterval);
+  showcase.onmouseleave = () => startTimer();
+}
+
+function updateText(index) {
+  const headline = document.getElementById('carousel-headline');
+  const subtext = document.getElementById('carousel-subtext');
+  const data = carouselData[index];
+  
+  // Animate text out
+  animate([headline, subtext], { opacity: 0, y: 10 }, { duration: 0.2 }).then(() => {
+    headline.textContent = data.headline;
+    subtext.textContent = data.subtext;
+    
+    // Animate text in (Staggered)
+    animate(headline, { opacity: 1, y: [20, 0] }, { duration: 0.6, easing: "easeOut" });
+    animate(subtext, { opacity: 1, y: [20, 0] }, { delay: 0.1, duration: 0.6, easing: "easeOut" });
+  });
+}
+
+function goToSlide(index) {
+  if (index === currentIndex) return;
+  
+  const slides = document.querySelectorAll('.carousel-slide');
+  const dashes = document.querySelectorAll('.pagination-dash');
+  
+  // Transition slides (Cross-dissolve handled by CSS opacity + JS z-index)
+  slides[currentIndex].classList.remove('active');
+  dashes[currentIndex].classList.remove('active');
+  
+  currentIndex = index;
+  
+  slides[currentIndex].classList.add('active');
+  dashes[currentIndex].classList.add('active');
+  
+  // Ken Burns Effect on active image
+  const activeImg = slides[currentIndex].querySelector('img');
+  animate(activeImg, { scale: [1, 1.08] }, { duration: SLIDE_DURATION / 1000, easing: "linear" });
+  
+  updateText(currentIndex);
+}
+
+function nextSlide() {
+  const next = (currentIndex + 1) % carouselData.length;
+  goToSlide(next);
+}
+
+function startTimer() {
+  clearInterval(carouselInterval);
+  carouselInterval = setInterval(nextSlide, SLIDE_DURATION);
+  
+  // Initial Ken Burns for first slide
+  const firstImg = document.querySelector('.carousel-slide.active img');
+  if (firstImg) animate(firstImg, { scale: [1, 1.08] }, { duration: SLIDE_DURATION / 1000, easing: "linear" });
+}
 
 window.switchTab = function(tab) {
   const isTeacher = tab === 'teacher';
@@ -219,7 +352,6 @@ window.switchTab = function(tab) {
   const formStudent = document.getElementById('form-student');
   const tabTeacher = document.getElementById('tab-teacher');
   const tabStudent = document.getElementById('tab-student');
-
   if (isTeacher) {
     formTeacher.classList.remove('hidden');
     formStudent.classList.add('hidden');
@@ -235,24 +367,22 @@ window.switchTab = function(tab) {
 
 document.addEventListener('DOMContentLoaded', () => {
   const formSide = document.getElementById('form-side');
-  const showcaseSide = document.getElementById('showcase-side');
   const motionElements = document.querySelectorAll('.motion-element');
   const loginBtn = document.getElementById('btn-login-main');
   const googleBtn = document.getElementById('btn-google-main');
 
-  // Entrance Animations
-  animate(showcaseSide, { opacity: [0, 1] }, { duration: 0.8 });
+  initCarousel();
+
+  // Entrance Animations for Form Side
   animate(formSide, { x: [100, 0], opacity: [0, 1] }, { 
     easing: spring({ stiffness: 100, damping: 20 }) 
   });
 
-  // Staggered items inside the form and showcase
   motionElements.forEach(el => {
     const delay = parseFloat(el.dataset.delay || 0.1);
     animate(el, { opacity: [0, 1], y: [20, 0] }, { delay, duration: 0.6 });
   });
 
-  // Button Hover Effects (Vanilla Motion)
   if (loginBtn) {
     loginBtn.onmouseenter = () => animate(loginBtn, { scale: 1.02 });
     loginBtn.onmouseleave = () => animate(loginBtn, { scale: 1 });
@@ -263,4 +393,5 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 </script>
+
 {% endblock %}
