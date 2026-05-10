@@ -2544,7 +2544,16 @@ def dashboard():
     if not current_user.is_authenticated:
         if session.get('student_profile_id'):
             return redirect(url_for('student_home'))
-        return render_template('landing.html')
+        
+        # Get hero carousel images automatically
+        carousel_dir = os.path.join(app.static_folder, 'images', 'hero_carousel')
+        carousel_images = []
+        if os.path.exists(carousel_dir):
+            carousel_images = [f for f in os.listdir(carousel_dir) 
+                              if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))]
+            carousel_images.sort() # Ensure consistent order
+            
+        return render_template('landing.html', carousel_images=carousel_images)
 
     if current_user.role == 'student':
         # S15 FIX: Instead of logging out students who hit the root, redirect

@@ -38,6 +38,20 @@
     background: linear-gradient(to top, rgba(0, 0, 0, 0.4) 0%, transparent 40%);
     pointer-events: none;
   }
+
+  .carousel-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 1s ease-in-out;
+  }
+
+  .carousel-image.active {
+    opacity: 1;
+  }
 </style>
 {% endblock %}
 
@@ -67,13 +81,25 @@
           <div class="relative z-10 transition-transform duration-500 ease-out preserve-3d">
             <!-- Laptop Frame -->
             <div class="relative bg-slate-800 p-1 lg:p-2 rounded-[2rem] shadow-[0_50px_100px_-20px_rgba(0,0,0,0.25)] border-[8px] border-slate-900">
-              <div class="aspect-[16/10] rounded-xl overflow-hidden bg-slate-100">
-                <img 
-                  src="{{ url_for('static', filename='screenshots/dashboard.png') }}" 
-                  alt="Teacher Dashboard" 
-                  class="w-full h-full object-cover"
-                  loading="eager"
-                />
+              <div class="aspect-[16/10] rounded-xl overflow-hidden bg-slate-100 relative" id="hero-carousel">
+                {% if carousel_images %}
+                  {% for image in carousel_images %}
+                  <img 
+                    src="{{ url_for('static', filename='images/hero_carousel/' + image) }}" 
+                    alt="TutorTrack AI Platform - {{ image }}" 
+                    class="carousel-image {% if loop.first %}active{% endif %}"
+                    {% if loop.first %}loading="eager"{% endif %}
+                  />
+                  {% endfor %}
+                {% else %}
+                  <!-- Fallback if no images found -->
+                  <img 
+                    src="{{ url_for('static', filename='screenshots/dashboard.png') }}" 
+                    alt="Teacher Dashboard" 
+                    class="carousel-image active"
+                    loading="eager"
+                  />
+                {% endif %}
               </div>
             </div>
             <!-- Laptop Base -->
@@ -130,7 +156,7 @@
         <!-- Tutor Card -->
         <div class="role-card bg-white rounded-2xl border border-slate-100 shadow-sm transition-all group cursor-default overflow-hidden flex flex-col h-full">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/Teacher.jpg') }}" alt="Tutor" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Tutor.jpg') }}" alt="Tutor using TutorTrack AI for class management" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-10 flex flex-col flex-1">
@@ -147,7 +173,7 @@
         <!-- Parent Card -->
         <div class="role-card bg-white rounded-2xl border border-slate-100 shadow-sm transition-all group cursor-default overflow-hidden flex flex-col h-full">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/Parent.jpg') }}" alt="Parent" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Parent.jpg') }}" alt="Parent monitoring student progress via TutorTrack AI" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-10 flex flex-col flex-1">
@@ -164,7 +190,7 @@
         <!-- Student Card -->
         <div class="role-card bg-white rounded-2xl border border-slate-100 shadow-sm transition-all group cursor-default overflow-hidden flex flex-col h-full">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/Student.jpg') }}" alt="Student" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Student.jpg') }}" alt="Student engaging with personalized learning quest on TutorTrack AI" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-10 flex flex-col flex-1">
@@ -491,6 +517,19 @@
       }, { duration: 0.3 });
     });
   });
+
+  // Hero Carousel Logic
+  (function() {
+    const images = document.querySelectorAll('.carousel-image');
+    if (images.length === 0) return;
+    
+    let currentIndex = 0;
+    setInterval(() => {
+      images[currentIndex].classList.remove('active');
+      currentIndex = (currentIndex + 1) % images.length;
+      images[currentIndex].classList.add('active');
+    }, 5000);
+  })();
 
   async function submitContactForm(event) {
     event.preventDefault();
