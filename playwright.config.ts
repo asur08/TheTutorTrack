@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
-import 'dotenv/config';
+import * as dotenv from 'dotenv';
+
+dotenv.config();
 
 process.env.APP_ENV = 'testing';
 process.env.TEST_SECRET_KEY = 'super_secret_test_key_2026';
