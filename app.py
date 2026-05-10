@@ -2546,7 +2546,8 @@ def dashboard():
             return redirect(url_for('student_home'))
         
         # Get hero carousel images automatically
-        carousel_dir = os.path.join(app.static_folder, 'images', 'hero_carousel')
+        static_folder = app.static_folder if app.static_folder and os.path.isabs(app.static_folder) else os.path.join(os.path.dirname(os.path.abspath(__file__)), app.static_folder or 'static')
+        carousel_dir = os.path.join(static_folder, 'images', 'hero_carousel')
         carousel_images = []
         if os.path.exists(carousel_dir):
             carousel_images = [f for f in os.listdir(carousel_dir) 
