@@ -1121,7 +1121,7 @@ class StudyResource(db.Model):
     """Foundation for NotebookLM-style Study Studio (RAG)."""
     __tablename__ = 'study_resources'
     id = db.Column(db.Integer, primary_key=True)
-    course_id = db.Column(db.Integer, db.ForeignKey('course_class.id', ondelete='CASCADE'), nullable=False)
+    course_id = db.Column(db.Integer, db.ForeignKey('course_classes.id', ondelete='CASCADE'), nullable=False)
     title = db.Column(db.String(255), nullable=False)
     file_path = db.Column(db.String(512))
     content_text = db.Column(db.Text) # Extracted text for RAG
@@ -1130,9 +1130,7 @@ class StudyResource(db.Model):
 
     course = db.relationship('CourseClass', backref='study_resources', lazy=True)
 
-    @property
-    def student_user(self):
-        return self.student
+
 
 @login_manager.user_loader
 def load_user(user_id):
