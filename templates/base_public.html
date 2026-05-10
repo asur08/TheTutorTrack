@@ -34,6 +34,31 @@
       opacity: 0.85;
     }
 
+    #detached-logo {
+      position: fixed;
+      top: 0.75rem;
+      left: 2rem;
+      z-index: 60;
+      transition: all 0.3s ease;
+      pointer-events: auto;
+    }
+
+    #detached-logo img {
+      height: 8.25rem; /* Exactly 3x of h-11 (2.75rem) */
+      width: auto;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.05));
+    }
+
+    @media (max-width: 768px) {
+      #detached-logo {
+        top: 0.5rem;
+        left: 1rem;
+      }
+      #detached-logo img {
+        height: 6rem;
+      }
+    }
+
     /* Site header — pin to viewport, force own compositor layer so iOS Safari
    does not detach `position: fixed` during momentum scroll. */
     #site-header {
@@ -64,14 +89,14 @@
 
 
 
+  <a href="/" id="detached-logo" class="group flex items-center no-underline">
+    <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack AI" class="object-contain transition-all hover:scale-105">
+  </a>
+
   <!-- Navbar -->
   <header id="site-header" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-transparent">
-    <div class="max-w-7xl mx-auto px-6 sm:px-12 py-4 flex justify-between items-center">
-      <div class="flex items-center pl-8">
-        <a href="/" class="group flex items-center no-underline">
-          <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack AI" class="h-11 w-auto object-contain transition-opacity hover:opacity-90">
-        </a>
-      </div>
+    <div class="max-w-7xl mx-auto px-6 sm:px-12 py-4 flex justify-end items-center">
+      <!-- Logo was here, shifted buttons to end -->
 
       <!-- Desktop Nav Buttons -->
       <div class="hidden md:flex items-center gap-6 pr-8">
@@ -95,7 +120,7 @@
     </div>
   </header>
 
-  <div id="top-spacer" class="h-20"></div>
+  <div id="top-spacer" style="height: 10rem;"></div>
 
   <main class="flex-1">
     {% block content %}{% endblock %}
