@@ -8,6 +8,8 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from itsdangerous import URLSafeTimedSerializer, SignatureExpired, BadSignature
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.orm import joinedload
+from sqlalchemy import func
 from flask_migrate import Migrate
 from flask_mail import Mail, Message
 import google.genai as genai
@@ -2272,13 +2274,13 @@ def teacher_ledger():
     claimed_records = FeeLedger.query.filter(
         FeeLedger.class_id.in_(course_ids),
         FeeLedger.status == 'claimed_paid'
-    ).all() if course_ids else []
+    ).options(joinedload(FeeLedger.student_user), joinedload(FeeLedger.course)).all() if course_ids else []
 
     # Full roster for current month
     roster = FeeLedger.query.filter(
         FeeLedger.class_id.in_(course_ids),
         FeeLedger.month_year == current_month
-    ).order_by(FeeLedger.class_id).all() if course_ids else []
+    ).options(joinedload(FeeLedger.student_user), joinedload(FeeLedger.course)).order_by(FeeLedger.class_id).all() if course_ids else []
 
     return render_template('teacher_ledger.html',
                            courses=courses,
@@ -2559,7 +2561,15 @@ def dashboard():
             return render_template('index.html', unapproved_teacher=True, current_date=current_date)
 
         try:
-            courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+            # S12 FIX: Eager loading to prevent N+1 queries during KPI calculations
+            courses = CourseClass.query.filter_by(user_id=current_user.id).options(
+                joinedload(CourseClass.batches).joinedload(Batch.students),
+                joinedload(CourseClass.batches).joinedload(Batch.sessions).joinedload(ClassSession.attendance),
+                joinedload(CourseClass.batches).joinedload(Batch.exams).joinedload(Exam.scores),
+                joinedload(CourseClass.topics),
+                joinedload(CourseClass.students)
+            ).all()
+            
             course_ids = [c.id for c in courses]
             is_wholesale = getattr(current_user, 'role', '') == 'admin' or getattr(current_user, 'is_superadmin', False) or getattr(current_user, 'app_metadata', {}).get('wholesale', False)
             if is_wholesale:
@@ -2585,11 +2595,25 @@ def dashboard():
                     if s not in all_students_raw:
                         all_students_raw.append(s)
 
+            # S12 FIX: Batch fetch student stats to avoid loop-queries
+            student_ids = [sp.id for sp in all_students_raw]
+            att_stats_raw = db.session.query(
+                Attendance.student_id, 
+                func.count(Attendance.id)
+            ).filter(Attendance.student_id.in_(student_ids)).group_by(Attendance.student_id).all() if student_ids else []
+            att_map = {row[0]: row[1] for row in att_stats_raw}
+
+            quiz_stats_raw = db.session.query(
+                QuizAttempt.student_id, 
+                func.count(QuizAttempt.id)
+            ).filter(QuizAttempt.student_id.in_(student_ids)).group_by(QuizAttempt.student_id).all() if student_ids else []
+            quiz_map = {row[0]: row[1] for row in quiz_stats_raw}
+
             all_students = []
             for sp in all_students_raw:
                 is_profile = isinstance(sp, StudentProfile)
-                attendance_cnt = Attendance.query.filter_by(student_id=sp.id).count() if is_profile else 0
-                quiz_cnt = QuizAttempt.query.filter_by(student_id=sp.id).count() if is_profile else 0
+                attendance_cnt = att_map.get(sp.id, 0)
+                quiz_cnt = quiz_map.get(sp.id, 0)
                 
                 batch_name = 'No Batch'
                 if is_profile and sp.batch:
@@ -2612,7 +2636,7 @@ def dashboard():
                 covered = sum(1 for t in c.topics if t.is_completed)
                 syllabus_pct = round((covered / total_topics) * 100) if total_topics > 0 else 0
 
-                # Attendance % across all batches
+                # Attendance % across all batches (Optimized via eager memory access)
                 total_present = 0
                 total_possible = 0
                 for batch in c.batches:

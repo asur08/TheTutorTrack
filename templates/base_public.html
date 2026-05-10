@@ -65,171 +65,133 @@
 
 
   <!-- Navbar -->
-  <header id="site-header" class="px-8 sm:px-16 py-4 flex justify-between items-center pointer-events-none">
-    <div class="flex-shrink-0 pointer-events-auto">
-      <a href="/" class="transition-opacity hover:opacity-80">
-        <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" class="navbar-logo">
-      </a>
-    </div>
-
-    <!-- Navigation Pill -->
-    <nav
-      class="hidden lg:flex items-center bg-white/95 backdrop-blur-md border border-slate-200/60 shadow-[0_15px_35px_-12px_rgba(0,0,0,0.1)] rounded-full p-1.5 pointer-events-auto">
-      <div class="flex items-center gap-1 bg-slate-50/80 px-2 rounded-full border border-slate-100/50">
-        <a href="/#features"
-          class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-4 py-2 rounded-full transition-all tracking-tight">Features</a>
-        <a href="/#roles"
-          class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-4 py-2 rounded-full transition-all tracking-tight">Who
-          it's for</a>
-        <a href="/pricing"
-          class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-4 py-2 rounded-full transition-all tracking-tight">Pricing</a>
-        <a href="/#testimonials"
-          class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-4 py-2 rounded-full transition-all tracking-tight">Testimonials</a>
-        <a href="/contact"
-          class="text-[14px] font-bold text-slate-600 hover:text-indigo-600 hover:bg-white px-4 py-2 rounded-full transition-all tracking-tight">Contact</a>
+  <header id="site-header" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-transparent">
+    <div class="max-w-7xl mx-auto px-6 sm:px-12 py-4 flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <a href="/" class="group flex items-center gap-3 no-underline">
+          <div class="flex flex-col">
+            <span class="text-xl font-black text-slate-900 tracking-tighter leading-none">TheTutorTrack</span>
+            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-[0.15em] mt-1">Tracking Simplified. <span class="text-indigo-400">/</span> Insights Amplified.</span>
+          </div>
+        </a>
       </div>
-    </nav>
 
-    <div class="flex items-center gap-3 flex-shrink-0 pointer-events-auto">
-      <a href="/login"
-        class="hidden md:inline-block bg-gradient-to-r from-primary to-accent text-white px-8 py-3 rounded-2xl text-[16px] font-extrabold hover:from-primary-dark hover:to-accent-dark shadow-xl shadow-indigo-200 transition-all active:scale-95 no-underline">
-        Sign in
-      </a>
-      <!-- F6: mobile menu trigger -->
-      <button id="mobile-menu-btn" type="button"
-        class="lg:hidden inline-flex items-center justify-center w-12 h-12 rounded-xl bg-white border border-slate-200 shadow-sm hover:bg-slate-50 active:scale-95 transition"
-        aria-label="Open navigation menu" aria-controls="mobile-menu" aria-expanded="false">
-        <svg id="mobile-menu-icon-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-          aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-        <svg id="mobile-menu-icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-          aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-        </svg>
+      <!-- Desktop Nav Buttons -->
+      <div class="hidden md:flex items-center gap-6">
+        <nav class="flex items-center gap-8 mr-4">
+          <a href="/#features" class="text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors no-underline">Features</a>
+          <a href="/pricing" class="text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors no-underline">Pricing</a>
+          <a href="/contact" class="text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors no-underline">Contact</a>
+        </nav>
+        <div class="flex items-center gap-3 border-l border-slate-200 pl-6">
+          <a href="/login" class="text-sm font-bold text-slate-600 hover:text-indigo-600 px-4 py-2 rounded-xl transition-all no-underline">Sign In</a>
+          <a href="/signup" class="bg-indigo-600 text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-indigo-700 hover:shadow-lg hover:shadow-indigo-200 transition-all active:scale-95 no-underline">
+            Get Started
+          </a>
+        </div>
+      </div>
+
+      <!-- Mobile menu trigger -->
+      <button id="mobile-menu-btn" type="button" class="md:hidden p-2 text-slate-600 hover:text-indigo-600 transition">
+        <i data-lucide="menu" class="w-6 h-6"></i>
       </button>
     </div>
   </header>
 
-  <div id="top-spacer" class="h-[150px]"></div>
-
-  <!-- F6: mobile slide-down menu. Hidden until #mobile-menu-btn toggles. -->
-  <div id="mobile-menu"
-    class="lg:hidden fixed inset-x-0 top-0 z-40 hidden bg-white/97 backdrop-blur-xl border-b border-slate-200 shadow-xl pt-24 pb-8 px-8"
-    role="dialog" aria-modal="true" aria-label="Mobile navigation">
-    <nav class="flex flex-col gap-2">
-      <a href="/#features"
-        class="px-4 py-3 rounded-xl text-base font-bold text-slate-700 hover:bg-slate-50">Features</a>
-      <a href="/#roles" class="px-4 py-3 rounded-xl text-base font-bold text-slate-700 hover:bg-slate-50">Who it's
-        for</a>
-      <a href="/pricing" class="px-4 py-3 rounded-xl text-base font-bold text-slate-700 hover:bg-slate-50">Pricing</a>
-      <a href="/#testimonials"
-        class="px-4 py-3 rounded-xl text-base font-bold text-slate-700 hover:bg-slate-50">Testimonials</a>
-      <a href="/contact" class="px-4 py-3 rounded-xl text-base font-bold text-slate-700 hover:bg-slate-50">Contact</a>
-      <a href="/login"
-        class="mt-2 px-4 py-4 rounded-xl text-center text-base font-extrabold text-white bg-gradient-to-r from-primary to-accent shadow-lg shadow-indigo-200">Sign
-        in</a>
-    </nav>
-  </div>
+  <div id="top-spacer" class="h-20"></div>
 
   <main class="flex-1">
     {% block content %}{% endblock %}
   </main>
 
-  <!-- Footer -->
-  <footer class="bg-slate-50 border-t border-slate-200 pt-20 pb-10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-12 mb-16">
-        <div class="col-span-2 lg:col-span-2 -mt-20">
-          <div class="flex items-center mb-0">
-            <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo"
-              class="h-44 md:h-64 w-auto object-contain">
+  <!-- Professional Footer (4-Column Bento Style) -->
+  <footer class="bg-slate-50 border-t border-slate-200 pt-24 pb-12">
+    <div class="max-w-7xl mx-auto px-6 sm:px-12">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-20">
+        <!-- Col 1: Mission -->
+        <div class="space-y-6">
+          <div>
+            <span class="text-xl font-black text-slate-900 tracking-tighter">TheTutorTrack</span>
+            <p class="text-sm text-slate-500 font-bold uppercase tracking-widest mt-1">Kochi, Kerala</p>
           </div>
-          <p class="text-slate-600 mb-8 max-w-sm">
-            The most advanced AI-powered platform for tutors, parents, and students in Kochi. Redefining the future of
-            education.
+          <p class="text-slate-600 leading-relaxed text-sm">
+            Redefining the future of education in Kochi. We bridge the gap between traditional tuition and modern AI-driven intelligence.
           </p>
         </div>
-        <div>
-          <h4 class="font-bold text-slate-900 mb-6">Platform</h4>
-          <ul class="space-y-4 text-slate-600">
-            <li><a href="/signup?role=teacher" class="hover:text-indigo-600 transition-colors">Tutor Portal</a></li>
-            <li><a href="/signup?role=parent" class="hover:text-indigo-600 transition-colors">Parent Portal</a></li>
-            <li><a href="/signup?role=student" class="hover:text-indigo-600 transition-colors">Student Corner</a></li>
+
+        <!-- Col 2: Portals -->
+        <div class="space-y-6">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Portals</h4>
+          <ul class="space-y-4">
+            <li><a href="/signup?role=teacher" class="text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors no-underline flex items-center gap-2"><i data-lucide="graduation-cap" class="w-4 h-4"></i> Teacher Portal</a></li>
+            <li><a href="/signup?role=student" class="text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors no-underline flex items-center gap-2"><i data-lucide="book-open" class="w-4 h-4"></i> Student Portal</a></li>
+            <li><a href="/signup?role=parent" class="text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors no-underline flex items-center gap-2"><i data-lucide="users" class="w-4 h-4"></i> Parent Portal</a></li>
           </ul>
         </div>
-        <div>
-          <h4 class="font-bold text-slate-900 mb-6">Support</h4>
-          <ul class="space-y-4 text-slate-600">
-            <li><a href="/contact" class="hover:text-indigo-600 transition-colors">Contact Us</a></li>
-            <li><a href="mailto:support@thetutortrack.com" class="hover:text-indigo-600 transition-colors">Email
-                Support</a></li>
-            <li><a href="#" class="hover:text-indigo-600 transition-colors">Kochi Network</a></li>
+
+        <!-- Col 3: Product -->
+        <div class="space-y-6">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Product</h4>
+          <ul class="space-y-4">
+            <li><a href="/#features" class="text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors no-underline">Features</a></li>
+            <li><a href="/pricing" class="text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors no-underline">Pricing</a></li>
+            <li><a href="/#testimonials" class="text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors no-underline">Testimonials</a></li>
           </ul>
         </div>
-        <div>
-          <h4 class="font-bold text-slate-900 mb-6">Legal</h4>
-          <ul class="space-y-4 text-slate-600">
-            <li><a href="/privacy" class="hover:text-indigo-600 transition-colors">Privacy Policy</a></li>
-            <li><a href="/terms" class="hover:text-indigo-600 transition-colors">Terms of Service</a></li>
-          </ul>
+
+        <!-- Col 4: Connect -->
+        <div class="space-y-6">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Connect</h4>
+          <div class="flex gap-4">
+            <a href="#" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:border-indigo-200 hover:shadow-md transition-all"><i data-lucide="linkedin" class="w-5 h-5"></i></a>
+            <a href="#" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-pink-600 hover:border-pink-200 hover:shadow-md transition-all"><i data-lucide="instagram" class="w-5 h-5"></i></a>
+            <a href="/contact" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:border-indigo-200 hover:shadow-md transition-all"><i data-lucide="mail" class="w-5 h-5"></i></a>
+          </div>
+          <p class="text-xs text-slate-400 font-medium">Join our Kochi Educator Network</p>
         </div>
       </div>
-      <div
-        class="pt-8 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-slate-500">
-        <p>© 2026 The Tutor Track · Made with love, from God's own country.</p>
+
+      <div class="pt-8 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4">
+        <p class="text-[12px] text-slate-400 font-medium tracking-tight">© 2026 The Tutor Track AI. All rights reserved.</p>
+        <p class="text-[12px] text-slate-400 font-medium tracking-tight flex items-center gap-1.5">Made with <i data-lucide="heart" class="w-3.5 h-3.5 text-pink-500 fill-pink-500"></i> from God's own country.</p>
       </div>
     </div>
   </footer>
 
+  <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
   <script>
     lucide.createIcons();
+    
+    // Framer Motion Shortcut
+    const { animate, stagger, inView, scroll } = Motion;
   </script>
   {% block extra_scripts %}{% endblock %}
 
   <script>
-    // Site header scroll state. Adds .is-scrolled past 16px so the fixed
-    // logo + nav pill sit on a translucent surface instead of floating over
-    // raw page content. rAF-throttled to avoid scroll jank.
+    // Premium Sticky Header Logic
     (function () {
-      var header = document.getElementById('site-header');
+      const header = document.getElementById('site-header');
       if (!header) return;
-      var ticking = false;
-      function update() {
-        var scrolled = (window.pageYOffset || document.documentElement.scrollTop) > 16;
-        header.classList.toggle('is-scrolled', scrolled);
-        ticking = false;
-      }
-      function onScroll() {
-        if (!ticking) { window.requestAnimationFrame(update); ticking = true; }
-      }
-      window.addEventListener('scroll', onScroll, { passive: true });
-      update();
+      
+      window.addEventListener('scroll', () => {
+        if (window.scrollY > 20) {
+          header.classList.add('bg-white/80', 'backdrop-blur-xl', 'border-slate-200/50', 'shadow-sm', 'py-2');
+          header.classList.remove('border-transparent', 'py-4');
+        } else {
+          header.classList.remove('bg-white/80', 'backdrop-blur-xl', 'border-slate-200/50', 'shadow-sm', 'py-2');
+          header.classList.add('border-transparent', 'py-4');
+        }
+      }, { passive: true });
     })();
 
-    // F6: mobile menu toggle.
+    // Mobile menu toggle
     (function () {
-      var btn = document.getElementById('mobile-menu-btn');
-      var menu = document.getElementById('mobile-menu');
-      var iOpen = document.getElementById('mobile-menu-icon-open');
-      var iClose = document.getElementById('mobile-menu-icon-close');
-      if (!btn || !menu) return;
-      function setOpen(open) {
-        menu.classList.toggle('hidden', !open);
-        iOpen.classList.toggle('hidden', open);
-        iClose.classList.toggle('hidden', !open);
-        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        document.body.style.overflow = open ? 'hidden' : '';
-      }
-      btn.addEventListener('click', function () {
-        setOpen(menu.classList.contains('hidden'));
-      });
-      menu.addEventListener('click', function (e) {
-        // Close when a link inside is tapped.
-        if (e.target.closest('a')) setOpen(false);
-      });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') setOpen(false);
+      const btn = document.getElementById('mobile-menu-btn');
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        // Basic toggle for now
+        const nav = document.querySelector('header nav');
+        if (nav) nav.classList.toggle('hidden');
       });
     })();
   </script>

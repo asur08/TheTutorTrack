@@ -238,11 +238,9 @@
 <!-- Ensure progress bars animate -->
 <script>
   document.addEventListener("DOMContentLoaded", () => {
-    setTimeout(() => {
-      document.querySelectorAll('.js-progress-bar').forEach(function(el) {
-        el.style.width = el.dataset.pct + '%';
-      });
-    }, 500);
+    document.querySelectorAll('.js-progress-bar').forEach(function(el) {
+      el.style.width = el.dataset.pct + '%';
+    });
   });
 </script>
 {% endblock %}
