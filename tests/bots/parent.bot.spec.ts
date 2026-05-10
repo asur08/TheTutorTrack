@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { readSharedState } from './utils';
+import { readSharedState, updateSharedState } from './utils';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -33,6 +33,7 @@ test.describe('Parent Bot', () => {
     // Look for indicators that a child is linked
     await expect(page.locator('body')).toContainText(/Attendance|Syllabus|Insights|My Children/i);
     console.log("Bot Info: Claim verified on dashboard");
+    updateSharedState('last_url', page.url());
   });
 
   test('Health Check: Parent Dashboard', async ({ page }) => {
@@ -40,5 +41,6 @@ test.describe('Parent Bot', () => {
     await page.waitForURL('**/parent/dashboard');
     await expect(page.locator('body')).toContainText(/Logout/i);
     console.log("Bot Info: Health Check Passed");
+    updateSharedState('last_url', page.url());
   });
 });

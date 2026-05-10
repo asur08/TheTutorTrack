@@ -42,7 +42,7 @@ test.describe('Teacher Bot', () => {
     
     if (familyCode) {
       updateSharedState('last_family_code', familyCode.trim());
-    }
+    updateSharedState('last_url', page.url());
     expect(familyCode).toBeTruthy();
   });
 
@@ -51,5 +51,6 @@ test.describe('Teacher Bot', () => {
     await page.waitForURL(url => url.pathname === '/' || url.pathname.includes('dashboard'));
     // Use first() to avoid strict mode violation
     await expect(page.locator('h2:has-text("Active Classes")').first()).toBeAttached();
+    updateSharedState('last_url', page.url());
   });
 });

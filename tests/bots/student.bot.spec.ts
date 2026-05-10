@@ -14,7 +14,7 @@ test.describe('Student Bot', () => {
     if (code) {
       updateSharedState('last_student_code', code.trim());
     }
-    
+    updateSharedState('last_url', page.url());
     expect(code).toBeTruthy();
   });
 
@@ -22,5 +22,6 @@ test.describe('Student Bot', () => {
     await page.goto('/testing/login-as-student');
     await page.waitForURL('**/student-dashboard');
     await expect(page.locator('h1:has-text("Welcome")')).toBeAttached();
+    updateSharedState('last_url', page.url());
   });
 });

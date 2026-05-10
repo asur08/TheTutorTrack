@@ -46,6 +46,9 @@ class TutorTrackOrchestrator:
             
             if process.returncode == 0:
                 print(f"Orchestrator: {bot_name.upper()} Bot completed successfully.")
+                
+                # Trigger Design Bot Audit
+                self.trigger_design_audit(bot_name)
                 return True
             else:
                 print(f"Orchestrator Error: {bot_name.upper()} Bot failed with exit code {process.returncode}.")
@@ -53,6 +56,31 @@ class TutorTrackOrchestrator:
         except Exception as e:
             print(f"Orchestrator Exception: {str(e)}")
             return False
+
+    def trigger_design_audit(self, bot_name):
+        """Trigger the DesignBot using the last URL from shared state."""
+        try:
+            if not os.path.exists(self.state_path):
+                return
+
+            with open(self.state_path, "r") as f:
+                state = json.load(f)
+            
+            last_url = state.get("last_url")
+            if not last_url:
+                print(f"Orchestrator: No 'last_url' found for {bot_name} audit.")
+                return
+
+            # Call DesignBot
+            print(f"Orchestrator: Triggering Design Audit for {last_url}...")
+            # Use the venv python
+            python_path = os.path.join("venv", "bin", "python")
+            design_script = os.path.join("scripts", "design_bot.py")
+            
+            subprocess.run([python_path, design_script, last_url], check=False)
+            
+        except Exception as e:
+            print(f"Orchestrator: Design Audit failed: {e}")
 
     def execute_command(self, command):
         command = command.lower()
