@@ -35,23 +35,30 @@ function GoogleIcon({ className }: { className?: string }) {
 
 export function GoogleAuthCard() {
   const router = useRouter()
-  const [loading, setLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
 
   const handleSignIn = async () => {
-    setLoading(true)
+    if (isLoading) return;
+    setIsLoading(true)
+    
     try {
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      const origin = typeof window !== 'undefined' ? window.location.origin : ''
+      const redirectTo = `${origin}/auth/callback`
+      
+      const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo,
         },
       })
 
       if (error) throw error
+      // Note: If successful, the browser will redirect away.
+      // We do NOT set isLoading(false) here to physically prevent double-taps 
+      // while the browser handles the navigation.
     } catch (error) {
       console.error("🚨 GOOGLE AUTH FAILURE DETECTED:", error.message || error);
-    } finally {
-      setLoading(false)
+      setIsLoading(false)
     }
   }
 
@@ -82,10 +89,10 @@ export function GoogleAuthCard() {
             variant="outline"
             className="w-full h-14 text-base font-bold gap-3 hover:bg-slate-50 border-slate-200 rounded-2xl shadow-sm transition-all active:scale-[0.98]"
             onClick={handleSignIn}
-            disabled={loading}
+            disabled={isLoading}
           >
             <GoogleIcon className="size-5" />
-            {loading ? "Connecting..." : "Continue with Google"}
+            {isLoading ? "Connecting..." : "Continue with Google"}
           </Button>
           
           <p className="text-center text-xs font-bold text-slate-400 px-6 uppercase tracking-widest leading-loose">

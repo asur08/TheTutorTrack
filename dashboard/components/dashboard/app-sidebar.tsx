@@ -75,12 +75,12 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="border-b border-sidebar-border px-4 py-4">
+      <SidebarHeader className="border-none shadow-none bg-transparent pl-10 py-8">
         <div className="flex items-center gap-3">
           <img 
             src="/logo_v8.png" 
             alt="TutorTrack Logo" 
-            className="h-12 w-auto [filter:drop-shadow(0px_2px_4px_rgba(0,0,0,0.1))]" 
+            className="h-24 w-auto [filter:drop-shadow(0px_2px_4px_rgba(0,0,0,0.1))] [image-rendering:-webkit-optimize-contrast]" 
           />
           <div className="flex flex-col group-data-[collapsible=icon]:hidden">
             <span className="text-xs text-muted-foreground font-medium">Teacher Portal</span>
@@ -89,7 +89,7 @@ export function AppSidebar() {
       </SidebarHeader>
       
       <SidebarContent>
-        <SidebarGroup>
+        <SidebarGroup className="-mt-6">
           <SidebarGroupLabel>Global Navigation</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>

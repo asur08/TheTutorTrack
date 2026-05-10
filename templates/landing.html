@@ -12,6 +12,32 @@
   .animate-fade-in-up {
     animation: fade-in-up 0.6s ease-out forwards;
   }
+
+  .role-card {
+    transition: box-shadow 0.3s ease, transform 0.3s ease;
+  }
+  
+  .role-card-image-wrapper {
+    height: 220px;
+    position: relative;
+    overflow: hidden;
+    border-top-left-radius: 1rem;
+    border-top-right-radius: 1rem;
+  }
+  
+  .role-card-image-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: -webkit-optimize-contrast;
+  }
+
+  .role-card-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.4) 0%, transparent 40%);
+    pointer-events: none;
+  }
 </style>
 {% endblock %}
 
@@ -102,45 +128,54 @@
       
       <div class="grid md:grid-cols-3 gap-8">
         <!-- Tutor Card -->
-        <div class="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group cursor-default">
-          <div class="w-14 h-14 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-            <i data-lucide="graduation-cap" class="w-7 h-7"></i>
+        <div class="role-card bg-white rounded-2xl border border-slate-100 shadow-sm transition-all group cursor-default overflow-hidden flex flex-col h-full">
+          <div class="role-card-image-wrapper">
+            <img src="{{ url_for('static', filename='images/Teacher.jpg') }}" alt="Tutor" />
+            <div class="role-card-overlay"></div>
           </div>
-          <h3 class="text-2xl font-bold text-slate-900 mb-4">I'm a Tutor</h3>
-          <p class="text-slate-600 mb-8 leading-relaxed">
-            Manage classes, track attendance, grade exams, and get AI-drafted parent updates automatically.
-          </p>
-          <a href="/signup?role=teacher" class="flex items-center gap-2 font-semibold text-indigo-600 hover:gap-3 transition-all no-underline">
-            Start teaching <i data-lucide="arrow-right" class="w-5 h-5"></i>
-          </a>
+          <div class="p-10 flex flex-col flex-1">
+            <h3 class="text-2xl font-bold text-slate-900 mb-4">I'm a Tutor</h3>
+            <p class="text-slate-600 mb-8 leading-relaxed flex-1">
+              Manage classes, track attendance, grade exams, and get AI-drafted parent updates automatically.
+            </p>
+            <a href="/signup?role=teacher" class="flex items-center gap-2 font-semibold text-indigo-600 hover:gap-3 transition-all no-underline">
+              Start teaching <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </a>
+          </div>
         </div>
         
         <!-- Parent Card -->
-        <div class="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group cursor-default">
-          <div class="w-14 h-14 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-            <i data-lucide="users" class="w-7 h-7"></i>
+        <div class="role-card bg-white rounded-2xl border border-slate-100 shadow-sm transition-all group cursor-default overflow-hidden flex flex-col h-full">
+          <div class="role-card-image-wrapper">
+            <img src="{{ url_for('static', filename='images/Parent.jpg') }}" alt="Parent" />
+            <div class="role-card-overlay"></div>
           </div>
-          <h3 class="text-2xl font-bold text-slate-900 mb-4">I'm a Parent</h3>
-          <p class="text-slate-600 mb-8 leading-relaxed">
-            Monitor your child's progress, fee payments, and receive real-time performance updates on your phone.
-          </p>
-          <a href="/signup?role=parent" class="flex items-center gap-2 font-semibold text-indigo-600 hover:gap-3 transition-all no-underline">
-            View progress <i data-lucide="arrow-right" class="w-5 h-5"></i>
-          </a>
+          <div class="p-10 flex flex-col flex-1">
+            <h3 class="text-2xl font-bold text-slate-900 mb-4">I'm a Parent</h3>
+            <p class="text-slate-600 mb-8 leading-relaxed flex-1">
+              Monitor your child's progress, fee payments, and receive real-time performance updates on your phone.
+            </p>
+            <a href="/signup?role=parent" class="flex items-center gap-2 font-semibold text-indigo-600 hover:gap-3 transition-all no-underline">
+              View progress <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </a>
+          </div>
         </div>
         
         <!-- Student Card -->
-        <div class="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl transition-all group cursor-default">
-          <div class="w-14 h-14 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-            <i data-lucide="book-open" class="w-7 h-7"></i>
+        <div class="role-card bg-white rounded-2xl border border-slate-100 shadow-sm transition-all group cursor-default overflow-hidden flex flex-col h-full">
+          <div class="role-card-image-wrapper">
+            <img src="{{ url_for('static', filename='images/Student.jpg') }}" alt="Student" />
+            <div class="role-card-overlay"></div>
           </div>
-          <h3 class="text-2xl font-bold text-slate-900 mb-4">I'm a Student</h3>
-          <p class="text-slate-600 mb-8 leading-relaxed">
-            Create your account to track progress, take quizzes, and earn rewards on your personalized learning quest.
-          </p>
-          <a href="/signup?role=student" class="flex items-center gap-2 font-semibold text-indigo-600 hover:gap-3 transition-all no-underline">
-            Create account <i data-lucide="arrow-right" class="w-5 h-5"></i>
-          </a>
+          <div class="p-10 flex flex-col flex-1">
+            <h3 class="text-2xl font-bold text-slate-900 mb-4">I'm a Student</h3>
+            <p class="text-slate-600 mb-8 leading-relaxed flex-1">
+              Create your account to track progress, take quizzes, and earn rewards on your personalized learning quest.
+            </p>
+            <a href="/signup?role=student" class="flex items-center gap-2 font-semibold text-indigo-600 hover:gap-3 transition-all no-underline">
+              Create account <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -439,6 +474,22 @@
 
   inView(".js-reveal-up", ({ target }) => {
     animate(target, { opacity: [0, 1], y: [40, 0] }, { duration: 0.8, delay: 0.2 });
+  });
+
+  // Card Hover Animations (Framer Motion style)
+  document.querySelectorAll('.role-card').forEach(card => {
+    card.addEventListener('mouseenter', () => {
+      animate(card, { 
+        y: -5, 
+        boxShadow: "0 20px 40px -15px rgba(0, 0, 0, 0.1)" 
+      }, { duration: 0.3 });
+    });
+    card.addEventListener('mouseleave', () => {
+      animate(card, { 
+        y: 0, 
+        boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)" 
+      }, { duration: 0.3 });
+    });
   });
 
   async function submitContactForm(event) {
