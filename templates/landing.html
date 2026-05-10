@@ -37,50 +37,35 @@
     }
   }
 
-  .feature-tab {
-    cursor: pointer;
-    transition: all 0.3s ease;
-    border-left: 4px solid transparent;
-    opacity: 0.5;
-    padding-block: 24px;
-    box-sizing: border-box;
+  .feature-card-interactive {
+    padding: 24px;
+    border-radius: 1rem;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
   }
 
-  .feature-tab.active {
-    opacity: 1;
-    border-left-color: var(--color-indigo-600);
-    background: linear-gradient(to right, rgba(79, 70, 229, 0.05), transparent);
+  .feature-card-interactive:hover {
+    background-color: #F8F9FE; /* subtle light purple/gray */
   }
 
-  .feature-tab.active h3 {
-    color: var(--color-indigo-600);
+  .feature-icon-wrapper {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: #f3f0ff; /* bg-purple-100 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4f46e5; /* Brand Purple */
   }
 
-  .feature-visual-container {
-    position: relative;
-    border-radius: 1.5rem;
-    overflow: visible;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
-    background: white;
-    border: 1px solid rgba(0, 0, 0, 0.05);
-    height: 500px;
-    width: 100%;
-  }
-
-  .feature-display-image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    border-radius: 1.5rem;
-    pointer-events: none;
-  }
-
-  .feature-display-image.active {
-    opacity: 1;
-    pointer-events: auto;
+  .feature-audience-header {
+    font-size: 0.875rem; /* text-sm */
+    font-weight: 600;
+    color: #4f46e5;
+    text-transform: uppercase;
+    letter-spacing: 0.15em; /* tracking-widest */
+    margin-bottom: 24px;
   }
   
   .role-card-image-wrapper img {
@@ -265,7 +250,7 @@
     </div>
   </section>
 
-  <!-- Interactive Feature Showcase -->
+  <!-- Refined 8-Feature Grid -->
   <section id="features" class="py-24 bg-white">
     <div class="container mx-auto px-6">
       <div class="max-w-3xl mb-20">
@@ -277,71 +262,94 @@
         </p>
       </div>
 
-      <div class="grid lg:grid-cols-2 gap-12 lg:gap-24 items-start" id="feature-showcase-grid">
-        <!-- Left: Interactive Tabs -->
-        <div class="space-y-4">
-          <div class="feature-tab active p-8 rounded-xl" data-index="0" data-feature="quest">
-            <h3 class="text-2xl font-bold text-slate-900 mb-3 transition-colors">AI-Driven Quest Maps</h3>
-            <p class="text-slate-600 text-lg leading-relaxed">
-              Personalized learning paths that gamify progress. Students follow their unique journey, unlocking badges and achievements as they master each topic.
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-12 md:gap-y-6">
+        <!-- Teachers Column -->
+        <div class="space-y-2">
+          <h4 class="feature-audience-header ml-6">FOR TEACHERS</h4>
+          
+          <div class="feature-card-interactive">
+            <div class="feature-icon-wrapper">
+              <i data-lucide="message-square" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mt-4 mb-2">WhatsApp Automation</h3>
+            <p class="text-base text-slate-500 leading-relaxed">
+              Keep parents in the loop effortlessly with instant updates on attendance and daily progress.
             </p>
           </div>
 
-          <div class="feature-tab p-8 rounded-xl" data-index="1" data-feature="whatsapp">
-            <h3 class="text-2xl font-bold text-slate-900 mb-3 transition-colors">WhatsApp Parent Automation</h3>
-            <p class="text-slate-600 text-lg leading-relaxed">
-              Keep parents in the loop effortlessly. Instant updates on attendance, exam results, and monthly progress reports sent directly to their phones.
+          <div class="feature-card-interactive">
+            <div class="feature-icon-wrapper">
+              <i data-lucide="wallet" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mt-4 mb-2">Automated Fee Ledger</h3>
+            <p class="text-base text-slate-500 leading-relaxed">
+              Track dues without spreadsheets. Smart automated reminders ensure you never miss a payment.
             </p>
           </div>
 
-          <div class="feature-tab p-8 rounded-xl" data-index="2" data-feature="ledger">
-            <h3 class="text-2xl font-bold text-slate-900 mb-3 transition-colors">Automated Fee Ledger</h3>
-            <p class="text-slate-600 text-lg leading-relaxed">
-              Track dues without spreadsheets. Automated reminders and smart payment tracking ensure you never miss a payment while maintaining a professional audit trail.
+          <div class="feature-card-interactive">
+            <div class="feature-icon-wrapper">
+              <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mt-4 mb-2">Intelligent Heatmaps</h3>
+            <p class="text-base text-slate-500 leading-relaxed">
+              Visual analytics for your whole batch. Instantly identify which topics are mastered and who needs support.
             </p>
           </div>
 
-          <div class="feature-tab p-8 rounded-xl" data-index="3" data-feature="heatmaps">
-            <h3 class="text-2xl font-bold text-slate-900 mb-3 transition-colors">Intelligent Heatmaps</h3>
-            <p class="text-slate-600 text-lg leading-relaxed">
-              Visual analytics for the whole batch. Instantly identify which topics are being mastered and where your students need more support.
+          <div class="feature-card-interactive">
+            <div class="feature-icon-wrapper">
+              <i data-lucide="file-text" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mt-4 mb-2">AI-Drafted Reports</h3>
+            <p class="text-base text-slate-500 leading-relaxed">
+              Generate comprehensive, personalized progress reports for every student with a single click.
             </p>
           </div>
         </div>
 
-        <!-- Right: Sticky Visuals -->
-        <div class="lg:sticky lg:top-32">
-          <div class="feature-visual-container">
-            <img 
-              id="feature-img-0"
-              src="{{ url_for('static', filename='images/quest-map-minimal.png') }}" 
-              alt="AI-Driven Quest Maps Dashboard" 
-              class="feature-display-image active"
-            />
-            <img 
-              id="feature-img-1"
-              src="{{ url_for('static', filename='images/parent-engagement-premium.png') }}" 
-              alt="WhatsApp Parent Automation Preview" 
-              class="feature-display-image"
-            />
-            <img 
-              id="feature-img-2"
-              src="{{ url_for('static', filename='images/hero_carousel/designarena_image_4gug79lj.jpg') }}" 
-              alt="Automated Fee Ledger Dashboard" 
-              class="feature-display-image"
-            />
-            <img 
-              id="feature-img-3"
-              src="{{ url_for('static', filename='images/hero_carousel/designarena_image_tkznrar8.png') }}" 
-              alt="Intelligent Heatmaps Analytics" 
-              class="feature-display-image"
-            />
+        <!-- Parents Column -->
+        <div class="space-y-2 mt-12 md:mt-0">
+          <h4 class="feature-audience-header ml-6">FOR PARENTS</h4>
+
+          <div class="feature-card-interactive">
+            <div class="feature-icon-wrapper">
+              <i data-lucide="trending-up" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mt-4 mb-2">Real-Time Progress</h3>
+            <p class="text-base text-slate-500 leading-relaxed">
+              Monitor your child's grades, completed lessons, and skill proficiency the moment they happen.
+            </p>
           </div>
-          
-          <!-- Decorative element -->
-          <div class="mt-8 flex items-center justify-center space-x-2 text-slate-400 text-sm font-medium">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span>Click any feature to see the dashboard preview</span>
+
+          <div class="feature-card-interactive">
+            <div class="feature-icon-wrapper">
+              <i data-lucide="credit-card" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mt-4 mb-2">Frictionless Payments</h3>
+            <p class="text-base text-slate-500 leading-relaxed">
+              Receive polite reminders and pay tuition fees securely through direct digital links with instant receipts.
+            </p>
+          </div>
+
+          <div class="feature-card-interactive">
+            <div class="feature-icon-wrapper">
+              <i data-lucide="compass" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mt-4 mb-2">Learning Quest Maps</h3>
+            <p class="text-base text-slate-500 leading-relaxed">
+              See exactly what your child is learning. Follow their personalized journey as they unlock new academic achievements.
+            </p>
+          </div>
+
+          <div class="feature-card-interactive">
+            <div class="feature-icon-wrapper">
+              <i data-lucide="cloud" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mt-4 mb-2">Smart Study Vault</h3>
+            <p class="text-base text-slate-500 leading-relaxed">
+              Get direct access to a clean, organized hub of all your child's class notes, assignments, and video lectures.
+            </p>
           </div>
         </div>
       </div>
@@ -363,8 +371,8 @@
           </div>
           <h3 class="text-2xl font-bold text-slate-900 mb-2">Pro Plan</h3>
           <div class="flex items-baseline gap-1 mb-6">
-            <span class="text-4xl font-extrabold text-slate-900">Rs. 50</span>
-            <span class="text-slate-500 font-medium">/student/month</span>
+            <span class="text-4xl font-extrabold text-slate-900">Rs. 75</span>
+            <span class="text-slate-500 font-medium">/student/teacher/month</span>
           </div>
           <ul class="space-y-4 mb-8">
             <li class="flex items-center gap-3 text-slate-700">
@@ -623,50 +631,6 @@
     }, 5000);
   })();
 
-  // Feature Showcase Tabs Logic
-  (function() {
-    const tabs = document.querySelectorAll('.feature-tab');
-    const visualImages = document.querySelectorAll('.feature-display-image');
-    let activeIndex = 0;
-    
-    tabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        const nextIndex = parseInt(tab.getAttribute('data-index'));
-        if (activeIndex === nextIndex) return;
-        
-        const oldImage = document.getElementById(`feature-img-${activeIndex}`);
-        const newImage = document.getElementById(`feature-img-${nextIndex}`);
-        
-        // Update Tabs
-        tabs.forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-        
-        // Premium Cross-Fade with Motion
-        if (window.Motion) {
-          const { animate } = window.Motion;
-          
-          // Fade out old
-          animate(oldImage, { opacity: 0 }, { duration: 0.2 }).finished.then(() => {
-            oldImage.classList.remove('active');
-          });
-          
-          // Fade in new
-          newImage.classList.add('active');
-          animate(newImage, { opacity: 1 }, { duration: 0.3 });
-          
-          // Small container scale feedback
-          const container = document.querySelector('.feature-visual-container');
-          animate(container, { scale: [1, 1.01, 1] }, { duration: 0.4 });
-        } else {
-          // Fallback if Motion isn't available
-          visualImages.forEach(img => img.classList.remove('active'));
-          newImage.classList.add('active');
-        }
-        
-        activeIndex = nextIndex;
-      });
-    });
-  })();
 
   async function submitContactForm(event) {
     event.preventDefault();
