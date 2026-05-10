@@ -14,6 +14,7 @@ The platform is transitioning from a flat-rate teacher model to a high-fidelity 
 - **`subscriptions` table**: Tracks active plan per teacher (`user_id`).
 - **`fee_ledger` logic**: Remained as-is for student fee collection, but the teacher's subscription billing will now count `active_students` in the linked batches to generate the monthly platform invoice.
 
+
 ## 2. Marketing Head's Insights (Strategic Positioning)
 *Authored by: Head of Marketing*
 

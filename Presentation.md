@@ -77,10 +77,10 @@ TutorTrack provides a highly scalable, transparent subscription and payment mech
 
 | Attribute | Subscription Details |
 | :--- | :--- |
-| **Model** | Per-Student-Per-Month (PSPM) |
-| **Standard Tier** | ₹149 /student/month |
-| **Enterprise Tier** | ₹249 /student/month |
+| **Plan Name** | Wholesale Pro |
+| **Price** | ₹149 per student/month |
 | **Core Included Benefits** | Complete student roster access, NCERT automated syllabus tracker, full parent portal activation, generative AI quiz access, automated fee due calculations. |
+
 
 ### 💳 How Tutors Collect Fees
 TutorTrack simplifies fee collection through its **Automated Fee Ledger**:
