@@ -28,6 +28,54 @@
   #hero-carousel {
     aspect-ratio: 16 / 10;
     width: 100%;
+    min-height: 300px;
+  }
+
+  @media (min-width: 1024px) {
+    #hero-carousel {
+      min-height: 480px;
+    }
+  }
+
+  .feature-tab {
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border-left: 4px solid transparent;
+    opacity: 0.5;
+  }
+
+  .feature-tab.active {
+    opacity: 1;
+    border-left-color: var(--color-indigo-600);
+    background: linear-gradient(to right, rgba(79, 70, 229, 0.05), transparent);
+  }
+
+  .feature-tab.active h3 {
+    color: var(--color-indigo-600);
+  }
+
+  .feature-visual-container {
+    position: relative;
+    border-radius: 1.5rem;
+    overflow: hidden;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+    background: white;
+    border: 1px solid rgba(0, 0, 0, 0.05);
+  }
+
+  .feature-display-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.5s ease-in-out;
+  }
+
+  .feature-display-image.active {
+    opacity: 1;
+    position: relative;
   }
   
   .role-card-image-wrapper img {
@@ -212,50 +260,84 @@
     </div>
   </section>
 
-  <!-- Quest Map Section -->
-  <section id="features" class="py-24 overflow-hidden bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid lg:grid-cols-2 gap-16 items-center">
-        <div class="order-2 lg:order-1 relative">
-          <div class="absolute inset-0 bg-indigo-50 rounded-3xl -rotate-3 scale-105"></div>
-          <img 
-            src="{{ url_for('static', filename='images/quest-map-minimal.png') }}" 
-            alt="AI Quest Map" 
-            class="relative rounded-3xl shadow-xl border border-slate-100 w-full z-10"
-          />
+  <!-- Interactive Feature Showcase -->
+  <section id="features" class="py-24 bg-white">
+    <div class="container mx-auto px-6">
+      <div class="max-w-3xl mb-20">
+        <h2 class="text-4xl lg:text-5xl font-bold text-slate-900 mb-6 tracking-tight">
+          Everything you need to <span class="text-indigo-600">scale your academy.</span>
+        </h2>
+        <p class="text-xl text-slate-600 leading-relaxed">
+          Powerful tools designed to eliminate administrative friction and let you focus on what you do best: teaching.
+        </p>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-16 items-start">
+        <!-- Left: Interactive Tabs -->
+        <div class="space-y-4">
+          <div class="feature-tab active p-8 rounded-xl" data-feature="quest">
+            <h3 class="text-2xl font-bold text-slate-900 mb-3 transition-colors">AI-Driven Quest Maps</h3>
+            <p class="text-slate-600 text-lg leading-relaxed">
+              Personalized learning paths that gamify progress. Students follow their unique journey, unlocking badges and achievements as they master each topic.
+            </p>
+          </div>
+
+          <div class="feature-tab p-8 rounded-xl" data-feature="whatsapp">
+            <h3 class="text-2xl font-bold text-slate-900 mb-3 transition-colors">WhatsApp Parent Automation</h3>
+            <p class="text-slate-600 text-lg leading-relaxed">
+              Keep parents in the loop effortlessly. Instant updates on attendance, exam results, and monthly progress reports sent directly to their phones.
+            </p>
+          </div>
+
+          <div class="feature-tab p-8 rounded-xl" data-feature="ledger">
+            <h3 class="text-2xl font-bold text-slate-900 mb-3 transition-colors">Automated Fee Ledger</h3>
+            <p class="text-slate-600 text-lg leading-relaxed">
+              Track dues without spreadsheets. Automated reminders and smart payment tracking ensure you never miss a payment while maintaining a professional audit trail.
+            </p>
+          </div>
+
+          <div class="feature-tab p-8 rounded-xl" data-feature="heatmaps">
+            <h3 class="text-2xl font-bold text-slate-900 mb-3 transition-colors">Intelligent Heatmaps</h3>
+            <p class="text-slate-600 text-lg leading-relaxed">
+              Visual analytics for the whole batch. Instantly identify which topics are being mastered and where your students need more support.
+            </p>
+          </div>
         </div>
-        <div class="order-1 lg:order-2">
-          <div class="w-12 h-1 bg-indigo-600 mb-6"></div>
-          <h2 class="text-4xl font-bold text-slate-900 mb-6 tracking-tight">Gamify Learning with <span class="text-indigo-600">Quest Maps</span></h2>
-          <p class="text-lg text-slate-600 mb-8 leading-relaxed">
-            Our proprietary AI creates dynamic learning paths for every student. It's not just a syllabus; it's a journey where every milestone achieved unlocks new potential.
-          </p>
-          <ul class="space-y-4">
-            <li class="flex items-center gap-3 text-slate-700 font-medium">
-              <div class="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0">
-                <i data-lucide="check-circle-2" class="w-4 h-4 text-indigo-600"></i>
-              </div>
-              Personalized learning trajectories
-            </li>
-            <li class="flex items-center gap-3 text-slate-700 font-medium">
-              <div class="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0">
-                <i data-lucide="check-circle-2" class="w-4 h-4 text-indigo-600"></i>
-              </div>
-              Real-time difficulty adjustment
-            </li>
-            <li class="flex items-center gap-3 text-slate-700 font-medium">
-              <div class="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0">
-                <i data-lucide="check-circle-2" class="w-4 h-4 text-indigo-600"></i>
-              </div>
-              Visual milestone tracking
-            </li>
-            <li class="flex items-center gap-3 text-slate-700 font-medium">
-              <div class="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0">
-                <i data-lucide="check-circle-2" class="w-4 h-4 text-indigo-600"></i>
-              </div>
-              Reward-based motivation system
-            </li>
-          </ul>
+
+        <!-- Right: Sticky Visuals -->
+        <div class="lg:sticky lg:top-32">
+          <div class="feature-visual-container aspect-[4/3] lg:aspect-[16/10]">
+            <img 
+              id="feature-img-quest"
+              src="{{ url_for('static', filename='images/quest-map-minimal.png') }}" 
+              alt="AI-Driven Quest Maps Dashboard" 
+              class="feature-display-image active"
+            />
+            <img 
+              id="feature-img-whatsapp"
+              src="{{ url_for('static', filename='images/parent-engagement-premium.png') }}" 
+              alt="WhatsApp Parent Automation Preview" 
+              class="feature-display-image"
+            />
+            <img 
+              id="feature-img-ledger"
+              src="{{ url_for('static', filename='screenshots/dashboard.png') }}" 
+              alt="Automated Fee Ledger Dashboard" 
+              class="feature-display-image"
+            />
+            <img 
+              id="feature-img-heatmaps"
+              src="{{ url_for('static', filename='images/hero-education.jpg') }}" 
+              alt="Intelligent Heatmaps Analytics" 
+              class="feature-display-image"
+            />
+          </div>
+          
+          <!-- Decorative element -->
+          <div class="mt-8 flex items-center justify-center space-x-2 text-slate-400 text-sm font-medium">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>Click any feature to see the dashboard preview</span>
+          </div>
         </div>
       </div>
     </div>
@@ -534,6 +616,36 @@
       currentIndex = (currentIndex + 1) % images.length;
       images[currentIndex].classList.add('active');
     }, 5000);
+  })();
+
+  // Feature Showcase Tabs Logic
+  (function() {
+    const tabs = document.querySelectorAll('.feature-tab');
+    const visualImages = document.querySelectorAll('.feature-display-image');
+    
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const feature = tab.getAttribute('data-feature');
+        
+        // Update Tabs
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        
+        // Update Images
+        visualImages.forEach(img => {
+          img.classList.remove('active');
+          if (img.id === `feature-img-${feature}`) {
+            img.classList.add('active');
+          }
+        });
+        
+        // Optional: Trigger a small animation on the image container
+        const container = document.querySelector('.feature-visual-container');
+        if (container && window.Motion) {
+          Motion.animate(container, { scale: [1, 1.02, 1] }, { duration: 0.4 });
+        }
+      });
+    });
   })();
 
   async function submitContactForm(event) {
