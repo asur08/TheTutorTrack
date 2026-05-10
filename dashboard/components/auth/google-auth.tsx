@@ -57,7 +57,8 @@ export function GoogleAuthCard() {
       // We do NOT set isLoading(false) here to physically prevent double-taps 
       // while the browser handles the navigation.
     } catch (error) {
-      console.error("🚨 GOOGLE AUTH FAILURE DETECTED:", error.message || error);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      console.error("🚨 GOOGLE AUTH FAILURE DETECTED:", errorMessage);
       setIsLoading(false)
     }
   }

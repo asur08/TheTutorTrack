@@ -572,7 +572,7 @@ def calculate_teacher_bill(teacher) -> dict:
                     "reason": reason
                 })
     
-    rate_per_student = 50
+    rate_per_student = 75
     total_due = students_billed * rate_per_student
     
     # If teacher is in trial, they see the bill but pay ₹0
@@ -1320,7 +1320,7 @@ if _RUN_INLINE_MIGRATIONS:
         # Seed Wholesale Pro plan
         if not Plan.query.filter_by(name='Wholesale Pro').first():
             try:
-                db.session.add(Plan(name='Wholesale Pro', price=50, tier='student/month'))
+                db.session.add(Plan(name='Wholesale Pro', price=75, tier='student/month'))
                 db.session.commit()
                 print("[MIGRATION] Added Wholesale Pro plan.")
             except Exception as e:

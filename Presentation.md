@@ -77,8 +77,8 @@ TutorTrack provides a highly scalable, transparent subscription and payment mech
 
 | Attribute | Subscription Details |
 | :--- | :--- |
-| **Plan Name** | Wholesale Pro |
-| **Price** | ₹149 per student/month |
+| **Plan Name** | Pro Plan |
+| **Price** | ₹75 per student/month |
 | **Core Included Benefits** | Complete student roster access, NCERT automated syllabus tracker, full parent portal activation, generative AI quiz access, automated fee due calculations. |
 
 

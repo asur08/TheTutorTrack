@@ -130,15 +130,11 @@ TutorTrack AI is an all-in-one academic management and student success platform 
 
 TutorTrack AI follows a **Per-Student-Per-Month (PSPM)** model, ensuring that small tutors only pay for what they use, while larger institutes get the full power of AI at scale.
 
-### 1. The "Standard" Tier: ₹149 /student/month
+### 1. The "Pro" Plan: ₹75 /student/month
 - **Full AI Suite**: OCR Grading, Generative Quizzes, and AI Progress Reports.
 - **Financial Control**: Automated Fee Ledger & UPI Verification.
 - **Portals**: Teacher, Student, and Parent access included.
-
-### 2. The "Enterprise" Tier: ₹249 /student/month
-- **Custom Branding**: Use your own logo and colors across all portals.
-- **Priority Compute**: Faster Gemini processing for OCR and Quizzes.
-- **Multi-Tutor Support**: Add up to 3 assistant teachers to your dashboard.
+- **Trial**: 90 days of full access to all features.
 
 ---
 
