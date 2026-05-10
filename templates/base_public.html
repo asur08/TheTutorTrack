@@ -83,8 +83,10 @@
           <a href="/pricing" class="text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors no-underline">Pricing</a>
           <a href="/contact" class="text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors no-underline">Contact</a>
         </nav>
-        <div class="flex items-center gap-3 border-l border-slate-200 pl-6">
-          <a href="/login" class="text-sm font-bold text-slate-600 hover:text-indigo-600 px-4 py-2 rounded-xl transition-all no-underline">Sign In</a>
+        <div class="flex items-center gap-6 border-l border-slate-200 pl-6">
+          <a href="/login" class="flex items-center gap-3 no-underline transition-opacity hover:opacity-80">
+            <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack AI" class="h-8 w-auto">
+          </a>
           <a href="/signup" class="bg-indigo-600 text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-indigo-700 hover:shadow-lg hover:shadow-indigo-200 transition-all active:scale-95 no-underline">
             Get Started
           </a>

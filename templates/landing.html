@@ -31,27 +31,19 @@
           <h1 class="text-5xl lg:text-7xl font-black text-slate-900 leading-[1.1] mb-8 tracking-tighter">
             The Future of Tutoring in Kochi, <span class="text-indigo-600">Simplified.</span>
           </h1>
-          <p class="text-xl text-slate-600 mb-10 max-w-xl leading-relaxed font-medium">
+          <p class="text-xl text-slate-600 mb-6 max-w-xl leading-relaxed font-medium">
             Empower your teaching with AI-driven Quest Maps, automated parent updates, and real-time performance insights.
           </p>
-          <div class="flex flex-col sm:flex-row gap-4">
-            <a href="/signup" class="bg-indigo-600 text-white px-10 py-4.5 rounded-2xl font-bold text-lg hover:bg-indigo-700 hover:shadow-2xl hover:shadow-indigo-200 transition-all active:scale-95 no-underline flex items-center justify-center gap-3 group">
-              Start Teaching <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
-            </a>
-            <a href="#features" class="bg-white text-slate-700 border border-slate-200 px-10 py-4.5 rounded-2xl font-bold text-lg hover:bg-slate-50 transition-all flex items-center justify-center gap-2 no-underline">
-              Explore Features
-            </a>
-          </div>
         </div>
         
         <!-- Laptop Mockup Right -->
         <div class="relative js-reveal-right">
-          <div id="hero-laptop-mockup" class="relative z-10 transition-transform duration-500 ease-out preserve-3d">
+          <div class="relative z-10 transition-transform duration-500 ease-out preserve-3d">
             <!-- Laptop Frame -->
-            <div class="relative bg-slate-800 p-2 lg:p-3 rounded-[2rem] shadow-[0_50px_100px_-20px_rgba(0,0,0,0.25)] border-[8px] border-slate-900">
+            <div class="relative bg-slate-800 p-1 lg:p-2 rounded-[2rem] shadow-[0_50px_100px_-20px_rgba(0,0,0,0.25)] border-[8px] border-slate-900">
               <div class="aspect-[16/10] rounded-xl overflow-hidden bg-slate-100">
                 <img 
-                  src="{{ url_for('static', filename='stitch-designs/teacher_dashboard.png') }}" 
+                  src="{{ url_for('static', filename='screenshots/dashboard.png') }}" 
                   alt="Teacher Dashboard" 
                   class="w-full h-full object-cover"
                   loading="eager"
@@ -64,6 +56,37 @@
           
           <!-- Decorative Glow -->
           <div class="absolute -z-10 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[140%] h-[140%] bg-indigo-100 rounded-full blur-[100px] opacity-40"></div>
+        </div>
+      </div>
+
+      <!-- Feature CTAs (Spacious White Cards) -->
+      <div class="grid md:grid-cols-2 gap-10 mt-24 lg:mt-32 js-reveal-up">
+        <!-- Start Teaching Card -->
+        <div class="bg-white p-12 lg:p-16 rounded-[3rem] border border-slate-100 shadow-[0_10px_40px_-15px_rgba(0,0,0,0.05)] hover:shadow-2xl hover:shadow-indigo-100 transition-all group">
+          <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-8 group-hover:scale-110 transition-transform">
+            <i data-lucide="graduation-cap" class="w-8 h-8"></i>
+          </div>
+          <h3 class="text-3xl font-black text-slate-900 mb-6">Start Teaching</h3>
+          <p class="text-lg text-slate-600 mb-10 leading-relaxed font-medium">
+            Join the elite network of Kochi's tutors using AI to automate workflows and amplify student success.
+          </p>
+          <a href="/signup" class="inline-flex items-center gap-3 bg-indigo-600 text-white px-10 py-5 rounded-2xl font-bold text-lg hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-100 no-underline">
+            Sign Up Now <i data-lucide="arrow-right" class="w-6 h-6"></i>
+          </a>
+        </div>
+
+        <!-- Explore Features Card -->
+        <div class="bg-white p-12 lg:p-16 rounded-[3rem] border border-slate-100 shadow-[0_10px_40px_-15px_rgba(0,0,0,0.05)] hover:shadow-2xl hover:shadow-slate-100 transition-all group">
+          <div class="w-16 h-16 rounded-2xl bg-slate-50 text-slate-600 flex items-center justify-center mb-8 group-hover:scale-110 transition-transform">
+            <i data-lucide="zap" class="w-8 h-8"></i>
+          </div>
+          <h3 class="text-3xl font-black text-slate-900 mb-6">Explore Features</h3>
+          <p class="text-lg text-slate-600 mb-10 leading-relaxed font-medium">
+            Deep dive into Quest Maps, Automated Ledgers, and the AI Insight Engine built for modern education.
+          </p>
+          <a href="#features" class="inline-flex items-center gap-3 bg-slate-50 text-slate-700 px-10 py-5 rounded-2xl font-bold text-lg hover:bg-slate-100 transition-all no-underline">
+            View All Features <i data-lucide="chevron-down" class="w-6 h-6"></i>
+          </a>
         </div>
       </div>
     </div>
@@ -414,18 +437,9 @@
     }
   });
 
-  // Hero Laptop 3D Tilt
-  const laptop = document.getElementById('hero-laptop-mockup');
-  if (laptop) {
-    document.addEventListener('mousemove', (e) => {
-      const { clientX, clientY } = e;
-      const { innerWidth, innerHeight } = window;
-      const xPos = (clientX / innerWidth - 0.5) * 10; // Max 5 deg tilt
-      const yPos = (clientY / innerHeight - 0.5) * -10;
-      
-      laptop.style.transform = `perspective(1000px) rotateY(${xPos}deg) rotateX(${yPos}deg)`;
-    });
-  }
+  inView(".js-reveal-up", ({ target }) => {
+    animate(target, { opacity: [0, 1], y: [40, 0] }, { duration: 0.8, delay: 0.2 });
+  });
 
   async function submitContactForm(event) {
     event.preventDefault();
