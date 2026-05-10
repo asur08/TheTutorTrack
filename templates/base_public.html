@@ -67,26 +67,21 @@
   <!-- Navbar -->
   <header id="site-header" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-transparent">
     <div class="max-w-7xl mx-auto px-6 sm:px-12 py-4 flex justify-between items-center">
-      <div class="flex items-center gap-3">
-        <a href="/" class="group flex items-center gap-3 no-underline">
-          <div class="flex flex-col">
-            <span class="text-xl font-black text-slate-900 tracking-tighter leading-none">TheTutorTrack</span>
-            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-[0.15em] mt-1">Tracking Simplified. <span class="text-indigo-400">/</span> Insights Amplified.</span>
-          </div>
+      <div class="flex items-center pl-8">
+        <a href="/" class="group flex items-center no-underline">
+          <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack AI" class="h-11 w-auto object-contain transition-opacity hover:opacity-90">
         </a>
       </div>
 
       <!-- Desktop Nav Buttons -->
-      <div class="hidden md:flex items-center gap-6">
-        <nav class="flex items-center gap-8 mr-4">
+      <div class="hidden md:flex items-center gap-6 pr-8">
+        <nav class="flex items-center gap-8 mr-8">
           <a href="/#features" class="text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors no-underline">Features</a>
           <a href="/pricing" class="text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors no-underline">Pricing</a>
           <a href="/contact" class="text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors no-underline">Contact</a>
         </nav>
-        <div class="flex items-center gap-6 border-l border-slate-200 pl-6">
-          <a href="/login" class="flex items-center gap-3 no-underline transition-opacity hover:opacity-80">
-            <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack AI" class="h-8 w-auto">
-          </a>
+        <div class="flex items-center gap-6 border-l border-slate-200 pl-8">
+          <a href="/login" class="text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors no-underline">Sign In</a>
           <a href="/signup" class="bg-indigo-600 text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-indigo-700 hover:shadow-lg hover:shadow-indigo-200 transition-all active:scale-95 no-underline">
             Get Started
           </a>
