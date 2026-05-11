@@ -26,6 +26,7 @@ from flask_mail import Message
 import datetime
 import os
 import random
+import secrets
 import string
 
 bp = Blueprint('auth', __name__)
@@ -39,10 +40,8 @@ def is_admin_email(email):
     # Clean up whitespace and empty strings
     admin_emails = [e.strip() for e in admin_emails if e.strip()]
     
-    # Fallback to hardcoded legacy admin if no env var is set
-    if not admin_emails and email.lower() == 'tutortrackerai@gmail.com':
-        return True
-        
+    # L3 FIX: removed hardcoded admin email fallback — all admins must
+    # be declared via the ADMIN_EMAILS env var.
     return email.lower() in admin_emails
 
 
@@ -197,8 +196,8 @@ def reset_password(token):
 def _generate_unique_referral_code():
     from app import User
     while True:
-        code = 'TCH-' + ''.join(random.choices(
-            string.ascii_uppercase + string.digits, k=6))
+        code = 'TCH-' + ''.join(secrets.choice(
+            string.ascii_uppercase + string.digits) for _ in range(6))
         if not User.query.filter_by(referral_code=code).first():
             return code
 
@@ -275,7 +274,7 @@ def signup():
             flash('Please enter a valid age.', 'error')
             return redirect(url_for('auth.signup', role='student'))
 
-    otp = str(random.randint(100000, 999999))
+    otp = str(secrets.randbelow(900000) + 100000)
     expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
 
     ai_credits = 50 if role == 'teacher' else 10
@@ -414,7 +413,7 @@ def login():
     # If is_verified is None, treat as verified for legacy. Otherwise, check standard bool.
     is_verified = True if getattr(user, 'is_verified', None) is None else bool(user.is_verified)
     if not is_verified:
-        otp = str(random.randint(100000, 999999))
+        otp = str(secrets.randbelow(900000) + 100000)
         user.otp_code = otp
         user.otp_expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
         db.session.commit()
