@@ -1141,18 +1141,26 @@ class StudentBadge(db.Model):
     student_profile = db.relationship('StudentProfile', backref='earned_badges', lazy=True)
     badge = db.relationship('Badge', backref='awarded_to', lazy=True)
 
+study_resource_assignments = db.Table('study_resource_assignments',
+    db.Column('study_resource_id', db.Integer, db.ForeignKey('study_resources.id', ondelete='CASCADE'), primary_key=True),
+    db.Column('course_class_id', db.Integer, db.ForeignKey('course_classes.id', ondelete='CASCADE'), primary_key=True)
+)
+
 class StudyResource(db.Model):
     """Foundation for NotebookLM-style Study Studio (RAG)."""
     __tablename__ = 'study_resources'
     id = db.Column(db.Integer, primary_key=True)
-    course_id = db.Column(db.Integer, db.ForeignKey('course_classes.id', ondelete='CASCADE'), nullable=False)
+    # Keeping course_id for backward compatibility but making it nullable
+    course_id = db.Column(db.Integer, db.ForeignKey('course_classes.id', ondelete='CASCADE'), nullable=True)
     title = db.Column(db.String(255), nullable=False)
     file_path = db.Column(db.String(512))
     content_text = db.Column(db.Text) # Extracted text for RAG
     vector_id = db.Column(db.String(100)) # ID in vector DB (e.g. Pinecone/Chroma)
+    file_hash = db.Column(db.String(128)) # Deduplication
     created_at = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
 
     course = db.relationship('CourseClass', backref='study_resources', lazy=True)
+    assigned_courses = db.relationship('CourseClass', secondary=study_resource_assignments, backref='shared_study_resources', lazy=True)
 
 
 
@@ -1445,6 +1453,36 @@ if _RUN_INLINE_MIGRATIONS:
                     db.session.rollback()
                     print(f"[MIGRATION] Skipping batches.{col_name}: {e}")
         mark_migration_done('batches_column_migrations_v2')
+
+    if 'study_resources' in inspector.get_table_names() and not is_migration_done('sr_column_migrations_v1'):
+        sr_columns = {col['name'] for col in inspector.get_columns('study_resources')}
+        if 'file_hash' not in sr_columns:
+            try:
+                db.session.execute(text("ALTER TABLE study_resources ADD COLUMN file_hash VARCHAR(128)"))
+                db.session.commit()
+                print("[MIGRATION] Added file_hash column to study_resources.")
+            except Exception as e:
+                db.session.rollback()
+                print(f"[MIGRATION] Skipping study_resources.file_hash: {e}")
+        mark_migration_done('sr_column_migrations_v1')
+
+    if not is_migration_done('study_resource_backfill_v2'):
+        try:
+            # Ensure junction table exists
+            db.create_all()
+            # Backfill junction table from existing course_id
+            resources = StudyResource.query.all()
+            for res in resources:
+                if res.course_id:
+                    course = CourseClass.query.get(res.course_id)
+                    if course and course not in res.assigned_courses:
+                        res.assigned_courses.append(course)
+            db.session.commit()
+            mark_migration_done('study_resource_backfill_v2')
+            print("[MIGRATION] Backfilled study_resource_assignments.")
+        except Exception as e:
+            db.session.rollback()
+            print(f"[MIGRATION] Study resource backfill failed: {e}")
 
     # Pre-load MasterSyllabus if empty
     if MasterSyllabus.query.count() == 0:
@@ -5013,8 +5051,17 @@ def study_lab(class_id):
     else:
         abort(403)
         
-    resources = StudyResource.query.filter_by(course_id=class_id).all()
-    return render_template('study_lab.html', course=course, resources=resources)
+    # FETCH resources assigned to this class (via junction table)
+    resources = StudyResource.query.join(StudyResource.assigned_courses).filter(CourseClass.id == class_id).all()
+    
+    other_classes = []
+    if current_user.role == 'teacher':
+        other_classes = CourseClass.query.filter(
+            CourseClass.user_id == current_user.id,
+            CourseClass.id != class_id
+        ).all()
+        
+    return render_template('study_lab.html', course=course, resources=resources, other_classes=other_classes)
 
 
 @app.route('/class/<int:class_id>/upload_resource', methods=['POST'])
@@ -5033,31 +5080,60 @@ def upload_resource(class_id):
         flash('Only PDF files are supported currently.', 'error')
         return redirect(url_for('study_lab', class_id=class_id))
         
+    # Get other class IDs from form
+    other_class_ids = request.form.getlist('other_class_ids')
+    target_class_ids = set([class_id] + [int(cid) for cid in other_class_ids if cid.isdigit()])
+    
     import os
+    import hashlib
     from werkzeug.utils import secure_filename
     import uuid
     
-    filename = secure_filename(file.filename)
-    unique_filename = f"{uuid.uuid4().hex}_{filename}"
-    upload_path = os.path.join('static/uploads/study_materials/', unique_filename)
+    # 1. Compute file hash to avoid duplicates
+    file_bytes = file.read()
+    file_hash = hashlib.sha256(file_bytes).hexdigest()
+    file.seek(0) # Reset pointer
     
-    file.save(upload_path)
+    # Check if this file already exists
+    existing_resource = StudyResource.query.filter_by(file_hash=file_hash).first()
     
-    # Extract text for RAG
-    from utils.rag_engine import extract_text_from_pdf
-    with open(upload_path, 'rb') as f:
-        text = extract_text_from_pdf(f)
+    if existing_resource:
+        # Just update assignments
+        for target_id in target_class_ids:
+            target_class = CourseClass.query.get(target_id)
+            if target_class and target_class not in existing_resource.assigned_courses:
+                existing_resource.assigned_courses.append(target_class)
+        db.session.commit()
+        flash(f'Found existing file "{existing_resource.title}". Assigned to selected classes.', 'success')
+    else:
+        # Create new resource
+        filename = secure_filename(file.filename)
+        unique_filename = f"{uuid.uuid4().hex}_{filename}"
+        upload_path = os.path.join('static/uploads/study_materials/', unique_filename)
         
-    resource = StudyResource(
-        course_id=class_id,
-        title=filename,
-        file_path=upload_path,
-        content_text=text
-    )
-    db.session.add(resource)
-    db.session.commit()
-    
-    flash(f'Uploaded {filename}. AI has processed the text for Study Lab.', 'success')
+        file.save(upload_path)
+        
+        # Extract text for RAG
+        from utils.rag_engine import extract_text_from_pdf
+        with open(upload_path, 'rb') as f:
+            text = extract_text_from_pdf(f)
+            
+        resource = StudyResource(
+            title=filename,
+            file_path=upload_path,
+            content_text=text,
+            file_hash=file_hash
+        )
+        
+        for target_id in target_class_ids:
+            target_class = CourseClass.query.get(target_id)
+            if target_class:
+                resource.assigned_courses.append(target_class)
+                
+        db.session.add(resource)
+        db.session.commit()
+        flash(f'Uploaded {filename}. AI has processed the text for Study Lab across {len(target_class_ids)} classes.', 'success')
+        
     return redirect(url_for('study_lab', class_id=class_id))
 
 
@@ -5090,7 +5166,7 @@ def api_study_lab_query():
         return jsonify({'error': 'Missing class_id or query'}), 400
         
     course = CourseClass.query.get_or_404(class_id)
-    resources = StudyResource.query.filter_by(course_id=class_id).all()
+    resources = StudyResource.query.join(StudyResource.assigned_courses).filter(CourseClass.id == class_id).all()
     
     if not resources:
         return jsonify({'answer': "I don't have any study materials for this class yet. Please ask your teacher to upload some PDFs!"})
