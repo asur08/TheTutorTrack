@@ -17,3 +17,11 @@ frontend/node_modules
 frontend/dist
 frontend/coverage
 frontend/storybook-static
+logs_temp.txt
+
+# Claude Skills (installed plugins — local only, not committed)
+Claude Skills/
+.agents/
+.agent/
+skills-lock.json
+temp_skill_repo/

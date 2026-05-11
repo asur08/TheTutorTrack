@@ -1,3 +1,6 @@
+# L6 SECURITY NOTE: This file is committed to version control.
+# Secret values (FLASK_SECRET_KEY, DATABASE_URL, etc.) use sync:false
+# and MUST be set via the Render dashboard — never hardcoded here.
 services:
   - type: web
     name: tutortrack-ai
@@ -13,8 +16,8 @@ services:
         value: app.py
       - key: FLASK_ENV
         value: production
-      - key: ENABLE_MOCK_OAUTH
-        value: "true"
+      # ENABLE_MOCK_OAUTH removed — was enabling mock OAuth in production.
+      # Only set this in PR preview environments via IS_PULL_REQUEST gating.
       - key: PYTHON_VERSION
         value: "3.11"
       # Required env vars — set the actual values in the Render dashboard,
@@ -38,3 +41,7 @@ services:
         sync: false
       - key: MAIL_PASSWORD
         sync: false
+      # M4 FIX: Recommended — provision a Render Redis instance and set
+      # REDIS_URL so rate limits are enforced cross-worker instead of per-worker.
+      # - key: REDIS_URL
+      #   sync: false

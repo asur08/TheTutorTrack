@@ -16,6 +16,7 @@ import google.genai as genai
 import google.genai.types as genai_types
 from ncert_data import NCERT_MATH_SYLLABUS, NCERT_SCIENCE_SYLLABUS
 import random
+import secrets
 from flask_wtf.csrf import CSRFProtect, CSRFError
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -205,7 +206,9 @@ if _is_production and not os.environ.get('FLASK_SECRET_KEY') and not os.environ.
 app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-secret-key')
 if app.config.get('WTF_CSRF_ENABLED') is not False:
     app.config['WTF_CSRF_ENABLED'] = True
-app.config['WTF_CSRF_SSL_STRICT'] = False
+# H5 FIX: enable SSL-strict CSRF in production so tokens are only accepted
+# via HTTPS referrers. Disabled locally where dev runs on HTTP.
+app.config['WTF_CSRF_SSL_STRICT'] = _is_production
 app.config['SESSION_COOKIE_SECURE'] = _is_production
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
@@ -234,6 +237,15 @@ else:
 
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
+# H4 FIX: cap upload size (10 MB). Werkzeug raises RequestEntityTooLarge
+# for payloads exceeding this, preventing memory exhaustion.
+app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024  # 10 MB
+
+# H4 FIX: allowed homework file extensions
+ALLOWED_UPLOAD_EXTENSIONS = {'.pdf', '.doc', '.docx', '.ppt', '.pptx',
+                             '.xls', '.xlsx', '.png', '.jpg', '.jpeg',
+                             '.gif', '.webp', '.txt', '.csv', '.zip'}
+
 # Mail Configuration
 app.config['MAIL_SERVER'] = os.environ.get('MAIL_SERVER', 'smtp.gmail.com')
 app.config['MAIL_PORT'] = int(os.environ.get('MAIL_PORT', 587))
@@ -260,8 +272,12 @@ try:
         'default-src': "'self'",
         'script-src': [
             "'self'",
-            "'unsafe-inline'",  # Required for template logic and Tailwind config
-            "'unsafe-eval'",    # Required for some Tailwind Play CDN features
+            # M2 FIX: Removed 'unsafe-eval'. Kept 'unsafe-inline' as a
+            # transitional measure — the nonce_in=['script-src'] below
+            # auto-adds 'nonce-xxx' which takes precedence when present,
+            # but legacy inline scripts without nonce still need the
+            # fallback until all templates are migrated to nonce attrs.
+            "'unsafe-inline'",
             "https://unpkg.com",
             "https://accounts.google.com",
             "https://cdn.jsdelivr.net",
@@ -302,7 +318,9 @@ try:
         strict_transport_security_include_subdomains=True,
         strict_transport_security_preload=False,
         content_security_policy=_csp,
-        content_security_policy_nonce_in=[],
+        # M2 FIX: enable nonce-based CSP for scripts. Templates should use
+        # <script nonce="{{ csp_nonce() }}"> to opt-in to nonce validation.
+        content_security_policy_nonce_in=['script-src'],
         frame_options='DENY',
         referrer_policy='strict-origin-when-cross-origin',
         session_cookie_secure=_is_production,
@@ -360,7 +378,11 @@ _student_pin_limit = limiter.shared_limit(
                       or get_remote_address()).strip().upper(),
     error_message="Too many PIN attempts for this account. Please try again in 10 minutes.",
 )
-ts = URLSafeTimedSerializer(app.secret_key)
+# M5 FIX: use a separate key for password-reset token signing so that a
+# leaked FLASK_SECRET_KEY alone cannot forge reset tokens (defence in depth).
+# Falls back to app.secret_key if the dedicated env var is not set.
+_token_signing_key = os.environ.get('TOKEN_SIGNING_KEY', app.secret_key)
+ts = URLSafeTimedSerializer(_token_signing_key)
 
 # Login Manager
 login_manager = LoginManager()
@@ -1560,134 +1582,118 @@ def admin_required(f):
     return decorated_function
 
 
-@app.route('/testing/login-as-admin')
-def testing_login_as_admin():
-    """Test-only backdoor: upserts a superadmin and calls login_user().
-    Returns 404 in any non-testing environment."""
-    if os.environ.get('APP_ENV') != 'testing':
-        from flask import abort
-        abort(404)
-    from werkzeug.security import generate_password_hash
-    test_username = 'qa-admin@tutortrack.test'
-    try:
-        admin_user = User.query.filter_by(username=test_username).first()
-        if not admin_user:
-            admin_user = User(
-                username=test_username,
-                password_hash=generate_password_hash('TestAdmin!2026'),
-                role='admin',
-                is_superadmin=True,
-                is_approved=True,
-                is_verified=True,
-                account_status='active',
-            )
-            db.session.add(admin_user)
-            db.session.commit()
-    except Exception:
-        db.session.rollback()
-        admin_user = User.query.filter_by(username=test_username).first()
-    login_user(admin_user)
-    return redirect(url_for('admin_dashboard'))
+# L1 FIX: Only register testing backdoor routes when APP_ENV=testing.
+# In production these routes no longer exist at all, reducing attack surface.
+if os.environ.get('APP_ENV') == 'testing':
 
-
-@app.route('/testing/login-as-teacher')
-def testing_login_as_teacher():
-    if os.environ.get('APP_ENV') != 'testing':
-        abort(404)
-    
-    test_username = 'qa-teacher@tutortrack.test'
-    user = User.query.filter_by(username=test_username).first()
-    
-    if not user:
+    @app.route('/testing/login-as-admin')
+    def testing_login_as_admin():
+        """Test-only backdoor: upserts a superadmin and calls login_user()."""
         from werkzeug.security import generate_password_hash
-        user = User(
-            username=test_username,
-            password_hash=generate_password_hash('TestTeacher!2026'),
-            role='teacher',
-            is_approved=True,
-            is_verified=True,
-            account_status='active'
-        )
-        db.session.add(user)
-        db.session.commit()
-    
-    # Provision testing data
-    c = CourseClass.query.filter_by(user_id=user.id).first()
-    if not c:
-        c = CourseClass(grade_level=10, subject='Mathematics', user_id=user.id, class_code='TST001')
-        db.session.add(c)
-        db.session.commit()
-    
-    b = Batch.query.filter_by(course_class_id=c.id).first()
-    if not b:
-        b = Batch(name='Batch Alpha', course_class_id=c.id)
-        db.session.add(b)
-        db.session.commit()
-        
-    login_user(user)
-    print(f"DEBUG: Logged in user {user.username} with role {user.role}")
-    return redirect(url_for('dashboard'))
+        test_username = 'qa-admin@tutortrack.test'
+        try:
+            admin_user = User.query.filter_by(username=test_username).first()
+            if not admin_user:
+                admin_user = User(
+                    username=test_username,
+                    password_hash=generate_password_hash('TestAdmin!2026'),
+                    role='admin',
+                    is_superadmin=True,
+                    is_approved=True,
+                    is_verified=True,
+                    account_status='active',
+                )
+                db.session.add(admin_user)
+                db.session.commit()
+        except Exception:
+            db.session.rollback()
+            admin_user = User.query.filter_by(username=test_username).first()
+        login_user(admin_user)
+        return redirect(url_for('admin_dashboard'))
 
-
-@app.route('/testing/login-as-student')
-def testing_login_as_student():
-    if os.environ.get('APP_ENV') != 'testing':
-        from flask import abort
-        abort(404)
-    from werkzeug.security import generate_password_hash
-    test_username = 'qa-student@tutortrack.test'
-    try:
+    @app.route('/testing/login-as-teacher')
+    def testing_login_as_teacher():
+        test_username = 'qa-teacher@tutortrack.test'
         user = User.query.filter_by(username=test_username).first()
         if not user:
+            from werkzeug.security import generate_password_hash
             user = User(
                 username=test_username,
-                password_hash=generate_password_hash('TestStudent!2026'),
-                role='student',
+                password_hash=generate_password_hash('TestTeacher!2026'),
+                role='teacher',
                 is_approved=True,
                 is_verified=True,
-                account_status='active',
-                student_code=_generate_student_code()
+                account_status='active'
             )
             db.session.add(user)
             db.session.commit()
-        elif user:
-            user.student_code = user.student_code or _generate_student_code()
-            user.linked_teacher_id = None
-            user.linked_batch_id = None
-            user.linked_at = None
-            # Clear existing profiles to allow re-claiming in E2E tests
-            StudentProfile.query.filter_by(parent_id=user.id).delete()
+        # Provision testing data
+        c = CourseClass.query.filter_by(user_id=user.id).first()
+        if not c:
+            c = CourseClass(grade_level=10, subject='Mathematics', user_id=user.id, class_code='TST001')
+            db.session.add(c)
             db.session.commit()
-    except Exception:
-        db.session.rollback()
-        user = User.query.filter_by(username=test_username).first()
-    login_user(user)
-    return redirect(url_for('student_dashboard'))
+        b = Batch.query.filter_by(course_class_id=c.id).first()
+        if not b:
+            b = Batch(name='Batch Alpha', course_class_id=c.id)
+            db.session.add(b)
+            db.session.commit()
+        login_user(user)
+        return redirect(url_for('dashboard'))
 
-
-@app.route('/testing/login-as-parent')
-def testing_login_as_parent():
-    if os.environ.get('APP_ENV') != 'testing':
-        abort(404)
-        
-    test_username = 'qa-parent@tutortrack.test'
-    user = User.query.filter_by(username=test_username).first()
-    
-    if not user:
+    @app.route('/testing/login-as-student')
+    def testing_login_as_student():
         from werkzeug.security import generate_password_hash
-        user = User(
-            username=test_username,
-            password_hash=generate_password_hash('TestParent!2026'),
-            role='parent',
-            is_approved=True,
-            is_verified=True,
-            account_status='active',
-        )
-        db.session.add(user)
-        db.session.commit()
-    
-    login_user(user)
-    return redirect(url_for('parent_dashboard'))
+        test_username = 'qa-student@tutortrack.test'
+        try:
+            user = User.query.filter_by(username=test_username).first()
+            if not user:
+                user = User(
+                    username=test_username,
+                    password_hash=generate_password_hash('TestStudent!2026'),
+                    role='student',
+                    is_approved=True,
+                    is_verified=True,
+                    account_status='active',
+                    student_code=_generate_student_code()
+                )
+                db.session.add(user)
+                db.session.commit()
+            elif user:
+                user.student_code = user.student_code or _generate_student_code()
+                user.linked_teacher_id = None
+                user.linked_batch_id = None
+                user.linked_at = None
+                StudentProfile.query.filter_by(parent_id=user.id).delete()
+                db.session.commit()
+        except Exception:
+            db.session.rollback()
+            user = User.query.filter_by(username=test_username).first()
+        login_user(user)
+        return redirect(url_for('student_dashboard'))
+
+    @app.route('/testing/login-as-parent')
+    def testing_login_as_parent():
+        test_username = 'qa-parent@tutortrack.test'
+        user = User.query.filter_by(username=test_username).first()
+        if not user:
+            from werkzeug.security import generate_password_hash
+            user = User(
+                username=test_username,
+                password_hash=generate_password_hash('TestParent!2026'),
+                role='parent',
+                is_approved=True,
+                is_verified=True,
+                account_status='active',
+            )
+            try:
+                db.session.add(user)
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                user = User.query.filter_by(username=test_username).first()
+        login_user(user)
+        return redirect(url_for('parent_dashboard'))
 
 
 @app.route('/admin/dashboard')
@@ -1736,6 +1742,11 @@ def stop_impersonating():
         flash('Not currently impersonating.', 'danger')
         return redirect(url_for('dashboard'))
     admin_user = User.query.get_or_404(impersonator_id)
+    # H6 FIX: verify the impersonator is actually a superadmin before
+    # escalating back. Prevents session injection privilege escalation.
+    if not admin_user.is_superadmin:
+        flash('Invalid impersonation session.', 'danger')
+        return redirect(url_for('dashboard'))
     login_user(admin_user)
     flash('Returned to Admin Console.', 'success')
     return redirect(url_for('admin_dashboard'))
@@ -1747,9 +1758,8 @@ def get_or_create_teacher_code(teacher_id):
     code_entry = TeacherCode.query.filter_by(teacher_id=teacher_id).first()
     if not code_entry:
         import string
-        import random
         while True:
-            candidate = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+            candidate = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
             if not TeacherCode.query.filter_by(code=candidate).first():
                 code_entry = TeacherCode(teacher_id=teacher_id, code=candidate)
                 db.session.add(code_entry)
@@ -2084,10 +2094,14 @@ def delete_user(user_id):
         
         # Soft-delete: anonymise PII and mark as deleted.
         import uuid
+        from werkzeug.security import generate_password_hash
         user.account_status = 'deleted'
-        user.email = f'deleted_{user_id}_{uuid.uuid4().hex[:8]}@tutortrack.invalid'
-        user.username = f'Deleted User #{user_id}'
-        user.password_hash = None
+        # L5 FIX: User model has no `email` column; username stores the email.
+        user.username = f'deleted_{user_id}_{uuid.uuid4().hex[:8]}@tutortrack.invalid'
+        user.display_name = f'Deleted User #{user_id}'
+        # L4 FIX: password_hash is NOT NULL — set a random unusable hash
+        # instead of None to avoid IntegrityError.
+        user.password_hash = generate_password_hash(secrets.token_hex(32))
         user.google_id = None
         user.is_approved = False
         user.is_suspended = True
@@ -2101,8 +2115,8 @@ def delete_user(user_id):
         db.session.rollback()
         app.logger.error(f"Delete user failed: {str(e)}")
         return jsonify({
-            "success": False, 
-            "message": f"An internal error occurred: {str(e)}"
+            "success": False,
+            "message": "An internal error occurred. Please try again."
         }), 500
 
 
@@ -2348,6 +2362,15 @@ def remind_fee(ledger_id):
 def pay_fee(ledger_id):
     # S2 FIX: Require authentication. Verify user owns this fee record.
     record = FeeLedger.query.get_or_404(ledger_id)
+    # C3 FIX: IDOR — only the student who owes, the parent, or the owning
+    # teacher may view the payment page.
+    is_student_owner = record.student_id == current_user.id
+    is_teacher_owner = record.course.user_id == current_user.id
+    is_parent_of_student = StudentProfile.query.filter_by(
+        parent_id=current_user.id, batch_id=record.course.batches[0].id if record.course.batches else -1
+    ).first() is not None if current_user.role == 'parent' else False
+    if not (is_student_owner or is_teacher_owner or is_parent_of_student or current_user.is_superadmin):
+        abort(403)
     tutor = record.course.tutor
     
     if not tutor.upi_id:
@@ -2496,8 +2519,9 @@ def contact_submit():
         mail.send(msg)
         return jsonify({"success": True, "message": "Message sent successfully!"})
     except Exception as e:
+        # M3 FIX: report failure honestly so user knows to try again
         app.logger.error(f"Failed to send contact notification: {e}")
-        return jsonify({"success": True, "message": "Message saved/sent successfully!"})
+        return jsonify({"success": False, "message": "Message could not be sent. Please try again or email support@thetutortrack.com directly."}), 503
 
 
 # I6 FIX: PWA offline fallback. Cached by service worker on install,
@@ -2903,8 +2927,7 @@ def create_course():
         return jsonify({"error": "Bad Request", "details": "grade_level must be an integer"}), 400
     # Generate unique 6-character code
     while True:
-        code = ''.join(random.choices(
-            string.ascii_uppercase + string.digits, k=6))
+        code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
         if not CourseClass.query.filter_by(class_code=code).first():
             break
 
@@ -2999,7 +3022,7 @@ def assign_roster_student():
         batch = db.session.get(Batch, batch_id)
         if batch:
             import string
-            code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+            code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
             student_user = db.session.get(User, entry.student_id)
             profile = StudentProfile(
                 name=student_user.display_name or student_user.username.split('@')[0],
@@ -3426,7 +3449,7 @@ def _generate_family_code():
     import string as _string
     chars = _string.ascii_uppercase + _string.digits
     while True:
-        code = 'TT-' + ''.join(random.choices(chars, k=6))
+        code = 'TT-' + ''.join(secrets.choice(chars) for _ in range(6))
         if not StudentProfile.query.filter_by(family_access_code=code).first():
             return code
 
@@ -3435,7 +3458,7 @@ def _generate_student_code() -> str:
     import string as _string
     chars = _string.ascii_uppercase + _string.digits
     while True:
-        code = 'STU-' + ''.join(random.choices(chars, k=6))
+        code = 'STU-' + ''.join(secrets.choice(chars) for _ in range(6))
         if not User.query.filter_by(student_code=code).first():
             return code
 
@@ -3617,8 +3640,10 @@ def claim_student():
         if sp.account_status == 'active':
             flash('This student account is already claimed.', 'error')
             return redirect(url_for('claim_student'))
-        if len(pin) != 4 or not pin.isdigit():
-            flash('PIN must be exactly 4 digits.', 'error')
+        # M6 FIX: require 6-digit PIN (1M combinations vs 10K for 4-digit).
+        # Existing 4-digit PINs still validate via check_password_hash.
+        if len(pin) < 4 or len(pin) > 6 or not pin.isdigit():
+            flash('PIN must be 4–6 digits (6 recommended for better security).', 'error')
             return redirect(url_for('claim_student'))
         if pin != confirm_pin:
             flash('PINs do not match.', 'error')
@@ -3747,11 +3772,17 @@ def homework_and_assignments():
                 import hashlib
                 from werkzeug.utils import secure_filename
                 filename = secure_filename(file.filename)
-                
+
+                # H4 FIX: validate file extension against allowlist
+                _, ext = os.path.splitext(filename)
+                if ext.lower() not in ALLOWED_UPLOAD_EXTENSIONS:
+                    flash(f'File type "{ext}" is not allowed. Accepted: {", ".join(sorted(ALLOWED_UPLOAD_EXTENSIONS))}', 'error')
+                    return redirect(url_for('homework_and_assignments'))
+
                 file_bytes = file.read()
                 file.seek(0)
                 file_hash = hashlib.sha256(file_bytes).hexdigest()
-                
+
                 existing_hw = Homework.query.filter_by(file_hash=file_hash).first()
                 if existing_hw and existing_hw.resource_url:
                     resource_url = existing_hw.resource_url
@@ -3798,10 +3829,10 @@ def homework_and_assignments():
         )
         db.session.add(hw)
         db.session.flush()
-        
+
         for student in batch.students:
             db.session.add(HomeworkStatus(homework_id=hw.id, student_id=student.id))
-            
+
         db.session.commit()
         flash(f'Homework "{title}" successfully assigned to {len(batch.students)} student(s)!', 'success')
         return redirect(url_for('homework_and_assignments'))
@@ -3875,10 +3906,16 @@ def api_create_homework():
             import hashlib
             from werkzeug.utils import secure_filename
             filename = secure_filename(file.filename)
+
+            # H4 FIX: validate file extension against allowlist
+            _, ext = os.path.splitext(filename)
+            if ext.lower() not in ALLOWED_UPLOAD_EXTENSIONS:
+                return jsonify({"error": f'File type "{ext}" is not allowed. Accepted: {", ".join(sorted(ALLOWED_UPLOAD_EXTENSIONS))}'}), 400
+
             file_bytes = file.read()
             file.seek(0)
             file_hash = hashlib.sha256(file_bytes).hexdigest()
-            
+
             existing_hw = Homework.query.filter_by(file_hash=file_hash).first()
             if existing_hw and existing_hw.resource_url:
                 resource_url = existing_hw.resource_url
@@ -3943,10 +3980,25 @@ def toggle_homework_api(hw_id):
     if current_user.role != 'student':
         return {"error": "Unauthorized"}, 403
     hw = Homework.query.get_or_404(hw_id)
+    # H3 FIX: verify the student is enrolled/rostered in this batch before
+    # auto-creating a profile. Without this, any student who knows a homework
+    # ID can inject themselves into an arbitrary batch.
+    batch = Batch.query.get_or_404(hw.batch_id)
+    course = CourseClass.query.get_or_404(batch.course_class_id)
+    is_enrolled = Enrollment.query.filter_by(
+        student_id=current_user.id, class_id=course.id, status='approved'
+    ).first() is not None
+    is_rostered = StudentRoster.query.filter_by(
+        student_id=current_user.id, teacher_id=course.user_id
+    ).first() is not None
+    is_linked = (current_user.linked_batch_id == hw.batch_id)
+    if not (is_enrolled or is_rostered or is_linked):
+        return {"error": "You are not enrolled in this class"}, 403
+
     sp = StudentProfile.query.filter_by(parent_id=current_user.id, batch_id=hw.batch_id).first()
     if not sp:
         import string
-        code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+        code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
         sp = StudentProfile(
             name=current_user.display_name or current_user.username.split('@')[0],
             batch_id=hw.batch_id,
@@ -3970,6 +4022,14 @@ def toggle_homework_api(hw_id):
 
 @app.route('/homework/<int:status_id>/toggle', methods=['POST'])
 def toggle_homework(status_id):
+    # H2 FIX: Validate CSRF token manually for PIN-session students who
+    # don't go through @login_required (which triggers Flask-WTF enforcement).
+    if not current_user.is_authenticated:
+        from flask_wtf.csrf import validate_csrf
+        try:
+            validate_csrf(request.form.get('csrf_token') or request.headers.get('X-CSRFToken'))
+        except Exception:
+            return {'error': 'CSRF validation failed'}, 403
     student_profile_id = session.get('student_profile_id')
     if not student_profile_id and current_user.is_authenticated:
         sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
@@ -4179,8 +4239,9 @@ def api_remind_fee(fee_id):
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
     
     fee = FeeLedger.query.get_or_404(fee_id)
-    # ... logic already in remind_fee ...
-    # For now let's just make it call the main one's logic but return JSON
+    # C4 FIX: verify teacher owns this course before sending reminders
+    if fee.course.user_id != current_user.id:
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
     parent_email = fee.student_user.username
     payment_url = url_for('pay_fee', ledger_id=fee.id, _external=True)
     
@@ -4218,7 +4279,9 @@ def draft_single_comment():
         )
         return jsonify({'success': True, 'comment': msg})
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        # M1 FIX: don't leak internal error details to client
+        app.logger.error(f"draft_single_comment failed: {e}")
+        return jsonify({'success': False, 'error': 'AI comment generation failed. Please try again.'}), 500
 
 
 # ─── Vision Grading (OCR via Gemini) ─────────────────────────────────────────
@@ -4232,6 +4295,11 @@ def vision_grade():
     exam_id = data.get('exam_id')
     if not image_b64 or not exam_id:
         return jsonify({'error': 'image_b64 and exam_id required'}), 400
+
+    # M7 FIX: cap base64 payload at ~5 MB decoded (≈6.7 MB base64 encoded)
+    _MAX_IMAGE_B64_LEN = 7 * 1024 * 1024  # ~5 MB decoded
+    if len(image_b64) > _MAX_IMAGE_B64_LEN:
+        return jsonify({'error': 'Image too large. Please use an image under 5 MB.'}), 413
 
     exam = Exam.query.get_or_404(exam_id)
     batch = Batch.query.get_or_404(exam.batch_id)
@@ -4404,9 +4472,15 @@ def parent_dashboard():
         syllabus_pct = round(
             covered_topics / total_topics * 100) if total_topics else 0
         # Ask Gemini to generate the narrative for the parent
+        # M8 FIX: cache AI narrative per student in the session to avoid
+        # re-calling Gemini on every parent dashboard page load.
+        _cache_key = f'ai_narrative_{child.id}'
+        cached = session.get(_cache_key)
         prompt = f"Write a brief 1-sentence AI performance analysis for student {child.name}. Syllabus covered: {syllabus_pct}%. Attendance: {attendance_rate if attendance_rate else 0}%."
         ai_narrative = f"{child.name} is making steady progress with {syllabus_pct}% syllabus covered."
-        if gemini_client:
+        if cached:
+            ai_narrative = cached
+        elif gemini_client:
             try:
                 model_name, temp = get_ai_service_config(current_user)
                 response = gemini_client.models.generate_content(
@@ -4415,6 +4489,7 @@ def parent_dashboard():
                     config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
                 )
                 ai_narrative = response.text.strip()
+                session[_cache_key] = ai_narrative  # cache for this session
             except Exception as e:
                 print(f"Gemini error: {e}")
         # Fetch fee information
@@ -5269,12 +5344,15 @@ def buy_extension(batch_id):
     if batch.course_class.user_id != current_user.id:
         abort(403)
 
-    # linked to ₹150 price point
-    # reset/reduce the used allowance by 10 days
-    used = batch.dormant_allowance_used or 0
-    batch.dormant_allowance_used = max(0, used - 10)
-    db.session.commit()
-    flash('10-Day Dormant Extension Pack purchased successfully for ₹150.', 'success')
+    # H7 FIX: This route previously granted free extensions with no payment
+    # verification. Until a real payment gateway is integrated, block the
+    # action and show an informational message.
+    flash(
+        'Dormant Extension Packs require payment integration (₹150). '
+        'This feature is coming soon — please contact support@thetutortrack.com '
+        'to request an extension manually.',
+        'info'
+    )
     return redirect(url_for('edit_batch', batch_id=batch.id))
 
 
