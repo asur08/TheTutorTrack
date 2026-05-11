@@ -103,7 +103,7 @@
   
   <!-- Hero Section -->
   <section id="hero" class="relative pt-24 lg:pt-36 pb-20 lg:pb-32 overflow-hidden bg-white">
-    <div class="max-w-7xl mx-auto px-6 sm:px-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-12">
       <div class="grid lg:grid-cols-2 gap-16 items-center">
         <!-- Content Left -->
         <div class="js-reveal-left">
@@ -111,7 +111,7 @@
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
             Kochi's #1 AI Tutoring Platform
           </div>
-          <h1 class="text-5xl lg:text-7xl font-black text-slate-900 leading-[1.1] mb-8 tracking-tighter">
+          <h1 class="text-4xl sm:text-5xl lg:text-7xl font-black text-slate-900 leading-[1.1] mb-8 tracking-tighter">
             The Future of Tutoring in Kochi, <span class="text-indigo-600">Simplified.</span>
           </h1>
           <p class="text-xl text-slate-600 mb-6 max-w-xl leading-relaxed font-medium">
@@ -252,7 +252,7 @@
 
   <!-- Refined 8-Feature Grid -->
   <section id="features" class="py-24 bg-white">
-    <div class="container mx-auto px-6">
+    <div class="container mx-auto px-4">
       <div class="max-w-3xl mb-20">
         <h2 class="text-4xl lg:text-5xl font-bold text-slate-900 mb-6 tracking-tight">
           Everything you need to <span class="text-indigo-600">scale your academy.</span>
@@ -358,7 +358,7 @@
 
   <!-- Pricing Section -->
   <section id="pricing" class="py-24 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-12">
       <div class="text-center max-w-3xl mx-auto mb-16">
         <h2 class="text-3xl font-bold text-slate-900 mb-4">Simple, Transparent Pricing</h2>
         <p class="text-slate-600">Everything you need to manage your tutoring business at a price that makes sense.</p>
@@ -410,7 +410,7 @@
 
   <!-- Testimonials Section -->
   <section id="testimonials" class="py-24 bg-slate-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-12">
       <div class="text-center max-w-3xl mx-auto mb-16">
         <h2 class="text-3xl font-bold text-slate-900 mb-4">Trusted by Educators</h2>
         <p class="text-slate-600">Hear from the tutors and parents who are already transforming their educational experience.</p>
@@ -467,8 +467,8 @@
 
   <!-- Trial Section -->
   <section id="trial" class="py-24 bg-indigo-50">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="bg-white rounded-[2.5rem] p-8 md:p-16 shadow-xl shadow-indigo-100 border border-indigo-100 text-center relative overflow-hidden">
+    <div class="max-w-5xl mx-auto px-4 sm:px-12">
+      <div class="bg-white rounded-[2rem] md:rounded-[2.5rem] p-6 md:p-16 shadow-xl shadow-indigo-100 border border-indigo-100 text-center relative overflow-hidden">
         <div class="absolute top-0 right-0 p-8">
           <div class="bg-indigo-600 text-white text-xs font-bold px-4 py-1 rounded-full uppercase tracking-widest rotate-12">
             Limited Time
@@ -515,7 +515,7 @@
 
   <!-- Contact Section -->
   <section id="contact" class="py-24 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-12">
       <div class="bg-indigo-900 rounded-[3rem] p-8 md:p-16 text-white overflow-hidden relative">
         <div class="relative z-10 grid lg:grid-cols-2 gap-12">
           <div>
@@ -583,40 +583,6 @@
   .preserve-3d { transform-style: preserve-3d; }
 </style>
 <script>
-  // Initialize Scroll Reveals
-  inView(".js-reveal-left", ({ target }) => {
-    animate(target, { opacity: [0, 1], x: [-50, 0] }, { duration: 0.8, easing: "easeOut" });
-  });
-  
-  inView(".js-reveal-right", ({ target }) => {
-    animate(target, { opacity: [0, 1], x: [50, 0] }, { duration: 0.8, easing: "easeOut" });
-  });
-
-  inView("section", ({ target }) => {
-    if (target.id !== 'hero') {
-      animate(target, { opacity: [0, 1], y: [40, 0] }, { duration: 0.8 });
-    }
-  });
-
-  inView(".js-reveal-up", ({ target }) => {
-    animate(target, { opacity: [0, 1], y: [40, 0] }, { duration: 0.8, delay: 0.2 });
-  });
-
-  // Card Hover Animations (Framer Motion style)
-  document.querySelectorAll('.role-card').forEach(card => {
-    card.addEventListener('mouseenter', () => {
-      animate(card, { 
-        y: -5, 
-        boxShadow: "0 20px 40px -15px rgba(0, 0, 0, 0.1)" 
-      }, { duration: 0.3 });
-    });
-    card.addEventListener('mouseleave', () => {
-      animate(card, { 
-        y: 0, 
-        boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)" 
-      }, { duration: 0.3 });
-    });
-  });
 
   // Hero Carousel Logic
   (function() {

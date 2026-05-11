@@ -19,7 +19,7 @@ class DesignBot:
             sys.exit(1)
         
         self.client = genai.Client(api_key=self.api_key)
-        self.base_url = "http://127.0.0.1:5000" # Default local flask port
+        self.base_url = os.getenv("APP_URL", "http://127.0.0.1:5005")
         
     async def capture_screenshots(self, route):
         url = f"{self.base_url}{route}" if route.startswith("/") else route
@@ -75,7 +75,7 @@ class DesignBot:
         """
 
         response = self.client.models.generate_content(
-            model="gemini-2.0-flash",
+            model="gemini-2.5-flash",
             contents=[
                 types.Part.from_bytes(data=base64.b64decode(desktop_data), mime_type="image/png"),
                 types.Part.from_bytes(data=base64.b64decode(mobile_data), mime_type="image/png"),

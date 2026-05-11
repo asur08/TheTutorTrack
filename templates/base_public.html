@@ -11,6 +11,12 @@
   <style>
     :root { scroll-behavior: smooth; }
 
+    html, body {
+      overflow-x: hidden;
+      width: 100%;
+      position: relative;
+    }
+
     body {
       font-family: 'Inter', ui-sans-serif, system-ui;
       -webkit-font-smoothing: antialiased;
@@ -95,7 +101,7 @@
 
   <!-- Navbar -->
   <header id="site-header" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-transparent">
-    <div class="max-w-7xl mx-auto px-6 sm:px-12 py-4 flex justify-end items-center">
+    <div class="max-w-7xl mx-auto px-4 sm:px-12 py-4 flex justify-end items-center">
       <!-- Logo was here, shifted buttons to end -->
 
       <!-- Desktop Nav Buttons -->
@@ -128,7 +134,7 @@
 
   <!-- Professional Footer (4-Column Bento Style) -->
   <footer class="bg-slate-50 border-t border-slate-200 pt-24 pb-12">
-    <div class="max-w-7xl mx-auto px-6 sm:px-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-12">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-20">
         <!-- Col 1: Mission -->
         <div class="space-y-6">
@@ -180,12 +186,8 @@
     </div>
   </footer>
 
-  <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
   <script>
     lucide.createIcons();
-    
-    // Framer Motion Shortcut
-    const { animate, stagger, inView, scroll } = Motion;
   </script>
   {% block extra_scripts %}{% endblock %}
 

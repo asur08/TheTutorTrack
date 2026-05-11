@@ -1,0 +1,2025 @@
+◇ injected env (5) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+{
+  "config": {
+    "configFile": "/Users/anandsuresh/Documents/tutortrack-ai/playwright.config.ts",
+    "rootDir": "/Users/anandsuresh/Documents/tutortrack-ai/tests",
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 4
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/Users/anandsuresh/Documents/tutortrack-ai/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 4
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/Users/anandsuresh/Documents/tutortrack-ai/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/anandsuresh/Documents/tutortrack-ai/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 4
+        },
+        "id": "firefox",
+        "name": "firefox",
+        "testDir": "/Users/anandsuresh/Documents/tutortrack-ai/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/anandsuresh/Documents/tutortrack-ai/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 4
+        },
+        "id": "webkit",
+        "name": "webkit",
+        "testDir": "/Users/anandsuresh/Documents/tutortrack-ai/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.59.1",
+    "workers": 4,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "admin-dashboard.spec.ts",
+      "file": "admin-dashboard.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Admin Dashboard",
+          "file": "admin-dashboard.spec.ts",
+          "line": 35,
+          "column": 6,
+          "specs": [
+            {
+              "title": "page loads and User Management tab is visible by default",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 13196,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:31:24.429Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d4e698b37550954495f8-2120b6ea42ab7f25ed82",
+              "file": "admin-dashboard.spec.ts",
+              "line": 43,
+              "column": 7
+            },
+            {
+              "title": "switching to Approvals tab shows content, not a blank page",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 14616,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:31:24.438Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d4e698b37550954495f8-3133dbfbd5c7b1cb81e3",
+              "file": "admin-dashboard.spec.ts",
+              "line": 50,
+              "column": 7
+            },
+            {
+              "title": "switching to Financials tab shows content, not a blank page",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 17510,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:31:24.433Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d4e698b37550954495f8-b94261570d51d68bf9bc",
+              "file": "admin-dashboard.spec.ts",
+              "line": 64,
+              "column": 7
+            },
+            {
+              "title": "switching to Support Inbox tab shows content, not a blank page",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Server not running with APP_ENV=testing — admin backdoor unavailable. Start the Flask server with APP_ENV=testing to run these tests.",
+                      "location": {
+                        "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/admin-dashboard.spec.ts",
+                        "line": 39,
+                        "column": 12
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "skipped",
+                      "duration": 23430,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:31:24.438Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Server not running with APP_ENV=testing — admin backdoor unavailable. Start the Flask server with APP_ENV=testing to run these tests.",
+                          "location": {
+                            "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/admin-dashboard.spec.ts",
+                            "line": 39,
+                            "column": 12
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4e698b37550954495f8-9c839745130b59b704a8",
+              "file": "admin-dashboard.spec.ts",
+              "line": 73,
+              "column": 7
+            },
+            {
+              "title": "can return to User Management from another tab",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3714,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:31:37.769Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d4e698b37550954495f8-6476fbe5c849233fe614",
+              "file": "admin-dashboard.spec.ts",
+              "line": 82,
+              "column": 7
+            },
+            {
+              "title": "all four tabs are navigable sequentially without blank screens",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 7675,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:31:39.178Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d4e698b37550954495f8-70cc561fdd3606643132",
+              "file": "admin-dashboard.spec.ts",
+              "line": 95,
+              "column": 7
+            },
+            {
+              "title": "badge count on Approvals tab is a number (if shown)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Server not running with APP_ENV=testing — admin backdoor unavailable. Start the Flask server with APP_ENV=testing to run these tests.",
+                      "location": {
+                        "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/admin-dashboard.spec.ts",
+                        "line": 39,
+                        "column": 12
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 20903,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:31:41.491Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Server not running with APP_ENV=testing — admin backdoor unavailable. Start the Flask server with APP_ENV=testing to run these tests.",
+                          "location": {
+                            "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/admin-dashboard.spec.ts",
+                            "line": 39,
+                            "column": 12
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4e698b37550954495f8-f8ec572c4d7e093d43e1",
+              "file": "admin-dashboard.spec.ts",
+              "line": 105,
+              "column": 7
+            },
+            {
+              "title": "badge count on Support Inbox tab is a number (if shown)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Server not running with APP_ENV=testing — admin backdoor unavailable. Start the Flask server with APP_ENV=testing to run these tests.",
+                      "location": {
+                        "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/admin-dashboard.spec.ts",
+                        "line": 39,
+                        "column": 12
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "skipped",
+                      "duration": 23137,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:31:42.073Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Server not running with APP_ENV=testing — admin backdoor unavailable. Start the Flask server with APP_ENV=testing to run these tests.",
+                          "location": {
+                            "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/admin-dashboard.spec.ts",
+                            "line": 39,
+                            "column": 12
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4e698b37550954495f8-33f67d9b5952f613adfa",
+              "file": "admin-dashboard.spec.ts",
+              "line": 113,
+              "column": 7
+            },
+            {
+              "title": "delete user button exists and has a confirmation dialog",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 16186,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:31:46.862Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d4e698b37550954495f8-ebf8fb1a2c2007808958",
+              "file": "admin-dashboard.spec.ts",
+              "line": 121,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "bots/admin.bot.spec.ts",
+      "file": "bots/admin.bot.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Admin Bot",
+          "file": "bots/admin.bot.spec.ts",
+          "line": 4,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Health Check: Admin Dashboard",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "passed",
+                      "duration": 4739,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[SharedState] Updated last_url: http://localhost:5005/admin/dashboard\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:31:48.002Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "403dacadf79bb63f5626-e3d137c40cfb7307ca87",
+              "file": "bots/admin.bot.spec.ts",
+              "line": 5,
+              "column": 7
+            },
+            {
+              "title": "User Management: List Users",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "failed",
+                      "duration": 6600,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/bots/admin.bot.spec.ts:19:19",
+                        "location": {
+                          "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/bots/admin.bot.spec.ts",
+                          "column": 19,
+                          "line": 19
+                        },
+                        "snippet": "  17 |     const count = await rows.count();\n  18 |     console.log(`Bot Info: Found ${count} user records.`);\n> 19 |     expect(count).toBeGreaterThan(0);\n     |                   ^\n  20 |     updateSharedState('last_url', page.url());\n  21 |   });\n  22 | });"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/bots/admin.bot.spec.ts",
+                            "column": 19,
+                            "line": 19
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  17 |     const count = await rows.count();\n  18 |     console.log(`Bot Info: Found ${count} user records.`);\n> 19 |     expect(count).toBeGreaterThan(0);\n     |                   ^\n  20 |     updateSharedState('last_url', page.url());\n  21 |   });\n  22 | });\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/bots/admin.bot.spec.ts:19:19"
+                        }
+                      ],
+                      "stdout": [
+                        {
+                          "text": "Bot Info: Found 0 user records.\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:31:52.748Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/bots-admin.bot-Admin-Bot-User-Management-List-Users-chromium/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/bots-admin.bot-Admin-Bot-User-Management-List-Users-chromium/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/bots/admin.bot.spec.ts",
+                        "column": 19,
+                        "line": 19
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "403dacadf79bb63f5626-b409a8f0a7eab7245eb1",
+              "file": "bots/admin.bot.spec.ts",
+              "line": 12,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "bots/parent.bot.spec.ts",
+      "file": "bots/parent.bot.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Parent Bot",
+          "file": "bots/parent.bot.spec.ts",
+          "line": 6,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Claim Student Profile",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 3,
+                      "status": "failed",
+                      "duration": 11415,
+                      "error": {
+                        "message": "Error: Bot Error: No family code found in shared state!",
+                        "stack": "Error: Bot Error: No family code found in shared state!\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/bots/parent.bot.spec.ts:16:13",
+                        "location": {
+                          "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/bots/parent.bot.spec.ts",
+                          "column": 13,
+                          "line": 16
+                        },
+                        "snippet": "  14 |     \n  15 |     if (!familyCode) {\n> 16 |       throw new Error('Bot Error: No family code found in shared state!');\n     |             ^\n  17 |     }\n  18 |\n  19 |     await page.goto('/claim-student');"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/bots/parent.bot.spec.ts",
+                            "column": 13,
+                            "line": 16
+                          },
+                          "message": "Error: Bot Error: No family code found in shared state!\n\n  14 |     \n  15 |     if (!familyCode) {\n> 16 |       throw new Error('Bot Error: No family code found in shared state!');\n     |             ^\n  17 |     }\n  18 |\n  19 |     await page.goto('/claim-student');\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/bots/parent.bot.spec.ts:16:13"
+                        }
+                      ],
+                      "stdout": [
+                        {
+                          "text": "Bot Info: Starting Parent Claim flow\n"
+                        },
+                        {
+                          "text": "Bot Info: Claiming Student with Family Code: undefined\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:31:59.687Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/bots-parent.bot-Parent-Bot-Claim-Student-Profile-chromium/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/bots-parent.bot-Parent-Bot-Claim-Student-Profile-chromium/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/bots/parent.bot.spec.ts",
+                        "column": 13,
+                        "line": 16
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "0a98368766150120d325-f9d3f23444c26b1716d5",
+              "file": "bots/parent.bot.spec.ts",
+              "line": 7,
+              "column": 7
+            },
+            {
+              "title": "Health Check: Parent Dashboard",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": -1,
+                      "parallelIndex": -1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:11.195Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0a98368766150120d325-6ec7b00b48ebbaff4158",
+              "file": "bots/parent.bot.spec.ts",
+              "line": 39,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "bots/student.bot.spec.ts",
+      "file": "bots/student.bot.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Student Bot",
+          "file": "bots/student.bot.spec.ts",
+          "line": 4,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Capture Student Code",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1883,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "Bot Info: Captured Student Code: STU-3WKAUW\n"
+                        },
+                        {
+                          "text": "[SharedState] Updated last_student_code: STU-3WKAUW\n"
+                        },
+                        {
+                          "text": "[SharedState] Updated last_url: http://localhost:5005/student-dashboard\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:02.410Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "3f5499b6a97c8204deba-a512c2d972f5766a7da4",
+              "file": "bots/student.bot.spec.ts",
+              "line": 5,
+              "column": 7
+            },
+            {
+              "title": "Health Check: Student Dashboard",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 2298,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[SharedState] Updated last_url: http://localhost:5005/student-dashboard\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:03.057Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "3f5499b6a97c8204deba-438591f034b8579a4831",
+              "file": "bots/student.bot.spec.ts",
+              "line": 21,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "bots/teacher.bot.spec.ts",
+      "file": "bots/teacher.bot.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Teacher Bot",
+          "file": "bots/teacher.bot.spec.ts",
+          "line": 4,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Link Student and Capture Family Code",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 24910,
+                      "error": {
+                        "message": "TimeoutError: page.waitForSelector: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=/successfully|linked/i') to be visible\u001b[22m\n",
+                        "stack": "TimeoutError: page.waitForSelector: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=/successfully|linked/i') to be visible\u001b[22m\n\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/bots/teacher.bot.spec.ts:34:16",
+                        "location": {
+                          "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/bots/teacher.bot.spec.ts",
+                          "column": 16,
+                          "line": 34
+                        },
+                        "snippet": "  32 |     \n  33 |     // Wait for success\n> 34 |     await page.waitForSelector('text=/successfully|linked/i', { timeout: 15000 });\n     |                ^\n  35 |     console.log('Bot Info: Student linked successfully.');\n  36 |     \n  37 |     // Find family code"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/bots/teacher.bot.spec.ts",
+                            "column": 16,
+                            "line": 34
+                          },
+                          "message": "TimeoutError: page.waitForSelector: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('text=/successfully|linked/i') to be visible\u001b[22m\n\n\n  32 |     \n  33 |     // Wait for success\n> 34 |     await page.waitForSelector('text=/successfully|linked/i', { timeout: 15000 });\n     |                ^\n  35 |     console.log('Bot Info: Student linked successfully.');\n  36 |     \n  37 |     // Find family code\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/bots/teacher.bot.spec.ts:34:16"
+                        }
+                      ],
+                      "stdout": [
+                        {
+                          "text": "Bot Info: Linking Student with Code: STU-3WKAUW\n"
+                        },
+                        {
+                          "text": "Bot Info: Navigating to course link: /course/1\n"
+                        },
+                        {
+                          "text": "Bot Info: Arrived at course page: http://localhost:5005/course/1\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:04.301Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/bots-teacher.bot-Teacher-B-4199a-ent-and-Capture-Family-Code-chromium/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/bots-teacher.bot-Teacher-B-4199a-ent-and-Capture-Family-Code-chromium/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/bots/teacher.bot.spec.ts",
+                        "column": 16,
+                        "line": 34
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "3d315dffb9c437a50ab4-f4ec34f9a54bf673df5e",
+              "file": "bots/teacher.bot.spec.ts",
+              "line": 5,
+              "column": 7
+            },
+            {
+              "title": "Health Check: Teacher Dashboard",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "failed",
+                      "duration": 13456,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeAttached\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('h2:has-text(\"Active Classes\")').first()\nExpected: attached\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeAttached\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('h2:has-text(\"Active Classes\")').first()\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeAttached\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('h2:has-text(\"Active Classes\")').first()\nExpected: attached\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeAttached\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('h2:has-text(\"Active Classes\")').first()\u001b[22m\n\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/bots/teacher.bot.spec.ts:54:73",
+                        "location": {
+                          "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/bots/teacher.bot.spec.ts",
+                          "column": 73,
+                          "line": 54
+                        },
+                        "snippet": "  52 |     await page.waitForURL(url => url.pathname === '/' || url.pathname.includes('dashboard'));\n  53 |     // Use first() to avoid strict mode violation\n> 54 |     await expect(page.locator('h2:has-text(\"Active Classes\")').first()).toBeAttached();\n     |                                                                         ^\n  55 |     updateSharedState('last_url', page.url());\n  56 |   });\n  57 | });"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/bots/teacher.bot.spec.ts",
+                            "column": 73,
+                            "line": 54
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeAttached\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('h2:has-text(\"Active Classes\")').first()\nExpected: attached\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeAttached\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('h2:has-text(\"Active Classes\")').first()\u001b[22m\n\n\n  52 |     await page.waitForURL(url => url.pathname === '/' || url.pathname.includes('dashboard'));\n  53 |     // Use first() to avoid strict mode violation\n> 54 |     await expect(page.locator('h2:has-text(\"Active Classes\")').first()).toBeAttached();\n     |                                                                         ^\n  55 |     updateSharedState('last_url', page.url());\n  56 |   });\n  57 | });\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/bots/teacher.bot.spec.ts:54:73"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:05.227Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/bots-teacher.bot-Teacher-Bot-Health-Check-Teacher-Dashboard-chromium/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/bots-teacher.bot-Teacher-Bot-Health-Check-Teacher-Dashboard-chromium/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/bots/teacher.bot.spec.ts",
+                        "column": 73,
+                        "line": 54
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "3d315dffb9c437a50ab4-45e875cbf47db8f6c5d7",
+              "file": "bots/teacher.bot.spec.ts",
+              "line": 50,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "create-batch.spec.ts",
+      "file": "create-batch.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Teacher Dashboard - Batch Management",
+          "file": "create-batch.spec.ts",
+          "line": 11,
+          "column": 6,
+          "specs": [
+            {
+              "title": "User should login and successfully create a new batch",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "timedOut",
+                      "duration": 30028,
+                      "error": {
+                        "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                        "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                        },
+                        {
+                          "location": {
+                            "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/create-batch.spec.ts",
+                            "column": 27,
+                            "line": 57
+                          },
+                          "message": "Error: locator.click: Test timeout of 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('a[href^=\"/course/\"]').first()\u001b[22m\n\n\n  55 |     // Find the first course link on the dashboard\n  56 |     const firstCourseLink = page.locator('a[href^=\"/course/\"]').first();\n> 57 |     await firstCourseLink.click();\n     |                           ^\n  58 |     await page.waitForLoadState('networkidle');\n  59 |\n  60 |     // 5. Fill the Create Batch form\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/create-batch.spec.ts:57:27"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:05.361Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/create-batch-Teacher-Dashb-541a7-essfully-create-a-new-batch-chromium/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/create-batch-Teacher-Dashb-541a7-essfully-create-a-new-batch-chromium/error-context.md"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "d170e321e446427273ea-113ca052049bbd86f580",
+              "file": "create-batch.spec.ts",
+              "line": 40,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "journey-onboarding.spec.ts",
+      "file": "journey-onboarding.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Journey: landing -> signup -> add-student",
+          "file": "journey-onboarding.spec.ts",
+          "line": 28,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Landing page loads and shows primary nav",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 3,
+                      "status": "failed",
+                      "duration": 8396,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('img[alt*=\"Logo\"]').first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('img[alt*=\"Logo\"]').first()\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('img[alt*=\"Logo\"]').first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('img[alt*=\"Logo\"]').first()\u001b[22m\n\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/journey-onboarding.spec.ts:35:60",
+                        "location": {
+                          "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/journey-onboarding.spec.ts",
+                          "column": 60,
+                          "line": 35
+                        },
+                        "snippet": "  33 |     await expect(page.getByRole('link', { name: /sign in/i }).first()).toBeVisible();\n  34 |     // Logo image present\n> 35 |     await expect(page.locator('img[alt*=\"Logo\"]').first()).toBeVisible();\n     |                                                            ^\n  36 |   });\n  37 |\n  38 |   test('Primary CTA reaches the signup page', async ({ page }) => {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/journey-onboarding.spec.ts",
+                            "column": 60,
+                            "line": 35
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('img[alt*=\"Logo\"]').first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('img[alt*=\"Logo\"]').first()\u001b[22m\n\n\n  33 |     await expect(page.getByRole('link', { name: /sign in/i }).first()).toBeVisible();\n  34 |     // Logo image present\n> 35 |     await expect(page.locator('img[alt*=\"Logo\"]').first()).toBeVisible();\n     |                                                            ^\n  36 |   });\n  37 |\n  38 |   test('Primary CTA reaches the signup page', async ({ page }) => {\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/journey-onboarding.spec.ts:35:60"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:11.469Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/journey-onboarding-Journey-74863-loads-and-shows-primary-nav-chromium/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/journey-onboarding-Journey-74863-loads-and-shows-primary-nav-chromium/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/journey-onboarding.spec.ts",
+                        "column": 60,
+                        "line": 35
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "a113e13a72ff8f56afc6-1cdecf5e3ce5fcc609f0",
+              "file": "journey-onboarding.spec.ts",
+              "line": 29,
+              "column": 7
+            },
+            {
+              "title": "Primary CTA reaches the signup page",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 6629,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:18.999Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "a113e13a72ff8f56afc6-e8456e04b8ae5861d25f",
+              "file": "journey-onboarding.spec.ts",
+              "line": 38,
+              "column": 7
+            },
+            {
+              "title": "Teacher signup creates account and redirects to OTP verify",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 7,
+                      "parallelIndex": 3,
+                      "status": "failed",
+                      "duration": 22208,
+                      "error": {
+                        "message": "TimeoutError: page.waitForURL: Timeout 15000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n  navigated to \"http://localhost:5005/signup\"\n============================================================",
+                        "stack": "TimeoutError: page.waitForURL: Timeout 15000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n  navigated to \"http://localhost:5005/signup\"\n============================================================\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/journey-onboarding.spec.ts:64:12",
+                        "location": {
+                          "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/journey-onboarding.spec.ts",
+                          "column": 12,
+                          "line": 64
+                        },
+                        "snippet": "  62 |\n  63 |     await Promise.all([\n> 64 |       page.waitForURL(/\\/verify\\/\\d+/, { timeout: 15_000 }),\n     |            ^\n  65 |       page.locator('form button[type=\"submit\"], button:has-text(\"Sign up\"), button:has-text(\"Create account\")').first().click(),\n  66 |     ]);\n  67 |"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/journey-onboarding.spec.ts",
+                            "column": 12,
+                            "line": 64
+                          },
+                          "message": "TimeoutError: page.waitForURL: Timeout 15000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n  navigated to \"http://localhost:5005/signup\"\n============================================================\n\n  62 |\n  63 |     await Promise.all([\n> 64 |       page.waitForURL(/\\/verify\\/\\d+/, { timeout: 15_000 }),\n     |            ^\n  65 |       page.locator('form button[type=\"submit\"], button:has-text(\"Sign up\"), button:has-text(\"Create account\")').first().click(),\n  66 |     ]);\n  67 |\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/journey-onboarding.spec.ts:64:12"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:20.235Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/journey-onboarding-Journey-f4af1-and-redirects-to-OTP-verify-chromium/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/journey-onboarding-Journey-f4af1-and-redirects-to-OTP-verify-chromium/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/journey-onboarding.spec.ts",
+                        "column": 12,
+                        "line": 64
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "a113e13a72ff8f56afc6-e4135861aa060a8f494a",
+              "file": "journey-onboarding.spec.ts",
+              "line": 45,
+              "column": 7
+            },
+            {
+              "title": "Add-student route reachable post-onboarding",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 380,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:25.702Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "a113e13a72ff8f56afc6-0eb0f36f01f6c3da1a7c",
+              "file": "journey-onboarding.spec.ts",
+              "line": 72,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "landing-page.spec.ts",
+      "file": "landing-page.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Landing Page",
+          "file": "landing-page.spec.ts",
+          "line": 3,
+          "column": 6,
+          "specs": [
+            {
+              "title": "should have the correct title and meta description",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 749,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:26.091Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e0f2b3f5c1ecc224a2ed-a08e5d7ac8b1718a47d2",
+              "file": "landing-page.spec.ts",
+              "line": 9,
+              "column": 7
+            },
+            {
+              "title": "should display the hero section",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 2,
+                      "status": "failed",
+                      "duration": 5826,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#hero')\nTimeout: 5000ms\n\u001b[32m- Expected substring  -  1\u001b[39m\n\u001b[31m+ Received string     + 75\u001b[39m\n\n\u001b[32m- AI-Powered Tutoring Platform\u001b[39m\n\u001b[31m+\u001b[39m\n\u001b[31m+ \u001b[43m    \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+             Kochi's #1 AI Tutoring Platform\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             The Future of Tutoring in Kochi, Simplified.\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Empower your teaching with AI-driven Quest Maps, automated parent updates, and real-time performance insights.\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+           Start Teaching\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Join the elite network of Kochi's tutors using AI to automate workflows and amplify student success.\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Sign Up Now\u001b[43m \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+           Explore Features\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Deep dive into Quest Maps, Automated Ledgers, and the AI Insight Engine built for modern education.\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             View All Features\u001b[43m \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m    \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m  \u001b[49m\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('#hero')\u001b[22m\n\u001b[2m    9 × locator resolved to <section id=\"hero\" class=\"relative pt-24 lg:pt-36 pb-20 lg:pb-32 overflow-hidden bg-white\">…</section>\u001b[22m\n\u001b[2m      - unexpected value \"\u001b[22m\n\u001b[2m    \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            Kochi's #1 AI Tutoring Platform\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            The Future of Tutoring in Kochi, Simplified.\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Empower your teaching with AI-driven Quest Maps, automated parent updates, and real-time performance insights.\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m                \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m\u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          Start Teaching\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Join the elite network of Kochi's tutors using AI to automate workflows and amplify student success.\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Sign Up Now \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m\u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          Explore Features\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Deep dive into Quest Maps, Automated Ledgers, and the AI Insight Engine built for modern education.\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            View All Features \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m    \u001b[22m\n\u001b[2m  \"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#hero')\nTimeout: 5000ms\n\u001b[32m- Expected substring  -  1\u001b[39m\n\u001b[31m+ Received string     + 75\u001b[39m\n\n\u001b[32m- AI-Powered Tutoring Platform\u001b[39m\n\u001b[31m+\u001b[39m\n\u001b[31m+ \u001b[43m    \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+             Kochi's #1 AI Tutoring Platform\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             The Future of Tutoring in Kochi, Simplified.\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Empower your teaching with AI-driven Quest Maps, automated parent updates, and real-time performance insights.\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+           Start Teaching\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Join the elite network of Kochi's tutors using AI to automate workflows and amplify student success.\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Sign Up Now\u001b[43m \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+           Explore Features\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Deep dive into Quest Maps, Automated Ledgers, and the AI Insight Engine built for modern education.\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             View All Features\u001b[43m \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m    \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m  \u001b[49m\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('#hero')\u001b[22m\n\u001b[2m    9 × locator resolved to <section id=\"hero\" class=\"relative pt-24 lg:pt-36 pb-20 lg:pb-32 overflow-hidden bg-white\">…</section>\u001b[22m\n\u001b[2m      - unexpected value \"\u001b[22m\n\u001b[2m    \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            Kochi's #1 AI Tutoring Platform\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            The Future of Tutoring in Kochi, Simplified.\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Empower your teaching with AI-driven Quest Maps, automated parent updates, and real-time performance insights.\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m                \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m\u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          Start Teaching\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Join the elite network of Kochi's tutors using AI to automate workflows and amplify student success.\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Sign Up Now \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m\u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          Explore Features\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Deep dive into Quest Maps, Automated Ledgers, and the AI Insight Engine built for modern education.\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            View All Features \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m    \u001b[22m\n\u001b[2m  \"\u001b[22m\n\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts:18:31",
+                        "location": {
+                          "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts",
+                          "column": 31,
+                          "line": 18
+                        },
+                        "snippet": "  16 |     const heroSection = page.locator('#hero');\n  17 |     await expect(heroSection).toBeVisible();\n> 18 |     await expect(heroSection).toContainText('AI-Powered Tutoring Platform');\n     |                               ^\n  19 |     await expect(heroSection).toContainText('Real-Time Progress Tracking');\n  20 |   });\n  21 |"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts",
+                            "column": 31,
+                            "line": 18
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#hero')\nTimeout: 5000ms\n\u001b[32m- Expected substring  -  1\u001b[39m\n\u001b[31m+ Received string     + 75\u001b[39m\n\n\u001b[32m- AI-Powered Tutoring Platform\u001b[39m\n\u001b[31m+\u001b[39m\n\u001b[31m+ \u001b[43m    \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+             Kochi's #1 AI Tutoring Platform\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             The Future of Tutoring in Kochi, Simplified.\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Empower your teaching with AI-driven Quest Maps, automated parent updates, and real-time performance insights.\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                  \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m                \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+           Start Teaching\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Join the elite network of Kochi's tutors using AI to automate workflows and amplify student success.\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Sign Up Now\u001b[43m \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+           Explore Features\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Deep dive into Quest Maps, Automated Ledgers, and the AI Insight Engine built for modern education.\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             View All Features\u001b[43m \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m    \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m  \u001b[49m\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('#hero')\u001b[22m\n\u001b[2m    9 × locator resolved to <section id=\"hero\" class=\"relative pt-24 lg:pt-36 pb-20 lg:pb-32 overflow-hidden bg-white\">…</section>\u001b[22m\n\u001b[2m      - unexpected value \"\u001b[22m\n\u001b[2m    \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            Kochi's #1 AI Tutoring Platform\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            The Future of Tutoring in Kochi, Simplified.\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Empower your teaching with AI-driven Quest Maps, automated parent updates, and real-time performance insights.\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m                \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                  \u001b[22m\n\u001b[2m                \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m\u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          Start Teaching\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Join the elite network of Kochi's tutors using AI to automate workflows and amplify student success.\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Sign Up Now \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m\u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          Explore Features\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Deep dive into Quest Maps, Automated Ledgers, and the AI Insight Engine built for modern education.\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            View All Features \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m    \u001b[22m\n\u001b[2m  \"\u001b[22m\n\n\n  16 |     const heroSection = page.locator('#hero');\n  17 |     await expect(heroSection).toBeVisible();\n> 18 |     await expect(heroSection).toContainText('AI-Powered Tutoring Platform');\n     |                               ^\n  19 |     await expect(heroSection).toContainText('Real-Time Progress Tracking');\n  20 |   });\n  21 |\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts:18:31"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:26.849Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/landing-page-Landing-Page-should-display-the-hero-section-chromium/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/landing-page-Landing-Page-should-display-the-hero-section-chromium/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts",
+                        "column": 31,
+                        "line": 18
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "e0f2b3f5c1ecc224a2ed-d18780b983f2dc172747",
+              "file": "landing-page.spec.ts",
+              "line": 15,
+              "column": 7
+            },
+            {
+              "title": "should have functional CTAs",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 8,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 5759,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('a:has-text(\"Start Your Journey\")')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('a:has-text(\"Start Your Journey\")')\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('a:has-text(\"Start Your Journey\")')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('a:has-text(\"Start Your Journey\")')\u001b[22m\n\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts:24:35",
+                        "location": {
+                          "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts",
+                          "column": 35,
+                          "line": 24
+                        },
+                        "snippet": "  22 |   test('should have functional CTAs', async ({ page }) => {\n  23 |     const startJourneyBtn = page.locator('a:has-text(\"Start Your Journey\")');\n> 24 |     await expect(startJourneyBtn).toBeVisible();\n     |                                   ^\n  25 |     await expect(startJourneyBtn).toHaveAttribute('href', '/signup');\n  26 |     \n  27 |     // Check if clicking it takes us to signup"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts",
+                            "column": 35,
+                            "line": 24
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('a:has-text(\"Start Your Journey\")')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('a:has-text(\"Start Your Journey\")')\u001b[22m\n\n\n  22 |   test('should have functional CTAs', async ({ page }) => {\n  23 |     const startJourneyBtn = page.locator('a:has-text(\"Start Your Journey\")');\n> 24 |     await expect(startJourneyBtn).toBeVisible();\n     |                                   ^\n  25 |     await expect(startJourneyBtn).toHaveAttribute('href', '/signup');\n  26 |     \n  27 |     // Check if clicking it takes us to signup\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts:24:35"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:29.499Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/landing-page-Landing-Page-should-have-functional-CTAs-chromium/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/landing-page-Landing-Page-should-have-functional-CTAs-chromium/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts",
+                        "column": 35,
+                        "line": 24
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "e0f2b3f5c1ecc224a2ed-4e56b543d711513abd68",
+              "file": "landing-page.spec.ts",
+              "line": 22,
+              "column": 7
+            },
+            {
+              "title": "should display role cards",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 9,
+                      "parallelIndex": 2,
+                      "status": "passed",
+                      "duration": 805,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:33.030Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e0f2b3f5c1ecc224a2ed-68559c6fc8498363b94f",
+              "file": "landing-page.spec.ts",
+              "line": 32,
+              "column": 7
+            },
+            {
+              "title": "should display pricing section",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 9,
+                      "parallelIndex": 2,
+                      "status": "failed",
+                      "duration": 5848,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#pricing')\nTimeout: 5000ms\n\u001b[32m- Expected substring  -  1\u001b[39m\n\u001b[31m+ Received string     + 50\u001b[39m\n\n\u001b[32m- Rs. 50\u001b[39m\n\u001b[31m+\u001b[39m\n\u001b[31m+ \u001b[43m    \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+         Simple, Transparent Pricing\u001b[39m\n\u001b[31m+         Everything you need to manage your tutoring business at a price that makes sense.\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Most Popular\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+           Pro Plan\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Rs. 75\u001b[39m\n\u001b[31m+             /student/teacher/month\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Unlimited Classes & Batches\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               AI-Driven Quest Maps\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Automated Parent Updates\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Attendance & Exam Tracking\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Student Performance Analytics\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Real-time Progress Dashboard\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Start Your 90-Day Trial\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m    \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m  \u001b[49m\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('#pricing')\u001b[22m\n\u001b[2m    9 × locator resolved to <section id=\"pricing\" class=\"py-24 bg-white\">…</section>\u001b[22m\n\u001b[2m      - unexpected value \"\u001b[22m\n\u001b[2m    \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m        Simple, Transparent Pricing\u001b[22m\n\u001b[2m        Everything you need to manage your tutoring business at a price that makes sense.\u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Most Popular\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          Pro Plan\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Rs. 75\u001b[22m\n\u001b[2m            /student/teacher/month\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Unlimited Classes & Batches\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              AI-Driven Quest Maps\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Automated Parent Updates\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Attendance & Exam Tracking\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Student Performance Analytics\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Real-time Progress Dashboard\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Start Your 90-Day Trial\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m    \u001b[22m\n\u001b[2m  \"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#pricing')\nTimeout: 5000ms\n\u001b[32m- Expected substring  -  1\u001b[39m\n\u001b[31m+ Received string     + 50\u001b[39m\n\n\u001b[32m- Rs. 50\u001b[39m\n\u001b[31m+\u001b[39m\n\u001b[31m+ \u001b[43m    \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+         Simple, Transparent Pricing\u001b[39m\n\u001b[31m+         Everything you need to manage your tutoring business at a price that makes sense.\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Most Popular\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+           Pro Plan\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Rs. 75\u001b[39m\n\u001b[31m+             /student/teacher/month\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Unlimited Classes & Batches\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               AI-Driven Quest Maps\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Automated Parent Updates\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Attendance & Exam Tracking\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Student Performance Analytics\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Real-time Progress Dashboard\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Start Your 90-Day Trial\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m    \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m  \u001b[49m\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('#pricing')\u001b[22m\n\u001b[2m    9 × locator resolved to <section id=\"pricing\" class=\"py-24 bg-white\">…</section>\u001b[22m\n\u001b[2m      - unexpected value \"\u001b[22m\n\u001b[2m    \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m        Simple, Transparent Pricing\u001b[22m\n\u001b[2m        Everything you need to manage your tutoring business at a price that makes sense.\u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Most Popular\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          Pro Plan\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Rs. 75\u001b[22m\n\u001b[2m            /student/teacher/month\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Unlimited Classes & Batches\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              AI-Driven Quest Maps\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Automated Parent Updates\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Attendance & Exam Tracking\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Student Performance Analytics\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Real-time Progress Dashboard\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Start Your 90-Day Trial\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m    \u001b[22m\n\u001b[2m  \"\u001b[22m\n\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts:45:34",
+                        "location": {
+                          "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts",
+                          "column": 34,
+                          "line": 45
+                        },
+                        "snippet": "  43 |     const pricingSection = page.locator('#pricing');\n  44 |     await expect(pricingSection).toBeVisible();\n> 45 |     await expect(pricingSection).toContainText('Rs. 50');\n     |                                  ^\n  46 |   });\n  47 |\n  48 |   test('should display contact form', async ({ page }) => {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts",
+                            "column": 34,
+                            "line": 45
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#pricing')\nTimeout: 5000ms\n\u001b[32m- Expected substring  -  1\u001b[39m\n\u001b[31m+ Received string     + 50\u001b[39m\n\n\u001b[32m- Rs. 50\u001b[39m\n\u001b[31m+\u001b[39m\n\u001b[31m+ \u001b[43m    \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+         Simple, Transparent Pricing\u001b[39m\n\u001b[31m+         Everything you need to manage your tutoring business at a price that makes sense.\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Most Popular\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+           Pro Plan\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Rs. 75\u001b[39m\n\u001b[31m+             /student/teacher/month\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Unlimited Classes & Batches\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               AI-Driven Quest Maps\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Automated Parent Updates\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Attendance & Exam Tracking\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Student Performance Analytics\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m              \u001b[49m\u001b[39m\n\u001b[31m+               Real-time Progress Dashboard\u001b[39m\n\u001b[31m+ \u001b[43m            \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+             Start Your 90-Day Trial\u001b[39m\n\u001b[31m+ \u001b[43m          \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m        \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m      \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m    \u001b[49m\u001b[39m\n\u001b[31m+ \u001b[43m  \u001b[49m\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('#pricing')\u001b[22m\n\u001b[2m    9 × locator resolved to <section id=\"pricing\" class=\"py-24 bg-white\">…</section>\u001b[22m\n\u001b[2m      - unexpected value \"\u001b[22m\n\u001b[2m    \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m        Simple, Transparent Pricing\u001b[22m\n\u001b[2m        Everything you need to manage your tutoring business at a price that makes sense.\u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Most Popular\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          Pro Plan\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Rs. 75\u001b[22m\n\u001b[2m            /student/teacher/month\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Unlimited Classes & Batches\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              AI-Driven Quest Maps\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Automated Parent Updates\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Attendance & Exam Tracking\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Student Performance Analytics\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m              \u001b[22m\n\u001b[2m              Real-time Progress Dashboard\u001b[22m\n\u001b[2m            \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m            Start Your 90-Day Trial\u001b[22m\n\u001b[2m          \u001b[22m\n\u001b[2m        \u001b[22m\n\u001b[2m      \u001b[22m\n\u001b[2m    \u001b[22m\n\u001b[2m  \"\u001b[22m\n\n\n  43 |     const pricingSection = page.locator('#pricing');\n  44 |     await expect(pricingSection).toBeVisible();\n> 45 |     await expect(pricingSection).toContainText('Rs. 50');\n     |                                  ^\n  46 |   });\n  47 |\n  48 |   test('should display contact form', async ({ page }) => {\n    at /Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts:45:34"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:33.907Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/landing-page-Landing-Page-should-display-pricing-section-chromium/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/Users/anandsuresh/Documents/tutortrack-ai/test-results/landing-page-Landing-Page-should-display-pricing-section-chromium/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts",
+                        "column": 34,
+                        "line": 45
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "e0f2b3f5c1ecc224a2ed-a2584144eedbd30ed64f",
+              "file": "landing-page.spec.ts",
+              "line": 42,
+              "column": 7
+            },
+            {
+              "title": "should display contact form",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 10,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 879,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:35.649Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e0f2b3f5c1ecc224a2ed-9c5e55ffb06eaef9cb0b",
+              "file": "landing-page.spec.ts",
+              "line": 48,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "teacher-workspace.spec.ts",
+      "file": "teacher-workspace.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Teacher Batch Workspace",
+          "file": "teacher-workspace.spec.ts",
+          "line": 3,
+          "column": 6,
+          "specs": [
+            {
+              "title": "should display batch details and roster",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 11,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 705,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:35.692Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "cf2c39dfd406da8fe8c8-0953e51c851d5d7eb4a3",
+              "file": "teacher-workspace.spec.ts",
+              "line": 70,
+              "column": 7
+            },
+            {
+              "title": "should display syllabus GPS and toggle topic status",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 11,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 409,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-05-10T17:32:36.481Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "cf2c39dfd406da8fe8c8-1c2f33f1a2d7163ad998",
+              "file": "teacher-workspace.spec.ts",
+              "line": 86,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "visual-regression.spec.ts",
+      "file": "visual-regression.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "landing @ mobile",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1695,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-05-10T17:32:36.618Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "78e23c5201ba1ea12e76-53886cfd3bb37098dff4",
+          "file": "visual-regression.spec.ts",
+          "line": 36,
+          "column": 9
+        },
+        {
+          "title": "landing @ tablet",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 2186,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-05-10T17:32:36.898Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "78e23c5201ba1ea12e76-e79c2a59db4d82438b46",
+          "file": "visual-regression.spec.ts",
+          "line": 36,
+          "column": 9
+        },
+        {
+          "title": "landing @ desktop",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1788,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-05-10T17:32:38.322Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "78e23c5201ba1ea12e76-9b2c85e1a1112e9fc6ca",
+          "file": "visual-regression.spec.ts",
+          "line": 36,
+          "column": 9
+        },
+        {
+          "title": "pricing @ mobile",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1641,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-05-10T17:32:39.089Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "78e23c5201ba1ea12e76-634b8c381abf983bcadf",
+          "file": "visual-regression.spec.ts",
+          "line": 36,
+          "column": 9
+        },
+        {
+          "title": "pricing @ tablet",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 12,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 1712,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-05-10T17:32:40.205Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "78e23c5201ba1ea12e76-08636435ace78fee2a9a",
+          "file": "visual-regression.spec.ts",
+          "line": 36,
+          "column": 9
+        },
+        {
+          "title": "pricing @ desktop",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1557,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-05-10T17:32:40.117Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "78e23c5201ba1ea12e76-33f55697dc5d69c9e345",
+          "file": "visual-regression.spec.ts",
+          "line": 36,
+          "column": 9
+        },
+        {
+          "title": "login @ mobile",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1854,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-05-10T17:32:40.737Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "78e23c5201ba1ea12e76-c98f84cf2a80b477705c",
+          "file": "visual-regression.spec.ts",
+          "line": 36,
+          "column": 9
+        },
+        {
+          "title": "login @ tablet",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1351,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-05-10T17:32:41.680Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "78e23c5201ba1ea12e76-5ac4d597bc75356fb0bc",
+          "file": "visual-regression.spec.ts",
+          "line": 36,
+          "column": 9
+        },
+        {
+          "title": "login @ desktop",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 12,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 1460,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-05-10T17:32:42.034Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "78e23c5201ba1ea12e76-baa6045d25a486b25753",
+          "file": "visual-regression.spec.ts",
+          "line": 36,
+          "column": 9
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-05-10T17:31:23.355Z",
+    "duration": 80167.718,
+    "expected": 25,
+    "skipped": 4,
+    "unexpected": 10,
+    "flaky": 0
+  }
+}

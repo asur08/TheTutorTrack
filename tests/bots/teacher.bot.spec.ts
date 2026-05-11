@@ -42,6 +42,7 @@ test.describe('Teacher Bot', () => {
     
     if (familyCode) {
       updateSharedState('last_family_code', familyCode.trim());
+    }
     updateSharedState('last_url', page.url());
     expect(familyCode).toBeTruthy();
   });
