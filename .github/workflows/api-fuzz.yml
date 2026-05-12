@@ -23,6 +23,7 @@ jobs:
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       FLASK_SECRET_KEY: ci-test-key-not-for-prod
+      SCHEMATHESIS_BASE_URL: http://127.0.0.1:5005
       PYTHONPATH: .
     steps:
       - uses: actions/checkout@v4
@@ -34,16 +35,22 @@ jobs:
       - name: Install deps
         run: pip install --no-cache-dir -r requirements.txt
 
-
-      - name: Run Schemathesis (In-process mode)
+      - name: Boot Flask app
         run: |
-          schemathesis run \
-            --app app:create_app \
-            --checks all \
-            --hypothesis-deadline 5000 \
-            --hypothesis-max-examples 25 \
-            --validate-schema true \
-            openapi.yaml
+          python -m flask --app app run --host 0.0.0.0 --port 5005 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5005/healthz >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Flask did not come up" >&2
+          exit 1
 
-      - name: Run pytest module too (fast path)
-        run: pytest -q tests/test_schemathesis.py
+      - name: Run Schemathesis property tests (via pytest)
+        run: |
+          pytest -v tests/test_schemathesis.py \
+            --hypothesis-deadline=5000 \
+            --hypothesis-max-examples=25
+
+
