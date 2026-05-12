@@ -11,6 +11,7 @@ from flask_login import login_required, current_user
 from sqlalchemy.orm import joinedload
 import datetime
 
+from app import Attendance, Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, QuizAttempt, Score, Student, StudentProfile, StudentRoster, SyllabusTopic, TestScore, Topic, db, gemini_client, genai_types, get_ai_service_config, parse_ist, send_smart_email, to_ist, to_utc
 bp = Blueprint('teacher_api', __name__)
 
 # ---------------------------------------------------------------------------
@@ -20,7 +21,7 @@ bp = Blueprint('teacher_api', __name__)
 @bp.route('/api/schedule/create', methods=['POST'])
 @login_required
 def schedule_create():
-    from app import db, Batch, ClassSchedule, parse_ist, to_utc
+# Local import removed
     if current_user.role != 'teacher':
         return jsonify({'success': False, 'message': 'Only teachers can create classes'}), 403
 
@@ -64,7 +65,7 @@ def schedule_create():
     start_utc = to_utc(start_dt)
     end_utc = to_utc(end_dt)
 
-    from app import db, Batch, ClassSchedule, parse_ist, to_utc
+# Local import removed
     existing_classes = ClassSchedule.query.filter(
         db.cast(ClassSchedule.teacher_id, db.String) == str(current_user.id)
     ).all()
@@ -97,7 +98,7 @@ def schedule_create():
 @bp.route('/api/schedule/upcoming', methods=['GET'])
 @login_required
 def schedule_upcoming():
-    from app import CourseClass, Enrollment, StudentProfile, StudentRoster, ClassSchedule, to_ist
+# Local import removed
     now_utc = datetime.datetime.utcnow()
     
     if current_user.role == 'teacher':
@@ -150,7 +151,7 @@ def schedule_upcoming():
 @bp.route('/api/teacher/dashboard_stats', methods=['GET'])
 @login_required
 def dashboard_stats_v0():
-    from app import db, DashboardBatch, SyllabusTopic, Score, Attendance, TestScore
+# Local import removed
     if current_user.role != 'teacher':
         return jsonify({'error': 'Unauthorized'}), 403
     
@@ -256,11 +257,11 @@ def dashboard_stats_v0():
 @bp.route('/api/teacher/active-batches', methods=['GET'])
 @login_required
 def active_batches():
-    from app import CourseClass, Topic
+# Local import removed
     if current_user.role != 'teacher':
         return jsonify({'error': 'Unauthorized'}), 403
     
-    from app import db
+# Local import removed
     courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
     batches_data = []
     
@@ -284,10 +285,10 @@ def active_batches():
 @bp.route('/ledger')
 @login_required
 def teacher_ledger():
-    from app import CourseClass, FeeLedger
+# Local import removed
     if current_user.role != 'teacher':
         return "Unauthorized", 403
-    from app import db
+# Local import removed
     courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
     current_month = datetime.datetime.now().strftime("%B %Y")
 
@@ -314,7 +315,7 @@ def teacher_ledger():
 @bp.route('/teacher/save_fee_settings', methods=['POST'])
 @login_required
 def save_fee_settings():
-    from app import db, CourseClass
+# Local import removed
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     upi_id = request.form.get('upi_id', '').strip()
@@ -335,7 +336,7 @@ def save_fee_settings():
 @bp.route('/fee/remind/<int:ledger_id>', methods=['POST'])
 @login_required
 def remind_fee(ledger_id):
-    from app import Student, send_smart_email, FeeLedger
+# Local import removed
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     
@@ -370,7 +371,7 @@ def remind_fee(ledger_id):
 @bp.route('/teacher/generate_dues', methods=['POST'])
 @login_required
 def generate_dues():
-    from app import db, CourseClass, Enrollment, FeeLedger
+# Local import removed
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     class_id = int(request.form.get('class_id'))
@@ -412,7 +413,7 @@ def generate_dues():
 @bp.route('/teacher/confirm_payment/<int:ledger_id>', methods=['POST'])
 @login_required
 def confirm_payment(ledger_id):
-    from app import db, FeeLedger
+# Local import removed
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     record = FeeLedger.query.get_or_404(ledger_id)
@@ -441,7 +442,7 @@ def confirm_payment(ledger_id):
 @bp.route('/api/ledger/remind/<int:fee_id>', methods=['POST'])
 @login_required
 def api_remind_fee(fee_id):
-    from app import send_smart_email, FeeLedger
+# Local import removed
     """API version of remind_fee for AJAX calls if needed."""
     if current_user.role != 'teacher':
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
@@ -466,14 +467,14 @@ def api_remind_fee(fee_id):
 @bp.route('/api/v1/reports/dispatch-monthly', methods=['POST'])
 @login_required
 def dispatch_monthly_reports():
-    from app import CourseClass, Attendance, gemini_client, genai_types, send_smart_email, QuizAttempt, get_ai_service_config
+# Local import removed
     if current_user.role != 'teacher':
         return jsonify({"success": False, "message": "Unauthorized"}), 403
 
     data = request.get_json() or {}
     selected_students = data.get('students', None)
 
-    from app import db
+# Local import removed
     courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
     students = []
     student_remarks = {}

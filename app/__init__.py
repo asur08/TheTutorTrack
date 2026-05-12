@@ -27,8 +27,10 @@ from app.helpers import (
     format_ist_date
 )
 from app.utils import parse_ist, to_utc, to_ist
+from app.context_processors import check_teacher_onboarding
 
 import google.genai as genai
+from google.genai import types as genai_types
 from itsdangerous import URLSafeTimedSerializer
 
 # Global logger for blueprints
