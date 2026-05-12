@@ -43,7 +43,7 @@ def update_display_name():
         flash('Display name updated.', 'success')
     return redirect(url_for('pages.settings'))
 
-@bp.route('/support-center')
+@bp.route('/support')
 def support_center():
     return render_template('support_center.html')
 

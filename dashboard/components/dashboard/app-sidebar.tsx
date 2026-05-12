@@ -41,32 +41,32 @@ const navItems = [
   {
     title: "Dashboard",
     icon: Home,
-    href: "/teacher/dashboard",
-  },
-  {
-    title: "Global Schedule",
-    icon: Calendar,
-    href: "/teacher/schedule",
-  },
-  {
-    title: "Doubt Inbox",
-    icon: MessageSquare,
-    href: "/teacher/inbox",
-  },
-  {
-    title: "Fee Ledger",
-    icon: Wallet,
-    href: "/teacher/fees",
-  },
-  {
-    title: "Student Records",
-    icon: Users,
-    href: "/teacher/students",
+    href: "/dashboard",
   },
   {
     title: "My Classes",
     icon: GraduationCap,
-    href: "/teacher/classes",
+    href: "/classes",
+  },
+  {
+    title: "Ledger",
+    icon: Wallet,
+    href: "/ledger",
+  },
+  {
+    title: "Syllabus",
+    icon: GraduationCap, // Use a generic icon if syllabus icon is missing, or Calendar
+    href: "/syllabus",
+  },
+  {
+    title: "Moderation",
+    icon: Users,
+    href: "/moderation",
+  },
+  {
+    title: "Support Center",
+    icon: MessageSquare,
+    href: "/support",
   },
 ]
 
@@ -94,7 +94,7 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {navItems.map((item) => {
-                const isActive = pathname === item.href || (item.href === "/teacher/dashboard" && pathname === "/")
+                const isActive = pathname === item.href || (item.href === "/dashboard" && pathname === "/")
                 return (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton 
