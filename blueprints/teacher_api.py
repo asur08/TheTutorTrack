@@ -449,7 +449,7 @@ def api_remind_fee(fee_id):
     
     fee = FeeLedger.query.get_or_404(fee_id)
     # C4 FIX: verify teacher owns this course before sending reminders
-    if fee.str(course.user_id) != str(current_user.id):
+    if str(fee.course.user_id) != str(current_user.id):
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
     parent_email = fee.student_user.username
     payment_url = url_for('student.pay_fee', ledger_id=fee.id, _external=True)
