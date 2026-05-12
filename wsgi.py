@@ -48,10 +48,10 @@ from app import create_app
 app = create_app()
 
 if __name__ == '__main__':
-    # O3/S18 FIX: When running app.py directly, alias __main__ to 'app'
+    # O3/S18 FIX: When running wsgi.py directly, alias __main__ to 'app'
     # to prevent double-importing and duplicate extension instances.
     import sys as _sys
-    _sys.modules['app'] = _sys.modules['__main__']
+    _sys.modules['wsgi'] = _sys.modules['__main__']
     
     port = int(os.environ.get('PORT', 5005))
     debug = os.environ.get('FLASK_DEBUG', 'false').lower() == 'true'

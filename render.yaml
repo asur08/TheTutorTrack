@@ -9,11 +9,11 @@ services:
     buildCommand: "./build.sh"
     # Use the gunicorn config so we get preload_app, recycling, and JSON
     # access logs (see gunicorn_config.py).
-    startCommand: "gunicorn -c gunicorn_config.py app:app"
+    startCommand: "gunicorn -c gunicorn_config.py wsgi:app"
     healthCheckPath: /healthz
     envVars:
       - key: FLASK_APP
-        value: app.py
+        value: wsgi.py
       - key: FLASK_ENV
         value: production
       # ENABLE_MOCK_OAUTH removed — was enabling mock OAuth in production.

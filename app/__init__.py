@@ -7,7 +7,21 @@ from flask_login import current_user
 from flask_mail import Message
 
 from app.extensions import db, migrate, csrf, limiter, mail, login_manager, oauth, gemini_client, supabase_client
-from app.models.user import User
+from app.models import (
+    User, TeacherCode, Plan, CourseClass, Enrollment, Batch,
+    ClassSchedule, DashboardBatch, Student, StudentProfile,
+    StudentRoster, StudentPost, Badge, StudentBadge,
+    MasterSyllabus, Topic, SyllabusTopic, CurriculumMaster,
+    TestRecord, TestScore, Exam, ExamSection, Score, Quiz,
+    QuizAttempt, Homework, HomeworkStatus, ClassSession,
+    Attendance, FeeLedger, SupportTicket, MigrationLog,
+    StudyResource, study_resource_assignments
+)
+from app.utils import (
+    is_safe_url, send_smart_email, generate_upi_link,
+    generate_qr_url, get_ai_service_config, _generate_family_code,
+    parse_ist, to_utc, to_ist
+)
 import google.genai as genai
 from supabase import create_client
 
