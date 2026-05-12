@@ -10,7 +10,39 @@ from flask import (
 from flask_login import login_required, current_user
 import datetime
 
+from werkzeug.security import generate_password_hash
+
 bp = Blueprint('student', __name__)
+
+@bp.route('/claim-student', methods=['GET', 'POST'])
+def claim_student():
+    from app import db, StudentProfile
+    if request.method == 'POST':
+        fac = request.form.get('family_access_code')
+        pin = request.form.get('student_pin')
+        c_pin = request.form.get('confirm_pin')
+        
+        if pin != c_pin:
+            flash('PINs do not match.', 'error')
+            return render_template('claim_student.html')
+            
+        profile = StudentProfile.query.filter_by(family_access_code=fac).first()
+        if not profile:
+            flash('Invalid Family Access Code.', 'error')
+            return render_template('claim_student.html')
+            
+        if profile.student_pin:
+            flash('This profile has already been claimed.', 'info')
+            return redirect(url_for('auth.login'))
+            
+        profile.student_pin = generate_password_hash(pin)
+        profile.account_status = 'active'
+        db.session.commit()
+        
+        flash('Account activated! You can now log in using your Family Code and PIN.', 'success')
+        return redirect(url_for('auth.login'))
+        
+    return render_template('claim_student.html')
 
 @bp.route('/student-dashboard')
 @login_required

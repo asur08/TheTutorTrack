@@ -104,6 +104,9 @@ def create_app(test_config=None):
     from blueprints.api import bp as api_bp
     app.register_blueprint(api_bp)
 
+    from blueprints.testing import bp as testing_bp
+    app.register_blueprint(testing_bp)
+
     # --- Globals & Context Processors ---
     @app.context_processor
     def inject_now():
@@ -113,7 +116,10 @@ def create_app(test_config=None):
     # --- Global Routes (Optional, or moved to a core blueprint) ---
     @app.route('/')
     def index():
-        from flask import render_template
+        from flask import render_template, redirect, url_for
+        from flask_login import current_user
+        if current_user.is_authenticated:
+            return redirect(url_for('dashboard'))
         return render_template('index.html')
 
     @app.route('/dashboard')

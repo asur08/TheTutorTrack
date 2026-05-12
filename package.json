@@ -8,8 +8,9 @@
   },
   "scripts": {
     "test": "playwright test",
+    "test:sentinel": "playwright test tests/sentinel-",
+    "test:sentinel:ui": "playwright test tests/sentinel- --ui",
     "test:visual": "playwright test tests/visual-regression.spec.ts",
-    "test:journey": "playwright test tests/journey-onboarding.spec.ts",
     "build:css": "npx tailwindcss -i ./static/css/input.css -o ./static/css/main.css --content './templates/**/*.html' --content './DesignArena/src/**/*.tsx'",
     "watch:css": "npx tailwindcss -i ./static/css/input.css -o ./static/css/main.css --content './templates/**/*.html' --content './DesignArena/src/**/*.tsx' --watch"
   },

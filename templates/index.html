@@ -37,7 +37,7 @@
   </p>
 </div>
 
-{% else %}
+{% elif current_user.is_authenticated %}
 
 <!-- ── Dashboard Header ────────────────────────────────────────────────── -->
 <header class="mb-8 motion-element opacity-0" data-delay="0.1">
@@ -45,7 +45,13 @@
     <div>
       <p class="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-1">Dashboard Overview</p>
       <h1 class="text-h1 text-zinc-900">
-        Welcome, <span class="text-primary">{{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</span>
+        Welcome, <span class="text-primary">
+          {% if current_user.is_authenticated %}
+            {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}
+          {% else %}
+            Educator
+          {% endif %}
+        </span>
       </h1>
       <p class="text-body text-zinc-500 font-medium">Your educational ecosystem is performing optimally.</p>
     </div>
@@ -229,6 +235,24 @@
     </div>
   </a>
 
+</div>
+{% else %}
+<!-- ── Guest / Marketing View ────────────────────────────────────────── -->
+<div class="max-w-4xl mx-auto py-20 text-center">
+  <h1 class="text-6xl font-black text-zinc-900 mb-6">
+    Empower Your <span class="text-primary italic">Teaching</span> with AI
+  </h1>
+  <p class="text-xl text-zinc-600 mb-10 max-w-2xl mx-auto">
+    The all-in-one platform for modern educators to manage classes, track attendance, and automate student performance reports.
+  </p>
+  <div class="flex items-center justify-center gap-4">
+    <a href="/signup" class="px-8 py-4 bg-primary text-white rounded-2xl font-bold text-lg shadow-xl shadow-primary/20 hover:scale-105 transition-transform">
+      Get Started for Free
+    </a>
+    <a href="/login" class="px-8 py-4 bg-white border border-zinc-200 text-zinc-900 rounded-2xl font-bold text-lg hover:bg-zinc-50 transition-colors">
+      Sign In
+    </a>
+  </div>
 </div>
 {% endif %}
 
