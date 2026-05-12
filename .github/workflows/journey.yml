@@ -18,6 +18,7 @@ jobs:
     name: Playwright onboarding journey
     runs-on: ubuntu-latest
     env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       FLASK_SECRET_KEY: ci-test-key-not-for-prod
     steps:
       - uses: actions/checkout@v4
@@ -41,9 +42,9 @@ jobs:
 
       - name: Boot Flask app
         run: |
-          python -m flask --app app run --host 0.0.0.0 --port 5001 &
+          python -m flask --app app run --host 0.0.0.0 --port 5005 &
           for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:5001/healthz >/dev/null; then
+            if curl -sf http://127.0.0.1:5005/healthz >/dev/null; then
               exit 0
             fi
             sleep 1
