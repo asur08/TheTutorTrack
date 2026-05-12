@@ -82,7 +82,9 @@ def student_fees():
     from app import FeeLedger
     if current_user.role != 'student':
         return redirect(url_for('dashboard'))
-    fees = FeeLedger.query.filter_by(student_id=current_user.id).order_by(FeeLedger.month_year.desc()).all()
+    fees = FeeLedger.query.filter(
+        db.cast(FeeLedger.student_id, db.String) == str(current_user.id)
+    ).order_by(FeeLedger.month_year.desc()).all()
     return render_template('student_fees.html', fees=fees)
 
 @bp.route('/student/claim_paid/<int:ledger_id>', methods=['POST'])
@@ -92,7 +94,7 @@ def claim_paid(ledger_id):
     if current_user.role != 'student':
         return "Unauthorized", 403
     record = FeeLedger.query.get_or_404(ledger_id)
-    if record.student_id != current_user.id:
+    if str(record.student_id) != str(current_user.id):
         return "Unauthorized", 403
     
     # VULN-04 FIX: enforce state machine. A student can only claim payment 
@@ -136,8 +138,8 @@ def pay_fee(ledger_id):
     from app import db, FeeLedger, StudentProfile, generate_upi_link, generate_qr_url
     record = FeeLedger.query.get_or_404(ledger_id)
     
-    is_student_owner = record.student_id == current_user.id
-    is_teacher_owner = record.course.user_id == current_user.id
+    is_student_owner = str(record.student_id) == str(current_user.id)
+    is_teacher_owner = str(record.course.user_id) == str(current_user.id)
     is_parent_of_student = StudentProfile.query.filter_by(
         parent_id=current_user.id, batch_id=record.course.batches[0].id if record.course.batches else -1
     ).first() is not None if current_user.role == 'parent' else False
