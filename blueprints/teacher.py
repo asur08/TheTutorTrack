@@ -1,0 +1,858 @@
+"""
+Teacher blueprint (core): class management, batches, roster, moderation, syllabus.
+
+All routes require @login_required. Teacher-role gating is inline per route.
+"""
+from flask import (
+    Blueprint, render_template, request, redirect,
+    url_for, flash, jsonify, session, abort, current_app
+)
+from flask_login import login_required, current_user
+import datetime
+import re
+import secrets
+
+bp = Blueprint('teacher', __name__)
+
+# ---------------------------------------------------------------------------
+# Routes
+# ---------------------------------------------------------------------------
+
+@bp.route('/dashboard')
+@login_required
+def teacher_dashboard():
+    from app import db, CourseClass, Batch, ClassSchedule, FeeLedger, TeacherCode, to_ist
+    import datetime
+
+    if current_user.role != 'teacher':
+        return redirect(url_for('dashboard'))
+
+    # Check approval
+    if not bool(current_user.is_approved):
+        return render_template('index.html', unapproved_teacher=True)
+
+    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    
+    # KPIs and stats
+    course_stats = {}
+    total_students = 0
+    total_covered = 0
+    total_topics = 0
+    
+    for c in courses:
+        c_total_topics = len(c.topics)
+        c_covered = sum(1 for t in c.topics if t.is_completed)
+        
+        total_topics += c_total_topics
+        total_covered += c_covered
+        
+        s_count = len(c.students)
+        total_students += s_count
+        
+        course_stats[c.id] = {
+            'syllabus_pct': round((c_covered / c_total_topics) * 100) if c_total_topics > 0 else 0,
+            'student_count': s_count
+        }
+
+    overall_syllabus = round((total_covered / total_topics) * 100) if total_topics > 0 else 0
+
+    # Sessions for this week
+    # Use localized time for week calculation
+    now_ist = to_ist(datetime.datetime.now(datetime.UTC))
+    today_ist = now_ist.date()
+    start_week = today_ist - datetime.timedelta(days=today_ist.weekday())
+    end_week = start_week + datetime.timedelta(days=6)
+    
+    # ClassSchedule uses UTC start_time
+    start_week_utc = datetime.datetime.combine(start_week, datetime.time.min).replace(tzinfo=datetime.timezone.utc)
+    end_week_utc = datetime.datetime.combine(end_week, datetime.time.max).replace(tzinfo=datetime.timezone.utc)
+
+    sessions = ClassSchedule.query.filter(
+        ClassSchedule.teacher_id == current_user.id,
+        ClassSchedule.start_time >= start_week_utc,
+        ClassSchedule.start_time <= end_week_utc
+    ).order_by(ClassSchedule.start_time).all()
+    
+    this_week_sessions = []
+    for s in sessions:
+        s_start_ist = to_ist(s.start_time)
+        this_week_sessions.append({
+            'session': s,
+            'batch': s.batch,
+            'course': s.batch.course_class,
+            'is_today': s_start_ist.date() == today_ist,
+            'start_time_ist': s_start_ist
+        })
+
+    # Financials
+    unpaid_dues = db.session.query(db.func.sum(FeeLedger.amount_due)).filter(
+        FeeLedger.class_id.in_([c.id for c in courses]) if courses else False,
+        FeeLedger.status == 'unpaid'
+    ).scalar() or 0
+    
+    pending_fees_count = FeeLedger.query.filter(
+        FeeLedger.class_id.in_([c.id for c in courses]) if courses else False,
+        FeeLedger.status == 'unpaid'
+    ).count()
+
+    summary_metrics = {
+        'overall_syllabus': overall_syllabus,
+        'unpaid_dues': f"₹{unpaid_dues:,}"
+    }
+
+    # Teacher Code
+    t_code_obj = TeacherCode.query.filter_by(teacher_id=current_user.id).first()
+    teacher_code = t_code_obj.code if t_code_obj else "N/A"
+
+    return render_template('index.html',
+                           courses=courses,
+                           course_stats=course_stats,
+                           this_week_sessions=this_week_sessions,
+                           summary_metrics=summary_metrics,
+                           pending_fees_count=pending_fees_count,
+                           teacher_code=teacher_code,
+                           unapproved_teacher=False)
+
+@bp.route('/my-classes')
+@login_required
+def my_classes():
+    from app import CourseClass
+    if current_user.role != 'teacher' or not bool(current_user.is_approved):
+        return redirect(url_for('dashboard'))
+
+    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+
+    course_stats = {}
+    for c in courses:
+        total_topics = len(c.topics)
+        covered = sum(1 for t in c.topics if t.is_completed)
+        syllabus_pct = round((covered / total_topics) * 100) if total_topics > 0 else 0
+
+        total_present = total_possible = 0
+        for batch in c.batches:
+            for sess in batch.sessions:
+                batch_size = len(batch.students)
+                if batch_size > 0 and len(sess.attendance) > 0:
+                    total_present += sum(1 for a in sess.attendance if a.is_present)
+                    total_possible += batch_size
+        attendance_pct = round((total_present / total_possible) * 100) if total_possible > 0 else None
+
+        all_scores = []
+        for batch in c.batches:
+            for exam in batch.exams:
+                for score in exam.scores:
+                    if exam.total_marks > 0:
+                        all_scores.append((score.marks_obtained / exam.total_marks) * 100)
+        avg_score = round(sum(all_scores) / len(all_scores)) if all_scores else None
+
+        course_stats[c.id] = {
+            'syllabus_pct': syllabus_pct,
+            'attendance_pct': attendance_pct,
+            'avg_score': avg_score,
+            'student_count': len(c.students),
+            'batch_count': len(c.batches),
+        }
+
+    return render_template('my_classes.html', courses=courses, course_stats=course_stats)
+
+
+@bp.route('/student-records')
+@login_required
+def student_records():
+    from app import CourseClass
+    if current_user.role != 'teacher' or not bool(current_user.is_approved):
+        return redirect(url_for('dashboard'))
+
+    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    all_students = []
+    for c in courses:
+        all_students.extend(c.students)
+
+    return render_template('student_records.html', courses=courses, all_students=all_students)
+
+
+@bp.route('/create_course', methods=['POST'])
+@login_required
+def create_course():
+    from app import db, CourseClass, Topic, MasterSyllabus
+    if current_user.role != 'teacher' or not bool(current_user.is_approved):
+        return "Unauthorized", 403
+
+    import string
+
+    grade_level_str = request.form.get('grade_level')
+    subject = request.form.get('subject')
+    import_ncert = request.form.get('import_ncert') == 'on'
+
+    if not grade_level_str or not subject:
+        return jsonify({"error": "Bad Request", "details": "Missing grade_level or subject in payload"}), 400
+
+    try:
+        grade_level = int(grade_level_str)
+    except ValueError:
+        return jsonify({"error": "Bad Request", "details": "grade_level must be an integer"}), 400
+    # Generate unique 6-character code
+    while True:
+        code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
+        if not CourseClass.query.filter_by(class_code=code).first():
+            break
+
+    new_course = CourseClass(
+        grade_level=grade_level, subject=subject, class_code=code, user_id=current_user.id)
+    db.session.add(new_course)
+    db.session.flush()  # Get ID before commit
+
+    # Auto-populate syllabus for 2026-27 by default
+    topics = MasterSyllabus.query.filter_by(grade_level=grade_level, subject=subject).all()
+    if not topics:
+        # Fallback topics for the subject if none found in MasterSyllabus
+        default_topics = [
+            f"Core Concepts & Foundations in {subject} (2026-27)",
+            f"Advanced Principles of {subject} (2026-27)",
+            f"Critical Analysis & Case Studies in {subject} (2026-27)",
+            f"Applications & Trends in {subject} (2026-27)",
+            f"Syllabus Review and Final Examination Prep (2026-27)"
+        ]
+        for t_name in default_topics:
+            new_topic = Topic(name=t_name, course_id=new_course.id, is_custom=False)
+            db.session.add(new_topic)
+    else:
+        for t in topics:
+            new_topic = Topic(name=t.topic_name, course_id=new_course.id, is_custom=False)
+            db.session.add(new_topic)
+
+    db.session.commit()
+    return redirect(url_for('dashboard'))
+
+
+
+@bp.route('/course/<int:course_id>')
+@login_required
+def view_course(course_id):
+    from app import CourseClass, Enrollment
+    course = CourseClass.query.get_or_404(course_id)
+
+    # Check access permissions
+    if current_user.role == 'teacher':
+        if course.user_id != current_user.id:
+            return "Unauthorized", 403
+    elif current_user.role == 'student':
+        enrollment = Enrollment.query.filter_by(
+            student_id=current_user.id, class_id=course.id, status='approved').first()
+        if not enrollment:
+            return "Unauthorized. You are not approved for this class.", 403
+    else:
+        return "Unauthorized", 403
+
+    students = course.students
+    topics = course.topics
+    pending_topics = [t for t in topics if not t.is_completed]
+    covered_topics = [t for t in topics if t.is_completed]
+
+    # Analytics Logic
+    class_average = 0.0
+    students_with_records = [s for s in students if len(s.test_records) > 0]
+
+    top_performers = []
+    needs_support = []
+
+    if students_with_records:
+        class_average = sum(
+            s.average_percentage for s in students_with_records) / len(students_with_records)
+        for s in students_with_records:
+            if s.average_percentage < (class_average * 0.8):
+                needs_support.append(s)
+            elif s.average_percentage > (class_average * 1.1):
+                top_performers.append(s)
+
+    current_date = datetime.datetime.now().strftime("%A, %B %d, %Y")
+    now = datetime.datetime.now()
+    is_trial_expired = False
+    if current_user.role == 'student' and current_user.trial_ends_at:
+        if current_user.trial_ends_at < now:
+            is_trial_expired = True
+
+    return render_template('course.html', course=course, students=students,
+                           pending_topics=pending_topics, covered_topics=covered_topics,
+                           class_average=class_average, top_performers=top_performers,
+                           needs_support=needs_support, current_date=current_date, is_trial_expired=is_trial_expired)
+
+
+@bp.route('/course/<int:course_id>/add_student', methods=['POST'])
+@login_required
+def add_student(course_id):
+    from app import db, CourseClass, Student
+    # VULN-01 FIX: explicit role + ownership check prevents IDOR.
+    # Without this, Teacher B could POST to /course/<Teacher A's id>/add_student.
+    course = CourseClass.query.get_or_404(course_id)
+    if current_user.role != 'teacher' or course.user_id != current_user.id:
+        return "Unauthorized", 403
+    name = request.form['student_name']
+    roll_number = request.form.get('roll_number', '')
+    parent_phone = request.form.get('parent_phone', '')
+
+    new_student = Student(name=name, roll_number=roll_number,
+                          parent_phone=parent_phone, course_id=course_id)
+    db.session.add(new_student)
+    db.session.commit()
+    return redirect(url_for('teacher.view_course', course_id=course_id))
+
+
+@bp.route('/course/<int:course_id>/add_topic', methods=['POST'])
+@login_required
+def add_topic(course_id):
+    from app import db, CourseClass, Topic
+    # VULN-02 FIX: previously had NO role check AND no ownership check.
+    # A student could POST /course/999/add_topic and inject topics into any class.
+    course = CourseClass.query.get_or_404(course_id)
+    if current_user.role != 'teacher' or course.user_id != current_user.id:
+        return "Unauthorized", 403
+    name = request.form['topic_name']
+    t = Topic(name=name, course_id=course_id, is_custom=True)
+    db.session.add(t)
+    db.session.commit()
+    return redirect(url_for('teacher.view_course', course_id=course_id))
+
+
+@bp.route('/topic/<int:topic_id>/toggle', methods=['POST'])
+@login_required
+def toggle_topic(topic_id):
+    from app import db, Topic
+    topic = Topic.query.get_or_404(topic_id)
+    if topic.course.user_id != current_user.id:
+        return "Unauthorized", 403
+
+    topic.is_completed = not topic.is_completed
+    db.session.commit()
+    return redirect(url_for('teacher.view_course', course_id=topic.course_id))
+
+
+@bp.route('/topic/<int:topic_id>/delete', methods=['POST'])
+@login_required
+def delete_topic(topic_id):
+    from app import db, Topic
+    topic = Topic.query.get_or_404(topic_id)
+    if topic.course.user_id != current_user.id:
+        return "Unauthorized", 403
+    course_id = topic.course_id
+    db.session.delete(topic)
+    db.session.commit()
+    return redirect(url_for('teacher.view_course', course_id=course_id))
+
+
+@bp.route('/course/<int:course_id>/create_batch', methods=['POST'])
+@login_required
+def create_batch(course_id):
+    from app import db, CourseClass, Batch, DashboardBatch, SyllabusTopic
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    course = CourseClass.query.get_or_404(course_id)
+    if course.user_id != current_user.id:
+        return "Unauthorized", 403
+    batch_name = request.form.get('batch_name', '').strip()
+    grade = request.form.get('grade') or request.form.get('grade_level') or str(course.grade_level)
+    subject = request.form.get('subject') or course.subject
+
+    if not batch_name:
+        flash('Batch name is required.', 'error')
+        return redirect(url_for('teacher.view_course', course_id=course_id))
+
+    # A5 FIX: dual-write Batch + DashboardBatch atomically. Both inserts
+    # share one SQLAlchemy session, so the single commit() at the bottom
+    # of this block is the transaction boundary. If either flush() or
+    # the topic insert raises, the global error handler rolls back the
+    # session and neither row persists. Wrap explicitly so an unrelated
+    # exception (e.g. NCERT_SYLLABUS lookup) cannot orphan one half.
+    try:
+        new_batch = Batch(name=batch_name, course_class_id=course_id)
+        db.session.add(new_batch)
+        db.session.flush()
+
+        # Mirror in dashboard_batches
+        db_batch = DashboardBatch(teacher_id=current_user.id, batch_name=batch_name, subject=subject)
+        db.session.add(db_batch)
+        db.session.flush()
+    except Exception:
+        db.session.rollback()
+        raise
+
+    from utils.curriculum_data import NCERT_SYLLABUS
+    chapters = NCERT_SYLLABUS.get(str(grade), {}).get(subject, [])
+
+    if chapters:
+        topics_to_insert = []
+        for idx, ch in enumerate(chapters):
+            topics_to_insert.append(SyllabusTopic(
+                batch_id=new_batch.id,
+                topic_name=ch,
+                status='Not Started',
+                planned_hours=0,
+                taught_hours=0,
+                order_index=idx + 1
+            ))
+        db.session.add_all(topics_to_insert)
+
+    db.session.commit()
+    flash('Batch created successfully. Official NCERT Syllabus imported.', 'success')
+    return redirect(url_for('teacher.view_course', course_id=course_id))
+
+
+@bp.route('/api/batches/create', methods=['POST'])
+@login_required
+def api_create_batch():
+    from app import db, CourseClass, Batch, DashboardBatch, SyllabusTopic
+    if current_user.role != 'teacher':
+        return jsonify({'error': 'Unauthorized'}), 403
+
+    if request.is_json:
+        payload = request.get_json(silent=True) or {}
+    else:
+        payload = request.form
+
+    grade = str(payload.get('grade') or payload.get('grade_level') or '').strip()
+    subject = str(payload.get('subject') or '').strip()
+    batch_name = str(payload.get('batch_name') or '').strip()
+
+    if not batch_name:
+        if request.is_json:
+            return jsonify({'error': 'Batch name is required.'}), 400
+        else:
+            flash('Batch name is required.', 'error')
+            return redirect(request.referrer or url_for('dashboard'))
+
+    course = CourseClass.query.filter_by(user_id=current_user.id, grade_level=int(grade) if grade.isdigit() else 11, subject=subject).first()
+    if not course:
+        course = CourseClass(user_id=current_user.id, grade_level=int(grade) if grade.isdigit() else 11, subject=subject)
+        db.session.add(course)
+        db.session.flush()
+
+    # A5 FIX: same atomic dual-write pattern as the form-based handler.
+    try:
+        new_batch = Batch(name=batch_name, course_class_id=course.id)
+        db.session.add(new_batch)
+        db.session.flush()
+
+        batch_id = new_batch.id
+
+        db_batch = DashboardBatch(teacher_id=current_user.id, batch_name=batch_name, subject=subject)
+        db.session.add(db_batch)
+        db.session.flush()
+    except Exception:
+        db.session.rollback()
+        raise
+
+    from utils.curriculum_data import NCERT_SYLLABUS
+    chapters = NCERT_SYLLABUS.get(grade, {}).get(subject, [])
+
+    if chapters:
+        topics_to_insert = []
+        for idx, ch in enumerate(chapters):
+            topics_to_insert.append(SyllabusTopic(
+                batch_id=batch_id,
+                topic_name=ch,
+                status='Not Started',
+                planned_hours=0,
+                taught_hours=0,
+                order_index=idx + 1
+            ))
+        db.session.add_all(topics_to_insert)
+
+    db.session.commit()
+
+    if request.is_json:
+        return jsonify({
+            'success': True,
+            'message': 'Batch created successfully. Official NCERT Syllabus imported.',
+            'batch_id': batch_id
+        }), 201
+    else:
+        flash('Batch created successfully. Official NCERT Syllabus imported.', 'success')
+        return redirect(url_for('teacher.view_course', course_id=course.id))
+
+
+@bp.route('/batch/edit/<int:batch_id>', methods=['GET', 'POST'])
+@login_required
+def edit_batch(batch_id):
+    from app import db, Batch
+    batch = Batch.query.get_or_404(batch_id)
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+    if request.method == 'POST':
+        name = request.form.get('batch_name', '').strip()
+        if not name:
+            flash('Batch name is required.', 'error')
+            return redirect(url_for('teacher.edit_batch', batch_id=batch_id))
+        batch.name = name
+        db.session.commit()
+        flash('Batch updated.', 'success')
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+    return render_template('edit_batch.html', batch=batch)
+
+
+@bp.route('/batch/delete/<int:batch_id>', methods=['POST'])
+@login_required
+def delete_batch(batch_id):
+    from app import db, Batch, ClassSession
+    batch = Batch.query.get_or_404(batch_id)
+    course_id = batch.course_class_id
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+    # Cascade-delete sessions (attendance cascades from ClassSession)
+    for session in list(batch.sessions):
+        db.session.delete(session)
+    db.session.delete(batch)
+    db.session.commit()
+    flash('Batch and all its data deleted.', 'success')
+    return redirect(url_for('teacher.view_course', course_id=course_id))
+
+
+@bp.route('/batch/reset/<int:batch_id>', methods=['POST'])
+@login_required
+def reset_batch(batch_id):
+    from app import db, Batch, Topic, ClassSession, Attendance
+    batch = Batch.query.get_or_404(batch_id)
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+    # Wipe all sessions + attendance (attendance cascades from ClassSession)
+    for session in list(batch.sessions):
+        db.session.delete(session)
+    # Reset syllabus completion flags for this course
+    Topic.query.filter_by(course_id=batch.course_class_id).update(
+        {'is_completed': False}, synchronize_session=False)
+    # Optional grade promotion
+    if request.form.get('grade_bump') == '1':
+        batch.course_class.grade_level += 1
+    db.session.commit()
+    flash('Batch reset for new year. Attendance cleared and syllabus reset.', 'success')
+    return redirect(url_for('teacher.edit_batch', batch_id=batch_id))
+
+
+@bp.route('/batch/<int:batch_id>/add_student', methods=['POST'])
+@login_required
+def add_student_to_batch(batch_id):
+    from app import db, Batch, Student, StudentProfile, _generate_family_code
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    batch = Batch.query.get_or_404(batch_id)
+    if batch.course_class.user_id != current_user.id:
+        return "Unauthorized", 403
+    name = request.form.get('student_name', '').strip()
+    age_raw = request.form.get('age', '').strip()
+    if not name:
+        flash('Student name is required.', 'error')
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+    family_code = _generate_family_code()
+    sp = StudentProfile(
+        name=name,
+        age=int(age_raw) if age_raw.isdigit() else None,
+        batch_id=batch_id,
+        family_access_code=family_code,
+        account_status='pending'
+    )
+    db.session.add(sp)
+    db.session.commit()
+    flash(
+        f'Student "{name}" added. Share Family Code: {family_code}', 'success')
+    return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
+
+@bp.route('/approve_request/<int:enrollment_id>', methods=['POST'])
+@login_required
+def approve_request(enrollment_id):
+    from app import db, Enrollment
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+
+    enrollment = Enrollment.query.get_or_404(enrollment_id)
+    if enrollment.course.user_id != current_user.id:
+        return "Unauthorized", 403
+
+    enrollment.status = 'approved'
+    db.session.commit()
+    flash(f'Approved student {enrollment.student_user.username}.', 'success')
+    return redirect(url_for('dashboard'))
+
+
+@bp.route('/reject_request/<int:enrollment_id>', methods=['POST'])
+@login_required
+def reject_request(enrollment_id):
+    from app import db, Enrollment
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+
+    enrollment = Enrollment.query.get_or_404(enrollment_id)
+    if enrollment.course.user_id != current_user.id:
+        return "Unauthorized", 403
+
+    db.session.delete(enrollment)
+    db.session.commit()
+    flash('Rejected student request.', 'success')
+    return redirect(url_for('dashboard'))
+
+
+@bp.route('/teacher/student/delete/<int:student_id>', methods=['POST'])
+@login_required
+def delete_student_from_roster(student_id):
+    from app import db, Batch, Student, StudentProfile, StudentRoster
+    if current_user.role != 'teacher':
+        flash('Permission denied.', 'error')
+        return redirect(url_for('dashboard'))
+        
+    s = StudentProfile.query.filter_by(id=student_id).first()
+    if s:
+        b = db.session.get(Batch, s.batch_id)
+        if b and b.course_class and b.course_class.user_id == current_user.id:
+            db.session.delete(s)
+            db.session.commit()
+            flash(f'Student {s.name} removed successfully.', 'success')
+            return redirect(url_for('dashboard'))
+            
+    sr = StudentRoster.query.filter_by(id=student_id, teacher_id=current_user.id).first()
+    if sr:
+        db.session.delete(sr)
+        db.session.commit()
+        flash('Student removed from roster successfully.', 'success')
+        return redirect(url_for('dashboard'))
+        
+    flash('Student not found or access denied.', 'error')
+    return redirect(url_for('dashboard'))
+
+@bp.route('/teacher/class/delete/<int:class_id>', methods=['POST'])
+@login_required
+def delete_class(class_id):
+    from app import db, CourseClass
+    if current_user.role != 'teacher':
+        flash('Permission denied.', 'error')
+        return redirect(url_for('dashboard'))
+        
+    course = CourseClass.query.filter_by(id=class_id, user_id=current_user.id).first()
+    if course:
+        db.session.delete(course)
+        db.session.commit()
+        flash('Class removed successfully.', 'success')
+    else:
+        flash('Class not found or access denied.', 'error')
+        
+    return redirect(url_for('teacher.my_classes'))
+
+
+@bp.route('/teacher/syllabus')
+@login_required
+def teacher_syllabus():
+    """Syllabus overview — redirects to My Classes where syllabus is managed per-batch."""
+    return redirect(url_for('teacher.my_classes'))
+
+
+@bp.route('/batches/<int:batch_id>/toggle-dormant', methods=['POST'])
+@login_required
+def toggle_dormant(batch_id):
+    from app import db, Batch
+    if current_user.role != 'teacher':
+        flash('Unauthorized access.', 'error')
+        return redirect(url_for('dashboard'))
+    batch = Batch.query.get_or_404(batch_id)
+    # verify ownership
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+
+    is_dormant = request.form.get('is_dormant') == '1'
+    dormant_until_str = request.form.get('dormant_until')
+
+    if is_dormant:
+        if not dormant_until_str:
+            flash('Please select a valid "Dormant Until" date.', 'error')
+            return redirect(url_for('teacher.edit_batch', batch_id=batch.id))
+
+        try:
+            dormant_until = datetime.datetime.strptime(dormant_until_str, '%Y-%m-%d').date()
+        except ValueError:
+            flash('Invalid date format.', 'error')
+            return redirect(url_for('teacher.edit_batch', batch_id=batch.id))
+
+        today = datetime.date.today()
+        diff_days = (dormant_until - today).days
+        if diff_days < 15:
+            flash('Dormant Mode requires a minimum period of 15 days.', 'error')
+            return redirect(url_for('teacher.edit_batch', batch_id=batch.id))
+
+        # Check allowance days
+        used = batch.dormant_allowance_used or 0
+        if used >= 14:
+            flash('Your annual 14-day dormant allowance has been exhausted. Purchase an extension pack.', 'error')
+            return redirect(url_for('teacher.edit_batch', batch_id=batch.id))
+
+        batch.is_dormant = True
+        batch.dormant_until = dormant_until
+        batch.dormant_allowance_used = used + min(14 - used, diff_days)
+    else:
+        batch.is_dormant = False
+        batch.dormant_until = None
+
+    db.session.commit()
+    flash('Batch dormant mode settings saved successfully.', 'success')
+    return redirect(url_for('teacher.edit_batch', batch_id=batch.id))
+
+
+@bp.route('/batches/<int:batch_id>/buy-extension', methods=['POST'])
+@login_required
+def buy_extension(batch_id):
+    from app import Batch
+    if current_user.role != 'teacher':
+        flash('Unauthorized access.', 'error')
+        return redirect(url_for('dashboard'))
+    batch = Batch.query.get_or_404(batch_id)
+    # verify ownership
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+
+    # H7 FIX: This route previously granted free extensions with no payment
+    # verification. Until a real payment gateway is integrated, block the
+    # action and show an informational message.
+    flash(
+        'Dormant Extension Packs require payment integration (₹150). '
+        'This feature is coming soon — please contact support@thetutortrack.com '
+        'to request an extension manually.',
+        'info'
+    )
+    return redirect(url_for('teacher.edit_batch', batch_id=batch.id))
+
+
+# --- Blueprint Registration ---
+# Routes extracted from this file live in blueprints/. Registration MUST happen
+# at the bottom so all helpers (calculate_teacher_bill, send_reset_email, etc.)
+# are defined before blueprint modules import them.
+@bp.route('/api/teacher/assign_roster_student', methods=['POST'])
+@login_required
+def assign_roster_student():
+    from app import db, Batch, Student, StudentProfile, StudentRoster, User
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    roster_id = request.form.get('roster_id')
+    batch_id = request.form.get('batch_id')
+    status = request.form.get('status', 'Active')
+
+    if not roster_id:
+        return jsonify({"error": "Bad Request", "details": "Missing roster_id in payload"}), 400
+
+    entry = StudentRoster.query.get_or_404(roster_id)
+    if entry.teacher_id != current_user.id:
+        return "Unauthorized", 403
+
+    profile = StudentProfile.query.filter_by(parent_id=entry.student_id, batch_id=batch_id).first()
+    if not profile and batch_id:
+        batch = db.session.get(Batch, batch_id)
+        if batch:
+            import string
+            code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
+            student_user = db.session.get(User, entry.student_id)
+            profile = StudentProfile(
+                name=student_user.display_name or student_user.username.split('@')[0],
+                batch_id=batch_id,
+                parent_id=entry.student_id,
+                family_access_code=code,
+                account_status='active'
+            )
+            db.session.add(profile)
+
+    entry.status = status
+    db.session.commit()
+    flash('Student roster entry updated successfully!', 'success')
+    return redirect(url_for('dashboard'))
+
+
+@bp.route('/teacher/moderation')
+@login_required
+def moderate_student_corner():
+    from app import Student
+    """Student post moderation queue — redirects to dashboard where posts are managed."""
+    if current_user.role != 'teacher':
+        abort(403)
+    return redirect(url_for('dashboard'))
+
+
+@bp.route('/api/posts/moderate', methods=['POST'])
+@login_required
+def moderate_post():
+    from app import db, CourseClass, StudentPost
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    post_id = request.form.get('post_id')
+    action = request.form.get('action') # 'approve' or 'reject'
+    post = StudentPost.query.get_or_404(post_id)
+
+    # Check that this post belongs to a batch the teacher owns
+    course = CourseClass.query.get_or_404(post.batch.course_class_id)
+    if course.user_id != current_user.id:
+        return "Unauthorized", 403
+
+    if action == 'approve':
+        post.status = 'Published'
+    elif action == 'reject':
+        post.status = 'Rejected'
+
+    db.session.commit()
+    flash(f'Post has been {post.status.lower()}ed.', 'success')
+    return redirect(url_for('dashboard'))
+
+
+@bp.route('/student/<int:student_id>/add_marks', methods=['POST'])
+@login_required
+def add_marks(student_id):
+    from app import db, Student, TestRecord
+    # VULN-05 FIX: explicit teacher role guard. Implicit ownership check alone
+    # is insufficient — an admin whose user.id coincidentally matches a course
+    # owner would otherwise pass the second check.
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    student = Student.query.get_or_404(student_id)
+    if student.course.user_id != current_user.id:
+        return "Unauthorized", 403
+
+    topic_name = request.form['topic_name']
+    marks_obtained = int(request.form['marks_obtained'])
+    total_marks = int(request.form.get('total_marks', 100))
+    # Parse date from YYYY-MM-DD
+    test_date_str = request.form['test_date']
+    test_date = datetime.datetime.strptime(test_date_str, "%Y-%m-%d").date()
+
+    record = TestRecord(student_id=student.id, topic_name=topic_name, marks_obtained=marks_obtained,
+                        total_marks=total_marks, test_date=test_date)
+    db.session.add(record)
+    db.session.commit()
+
+    return redirect(url_for('teacher.view_course', course_id=student.course_id))
+
+
+@bp.route('/homework/delete/<int:hw_id>', methods=['POST'])
+@login_required
+def delete_homework(hw_id):
+    from app import db, Batch, Homework, HomeworkStatus, supabase_client, SUPABASE_HOMEWORK_BUCKET
+    hw = Homework.query.get_or_404(hw_id)
+    batch = Batch.query.get_or_404(hw.batch_id)
+    if batch.course_class.user_id != current_user.id:
+        abort(403)
+    
+    course_id = batch.course_class_id
+    title = hw.title
+    file_hash = hw.file_hash
+    
+    if file_hash:
+        other_hw = Homework.query.filter(Homework.file_hash == file_hash, Homework.id != hw.id).first()
+        if not other_hw and supabase_client:
+            try:
+                import re
+                match = re.search(r'homework-materials/([^?]+)', hw.resource_url or '')
+                if match:
+                    supa_path = match.group(1)
+                    supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).remove([supa_path])
+            except Exception as e:
+                print(f"[SUPABASE] Cleanup on delete failed: {e}")
+
+    HomeworkStatus.query.filter_by(homework_id=hw_id).delete()
+    db.session.delete(hw)
+    db.session.commit()
+    
+    flash(f'Homework "{title}" deleted.', 'success')
+    return redirect(url_for('teacher.view_course', course_id=course_id))
+
+

@@ -89,7 +89,7 @@
 
   <!-- ── Page header ── -->
   <div class="flex items-center gap-3 mb-7">
-    <a href="{{ url_for('view_course', course_id=course.id) }}"
+    <a href="{{ url_for('teacher.view_course', course_id=course.id) }}"
        class="flex items-center justify-center w-9 h-9 rounded-lg transition-colors"
        style="background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.50);"
        onmouseover="this.style.background='rgba(255,255,255,0.09)'"
@@ -125,7 +125,7 @@
     <button class="cd-tab" onclick="showTab('schedule');">Schedule</button>
     <button class="cd-tab" onclick="showTab('attendance');">Attendance</button>
     <button class="cd-tab" onclick="showTab('homework');">Homework</button>
-    <a href="{{ url_for('study_lab', class_id=course.id) }}" class="cd-tab no-underline">Study Lab</a>
+    <a href="{{ url_for('teacher_content.study_lab', class_id=course.id) }}" class="cd-tab no-underline">Study Lab</a>
   </div>
 
   <!-- ════════════════════════════ OVERVIEW TAB ════════════════════════════ -->
@@ -259,7 +259,7 @@
 
       {% if course.batches %}
       <form id="scheduleForm" method="POST"
-            action="{{ url_for('create_session', batch_id=course.batches[0].id) }}">
+            action="{{ url_for('teacher_content.create_session', batch_id=course.batches[0].id) }}">
         <div class="grid gap-4 sm:grid-cols-3">
           <!-- Batch selector -->
           <div>
@@ -267,7 +267,7 @@
                    style="color: rgba(255,255,255,0.40);">Batch</label>
             <select class="cd-input" onchange="updateScheduleAction(this);">
               {% for batch in course.batches %}
-              <option value="{{ url_for('create_session', batch_id=batch.id) }}">{{ batch.name }}</option>
+              <option value="{{ url_for('teacher_content.create_session', batch_id=batch.id) }}">{{ batch.name }}</option>
               {% endfor %}
             </select>
           </div>
@@ -351,7 +351,7 @@
           {% else %}
           <span class="text-[11px]" style="color: rgba(255,255,255,0.28);">Not taken</span>
           {% endif %}
-          <a href="{{ url_for('take_attendance', session_id=session.id) }}"
+          <a href="{{ url_for('teacher_content.take_attendance', session_id=session.id) }}"
              class="cd-btn-indigo" style="padding: 0.35rem 0.85rem; font-size: 0.75rem;">
             <span class="material-symbols-outlined text-[14px]">how_to_reg</span>
             {% if session.attendance | length > 0 %}Edit{% else %}Mark{% endif %}
@@ -385,7 +385,7 @@
 
       <!-- Create Homework Form -->
       <div id="hw-form-{{ batch.id }}" class="hidden mb-6 bg-white/5 p-4 rounded-xl border border-white/10 animate-fade-in">
-        <form action="{{ url_for('create_homework', batch_id=batch.id) }}" method="POST" class="space-y-4">
+        <form action="{{ url_for('teacher_content.create_homework', batch_id=batch.id) }}" method="POST" class="space-y-4">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -428,7 +428,7 @@
             {% endif %}
           </div>
           <div class="flex items-center gap-2 ml-4">
-            <form action="{{ url_for('delete_homework', hw_id=hw.id) }}" method="POST"
+            <form action="{{ url_for('teacher.delete_homework', hw_id=hw.id) }}" method="POST"
                   onsubmit="return confirm('Permanently delete this assignment and all student progress?');">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" class="text-zinc-500 hover:text-red-400 transition-colors">
@@ -465,7 +465,7 @@
       </button>
     </div>
 
-    <form action="{{ url_for('create_batch', course_id=course.id) }}" method="POST" class="space-y-4">
+    <form action="{{ url_for('teacher.create_batch', course_id=course.id) }}" method="POST" class="space-y-4">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div>
         <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-2">Batch Name</label>

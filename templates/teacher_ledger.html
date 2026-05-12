@@ -40,7 +40,7 @@
     <!-- Fee Setup Tab -->
     <div id="setup" class="ledger-tab-content p-6">
       <h2 class="text-h3 font-semibold text-on-background mb-5">Fee Configuration</h2>
-      <form action="{{ url_for('save_fee_settings') }}" method="POST">
+      <form action="{{ url_for('teacher_api.save_fee_settings') }}" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="grid grid-cols-2 gap-4 mb-4">
           <div class="bg-surface-container-low rounded-xl p-4">
@@ -68,7 +68,7 @@
         </button>
       </form>
 
-      <form action="{{ url_for('generate_dues') }}" method="POST">
+      <form action="{{ url_for('teacher_api.generate_dues') }}" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="mt-6 p-4 bg-surface-container-low rounded-xl flex gap-4 items-end">
           <div class="flex-1">
@@ -103,7 +103,7 @@
               <p class="text-label-sm text-secondary">Class {{ record.course.grade_level }} {{ record.course.subject }} · {{ record.month_year }} · ₹{{ record.amount_due }}</p>
             </div>
           </div>
-          <form action="{{ url_for('confirm_payment', ledger_id=record.id) }}" method="POST">
+          <form action="{{ url_for('teacher_api.confirm_payment', ledger_id=record.id) }}" method="POST">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-label-md hover:bg-indigo-700 transition-colors">
               Confirm Payment
@@ -142,7 +142,7 @@
               {% if record.status == 'unpaid' %}
               <div class="flex items-center gap-3">
                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container text-label-sm">● Due</span>
-                <form action="{{ url_for('remind_fee', ledger_id=record.id) }}" method="POST">
+                <form action="{{ url_for('teacher_api.remind_fee', ledger_id=record.id) }}" method="POST">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="text-primary hover:text-primary-container text-label-sm font-semibold transition-colors flex items-center gap-1">
                     <i class="ph ph-paper-plane-tilt"></i> Remind

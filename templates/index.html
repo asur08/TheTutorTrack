@@ -83,7 +83,7 @@
     <div class="bento-card motion-element opacity-0" data-delay="0.2">
       <div class="flex items-center justify-between mb-6">
         <h2 class="text-h2 text-zinc-900">Active Learning Streams</h2>
-        <a href="{{ url_for('my_classes') }}" class="text-[10px] font-black text-primary uppercase tracking-widest flex items-center gap-1 hover:underline">
+        <a href="{{ url_for('teacher.my_classes') }}" class="text-[10px] font-black text-primary uppercase tracking-widest flex items-center gap-1 hover:underline">
           View All
           <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
         </a>
@@ -93,7 +93,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         {% for course in courses[:4] %}
         {% set stats = course_stats[course.id] %}
-        <a href="{{ url_for('view_course', course_id=course.id) }}" class="p-4 bg-zinc-50 border border-zinc-100 rounded-xl group hover:border-primary/30 transition-all block">
+        <a href="{{ url_for('teacher.view_course', course_id=course.id) }}" class="p-4 bg-zinc-50 border border-zinc-100 rounded-xl group hover:border-primary/30 transition-all block">
           <div class="flex justify-between items-start mb-4">
             <div>
               <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none mb-1">Class {{ course.grade_level }}</p>
@@ -149,7 +149,7 @@
               <p class="text-[10px] text-zinc-400 truncate">{{ item.batch.name }}</p>
             </div>
             {% if item.is_today %}
-            <a href="{{ url_for('take_attendance', session_id=item.session.id) }}" class="w-8 h-8 bg-primary/10 text-primary rounded-lg flex items-center justify-center hover:bg-primary hover:text-white transition-all">
+            <a href="{{ url_for('teacher_content.take_attendance', session_id=item.session.id) }}" class="w-8 h-8 bg-primary/10 text-primary rounded-lg flex items-center justify-center hover:bg-primary hover:text-white transition-all">
               <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
             </a>
             {% endif %}
@@ -188,7 +188,7 @@
   </div>
 
   <!-- Financials Overview -->
-  <div data-href="{{ url_for('teacher_ledger') }}" class="bento-card motion-element opacity-0 cursor-pointer group !py-4" data-delay="0.5">
+  <div data-href="{{ url_for('teacher_api.teacher_ledger') }}" class="bento-card motion-element opacity-0 cursor-pointer group !py-4" data-delay="0.5">
     <div class="flex items-center justify-between mb-4">
       <div class="flex items-center gap-2">
         <div class="w-8 h-8 bg-rose-50 rounded-lg flex items-center justify-center text-rose-600 group-hover:scale-105 transition-transform">
@@ -207,7 +207,7 @@
   </div>
 
   <!-- Support Hub -->
-  <a href="{{ url_for('support_center') }}" class="bento-card motion-element opacity-0 !py-4 bg-zinc-950 border-zinc-800 relative overflow-hidden group hover:scale-[1.02] transition-all block" data-delay="0.6">
+  <a href="javascript:void(0)" onclick="toggleAIChat()" class="bento-card motion-element opacity-0 !py-4 bg-zinc-950 border-zinc-800 relative overflow-hidden group hover:scale-[1.02] transition-all block" data-delay="0.6">
     <div class="absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,rgba(79,70,229,0.1),transparent)] pointer-events-none"></div>
     <div class="relative z-10 flex flex-col justify-between h-full">
       <div class="flex items-center justify-between mb-4">

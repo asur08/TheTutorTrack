@@ -29,7 +29,7 @@
 
       {% if current_user.role == 'teacher' %}
       <div class="px-5 pt-4">
-        <form action="{{ url_for('add_topic', course_id=course.id) }}" method="POST" class="flex gap-2">
+        <form action="{{ url_for('teacher.add_topic', course_id=course.id) }}" method="POST" class="flex gap-2">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="text" name="topic_name" placeholder="Add custom topic..." required
             class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
@@ -54,7 +54,7 @@
               </span>
               {% if current_user.role == 'teacher' %}
               <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
-                <form action="{{ url_for('toggle_topic', topic_id=topic.id) }}" method="POST">
+                <form action="{{ url_for('teacher.toggle_topic', topic_id=topic.id) }}" method="POST">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="p-1 rounded text-indigo-600 hover:bg-indigo-50 transition-colors" title="Mark Completed">
                     <span class="material-symbols-outlined" style="font-size:16px">check_circle</span>
@@ -63,7 +63,7 @@
                 <button onclick="generateQuiz('{{ topic.id }}')" id="quiz-btn-{{ topic.id }}" class="p-1 rounded text-primary hover:bg-primary/10 transition-colors" title="Generate AI Quiz">
                   <span class="material-symbols-outlined" style="font-size:16px">bolt</span>
                 </button>
-                <form action="{{ url_for('delete_topic', topic_id=topic.id) }}" method="POST">
+                <form action="{{ url_for('teacher.delete_topic', topic_id=topic.id) }}" method="POST">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="p-1 rounded text-error hover:bg-error-container transition-colors" title="Remove">
                     <span class="material-symbols-outlined" style="font-size:16px">close</span>
@@ -92,7 +92,7 @@
                 <button onclick="generateQuiz('{{ topic.id }}')" id="quiz-btn-{{ topic.id }}" class="p-1 rounded text-primary hover:bg-primary/10 transition-colors" title="Generate AI Quiz">
                   <span class="material-symbols-outlined" style="font-size:16px">bolt</span>
                 </button>
-                <form action="{{ url_for('toggle_topic', topic_id=topic.id) }}" method="POST" class="opacity-0 group-hover:opacity-100 transition-opacity">
+                <form action="{{ url_for('teacher.toggle_topic', topic_id=topic.id) }}" method="POST" class="opacity-0 group-hover:opacity-100 transition-opacity">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="p-1 rounded text-secondary hover:bg-surface-container transition-colors" title="Mark Pending">
                     <span class="material-symbols-outlined" style="font-size:16px">undo</span>
@@ -117,7 +117,7 @@
 
       {% if current_user.role == 'teacher' %}
       <div class="p-5 border-b border-outline-variant bg-surface-container-low">
-        <form action="{{ url_for('add_student', course_id=course.id) }}" method="POST">
+        <form action="{{ url_for('teacher.add_student', course_id=course.id) }}" method="POST">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="grid grid-cols-2 gap-3 mb-3">
             <input type="text" name="student_name" placeholder="Student Name" required
@@ -200,7 +200,7 @@
             <p class="text-body-sm text-secondary mt-2 mb-4">No test records yet.</p>
             {% endif %}
             {% if current_user.role == 'teacher' %}
-            <form action="{{ url_for('add_marks', student_id=student.id) }}" method="POST" class="space-y-2">
+            <form action="{{ url_for('teacher.add_marks', student_id=student.id) }}" method="POST" class="space-y-2">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <div class="grid grid-cols-4 gap-2">
                 <input type="text" name="topic_name" placeholder="Test Topic" required
@@ -241,7 +241,7 @@
 
       <!-- Create batch -->
       <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low">
-        <form action="{{ url_for('create_batch', course_id=course.id) }}" method="POST" class="flex flex-wrap gap-2 items-end">
+        <form action="{{ url_for('teacher.create_batch', course_id=course.id) }}" method="POST" class="flex flex-wrap gap-2 items-end">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="flex-1 min-w-[200px]">
             <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-1">Batch Name</label>
@@ -324,7 +324,7 @@
           {% endif %}
 
           <!-- Add student to batch -->
-          <form action="{{ url_for('add_student_to_batch', batch_id=batch.id) }}" method="POST" class="flex gap-2">
+          <form action="{{ url_for('teacher.add_student_to_batch', batch_id=batch.id) }}" method="POST" class="flex gap-2">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="text" name="student_name" placeholder="Student name" required
               class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
@@ -338,7 +338,7 @@
           <!-- Assign Homework -->
           <div class="mt-5 pt-4 border-t border-outline-variant">
             <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-2">Assign Homework</p>
-            <form action="{{ url_for('create_homework', batch_id=batch.id) }}" method="POST" class="space-y-2">
+            <form action="{{ url_for('teacher_content.create_homework', batch_id=batch.id) }}" method="POST" class="space-y-2">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="text" name="title" placeholder="Homework title" required
                 class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
@@ -365,7 +365,7 @@
           <!-- Take Attendance -->
           <div class="mt-4 pt-4 border-t border-outline-variant">
             <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-2">Record Attendance</p>
-            <form action="{{ url_for('create_session', batch_id=batch.id) }}" method="POST" class="flex gap-2">
+            <form action="{{ url_for('teacher_content.create_session', batch_id=batch.id) }}" method="POST" class="flex gap-2">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="date" name="session_date" required
                 class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
@@ -379,7 +379,7 @@
             {% if batch.sessions %}
             <div class="mt-2 space-y-1">
               {% for s in batch.sessions | sort(attribute='date', reverse=True) %}{% if loop.index <= 3 %}
-              <a href="{{ url_for('take_attendance', session_id=s.id) }}"
+              <a href="{{ url_for('teacher_content.take_attendance', session_id=s.id) }}"
                  class="flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-surface-container-low group text-body-sm">
                 <span class="text-zinc-500 group-hover:text-on-surface">{{ s.label or 'Session' }} · {{ s.date.strftime('%d %b') }}</span>
                 <span class="text-xs text-secondary">{{ s.attendance|selectattr('is_present')|list|length }}/{{ s.attendance|length }}</span>
@@ -392,7 +392,7 @@
           <!-- Create Exam -->
           <div class="mt-4 pt-4 border-t border-outline-variant">
             <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-2">Create Exam</p>
-            <form action="{{ url_for('create_exam', batch_id=batch.id) }}" method="POST" class="space-y-2">
+            <form action="{{ url_for('teacher_content.create_exam', batch_id=batch.id) }}" method="POST" class="space-y-2">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="text" name="name" placeholder="Exam name" required
                 class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
@@ -525,7 +525,7 @@
       <span class="material-symbols-outlined">close</span>
     </button>
     <h2 class="text-h3 font-semibold text-on-background mb-5">Contact Support</h2>
-    <form action="{{ url_for('submit_ticket') }}" method="POST" class="space-y-4">
+    <form action="{{ url_for('api.submit_ticket') }}" method="POST" class="space-y-4">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div>
         <label class="block text-label-md text-on-surface-variant mb-1.5">Subject</label>

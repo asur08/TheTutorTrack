@@ -18,5 +18,5 @@ Routes still in `app.py` continue to work unchanged. To add another blueprint:
     4. In `app.py`, after all helpers are defined, register the blueprint:
            from blueprints.teacher import bp as teacher_bp
            app.register_blueprint(teacher_bp)
-    5. Update every `url_for('billing')` -> `url_for('auth.billing')` in templates and code.
+    5. Update every `url_for('auth.billing')` -> `url_for('auth.billing')` in templates and code.
 """

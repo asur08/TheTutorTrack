@@ -13,7 +13,7 @@
       </button>
     </div>
 
-    <form action="{{ url_for('create_course') }}" method="POST" class="space-y-5">
+    <form action="{{ url_for('teacher.create_course') }}" method="POST" class="space-y-5">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <div>
