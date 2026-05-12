@@ -52,7 +52,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.gate.outputs.skip != 'true'
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install Python deps
         if: steps.gate.outputs.skip != 'true'
