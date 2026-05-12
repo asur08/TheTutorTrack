@@ -6,7 +6,10 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_login import current_user
 from flask_mail import Message
 
-from app.extensions import db, migrate, csrf, limiter, mail, login_manager, oauth, gemini_client, supabase_client
+from app.extensions import (
+    db, migrate, csrf, limiter, mail, login_manager, 
+    oauth, google_oauth, gemini_client, supabase_client
+)
 from app.models import (
     User, TeacherCode, Plan, CourseClass, Enrollment, Batch,
     ClassSchedule, DashboardBatch, Student, StudentProfile,
@@ -17,13 +20,22 @@ from app.models import (
     Attendance, FeeLedger, SupportTicket, MigrationLog,
     StudyResource, study_resource_assignments
 )
-from app.utils import (
-    is_safe_url, send_smart_email, generate_upi_link,
-    generate_qr_url, get_ai_service_config, _generate_family_code,
-    parse_ist, to_utc, to_ist
+from app.helpers import (
+    is_safe_url, send_smart_email, send_reset_email,
+    calculate_teacher_bill, _generate_family_code, _generate_student_code,
+    generate_upi_link, generate_qr_url, get_ai_service_config,
+    format_ist_date
 )
+from app.utils import parse_ist, to_utc, to_ist
+
 import google.genai as genai
-from supabase import create_client
+from itsdangerous import URLSafeTimedSerializer
+
+# Global logger for blueprints
+log = logging.getLogger('app')
+
+# Token serializer for password resets
+ts = URLSafeTimedSerializer(os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-secret-key'))
 
 
 def create_app(test_config=None):
@@ -140,23 +152,33 @@ def create_app(test_config=None):
         from flask import render_template, redirect, url_for
         from flask_login import current_user
         if current_user.is_authenticated:
-            return redirect(url_for('dashboard'))
+            try:
+                return redirect(url_for('dashboard'))
+            except Exception:
+                return render_template('index.html')
         return render_template('index.html')
 
     @app.route('/dashboard')
     def dashboard():
-        from flask import redirect, url_for
+        from flask import redirect, url_for, flash
         from flask_login import current_user
         if not current_user.is_authenticated:
             return redirect(url_for('auth.login'))
-        if current_user.role == 'teacher':
-            return redirect(url_for('teacher.teacher_dashboard'))
-        elif current_user.role == 'student':
-            return redirect(url_for('student.student_dashboard'))
-        elif current_user.role == 'parent':
-            return redirect(url_for('parent.parent_dashboard'))
-        elif current_user.role == 'admin':
-            return redirect(url_for('admin.admin_dashboard'))
+            
+        role = getattr(current_user, 'role', None)
+        try:
+            if role == 'teacher':
+                return redirect(url_for('teacher.teacher_dashboard'))
+            elif role == 'student':
+                return redirect(url_for('student.student_dashboard'))
+            elif role == 'parent':
+                return redirect(url_for('parent.parent_dashboard'))
+            elif role == 'admin':
+                return redirect(url_for('admin.admin_dashboard'))
+        except Exception as e:
+            app.logger.error(f"Dashboard redirect failed for role {role}: {e}")
+            flash("Dashboard is currently unavailable. Please try again later.", "error")
+            
         return redirect(url_for('index'))
 
     @app.route('/healthz')

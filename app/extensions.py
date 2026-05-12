@@ -23,8 +23,13 @@ limiter = Limiter(key_func=get_remote_address)
 mail = Mail()
 login_manager = LoginManager()
 oauth = OAuth()
+google_oauth = oauth.register(
+    name='google',
+    server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
+    client_kwargs={'scope': 'openid email profile'}
+)
 
-# AI and External Clients (Initialized in create_app or at module level if safe)
+# AI and External Clients
 gemini_client = None
 supabase_client = None
 
