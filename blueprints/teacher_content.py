@@ -111,7 +111,7 @@ def homework_and_assignments():
                 # H4 FIX: validate file extension against allowlist
                 _, ext = os.path.splitext(filename)
                 if ext.lower() not in current_app.config['ALLOWED_UPLOAD_EXTENSIONS']:
-                    flash(f'File type "{ext}" is not allowed. Accepted: {", ".join(sorted(current_app.config['ALLOWED_UPLOAD_EXTENSIONS']))}', 'error')
+                    flash(f'File type "{ext}" is not allowed. Accepted: {", ".join(sorted(current_app.config["ALLOWED_UPLOAD_EXTENSIONS"]))}', 'error')
                     return redirect(url_for('teacher_content.homework_and_assignments'))
 
                 file_bytes = file.read()
@@ -267,7 +267,7 @@ def api_create_homework():
             # H4 FIX: validate file extension against allowlist
             _, ext = os.path.splitext(filename)
             if ext.lower() not in current_app.config['ALLOWED_UPLOAD_EXTENSIONS']:
-                return jsonify({"error": f'File type "{ext}" is not allowed. Accepted: {", ".join(sorted(current_app.config['ALLOWED_UPLOAD_EXTENSIONS']))}'}), 400
+                return jsonify({"error": f'File type "{ext}" is not allowed. Accepted: {", ".join(sorted(current_app.config["ALLOWED_UPLOAD_EXTENSIONS"]))}'}), 400
 
             file_bytes = file.read()
             file.seek(0)
