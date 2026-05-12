@@ -29,7 +29,8 @@ OPENAPI_PATH = os.path.join(os.path.dirname(__file__), '..', 'openapi.yaml')
 BASE_URL = os.environ.get('SCHEMATHESIS_BASE_URL', 'http://localhost:5001')
 
 
-schema = schemathesis.openapi.from_path(OPENAPI_PATH, base_url=BASE_URL)
+schema = schemathesis.openapi.from_path(OPENAPI_PATH)
+schema.base_url = BASE_URL
 
 
 @schema.parametrize()
