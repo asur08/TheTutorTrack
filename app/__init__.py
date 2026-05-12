@@ -205,6 +205,3 @@ def create_app(test_config=None):
         app.view_functions['auth.login'] = _student_pin_limit(_login_view)
 
     return app
-
-# Instantiate the app for Gunicorn/WSGI entry points
-app = create_app()
