@@ -16,6 +16,7 @@ import os
 import uuid
 
 bp = Blueprint('teacher_content', __name__)
+from app import Attendance, Batch, ClassSession, CourseClass, DashboardBatch, Enrollment, Exam, Homework, HomeworkStatus, Quiz, Score, Student, StudentProfile, StudentRoster, StudyResource, SyllabusTopic, Topic, check_teacher_onboarding, db, gemini_client, genai_types, send_smart_email, supabase_client
 
 
 def _require_ai_credits(cost=1):
@@ -25,7 +26,7 @@ def _require_ai_credits(cost=1):
     def decorator(f):
         @wraps(f)
         def decorated(*args, **kwargs):
-            from app import db
+    # Local import removed
             if current_user.ai_credits is None or current_user.ai_credits <= 0:
                 flash('You have used all your AI credits. Upgrade to continue.', 'error')
                 return redirect(url_for('pages.upgrade_prompt'))
@@ -48,7 +49,7 @@ def _require_ai_credits(cost=1):
 @bp.route('/homework', methods=['GET', 'POST'])
 @login_required
 def homework_and_assignments():
-    from app import db, CourseClass, Batch, Homework, HomeworkStatus, supabase_client, SUPABASE_HOMEWORK_BUCKET, ALLOWED_UPLOAD_EXTENSIONS
+    # Local import removed
     if current_user.role != 'teacher':
         abort(403)
         
@@ -68,7 +69,7 @@ def homework_and_assignments():
                     match = re.search(r'homework-materials/([^?]+)', old.resource_url or '')
                     if match:
                         supa_path = match.group(1)
-                        supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).remove([supa_path])
+                        supabase_client.storage.from_(current_app.config['SUPABASE_HOMEWORK_BUCKET']).remove([supa_path])
                 except Exception:
                     pass
         HomeworkStatus.query.filter_by(homework_id=old.id).delete()
@@ -109,8 +110,8 @@ def homework_and_assignments():
 
                 # H4 FIX: validate file extension against allowlist
                 _, ext = os.path.splitext(filename)
-                if ext.lower() not in ALLOWED_UPLOAD_EXTENSIONS:
-                    flash(f'File type "{ext}" is not allowed. Accepted: {", ".join(sorted(ALLOWED_UPLOAD_EXTENSIONS))}', 'error')
+                if ext.lower() not in current_app.config['ALLOWED_UPLOAD_EXTENSIONS']:
+                    flash(f'File type "{ext}" is not allowed. Accepted: {", ".join(sorted(current_app.config['ALLOWED_UPLOAD_EXTENSIONS']))}', 'error')
                     return redirect(url_for('teacher_content.homework_and_assignments'))
 
                 file_bytes = file.read()
@@ -124,12 +125,12 @@ def homework_and_assignments():
                     if supabase_client:
                         try:
                             supabase_path = f"{file_hash}/{filename}"
-                            supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).upload(
+                            supabase_client.storage.from_(current_app.config['SUPABASE_HOMEWORK_BUCKET']).upload(
                                 path=supabase_path,
                                 file=file_bytes,
                                 file_options={"content-type": file.content_type or "application/octet-stream"}
                             )
-                            res_signed = supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).create_signed_url(
+                            res_signed = supabase_client.storage.from_(current_app.config['SUPABASE_HOMEWORK_BUCKET']).create_signed_url(
                                 path=supabase_path,
                                 expires_in=31536000
                             )
@@ -138,7 +139,7 @@ def homework_and_assignments():
                             elif isinstance(res_signed, str):
                                 resource_url = res_signed
                             else:
-                                res_pub = supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).get_public_url(supabase_path)
+                                res_pub = supabase_client.storage.from_(current_app.config['SUPABASE_HOMEWORK_BUCKET']).get_public_url(supabase_path)
                                 resource_url = res_pub if isinstance(res_pub, str) else res_pub.get("publicURL")
                         except Exception as e:
                             print(f"[SUPABASE] Upload failed: {e}")
@@ -178,7 +179,7 @@ def homework_and_assignments():
 @bp.route('/batch/<int:batch_id>/create_homework', methods=['POST'])
 @login_required
 def create_homework(batch_id):
-    from app import db, CourseClass, Batch, Homework, HomeworkStatus, send_smart_email
+    # Local import removed
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
     if course.user_id != current_user.id:
@@ -231,7 +232,7 @@ def create_homework(batch_id):
 @bp.route('/api/homework/create', methods=['POST'])
 @login_required
 def api_create_homework():
-    from app import db, CourseClass, Batch, Homework, HomeworkStatus, supabase_client, SUPABASE_HOMEWORK_BUCKET, ALLOWED_UPLOAD_EXTENSIONS
+    # Local import removed
     if current_user.role != 'teacher':
         return jsonify({"error": "Unauthorized"}), 403
         
@@ -265,8 +266,8 @@ def api_create_homework():
 
             # H4 FIX: validate file extension against allowlist
             _, ext = os.path.splitext(filename)
-            if ext.lower() not in ALLOWED_UPLOAD_EXTENSIONS:
-                return jsonify({"error": f'File type "{ext}" is not allowed. Accepted: {", ".join(sorted(ALLOWED_UPLOAD_EXTENSIONS))}'}), 400
+            if ext.lower() not in current_app.config['ALLOWED_UPLOAD_EXTENSIONS']:
+                return jsonify({"error": f'File type "{ext}" is not allowed. Accepted: {", ".join(sorted(current_app.config['ALLOWED_UPLOAD_EXTENSIONS']))}'}), 400
 
             file_bytes = file.read()
             file.seek(0)
@@ -279,12 +280,12 @@ def api_create_homework():
                 if supabase_client:
                     try:
                         supabase_path = f"{file_hash}/{filename}"
-                        supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).upload(
+                        supabase_client.storage.from_(current_app.config['SUPABASE_HOMEWORK_BUCKET']).upload(
                             path=supabase_path,
                             file=file_bytes,
                             file_options={"content-type": file.content_type or "application/octet-stream"}
                         )
-                        res_signed = supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).create_signed_url(
+                        res_signed = supabase_client.storage.from_(current_app.config['SUPABASE_HOMEWORK_BUCKET']).create_signed_url(
                             path=supabase_path,
                             expires_in=31536000
                         )
@@ -293,7 +294,7 @@ def api_create_homework():
                         elif isinstance(res_signed, str):
                             resource_url = res_signed
                         else:
-                            res_pub = supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).get_public_url(supabase_path)
+                            res_pub = supabase_client.storage.from_(current_app.config['SUPABASE_HOMEWORK_BUCKET']).get_public_url(supabase_path)
                             resource_url = res_pub if isinstance(res_pub, str) else res_pub.get("publicURL")
                     except Exception as e:
                         print(f"[SUPABASE] Upload failed: {e}")
@@ -332,7 +333,7 @@ def api_create_homework():
 
 @bp.route('/homework/<int:status_id>/toggle', methods=['POST'])
 def toggle_homework(status_id):
-    from app import db, StudentProfile, HomeworkStatus
+    # Local import removed
     # H2 FIX: Validate CSRF token manually for PIN-session students who
     # don't go through @login_required (which triggers Flask-WTF enforcement).
     if not current_user.is_authenticated:
@@ -362,7 +363,7 @@ def toggle_homework(status_id):
 @bp.route('/api/homework/<int:hw_id>/toggle', methods=['POST'])
 @login_required
 def toggle_homework_api(hw_id):
-    from app import db, CourseClass, Batch, Enrollment, StudentProfile, StudentRoster, Homework, HomeworkStatus
+    # Local import removed
     if current_user.role != 'student':
         return {"error": "Unauthorized"}, 403
     hw = Homework.query.get_or_404(hw_id)
@@ -409,7 +410,7 @@ def toggle_homework_api(hw_id):
 @bp.route('/batch/<int:batch_id>/create_exam', methods=['POST'])
 @login_required
 def create_exam(batch_id):
-    from app import db, CourseClass, Batch, Exam
+    # Local import removed
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
     if course.user_id != current_user.id:
@@ -437,7 +438,7 @@ def create_exam(batch_id):
 @bp.route('/batch/<int:batch_id>/grade/<int:exam_id>', methods=['GET', 'POST'])
 @login_required
 def grade_exam(batch_id, exam_id):
-    from app import db, CourseClass, Batch, Exam, Score, check_teacher_onboarding
+    # Local import removed
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
     if course.user_id != current_user.id:
@@ -492,7 +493,7 @@ def grade_exam(batch_id, exam_id):
 @login_required
 @_require_ai_credits
 def draft_batch_analysis(batch_id, exam_id):
-    from app import db, CourseClass, Batch, Exam, Score
+    # Local import removed
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
     if course.user_id != current_user.id:
@@ -523,7 +524,7 @@ def draft_batch_analysis(batch_id, exam_id):
 @bp.route('/batch/<int:batch_id>/create_session', methods=['POST'])
 @login_required
 def create_session(batch_id):
-    from app import db, Batch, ClassSession
+    # Local import removed
     batch = Batch.query.get_or_404(batch_id)
     if batch.course_class.user_id != current_user.id:
         abort(403)
@@ -546,7 +547,7 @@ def create_session(batch_id):
 @bp.route('/session/<int:session_id>/attendance', methods=['GET', 'POST'])
 @login_required
 def take_attendance(session_id):
-    from app import db, StudentProfile, ClassSession, Attendance
+    # Local import removed
     cs = ClassSession.query.get_or_404(session_id)
     batch = cs.batch
     if batch.course_class.user_id != current_user.id:
@@ -575,7 +576,7 @@ def take_attendance(session_id):
 @bp.route('/save_attendance', methods=['POST'])
 @login_required
 def save_attendance():
-    from app import db, Topic, ClassSession, Attendance
+    # Local import removed
     """Save attendance with topic and portion notes."""
     session_id = request.form.get('session_id', type=int)
     topic_id = request.form.get('topic_id', type=int)
@@ -615,7 +616,7 @@ def save_attendance():
 @bp.route('/class/<int:class_id>')
 @login_required
 def class_detail(class_id):
-    from app import CourseClass
+    # Local import removed
     course = CourseClass.query.get_or_404(class_id)
     if current_user.role != 'teacher' or course.user_id != current_user.id:
         return "Unauthorized", 403
@@ -641,7 +642,7 @@ def class_detail(class_id):
 @bp.route('/class/<int:class_id>/study-lab')
 @login_required
 def study_lab(class_id):
-    from app import CourseClass, Student, StudyResource
+    # Local import removed
     course = CourseClass.query.get_or_404(class_id)
     # Check access: Teacher of course or Student in one of the batches
     if current_user.role == 'teacher':
@@ -670,7 +671,7 @@ def study_lab(class_id):
 @bp.route('/class/<int:class_id>/upload_resource', methods=['POST'])
 @login_required
 def upload_resource(class_id):
-    from app import db, CourseClass, StudyResource
+    # Local import removed
     course = CourseClass.query.get_or_404(class_id)
     if course.user_id != current_user.id:
         abort(403)
@@ -744,7 +745,7 @@ def upload_resource(class_id):
 @bp.route('/resource/delete/<int:resource_id>', methods=['POST'])
 @login_required
 def delete_resource(resource_id):
-    from app import db, StudyResource
+    # Local import removed
     res = StudyResource.query.get_or_404(resource_id)
     if res.course.user_id != current_user.id:
         abort(403)
@@ -762,7 +763,7 @@ def delete_resource(resource_id):
 @bp.route('/ai/generate_quiz/<int:topic_id>', methods=['POST'])
 @login_required
 def generate_ai_quiz(topic_id):
-    from app import db, Topic, Quiz, gemini_client, genai_types
+    # Local import removed
     if not gemini_client:
         return jsonify({'error': 'AI configuration missing (GEMINI_API_KEY).'}), 500
 
@@ -815,7 +816,7 @@ def generate_ai_quiz(topic_id):
 @bp.route('/api/homework/pending/<int:student_id>')
 @login_required
 def pending_homework_api(student_id):
-    from app import Enrollment, HomeworkStatus
+    # Local import removed
     if current_user.id != student_id and current_user.role != 'teacher':
         return {"error": "Unauthorized"}, 403
     today = datetime.date.today()
@@ -841,7 +842,7 @@ def pending_homework_api(student_id):
 @bp.route('/api/analytics/radar/<int:class_id>')
 @login_required
 def class_radar_data(class_id):
-    from app import CourseClass, Exam
+    # Local import removed
     course = CourseClass.query.get_or_404(class_id)
     if current_user.role != 'teacher' or course.user_id != current_user.id:
         return jsonify({"error": "Unauthorized"}), 403
@@ -864,7 +865,7 @@ def class_radar_data(class_id):
 @bp.route('/api/classes/<int:batch_id>/syllabus/toggle', methods=['POST'])
 @login_required
 def toggle_syllabus_topic(batch_id):
-    from app import db, Batch, Topic, DashboardBatch, SyllabusTopic
+    # Local import removed
     """
     Toggles the completed status of a syllabus topic for a specific batch.
     """

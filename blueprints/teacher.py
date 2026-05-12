@@ -12,6 +12,7 @@ import datetime
 import re
 import secrets
 
+from app import Attendance, Batch, ClassSchedule, ClassSession, CourseClass, DashboardBatch, Enrollment, FeeLedger, Homework, HomeworkStatus, MasterSyllabus, Student, StudentPost, StudentProfile, StudentRoster, SyllabusTopic, TeacherCode, TestRecord, Topic, User, _generate_family_code, db, supabase_client, to_ist
 bp = Blueprint('teacher', __name__)
 
 # ---------------------------------------------------------------------------
@@ -21,7 +22,7 @@ bp = Blueprint('teacher', __name__)
 @bp.route('/dashboard')
 @login_required
 def teacher_dashboard():
-    from app import db, CourseClass, Batch, ClassSchedule, FeeLedger, TeacherCode, to_ist
+# Local import removed
     import datetime
 
     if current_user.role != 'teacher':
@@ -120,7 +121,7 @@ def teacher_dashboard():
 @bp.route('/classes')
 @login_required
 def my_classes():
-    from app import CourseClass
+# Local import removed
     if current_user.role != 'teacher' or not bool(current_user.is_approved):
         return redirect(url_for('dashboard'))
 
@@ -163,7 +164,7 @@ def my_classes():
 @bp.route('/student-records')
 @login_required
 def student_records():
-    from app import CourseClass
+# Local import removed
     if current_user.role != 'teacher' or not bool(current_user.is_approved):
         return redirect(url_for('dashboard'))
 
@@ -178,7 +179,7 @@ def student_records():
 @bp.route('/create_course', methods=['POST'])
 @login_required
 def create_course():
-    from app import db, CourseClass, Topic, MasterSyllabus
+# Local import removed
     if current_user.role != 'teacher' or not bool(current_user.is_approved):
         return "Unauthorized", 403
 
@@ -233,7 +234,7 @@ def create_course():
 @bp.route('/course/<int:course_id>')
 @login_required
 def view_course(course_id):
-    from app import CourseClass, Enrollment
+# Local import removed
     course = CourseClass.query.get_or_404(course_id)
 
     # Check access permissions
@@ -285,7 +286,7 @@ def view_course(course_id):
 @bp.route('/course/<int:course_id>/add_student', methods=['POST'])
 @login_required
 def add_student(course_id):
-    from app import db, CourseClass, Student
+# Local import removed
     # VULN-01 FIX: explicit role + ownership check prevents IDOR.
     # Without this, Teacher B could POST to /course/<Teacher A's id>/add_student.
     course = CourseClass.query.get_or_404(course_id)
@@ -305,7 +306,7 @@ def add_student(course_id):
 @bp.route('/course/<int:course_id>/add_topic', methods=['POST'])
 @login_required
 def add_topic(course_id):
-    from app import db, CourseClass, Topic
+# Local import removed
     # VULN-02 FIX: previously had NO role check AND no ownership check.
     # A student could POST /course/999/add_topic and inject topics into any class.
     course = CourseClass.query.get_or_404(course_id)
@@ -321,7 +322,7 @@ def add_topic(course_id):
 @bp.route('/topic/<int:topic_id>/toggle', methods=['POST'])
 @login_required
 def toggle_topic(topic_id):
-    from app import db, Topic
+# Local import removed
     topic = Topic.query.get_or_404(topic_id)
     if str(topic.course.user_id) != str(current_user.id):
         return "Unauthorized", 403
@@ -334,7 +335,7 @@ def toggle_topic(topic_id):
 @bp.route('/topic/<int:topic_id>/delete', methods=['POST'])
 @login_required
 def delete_topic(topic_id):
-    from app import db, Topic
+# Local import removed
     topic = Topic.query.get_or_404(topic_id)
     if str(topic.course.user_id) != str(current_user.id):
         return "Unauthorized", 403
@@ -347,7 +348,7 @@ def delete_topic(topic_id):
 @bp.route('/course/<int:course_id>/create_batch', methods=['POST'])
 @login_required
 def create_batch(course_id):
-    from app import db, CourseClass, Batch, DashboardBatch, SyllabusTopic
+# Local import removed
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     course = CourseClass.query.get_or_404(course_id)
@@ -404,7 +405,7 @@ def create_batch(course_id):
 @bp.route('/api/batches/create', methods=['POST'])
 @login_required
 def api_create_batch():
-    from app import db, CourseClass, Batch, DashboardBatch, SyllabusTopic
+# Local import removed
     if current_user.role != 'teacher':
         return jsonify({'error': 'Unauthorized'}), 403
 
@@ -481,7 +482,7 @@ def api_create_batch():
 @bp.route('/batch/edit/<int:batch_id>', methods=['GET', 'POST'])
 @login_required
 def edit_batch(batch_id):
-    from app import db, Batch
+# Local import removed
     batch = Batch.query.get_or_404(batch_id)
     if str(batch.course_class.user_id) != str(current_user.id):
         abort(403)
@@ -500,7 +501,7 @@ def edit_batch(batch_id):
 @bp.route('/batch/delete/<int:batch_id>', methods=['POST'])
 @login_required
 def delete_batch(batch_id):
-    from app import db, Batch, ClassSession
+# Local import removed
     batch = Batch.query.get_or_404(batch_id)
     course_id = batch.course_class_id
     if str(batch.course_class.user_id) != str(current_user.id):
@@ -517,7 +518,7 @@ def delete_batch(batch_id):
 @bp.route('/batch/reset/<int:batch_id>', methods=['POST'])
 @login_required
 def reset_batch(batch_id):
-    from app import db, Batch, Topic, ClassSession, Attendance
+# Local import removed
     batch = Batch.query.get_or_404(batch_id)
     if str(batch.course_class.user_id) != str(current_user.id):
         abort(403)
@@ -538,7 +539,7 @@ def reset_batch(batch_id):
 @bp.route('/batch/<int:batch_id>/add_student', methods=['POST'])
 @login_required
 def add_student_to_batch(batch_id):
-    from app import db, Batch, Student, StudentProfile, _generate_family_code
+# Local import removed
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     batch = Batch.query.get_or_404(batch_id)
@@ -567,7 +568,7 @@ def add_student_to_batch(batch_id):
 @bp.route('/approve_request/<int:enrollment_id>', methods=['POST'])
 @login_required
 def approve_request(enrollment_id):
-    from app import db, Enrollment
+# Local import removed
     if current_user.role != 'teacher':
         return "Unauthorized", 403
 
@@ -584,7 +585,7 @@ def approve_request(enrollment_id):
 @bp.route('/reject_request/<int:enrollment_id>', methods=['POST'])
 @login_required
 def reject_request(enrollment_id):
-    from app import db, Enrollment
+# Local import removed
     if current_user.role != 'teacher':
         return "Unauthorized", 403
 
@@ -601,7 +602,7 @@ def reject_request(enrollment_id):
 @bp.route('/teacher/student/delete/<int:student_id>', methods=['POST'])
 @login_required
 def delete_student_from_roster(student_id):
-    from app import db, Batch, Student, StudentProfile, StudentRoster
+# Local import removed
     if current_user.role != 'teacher':
         flash('Permission denied.', 'error')
         return redirect(url_for('dashboard'))
@@ -628,7 +629,7 @@ def delete_student_from_roster(student_id):
 @bp.route('/teacher/class/delete/<int:class_id>', methods=['POST'])
 @login_required
 def delete_class(class_id):
-    from app import db, CourseClass
+# Local import removed
     if current_user.role != 'teacher':
         flash('Permission denied.', 'error')
         return redirect(url_for('dashboard'))
@@ -657,7 +658,7 @@ def teacher_syllabus():
 @bp.route('/batches/<int:batch_id>/toggle-dormant', methods=['POST'])
 @login_required
 def toggle_dormant(batch_id):
-    from app import db, Batch
+# Local import removed
     if current_user.role != 'teacher':
         flash('Unauthorized access.', 'error')
         return redirect(url_for('dashboard'))
@@ -707,7 +708,7 @@ def toggle_dormant(batch_id):
 @bp.route('/batches/<int:batch_id>/buy-extension', methods=['POST'])
 @login_required
 def buy_extension(batch_id):
-    from app import Batch
+# Local import removed
     if current_user.role != 'teacher':
         flash('Unauthorized access.', 'error')
         return redirect(url_for('dashboard'))
@@ -735,7 +736,7 @@ def buy_extension(batch_id):
 @bp.route('/api/teacher/assign_roster_student', methods=['POST'])
 @login_required
 def assign_roster_student():
-    from app import db, Batch, Student, StudentProfile, StudentRoster, User
+# Local import removed
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     roster_id = request.form.get('roster_id')
@@ -774,7 +775,7 @@ def assign_roster_student():
 @bp.route('/moderation')
 @login_required
 def moderate_student_corner():
-    from app import Student
+# Local import removed
     pending_posts = Student.query.filter_by(is_approved=False).all() # Assuming Student posts have an is_approved field
     return render_template('moderation.html', pending_posts=pending_posts)
 
@@ -782,7 +783,7 @@ def moderate_student_corner():
 @bp.route('/api/posts/moderate', methods=['POST'])
 @login_required
 def moderate_post():
-    from app import db, CourseClass, StudentPost
+# Local import removed
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     post_id = request.form.get('post_id')
@@ -807,7 +808,7 @@ def moderate_post():
 @bp.route('/student/<int:student_id>/add_marks', methods=['POST'])
 @login_required
 def add_marks(student_id):
-    from app import db, Student, TestRecord
+# Local import removed
     # VULN-05 FIX: explicit teacher role guard. Implicit ownership check alone
     # is insufficient — an admin whose user.id coincidentally matches a course
     # owner would otherwise pass the second check.
@@ -835,7 +836,7 @@ def add_marks(student_id):
 @bp.route('/homework/delete/<int:hw_id>', methods=['POST'])
 @login_required
 def delete_homework(hw_id):
-    from app import db, Batch, Homework, HomeworkStatus, supabase_client, SUPABASE_HOMEWORK_BUCKET
+# Local import removed
     hw = Homework.query.get_or_404(hw_id)
     batch = Batch.query.get_or_404(hw.batch_id)
     if str(batch.course_class.user_id) != str(current_user.id):
@@ -853,7 +854,7 @@ def delete_homework(hw_id):
                 match = re.search(r'homework-materials/([^?]+)', hw.resource_url or '')
                 if match:
                     supa_path = match.group(1)
-                    supabase_client.storage.from_(SUPABASE_HOMEWORK_BUCKET).remove([supa_path])
+                    supabase_client.storage.from_(current_app.config['SUPABASE_HOMEWORK_BUCKET']).remove([supa_path])
             except Exception as e:
                 print(f"[SUPABASE] Cleanup on delete failed: {e}")
 

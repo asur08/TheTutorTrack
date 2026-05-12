@@ -10,12 +10,13 @@ import datetime
 import json
 import re
 
+from app import Attendance, ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, db, gemini_client, genai_types, get_ai_service_config
 bp = Blueprint('parent', __name__)
 
 @bp.route('/parent/dashboard')
 @login_required
 def parent_dashboard():
-    from app import db, StudentProfile, Exam, Score, Homework, HomeworkStatus, ClassSession, Attendance, FeeLedger, gemini_client, genai_types, get_ai_service_config
+# Local import removed
     if current_user.role not in ('parent', 'admin'):
         abort(403)
     
@@ -106,7 +107,7 @@ def parent_dashboard():
 @bp.route('/parent/unlock-insight/<int:student_id>', methods=['POST'])
 @login_required
 def unlock_insight(student_id):
-    from app import db, StudentProfile
+# Local import removed
     child = StudentProfile.query.filter(
         db.cast(StudentProfile.id, db.String) == str(student_id),
         db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
@@ -121,7 +122,7 @@ def unlock_insight(student_id):
 @bp.route('/api/parent/radar-data')
 @login_required
 def parent_radar_data():
-    from app import StudentProfile, Exam, Score
+# Local import removed
     if current_user.role not in ('parent', 'admin'):
         return jsonify({"error": "Unauthorized"}), 403
     student_id = request.args.get('student_id', type=int)

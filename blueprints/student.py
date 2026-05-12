@@ -12,11 +12,12 @@ import datetime
 
 from werkzeug.security import generate_password_hash
 
+from app import Attendance, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, db, generate_qr_url, generate_upi_link
 bp = Blueprint('student', __name__)
 
 @bp.route('/claim-student', methods=['GET', 'POST'])
 def claim_student():
-    from app import db, StudentProfile
+# Local import removed
     if request.method == 'POST':
         fac = request.form.get('family_access_code')
         pin = request.form.get('student_pin')
@@ -47,7 +48,7 @@ def claim_student():
 @bp.route('/student-dashboard')
 @login_required
 def student_dashboard():
-    from app import StudentProfile
+# Local import removed
     if current_user.role != 'student':
         return redirect(url_for('dashboard'))
     
@@ -63,7 +64,7 @@ def student_dashboard():
 
 @bp.route('/student-home')
 def student_home():
-    from app import StudentProfile, Homework, HomeworkStatus
+# Local import removed
     sp_id = session.get('student_profile_id')
     if not sp_id:
         flash('Please log in as a student.', 'error')
@@ -79,7 +80,7 @@ def student_home():
 @bp.route('/student/fees')
 @login_required
 def student_fees():
-    from app import FeeLedger
+# Local import removed
     if current_user.role != 'student':
         return redirect(url_for('dashboard'))
     fees = FeeLedger.query.filter(
@@ -90,7 +91,7 @@ def student_fees():
 @bp.route('/student/claim_paid/<int:ledger_id>', methods=['POST'])
 @login_required
 def claim_paid(ledger_id):
-    from app import db, FeeLedger
+# Local import removed
     if current_user.role != 'student':
         return "Unauthorized", 403
     record = FeeLedger.query.get_or_404(ledger_id)
@@ -122,7 +123,7 @@ def student_logout():
 @bp.route('/api/student/quest_data')
 @login_required
 def student_quest_data():
-    from app import Attendance, Exam, Score
+# Local import removed
     # Simplified mock/real data for quest map
     return jsonify({
         "nodes": [
@@ -135,7 +136,7 @@ def student_quest_data():
 @bp.route('/payment/<int:ledger_id>')
 @login_required
 def pay_fee(ledger_id):
-    from app import db, FeeLedger, StudentProfile, generate_upi_link, generate_qr_url
+# Local import removed
     record = FeeLedger.query.get_or_404(ledger_id)
     
     is_student_owner = str(record.student_id) == str(current_user.id)
