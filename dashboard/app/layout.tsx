@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Inter, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
+import { DebugErrorTrap } from '@/components/debug-error-trap'
 import './globals.css'
 
 const inter = Inter({ 
@@ -50,7 +51,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${geistMono.variable} bg-background`}>
       <body className="font-sans antialiased">
-        {children}
+        <DebugErrorTrap>
+          {children}
+        </DebugErrorTrap>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
