@@ -1,0 +1,164 @@
+<!-- AI Assistant Floating Widget -->
+<div id="ai-assistant-wrapper" class="fixed bottom-6 right-6 z-[200] flex flex-col items-end gap-4 pointer-events-none">
+    
+    <!-- Chat Panel -->
+    <div id="ai-chat-panel" class="hidden pointer-events-auto w-[350px] sm:w-[400px] h-[500px] bg-white rounded-2xl shadow-2xl border border-zinc-200 overflow-hidden flex flex-col transform origin-bottom-right transition-all duration-300 scale-95 opacity-0">
+        <!-- Header -->
+        <div class="bg-zinc-950 p-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-primary text-[20px]">smart_toy</span>
+                </div>
+                <div>
+                    <h4 class="text-white text-sm font-bold leading-tight">AI Assistant</h4>
+                    <div class="flex items-center gap-1.5">
+                        <div class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                        <span class="text-[10px] text-zinc-400 font-medium uppercase tracking-wider">Online</span>
+                    </div>
+                </div>
+            </div>
+            <button onclick="toggleAIChat()" class="text-zinc-400 hover:text-white transition-colors">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <!-- Messages Area -->
+        <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-zinc-50/50">
+            <!-- Bot Welcome -->
+            <div class="flex gap-3 max-w-[85%]">
+                <div class="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-primary text-[16px]">smart_toy</span>
+                </div>
+                <div class="bg-white border border-zinc-100 p-3 rounded-2xl rounded-tl-none shadow-sm">
+                    <p class="text-sm text-zinc-700 leading-relaxed">Hello! I'm your TutorTrack AI assistant. How can I help you today?</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="p-4 bg-white border-t border-zinc-100">
+            <form id="ai-chat-form" onsubmit="handleAISubmit(event)" class="relative">
+                <input type="text" id="ai-chat-input" placeholder="Type your question..." 
+                    class="w-full h-11 pl-4 pr-12 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none text-sm transition-all" />
+                <button type="submit" class="absolute right-1.5 top-1.5 w-8 h-8 rounded-lg bg-primary hover:bg-primary-dark text-white flex items-center justify-center shadow-lg shadow-primary/20 transition-all active:scale-90">
+                    <span class="material-symbols-outlined text-[20px]">send</span>
+                </button>
+            </form>
+            <p class="mt-2 text-[10px] text-center text-zinc-400 font-medium italic">Powered by Gemini Pro</p>
+        </div>
+    </div>
+
+    <!-- Toggle Button -->
+    <button id="ai-chat-toggle" onclick="toggleAIChat()" class="pointer-events-auto w-14 h-14 rounded-full bg-zinc-950 text-white flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition-all group relative border border-white/10">
+        <div class="absolute inset-0 rounded-full bg-primary/20 animate-ping group-hover:hidden"></div>
+        <span class="material-symbols-outlined text-[28px] group-hover:hidden">smart_toy</span>
+        <span class="material-symbols-outlined text-[28px] hidden group-hover:block">forum</span>
+    </button>
+
+</div>
+
+<script>
+    (function() {
+        const aiChatPanel = document.getElementById('ai-chat-panel');
+        const aiChatInput = document.getElementById('ai-chat-input');
+        const aiChatMessages = document.getElementById('ai-chat-messages');
+        let isAIChatOpen = false;
+
+        window.toggleAIChat = () => {
+            isAIChatOpen = !isAIChatOpen;
+            if (isAIChatOpen) {
+                aiChatPanel.classList.remove('hidden');
+                // Force reflow
+                aiChatPanel.offsetHeight;
+                aiChatPanel.classList.remove('scale-95', 'opacity-0');
+                aiChatPanel.classList.add('scale-100', 'opacity-100');
+                aiChatInput.focus();
+            } else {
+                aiChatPanel.classList.add('scale-95', 'opacity-0');
+                aiChatPanel.classList.remove('scale-100', 'opacity-100');
+                setTimeout(() => {
+                    if (!isAIChatOpen) aiChatPanel.classList.add('hidden');
+                }, 300);
+            }
+        };
+
+        const addMessage = (text, isBot = false) => {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = isBot ? 'flex gap-3 max-w-[85%]' : 'flex gap-3 max-w-[85%] ml-auto flex-row-reverse';
+            
+            const iconHtml = isBot ? 
+                `<div class="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-primary text-[16px]">smart_toy</span>
+                </div>` :
+                `<div class="w-7 h-7 rounded-full bg-zinc-100 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-zinc-400 text-[16px]">person</span>
+                </div>`;
+
+            const bubbleClass = isBot ? 
+                'bg-white border border-zinc-100 p-3 rounded-2xl rounded-tl-none shadow-sm' :
+                'bg-zinc-950 text-white p-3 rounded-2xl rounded-tr-none shadow-md';
+
+            msgDiv.innerHTML = `
+                ${iconHtml}
+                <div class="${bubbleClass}">
+                    <p class="text-sm leading-relaxed">${text}</p>
+                </div>
+            `;
+            
+            aiChatMessages.appendChild(msgDiv);
+            aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+        };
+
+        window.handleAISubmit = async (e) => {
+            e.preventDefault();
+            const query = aiChatInput.value.trim();
+            if (!query) return;
+
+            aiChatInput.value = '';
+            addMessage(query, false);
+
+            // Loading state
+            const loadingId = 'msg-' + Date.now();
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = loadingId;
+            loadingDiv.className = 'flex gap-3 max-w-[85%]';
+            loadingDiv.innerHTML = `
+                <div class="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-primary text-[16px]">smart_toy</span>
+                </div>
+                <div class="bg-white border border-zinc-100 p-3 rounded-2xl rounded-tl-none shadow-sm flex items-center gap-1">
+                    <div class="w-1 h-1 rounded-full bg-primary animate-bounce"></div>
+                    <div class="w-1 h-1 rounded-full bg-primary animate-bounce" style="animation-delay: 0.1s"></div>
+                    <div class="w-1 h-1 rounded-full bg-primary animate-bounce" style="animation-delay: 0.2s"></div>
+                </div>
+            `;
+            aiChatMessages.appendChild(loadingDiv);
+            aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+
+            try {
+                const response = await fetch('{{ url_for("api.assistant_query") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ query })
+                });
+                const data = await response.json();
+                
+                const loadingEl = document.getElementById(loadingId);
+                if (loadingEl) loadingEl.remove();
+                
+                if (data.success) {
+                    addMessage(data.response, true);
+                } else {
+                    addMessage(data.error || 'Sorry, I encountered an error. Please try again.', true);
+                }
+            } catch (err) {
+                const loadingEl = document.getElementById(loadingId);
+                if (loadingEl) loadingEl.remove();
+                addMessage('Network error. Please check your connection.', true);
+            }
+        };
+    })();
+</script>

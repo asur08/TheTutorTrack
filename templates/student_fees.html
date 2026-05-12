@@ -32,14 +32,14 @@
         {% if record.course.tutor.upi_id %}
         <div class="mt-4 p-4 bg-indigo-50 border border-indigo-200 rounded-xl mb-4">
           <p class="text-label-sm text-indigo-700 uppercase tracking-wider mb-2 text-center">Fast Pay</p>
-          <a href="{{ url_for('pay_fee', ledger_id=record.id) }}" 
+          <a href="{{ url_for('student.pay_fee', ledger_id=record.id) }}" 
              class="w-full py-3 bg-indigo-600 text-white rounded-xl text-body-sm font-semibold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2">
             <i class="ph ph-qr-code"></i> Pay with QR Code
           </a>
         </div>
         {% endif %}
 
-        <form action="{{ url_for('claim_paid', ledger_id=record.id) }}" method="POST" class="mt-4 pt-4 border-t border-outline-variant/30">
+        <form action="{{ url_for('student.claim_paid', ledger_id=record.id) }}" method="POST" class="mt-4 pt-4 border-t border-outline-variant/30">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit"
             onclick="return confirm('Confirm you have completed the UPI payment?')"

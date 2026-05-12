@@ -40,7 +40,7 @@
     </div>
 
     <!-- Display Name Edit -->
-    <form action="{{ url_for('update_display_name') }}" method="POST" class="border-t border-outline-variant pt-5">
+    <form action="{{ url_for('pages.update_display_name') }}" method="POST" class="border-t border-outline-variant pt-5">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-2" for="display_name">
         Display Name
@@ -124,7 +124,7 @@
     </div>
     {% endif %}
 
-    <form action="{{ url_for('change_password') }}" method="POST" class="space-y-4" id="changePasswordForm">
+    <form action="{{ url_for('pages.change_password') }}" method="POST" class="space-y-4" id="changePasswordForm">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       {% if current_user.app_metadata.get('provider') != 'google' %}
@@ -215,7 +215,7 @@
         class="px-5 py-2.5 bg-surface-container text-on-background text-label-md rounded-lg hover:bg-surface-container-high transition-colors">
         Cancel
       </button>
-      <form action="{{ url_for('delete_my_account') }}" method="POST">
+      <form action="{{ url_for('pages.delete_my_account') }}" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit"
           class="px-5 py-2.5 bg-red-600 text-white text-label-md rounded-lg hover:bg-red-700 transition-colors">

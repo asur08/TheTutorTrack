@@ -14,16 +14,53 @@
             </div>
 
             {% if current_user.role == 'teacher' %}
-            <form action="{{ url_for('upload_resource', class_id=course.id) }}" method="POST" enctype="multipart/form-data" class="mb-6">
+            <form id="upload-form" action="{{ url_for('teacher_content.upload_resource', class_id=course.id) }}" method="POST" enctype="multipart/form-data" class="mb-6">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div id="additional-classes-container"></div>
                 <div class="flex flex-col gap-2">
                     <label class="relative flex flex-col items-center justify-center py-4 border-2 border-dashed border-outline-variant rounded-xl hover:bg-surface-container-low transition-colors cursor-pointer group">
                         <span class="material-symbols-outlined text-secondary group-hover:text-primary transition-colors">upload_file</span>
                         <span class="text-[10px] font-bold text-secondary uppercase tracking-widest mt-1">Upload PDF</span>
-                        <input type="file" name="file" accept=".pdf" class="hidden" onchange="this.form.submit()">
+                        <input type="file" name="file" id="file-input" accept=".pdf" class="hidden">
                     </label>
                 </div>
             </form>
+
+            <!-- Smart Upload Distribution Modal -->
+            {% if other_classes %}
+            <div id="distribution-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm">
+                <div class="bg-white rounded-[32px] w-full max-w-md overflow-hidden shadow-2xl border border-outline-variant animate-in fade-in zoom-in duration-300">
+                    <div class="p-8 border-b border-outline-variant bg-surface-container-low">
+                        <div class="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary mb-4">
+                            <span class="material-symbols-outlined text-[28px]">share_reviews</span>
+                        </div>
+                        <h3 class="text-title-lg font-bold text-on-background">Distribute Notes</h3>
+                        <p class="text-body-sm text-secondary">Share this file with your other batches instantly</p>
+                    </div>
+                    <div class="p-8 max-h-[40vh] overflow-y-auto custom-scrollbar bg-white">
+                        <p class="text-[10px] font-bold text-secondary uppercase tracking-widest mb-4 opacity-60">Your Other Classes</p>
+                        <div class="space-y-2">
+                            {% for c in other_classes %}
+                            <label class="flex items-center gap-4 p-4 rounded-2xl hover:bg-primary/5 transition-all cursor-pointer group border border-outline-variant/30 hover:border-primary/30">
+                                <div class="relative flex items-center justify-center">
+                                    <input type="checkbox" name="other_class_ids_check" value="{{ c.id }}" 
+                                        class="peer w-6 h-6 rounded-lg border-outline-variant text-primary focus:ring-primary/20 transition-all cursor-pointer">
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-body-sm font-bold text-on-background group-hover:text-primary transition-colors">{{ c.subject }}</p>
+                                    <p class="text-[10px] font-medium text-secondary uppercase tracking-wider">Grade {{ c.grade_level }}</p>
+                                </div>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="p-8 bg-surface-container-low flex items-center gap-4">
+                        <button type="button" onclick="closeDistributionModal()" class="flex-1 py-4 text-body-sm font-bold text-secondary hover:text-on-background transition-colors">Just this class</button>
+                        <button type="button" onclick="submitWithDistribution()" class="flex-[2] py-4 bg-primary text-white rounded-2xl text-body-sm font-bold shadow-xl shadow-primary/20 hover:bg-primary-container hover:text-on-primary-container transition-all active:scale-95">Confirm & Distribute</button>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
             {% endif %}
 
             <div class="flex-1 overflow-y-auto custom-scrollbar pr-1">
@@ -36,7 +73,7 @@
                             <span class="text-body-xs font-medium text-on-background truncate" title="{{ res.title }}">{{ res.title }}</span>
                         </div>
                         {% if current_user.role == 'teacher' %}
-                        <form action="{{ url_for('delete_resource', resource_id=res.id) }}" method="POST" onsubmit="return confirm('Remove this resource?')">
+                        <form action="{{ url_for('teacher_content.delete_resource', resource_id=res.id) }}" method="POST" onsubmit="return confirm('Remove this resource?')">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="opacity-0 group-hover:opacity-100 p-1 text-secondary hover:text-error transition-all">
                                 <span class="material-symbols-outlined text-[16px]">delete</span>
@@ -107,6 +144,42 @@
     const chatWindow = document.getElementById('chat-window');
     const userInput = document.getElementById('user-input');
     const sendBtn = document.getElementById('send-btn');
+    const fileInput = document.getElementById('file-input');
+    const uploadForm = document.getElementById('upload-form');
+    const distModal = document.getElementById('distribution-modal');
+
+    if (fileInput) {
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                if (distModal) {
+                    distModal.classList.remove('hidden');
+                } else {
+                    uploadForm.submit();
+                }
+            }
+        });
+    }
+
+    function closeDistributionModal() {
+        if (distModal) {
+            distModal.classList.add('hidden');
+            uploadForm.submit();
+        }
+    }
+
+    function submitWithDistribution() {
+        const checkboxes = document.querySelectorAll('input[name="other_class_ids_check"]:checked');
+        const container = document.getElementById('additional-classes-container');
+        container.innerHTML = '';
+        checkboxes.forEach(cb => {
+            const hidden = document.createElement('input');
+            hidden.type = 'hidden';
+            hidden.name = 'other_class_ids';
+            hidden.value = cb.value;
+            container.appendChild(hidden);
+        });
+        uploadForm.submit();
+    }
 
     // Auto-resize textarea
     userInput.addEventListener('input', () => {
@@ -173,7 +246,7 @@
                     'X-CSRFToken': '{{ csrf_token() }}'
                 },
                 body: JSON.stringify({
-                    class_id: {{ course.id }},
+                    class_id: Number("{{ course.id }}"),
                     query: query
                 })
             });

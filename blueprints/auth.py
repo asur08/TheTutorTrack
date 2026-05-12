@@ -379,7 +379,7 @@ def login():
             session.clear()
             session['student_profile_id'] = sp.id
             session['student_profile_name'] = sp.name
-            return redirect(url_for('student_home'))
+            return redirect(url_for('student.student_home'))
         flash('Invalid family code or PIN.', 'error')
         return redirect(url_for('auth.login'))
 
@@ -448,9 +448,9 @@ def login():
         return redirect(next_url)
 
     if user.role == 'student':
-        return redirect(url_for('student_dashboard'))
+        return redirect(url_for('student.student_dashboard'))
     if user.role == 'parent':
-        return redirect(url_for('parent_dashboard'))
+        return redirect(url_for('parent.parent_dashboard'))
     return redirect(url_for('dashboard'))
 
 
@@ -560,9 +560,9 @@ def auth_google_callback():
             return redirect(next_url)
 
         if user.role == 'student':
-            return redirect(url_for('student_dashboard'))
+            return redirect(url_for('student.student_dashboard'))
         if user.role == 'parent':
-            return redirect(url_for('parent_dashboard'))
+            return redirect(url_for('parent.parent_dashboard'))
         return redirect(url_for('dashboard'))
     except Exception as e:
         log.error(f"Google OAuth callback failed: {e}", exc_info=True)

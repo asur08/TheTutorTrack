@@ -147,7 +147,7 @@
           <div class="space-y-2">
             {% if student.batches %}
                 {% for batch in student.batches %}
-                <a href="{{ url_for('study_lab', class_id=batch.course.id) }}" 
+                <a href="{{ url_for('teacher_content.study_lab', class_id=batch.course.id) }}" 
                    class="flex items-center justify-between p-3 bg-primary/5 hover:bg-primary/10 rounded-xl border border-primary/10 transition-all group">
                    <div>
                        <p class="text-[11px] font-bold text-zinc-900">{{ batch.course.subject }}</p>
@@ -197,7 +197,7 @@
       </div>
 
       <!-- Support Actions -->
-      <a href="{{ url_for('support_center') }}" class="bento-card motion-element opacity-0 !py-4 bg-zinc-900 text-white border-zinc-800 hover:scale-[1.02] transition-all group block" data-delay="0.6">
+      <a href="{{ url_for('pages.support_center') }}" class="bento-card motion-element opacity-0 !py-4 bg-zinc-900 text-white border-zinc-800 hover:scale-[1.02] transition-all group block" data-delay="0.6">
         <div class="flex items-center gap-2 mb-4">
           <div class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center text-indigo-400 group-hover:animate-pulse">
             <span class="material-symbols-outlined text-[18px]">auto_awesome</span>

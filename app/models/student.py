@@ -1,0 +1,134 @@
+"""Student, StudentProfile, StudentRoster, StudentPost, Badge, StudentBadge."""
+
+import datetime
+
+from werkzeug.security import check_password_hash
+
+from app.extensions import db
+
+
+class Student(db.Model):
+    __tablename__ = "students"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(150), nullable=False)
+    roll_number = db.Column(db.String(50))
+    parent_phone = db.Column(db.String(20), nullable=True)
+    fee_status = db.Column(db.Boolean, default=False)
+    course_id = db.Column(
+        db.Integer, db.ForeignKey("course_classes.id"), nullable=False
+    )
+
+    test_records = db.relationship(
+        "TestRecord", backref="student", lazy=True, cascade="all, delete-orphan"
+    )
+
+    @property
+    def average_percentage(self):
+        if not self.test_records:
+            return 0.0
+        total_perc = sum(
+            (r.marks_obtained / r.total_marks) * 100 for r in self.test_records
+        )
+        return total_perc / len(self.test_records)
+
+
+class StudentProfile(db.Model):
+    __tablename__ = "student_profiles"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(150), nullable=False)
+    age = db.Column(db.Integer, nullable=True)
+    batch_id = db.Column(db.Integer, db.ForeignKey("batches.id"), nullable=False)
+    parent_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    family_access_code = db.Column(db.String(20), unique=True, nullable=False)
+    student_pin = db.Column(db.String(200), nullable=True)
+    account_status = db.Column(db.String(20), default="pending")
+    has_deep_insight = db.Column(db.Boolean, default=False)
+    created_at = db.Column(
+        db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
+    )
+
+    parent = db.relationship("User", backref="student_profiles", lazy=True)
+
+    __table_args__ = (
+        db.Index("idx_student_batch", "batch_id"),
+        db.Index("idx_student_parent", "parent_id"),
+    )
+
+    def check_pin(self, pin):
+        if not self.student_pin:
+            return False
+        return check_password_hash(self.student_pin, pin)
+
+
+class StudentRoster(db.Model):
+    __tablename__ = "student_roster"
+
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    teacher_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    status = db.Column(db.String(50), default="Unassigned")
+
+    student = db.relationship(
+        "User", foreign_keys=[student_id], backref="roster_as_student", lazy=True
+    )
+    teacher = db.relationship(
+        "User", foreign_keys=[teacher_id], backref="roster_as_teacher", lazy=True
+    )
+
+
+class StudentPost(db.Model):
+    __tablename__ = "student_posts"
+
+    id = db.Column(db.Integer, primary_key=True)
+    batch_id = db.Column(
+        db.Integer, db.ForeignKey("batches.id", ondelete="CASCADE"), nullable=False
+    )
+    student_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    content = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(50), default="Pending")
+    created_at = db.Column(
+        db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
+    )
+
+    batch = db.relationship("Batch", backref="posts", lazy=True)
+    student = db.relationship("User", backref="posts", lazy=True)
+
+
+class Badge(db.Model):
+    __tablename__ = "badges"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), unique=True, nullable=False)
+    description = db.Column(db.String(255), nullable=False)
+    icon_name = db.Column(db.String(50), nullable=False)
+    criteria_type = db.Column(db.String(50), nullable=False)
+
+
+class StudentBadge(db.Model):
+    __tablename__ = "student_badges"
+
+    id = db.Column(db.Integer, primary_key=True)
+    student_profile_id = db.Column(
+        db.Integer,
+        db.ForeignKey("student_profiles.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    badge_id = db.Column(
+        db.Integer, db.ForeignKey("badges.id", ondelete="CASCADE"), nullable=False
+    )
+    awarded_at = db.Column(
+        db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
+    )
+
+    student_profile = db.relationship(
+        "StudentProfile", backref="earned_badges", lazy=True
+    )
+    badge = db.relationship("Badge", backref="awarded_to", lazy=True)

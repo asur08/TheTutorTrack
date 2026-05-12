@@ -195,22 +195,22 @@
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">grid_view</span>
           <span class="nav-label">Dashboard</span>
         </a>
-        <a href="{{ url_for('my_classes') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'my_classes' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+        <a href="{{ url_for('teacher.my_classes') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'my_classes' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">school</span>
           <span class="nav-label">My Classes</span>
         </a>
-        <a href="{{ url_for('teacher_ledger') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher_ledger' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+        <a href="{{ url_for('teacher_api.teacher_ledger') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher_ledger' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">account_balance_wallet</span>
           <span class="nav-label">Ledger</span>
           {% if pending_fees_count and pending_fees_count > 0 %}
           <span class="ml-auto w-5 h-5 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm nav-badge">{{ pending_fees_count }}</span>
           {% endif %}
         </a>
-        <a href="{{ url_for('teacher_syllabus') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher_syllabus' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+        <a href="{{ url_for('teacher.teacher_syllabus') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher_syllabus' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">menu_book</span>
           <span class="nav-label">Syllabus</span>
         </a>
-        <a href="{{ url_for('moderate_student_corner') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'moderate_student_corner' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+        <a href="{{ url_for('teacher.moderate_student_corner') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'moderate_student_corner' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">forum</span>
           <span class="nav-label">Moderation</span>
           {% if pending_posts_count and pending_posts_count > 0 %}
@@ -228,7 +228,7 @@
           <span class="ml-auto text-[9px] bg-zinc-100 text-zinc-400 px-1.5 py-0.5 rounded uppercase tracking-widest font-black nav-badge">Soon</span>
         </a>
       {% elif current_user.role == 'parent' %}
-        <a href="{{ url_for('parent_dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'parent_dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+        <a href="{{ url_for('parent.parent_dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'parent_dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">family_restroom</span>
           <span class="nav-label">Parent Portal</span>
         </a>
@@ -237,7 +237,7 @@
           <span class="nav-label">Add Child</span>
         </a>
       {% elif current_user.role == 'admin' %}
-        <a href="{{ url_for('admin_dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'admin_dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+        <a href="{{ url_for('admin.admin_dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'admin.admin_dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">admin_panel_settings</span>
           <span class="nav-label">Super Admin</span>
           {% set total_admin_alerts = (pending_approvals_count or 0) + (open_tickets_count or 0) %}
@@ -247,7 +247,7 @@
         </a>
       {% endif %}
       
-      <a href="{{ url_for('support_center') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'support_center' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+      <a href="{{ url_for('pages.support_center') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'support_center' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
         <span class="material-symbols-outlined text-[20px] flex-shrink-0">support_agent</span>
         <span class="nav-label">Support Center</span>
       </a>
@@ -369,7 +369,7 @@
         <span class="material-symbols-outlined text-[18px]">visibility</span>
         <span>Admin Mode: Viewing as <strong>{{ current_user.username }}</strong></span>
       </div>
-      <a href="{{ url_for('stop_impersonating') }}" class="bg-white/20 hover:bg-white/35 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded transition-all">
+      <a href="{{ url_for('admin.stop_impersonating') }}" class="bg-white/20 hover:bg-white/35 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded transition-all">
         Stop Impersonating
       </a>
     </div>
@@ -419,7 +419,7 @@
     <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Home</span>
   </a>
   {% if current_user.role == 'teacher' %}
-  <a href="{{ url_for('teacher_ledger') }}"
+  <a href="{{ url_for('teacher_api.teacher_ledger') }}"
      class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
             {% if request.endpoint == 'teacher_ledger' %}text-indigo-glow{% else %}text-white/40{% endif %}
             transition-colors">
@@ -427,7 +427,7 @@
     <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Fees</span>
   </a>
   {% elif current_user.role == 'parent' %}
-  <a href="{{ url_for('student_fees') }}"
+  <a href="{{ url_for('student.student_fees') }}"
      class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
             {% if request.endpoint == 'student_fees' %}text-indigo-glow{% else %}text-white/40{% endif %}
             transition-colors">
@@ -435,7 +435,7 @@
     <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Fees</span>
   </a>
   {% endif %}
-  <a href="{{ url_for('settings') }}"
+  <a href="{{ url_for('pages.settings') }}"
      class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
             {% if request.endpoint == 'settings' %}text-indigo-glow{% else %}text-white/40{% endif %}
             transition-colors">
@@ -925,5 +925,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 </script>
+  {% if current_user.is_authenticated %}
+    {% include '_partials/ai_assistant.html' %}
+  {% endif %}
 </body>
 </html>

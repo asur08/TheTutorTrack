@@ -1,0 +1,133 @@
+"""
+Student blueprint: dashboard, portal, homework submission, fee payment.
+
+All routes require @login_required or student-profile session.
+"""
+from flask import (
+    Blueprint, render_template, request, redirect,
+    url_for, flash, jsonify, session, abort, current_app
+)
+from flask_login import login_required, current_user
+import datetime
+
+bp = Blueprint('student', __name__)
+
+@bp.route('/student-dashboard')
+@login_required
+def student_dashboard():
+    from app import StudentProfile
+    if current_user.role != 'student':
+        return redirect(url_for('dashboard'))
+    
+    if current_user.is_student_linked:
+        # Link session for existing student portal
+        sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
+        if sp:
+            session['student_profile_id'] = sp.id
+            session['student_profile_name'] = sp.name
+        return redirect(url_for('student.student_home'))
+        
+    return render_template('student_dashboard.html')
+
+@bp.route('/student-home')
+def student_home():
+    from app import StudentProfile, Homework, HomeworkStatus
+    sp_id = session.get('student_profile_id')
+    if not sp_id:
+        flash('Please log in as a student.', 'error')
+        return redirect(url_for('auth.login'))
+    sp = StudentProfile.query.get_or_404(sp_id)
+    homework_statuses = (HomeworkStatus.query
+                         .join(Homework)
+                         .filter(HomeworkStatus.student_id == sp_id)
+                         .order_by(Homework.due_date)
+                         .all())
+    return render_template('student_home.html', student=sp, homework_statuses=homework_statuses)
+
+@bp.route('/student/fees')
+@login_required
+def student_fees():
+    from app import FeeLedger
+    if current_user.role != 'student':
+        return redirect(url_for('dashboard'))
+    fees = FeeLedger.query.filter_by(student_id=current_user.id).order_by(FeeLedger.month_year.desc()).all()
+    return render_template('student_fees.html', fees=fees)
+
+@bp.route('/student/claim_paid/<int:ledger_id>', methods=['POST'])
+@login_required
+def claim_paid(ledger_id):
+    from app import db, FeeLedger
+    if current_user.role != 'student':
+        return "Unauthorized", 403
+    record = FeeLedger.query.get_or_404(ledger_id)
+    if record.student_id != current_user.id:
+        return "Unauthorized", 403
+    
+    # VULN-04 FIX: enforce state machine. A student can only claim payment 
+    # if the status is 'unpaid'. This prevents double-claiming or 
+    # overwriting a 'confirmed' status.
+    if record.status != 'unpaid':
+        flash('Only unpaid fees can be claimed as paid.', 'error')
+        return redirect(url_for('student.student_fees'))
+
+    record.status = 'claimed_paid'
+    db.session.commit()
+    flash('Payment claim submitted. Your teacher will verify it shortly.', 'success')
+    return redirect(url_for('student.student_fees'))
+
+@bp.route('/student/sample-quiz')
+def sample_quiz():
+    return render_template('sample_quiz.html')
+
+@bp.route('/student-logout')
+def student_logout():
+    session.clear()
+    flash('Student portal session ended.', 'info')
+    return redirect(url_for('auth.login'))
+
+@bp.route('/api/student/quest_data')
+@login_required
+def student_quest_data():
+    from app import Attendance, Exam, Score
+    # Simplified mock/real data for quest map
+    return jsonify({
+        "nodes": [
+            {"id": 1, "type": "attendance", "status": "completed", "label": "First Class"},
+            {"id": 2, "type": "quiz", "status": "active", "label": "Basics Quiz"},
+            {"id": 3, "type": "exam", "status": "locked", "label": "Mid-term"}
+        ]
+    })
+
+@bp.route('/payment/<int:ledger_id>')
+@login_required
+def pay_fee(ledger_id):
+    from app import db, FeeLedger, StudentProfile, generate_upi_link, generate_qr_url
+    record = FeeLedger.query.get_or_404(ledger_id)
+    
+    is_student_owner = record.student_id == current_user.id
+    is_teacher_owner = record.course.user_id == current_user.id
+    is_parent_of_student = StudentProfile.query.filter_by(
+        parent_id=current_user.id, batch_id=record.course.batches[0].id if record.course.batches else -1
+    ).first() is not None if current_user.role == 'parent' else False
+    
+    if not (is_student_owner or is_teacher_owner or is_parent_of_student or current_user.is_superadmin):
+        abort(403)
+        
+    tutor = record.course.tutor
+    if not tutor.upi_id:
+        return "Payments not configured by the tutor.", 400
+        
+    upi_link = generate_upi_link(
+        tutor.upi_id,
+        tutor.display_name or tutor.username,
+        record.amount_due,
+        f"Fees {record.month_year} {record.student_user.username}"
+    )
+    qr_url = generate_qr_url(upi_link)
+    
+    return render_template('payment_page.html', 
+                           record=record, 
+                           tutor=tutor, 
+                           upi_link=upi_link, 
+                           qr_url=qr_url)
+

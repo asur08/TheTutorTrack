@@ -39,7 +39,7 @@ body { font-family: 'Inter', sans-serif; background-color: #ffffff; }
   <div class="flex items-center gap-3">
     {% block topbar_actions %}{% endblock %}
     {% if current_user.is_authenticated and (current_user.role != 'student' or current_user.is_student_linked) %}
-    <a href="{{ url_for('settings') }}" class="p-2 rounded-full hover:bg-zinc-50 transition-colors" title="Settings">
+    <a href="{{ url_for('pages.settings') }}" class="p-2 rounded-full hover:bg-zinc-50 transition-colors" title="Settings">
       <span class="material-symbols-outlined text-zinc-500">settings</span>
     </a>
     {% endif %}

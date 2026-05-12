@@ -67,7 +67,7 @@
                     <span class="material-symbols-outlined text-primary text-[20px]">confirmation_number</span>
                     Raise a Ticket
                 </h3>
-                <form action="{{ url_for('submit_ticket') }}" method="POST" class="space-y-4">
+                <form action="{{ url_for('api.submit_ticket') }}" method="POST" class="space-y-4">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div>
                         <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5 ml-1">Subject</label>

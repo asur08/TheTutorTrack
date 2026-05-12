@@ -1,0 +1,521 @@
+"""
+Teacher blueprint (API): schedule, dashboard stats, ledger, fees, monthly reports.
+
+All routes require @login_required. Teacher-role gating is inline per route.
+"""
+from flask import (
+    Blueprint, render_template, request, redirect,
+    url_for, flash, jsonify, session, current_app
+)
+from flask_login import login_required, current_user
+from sqlalchemy.orm import joinedload
+import datetime
+
+bp = Blueprint('teacher_api', __name__)
+
+# ---------------------------------------------------------------------------
+# Routes
+# ---------------------------------------------------------------------------
+
+@bp.route('/api/schedule/create', methods=['POST'])
+@login_required
+def schedule_create():
+    from app import db, Batch, ClassSchedule, parse_ist, to_utc
+    if current_user.role != 'teacher':
+        return jsonify({'success': False, 'message': 'Only teachers can create classes'}), 403
+
+    data = request.get_json() or {}
+    batch_id = data.get('batch_id')
+    title = data.get('title')
+    start_str = data.get('start_time')
+    end_str = data.get('end_time')
+    is_recurring = data.get('is_recurring', False)
+    recurrence_pattern = data.get('recurrence_pattern', None)
+
+    if isinstance(batch_id, str) and batch_id.startswith('course_'):
+        try:
+            course_id = int(batch_id.replace('course_', ''))
+            b = Batch.query.filter_by(course_class_id=course_id).first()
+            if not b:
+                b = Batch(name="Default Batch", course_class_id=course_id)
+                db.session.add(b)
+                db.session.commit()
+            batch_id = b.id
+        except Exception as e:
+            return jsonify({'success': False, 'message': 'Error resolving batch'}), 400
+    elif batch_id:
+        try:
+            batch_id = int(batch_id)
+        except (ValueError, TypeError):
+            pass
+
+    if not batch_id or not title or not start_str or not end_str:
+        return jsonify({'success': False, 'message': 'Missing required fields'}), 400
+
+    start_dt = parse_ist(start_str)
+    end_dt = parse_ist(end_str)
+
+    if not start_dt or not end_dt:
+        return jsonify({'success': False, 'message': 'Invalid start or end time format'}), 400
+
+    if start_dt >= end_dt:
+        return jsonify({'success': False, 'message': 'Start time must be before end time'}), 400
+
+    start_utc = to_utc(start_dt)
+    end_utc = to_utc(end_dt)
+
+    existing_classes = ClassSchedule.query.filter_by(teacher_id=current_user.id).all()
+    for c in existing_classes:
+        if start_utc < c.end_time and end_utc > c.start_time:
+            return jsonify({
+                'success': False, 
+                'message': f'Scheduling conflict! Overlaps with an existing class: "{c.title}"'
+            }), 409
+
+    new_class = ClassSchedule(
+        batch_id=batch_id,
+        teacher_id=current_user.id,
+        title=title,
+        start_time=start_utc,
+        end_time=end_utc,
+        is_recurring=bool(is_recurring),
+        recurrence_pattern=recurrence_pattern
+    )
+    db.session.add(new_class)
+    db.session.commit()
+
+    return jsonify({
+        'success': True,
+        'message': f'Class "{title}" scheduled successfully!',
+        'class_id': new_class.id
+    }), 201
+
+
+@bp.route('/api/schedule/upcoming', methods=['GET'])
+@login_required
+def schedule_upcoming():
+    from app import CourseClass, Enrollment, StudentProfile, StudentRoster, ClassSchedule, to_ist
+    now_utc = datetime.datetime.utcnow()
+    
+    if current_user.role == 'teacher':
+        classes = ClassSchedule.query.filter(ClassSchedule.teacher_id == current_user.id, ClassSchedule.end_time >= now_utc).order_by(ClassSchedule.start_time.asc()).all()
+    else:
+        enrollments = Enrollment.query.filter_by(student_id=current_user.id, status='approved').all()
+        profiles = StudentProfile.query.filter_by(parent_id=current_user.id).all()
+        batch_ids = set()
+        for enr in enrollments:
+            for b in enr.course.batches:
+                batch_ids.add(b.id)
+        for p in profiles:
+            if p.batch_id:
+                batch_ids.add(p.batch_id)
+        
+        if not batch_ids:
+            rosters = StudentRoster.query.filter_by(student_id=current_user.id).all()
+            for r in rosters:
+                teacher_courses = CourseClass.query.filter_by(user_id=r.teacher_id).all()
+                for tc in teacher_courses:
+                    for b in tc.batches:
+                        batch_ids.add(b.id)
+                        
+        if not batch_ids:
+            return jsonify({'success': True, 'upcoming_classes': []})
+            
+        classes = ClassSchedule.query.filter(ClassSchedule.batch_id.in_(list(batch_ids)), ClassSchedule.end_time >= now_utc).order_by(ClassSchedule.start_time.asc()).all()
+
+    res = []
+    for c in classes:
+        ist_start = to_ist(c.start_time).strftime("%A, %b %d at %I:%M %p")
+        ist_end = to_ist(c.end_time).strftime("%I:%M %p")
+        res.append({
+            'id': c.id,
+            'batch_id': c.batch_id,
+            'teacher_id': c.teacher_id,
+            'title': c.title,
+            'start_time': to_ist(c.start_time).isoformat(),
+            'end_time': to_ist(c.end_time).isoformat(),
+            'formatted_time': f"{ist_start} - {ist_end}",
+            'is_recurring': c.is_recurring,
+            'recurrence_pattern': c.recurrence_pattern
+        })
+        
+    return jsonify({'success': True, 'upcoming_classes': res})
+
+@bp.route('/api/teacher/dashboard_stats', methods=['GET'])
+@login_required
+def dashboard_stats_v0():
+    from app import db, DashboardBatch, SyllabusTopic, Score, Attendance, TestScore
+    if current_user.role != 'teacher':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        # Fetch batches for this teacher
+        batches = DashboardBatch.query.filter_by(teacher_id=current_user.id).all()
+        batch_ids = [b.id for b in batches]
+        
+        if not batch_ids:
+            return jsonify({
+                "kpi_data": {
+                    "total_students": 0,
+                    "avg_attendance": 0,
+                    "syllabus_progress": 0,
+                    "avg_test_score": 0
+                },
+                "weekly_progress": [],
+                "chart_data": [],
+                "active_batches": []
+            })
+            
+        # KPI: Total students (unique names in test_scores)
+        students = db.session.query(TestScore.student_name).filter(TestScore.batch_id.in_(batch_ids)).distinct().count()
+        
+        # KPI: Avg Attendance (Mocked for dashboard since not in new schema, default to 92)
+        avg_attendance = 92
+        
+        # KPI: Syllabus Progress
+        topics = SyllabusTopic.query.filter(SyllabusTopic.batch_id.in_(batch_ids)).all()
+        total_topics = len(topics)
+        completed_topics = sum(1 for t in topics if t.status == 'completed')
+        syllabus_progress = round((completed_topics / total_topics) * 100) if total_topics > 0 else 0
+        
+        # KPI: Avg Test Score
+        scores = TestScore.query.filter(TestScore.batch_id.in_(batch_ids)).all()
+        avg_test_score = round(sum(s.score for s in scores) / len(scores)) if scores else 0
+        
+        # Weekly Progress
+        weekly_progress = []
+        for t in topics:
+            weekly_progress.append({
+                "name": t.topic_name,
+                "planned": t.planned_hours,
+                "taught": t.taught_hours
+            })
+            
+        # Chart Data (Avg score by month for last 6 months)
+        # Group scores by month
+        from collections import defaultdict
+        import calendar
+        month_scores = defaultdict(list)
+        for s in scores:
+            month_name = calendar.month_abbr[s.test_date.month]
+            month_scores[month_name].append(s.score)
+            
+        chart_data = []
+        # Hardcode last 6 months order for display purposes based on current date
+        for m in ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']:
+            if m in month_scores:
+                chart_data.append({
+                    "name": m,
+                    "score": round(sum(month_scores[m]) / len(month_scores[m]))
+                })
+            else:
+                chart_data.append({"name": m, "score": 0})
+                
+        # Active Batches
+        active_batches = []
+        for b in batches:
+            batch_topics = [t for t in topics if t.batch_id == b.id]
+            batch_completed = sum(1 for t in batch_topics if t.status == 'completed')
+            batch_progress = round((batch_completed / len(batch_topics)) * 100) if batch_topics else 0
+            
+            # Count unique students for this batch
+            batch_students = db.session.query(TestScore.student_name).filter(TestScore.batch_id == b.id).distinct().count()
+            
+            active_batches.append({
+                "id": b.id,
+                "name": b.batch_name,
+                "subject": b.subject,
+                "student_count": batch_students,
+                "progress_percentage": batch_progress
+            })
+            
+        return jsonify({
+            "kpi_data": {
+                "total_students": students,
+                "avg_attendance": avg_attendance,
+                "syllabus_progress": syllabus_progress,
+                "avg_test_score": avg_test_score
+            },
+            "weekly_progress": weekly_progress,
+            "chart_data": chart_data,
+            "active_batches": active_batches
+        })
+    except Exception as e:
+        current_app.logger.error(f"[DASHBOARD STATS ERROR] {e}", exc_info=True)
+        return jsonify({"error": "Internal Server Error"}), 500
+
+
+@bp.route('/api/teacher/active-batches', methods=['GET'])
+@login_required
+def active_batches():
+    from app import CourseClass, Topic
+    if current_user.role != 'teacher':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    batches_data = []
+    
+    for c in courses:
+        total_topics = Topic.query.filter_by(course_id=c.id).count()
+        completed_topics = Topic.query.filter_by(course_id=c.id, is_completed=True).count()
+        progress = round((completed_topics / total_topics) * 100) if total_topics > 0 else 0
+        
+        for b in c.batches:
+            batches_data.append({
+                "id": b.id,
+                "name": b.name,
+                "subject": c.subject,
+                "student_count": len(b.students),
+                "progress_percentage": progress
+            })
+            
+    return jsonify(batches_data)
+
+
+@bp.route('/teacher/ledger')
+@login_required
+def teacher_ledger():
+    from app import CourseClass, FeeLedger
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    current_month = datetime.datetime.now().strftime("%B %Y")
+
+    # Verification queue: all claimed_paid records across teacher's classes
+    course_ids = [c.id for c in courses]
+    claimed_records = FeeLedger.query.filter(
+        FeeLedger.class_id.in_(course_ids),
+        FeeLedger.status == 'claimed_paid'
+    ).options(joinedload(FeeLedger.student_user), joinedload(FeeLedger.course)).all() if course_ids else []
+
+    # Full roster for current month
+    roster = FeeLedger.query.filter(
+        FeeLedger.class_id.in_(course_ids),
+        FeeLedger.month_year == current_month
+    ).options(joinedload(FeeLedger.student_user), joinedload(FeeLedger.course)).order_by(FeeLedger.class_id).all() if course_ids else []
+
+    return render_template('teacher_ledger.html',
+                           courses=courses,
+                           current_month=current_month,
+                           claimed_records=claimed_records,
+                           roster=roster)
+
+
+@bp.route('/teacher/save_fee_settings', methods=['POST'])
+@login_required
+def save_fee_settings():
+    from app import db, CourseClass
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    upi_id = request.form.get('upi_id', '').strip()
+    current_user.upi_id = upi_id
+
+    class_id = request.form.get('class_id')
+    monthly_fee = request.form.get('monthly_fee', 0, type=int)
+    if class_id:
+        course = db.session.get(CourseClass, int(class_id))
+        if course and course.user_id == current_user.id:
+            course.monthly_fee = monthly_fee
+    
+    db.session.commit()
+    flash('Settings updated.', 'success')
+    return redirect(url_for('teacher_api.teacher_ledger'))
+
+
+@bp.route('/fee/remind/<int:ledger_id>', methods=['POST'])
+@login_required
+def remind_fee(ledger_id):
+    from app import Student, send_smart_email, FeeLedger
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    
+    record = FeeLedger.query.get_or_404(ledger_id)
+    # Security check: Does this course belong to this teacher?
+    if record.course.user_id != current_user.id:
+        return "Unauthorized", 403
+        
+    # Get the parent email
+    # Note: record.student_user is the Parent/Student record in FeeLedger.student_id
+    parent_email = record.student_user.username # Assuming username is email
+    
+    payment_url = url_for('student.pay_fee', ledger_id=record.id, _external=True)
+    
+    success = send_smart_email(
+        parent_email,
+        f"Fee Reminder: {record.month_year} - TutorTrack AI",
+        "fee_reminder",
+        record=record,
+        payment_url=payment_url,
+        tutor=current_user
+    )
+    
+    if success:
+        flash(f'Reminder sent to {parent_email}.', 'success')
+    else:
+        flash('Failed to send email. Please check your configuration.', 'error')
+        
+    return redirect(url_for('teacher_api.teacher_ledger'))
+
+
+@bp.route('/teacher/generate_dues', methods=['POST'])
+@login_required
+def generate_dues():
+    from app import db, CourseClass, Enrollment, FeeLedger
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    class_id = int(request.form.get('class_id'))
+    course = CourseClass.query.get_or_404(class_id)
+    if course.user_id != current_user.id:
+        return "Unauthorized", 403
+
+    current_month = datetime.datetime.now().strftime("%B %Y")
+
+    # Get all approved enrollments for this class
+    approved_enrollments = Enrollment.query.filter_by(
+        class_id=class_id, status='approved').all()
+
+    created_count = 0
+    for enrollment in approved_enrollments:
+        # Check if record already exists for this student/class/month
+        existing = FeeLedger.query.filter_by(
+            student_id=enrollment.student_id,
+            class_id=class_id,
+            month_year=current_month
+        ).first()
+        if not existing:
+            record = FeeLedger(
+                student_id=enrollment.student_id,
+                class_id=class_id,
+                month_year=current_month,
+                amount_due=course.monthly_fee or 0,
+                status='unpaid'
+            )
+            db.session.add(record)
+            created_count += 1
+
+    db.session.commit()
+    flash(
+        f'Generated dues for {created_count} student(s) for {current_month}.', 'success')
+    return redirect(url_for('teacher_api.teacher_ledger'))
+
+
+@bp.route('/teacher/confirm_payment/<int:ledger_id>', methods=['POST'])
+@login_required
+def confirm_payment(ledger_id):
+    from app import db, FeeLedger
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    record = FeeLedger.query.get_or_404(ledger_id)
+    if record.course.user_id != current_user.id:
+        return "Unauthorized", 403
+    # VULN-04 FIX: enforce state machine. Without this guard, a teacher could
+    # call this endpoint directly on any 'unpaid' record, silently confirming
+    # a payment that was never claimed — breaking the financial audit trail.
+    if record.status != 'claimed_paid':
+        flash('Payment can only be confirmed after the parent has claimed it.', 'error')
+        return redirect(url_for('teacher_api.teacher_ledger'))
+    record.status = 'confirmed'
+    db.session.commit()
+    
+    # Award Early Bird badge if applicable
+    try:
+        from utils.badge_logic import check_fee_badges
+        check_fee_badges(record)
+    except Exception as e:
+        current_app.logger.error(f"Badge award failed: {e}")
+
+    flash(f'Payment confirmed for {record.student_user.username}.', 'success')
+    return redirect(url_for('teacher_api.teacher_ledger'))
+
+
+@bp.route('/api/ledger/remind/<int:fee_id>', methods=['POST'])
+@login_required
+def api_remind_fee(fee_id):
+    from app import send_smart_email, FeeLedger
+    """API version of remind_fee for AJAX calls if needed."""
+    if current_user.role != 'teacher':
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+    
+    fee = FeeLedger.query.get_or_404(fee_id)
+    # C4 FIX: verify teacher owns this course before sending reminders
+    if fee.course.user_id != current_user.id:
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+    parent_email = fee.student_user.username
+    payment_url = url_for('student.pay_fee', ledger_id=fee.id, _external=True)
+    
+    success = send_smart_email(
+        parent_email,
+        f"Fee Reminder: {fee.month_year} - TutorTrack AI",
+        "fee_reminder",
+        record=fee,
+        tutor=current_user,
+        payment_url=payment_url
+    )
+    return jsonify({'success': success, 'message': 'Reminder sent' if success else 'Failed to send'})
+
+@bp.route('/api/v1/reports/dispatch-monthly', methods=['POST'])
+@login_required
+def dispatch_monthly_reports():
+    from app import CourseClass, Attendance, gemini_client, genai_types, send_smart_email, QuizAttempt, get_ai_service_config
+    if current_user.role != 'teacher':
+        return jsonify({"success": False, "message": "Unauthorized"}), 403
+
+    data = request.get_json() or {}
+    selected_students = data.get('students', None)
+
+    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    students = []
+    student_remarks = {}
+    for c in courses:
+        for b in c.batches:
+            for sp in b.students:
+                if sp not in students:
+                    students.append(sp)
+
+    if not students:
+        return jsonify({"success": False, "message": "Add a student to dispatch their monthly report"}), 400
+
+    # Filter if selected_students is provided
+    if selected_students is not None:
+        selected_ids = {int(s['id']) for s in selected_students}
+        for s in selected_students:
+            if s.get('remark'):
+                student_remarks[int(s['id'])] = s['remark']
+        students = [s for s in students if s.id in selected_ids]
+
+    dispatched = 0
+    for student in students:
+        attendance_count = Attendance.query.filter(Attendance.student_id == student.id).count()
+        present_count = Attendance.query.filter(Attendance.student_id == student.id, Attendance.is_present == True).count()
+        attendance_rate = round(present_count / attendance_count * 100) if attendance_count else 100
+
+        attempts = QuizAttempt.query.filter(QuizAttempt.student_id == student.id).all()
+        quiz_scores = [round(a.score / a.total_marks * 100) for a in attempts if a.total_marks > 0]
+        avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
+
+        teacher_remark = student_remarks.get(student.id)
+        remark_str = f" Teacher's remark: {teacher_remark}." if teacher_remark else ""
+        prompt = f"Write a brief 2-3 sentence AI narrative performance report for {student.name}. Attendance rate: {attendance_rate}%. Average quiz score: {avg_quiz}%.{remark_str} Suggest exactly one focus area."
+        
+        ai_narrative = f"Showing great progress. Focus on consistent practice in recent quiz topics.{remark_str}"
+        if gemini_client:
+            try:
+                model_name, temp = get_ai_service_config(current_user)
+                response = gemini_client.models.generate_content(
+                    model=model_name or 'gemini-2.5-flash',
+                    contents=prompt,
+                    config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
+                )
+                ai_narrative = response.text.strip()
+            except Exception as e:
+                print(f"Gemini error: {e}")
+
+        recipient = student.parent.username if student.parent else student.name + '@tutortrack.ai'
+        if recipient and '@' in recipient:
+            subject = f"Monthly Report for {student.name} — TutorTrack AI"
+            send_smart_email(recipient, subject, 'homework_assigned', title=f"Monthly Academic Report for {student.name}", description=ai_narrative)
+            dispatched += 1
+
+    return jsonify({"success": True, "message": f"Successfully dispatched monthly reports to {dispatched} students."})
+
+

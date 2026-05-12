@@ -83,7 +83,7 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <a href="{{ url_for('admin_impersonate', user_id=teacher.id) }}" class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-primary hover:bg-white transition-all" title="View As">
+                    <a href="{{ url_for('admin.admin_impersonate', user_id=teacher.id) }}" class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-primary hover:bg-white transition-all" title="View As">
                         <span class="material-symbols-outlined text-[20px]">visibility</span>
                     </a>
                     <button data-user-id="{{ teacher.id }}" data-username="{{ teacher.username }}" onclick="deleteUser(this.dataset.userId, this.dataset.username)" class="w-10 h-10 rounded-xl bg-white border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-red-500 hover:border-red-100 transition-all">
@@ -123,7 +123,7 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <a href="{{ url_for('admin_impersonate', user_id=student.id) }}" class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-indigo-600 hover:bg-white transition-all" title="View As">
+                    <a href="{{ url_for('admin.admin_impersonate', user_id=student.id) }}" class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-indigo-600 hover:bg-white transition-all" title="View As">
                         <span class="material-symbols-outlined text-[20px]">visibility</span>
                     </a>
                 </div>
@@ -165,7 +165,7 @@
                         {{ teacher.referred_by or 'None' }}
                     </td>
                     <td class="py-6 px-8 text-right">
-                        <form action="{{ url_for('approve_teacher', teacher_id=teacher.id) }}" method="POST">
+                        <form action="{{ url_for('admin.approve_teacher', teacher_id=teacher.id) }}" method="POST">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="h-10 px-6 bg-primary text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-xl shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all active:scale-95">
                                 Grant Access
@@ -267,7 +267,7 @@
                         </div>
                     </div>
                     <div class="flex-shrink-0">
-                        <form action="{{ url_for('resolve_ticket', ticket_id=ticket.id) }}" method="POST">
+                        <form action="{{ url_for('admin.resolve_ticket', ticket_id=ticket.id) }}" method="POST">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="h-11 px-6 bg-emerald-600 text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-xl shadow-lg shadow-emerald-600/20 hover:bg-emerald-700 transition-all active:scale-95 flex items-center gap-2">
                                 <span class="material-symbols-outlined text-[18px]">check_circle</span>

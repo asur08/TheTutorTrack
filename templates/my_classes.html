@@ -40,7 +40,7 @@
     </div>
   </button>
 
-  <a href="{{ url_for('student_records') }}"
+  <a href="{{ url_for('teacher.student_records') }}"
     class="flex items-center gap-4 p-5 bg-white border border-zinc-200 rounded-2xl hover:border-indigo-600 hover:shadow-xl hover:shadow-indigo-600/5 transition-all group">
     <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-colors">
       <span class="material-symbols-outlined text-[24px]">person_add</span>
@@ -51,7 +51,7 @@
     </div>
   </a>
 
-  <a href="{{ url_for('teacher_ledger') }}"
+  <a href="{{ url_for('teacher_api.teacher_ledger') }}"
     class="flex items-center gap-4 p-5 bg-white border border-zinc-200 rounded-2xl hover:border-emerald-600 hover:shadow-xl hover:shadow-emerald-600/5 transition-all group">
     <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
       <span class="material-symbols-outlined text-[24px]">account_balance_wallet</span>
@@ -115,11 +115,11 @@
 
     <!-- Actions -->
     <div class="flex gap-3">
-      <a href="{{ url_for('view_course', course_id=course.id) }}"
+      <a href="{{ url_for('teacher.view_course', course_id=course.id) }}"
          class="flex-1 h-12 bg-zinc-900 text-white text-sm font-bold rounded-xl flex items-center justify-center hover:bg-zinc-800 transition-all shadow-lg shadow-zinc-200 active:scale-95">
         Open Class
       </a>
-      <form action="{{ url_for('delete_class', class_id=course.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this class?');" class="inline">
+      <form action="{{ url_for('teacher.delete_class', class_id=course.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this class?');" class="inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="h-12 w-12 bg-white hover:bg-rose-50 text-zinc-400 hover:text-rose-600 border border-zinc-200 hover:border-rose-100 rounded-xl flex items-center justify-center transition-all active:scale-95">
           <span class="material-symbols-outlined text-[20px]">delete</span>

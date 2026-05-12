@@ -165,7 +165,7 @@
                     {% else %}
                     <div class="flex items-center justify-between gap-8 py-2">
                         <p class="text-zinc-500 text-xs font-medium max-w-md">Detailed machine-learning analysis of learning patterns and velocity is available for this child.</p>
-                        <form action="{{ url_for('unlock_insight', student_id=item.child.id) }}" method="POST">
+                        <form action="{{ url_for('parent.unlock_insight', student_id=item.child.id) }}" method="POST">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="h-9 px-5 bg-indigo-600 text-white font-black text-[9px] uppercase tracking-widest rounded-lg hover:bg-indigo-500 transition-all whitespace-nowrap">
                                 Unlock Narrative — ₹50
@@ -197,7 +197,7 @@
     {% endif %}
     <!-- Global Support Hub -->
     <div class="mt-12 mb-20 motion-element opacity-0" data-delay="0.6">
-        <a href="{{ url_for('support_center') }}" class="bento-card !p-8 bg-zinc-900 border-zinc-800 relative overflow-hidden group hover:scale-[1.01] transition-all block text-white">
+        <a href="{{ url_for('pages.support_center') }}" class="bento-card !p-8 bg-zinc-900 border-zinc-800 relative overflow-hidden group hover:scale-[1.01] transition-all block text-white">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div class="flex items-start gap-4">
                     <div class="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center text-indigo-400 group-hover:animate-pulse">

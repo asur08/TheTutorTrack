@@ -6,7 +6,7 @@
 <div class="max-w-2xl mx-auto py-8 px-4">
 
   <div class="mb-6">
-    <a href="{{ url_for('view_course', course_id=batch.course_class.id) }}"
+    <a href="{{ url_for('teacher.view_course', course_id=batch.course_class.id) }}"
       class="text-sm text-secondary hover:text-primary transition-colors flex items-center gap-1 mb-4">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -74,7 +74,7 @@
       class="hidden mt-3 px-4 py-3 rounded-xl bg-red-50 border border-red-100 text-body-sm text-red-700"></div>
   </div>
 
-  <form action="{{ url_for('grade_exam', batch_id=batch.id, exam_id=exam.id) }}" method="POST">
+  <form action="{{ url_for('teacher_content.grade_exam', batch_id=batch.id, exam_id=exam.id) }}" method="POST">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     <div class="bg-surface-container rounded-2xl border border-outline-variant overflow-hidden mb-6">
@@ -124,7 +124,7 @@
   {% if has_scores %}
   <div class="mt-8">
     {% if not drafted_scores %}
-    <form action="{{ url_for('draft_batch_analysis', batch_id=batch.id, exam_id=exam.id) }}" method="POST">
+    <form action="{{ url_for('teacher_content.draft_batch_analysis', batch_id=batch.id, exam_id=exam.id) }}" method="POST">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="flex items-center justify-between mb-3">
         <div>
@@ -146,7 +146,7 @@
         <h2 class="text-title-sm font-semibold text-on-background">Review AI Insights</h2>
         <p class="text-body-xs text-secondary mt-0.5">Edit if needed, then send via WhatsApp.</p>
       </div>
-      <form action="{{ url_for('draft_batch_analysis', batch_id=batch.id, exam_id=exam.id) }}" method="POST">
+      <form action="{{ url_for('teacher_content.draft_batch_analysis', batch_id=batch.id, exam_id=exam.id) }}" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit"
           class="inline-flex items-center gap-2 px-3 py-1.5 border border-outline-variant rounded-xl text-body-xs text-secondary hover:text-primary hover:border-primary transition-all">

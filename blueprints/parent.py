@@ -1,0 +1,138 @@
+"""
+Parent blueprint: dashboard, student progress monitoring, AI insights.
+"""
+from flask import (
+    Blueprint, render_template, request, redirect,
+    url_for, flash, jsonify, session, abort, current_app
+)
+from flask_login import login_required, current_user
+import datetime
+import json
+import re
+
+bp = Blueprint('parent', __name__)
+
+@bp.route('/parent/dashboard')
+@login_required
+def parent_dashboard():
+    from app import db, StudentProfile, Exam, Score, Homework, HomeworkStatus, ClassSession, Attendance, FeeLedger, gemini_client, genai_types, get_ai_service_config
+    if current_user.role not in ('parent', 'admin'):
+        abort(403)
+    
+    children = StudentProfile.query.filter_by(parent_id=current_user.id).all()
+    children_data = []
+    for child in children:
+        exams = Exam.query.filter_by(
+            batch_id=child.batch_id).order_by(Exam.date).all()
+        exam_labels = [e.name for e in exams]
+        exam_scores = []
+        for e in exams:
+            sc = Score.query.filter_by(
+                exam_id=e.id, student_id=child.id).first()
+            exam_scores.append(
+                round(sc.marks_obtained / e.total_marks * 100, 1) if sc else None)
+        
+        pending_hw = HomeworkStatus.query.filter_by(
+            student_id=child.id, is_completed=False).all()
+        pending_titles = []
+        for hs in pending_hw:
+            hw = db.session.get(Homework, hs.homework_id)
+            if hw:
+                pending_titles.append(
+                    {'title': hw.title, 'due': hw.due_date.strftime('%d %b')})
+        
+        total_sessions = ClassSession.query.filter_by(
+            batch_id=child.batch_id).count()
+        present_count = Attendance.query.filter_by(
+            student_id=child.id, is_present=True).count()
+        attendance_rate = round(
+            present_count / total_sessions * 100) if total_sessions else None
+        
+        cc = child.batch.course_class if child.batch else None
+        if cc:
+            total_topics = len(cc.topics)
+            covered_topics = sum(1 for t in cc.topics if t.is_completed)
+            syllabus_pct = round(
+                covered_topics / total_topics * 100) if total_topics else 0
+        else:
+            total_topics = 0
+            covered_topics = 0
+            syllabus_pct = 0
+
+        # AI narrative for the parent
+        _cache_key = f'ai_narrative_{child.id}'
+        cached = session.get(_cache_key)
+        prompt = f"Write a brief 1-sentence AI performance analysis for student {child.name}. Syllabus covered: {syllabus_pct}%. Attendance: {attendance_rate if attendance_rate else 0}%."
+        ai_narrative = f"{child.name} is making steady progress."
+        
+        if cached:
+            ai_narrative = cached
+        elif gemini_client:
+            try:
+                model_name, temp = get_ai_service_config(current_user)
+                response = gemini_client.models.generate_content(
+                    model=model_name or 'gemini-2.5-flash',
+                    contents=prompt,
+                    config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
+                )
+                ai_narrative = response.text.strip()
+                session[_cache_key] = ai_narrative
+            except Exception as e:
+                current_app.logger.error(f"Gemini error in parent dashboard: {e}")
+
+        # Fetch fee information
+        fee_records = FeeLedger.query.filter_by(student_id=child.id).order_by(FeeLedger.created_at.desc()).all()
+        pending_fees_count = sum(1 for f in fee_records if f.status != 'confirmed')
+
+        children_data.append({
+            'child': child,
+            'exam_labels': exam_labels,
+            'exam_scores': exam_scores,
+            'pending_hw': pending_titles,
+            'attendance_rate': attendance_rate,
+            'total_sessions': total_sessions,
+            'syllabus_pct': syllabus_pct,
+            'covered_topics': covered_topics,
+            'total_topics': total_topics,
+            'ai_insight': ai_narrative,
+            'fee_records': fee_records,
+            'pending_fees_count': pending_fees_count,
+        })
+        
+    return render_template('parent_dashboard.html', children_data=children_data)
+
+@bp.route('/parent/unlock-insight/<int:student_id>', methods=['POST'])
+@login_required
+def unlock_insight(student_id):
+    from app import db, StudentProfile
+    child = StudentProfile.query.filter_by(id=student_id, parent_id=current_user.id).first()
+    if not child:
+        abort(404)
+    child.has_deep_insight = True
+    db.session.commit()
+    flash("Successfully unlocked Deep AI Narrative insights for your child!", "success")
+    return redirect(url_for('parent.parent_dashboard'))
+
+@bp.route('/api/parent/radar-data')
+@login_required
+def parent_radar_data():
+    from app import StudentProfile, Exam, Score
+    if current_user.role not in ('parent', 'admin'):
+        return jsonify({"error": "Unauthorized"}), 403
+    student_id = request.args.get('student_id', type=int)
+    if not student_id:
+        return jsonify({"error": "student_id required"}), 400
+    child = StudentProfile.query.filter_by(
+        id=student_id, parent_id=current_user.id).first()
+    if not child:
+        return jsonify({"error": "Not found"}), 404
+    exams = Exam.query.filter_by(
+        batch_id=child.batch_id).order_by(Exam.date).all()
+    labels = []
+    scores = []
+    for e in exams:
+        sc = Score.query.filter_by(exam_id=e.id, student_id=child.id).first()
+        labels.append(e.name)
+        scores.append(round(sc.marks_obtained /
+                      e.total_marks * 100, 1) if sc else None)
+    return jsonify({"labels": labels, "scores": scores})
