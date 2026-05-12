@@ -155,8 +155,8 @@ def create_app(test_config=None):
             try:
                 return redirect(url_for('dashboard'))
             except Exception:
-                return render_template('index.html')
-        return render_template('index.html')
+                return render_template('landing.html')
+        return render_template('landing.html')
 
     @app.route('/dashboard')
     def dashboard():
