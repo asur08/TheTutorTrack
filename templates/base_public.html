@@ -22,46 +22,38 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    .navbar-logo {
-      height: 8rem;
+    /* Logo inside header — prominent brand mark */
+    .header-logo {
+      height: 4.5rem;           /* 72px mobile */
       width: auto;
       object-fit: contain;
-      transition: all 0.3s ease;
       flex-shrink: 0;
+      transition: height 300ms cubic-bezier(.2,1,.3,1), opacity 150ms ease;
     }
 
     @media (min-width: 768px) {
-      .navbar-logo {
-        height: 10rem;
+      .header-logo {
+        height: 6.5rem;         /* 104px desktop */
       }
     }
 
-    .navbar-logo:hover {
+    @media (min-width: 1024px) {
+      .header-logo {
+        height: 7.5rem;         /* 120px large desktop */
+      }
+    }
+
+    .header-logo:hover {
       opacity: 0.85;
     }
 
-    #detached-logo {
-      position: fixed;
-      top: 0.75rem;
-      left: 2rem;
-      z-index: 60;
-      transition: all 0.3s ease;
-      pointer-events: auto;
+    /* Compact on scroll — still visible, not overwhelming */
+    #site-header.is-scrolled .header-logo {
+      height: 3rem;             /* 48px scrolled mobile */
     }
-
-    #detached-logo img {
-      height: 8.25rem; /* Exactly 3x of h-11 (2.75rem) */
-      width: auto;
-      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.05));
-    }
-
-    @media (max-width: 768px) {
-      #detached-logo {
-        top: 0.5rem;
-        left: 1rem;
-      }
-      #detached-logo img {
-        height: 6rem;
+    @media (min-width: 768px) {
+      #site-header.is-scrolled .header-logo {
+        height: 3.5rem;         /* 56px scrolled desktop */
       }
     }
 
@@ -95,14 +87,13 @@
 
 
 
-  <a href="/" id="detached-logo" class="group flex items-center no-underline">
-    <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack AI" class="object-contain transition-all hover:scale-105">
-  </a>
-
   <!-- Navbar -->
   <header id="site-header" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-transparent">
-    <div class="max-w-7xl mx-auto px-4 sm:px-12 py-4 flex justify-end items-center">
-      <!-- Logo was here, shifted buttons to end -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-12 py-3 md:py-4 flex justify-between items-center">
+      <!-- Logo — left-aligned inside header -->
+      <a href="/" class="flex items-center no-underline pointer-events-auto">
+        <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack AI" class="header-logo">
+      </a>
 
       <!-- Desktop Nav Buttons -->
       <div class="hidden md:flex items-center gap-6 pr-8">
@@ -126,7 +117,7 @@
     </div>
   </header>
 
-  <div id="top-spacer" style="height: 10rem;"></div>
+  <div id="top-spacer" style="height: 8rem;"></div>
 
   <main class="flex-1">
     {% block content %}{% endblock %}
@@ -199,10 +190,10 @@
       
       window.addEventListener('scroll', () => {
         if (window.scrollY > 20) {
-          header.classList.add('bg-white/80', 'backdrop-blur-xl', 'border-slate-200/50', 'shadow-sm', 'py-2');
+          header.classList.add('is-scrolled', 'bg-white/80', 'backdrop-blur-xl', 'border-slate-200/50', 'shadow-sm', 'py-2');
           header.classList.remove('border-transparent', 'py-4');
         } else {
-          header.classList.remove('bg-white/80', 'backdrop-blur-xl', 'border-slate-200/50', 'shadow-sm', 'py-2');
+          header.classList.remove('is-scrolled', 'bg-white/80', 'backdrop-blur-xl', 'border-slate-200/50', 'shadow-sm', 'py-2');
           header.classList.add('border-transparent', 'py-4');
         }
       }, { passive: true });
