@@ -48,6 +48,7 @@ def create_app(test_config=None):
     # --- Configuration ---
     # Load basic config from environment
     app.config['SECRET_KEY'] = os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-secret-key')
+    app.config['WTF_CSRF_ENABLED'] = os.environ.get('WTF_CSRF_ENABLED', 'true').lower() in ['true', '1', 'yes']
     
     db_url = os.environ.get('DATABASE_URL')
     if db_url:
