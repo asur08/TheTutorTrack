@@ -25,6 +25,7 @@ jobs:
       FLASK_SECRET_KEY: ci-test-key-not-for-prod
       SCHEMATHESIS_BASE_URL: http://127.0.0.1:5005
       PYTHONPATH: .
+      WTF_CSRF_ENABLED: false
     steps:
       - uses: actions/checkout@v4
 
