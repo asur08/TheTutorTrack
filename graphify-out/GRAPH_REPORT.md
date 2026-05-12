@@ -1,209 +1,249 @@
-# Graph Report - /Users/lakshmi/Documents/GitHub/TutorTrack AI  (2026-05-07)
+# TutorTrack AI — Knowledge Graph Report
 
-## Corpus Check
-- 52 files · ~100,432 words
-- Verdict: corpus is large enough that graph structure adds value.
+**Scope:** Backend (app.py, app/, templates/, tests/)
+**Nodes:** 536 | **Edges:** 852 | **Communities:** 75
 
-## Summary
-- 302 nodes · 485 edges · 21 communities detected
-- Extraction: 57% EXTRACTED · 21% INFERRED · 0% AMBIGUOUS · INFERRED: 100 edges (avg confidence: 0.61)
-- Recent Infrastructure Shift: Migrated from legacy Tailwind CDN to Tailwind CSS v4 (Vite-powered).
-- Recent UI Polish: Implemented 100px global content offset and 50% logo scaling for premium aesthetics.
-- Token cost: 0 input · 0 output
+## Edge Confidence
+- EXTRACTED: 631
+- INFERRED: 107
+- 1.0: 103
+- 0.9: 8
+- 0.8: 3
 
-## Community Hubs (Navigation)
-- [[_COMMUNITY_add_marks()  add_student()  add_topic()|add_marks() / add_student() / add_topic()]]
-- [[_COMMUNITY_BaseModel  create_record()  delete_record()|BaseModel / create_record() / delete_record()]]
-- [[_COMMUNITY_Class Management Ledger Screenshot  Class Management Ledger  Material Design 3 with Tailwind CSS|Class Management Ledger Screenshot / Class Management Ledger / Material Design 3 with Tailwind CSS]]
-- [[_COMMUNITY_apiFetch()  clearErrors()  closeModal()|apiFetch() / clearErrors() / closeModal()]]
-- [[_COMMUNITY_Admin Dashboard — User Approval & Management  Gemini AI Student Insights  OTP Email Auth Flow|Admin Dashboard — User Approval & Management / Gemini AI Student Insights / OTP Email Auth Flow]]
-- [[_COMMUNITY_verify()  authenticate_admin()  change_admin_password()|verify() / authenticate_admin() / change_admin_password()]]
-- [[_COMMUNITY_Admin Dashboard Tab Bar  Approvals Tab  Financials Tab|Admin Dashboard Tab Bar / Approvals Tab / Financials Tab]]
-- [[_COMMUNITY_change_password()  login()  routersadmin.py — Authentication endpoints. Identical structure to the Guesthou|change_password() / login() / routers/admin.py — Authentication endpoints. Identical structure to the Guesthou]]
-- [[_COMMUNITY_BaseSettings  Config  get_settings()|BaseSettings / Config / get_settings()]]
-- [[_COMMUNITY_forgot_password()  Forgot Password  Token Reset Flow  send_reset_email()|forgot_password() / Forgot Password / Token Reset Flow / send_reset_email()]]
-- [[_COMMUNITY_fmt_date()  now_ist()  servicesdate_utils.py — Shared datetime formatting helpers. Identical to the G|fmt_date() / now_ist() / services/date_utils.py — Shared date/time formatting helpers. Identical to the G]]
-- [[_COMMUNITY_Icon 192x192  Icon 512x512  Graduation Cap Icon|Icon 192x192 / Icon 512x512 / Graduation Cap Icon]]
-- [[_COMMUNITY_Assessment 2026-02-04  Assessment 2026-02-20  Performance Trend Chart|Assessment 2026-02-04 / Assessment 2026-02-20 / Performance Trend Chart]]
-- [[_COMMUNITY_FastAPI Archive — Legacy Backend  FastAPI JWT Auth (Legacy)  Grade Service — Performance Calc (Legacy)|FastAPI Archive — Legacy Backend / FastAPI JWT Auth (Legacy) / Grade Service — Performance Calc (Legacy)]]
-- [[_COMMUNITY_Service Worker Cache Strategy  PWA Offline Support|Service Worker Cache Strategy / PWA Offline Support]]
-- [[_COMMUNITY_TutorTrack AI Project Overview  Flask Dependency Stack|TutorTrack AI Project Overview / Flask Dependency Stack]]
-- [[_COMMUNITY_Student Fee Dues View  Student Portal Home|Student Fee Dues View / Student Portal Home]]
-- [[_COMMUNITY_Gunicorn Worker Config|Gunicorn Worker Config]]
-- [[_COMMUNITY_Development Backlog|Development Backlog]]
-- [[_COMMUNITY_Admin Router (Legacy)|Admin Router (Legacy)]]
-- [[_COMMUNITY_base_student.html|base_student.html]]
-
-## God Nodes (most connected - your core abstractions)
-1. `MessageResponse` - 15 edges
-2. `Grade` - 14 edges
-3. `RecordStatus` - 10 edges
-4. `StudentRecordResponse` - 10 edges
-5. `ClassAnalytics` - 10 edges
-6. `StudentRecordCreate` - 9 edges
-7. `StatusUpdate` - 9 edges
-8. `get_db()` - 9 edges
-9. `User Model` - 9 edges
-10. `handleFormSubmit()` - 8 edges
-
-## Surprising Connections (you probably didn't know these)
-- `Settings Page (Profile + UPI + Delete)` --conceptually_related_to--> `User Model`  [INFERRED]
-  templates/settings.html → app.py
-- `Reset Password Form` --implements--> `Forgot Password / Token Reset Flow`  [EXTRACTED]
-  templates/reset_password.html → app.py
-- `FastAPI Archive — Legacy Backend` --references--> `FastAPI Student Model (Legacy)`  [INFERRED]
-  fastapi-archive/README.md → fastapi-archive/backend/models.py
-- `Forgot Password / Token Reset Flow` --calls--> `send_reset_email()`  [EXTRACTED]
-  app.py → /Users/lakshmi/Documents/GitHub/TutorTrack AI/app.py
-- `send_reset_email()` --calls--> `URLSafeTimedSerializer Token Engine`  [EXTRACTED]
-  /Users/lakshmi/Documents/GitHub/TutorTrack AI/app.py → app.py
-
-## Hyperedges (group relationships)
-- **Complete branding icon system** — asset_icon_192, asset_icon_512, brand_graduation_cap, brand_network_nodes, brand_upward_arrow [1.0]
-- **Student performance tracking workflow** — report_performance_trend, student_jane_doe, data_point_feb_04, data_point_feb_20, system_reporting [0.95]
-- **Core platform identity and functions** — system_branding, system_reporting, asset_icon_192, asset_icon_512 [0.9]
-- **Core Data Models** — app_user_model, app_courseclass_model, app_student_model, app_testrecord_model, app_feeledger_model [EXTRACTED]
-- **Authentication Subsystem** — app_auth_flow, app_forgot_password_flow, app_send_reset_email, app_ts_serializer [EXTRACTED]
-- **Authentication UI Flow** — login_form, signup_form, verify_otp_form, forgot_password_form, reset_password_form [EXTRACTED]
-- **admin_user_mgmt_flow** — component_teacher_list, component_student_list, form_update_role, form_suspend_user, form_delete_user [INFERRED]
-- **admin_approval_flow** — component_approvals_tab, form_approve_teacher [INFERRED]
-- **admin_dashboard_tabs** — component_admin_tab_bar, component_user_management_section, component_approvals_tab, component_financials_tab, component_support_tab, javascript_showtab_function [INFERRED]
-- **User Authentication Ecosystem** — secure_authentication_template, ui_component_role_toggle, entity_teacher, entity_student, entity_parent, flow_authentication_role_selection [1.0]
-- **Teacher Operational Dashboard** — teacher_dashboard_template, teacher_fee_ledger_verification_template, class_management_ledger_template, ui_component_sidebar_navigation, ui_component_metric_cards, entity_teacher, entity_class, entity_fee_payment [1.0]
-- **Student Engagement System** — student_portal_screenshot, student_fee_payment_dashboard_template, entity_student, entity_class, entity_performance_data, entity_fee_payment, flow_student_fee_payment, metric_learning_streak [0.9]
-- **Parent Monitoring System** — parent_portal_paywall_template, entity_parent, entity_student, entity_performance_data, entity_fee_payment, ui_component_qr_code_payment, flow_parent_portal_access [0.9]
-- **Financial Management System** — teacher_fee_ledger_verification_template, student_fee_payment_dashboard_template, parent_portal_paywall_template, entity_fee_payment, entity_teacher, entity_student, entity_parent, entity_verification_claim, ui_component_qr_code_payment, metric_unpaid_dues, metric_collection_rate [1.0]
-- **Academic Progress Tracking** — class_management_ledger_template, student_portal_screenshot, performance_report_jane_doe, entity_class, entity_syllabus, entity_performance_data, ui_component_syllabus_checklist, metric_syllabus_mastery, metric_learning_streak [1.0]
-- **Student Admission Workflow** — class_management_ledger_template, entity_teacher, entity_student, entity_student_admission, ui_component_waiting_room_list [0.9]
-- **UPI Payment Integration** — student_fee_payment_dashboard_template, parent_portal_paywall_template, ui_component_qr_code_payment, entity_fee_payment, flow_student_fee_payment [1.0]
-- **Material Design 3 Implementation** — design_system_material_design_3, secure_authentication_template, teacher_dashboard_template, teacher_fee_ledger_verification_template, class_management_ledger_template, student_fee_payment_dashboard_template, parent_portal_paywall_template, teacher_dashboard_screenshot, teacher_fee_ledger_screenshot, class_management_ledger_screenshot, student_fee_payment_screenshot [1.0]
-- **Role-Based Access Control (RBAC)** — entity_teacher, entity_student, entity_parent, teacher_dashboard_template, student_portal_screenshot, parent_portal_paywall_template, flow_authentication_role_selection, ui_component_role_toggle [1.0]
+## Hub Nodes (Top 15 by degree)
+| Node | Degree | Type | Community |
+|------|--------|------|-----------|
+| app.py | 223 | code | C0: app.py |
+| All models re-exported for convenient imports.  Us | 35 | rationale | C1: All models re-exported fo |
+| helpers.py | 22 | code | C2: helpers.py |
+| User | 20 | code | C2: helpers.py |
+| CourseClass | 19 | code | C2: helpers.py |
+| StudentProfile | 17 | code | C2: helpers.py |
+| user.py | 16 | code | C1: All models re-exported fo |
+| assessment.py | 13 | code | C1: All models re-exported fo |
+| Class Management Ledger | 13 | ? | C3: Class Management Ledger |
+| app_extensions | 12 | ? | C?: ? |
+| student.py | 12 | code | C1: All models re-exported fo |
+| test_auth_routes.py | 12 | code | C9: test_auth_routes.py |
+| Teacher Dashboard | 12 | ? | C3: Class Management Ledger |
+| datetime | 11 | ? | C?: ? |
+| test | 11 | ? | C?: ? |
 
 ## Communities
+### C0: app.py (103 nodes)
+Key: app.py · is_safe_url() · _resolve_limiter_storage_uri()
+Types: {'code': 102, 'rationale': 1}
 
-### Community 0 - "add_marks() / add_student() / add_topic()"
-Cohesion: 1.2040816326530612
-Nodes (21): add_marks(), add_student(), add_topic(), ai_insight(), CourseClass, create_course(), Enrollment, FeeLedger (+13 more)
+### C2: helpers.py (52 nodes)
+Key: helpers.py · User · CourseClass
+Types: {'code': 37, 'rationale': 15}
 
-### Community 1 - "BaseModel / create_record() / delete_record()"
-Cohesion: 2.5416666666666665
-Nodes (45): BaseModel, create_record(), delete_record(), get_admin_password(), get_all_records(), get_db(), get_record_by_doc_id(), database.py — Firebase Admin SDK initialisation and Firestore helpers. Adapted f (+37 more)
+### C1: All models re-exported for convenient imports.  Usage:     from app.models impor (52 nodes)
+Key: All models re-exported for convenient im · user.py · assessment.py
+Types: {'code': 44, 'rationale': 8}
 
-### Community 2 - "Class Management Ledger Screenshot / Class Management Ledger / Material Design 3 with Tailwind CSS"
-Cohesion: 1.7073170731707317
-Nodes (41): Class Management Ledger Screenshot, Class Management Ledger, Material Design 3 with Tailwind CSS, Class, Fee / Payment, Parent, Performance Data, Student (+33 more)
+### C3: Class Management Ledger (41 nodes)
+Key: Class Management Ledger · Teacher Dashboard · Teacher Fee Ledger Verification
+Types: {'?': 41}
 
-### Community 3 - "apiFetch() / clearErrors() / closeModal()"
-Cohesion: 2.111111111111111
-Nodes (22): apiFetch(), clearErrors(), closeModal(), computeGrade(), createRecord(), deleteRecord(), fetchRecords(), getFilteredRecords() (+14 more)
+### C4: ai_service.py (24 nodes)
+Key: ai_service.py · GeminiPromptTooLarge · GeminiPromptTooLarge
+Types: {'code': 15, 'rationale': 9}
 
-### Community 4 - "Admin Dashboard — User Approval & Management / Gemini AI Student Insights / OTP Email Auth Flow"
-Cohesion: 1.0
-Nodes (20): Admin Dashboard — User Approval & Management, Gemini AI Student Insights, OTP Email Auth Flow, CourseClass Model, Auto-Migration on Startup, Enrollment Model, Fee Ledger — Due Generation & UPI Tracking, FeeLedger Model (+12 more)
+### C5: send_smart_email() (22 nodes)
+Key: send_smart_email() · StudentProfile · HomeworkStatus
+Types: {'code': 19, 'rationale': 3}
 
-### Community 5 - "verify() / authenticate_admin() / change_admin_password()"
-Cohesion: 1.4210526315789473
-Nodes (18): verify(), authenticate_admin(), change_admin_password(), create_access_token(), decode_token(), _hash_for_bcrypt(), hash_password(), is_plain_text() (+10 more)
+### C6: User Model (20 nodes)
+Key: User Model · CourseClass Model · Student Model
+Types: {'code': 19, 'document': 1}
 
-### Community 6 - "Admin Dashboard Tab Bar / Approvals Tab / Financials Tab"
-Cohesion: 1.2105263157894737
-Nodes (19): Admin Dashboard Tab Bar, Approvals Tab, Financials Tab, Student List, Support Inbox Tab, Teacher List, User Management Section, Approve Teacher Form (+11 more)
+### C7: admin_dashboard.html (19 nodes)
+Key: admin_dashboard.html · Teacher List · Student List
+Types: {'?': 19}
 
-### Community 7 - "change_password() / login() / routers/admin.py — Authentication endpoints. Identical structure to the Guesthou"
-Cohesion: 1.4705882352941178
-Nodes (10): change_password(), login(), routers/admin.py — Authentication endpoints. Identical structure to the Guesthou, Verify admin credentials and return a JWT bearer token.     The token expires af, Change the admin password. Requires a valid JWT., ChangePasswordRequest, Config, LoginRequest (+2 more)
+### C8: User (17 nodes)
+Key: User · Batch · api_create_batch()
+Types: {'code': 16, 'rationale': 1}
 
-### Community 8 - "BaseSettings / Config / get_settings()"
-Cohesion: 1.0
-Nodes (12): BaseSettings, Config, get_settings(), config.py — All application settings loaded from environment variables. Never ha, Cached settings singleton — import and call this everywhere., Settings, init_firebase(), Initialise Firebase Admin SDK. Called once at app startup. (+4 more)
+### C9: test_auth_routes.py (12 nodes)
+Key: test_auth_routes.py · test_pricing_public() · test_forgot_password_public()
+Types: {'code': 11, 'rationale': 1}
 
-### Community 9 - "forgot_password() / Forgot Password / Token Reset Flow / send_reset_email()"
-Cohesion: 1.3
-Nodes (10): forgot_password(), Forgot Password / Token Reset Flow, send_reset_email(), URLSafeTimedSerializer Token Engine, Auth Page Shell (base_auth.html), Forgot Password Form, Login Form, Reset Password Form (+2 more)
+### C10: TutorTrackOrchestrator (9 nodes)
+Key: TutorTrackOrchestrator · orchestrator.py · .run_bot()
+Types: {'code': 8, 'rationale': 1}
 
-### Community 10 - "fmt_date() / now_ist() / services/date_utils.py — Shared date/time formatting helpers. Identical to the G"
-Cohesion: 0.8333333333333334
-Nodes (5): fmt_date(), now_ist(), services/date_utils.py — Shared date/time formatting helpers. Identical to the G, Format YYYY-MM-DD → '12 Jun 2025' (cross-platform)., Return current time formatted in IST (Asia/Kolkata).
+### C12: Auth Page Shell (base_auth.html) (9 nodes)
+Key: Auth Page Shell (base_auth.html) · send_reset_email() · Forgot Password / Token Reset Flow
+Types: {'code': 3, 'document': 6}
 
-### Community 11 - "Icon 192x192 / Icon 512x512 / Graduation Cap Icon"
-Cohesion: 1.5
-Nodes (6): Icon 192x192, Icon 512x512, Graduation Cap Icon, Connected Network Nodes, Growth Arrow, Brand Identity System
+### C11: config.py (9 nodes)
+Key: config.py · _validate_env() · Config
+Types: {'code': 6, 'rationale': 3}
 
-### Community 12 - "Assessment 2026-02-04 / Assessment 2026-02-20 / Performance Trend Chart"
-Cohesion: 1.0
-Nodes (5): Assessment 2026-02-04, Assessment 2026-02-20, Performance Trend Chart, Jane Doe, Student Performance Reporting
+### C13: file_service.py (8 nodes)
+Key: file_service.py · compute_file_hash() · upload_file()
+Types: {'code': 4, 'rationale': 4}
 
-### Community 13 - "FastAPI Archive — Legacy Backend / FastAPI JWT Auth (Legacy) / Grade Service — Performance Calc (Legacy)"
-Cohesion: 0.8
-Nodes (5): FastAPI Archive — Legacy Backend, FastAPI JWT Auth (Legacy), Grade Service — Performance Calc (Legacy), FastAPI Student Model (Legacy), Records Router — CRUD (Legacy)
+### C14: decorators.py (6 nodes)
+Key: decorators.py · require_ai_credits() · admin_required()
+Types: {'code': 3, 'rationale': 3}
 
-### Community 14 - "Service Worker Cache Strategy / PWA Offline Support"
-Cohesion: 0.5
-Nodes (2): Service Worker Cache Strategy, PWA Offline Support
+### C15: conftest.py (6 nodes)
+Key: conftest.py · app() · client()
+Types: {'code': 4, 'rationale': 2}
 
-### Community 15 - "TutorTrack AI Project Overview / Flask Dependency Stack"
-Cohesion: 0.5
-Nodes (2): TutorTrack AI Project Overview, Flask Dependency Stack
+### C16: Graduation Cap Icon (6 nodes)
+Key: Graduation Cap Icon · Icon 192x192 · Connected Network Nodes
+Types: {'?': 6}
 
-### Community 16 - "Student Fee Dues View / Student Portal Home"
-Cohesion: 0.5
-Nodes (2): Student Fee Dues View, Student Portal Home
+### C17: generate_upi_link() (5 nodes)
+Key: generate_upi_link() · generate_qr_url() · pay_fee()
+Types: {'code': 3, 'rationale': 2}
 
-### Community 22 - "Gunicorn Worker Config"
-Cohesion: 0.0
-Nodes (1): Gunicorn Worker Config
+### C18: test_payment_routes.py (5 nodes)
+Key: test_payment_routes.py · test_payment_routes_require_auth() · test_buy_extension_requires_auth()
+Types: {'code': 4, 'rationale': 1}
 
-### Community 23 - "Development Backlog"
-Cohesion: 0.0
-Nodes (1): Development Backlog
+### C19: Performance Trend Chart (5 nodes)
+Key: Performance Trend Chart · Jane Doe · Student Performance Reporting
+Types: {'?': 5}
 
-### Community 24 - "Admin Router (Legacy)"
-Cohesion: 0.0
-Nodes (1): Admin Router (Legacy)
+### C20: ? (5 nodes)
 
-### Community 25 - "base_student.html"
-Cohesion: 0.0
-Nodes (1): base_student.html
+### C22: ? (4 nodes)
 
-## Knowledge Gaps
-- **51 isolated node(s):** `MasterSyllabus`, `TruncatingBcrypt`, `auth.py — JWT token creation/verification and admin login logic. Identical secur`, `Pre-hash to avoid bcrypt 72-byte limit.`, `Returns (token_string, expires_in_seconds).` (+46 more)
-  These have ≤1 connection - possible missing edges or undocumented components.
-- **Thin community `Service Worker Cache Strategy / PWA Offline Support`** (2 nodes): `Service Worker Cache Strategy`, `PWA Offline Support`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `TutorTrack AI Project Overview / Flask Dependency Stack`** (2 nodes): `TutorTrack AI Project Overview`, `Flask Dependency Stack`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Student Fee Dues View / Student Portal Home`** (2 nodes): `Student Fee Dues View`, `Student Portal Home`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Gunicorn Worker Config`** (1 nodes): `Gunicorn Worker Config`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Development Backlog`** (1 nodes): `Development Backlog`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Admin Router (Legacy)`** (1 nodes): `Admin Router (Legacy)`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `base_student.html`** (1 nodes): `base_student.html`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+### C21: ? (4 nodes)
 
-## Suggested Questions
-_Questions this graph is uniquely positioned to answer:_
+### C23: ? (4 nodes)
 
-- **Why does `verify()` connect `verify() / authenticate_admin() / change_admin_password()` to `add_marks() / add_student() / add_topic()`?**
-  _High betweenness centrality (0.059) - this node is a cross-community bridge._
-- **Why does `authenticate_admin()` connect `verify() / authenticate_admin() / change_admin_password()` to `BaseModel / create_record() / delete_record()`, `change_password() / login() / routers/admin.py — Authentication endpoints. Identical structure to the Guesthou`?**
-  _High betweenness centrality (0.056) - this node is a cross-community bridge._
-- **Are the 13 inferred relationships involving `MessageResponse` (e.g. with `routers/records.py — All student-record-related endpoints.  Adapted from the Gue` and `Convert a raw Firestore dict to a validated StudentRecordResponse.`) actually correct?**
-  _`MessageResponse` has 13 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 10 inferred relationships involving `Grade` (e.g. with `routers/records.py — All student-record-related endpoints.  Adapted from the Gue` and `Convert a raw Firestore dict to a validated StudentRecordResponse.`) actually correct?**
-  _`Grade` has 10 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 7 inferred relationships involving `RecordStatus` (e.g. with `routers/records.py — All student-record-related endpoints.  Adapted from the Gue` and `Convert a raw Firestore dict to a validated StudentRecordResponse.`) actually correct?**
-  _`RecordStatus` has 7 INFERRED edges - model-reasoned connections that need verification._
----
+### C24: ? (4 nodes)
 
-## 🛠️ Recent Architectural Shifts (Post-Graph)
-_Developments made after the initial graph check on 2026-04-27:_
+### C25: ? (4 nodes)
 
-- **Tailwind CSS v4 Migration**: The project has fully transitioned from the legacy Play-CDN to a high-performance local production build using @tailwindcss/vite.
-- **Infrastructure Cleanup**: Removed all https://cdn.tailwindcss.com dependencies from Flask templates and tightened Content Security Policy (CSP) in app.py.
-- **Premium UX Refinement**: 
-  - Reduced overall Navbar height by 40% and tightened interactive element spacing.
-  - Increased Branding Logo visibility by **50%** across the entire platform.
-  - Implemented a **100px global layout spacer** to ensure maximum content clearance and reduced visual clutter.
+### C26: ? (3 nodes)
+
+### C27: ? (3 nodes)
+
+### C28: ? (2 nodes)
+
+### C40: ? (2 nodes)
+
+### C38: ? (2 nodes)
+
+### C44: ? (2 nodes)
+
+### C42: ? (2 nodes)
+
+### C49: ? (2 nodes)
+
+### C46: ? (2 nodes)
+
+### C32: ? (2 nodes)
+
+### C45: ? (2 nodes)
+
+### C31: ? (2 nodes)
+
+### C43: ? (2 nodes)
+
+### C29: ? (2 nodes)
+
+### C33: ? (2 nodes)
+
+### C47: ? (2 nodes)
+
+### C34: ? (2 nodes)
+
+### C37: ? (2 nodes)
+
+### C39: ? (2 nodes)
+
+### C35: ? (2 nodes)
+
+### C48: ? (2 nodes)
+
+### C36: ? (2 nodes)
+
+### C30: ? (2 nodes)
+
+### C41: ? (2 nodes)
+
+### C50: ? (2 nodes)
+
+### C51: ? (2 nodes)
+
+### C52: ? (2 nodes)
+
+### C53: ? (2 nodes)
+
+### C54: ? (2 nodes)
+
+### C55: ? (2 nodes)
+
+### C56: ? (1 nodes)
+
+### C57: ? (1 nodes)
+
+### C58: ? (1 nodes)
+
+### C59: ? (1 nodes)
+
+### C60: ? (1 nodes)
+
+### C61: ? (1 nodes)
+
+### C62: ? (1 nodes)
+
+### C63: ? (1 nodes)
+
+### C64: ? (1 nodes)
+
+### C65: ? (1 nodes)
+
+### C66: ? (1 nodes)
+
+### C67: ? (1 nodes)
+
+### C68: ? (1 nodes)
+
+### C69: ? (1 nodes)
+
+### C70: ? (1 nodes)
+
+### C71: ? (1 nodes)
+
+### C72: ? (1 nodes)
+
+### C73: ? (1 nodes)
+
+### C74: ? (1 nodes)
+
+## Modularization Insights
+
+Community mapping to proposed blueprints:
+- **C0 (app.py, 103 nodes)** → Monolith hub. Routes + helpers. Target for decomposition.
+- **C1 (models, 52 nodes)** → Already extracted to app/models/. ✓
+- **C2 (helpers, 52 nodes)** → Already extracted to app/helpers.py. ✓
+- **C3 (teacher dashboard, 41 nodes)** → Blueprint: teacher.py
+- **C4 (AI service, 24 nodes)** → Already in app/services/ai_service.py. ✓
+- **C5 (notifications, 22 nodes)** → Blueprint: notifications / student routes
+- **C6 (model schemas, 20 nodes)** → Semantic overlay on C1 models
+- **C7 (admin dashboard, 19 nodes)** → Blueprint: admin.py
+- **C8 (API/batch, 17 nodes)** → Blueprint: api.py
+- **C9 (auth tests, 12 nodes)** → Test module, stable
+- **C10 (orchestrator, 9 nodes)** → Standalone bot service
+- **C11 (config, 9 nodes)** → Already extracted. ✓
+- **C12 (auth, 9 nodes)** → Blueprint: auth.py
+- **C13 (file service, 8 nodes)** → Already in app/services/. ✓
+- **C14 (decorators, 6 nodes)** → Already extracted. ✓
+
+### Blueprint Extraction Order (by community coupling)
+1. auth.py (C12) — least coupled, clean boundary
+2. admin.py (C7) — self-contained dashboard
+3. api.py (C8) — JSON endpoints, clear interface
+4. teacher.py (C3) — biggest chunk, most routes
+5. student.py (C5+C19) — student views + performance
+6. parent.py (subset of C3) — parent dashboard
+7. ai.py (C4 routes) — AI endpoint wrappers

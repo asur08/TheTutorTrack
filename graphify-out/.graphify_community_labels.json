@@ -1,0 +1,258 @@
+{
+  "0": {
+    "god_node": "app.py",
+    "size": 103,
+    "top_nodes": [
+      "app.py",
+      "is_safe_url()",
+      "_resolve_limiter_storage_uri()"
+    ],
+    "file_types": {
+      "code": 102,
+      "rationale": 1
+    }
+  },
+  "2": {
+    "god_node": "helpers.py",
+    "size": 52,
+    "top_nodes": [
+      "helpers.py",
+      "User",
+      "CourseClass"
+    ],
+    "file_types": {
+      "code": 37,
+      "rationale": 15
+    }
+  },
+  "1": {
+    "god_node": "All models re-exported for convenient imports.  Usage:     from app.models impor",
+    "size": 52,
+    "top_nodes": [
+      "All models re-exported for convenient imports.  Usage:     from app.models impor",
+      "user.py",
+      "assessment.py"
+    ],
+    "file_types": {
+      "code": 44,
+      "rationale": 8
+    }
+  },
+  "3": {
+    "god_node": "Class Management Ledger",
+    "size": 41,
+    "top_nodes": [
+      "Class Management Ledger",
+      "Teacher Dashboard",
+      "Teacher Fee Ledger Verification"
+    ],
+    "file_types": {
+      "?": 41
+    }
+  },
+  "4": {
+    "god_node": "ai_service.py",
+    "size": 24,
+    "top_nodes": [
+      "ai_service.py",
+      "GeminiPromptTooLarge",
+      "GeminiPromptTooLarge"
+    ],
+    "file_types": {
+      "code": 15,
+      "rationale": 9
+    }
+  },
+  "5": {
+    "god_node": "send_smart_email()",
+    "size": 22,
+    "top_nodes": [
+      "send_smart_email()",
+      "StudentProfile",
+      "HomeworkStatus"
+    ],
+    "file_types": {
+      "code": 19,
+      "rationale": 3
+    }
+  },
+  "6": {
+    "god_node": "User Model",
+    "size": 20,
+    "top_nodes": [
+      "User Model",
+      "CourseClass Model",
+      "Student Model"
+    ],
+    "file_types": {
+      "code": 19,
+      "document": 1
+    }
+  },
+  "7": {
+    "god_node": "admin_dashboard.html",
+    "size": 19,
+    "top_nodes": [
+      "admin_dashboard.html",
+      "Teacher List",
+      "Student List"
+    ],
+    "file_types": {
+      "?": 19
+    }
+  },
+  "8": {
+    "god_node": "User",
+    "size": 17,
+    "top_nodes": [
+      "User",
+      "Batch",
+      "api_create_batch()"
+    ],
+    "file_types": {
+      "code": 16,
+      "rationale": 1
+    }
+  },
+  "9": {
+    "god_node": "test_auth_routes.py",
+    "size": 12,
+    "top_nodes": [
+      "test_auth_routes.py",
+      "test_pricing_public()",
+      "test_forgot_password_public()"
+    ],
+    "file_types": {
+      "code": 11,
+      "rationale": 1
+    }
+  },
+  "10": {
+    "god_node": "TutorTrackOrchestrator",
+    "size": 9,
+    "top_nodes": [
+      "TutorTrackOrchestrator",
+      "orchestrator.py",
+      ".run_bot()"
+    ],
+    "file_types": {
+      "code": 8,
+      "rationale": 1
+    }
+  },
+  "12": {
+    "god_node": "Auth Page Shell (base_auth.html)",
+    "size": 9,
+    "top_nodes": [
+      "Auth Page Shell (base_auth.html)",
+      "send_reset_email()",
+      "Forgot Password / Token Reset Flow"
+    ],
+    "file_types": {
+      "code": 3,
+      "document": 6
+    }
+  },
+  "11": {
+    "god_node": "config.py",
+    "size": 9,
+    "top_nodes": [
+      "config.py",
+      "_validate_env()",
+      "Config"
+    ],
+    "file_types": {
+      "code": 6,
+      "rationale": 3
+    }
+  },
+  "13": {
+    "god_node": "file_service.py",
+    "size": 8,
+    "top_nodes": [
+      "file_service.py",
+      "compute_file_hash()",
+      "upload_file()"
+    ],
+    "file_types": {
+      "code": 4,
+      "rationale": 4
+    }
+  },
+  "14": {
+    "god_node": "decorators.py",
+    "size": 6,
+    "top_nodes": [
+      "decorators.py",
+      "require_ai_credits()",
+      "admin_required()"
+    ],
+    "file_types": {
+      "code": 3,
+      "rationale": 3
+    }
+  },
+  "15": {
+    "god_node": "conftest.py",
+    "size": 6,
+    "top_nodes": [
+      "conftest.py",
+      "app()",
+      "client()"
+    ],
+    "file_types": {
+      "code": 4,
+      "rationale": 2
+    }
+  },
+  "16": {
+    "god_node": "Graduation Cap Icon",
+    "size": 6,
+    "top_nodes": [
+      "Graduation Cap Icon",
+      "Icon 192x192",
+      "Connected Network Nodes"
+    ],
+    "file_types": {
+      "?": 6
+    }
+  },
+  "17": {
+    "god_node": "generate_upi_link()",
+    "size": 5,
+    "top_nodes": [
+      "generate_upi_link()",
+      "generate_qr_url()",
+      "pay_fee()"
+    ],
+    "file_types": {
+      "code": 3,
+      "rationale": 2
+    }
+  },
+  "18": {
+    "god_node": "test_payment_routes.py",
+    "size": 5,
+    "top_nodes": [
+      "test_payment_routes.py",
+      "test_payment_routes_require_auth()",
+      "test_buy_extension_requires_auth()"
+    ],
+    "file_types": {
+      "code": 4,
+      "rationale": 1
+    }
+  },
+  "19": {
+    "god_node": "Performance Trend Chart",
+    "size": 5,
+    "top_nodes": [
+      "Performance Trend Chart",
+      "Jane Doe",
+      "Student Performance Reporting"
+    ],
+    "file_types": {
+      "?": 5
+    }
+  }
+}

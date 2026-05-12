@@ -145,3 +145,34 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* MOBILE EMERGENCY REPAIR - DO NOT REMOVE UNTIL DEFRIZZLED */
+@media (max-width: 768px) {
+  /* Force Sidebar to be interactable and visible if it exists */
+  [data-sidebar="sidebar"] {
+    display: block !important;
+    z-index: 9999 !important;
+    position: fixed !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  /* Ensure the trigger is always on top */
+  [data-sidebar="trigger"] {
+    z-index: 10000 !important;
+    position: relative !important;
+    background: var(--primary) !important;
+    color: var(--primary-foreground) !important;
+  }
+
+  /* Fix Bottom Nav / Mobile Nav blockers */
+  nav, header, footer {
+    z-index: 10001 !important;
+  }
+
+  /* Prevent "Frozen" white screen by ensuring content is layered correctly */
+  main {
+    z-index: 1 !important;
+    position: relative !important;
+  }
+}
