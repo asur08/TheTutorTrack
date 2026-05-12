@@ -40,7 +40,7 @@ test.describe('Sentinel: Navigation Crawler', () => {
       
       // Verify Sidebar is present (means the layout loaded)
       // In mobile, it might be hidden, so we check for its existence in DOM
-      await expect(page.locator('nav, aside, .sidebar')).first().toBeAttached();
+      await expect(page.locator('nav, aside, .sidebar').first()).toBeAttached();
 
       // Check for "Generic Error" text
       await expect(page.locator('body')).not.toContainText('Internal Server Error');

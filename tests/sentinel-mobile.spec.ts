@@ -32,7 +32,7 @@ test.describe('Sentinel: Mobile UX Validator', () => {
   test('Navbar elements should not overlap on small screens', async ({ page }) => {
     await page.goto('/dashboard');
     
-    const header = page.locator('header');
+    const header = page.locator('header').first();
     await expect(header).toBeVisible();
     
     // Check if both Avatar and Search are visible or handled
