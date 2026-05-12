@@ -65,12 +65,21 @@ def upgrade_prompt():
     return render_template('upgrade_prompt.html')
 
 @bp.route('/topup', methods=['POST'])
-@login_required
 def topup_credits():
     from app import db
+    if not current_user.is_authenticated:
+        return jsonify({"error": "Unauthenticated"}), 401
+    
+    if current_user.role != 'teacher':
+        return jsonify({"error": "Forbidden: Teachers only"}), 403
+
     current_user.ai_credits = (current_user.ai_credits or 0) + 50
     db.session.commit()
     flash('Successfully topped up with 50 AI credits!', 'success')
+    
+    if request.is_json or request.headers.get('Accept') == 'application/json':
+        return jsonify({"success": True, "credits": current_user.ai_credits}), 200
+        
     return redirect(url_for('pages.upgrade_prompt'))
 
 @bp.route('/delete_my_account', methods=['POST'])
