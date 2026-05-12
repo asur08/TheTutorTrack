@@ -176,7 +176,8 @@ def create_app(test_config=None):
         import traceback
         error_msg = traceback.format_exc()
         app.logger.error(f"Internal Server Error Traceback:\n{error_msg}")
-        return "Internal Server Error. Please check logs for traceback.", 500
+        # DEBUG: Return traceback to browser for rapid troubleshooting
+        return f"<h1>Internal Server Error</h1><pre>{error_msg}</pre>", 500
 
     # --- Rate Limiting Fixups ---
     # Re-apply rate limits on routes that were originally decorated in app.py
