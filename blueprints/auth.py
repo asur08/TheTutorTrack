@@ -359,7 +359,7 @@ def verify(user_id):
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
     """Email/password and student-PIN login. Rate-limits attached at registration."""
-    from app import db, mail, User, StudentProfile, log, is_safe_url
+    from app import db, mail, User, StudentProfile, is_safe_url
 
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))

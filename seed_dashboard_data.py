@@ -3,7 +3,9 @@ from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash
 
-from app import app, db, User, CourseClass, Batch
+from app import create_app, db
+from app.models import User, CourseClass, Batch
+app = create_app()
 
 def seed_dashboard_data():
     with app.app_context():
