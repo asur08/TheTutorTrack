@@ -30,7 +30,6 @@ BASE_URL = os.environ.get('SCHEMATHESIS_BASE_URL', 'http://localhost:5001')
 
 
 schema = schemathesis.openapi.from_path(OPENAPI_PATH)
-schema.base_url = BASE_URL
 
 
 @schema.parametrize()
@@ -42,7 +41,7 @@ def test_api_contract(case):
     pass `auth_token=...` — endpoints that require auth must reject
     anonymous calls cleanly (302/401/403), never crash with 5xx.
     """
-    response = case.call()
+    response = case.call(base_url=BASE_URL)
     case.validate_response(response)
 
     # Belt-and-braces: NEVER allow a 500 from a bad input.
