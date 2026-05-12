@@ -85,7 +85,7 @@ export default defineConfig({
   /* Run your local dev server before starting the tests */
   webServer: [
     {
-      command: 'bash -c "source venv/bin/activate && python3 app.py"',
+      command: 'bash -c "source venv/bin/activate && python3 wsgi.py"',
       url: 'http://localhost:5005',
       reuseExistingServer: !process.env.CI,
       env: {

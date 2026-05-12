@@ -8,7 +8,7 @@ which has bitten us before with concurrent migration runs.
 """
 import os
 
-wsgi_app = "app:app"
+wsgi_app = "wsgi:app"
 
 # Render injects PORT. Default to 8000 locally.
 bind = f"0.0.0.0:{os.environ.get('PORT', '8000')}"

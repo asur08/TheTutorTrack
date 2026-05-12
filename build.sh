@@ -11,6 +11,6 @@ npm install
 npm run build:css
 
 echo "[build] running database migrations (alembic)"
-FLASK_APP=app.py flask db upgrade
+FLASK_APP=wsgi.py flask db upgrade
 
 echo "[build] done"
