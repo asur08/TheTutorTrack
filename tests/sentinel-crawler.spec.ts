@@ -29,7 +29,8 @@ test.describe('Sentinel: Navigation Crawler', () => {
       
       // Pillar 2: Link Identity (No redirects to unexpected places)
       // Exception: / might redirect to /dashboard, which is fine.
-      if (route.path !== '/') {
+      // Exception: /syllabus redirects to /classes, which is also fine.
+      if (route.path !== '/' && route.path !== '/syllabus') {
          expect(page.url()).toContain(route.path);
       }
 

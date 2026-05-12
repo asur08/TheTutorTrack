@@ -775,8 +775,12 @@ def assign_roster_student():
 @bp.route('/moderation')
 @login_required
 def moderate_student_corner():
-# Local import removed
-    pending_posts = Student.query.filter_by(is_approved=False).all() # Assuming Student posts have an is_approved field
+    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
+    batch_ids = [b.id for c in courses for b in c.batches]
+    pending_posts = StudentPost.query.filter(
+        StudentPost.batch_id.in_(batch_ids),
+        StudentPost.status == "Pending"
+    ).all()
     return render_template('moderation.html', pending_posts=pending_posts)
 
 
