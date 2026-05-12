@@ -272,7 +272,7 @@ def active_batches():
     return jsonify(batches_data)
 
 
-@bp.route('/teacher/ledger')
+@bp.route('/ledger')
 @login_required
 def teacher_ledger():
     from app import CourseClass, FeeLedger

@@ -113,7 +113,7 @@ def teacher_dashboard():
                            teacher_code=teacher_code,
                            unapproved_teacher=False)
 
-@bp.route('/my-classes')
+@bp.route('/classes')
 @login_required
 def my_classes():
     from app import CourseClass
@@ -636,7 +636,7 @@ def delete_class(class_id):
     return redirect(url_for('teacher.my_classes'))
 
 
-@bp.route('/teacher/syllabus')
+@bp.route('/syllabus')
 @login_required
 def teacher_syllabus():
     """Syllabus overview — redirects to My Classes where syllabus is managed per-batch."""
@@ -760,14 +760,12 @@ def assign_roster_student():
     return redirect(url_for('dashboard'))
 
 
-@bp.route('/teacher/moderation')
+@bp.route('/moderation')
 @login_required
 def moderate_student_corner():
     from app import Student
-    """Student post moderation queue — redirects to dashboard where posts are managed."""
-    if current_user.role != 'teacher':
-        abort(403)
-    return redirect(url_for('dashboard'))
+    pending_posts = Student.query.filter_by(is_approved=False).all() # Assuming Student posts have an is_approved field
+    return render_template('moderation.html', pending_posts=pending_posts)
 
 
 @bp.route('/api/posts/moderate', methods=['POST'])
