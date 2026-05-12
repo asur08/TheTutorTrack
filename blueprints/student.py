@@ -63,6 +63,7 @@ def student_dashboard():
     return render_template('student_dashboard.html')
 
 @bp.route('/student-home')
+@login_required
 def student_home():
 # Local import removed
     sp_id = session.get('student_profile_id')
@@ -111,10 +112,12 @@ def claim_paid(ledger_id):
     return redirect(url_for('student.student_fees'))
 
 @bp.route('/student/sample-quiz')
+@login_required
 def sample_quiz():
     return render_template('sample_quiz.html')
 
 @bp.route('/student-logout')
+@login_required
 def student_logout():
     session.clear()
     flash('Student portal session ended.', 'info')
@@ -134,9 +137,11 @@ def student_quest_data():
     })
 
 @bp.route('/payment/<int:ledger_id>')
-@login_required
 def pay_fee(ledger_id):
-# Local import removed
+    from app import db
+    if not current_user.is_authenticated:
+        return jsonify({"error": "Unauthenticated"}), 401
+        
     record = FeeLedger.query.get_or_404(ledger_id)
     
     is_student_owner = str(record.student_id) == str(current_user.id)
