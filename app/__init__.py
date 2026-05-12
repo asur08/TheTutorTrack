@@ -179,5 +179,5 @@ def create_app(test_config=None):
 
     return app
 
-
-    return app
+# Instantiate the app for Gunicorn/WSGI entry points
+app = create_app()
