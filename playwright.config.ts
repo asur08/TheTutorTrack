@@ -87,7 +87,7 @@ export default defineConfig({
     {
       command: 'bash -c "source venv/bin/activate && python3 wsgi.py"',
       url: 'http://localhost:5005',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: true,
       env: {
         APP_ENV: 'testing',
         TEST_SECRET_KEY: 'super_secret_test_key_2026',
@@ -98,7 +98,7 @@ export default defineConfig({
     {
       command: 'cd dashboard && npm run dev',
       url: 'http://localhost:3000',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: true,
       env: {
         NEXT_PUBLIC_SUPABASE_URL: 'http://localhost:54321',
         NEXT_PUBLIC_SUPABASE_ANON_KEY: 'dummy-anon-key'
