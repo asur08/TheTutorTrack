@@ -67,6 +67,10 @@ def create_app(test_config=None):
     app.config['MAIL_PASSWORD'] = os.environ.get('MAIL_PASSWORD')
     app.config['MAIL_DEFAULT_SENDER'] = os.environ.get('MAIL_USERNAME', 'support@thetutortrack.com')
 
+    # Google OAuth
+    app.config['GOOGLE_CLIENT_ID'] = os.environ.get('GOOGLE_CLIENT_ID')
+    app.config['GOOGLE_CLIENT_SECRET'] = os.environ.get('GOOGLE_CLIENT_SECRET')
+
     # --- Constants (Re-exposed for blueprints) ---
     app.config['GEMINI_PROMPT_MAX_CHARS'] = int(os.environ.get('GEMINI_PROMPT_MAX_CHARS', '20000'))
     app.config['ALLOWED_UPLOAD_EXTENSIONS'] = {'.pdf', '.doc', '.docx', '.ppt', '.pptx',
