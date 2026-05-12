@@ -19,7 +19,9 @@ def parent_dashboard():
     if current_user.role not in ('parent', 'admin'):
         abort(403)
     
-    children = StudentProfile.query.filter_by(parent_id=current_user.id).all()
+    children = StudentProfile.query.filter(
+        db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
+    ).all()
     children_data = []
     for child in children:
         exams = Exam.query.filter_by(
@@ -105,7 +107,10 @@ def parent_dashboard():
 @login_required
 def unlock_insight(student_id):
     from app import db, StudentProfile
-    child = StudentProfile.query.filter_by(id=student_id, parent_id=current_user.id).first()
+    child = StudentProfile.query.filter(
+        db.cast(StudentProfile.id, db.String) == str(student_id),
+        db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
+    ).first()
     if not child:
         abort(404)
     child.has_deep_insight = True
@@ -122,8 +127,10 @@ def parent_radar_data():
     student_id = request.args.get('student_id', type=int)
     if not student_id:
         return jsonify({"error": "student_id required"}), 400
-    child = StudentProfile.query.filter_by(
-        id=student_id, parent_id=current_user.id).first()
+    child = StudentProfile.query.filter(
+        db.cast(StudentProfile.id, db.String) == str(student_id),
+        db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
+    ).first()
     if not child:
         return jsonify({"error": "Not found"}), 404
     exams = Exam.query.filter_by(

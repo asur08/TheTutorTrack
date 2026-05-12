@@ -106,8 +106,8 @@ def schedule_upcoming():
             ClassSchedule.end_time >= now_utc
         ).order_by(ClassSchedule.start_time.asc()).all()
     else:
-        enrollments = Enrollment.query.filter_by(student_id=current_user.id, status='approved').all()
-        profiles = StudentProfile.query.filter_by(parent_id=current_user.id).all()
+        enrollments = Enrollment.query.filter(db.cast(Enrollment.student_id, db.String) == str(current_user.id), status='approved').all()
+        profiles = StudentProfile.query.filter(db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)).all()
         batch_ids = set()
         for enr in enrollments:
             for b in enr.course.batches:
@@ -117,7 +117,7 @@ def schedule_upcoming():
                 batch_ids.add(p.batch_id)
         
         if not batch_ids:
-            rosters = StudentRoster.query.filter_by(student_id=current_user.id).all()
+            rosters = StudentRoster.query.filter(db.cast(StudentRoster.student_id, db.String) == str(current_user.id)).all()
             for r in rosters:
                 teacher_courses = CourseClass.query.filter_by(user_id=r.teacher_id).all()
                 for tc in teacher_courses:
@@ -324,7 +324,7 @@ def save_fee_settings():
     monthly_fee = request.form.get('monthly_fee', 0, type=int)
     if class_id:
         course = db.session.get(CourseClass, int(class_id))
-        if course and course.user_id == current_user.id:
+        if course and str(course.user_id) == str(current_user.id):
             course.monthly_fee = monthly_fee
     
     db.session.commit()
@@ -341,7 +341,7 @@ def remind_fee(ledger_id):
     
     record = FeeLedger.query.get_or_404(ledger_id)
     # Security check: Does this course belong to this teacher?
-    if record.course.user_id != current_user.id:
+    if str(record.course.user_id) != str(current_user.id):
         return "Unauthorized", 403
         
     # Get the parent email
@@ -375,7 +375,7 @@ def generate_dues():
         return "Unauthorized", 403
     class_id = int(request.form.get('class_id'))
     course = CourseClass.query.get_or_404(class_id)
-    if course.user_id != current_user.id:
+    if str(course.user_id) != str(current_user.id):
         return "Unauthorized", 403
 
     current_month = datetime.datetime.now().strftime("%B %Y")
@@ -416,7 +416,7 @@ def confirm_payment(ledger_id):
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     record = FeeLedger.query.get_or_404(ledger_id)
-    if record.course.user_id != current_user.id:
+    if str(record.course.user_id) != str(current_user.id):
         return "Unauthorized", 403
     # VULN-04 FIX: enforce state machine. Without this guard, a teacher could
     # call this endpoint directly on any 'unpaid' record, silently confirming
@@ -448,7 +448,7 @@ def api_remind_fee(fee_id):
     
     fee = FeeLedger.query.get_or_404(fee_id)
     # C4 FIX: verify teacher owns this course before sending reminders
-    if fee.course.user_id != current_user.id:
+    if fee.str(course.user_id) != str(current_user.id):
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
     parent_email = fee.student_user.username
     payment_url = url_for('student.pay_fee', ledger_id=fee.id, _external=True)

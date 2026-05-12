@@ -31,7 +31,9 @@ def teacher_dashboard():
     if not bool(current_user.is_approved):
         return render_template('index.html', unapproved_teacher=True)
 
-    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    courses = CourseClass.query.filter(
+        db.cast(CourseClass.user_id, db.String) == str(current_user.id)
+    ).all()
     
     # KPIs and stats
     course_stats = {}
@@ -101,7 +103,9 @@ def teacher_dashboard():
     }
 
     # Teacher Code
-    t_code_obj = TeacherCode.query.filter_by(teacher_id=current_user.id).first()
+    t_code_obj = TeacherCode.query.filter(
+        db.cast(TeacherCode.teacher_id, db.String) == str(current_user.id)
+    ).first()
     teacher_code = t_code_obj.code if t_code_obj else "N/A"
 
     return render_template('index.html',
@@ -120,7 +124,7 @@ def my_classes():
     if current_user.role != 'teacher' or not bool(current_user.is_approved):
         return redirect(url_for('dashboard'))
 
-    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
 
     course_stats = {}
     for c in courses:
@@ -163,7 +167,7 @@ def student_records():
     if current_user.role != 'teacher' or not bool(current_user.is_approved):
         return redirect(url_for('dashboard'))
 
-    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
     all_students = []
     for c in courses:
         all_students.extend(c.students)
@@ -234,7 +238,7 @@ def view_course(course_id):
 
     # Check access permissions
     if current_user.role == 'teacher':
-        if course.user_id != current_user.id:
+        if str(course.user_id) != str(current_user.id):
             return "Unauthorized", 403
     elif current_user.role == 'student':
         enrollment = Enrollment.query.filter_by(
@@ -285,7 +289,7 @@ def add_student(course_id):
     # VULN-01 FIX: explicit role + ownership check prevents IDOR.
     # Without this, Teacher B could POST to /course/<Teacher A's id>/add_student.
     course = CourseClass.query.get_or_404(course_id)
-    if current_user.role != 'teacher' or course.user_id != current_user.id:
+    if current_user.role != 'teacher' or str(course.user_id) != str(current_user.id):
         return "Unauthorized", 403
     name = request.form['student_name']
     roll_number = request.form.get('roll_number', '')
@@ -305,7 +309,7 @@ def add_topic(course_id):
     # VULN-02 FIX: previously had NO role check AND no ownership check.
     # A student could POST /course/999/add_topic and inject topics into any class.
     course = CourseClass.query.get_or_404(course_id)
-    if current_user.role != 'teacher' or course.user_id != current_user.id:
+    if current_user.role != 'teacher' or str(course.user_id) != str(current_user.id):
         return "Unauthorized", 403
     name = request.form['topic_name']
     t = Topic(name=name, course_id=course_id, is_custom=True)
@@ -319,7 +323,7 @@ def add_topic(course_id):
 def toggle_topic(topic_id):
     from app import db, Topic
     topic = Topic.query.get_or_404(topic_id)
-    if topic.course.user_id != current_user.id:
+    if str(topic.course.user_id) != str(current_user.id):
         return "Unauthorized", 403
 
     topic.is_completed = not topic.is_completed
@@ -332,7 +336,7 @@ def toggle_topic(topic_id):
 def delete_topic(topic_id):
     from app import db, Topic
     topic = Topic.query.get_or_404(topic_id)
-    if topic.course.user_id != current_user.id:
+    if str(topic.course.user_id) != str(current_user.id):
         return "Unauthorized", 403
     course_id = topic.course_id
     db.session.delete(topic)
@@ -347,7 +351,7 @@ def create_batch(course_id):
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     course = CourseClass.query.get_or_404(course_id)
-    if course.user_id != current_user.id:
+    if str(course.user_id) != str(current_user.id):
         return "Unauthorized", 403
     batch_name = request.form.get('batch_name', '').strip()
     grade = request.form.get('grade') or request.form.get('grade_level') or str(course.grade_level)
@@ -420,7 +424,11 @@ def api_create_batch():
             flash('Batch name is required.', 'error')
             return redirect(request.referrer or url_for('dashboard'))
 
-    course = CourseClass.query.filter_by(user_id=current_user.id, grade_level=int(grade) if grade.isdigit() else 11, subject=subject).first()
+    course = CourseClass.query.filter(
+        db.cast(CourseClass.user_id, db.String) == str(current_user.id),
+        CourseClass.grade_level == (int(grade) if grade.isdigit() else 11),
+        CourseClass.subject == subject
+    ).first()
     if not course:
         course = CourseClass(user_id=current_user.id, grade_level=int(grade) if grade.isdigit() else 11, subject=subject)
         db.session.add(course)
@@ -475,7 +483,7 @@ def api_create_batch():
 def edit_batch(batch_id):
     from app import db, Batch
     batch = Batch.query.get_or_404(batch_id)
-    if batch.course_class.user_id != current_user.id:
+    if str(batch.course_class.user_id) != str(current_user.id):
         abort(403)
     if request.method == 'POST':
         name = request.form.get('batch_name', '').strip()
@@ -495,7 +503,7 @@ def delete_batch(batch_id):
     from app import db, Batch, ClassSession
     batch = Batch.query.get_or_404(batch_id)
     course_id = batch.course_class_id
-    if batch.course_class.user_id != current_user.id:
+    if str(batch.course_class.user_id) != str(current_user.id):
         abort(403)
     # Cascade-delete sessions (attendance cascades from ClassSession)
     for session in list(batch.sessions):
@@ -511,7 +519,7 @@ def delete_batch(batch_id):
 def reset_batch(batch_id):
     from app import db, Batch, Topic, ClassSession, Attendance
     batch = Batch.query.get_or_404(batch_id)
-    if batch.course_class.user_id != current_user.id:
+    if str(batch.course_class.user_id) != str(current_user.id):
         abort(403)
     # Wipe all sessions + attendance (attendance cascades from ClassSession)
     for session in list(batch.sessions):
@@ -534,7 +542,7 @@ def add_student_to_batch(batch_id):
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     batch = Batch.query.get_or_404(batch_id)
-    if batch.course_class.user_id != current_user.id:
+    if str(batch.course_class.user_id) != str(current_user.id):
         return "Unauthorized", 403
     name = request.form.get('student_name', '').strip()
     age_raw = request.form.get('age', '').strip()
@@ -564,7 +572,7 @@ def approve_request(enrollment_id):
         return "Unauthorized", 403
 
     enrollment = Enrollment.query.get_or_404(enrollment_id)
-    if enrollment.course.user_id != current_user.id:
+    if str(enrollment.course.user_id) != str(current_user.id):
         return "Unauthorized", 403
 
     enrollment.status = 'approved'
@@ -581,7 +589,7 @@ def reject_request(enrollment_id):
         return "Unauthorized", 403
 
     enrollment = Enrollment.query.get_or_404(enrollment_id)
-    if enrollment.course.user_id != current_user.id:
+    if str(enrollment.course.user_id) != str(current_user.id):
         return "Unauthorized", 403
 
     db.session.delete(enrollment)
@@ -601,7 +609,7 @@ def delete_student_from_roster(student_id):
     s = StudentProfile.query.filter_by(id=student_id).first()
     if s:
         b = db.session.get(Batch, s.batch_id)
-        if b and b.course_class and b.course_class.user_id == current_user.id:
+        if b and b.course_class and str(b.course_class.user_id) == str(current_user.id):
             db.session.delete(s)
             db.session.commit()
             flash(f'Student {s.name} removed successfully.', 'success')
@@ -625,7 +633,10 @@ def delete_class(class_id):
         flash('Permission denied.', 'error')
         return redirect(url_for('dashboard'))
         
-    course = CourseClass.query.filter_by(id=class_id, user_id=current_user.id).first()
+    course = CourseClass.query.filter(
+        db.cast(CourseClass.id, db.String) == str(class_id),
+        db.cast(CourseClass.user_id, db.String) == str(current_user.id)
+    ).first()
     if course:
         db.session.delete(course)
         db.session.commit()
@@ -652,7 +663,7 @@ def toggle_dormant(batch_id):
         return redirect(url_for('dashboard'))
     batch = Batch.query.get_or_404(batch_id)
     # verify ownership
-    if batch.course_class.user_id != current_user.id:
+    if str(batch.course_class.user_id) != str(current_user.id):
         abort(403)
 
     is_dormant = request.form.get('is_dormant') == '1'
@@ -702,7 +713,7 @@ def buy_extension(batch_id):
         return redirect(url_for('dashboard'))
     batch = Batch.query.get_or_404(batch_id)
     # verify ownership
-    if batch.course_class.user_id != current_user.id:
+    if str(batch.course_class.user_id) != str(current_user.id):
         abort(403)
 
     # H7 FIX: This route previously granted free extensions with no payment
@@ -735,7 +746,7 @@ def assign_roster_student():
         return jsonify({"error": "Bad Request", "details": "Missing roster_id in payload"}), 400
 
     entry = StudentRoster.query.get_or_404(roster_id)
-    if entry.teacher_id != current_user.id:
+    if str(entry.teacher_id) != str(current_user.id):
         return "Unauthorized", 403
 
     profile = StudentProfile.query.filter_by(parent_id=entry.student_id, batch_id=batch_id).first()
@@ -780,7 +791,7 @@ def moderate_post():
 
     # Check that this post belongs to a batch the teacher owns
     course = CourseClass.query.get_or_404(post.batch.course_class_id)
-    if course.user_id != current_user.id:
+    if str(course.user_id) != str(current_user.id):
         return "Unauthorized", 403
 
     if action == 'approve':
@@ -803,7 +814,7 @@ def add_marks(student_id):
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     student = Student.query.get_or_404(student_id)
-    if student.course.user_id != current_user.id:
+    if str(student.course.user_id) != str(current_user.id):
         return "Unauthorized", 403
 
     topic_name = request.form['topic_name']
@@ -827,7 +838,7 @@ def delete_homework(hw_id):
     from app import db, Batch, Homework, HomeworkStatus, supabase_client, SUPABASE_HOMEWORK_BUCKET
     hw = Homework.query.get_or_404(hw_id)
     batch = Batch.query.get_or_404(hw.batch_id)
-    if batch.course_class.user_id != current_user.id:
+    if str(batch.course_class.user_id) != str(current_user.id):
         abort(403)
     
     course_id = batch.course_class_id
