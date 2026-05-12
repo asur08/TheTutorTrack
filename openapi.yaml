@@ -129,6 +129,7 @@ paths:
       operationId: topupCredits
       summary: Add AI credits (protected)
       responses:
+        '200': { description: Success (for API calls) }
         '302': { description: Redirect post-action }
         '401': { description: Unauthenticated }
         '403': { description: Not a teacher }
