@@ -85,7 +85,7 @@ export default defineConfig({
   /* Run your local dev server before starting the tests */
   webServer: [
     {
-      command: 'bash -c "source venv/bin/activate && python3 wsgi.py"',
+      command: 'echo "Flask already running"',
       url: 'http://localhost:5005',
       reuseExistingServer: true,
       env: {
@@ -96,7 +96,7 @@ export default defineConfig({
       }
     },
     {
-      command: 'cd dashboard && npm run dev',
+      command: 'echo "Dashboard already running"',
       url: 'http://localhost:3000',
       reuseExistingServer: true,
       env: {
