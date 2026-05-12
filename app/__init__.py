@@ -55,6 +55,13 @@ def create_app(test_config=None):
     app.config['MAIL_PASSWORD'] = os.environ.get('MAIL_PASSWORD')
     app.config['MAIL_DEFAULT_SENDER'] = os.environ.get('MAIL_USERNAME', 'support@thetutortrack.com')
 
+    # --- Constants (Re-exposed for blueprints) ---
+    app.config['GEMINI_PROMPT_MAX_CHARS'] = int(os.environ.get('GEMINI_PROMPT_MAX_CHARS', '20000'))
+    app.config['ALLOWED_UPLOAD_EXTENSIONS'] = {'.pdf', '.doc', '.docx', '.ppt', '.pptx',
+                                               '.xls', '.xlsx', '.png', '.jpg', '.jpeg',
+                                               '.gif', '.webp', '.txt', '.csv', '.zip'}
+    app.config['SUPABASE_HOMEWORK_BUCKET'] = os.environ.get('SUPABASE_HOMEWORK_BUCKET', 'homework-materials')
+
     if test_config:
         app.config.from_mapping(test_config)
 
@@ -151,6 +158,25 @@ def create_app(test_config=None):
         elif current_user.role == 'admin':
             return redirect(url_for('admin.admin_dashboard'))
         return redirect(url_for('index'))
+
+    @app.route('/healthz')
+    def healthz():
+        """Health check endpoint for Render/Kubernetes."""
+        try:
+            from sqlalchemy import text
+            db.session.execute(text('SELECT 1'))
+            return {"status": "healthy", "service": "tutortrack-ai"}, 200
+        except Exception as e:
+            app.logger.error(f"Health check failed: {e}")
+            return {"status": "unhealthy", "error": str(e)}, 500
+
+    @app.errorhandler(500)
+    def handle_500(e):
+        """Diagnostic error handler for production."""
+        import traceback
+        error_msg = traceback.format_exc()
+        app.logger.error(f"Internal Server Error Traceback:\n{error_msg}")
+        return "Internal Server Error. Please check logs for traceback.", 500
 
     # --- Rate Limiting Fixups ---
     # Re-apply rate limits on routes that were originally decorated in app.py
