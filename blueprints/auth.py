@@ -78,20 +78,30 @@ def setup_master():
 
 
 @bp.route('/api/auth/reconcile', methods=['POST'])
-@login_required
 def auth_reconcile():
-    """S7 FIX: Added @login_required + user can only reconcile their own account."""
+    """Harden auth reconcile with manual auth check and strict validation."""
     from app import db
+    import re
 
-    data = request.get_json()
-    email = (data or {}).get('email', '').lower().strip()
-    uuid = (data or {}).get('uuid')
+    if not current_user.is_authenticated:
+        return jsonify({'error': 'Unauthenticated'}), 401
 
+    data = request.get_json() or {}
+    email = data.get('email', '').lower().strip()
+    uuid = data.get('uuid', '').strip()
+
+    # Input Validation
     if not email or not uuid:
         return jsonify({'error': 'Missing email or uuid'}), 400
+    
+    if not re.match(r"[^@]+@[^@]+\.[^@]+", email):
+        return jsonify({'error': 'Invalid email format'}), 400
+    
+    if len(uuid) < 8: # Basic length check for UUID/Provider IDs
+        return jsonify({'error': 'Invalid uuid format'}), 400
 
     if current_user.username != email:
-        return jsonify({'error': 'Forbidden'}), 403
+        return jsonify({'error': 'Forbidden: You can only reconcile your own account'}), 403
 
     current_user.uuid = uuid
     db.session.commit()
