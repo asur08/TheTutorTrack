@@ -1,9 +1,9 @@
 """
-TutorTrack AI - WSGI Entry Point
+TutorTrack AI - Application Entry Point
 
-This file serves as a light wrapper around the main 'app' package.
-By importing 'app' from the 'app' package, we ensure that both 
-'gunicorn app:app' and 'gunicorn wsgi:app' resolve to the same instance.
+This file serves as the facade for the application. It initializes the Flask app 
+via the factory pattern and re-exports core extensions and models to maintain 
+compatibility with existing blueprint lazy imports.
 """
 
 import os
@@ -12,7 +12,10 @@ from dotenv import load_dotenv
 # Load environment variables early
 load_dotenv()
 
-from app import app
+# --- App Factory Initialization ---
+from app import create_app
+
+app = create_app()
 
 if __name__ == '__main__':
     # O3/S18 FIX: When running wsgi.py directly, alias __main__ to 'wsgi'
