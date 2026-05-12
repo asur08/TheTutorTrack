@@ -12,7 +12,7 @@ class CourseClass(db.Model):
     grade_level = db.Column(db.Integer, nullable=False)
     subject = db.Column(db.String(100), nullable=False)
     class_code = db.Column(db.String(6), unique=True, nullable=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    user_id = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=False)
     monthly_fee = db.Column(db.Integer, default=0)
 
     students = db.relationship(
@@ -73,7 +73,7 @@ class ClassSchedule(db.Model):
         db.Integer, db.ForeignKey("batches.id", ondelete="CASCADE"), nullable=False
     )
     teacher_id = db.Column(
-        db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        db.String(36), db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     title = db.Column(db.String(255), nullable=False)
     start_time = db.Column(db.DateTime, nullable=False)
@@ -87,7 +87,7 @@ class DashboardBatch(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     teacher_id = db.Column(
-        db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        db.String(36), db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     batch_name = db.Column(db.String(255), nullable=False)
     subject = db.Column(db.String(255), nullable=False)

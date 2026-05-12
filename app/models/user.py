@@ -42,7 +42,7 @@ class User(UserMixin, db.Model):
     # Student Self-Registration Fields
     student_code = db.Column(db.String(12), unique=True, nullable=True)
     linked_teacher_id = db.Column(
-        db.Integer, db.ForeignKey("users.id"), nullable=True
+        db.String(36), db.ForeignKey("users.id"), nullable=True
     )
     linked_batch_id = db.Column(
         db.Integer, db.ForeignKey("batches.id"), nullable=True
@@ -128,7 +128,7 @@ class TeacherCode(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     teacher_id = db.Column(
-        db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        db.String(36), db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     code = db.Column(db.String(6), unique=True, nullable=False)
     created_at = db.Column(

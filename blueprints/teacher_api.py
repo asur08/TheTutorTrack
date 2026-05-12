@@ -64,7 +64,10 @@ def schedule_create():
     start_utc = to_utc(start_dt)
     end_utc = to_utc(end_dt)
 
-    existing_classes = ClassSchedule.query.filter_by(teacher_id=current_user.id).all()
+    from app import db, Batch, ClassSchedule, parse_ist, to_utc
+    existing_classes = ClassSchedule.query.filter(
+        db.cast(ClassSchedule.teacher_id, db.String) == str(current_user.id)
+    ).all()
     for c in existing_classes:
         if start_utc < c.end_time and end_utc > c.start_time:
             return jsonify({
@@ -98,7 +101,10 @@ def schedule_upcoming():
     now_utc = datetime.datetime.utcnow()
     
     if current_user.role == 'teacher':
-        classes = ClassSchedule.query.filter(ClassSchedule.teacher_id == current_user.id, ClassSchedule.end_time >= now_utc).order_by(ClassSchedule.start_time.asc()).all()
+        classes = ClassSchedule.query.filter(
+            db.cast(ClassSchedule.teacher_id, db.String) == str(current_user.id), 
+            ClassSchedule.end_time >= now_utc
+        ).order_by(ClassSchedule.start_time.asc()).all()
     else:
         enrollments = Enrollment.query.filter_by(student_id=current_user.id, status='approved').all()
         profiles = StudentProfile.query.filter_by(parent_id=current_user.id).all()
@@ -150,7 +156,9 @@ def dashboard_stats_v0():
     
     try:
         # Fetch batches for this teacher
-        batches = DashboardBatch.query.filter_by(teacher_id=current_user.id).all()
+        batches = DashboardBatch.query.filter(
+            db.cast(DashboardBatch.teacher_id, db.String) == str(current_user.id)
+        ).all()
         batch_ids = [b.id for b in batches]
         
         if not batch_ids:
@@ -252,7 +260,8 @@ def active_batches():
     if current_user.role != 'teacher':
         return jsonify({'error': 'Unauthorized'}), 403
     
-    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    from app import db
+    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
     batches_data = []
     
     for c in courses:
@@ -278,7 +287,8 @@ def teacher_ledger():
     from app import CourseClass, FeeLedger
     if current_user.role != 'teacher':
         return "Unauthorized", 403
-    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    from app import db
+    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
     current_month = datetime.datetime.now().strftime("%B %Y")
 
     # Verification queue: all claimed_paid records across teacher's classes
@@ -463,7 +473,8 @@ def dispatch_monthly_reports():
     data = request.get_json() or {}
     selected_students = data.get('students', None)
 
-    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    from app import db
+    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
     students = []
     student_remarks = {}
     for c in courses:

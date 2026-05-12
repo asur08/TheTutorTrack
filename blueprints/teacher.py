@@ -68,7 +68,7 @@ def teacher_dashboard():
     end_week_utc = datetime.datetime.combine(end_week, datetime.time.max).replace(tzinfo=datetime.timezone.utc)
 
     sessions = ClassSchedule.query.filter(
-        ClassSchedule.teacher_id == current_user.id,
+        db.cast(ClassSchedule.teacher_id, db.String) == str(current_user.id),
         ClassSchedule.start_time >= start_week_utc,
         ClassSchedule.start_time <= end_week_utc
     ).order_by(ClassSchedule.start_time).all()
