@@ -48,9 +48,10 @@ jobs:
           exit 1
 
       - name: Run Schemathesis property tests (via pytest)
+        env:
+          HYPOTHESIS_DEADLINE: 5000
+          HYPOTHESIS_MAX_EXAMPLES: 25
         run: |
-          pytest -v tests/test_schemathesis.py \
-            --hypothesis-deadline=5000 \
-            --hypothesis-max-examples=25
+          pytest -v tests/test_schemathesis.py
 
 
