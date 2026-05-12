@@ -48,12 +48,12 @@ jobs:
       - name: Run Schemathesis (CLI mode)
         run: |
           schemathesis run \
+            openapi.yaml \
             --base-url "$SCHEMATHESIS_BASE_URL" \
             --checks all \
             --hypothesis-deadline 5000 \
             --hypothesis-max-examples 25 \
-            --validate-schema true \
-            openapi.yaml
+            --validate-schema true
 
       - name: Run pytest module too (fast path)
         run: pytest -q tests/test_schemathesis.py
