@@ -28,12 +28,12 @@ const teacherName = `QA Teacher ${TS}`;
 test.describe('Journey: landing -> signup -> add-student', () => {
   test('Landing page loads and shows primary nav', async ({ page }) => {
     await page.goto('/');
-    // Title is "TutorTrack — Intelligent Tutoring Platform" (base.html)
+    // Title is "The Tutor Track | AI-Powered Tutoring Platform in Kochi" (landing.html)
     await expect(page).toHaveTitle(/Tutor\s*Track/i);
-    // Guest view shows "Sign In" link
-    await expect(page.getByRole('link', { name: /sign in/i }).first()).toBeVisible();
-    // Brand text present (sidebar branding)
-    await expect(page.getByText('TheTutorTrack').first()).toBeVisible();
+    // Guest view shows "Sign In" link in header
+    await expect(page.locator('header').getByRole('link', { name: /sign in/i }).first()).toBeVisible();
+    // Logo image present in header (base_public.html)
+    await expect(page.locator('header img[alt*="TutorTrack"]').first()).toBeVisible();
   });
 
   test('Primary CTA reaches the signup page', async ({ page }) => {
