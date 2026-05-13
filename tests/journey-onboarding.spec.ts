@@ -31,9 +31,9 @@ test.describe('Journey: landing -> signup -> add-student', () => {
     // Title is "The Tutor Track | AI-Powered Tutoring Platform in Kochi" (landing.html)
     await expect(page).toHaveTitle(/Tutor\s*Track/i);
     // Guest view shows "Sign In" link in header
-    await expect(page.locator('header').getByRole('link', { name: /sign in/i }).first()).toBeVisible();
-    // Logo image present in header (base_public.html)
-    await expect(page.locator('header img[alt*="TutorTrack"]').first()).toBeVisible();
+    await expect(page.getByTestId('signin-link').first()).toBeVisible();
+    // Logo image present in header
+    await expect(page.getByTestId('header-logo').first()).toBeVisible();
   });
 
   test('Primary CTA reaches the signup page', async ({ page }) => {
