@@ -95,16 +95,6 @@ export default defineConfig({
         ENABLE_MOCK_OAUTH: 'true',
         IS_PULL_REQUEST: 'true'
       }
-    },
-    {
-      command: 'cd dashboard && npm run dev',
-      url: 'http://localhost:3000',
-      timeout: 120000,
-      reuseExistingServer: !process.env.CI,
-      env: {
-        NEXT_PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: 'dummy-anon-key'
-      }
     }
   ],
 });
