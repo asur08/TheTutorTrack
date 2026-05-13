@@ -12,7 +12,7 @@ import datetime
 
 from werkzeug.security import generate_password_hash
 
-from app import Attendance, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, db, generate_qr_url, generate_upi_link
+from app import Attendance, ClassSession, Enrollment, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, Topic, db, generate_qr_url, generate_upi_link
 bp = Blueprint('student', __name__)
 
 @bp.route('/claim-student', methods=['GET', 'POST'])
@@ -122,6 +122,47 @@ def student_logout():
     session.clear()
     flash('Student portal session ended.', 'info')
     return redirect(url_for('auth.login'))
+
+@bp.route('/student/lessons')
+@login_required
+def student_lessons():
+    sp_id = session.get('student_profile_id')
+    if not sp_id:
+        return redirect(url_for('student.student_dashboard'))
+    sp = StudentProfile.query.get_or_404(sp_id)
+    # Get lessons (sessions) for the student's batch
+    lessons = ClassSession.query.filter_by(batch_id=sp.batch_id).all()
+    return render_template('student_lessons.html', lessons=lessons)
+
+@bp.route('/student/lesson/<int:lesson_id>')
+@login_required
+def view_lesson(lesson_id):
+    sp_id = session.get('student_profile_id')
+    if not sp_id:
+        return redirect(url_for('student.student_dashboard'))
+    lesson = ClassSession.query.get_or_404(lesson_id)
+    # Mock steps for the lesson
+    steps = [
+        {"id": 1, "title": "Introduction", "content": "Welcome to the lesson."},
+        {"id": 2, "title": "Core Content", "content": "Here is the main part of the lesson."},
+        {"id": 3, "title": "Summary", "content": "In summary, you learned a lot today."}
+    ]
+    return render_template('student_lesson_view.html', lesson=lesson, steps=steps)
+
+@bp.route('/student/lesson/complete/<int:lesson_id>', methods=['POST'])
+@login_required
+def complete_lesson(lesson_id):
+    sp_id = session.get('student_profile_id')
+    if not sp_id:
+        return redirect(url_for('student.student_dashboard'))
+    lesson = ClassSession.query.get_or_404(lesson_id)
+    # Logic to record completion could go here (e.g. updating an Enrollment or a new LessonCompletion model)
+    return redirect(url_for('student.lesson_success'))
+
+@bp.route('/student/lesson/success')
+@login_required
+def lesson_success():
+    return render_template('student_lesson_success.html')
 
 @bp.route('/api/student/quest_data')
 @login_required
