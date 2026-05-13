@@ -85,9 +85,10 @@ export default defineConfig({
   /* Run your local dev server before starting the tests */
   webServer: [
     {
-      command: 'echo "Flask already running"',
+      command: 'python3 wsgi.py',
       url: 'http://localhost:5005',
-      reuseExistingServer: true,
+      timeout: 120000,
+      reuseExistingServer: !process.env.CI,
       env: {
         APP_ENV: 'testing',
         TEST_SECRET_KEY: 'super_secret_test_key_2026',
@@ -96,9 +97,10 @@ export default defineConfig({
       }
     },
     {
-      command: 'echo "Dashboard already running"',
+      command: 'cd dashboard && npm run dev',
       url: 'http://localhost:3000',
-      reuseExistingServer: true,
+      timeout: 120000,
+      reuseExistingServer: !process.env.CI,
       env: {
         NEXT_PUBLIC_SUPABASE_URL: 'http://localhost:54321',
         NEXT_PUBLIC_SUPABASE_ANON_KEY: 'dummy-anon-key'
