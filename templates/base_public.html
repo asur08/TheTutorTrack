@@ -92,7 +92,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-12 py-3 md:py-4 flex justify-between items-center">
       <!-- Logo — left-aligned inside header -->
       <a href="/" class="flex items-center no-underline pointer-events-auto">
-        <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack AI" class="header-logo">
+        <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack AI" class="header-logo" data-testid="header-logo">
       </a>
 
       <!-- Desktop Nav Buttons -->
@@ -103,8 +103,8 @@
           <a href="/contact" class="text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors no-underline">Contact</a>
         </nav>
         <div class="flex items-center gap-6 border-l border-slate-200 pl-8">
-          <a href="/login" class="text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors no-underline">Sign In</a>
-          <a href="/signup" class="bg-indigo-600 text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-indigo-700 hover:shadow-lg hover:shadow-indigo-200 transition-all active:scale-95 no-underline">
+          <a href="/login" class="text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors no-underline" data-testid="signin-link">Sign In</a>
+          <a href="/signup" class="bg-indigo-600 text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-indigo-700 hover:shadow-lg hover:shadow-indigo-200 transition-all active:scale-95 no-underline" data-testid="get-started-link">
             Get Started
           </a>
         </div>
