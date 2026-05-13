@@ -25,15 +25,21 @@ const teacherEmail = `qa+${TS}@thetutortrack.test`;
 const teacherPassword = 'StrongPass!2026';
 const teacherName = `QA Teacher ${TS}`;
 
+// Onboarding journey must start as a Guest.
+// We override storageState to ignore the global auth.setup.ts session.
+test.use({ storageState: { cookies: [], origins: [] } });
+
 test.describe('Journey: landing -> signup -> add-student', () => {
   test('Landing page loads and shows primary nav', async ({ page }) => {
     await page.goto('/');
+    await page.waitForLoadState('networkidle');
+
     // Title is "The Tutor Track | AI-Powered Tutoring Platform in Kochi" (landing.html)
     await expect(page).toHaveTitle(/Tutor\s*Track/i);
     // Guest view shows "Sign In" link in header
-    await expect(page.getByTestId('signin-link').first()).toBeVisible();
+    await expect(page.getByTestId('signin-link').first()).toBeVisible({ timeout: 15000 });
     // Logo image present in header
-    await expect(page.getByTestId('header-logo').first()).toBeVisible();
+    await expect(page.getByTestId('header-logo').first()).toBeVisible({ timeout: 15000 });
   });
 
   test('Primary CTA reaches the signup page', async ({ page }) => {

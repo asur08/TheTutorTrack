@@ -42,6 +42,9 @@ jobs:
       - name: Initialize database
         run: python seed_dashboard_data.py
 
+      - name: Cleanup port 5005
+        run: fuser -k 5005/tcp || true
+
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
