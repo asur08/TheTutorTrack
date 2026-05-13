@@ -40,18 +40,6 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
-      - name: Boot Flask app
-        run: |
-          python -m flask --app app run --host 0.0.0.0 --port 5005 &
-          for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:5005/healthz >/dev/null; then
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "Flask did not come up" >&2
-          exit 1
-
       - name: Run journey spec
         run: npx playwright test tests/journey-onboarding.spec.ts --project=chromium
 
