@@ -164,12 +164,20 @@ def create_app(test_config=None):
     def index():
         from flask import render_template, redirect, url_for
         from flask_login import current_user
+        import os
+        
+        # Get hero carousel images
+        hero_dir = os.path.join(app.static_folder, 'images', 'hero_carousel')
+        carousel_images = []
+        if os.path.exists(hero_dir):
+            carousel_images = sorted([f for f in os.listdir(hero_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))])
+            
         if current_user.is_authenticated:
             try:
                 return redirect(url_for('dashboard'))
             except Exception:
-                return render_template('landing.html')
-        return render_template('landing.html')
+                return render_template('landing.html', carousel_images=carousel_images)
+        return render_template('landing.html', carousel_images=carousel_images)
 
     @app.route('/dashboard')
     def dashboard():

@@ -1,0 +1,13 @@
+
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5 text-center">
+    <div class="card p-5 shadow-sm">
+        <h1 class="display-4 text-success">Congratulations!</h1>
+        <p class="lead">You have successfully completed the lesson.</p>
+        <div class="mt-4">
+            <a href="{{ url_for('student.student_lessons') }}" class="btn btn-primary">Back to Lessons</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
