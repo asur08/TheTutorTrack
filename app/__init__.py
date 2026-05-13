@@ -86,6 +86,12 @@ def create_app(test_config=None):
 
     # --- Extensions ---
     db.init_app(app)
+    
+    # Auto-create tables in testing env to ensure CI stability
+    if os.environ.get('APP_ENV') == 'testing':
+        with app.app_context():
+            db.create_all()
+
     migrate.init_app(app, db)
     csrf.init_app(app)
     limiter.init_app(app)
