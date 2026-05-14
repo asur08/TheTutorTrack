@@ -75,6 +75,9 @@ def seed_lesson():
             db.session.add(student_profile)
             db.session.flush()
 
+        print(f"Student User ID: {student_user.id}")
+        print(f"Student Profile ID: {student_profile.id}, parent_id: {student_profile.parent_id}")
+
         # 5. Create a Lesson (ClassSession)
         lesson = ClassSession.query.filter_by(batch_id=batch.id, label='Intro to Physics').first()
         if not lesson:
@@ -89,6 +92,10 @@ def seed_lesson():
 
         db.session.commit()
         print(f"Seeded lesson with ID: {lesson.id}")
+        
+        # Verify
+        student_count = User.query.filter_by(role='student').count()
+        print(f"Total students in DB: {student_count}")
         return lesson.id
 
 if __name__ == "__main__":
