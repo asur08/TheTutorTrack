@@ -30,6 +30,7 @@ jobs:
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       FLASK_SECRET_KEY: ci-test-key-not-for-prod
+      APP_ENV: testing
     steps:
       - uses: actions/checkout@v4
         with:

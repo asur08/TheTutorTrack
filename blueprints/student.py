@@ -53,7 +53,6 @@ def student_dashboard():
         return redirect(url_for('dashboard'))
     
     if current_user.is_student_linked:
-        # Link session for existing student portal
         sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
         if sp:
             session['student_profile_id'] = sp.id

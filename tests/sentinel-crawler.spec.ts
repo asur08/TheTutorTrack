@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Sentinel: Navigation Crawler', () => {
   // Navigation items to test (mirrors navItems in app-sidebar.tsx)
   const routes = [
+    { name: 'Landing', path: '/' },
     { name: 'Dashboard', path: '/dashboard' },
     { name: 'My Classes', path: '/classes' },
     { name: 'Ledger', path: '/ledger' },
@@ -42,6 +43,20 @@ test.describe('Sentinel: Navigation Crawler', () => {
       // Verify Sidebar is present (means the layout loaded)
       // In mobile, it might be hidden, so we check for its existence in DOM
       await expect(page.locator('nav, aside, .sidebar').first()).toBeAttached();
+
+      // Pillar 4: Image Integrity
+      const images = await page.locator('img').all();
+      for (const img of images) {
+        const src = await img.getAttribute('src');
+        const isVisible = await img.isVisible();
+        if (src && isVisible) {
+          const isBroken = await img.evaluate((el: HTMLImageElement) => !el.complete || el.naturalWidth === 0);
+          if (isBroken) {
+            console.error(`Sentinel: Broken image detected at ${targetUrl}: ${src}`);
+          }
+          expect(isBroken, `Image with src "${src}" is broken at ${targetUrl}`).toBe(false);
+        }
+      }
 
       // Check for "Generic Error" text
       await expect(page.locator('body')).not.toContainText('Internal Server Error');

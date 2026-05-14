@@ -13,6 +13,7 @@ from werkzeug.security import generate_password_hash
 def seed_lesson():
     app = create_app()
     with app.app_context():
+        db.create_all()
         # 1. Create a Teacher (if not exists)
         teacher = User.query.filter_by(username='teacher@test.com').first()
         if not teacher:

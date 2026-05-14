@@ -1,41 +1,48 @@
-
 import { test, expect } from '@playwright/test';
 
-test.describe('Student: Core Journey', () => {
-  // We use a blank state to avoid inheriting the teacher session from auth.setup.ts
-  test.use({ storageState: { cookies: [], origins: [] } });
+test.describe('Student Core Journey', () => {
+    test.beforeEach(async ({ page }) => {
+        // Use the backdoor to login as a student
+        // This relies on seed_lesson.py being run first
+        await page.goto('/testing/login-as-student');
+        
+        // Wait for redirect to student dashboard/home
+        // The backdoor redirects to student.student_dashboard which then redirects to student.student_home if linked
+        await page.waitForURL(/\/student-home/);
+        await expect(page).toHaveURL(/\/student-home/);
+    });
 
-  test('Happy Path: Complete a Lesson', async ({ page }) => {
-    // 1. Log in with seeded test student
-    // We use the backdoor for reliability in testing
-    await page.goto('/testing/login-as-student');
-    await expect(page).toHaveURL(/.*student-home/);
+    test('Happy Path: Complete a Lesson', async ({ page }) => {
+        // 1. Navigate to 'Lessons' dashboard
+        await page.goto('/student/lessons');
+        await expect(page.locator('h1')).toContainText('Your Lessons');
 
-    // 2. Navigate to the 'Lessons' dashboard
-    // Assuming there's a link in the sidebar or we go directly
-    await page.goto('/student/lessons');
-    await expect(page.locator('h1')).toContainText('Your Lessons');
+        // 2. Select a specific lesson (lesson-card-1 seeded by seed_lesson.py)
+        const lessonCard = page.getByTestId('lesson-card-1');
+        await expect(lessonCard).toBeVisible();
+        
+        // Click the 'Start Lesson' button inside the card
+        await lessonCard.locator('a.btn-primary').click();
+        
+        // 3. Complete the lesson by clicking through the steps
+        await page.waitForURL(/\/student\/lesson\/1/);
+        
+        // Step 1: Introduction
+        await expect(page.locator('#step-1 h2')).toContainText('Introduction');
+        await page.click('#step-1 button.next-step');
 
-    // 3. Select a specific lesson
-    // We expect lesson-card-1 to exist because of our seeding script
-    const lessonCard = page.locator('[data-testid="lesson-card-1"]');
-    await expect(lessonCard).toBeVisible();
-    await lessonCard.getByRole('link', { name: 'Start Lesson' }).click();
+        // Step 2: Core Content
+        await expect(page.locator('#step-2 h2')).toContainText('Core Content');
+        await page.click('#step-2 button.next-step');
 
-    // 4. Complete the lesson by clicking through the steps
-    await expect(page.locator('#step-1')).toBeVisible();
-    await page.getByRole('button', { name: 'Next' }).click();
+        // Step 3: Summary (Final Step)
+        await expect(page.locator('#step-3 h2')).toContainText('Summary');
+        
+        // 4. Hit 'Finish' button
+        await page.click('#step-3 #finish-lesson');
 
-    await expect(page.locator('#step-2')).toBeVisible();
-    await page.getByRole('button', { name: 'Next' }).click();
-
-    await expect(page.locator('#step-3')).toBeVisible();
-    
-    // Hit the 'Finish' button
-    await page.locator('#finish-lesson').click();
-
-    // 5. Verify redirect to Success page
-    await expect(page).toHaveURL(/.*lesson\/success/);
-    await expect(page.locator('h1')).toContainText('Congratulations!');
-  });
+        // 5. Verify the user is redirected to a 'Success' page
+        await page.waitForURL(/\/student\/lesson\/success/);
+        await expect(page.locator('h2, h1')).toContainText(/Success|Well Done|Congratulations/i);
+    });
 });

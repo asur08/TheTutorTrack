@@ -41,9 +41,10 @@ ts = URLSafeTimedSerializer(os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-s
 
 
 def create_app(test_config=None):
+    root_path = os.path.dirname(os.path.abspath(__file__))
     app = Flask(__name__, 
-                static_folder='../static', 
-                template_folder='../templates')
+                static_folder=os.path.join(root_path, '..', 'static'), 
+                template_folder=os.path.join(root_path, '..', 'templates'))
     
     # --- Configuration ---
     # Load basic config from environment
@@ -54,6 +55,11 @@ def create_app(test_config=None):
     if db_url:
         if db_url.startswith('postgres://'):
             db_url = db_url.replace('postgres://', 'postgresql://', 1)
+        if db_url.startswith('sqlite:///') and not db_url.startswith('sqlite:////'):
+            # Make it absolute based on project root
+            db_name = db_url.replace('sqlite:///', '')
+            abs_db = os.path.abspath(os.path.join(app.root_path, '..', db_name))
+            db_url = f'sqlite:///{abs_db}'
         app.config['SQLALCHEMY_DATABASE_URI'] = db_url.strip()
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     else:
