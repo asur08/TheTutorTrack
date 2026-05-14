@@ -29,6 +29,9 @@ def login_as_admin():
 
 @bp.route('/testing/login-as-student')
 def login_as_student():
+    from flask import session, current_app
+    from app.models import StudentProfile
+    
     if not current_app.config.get('TESTING') and os.environ.get('APP_ENV') != 'testing':
         return "Not allowed", 403
         
@@ -36,8 +39,6 @@ def login_as_student():
     if user:
         login_user(user)
         # Ensure student session variables are set
-        from flask import session, current_app
-        from app.models import StudentProfile
         sp_count = StudentProfile.query.count()
         table_name = StudentProfile.__table__.name
         sp = StudentProfile.query.filter_by(parent_id=user.id).first()
