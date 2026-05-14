@@ -57,7 +57,9 @@ def create_app(test_config=None):
         app.config['SQLALCHEMY_DATABASE_URI'] = db_url.strip()
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     else:
-        app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///../tutortrack.db'
+        # Force absolute path to the root database to avoid instance/ confusion
+        root_db = os.path.abspath(os.path.join(app.root_path, '..', 'tutortrack.db'))
+        app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{root_db}'
     
     # S18 DEBUG: Print DB URI to console
     db_path = app.config['SQLALCHEMY_DATABASE_URI']
