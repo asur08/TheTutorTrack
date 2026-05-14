@@ -40,7 +40,7 @@ class StudentProfile(db.Model):
     name = db.Column(db.String(150), nullable=False)
     age = db.Column(db.Integer, nullable=True)
     batch_id = db.Column(db.Integer, db.ForeignKey("batches.id"), nullable=False)
-    parent_id = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=True)
+    parent_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     family_access_code = db.Column(db.String(20), unique=True, nullable=False)
     student_pin = db.Column(db.String(200), nullable=True)
     account_status = db.Column(db.String(20), default="pending")

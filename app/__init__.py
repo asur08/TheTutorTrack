@@ -59,6 +59,16 @@ def create_app(test_config=None):
     else:
         app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///../tutortrack.db'
     
+    # S18 DEBUG: Print DB URI to console
+    db_path = app.config['SQLALCHEMY_DATABASE_URI']
+    if db_path.startswith('sqlite:///'):
+        rel_path = db_path.replace('sqlite:///', '')
+        abs_path = os.path.abspath(rel_path)
+        file_size = os.path.getsize(abs_path) if os.path.exists(abs_path) else -1
+        print(f" * Using Database: {db_path} (Absolute: {abs_path}, Size: {file_size} bytes)")
+    else:
+        print(f" * Using Database: {db_path}")
+    
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
     app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
     

@@ -11,10 +11,15 @@ import {
   Mail,
 } from 'lucide-react';
 
+import heroImg from './assets/hero-education.jpg';
+import dashboardPreview from './assets/dashboard-preview.png';
+import logoImg from './assets/logo_v8.png';
+import questMapImg from './assets/quest-map-minimal.png';
+
 const Branding = () => (
   <div className="relative w-full px-8 sm:px-16 pt-12 pb-8 flex justify-end z-10">
     <a href="/" className="transition-all duration-500 hover:scale-105 active:scale-95 group">
-      <img src="/logo_v8.png" alt="TutorTrack Logo" className="h-24 md:h-36 w-auto object-contain" />
+      <img src={logoImg} alt="TutorTrack Logo" className="h-24 md:h-36 w-auto object-contain" />
     </a>
   </div>
 );
@@ -107,7 +112,7 @@ const Hero = () => (
           className="relative"
         >
           <div className="relative z-10 rounded-[2.5rem] overflow-hidden shadow-[0_50px_100px_-20px_rgba(79,70,229,0.2)] border border-slate-200/60 p-2 bg-white/50 backdrop-blur-sm">
-            <img src="/images/hero-education.jpg" alt="Education in Kochi" className="w-full h-auto rounded-[2rem]" />
+            <img src={dashboardPreview} alt="Teacher Dashboard" className="w-full h-auto rounded-[2rem]" />
           </div>
           
           <motion.div 
@@ -267,7 +272,7 @@ const QuestMapSection = () => (
           <div className="relative group">
             <div className="absolute inset-0 bg-indigo-600/5 rounded-[3rem] rotate-3 scale-105 group-hover:rotate-0 transition-transform duration-700"></div>
             <img 
-              src="/images/quest-map-minimal.png" 
+              src={questMapImg} 
               alt="AI Quest Map" 
               className="relative rounded-[2.5rem] shadow-2xl border border-slate-100 w-full z-10 hover:scale-[1.02] transition-transform duration-500"
             />
@@ -491,7 +496,7 @@ const Footer = () => (
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-12 mb-24">
         <div className="col-span-2 lg:col-span-2">
           <div className="flex items-center mb-8">
-            <img src="/logo_v8.png" alt="TutorTrack Logo" className="h-44 md:h-64 w-auto object-contain" />
+            <img src={logoImg} alt="TutorTrack Logo" className="h-44 md:h-64 w-auto object-contain" />
           </div>
           <p className="text-slate-500 mb-10 max-w-sm text-lg font-medium leading-relaxed">
             The most advanced AI-powered platform for tutors, parents, and students in Kochi. Redefining the future of education.
