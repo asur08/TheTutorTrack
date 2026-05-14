@@ -21,7 +21,6 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       FLASK_SECRET_KEY: ci-test-key-not-for-prod
       APP_ENV: testing
-      DATABASE_URL: sqlite:///tutortrack.db
     steps:
       - uses: actions/checkout@v4
 
@@ -40,7 +39,9 @@ jobs:
         run: npm ci || npm install
 
       - name: Initialize database
-        run: python seed_dashboard_data.py
+        run: |
+          python seed_dashboard_data.py
+          python scratch/seed_lesson.py
 
       - name: Cleanup port 5005
         run: fuser -k 5005/tcp || true
@@ -49,7 +50,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run journey spec
-        run: npx playwright test tests/journey-onboarding.spec.ts --project=chromium
+        run: npx playwright test tests/journey-onboarding.spec.ts tests/journey-core.spec.ts --project=chromium
 
       - name: Upload report on failure
         if: failure()
