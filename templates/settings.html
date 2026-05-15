@@ -67,7 +67,7 @@
       <h2 class="text-h2 text-on-background">Subscription & Trial</h2>
       <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100">
         <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
-        90-Day Free Trial
+        60-Day Free Trial
       </span>
     </div>
 
@@ -80,7 +80,7 @@
         <div>
           <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-2">Progress</p>
           <div class="h-1.5 bg-zinc-100 rounded-full overflow-hidden">
-            <div class="h-full bg-indigo-500 transition-all duration-1000 js-progress-bar" data-pct="{{ ((90 - current_user.trial_days_left) / 90 * 100) | round | int }}"></div>
+            <div class="h-full bg-indigo-500 transition-all duration-1000 js-progress-bar" data-pct="{{ ((60 - current_user.trial_days_left) / 60 * 100) | round | int }}"></div>
           </div>
         </div>
       </div>

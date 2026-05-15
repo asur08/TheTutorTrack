@@ -154,47 +154,74 @@
     <!-- Included Features -->
     <div class="mb-32">
         <div class="text-center mb-16">
-            <h2 class="text-3xl font-bold text-slate-900 tracking-tight">Everything you need to grow</h2>
+            <h2 class="text-3xl font-bold text-slate-900 tracking-tight mb-4">Everything you need to grow</h2>
+            <p class="text-lg text-slate-600 max-w-2xl mx-auto">All plans—from Free to Enterprise—include these core tools to automate your academy and save you hours every week.</p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {% set features = [
-                ('Full student portal', 'school'),
-                ('Parent portal tracking', 'family_restroom'),
-                ('AI-generated quizzes', 'bolt'),
-                ('Vision-powered grading', 'photo_camera'),
-                ('Automated fee ledgers', 'account_balance_wallet'),
-                ('AI-drafted updates', 'forum'),
-                ('Syllabus Quest Maps', 'map'),
-                ('Class analytics', 'bar_chart')
+                ('Full student portal', 'graduation-cap', 'Engage students with gamified learning.'),
+                ('Parent portal tracking', 'users', 'Real-time updates for peace of mind.'),
+                ('AI-generated quizzes', 'zap', 'Instantly test retention.'),
+                ('Vision-powered grading', 'camera', 'Grade papers with a snap.'),
+                ('Automated fee ledgers', 'wallet', 'Never miss a payment again.'),
+                ('AI-drafted updates', 'message-square', 'Professional parent comms.'),
+                ('Syllabus Quest Maps', 'map', 'Visualize learning journeys.'),
+                ('Class analytics', 'bar-chart', 'Identify weak points instantly.')
             ] %}
-            {% for feature, icon in features %}
-            <div class="flex flex-col gap-4 p-8 bg-white rounded-3xl border border-slate-100 hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all group">
-                <div class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
-                    <span class="material-symbols-outlined text-[20px]">{{ icon }}</span>
+            {% for feature, icon, desc in features %}
+            <div class="flex flex-col gap-3 p-8 bg-white rounded-3xl border border-slate-100 hover:border-indigo-200 hover:shadow-lg hover:shadow-indigo-50 transition-all group h-full">
+                <div class="w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors mb-2">
+                    <i data-lucide="{{ icon }}" class="w-6 h-6"></i>
                 </div>
-                <span class="font-bold text-slate-900">{{ feature }}</span>
+                <h3 class="font-bold text-slate-900">{{ feature }}</h3>
+                <p class="text-sm text-slate-500 leading-relaxed">{{ desc }}</p>
             </div>
             {% endfor %}
         </div>
     </div>
 
+    <!-- FAQ Section -->
+    <div class="mb-32 max-w-4xl mx-auto">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-slate-900 tracking-tight">Frequently Asked Questions</h2>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="bg-slate-50 p-6 rounded-2xl">
+                <h4 class="font-bold text-slate-900 mb-2">Can I export my data?</h4>
+                <p class="text-sm text-slate-600">Yes, you own your data. Export your student records and financial ledgers as CSV at any time.</p>
+            </div>
+            <div class="bg-slate-50 p-6 rounded-2xl">
+                <h4 class="font-bold text-slate-900 mb-2">What happens when I hit my student limit?</h4>
+                <p class="text-sm text-slate-600">We'll gently notify you. You can upgrade seamlessly without losing any past data.</p>
+            </div>
+            <div class="bg-slate-50 p-6 rounded-2xl">
+                <h4 class="font-bold text-slate-900 mb-2">Is there a contract?</h4>
+                <p class="text-sm text-slate-600">No, you can cancel at any time. There are no hidden setup fees or cancellation charges.</p>
+            </div>
+            <div class="bg-slate-50 p-6 rounded-2xl">
+                <h4 class="font-bold text-slate-900 mb-2">Do parents need to pay for the app?</h4>
+                <p class="text-sm text-slate-600">No, the Parent Portal and Student Portal are completely free for your clients.</p>
+            </div>
+        </div>
+    </div>
+
     <!-- Trial Callout -->
-    <div class="bg-zinc-950 rounded-[3rem] p-12 md:p-20 text-center relative overflow-hidden shadow-2xl">
+    <div class="bg-indigo-950 rounded-[3rem] p-12 md:p-20 text-center relative overflow-hidden shadow-2xl border border-indigo-900">
         <div class="relative z-10 space-y-8">
-            <h2 class="text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">Start free. No credit card needed.</h2>
-            <p class="text-xl text-zinc-400 max-w-2xl mx-auto leading-relaxed">
-                Every new teacher gets 90 days completely free on the Pro plan. Experience the power of AI-driven tutoring before you pay a single rupee.
+            <h2 class="text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">Ready to automate your academy?</h2>
+            <p class="text-xl text-indigo-200 max-w-2xl mx-auto leading-relaxed">
+                Start with our Free forever plan, or try Pro with our 60-day risk-free trial. No credit card required.
             </p>
-            <div class="pt-4">
-                <a href="{{ url_for('auth.signup', role='teacher') }}" class="inline-flex items-center gap-3 bg-white text-zinc-900 px-10 py-5 rounded-2xl font-black hover:bg-zinc-200 transition-all active:scale-95 shadow-xl no-underline">
-                    Start Your 90-Day Free Trial
-                    <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+            <div class="pt-4 flex flex-col sm:flex-row gap-4 justify-center items-center">
+                <a href="{{ url_for('auth.signup', role='teacher') }}" class="inline-flex items-center gap-3 bg-white text-indigo-900 px-10 py-5 rounded-2xl font-black hover:bg-slate-100 transition-all active:scale-95 shadow-xl no-underline">
+                    Get Started with Free
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
                 </a>
             </div>
         </div>
         <!-- Decorative bg -->
-        <div class="absolute -right-20 -bottom-20 w-80 h-80 bg-primary/20 rounded-full blur-3xl"></div>
-        <div class="absolute -left-20 -top-20 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl"></div>
+        <div class="absolute -right-20 -bottom-20 w-80 h-80 bg-indigo-500/20 rounded-full blur-3xl"></div>
+        <div class="absolute -left-20 -top-20 w-80 h-80 bg-indigo-500/20 rounded-full blur-3xl"></div>
     </div>
 </div>
 {% endblock %}
