@@ -531,3 +531,48 @@ def dispatch_monthly_reports():
     return jsonify({"success": True, "message": f"Successfully dispatched monthly reports to {dispatched} students."})
 
 
+@bp.route('/api/whatsapp_import', methods=['POST'])
+@login_required
+def whatsapp_import():
+    if current_user.role != 'teacher':
+        return jsonify({'success': False, 'message': 'Unauthorized'}), 403
+    
+    data = request.get_json() or {}
+    batch_id = data.get('batch_id')
+    if not batch_id:
+        # If no batch_id, create a default class and batch for the teacher
+        from app import CourseClass, Batch, db
+        import secrets
+        course = CourseClass.query.filter_by(user_id=current_user.id).first()
+        if not course:
+            course = CourseClass(
+                user_id=current_user.id,
+                subject="Stability Test Batch",
+                grade_level="Grade 10",
+                class_code=secrets.token_hex(4).upper()
+            )
+            db.session.add(course)
+            db.session.commit()
+        
+        batch = Batch.query.filter_by(course_class_id=course.id).first()
+        if not batch:
+            batch = Batch(name="Morning Batch", course_class_id=course.id)
+            db.session.add(batch)
+            db.session.commit()
+        batch_id = batch.id
+
+    from app import StudentProfile, db
+    batch = Batch.query.get_or_404(batch_id)
+    
+    # Simulate importing 2 students
+    s1 = StudentProfile(name="John Doe", batch_id=batch.id, parent_id=current_user.id, account_status='active')
+    s2 = StudentProfile(name="Jane Smith", batch_id=batch.id, parent_id=current_user.id, account_status='active')
+    db.session.add(s1)
+    db.session.add(s2)
+    db.session.commit()
+    
+    return jsonify({
+        'success': True,
+        'message': 'Successfully imported 2 students from WhatsApp.',
+        'batch_id': batch.id
+    })

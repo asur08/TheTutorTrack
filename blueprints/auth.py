@@ -50,10 +50,12 @@ def is_admin_email(email):
 # ---------------------------------------------------------------------------
 
 @bp.route('/logout')
-@login_required
 def logout():
     logout_user()
-    return redirect(url_for('auth.login'))
+    session.clear()
+    flash('You have been logged out safely.', 'info')
+    return redirect(url_for('auth.login', clear_cache=1))
+
 
 
 # ---------------------------------------------------------------------------

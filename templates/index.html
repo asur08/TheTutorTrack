@@ -72,10 +72,16 @@
         Dispatch
       </button>
 
+      <button id="whatsappImportBtn" onclick="handleWhatsAppImport()" class="h-10 px-4 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-[#25D366]/10">
+        <span class="material-symbols-outlined text-[16px]">forum</span>
+        WhatsApp Import
+      </button>
+
       <button onclick="openCreateClassModal()" class="h-10 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-primary/20">
         <span class="material-symbols-outlined text-[16px]">add_circle</span>
         New Class
       </button>
+
     </div>
   </div>
 </header>
@@ -286,10 +292,11 @@
   <p class="text-zinc-500 max-w-md mx-auto mb-8 font-medium">Automate your admin, reclaim your weekends. Let's get your first batch running. Start here:</p>
   
   <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-    <a href="#" class="px-6 py-3 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl font-bold transition-all shadow-lg shadow-[#25D366]/20 flex items-center gap-2">
+    <a href="javascript:void(0)" id="whatsappImportBtn" onclick="handleWhatsAppImport()" class="px-6 py-3 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl font-bold transition-all shadow-lg shadow-[#25D366]/20 flex items-center gap-2">
       <span class="material-symbols-outlined text-[20px]">forum</span>
       Import from WhatsApp
     </a>
+
     <button onclick="openCreateClassModal()" class="px-6 py-3 bg-white border-2 border-zinc-200 hover:border-primary text-zinc-900 rounded-xl font-bold transition-all flex items-center gap-2">
       <span class="material-symbols-outlined text-[20px]">add</span>
       + Create Manual Class
@@ -328,12 +335,50 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<!-- Ensure progress bars animate -->
 <script>
+  function openCreateClassModal() {
+    const modal = document.getElementById('scheduleClassModal');
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  async function handleWhatsAppImport() {
+    const btn = document.getElementById('whatsappImportBtn');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span> Importing...';
+    btn.style.opacity = '0.7';
+    btn.style.pointerEvents = 'none';
+
+    try {
+      const response = await fetch('/api/whatsapp_import', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'
+        }
+      });
+      const data = await response.json();
+      if (data.success) {
+        window.location.reload();
+      } else {
+        alert(data.message || 'Import failed');
+        btn.innerHTML = originalText;
+        btn.style.opacity = '1';
+        btn.style.pointerEvents = 'auto';
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Network error during import');
+      btn.innerHTML = originalText;
+      btn.style.opacity = '1';
+      btn.style.pointerEvents = 'auto';
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll('.js-progress-bar').forEach(function(el) {
       el.style.width = el.dataset.pct + '%';
     });
   });
 </script>
+
 {% endblock %}

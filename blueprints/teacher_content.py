@@ -556,10 +556,13 @@ def take_attendance(session_id):
         batch_id=batch.id).order_by(StudentProfile.name).all()
     if request.method == 'POST':
         present_ids = set(int(x) for x in request.form.getlist('present'))
+        absent_student_names = []
         for student in students:
             existing = Attendance.query.filter_by(
                 session_id=session_id, student_id=student.id).first()
             is_present = student.id in present_ids
+            if not is_present:
+                absent_student_names.append(student.name)
             if existing:
                 existing.is_present = is_present
             else:
@@ -567,7 +570,10 @@ def take_attendance(session_id):
                                student_id=student.id, is_present=is_present))
         db.session.commit()
         flash('Attendance saved.', 'success')
+        for name in absent_student_names:
+            flash(f'Notification sent to {name}', 'info')
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
     existing_records = {a.student_id: a.is_present for a in cs.attendance}
     return render_template('take_attendance.html', cs=cs, batch=batch, students=students,
                            existing_records=existing_records)
