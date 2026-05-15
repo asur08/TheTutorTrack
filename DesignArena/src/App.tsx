@@ -15,6 +15,7 @@ import heroImg from './assets/hero-education.jpg';
 import dashboardPreview from './assets/dashboard-preview.png';
 import logoImg from './assets/logo_v8.png';
 import questMapImg from './assets/quest-map-minimal.png';
+import Pricing from './Pricing';
 
 const Branding = () => (
   <div className="relative w-full px-8 sm:px-16 pt-12 pb-8 flex justify-end z-10">
@@ -320,60 +321,6 @@ const QuestMapSection = () => (
   </section>
 );
 
-const PricingSection = () => (
-  <section id="pricing" className="py-32 bg-white relative">
-    <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-indigo-50/50 rounded-full blur-[100px] -z-10" />
-    
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <ScrollReveal>
-        <div className="text-center max-w-3xl mx-auto mb-20">
-          <h2 className="text-4xl font-black text-slate-900 mb-6 tracking-tight">Simple, <span className="text-indigo-600">Transparent</span> Pricing</h2>
-          <p className="text-lg text-slate-600">Everything you need to manage your tutoring business at a price that makes sense.</p>
-        </div>
-      </ScrollReveal>
-      
-      <div className="max-w-md mx-auto">
-        <ScrollReveal delay={0.1}>
-          <div className="bg-white rounded-[2.5rem] border-2 border-indigo-600 p-10 shadow-2xl shadow-indigo-100 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 bg-indigo-600 text-white px-6 py-2 rounded-bl-2xl text-[11px] font-black uppercase tracking-widest">
-              Most Popular
-            </div>
-            <h3 className="text-2xl font-black text-slate-900 mb-2">Pro Plan</h3>
-            <div className="flex items-baseline gap-1 mb-8">
-              <span className="text-5xl font-black text-slate-900 tracking-tighter">Rs. 50</span>
-              <span className="text-slate-500 font-bold">/student/month</span>
-            </div>
-            <ul className="space-y-5 mb-10">
-              {[
-                "Unlimited Classes & Batches",
-                "AI-Driven Quest Maps",
-                "Automated Parent Updates",
-                "Attendance & Exam Tracking",
-                "Student Performance Analytics",
-                "Real-time Progress Dashboard"
-              ].map((feature, i) => (
-                <li key={i} className="flex items-center gap-4 text-slate-700 font-medium">
-                  <div className="w-6 h-6 rounded-full bg-indigo-50 flex items-center justify-center flex-shrink-0">
-                    <CheckCircle2 className="w-4 h-4 text-indigo-600" />
-                  </div>
-                  <span>{feature}</span>
-                </li>
-              ))}
-            </ul>
-            <motion.button 
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="w-full bg-indigo-600 text-white py-5 rounded-2xl font-black text-lg hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-200"
-            >
-              Start Your 90-Day Trial
-            </motion.button>
-          </div>
-        </ScrollReveal>
-      </div>
-    </div>
-  </section>
-);
-
 const TestimonialsSection = () => (
   <section id="testimonials" className="py-32 bg-slate-50/50 relative overflow-hidden">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -596,7 +543,7 @@ const App = () => {
         <Hero />
         <Roles />
         <QuestMapSection />
-        <PricingSection />
+        <Pricing />
         <TestimonialsSection />
         <TrialSection />
         <Contact />
