@@ -49,6 +49,12 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
+      - name: Supabase RLS Security Audit
+        run: node scripts/verify-rls.js
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
       - name: Run journey spec
         run: npx playwright test tests/journey-onboarding.spec.ts tests/journey-core.spec.ts --project=chromium
 
