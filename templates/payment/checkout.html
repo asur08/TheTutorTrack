@@ -9,25 +9,41 @@
         <!-- Left Side: Order Summary -->
         <div class="p-8 md:p-12 md:w-1/2 bg-zinc-50 border-b md:border-b-0 md:border-r border-zinc-100">
             <p class="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-2">Order Summary</p>
-            <h2 class="text-3xl font-black text-zinc-900 mb-6">TutorTrack Pro</h2>
+            <h2 class="text-3xl font-black text-zinc-900 mb-6">
+                {% if payment_type == 'premium_insight' %}
+                    AI Deep Dive
+                {% elif payment_type == 'student_fee' %}
+                    Monthly Fees
+                {% else %}
+                    TutorTrack Pro
+                {% endif %}
+            </h2>
             
             <ul class="space-y-4 mb-8">
-                <li class="flex items-center gap-3 text-zinc-600 font-medium">
-                    <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
-                    Unlimited Classes & Students
-                </li>
-                <li class="flex items-center gap-3 text-zinc-600 font-medium">
-                    <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
-                    WhatsApp Automation Logs
-                </li>
-                <li class="flex items-center gap-3 text-zinc-600 font-medium">
-                    <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
-                    AI Assistant Insights
-                </li>
-                <li class="flex items-center gap-3 text-zinc-600 font-medium">
-                    <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
-                    Premium Support
-                </li>
+                {% if payment_type == 'premium_insight' %}
+                    <li class="flex items-center gap-3 text-zinc-600 font-medium">
+                        <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
+                        Advanced Performance Analysis
+                    </li>
+                    <li class="flex items-center gap-3 text-zinc-600 font-medium">
+                        <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
+                        Predictive Learning Gaps
+                    </li>
+                {% elif payment_type == 'student_fee' %}
+                    <li class="flex items-center gap-3 text-zinc-600 font-medium">
+                        <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
+                        Official Fee Payment
+                    </li>
+                    <li class="flex items-center gap-3 text-zinc-600 font-medium">
+                        <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
+                        Instant Confirmation
+                    </li>
+                {% else %}
+                    <li class="flex items-center gap-3 text-zinc-600 font-medium">
+                        <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
+                        All Premium Features
+                    </li>
+                {% endif %}
             </ul>
             
             <div class="pt-6 border-t border-zinc-200">
@@ -47,7 +63,7 @@
             <p class="text-zinc-500 mb-8 max-w-xs mx-auto">Complete your payment securely via Razorpay. We support UPI, Cards, and Netbanking.</p>
             
             <button id="rzp-button" class="w-full h-14 bg-primary hover:bg-primary-dark text-white rounded-2xl text-lg font-bold transition-all shadow-xl shadow-primary/20 flex items-center justify-center gap-3 active:scale-[0.98]">
-                Pay Now
+                Pay ₹{{ order.amount / 100 }} Now
                 <span class="material-symbols-outlined">arrow_forward</span>
             </button>
             
@@ -67,11 +83,9 @@ const options = {
     "amount": "{{ order.amount }}",
     "currency": "{{ order.currency }}",
     "name": "TutorTrack AI",
-    "description": "TutorTrack Pro Subscription",
-    "image": "/static/images/logo_v8.png",
+    "description": "{% if payment_type == 'premium_insight' %}AI Deep Dive Unlock{% else %}Fee Payment{% endif %}",
     "order_id": "{{ order.id }}",
     "handler": function (response){
-        // Verify payment on server
         fetch("{{ url_for('payment.verify') }}", {
             method: "POST",
             headers: {
@@ -87,16 +101,19 @@ const options = {
         .then(res => res.json())
         .then(data => {
             if(data.status === "success") {
-                window.location.href = "{{ url_for('teacher.dashboard') }}?payment=success";
+                window.location.href = data.redirect || "{{ url_for('parent.parent_dashboard') }}?payment=success";
             } else {
-                alert("Payment verification failed. Please contact support.");
+                alert("Payment verification failed: " + (data.message || "Unknown error"));
             }
+        })
+        .catch(err => {
+            console.error("Verification error:", err);
+            alert("An error occurred during verification.");
         });
     },
     "prefill": {
         "name": "{{ user.display_name or user.username }}",
-        "email": "{{ user.username }}",
-        "contact": ""
+        "email": "{{ user.username }}"
     },
     "theme": {
         "color": "#4F46E5"
@@ -108,4 +125,5 @@ document.getElementById('rzp-button').onclick = function(e){
     e.preventDefault();
 }
 </script>
+
 {% endblock %}
