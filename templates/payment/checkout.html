@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout — TutorTrack AI{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+    <div class="bg-white rounded-3xl border border-zinc-100 shadow-sm overflow-hidden flex flex-col md:flex-row">
+        
+        <!-- Left Side: Order Summary -->
+        <div class="p-8 md:p-12 md:w-1/2 bg-zinc-50 border-b md:border-b-0 md:border-r border-zinc-100">
+            <p class="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-2">Order Summary</p>
+            <h2 class="text-3xl font-black text-zinc-900 mb-6">TutorTrack Pro</h2>
+            
+            <ul class="space-y-4 mb-8">
+                <li class="flex items-center gap-3 text-zinc-600 font-medium">
+                    <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
+                    Unlimited Classes & Students
+                </li>
+                <li class="flex items-center gap-3 text-zinc-600 font-medium">
+                    <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
+                    WhatsApp Automation Logs
+                </li>
+                <li class="flex items-center gap-3 text-zinc-600 font-medium">
+                    <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
+                    AI Assistant Insights
+                </li>
+                <li class="flex items-center gap-3 text-zinc-600 font-medium">
+                    <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
+                    Premium Support
+                </li>
+            </ul>
+            
+            <div class="pt-6 border-t border-zinc-200">
+                <div class="flex justify-between items-center">
+                    <span class="text-zinc-500 font-bold">Total Amount</span>
+                    <span class="text-2xl font-black text-zinc-900">₹{{ order.amount / 100 }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Action -->
+        <div class="p-8 md:p-12 md:w-1/2 flex flex-col justify-center items-center text-center">
+            <div class="w-20 h-20 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mb-6">
+                <span class="material-symbols-outlined text-[40px]">account_balance_wallet</span>
+            </div>
+            <h3 class="text-2xl font-extrabold text-zinc-900 mb-2">Secure Checkout</h3>
+            <p class="text-zinc-500 mb-8 max-w-xs mx-auto">Complete your payment securely via Razorpay. We support UPI, Cards, and Netbanking.</p>
+            
+            <button id="rzp-button" class="w-full h-14 bg-primary hover:bg-primary-dark text-white rounded-2xl text-lg font-bold transition-all shadow-xl shadow-primary/20 flex items-center justify-center gap-3 active:scale-[0.98]">
+                Pay Now
+                <span class="material-symbols-outlined">arrow_forward</span>
+            </button>
+            
+            <div class="mt-8 flex items-center justify-center gap-2 opacity-50 grayscale">
+                <img src="https://razorpay.com/assets/razorpay-glyph.svg" alt="Razorpay" class="h-4">
+                <span class="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Powered by Razorpay</span>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+const options = {
+    "key": "{{ key_id }}",
+    "amount": "{{ order.amount }}",
+    "currency": "{{ order.currency }}",
+    "name": "TutorTrack AI",
+    "description": "TutorTrack Pro Subscription",
+    "image": "/static/images/logo_v8.png",
+    "order_id": "{{ order.id }}",
+    "handler": function (response){
+        // Verify payment on server
+        fetch("{{ url_for('payment.verify') }}", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": "{{ csrf_token() }}"
+            },
+            body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.status === "success") {
+                window.location.href = "{{ url_for('teacher.dashboard') }}?payment=success";
+            } else {
+                alert("Payment verification failed. Please contact support.");
+            }
+        });
+    },
+    "prefill": {
+        "name": "{{ user.display_name or user.username }}",
+        "email": "{{ user.username }}",
+        "contact": ""
+    },
+    "theme": {
+        "color": "#4F46E5"
+    }
+};
+const rzp1 = new Razorpay(options);
+document.getElementById('rzp-button').onclick = function(e){
+    rzp1.open();
+    e.preventDefault();
+}
+</script>
+{% endblock %}

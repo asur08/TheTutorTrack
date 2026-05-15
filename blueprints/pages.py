@@ -55,6 +55,11 @@ def privacy():
 def terms():
     return render_template('terms.html')
 
+@bp.route('/refund')
+def refund():
+    return render_template('refund.html')
+
+
 @bp.route('/contact')
 def contact():
     return render_template('contact.html')
