@@ -199,7 +199,7 @@
         <!-- Tutor Card -->
         <div class="role-card bg-white rounded-2xl border border-slate-100 shadow-sm transition-all group cursor-default overflow-hidden flex flex-col h-full">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/feature_cards/Tutor.jpg') }}" alt="Tutor using TutorTrack AI for class management" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Tutor.jpg') }}" alt="Tutor using TutorTrack AI for class management" loading="lazy" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-10 flex flex-col flex-1">
@@ -216,7 +216,7 @@
         <!-- Parent Card -->
         <div class="role-card bg-white rounded-2xl border border-slate-100 shadow-sm transition-all group cursor-default overflow-hidden flex flex-col h-full">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/feature_cards/Parent.jpg') }}" alt="Parent monitoring student progress via TutorTrack AI" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Parent.jpg') }}" alt="Parent monitoring student progress via TutorTrack AI" loading="lazy" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-10 flex flex-col flex-1">
@@ -233,7 +233,7 @@
         <!-- Student Card -->
         <div class="role-card bg-white rounded-2xl border border-slate-100 shadow-sm transition-all group cursor-default overflow-hidden flex flex-col h-full">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/feature_cards/Student.jpg') }}" alt="Student engaging with personalized learning quest on TutorTrack AI" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Student.jpg') }}" alt="Student engaging with personalized learning quest on TutorTrack AI" loading="lazy" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-10 flex flex-col flex-1">
@@ -401,7 +401,7 @@
             </li>
           </ul>
           <a href="/signup" class="w-full bg-slate-100 text-slate-900 py-4 rounded-xl font-bold hover:bg-slate-200 transition-all text-center block no-underline mt-auto">
-            Get Started
+            Get Started for Free
           </a>
         </div>
 
@@ -473,8 +473,9 @@
         <!-- Enterprise -->
         <div class="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm flex flex-col h-full hover:shadow-lg transition-all">
           <h3 class="text-xl font-bold text-slate-900 mb-2">Enterprise</h3>
-          <div class="flex items-baseline gap-1 mb-2">
+          <div class="mb-2">
             <span class="text-4xl font-extrabold text-slate-900">Custom</span>
+            <span class="block text-sm text-slate-500 font-medium mt-1">Pricing on request</span>
           </div>
           <p class="text-sm text-slate-500 font-semibold mb-6 pb-6 border-b border-slate-100">100+ Students</p>
           <ul class="space-y-4 mb-8 flex-1">
@@ -495,8 +496,9 @@
               <span class="text-sm font-medium">Priority 24/7 Help</span>
             </li>
           </ul>
-          <a href="/signup" class="w-full bg-white text-slate-900 border-2 border-slate-200 py-3.5 rounded-xl font-bold hover:border-slate-300 hover:bg-slate-50 transition-all text-center block no-underline mt-auto">
-            Start 60-Day Free Trial
+          <a href="mailto:billing@thetutortrack.com?subject=Enterprise%20Plan%20Inquiry%20-%20TutorTrack%20AI&body=Hi%20TutorTrack%20Team%2C%0A%0AI%20am%20interested%20in%20the%20Enterprise%20plan%20for%20my%20coaching%20center.%20I%20currently%20manage%20%5BNumber%5D%20students.%20Please%20get%20in%20touch.%0A%0AThank%20you."
+             class="w-full border-2 border-[#7C3AED] text-[#7C3AED] py-3.5 rounded-xl font-bold hover:bg-[#7C3AED] hover:text-white transition-all text-center block no-underline mt-auto">
+            Talk to Sales
           </a>
         </div>
 

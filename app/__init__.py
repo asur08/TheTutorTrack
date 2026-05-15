@@ -1,6 +1,7 @@
 import os
 import sys
 import logging
+import sentry_sdk
 from flask import Flask, session, request
 from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_login import current_user
@@ -33,11 +34,24 @@ import google.genai as genai
 from google.genai import types as genai_types
 from itsdangerous import URLSafeTimedSerializer
 
+# --- Sentry — Server-side error monitoring ---
+# Initialized before the app is created so it captures ALL errors,
+# including startup failures. Silently disabled if SENTRY_DSN is not set.
+_sentry_dsn = os.environ.get('SENTRY_DSN')
+if _sentry_dsn:
+    sentry_sdk.init(
+        dsn=_sentry_dsn,
+        send_default_pii=True,          # captures user info, request headers
+        traces_sample_rate=1.0,         # 100% of transactions for performance monitoring
+        profiles_sample_rate=1.0,       # profiling (tune down in high-traffic prod)
+    )
+
 # Global logger for blueprints
 log = logging.getLogger('app')
 
 # Token serializer for password resets
 ts = URLSafeTimedSerializer(os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-secret-key'))
+
 
 
 def create_app(test_config=None):

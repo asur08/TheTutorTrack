@@ -36,6 +36,8 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
+    "@sentry/react": "^10.53.1",
+    "@supabase/supabase-js": "^2.105.4",
     "@tailwindcss/vite": "^4.2.4",
     "framer-motion": "^12.38.0"
   }

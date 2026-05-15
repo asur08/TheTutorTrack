@@ -391,7 +391,23 @@ document.addEventListener('DOMContentLoaded', () => {
     googleBtn.onmouseenter = () => animate(googleBtn, { scale: 1.02 });
     googleBtn.onmouseleave = () => animate(googleBtn, { scale: 1 });
   }
+
+  // Operation Bulletproof: Session/Cache Invalidation
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('clear_cache') === '1') {
+    console.log('🛡️ Bulletproof: Clearing local session cache...');
+    localStorage.clear();
+    sessionStorage.clear();
+    // Clear Supabase session specifically if stored under a standard key
+    const supabaseKeys = Object.keys(localStorage).filter(k => k.startsWith('sb-'));
+    supabaseKeys.forEach(k => localStorage.removeItem(k));
+    
+    // Clean URL
+    const newUrl = window.location.pathname;
+    window.history.replaceState({}, document.title, newUrl);
+  }
 });
 </script>
+
 
 {% endblock %}

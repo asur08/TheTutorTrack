@@ -20,11 +20,34 @@
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css"/>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://browser.sentry-cdn.com/8.54.0/bundle.tracing.replay.min.js" crossorigin="anonymous"></script>
 <script>
+  // Sentry — "Eye in the Sky" error monitoring
+  // DSN is injected from Flask config (SENTRY_DSN env var).
+  // If not set, Sentry is disabled silently (no error thrown).
+  var _sentryDsn = "{{ config.get('SENTRY_DSN', '') }}";
+  if (_sentryDsn) {
+    Sentry.init({
+      dsn: _sentryDsn,
+      integrations: [
+        Sentry.browserTracingIntegration(),
+        Sentry.replayIntegration(),
+      ],
+      // Performance Monitoring — sample 100% in dev, tune down in prod
+      tracesSampleRate: 1.0,
+      // Session Replay: record 10% of sessions, 100% on error
+      replaysSessionSampleRate: 0.1,
+      replaysOnErrorSampleRate: 1.0,
+    });
+  }
+
+  // Fallback global error handler (catches errors before Sentry loads)
   window.onerror = function(message, source, lineno, colno, error) {
     console.error('Global Error Captured:', { message, source, lineno, colno, error });
-    // Attempt to notify user or logging service (can be expanded later)
   };
+  window.addEventListener('unhandledrejection', function(event) {
+    console.error('Unhandled Promise Rejection:', event.reason);
+  });
 </script>
 <script>
   tailwind.config = {
