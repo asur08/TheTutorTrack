@@ -279,4 +279,8 @@ def create_app(test_config=None):
     if _login_view:
         app.view_functions['auth.login'] = _student_pin_limit(_login_view)
 
+    from blueprints.payment import bp as payment_bp
+    app.register_blueprint(payment_bp)
+
     return app
+
