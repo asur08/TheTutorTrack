@@ -137,7 +137,13 @@
                 </div>
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-xs font-black text-zinc-900">{% if item.pending_fees_count > 0 %}Due Action{% else %}Settled{% endif %}</p>
+                        <p class="text-xs font-black text-zinc-900">
+                            {% if item.pending_fees_count > 0 %}
+                                <a href="{{ url_for('payment.checkout', payment_type='student_fee', item_id=item.fee_records[0].id) }}" class="text-red-600 hover:underline">Pay Now (₹{{ item.fee_records[0].amount_due }})</a>
+                            {% else %}
+                                Settled
+                            {% endif %}
+                        </p>
                         <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">Recent Record</p>
                     </div>
                     {% if item.pending_fees_count > 0 %}
@@ -173,14 +179,12 @@
                                 Go beyond basic scores. Our proprietary Data Moat analysis synthesizes attendance, homework velocity, and quiz metrics to reveal hidden learning gaps and predict future academic performance.
                             </p>
                         </div>
-                        <form action="{{ url_for('parent.unlock_insight', student_id=item.child.id) }}" method="POST" class="shrink-0">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="h-10 px-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-black text-[10px] uppercase tracking-widest rounded-lg hover:shadow-lg hover:shadow-indigo-500/20 transition-all whitespace-nowrap transform hover:-translate-y-0.5">
-                                Unlock Deep Dive — ₹99
-                            </button>
-                        </form>
+                        <a href="{{ url_for('payment.checkout', payment_type='premium_insight', item_id=item.child.id) }}" class="h-10 px-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-black text-[10px] uppercase tracking-widest rounded-lg hover:shadow-lg hover:shadow-indigo-500/20 transition-all whitespace-nowrap transform hover:-translate-y-0.5 flex items-center justify-center">
+                            Unlock Deep Dive — ₹99
+                        </a>
                     </div>
                     {% endif %}
+
                 </div>
             </div>
         </div>

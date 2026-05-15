@@ -30,6 +30,8 @@ _RECOMMENDED_PROD_ENV = (
     "GOOGLE_CLIENT_SECRET",
     "MAIL_USERNAME",
     "MAIL_PASSWORD",
+    "RAZORPAY_KEY_ID",
+    "RAZORPAY_KEY_SECRET",
 )
 
 
@@ -155,6 +157,10 @@ class Config:
 
     # --- Token signing ---
     TOKEN_SIGNING_KEY: str = os.environ.get("TOKEN_SIGNING_KEY", SECRET_KEY)
+
+    # --- Razorpay ---
+    RAZORPAY_KEY_ID: str | None = os.environ.get("RAZORPAY_KEY_ID")
+    RAZORPAY_KEY_SECRET: str | None = os.environ.get("RAZORPAY_KEY_SECRET")
 
     # --- Allowed upload extensions ---
     ALLOWED_UPLOAD_EXTENSIONS: set[str] = {

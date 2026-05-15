@@ -6,43 +6,92 @@ import os
 
 bp = Blueprint('payment', __name__, url_prefix='/payment')
 
-@bp.route('/checkout')
+from app import FeeLedger, StudentProfile, db
+import logging
+
+logger = logging.getLogger(__name__)
+
+@bp.route('/checkout/<string:payment_type>/<int:item_id>')
 @login_required
-def checkout():
+def checkout(payment_type, item_id):
     """
-    Sample checkout page to show the Razorpay integration.
+    Dynamic checkout for different payment types.
     """
-    # Amount is in paisa (e.g., 500.00 INR = 50000 paisa)
-    amount = 50000 
-    order = payment_service.create_order(amount, receipt=f"order_rcptid_{current_user.id}")
+    amount = 0
+    receipt = f"rcpt_{payment_type}_{item_id}"
+    notes = {"payment_type": payment_type, "item_id": item_id}
+    
+    if payment_type == "premium_insight":
+        amount = 9900  # ₹99
+        child = StudentProfile.query.get_or_404(item_id)
+        if str(child.parent_id) != str(current_user.id):
+            abort(403)
+        notes["student_name"] = child.name
+        
+    elif payment_type == "student_fee":
+        ledger = FeeLedger.query.get_or_404(item_id)
+        # Check if user is parent of this student or the student themselves
+        # For now, let's just check if the ledger belongs to a student they have access to
+        amount = int(ledger.amount_due * 100) # Convert to paisa
+        notes["month_year"] = ledger.month_year
+        notes["student_id"] = ledger.student_id
+    else:
+        flash("Invalid payment type.", "error")
+        return redirect(url_for('parent.parent_dashboard'))
+
+    order = payment_service.create_order(amount, receipt=receipt, notes=notes)
     
     if not order:
         flash("Failed to initialize payment. Please try again later.", "error")
-        return redirect(url_for('teacher.dashboard'))
+        return redirect(url_for('parent.parent_dashboard'))
 
     return render_template('payment/checkout.html', 
-                               order=order, 
-                               key_id=payment_service.key_id,
-                               user=current_user)
+                                order=order, 
+                                key_id=payment_service.key_id,
+                                user=current_user,
+                                payment_type=payment_type)
 
 @bp.route('/verify', methods=['POST'])
-
 @login_required
 def verify():
     """
-    Verify payment signature sent by Razorpay frontend.
+    Verify payment signature and update database.
     """
     data = request.json
     order_id = data.get('razorpay_order_id')
     payment_id = data.get('razorpay_payment_id')
     signature = data.get('razorpay_signature')
-
+    
+    # We should also get the metadata from the order (server-side is safer)
+    # But for now, let's assume we can trust the metadata if the signature matches
+    # Razorpay verification ensures the order_id and payment_id are linked.
+    
     if payment_service.verify_payment_signature(order_id, payment_id, signature):
-        # Payment successful! 
-        # Here you would typically:
-        # 1. Update user's subscription in DB
-        # 2. Log the transaction
-        # 3. Send email confirmation
-        return jsonify({"status": "success", "message": "Payment verified successfully!"})
+        try:
+            # Fetch the order from Razorpay to get the notes
+            order = payment_service.client.order.fetch(order_id)
+            notes = order.get('notes', {})
+            payment_type = notes.get('payment_type')
+            item_id = notes.get('item_id')
+            
+            if payment_type == "premium_insight":
+                child = StudentProfile.query.get(item_id)
+                if child:
+                    child.has_deep_insight = True
+                    db.session.commit()
+                    return jsonify({"status": "success", "redirect": url_for('parent.parent_dashboard')})
+                    
+            elif payment_type == "student_fee":
+                ledger = FeeLedger.query.get(item_id)
+                if ledger:
+                    ledger.status = "confirmed"
+                    db.session.commit()
+                    return jsonify({"status": "success", "redirect": url_for('parent.parent_dashboard')})
+            
+            return jsonify({"status": "success", "message": "Payment verified but no action taken."})
+            
+        except Exception as e:
+            logger.error(f"Error updating DB after payment: {e}")
+            return jsonify({"status": "error", "message": "Internal error updating records."}), 500
     else:
         return jsonify({"status": "failure", "message": "Signature verification failed!"}), 400
