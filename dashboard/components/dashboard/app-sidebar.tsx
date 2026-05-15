@@ -118,7 +118,7 @@ export function AppSidebar() {
       
       <SidebarFooter className="border-t border-sidebar-border p-4 gap-4">
         {/* AI Energy Tracker */}
-        <div className="flex flex-col gap-2 group-data-[collapsible=icon]:hidden">
+        <div className="flex flex-col gap-2 group-data-[collapsible=icon]:hidden mb-4">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1.5 text-muted-foreground font-medium">
               <Zap className="size-3 text-amber-500 fill-amber-500" />
@@ -141,13 +141,13 @@ export function AppSidebar() {
                   className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                 >
                   <Avatar className="size-8 border border-primary/20">
-                    <AvatarImage src="/avatars/teacher.jpg" alt="Ms. Anjali" />
+                    <AvatarImage src="/avatars/teacher.jpg" alt="Anand" />
                     <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
-                      MA
+                      AN
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:hidden">
-                    <span className="text-sm font-medium">Ms. Anjali</span>
+                    <span className="text-sm font-medium">Anand</span>
                     <span className="text-[10px] font-bold text-primary/80 tracking-wider">TCH-1001</span>
                   </div>
                   <ChevronDown className="ml-auto size-4 group-data-[collapsible=icon]:hidden text-muted-foreground" />

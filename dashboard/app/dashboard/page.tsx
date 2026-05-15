@@ -10,28 +10,75 @@ import { HoursChart } from "@/components/dashboard/hours-chart"
 import { SyllabusChart } from "@/components/dashboard/syllabus-chart"
 import { BatchesTable } from "@/components/dashboard/batches-table"
 import { EmptyDashboard } from "@/components/dashboard/empty-dashboard"
+import { RecentActivity } from "@/components/dashboard/recent-activity"
+import { supabase } from "@/lib/supabase"
 
 export default function DashboardPage() {
-  console.log("Teacher Dashboard Rendered");
   const [isLoaded, setIsLoaded] = React.useState(false);
-  const [classes, setClasses] = React.useState([]); // Simulation: Start with 0 data
+  const [data, setData] = React.useState({
+    studentCount: 0,
+    batchCount: 0,
+    attendanceRate: 0,
+    pendingFees: 0,
+    recentActivity: []
+  });
+  const [batches, setBatches] = React.useState([]);
 
   React.useEffect(() => {
-    setIsLoaded(true);
+    async function fetchDashboardData() {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        
+        // Note: For now we'll simulate the user ID if not found, 
+        // but in a real app session.user.id would be used.
+        const userId = session?.user?.id || 'default-teacher';
+
+        // 1. Fetch Batches
+        const { data: batchData } = await supabase
+          .from('dashboard_batches')
+          .select('*');
+        
+        // 2. Fetch Students count
+        const { count: studentCount } = await supabase
+          .from('student_roster')
+          .select('*', { count: 'exact', head: true });
+
+        // 3. Fetch Fees
+        const { data: feeData } = await supabase
+          .from('fee_ledger')
+          .select('amount');
+        const totalPending = feeData?.reduce((acc, curr) => acc + curr.amount, 0) || 0;
+
+        setBatches(batchData || []);
+        setData({
+          studentCount: studentCount || 0,
+          batchCount: batchData?.length || 0,
+          attendanceRate: 0, // Logic for this would involve attendance table
+          pendingFees: totalPending,
+          recentActivity: []
+        });
+      } catch (error) {
+        console.error("Error fetching dashboard data:", error);
+      } finally {
+        setIsLoaded(true);
+      }
+    }
+
+    fetchDashboardData();
   }, []);
 
   if (!isLoaded) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
-          <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          <div className="h-12 w-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
           <p className="text-muted-foreground animate-pulse font-medium">Booting Command Center...</p>
         </div>
       </div>
     );
   }
 
-  const isEmpty = classes.length === 0;
+  const isEmpty = batches.length === 0;
 
   return (
     <SidebarProvider>
@@ -43,7 +90,7 @@ export default function DashboardPage() {
             {/* Page header */}
             <div className="flex flex-col gap-1">
               <h1 className="text-3xl font-black tracking-tight text-slate-900 leading-none">
-                Welcome back, Ms. Anjali
+                Welcome back, Anand
               </h1>
               <p className="text-muted-foreground font-medium">
                 Here&apos;s an overview of your teaching progress and student performance.
@@ -51,13 +98,23 @@ export default function DashboardPage() {
             </div>
 
             {/* Metric cards */}
-            <MetricCards isEmpty={isEmpty} />
+            <MetricCards 
+              isEmpty={isEmpty} 
+              data={{
+                students: data.studentCount,
+                batches: data.batchCount,
+                attendance: data.attendanceRate,
+                fees: data.pendingFees
+              }}
+            />
 
             {/* Main Content Area */}
             {isEmpty ? (
               <div className="space-y-12">
                 {/* Empty State Onboarding */}
-                <EmptyDashboard />
+                <EmptyDashboard name="Anand" />
+
+                <RecentActivity />
 
                 {/* Ghost Preview Section */}
                 <div className="relative">
@@ -81,6 +138,7 @@ export default function DashboardPage() {
                 <div className="grid gap-6 lg:grid-cols-3">
                   <PerformanceChart />
                   <SyllabusChart />
+                  <RecentActivity />
                 </div>
                 <HoursChart />
                 <BatchesTable />

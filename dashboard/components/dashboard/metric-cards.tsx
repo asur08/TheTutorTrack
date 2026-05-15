@@ -1,11 +1,11 @@
 "use client"
 
-import { Users, CalendarCheck, BookOpen, FileText, TrendingUp, TrendingDown } from "lucide-react"
+import { Users, CalendarCheck, BookOpen, Wallet, TrendingUp, TrendingDown } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 const metrics = [
   {
-    title: "Total Students",
+    title: "Students",
     value: "142",
     change: "+5%",
     changeLabel: "vs last month",
@@ -13,7 +13,7 @@ const metrics = [
     icon: Users,
   },
   {
-    title: "Average Attendance",
+    title: "Attendance Today",
     value: "94%",
     change: "+2%",
     changeLabel: "this week",
@@ -21,73 +21,83 @@ const metrics = [
     icon: CalendarCheck,
   },
   {
-    title: "Syllabus Progress",
-    value: "68%",
+    title: "Active Batches",
+    value: "12",
     change: "On track",
     changeLabel: "for finals",
     trend: "up" as const,
     icon: BookOpen,
   },
   {
-    title: "Average Test Score",
-    value: "82/100",
+    title: "Pending Fees",
+    value: "₹4,200",
     change: "-2%",
     changeLabel: "needs attention",
     trend: "down" as const,
-    icon: FileText,
+    icon: Wallet,
   },
 ]
 
 interface MetricCardsProps {
   isEmpty?: boolean
+  data?: {
+    students: number
+    batches: number
+    attendance: number
+    fees: number
+  }
 }
 
-export function MetricCards({ isEmpty = false }: MetricCardsProps) {
-  const displayMetrics = isEmpty ? [
+export function MetricCards({ isEmpty = false, data }: MetricCardsProps) {
+  const displayMetrics = [
     {
       title: "Total Students",
-      value: "0",
-      change: "No data",
-      changeLabel: "yet",
+      value: isEmpty ? "0" : (data?.students?.toString() || "0"),
+      change: isEmpty ? "No data" : "+5%",
+      changeLabel: isEmpty ? "yet" : "vs last month",
       trend: "up" as const,
       icon: Users,
+      color: "bg-indigo-500",
     },
     {
       title: "Active Batches",
-      value: "0",
-      change: "Ready to start",
+      value: isEmpty ? "0" : (data?.batches?.toString() || "0"),
+      change: isEmpty ? "Ready to start" : "On track",
       changeLabel: "",
       trend: "up" as const,
       icon: CalendarCheck,
+      color: "bg-purple-500",
     },
     {
-      title: "Attendance Today",
-      value: "--",
-      change: "Not started",
+      title: "Daily Attendance",
+      value: isEmpty ? "0%" : `${data?.attendance || 0}%`,
+      change: isEmpty ? "Not started" : "+2%",
       changeLabel: "",
       trend: "up" as const,
       icon: BookOpen,
+      color: "bg-violet-500",
     },
     {
       title: "Pending Fees",
-      value: "₹0",
-      change: "No dues",
-      changeLabel: "yet",
-      trend: "up" as const,
-      icon: FileText,
+      value: isEmpty ? "₹0" : `₹${data?.fees?.toLocaleString() || 0}`,
+      change: isEmpty ? "No dues" : "-2%",
+      changeLabel: "needs attention",
+      trend: "down" as const,
+      icon: Wallet,
+      color: "bg-fuchsia-500",
     },
-  ] : metrics
+  ]
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {displayMetrics.map((metric) => (
-        <Card key={metric.title} className="relative overflow-hidden group hover:shadow-lg transition-all duration-300 border-slate-100">
+        <Card key={metric.title} className="relative overflow-hidden group hover:shadow-xl transition-all duration-300 border-indigo-50/50">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
+            <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
               {metric.title}
             </CardTitle>
-            <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 group-hover:scale-110 transition-transform duration-300">
-              <metric.icon className="size-5 text-primary" />
+            <div className={`flex size-10 items-center justify-center rounded-xl ${metric.color} bg-opacity-10 text-opacity-100 group-hover:scale-110 transition-transform duration-300`}>
+              <metric.icon className={`size-5 ${metric.color.replace('bg-', 'text-')}`} />
             </div>
           </CardHeader>
           <CardContent>
@@ -96,22 +106,22 @@ export function MetricCards({ isEmpty = false }: MetricCardsProps) {
               {!isEmpty && (
                 <>
                   {metric.trend === "up" ? (
-                    <TrendingUp className="size-3.5 text-success" />
+                    <TrendingUp className="size-3.5 text-emerald-500" />
                   ) : (
-                    <TrendingDown className="size-3.5 text-destructive" />
+                    <TrendingDown className="size-3.5 text-rose-500" />
                   )}
                 </>
               )}
               <span className={`text-xs font-bold ${
-                isEmpty ? "text-muted-foreground" : (metric.trend === "up" ? "text-success" : "text-destructive")
+                isEmpty ? "text-muted-foreground" : (metric.trend === "up" ? "text-emerald-600" : "text-rose-600")
               }`}>
                 {metric.change}
               </span>
               <span className="text-xs text-muted-foreground font-medium">{metric.changeLabel}</span>
             </div>
           </CardContent>
-          {/* Subtle decorative element */}
-          <div className="absolute -right-4 -top-4 size-24 rounded-full bg-primary/5 group-hover:bg-primary/10 transition-colors" />
+          {/* subtle amethyst gradient bottom border */}
+          <div className="absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-transparent via-indigo-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
         </Card>
       ))}
     </div>
