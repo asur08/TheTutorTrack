@@ -30,25 +30,28 @@ _INDEXES = [
     ('student_profiles', 'batch_id'),
     ('student_profiles', 'parent_id'),
     ('homeworks', 'batch_id'),
-    ('homework_status', 'homework_id'),
-    ('homework_status', 'student_id'),
+    ('homework_statuses', 'homework_id'),
+    ('homework_statuses', 'student_id'),
+
     ('exams', 'batch_id'),
     ('exam_sections', 'exam_id'),
     ('scores', 'exam_id'),
     ('scores', 'student_id'),
-    ('attendances', 'student_profile_id'),
-    ('attendances', 'class_session_id'),
+    ('attendance', 'student_id'),
+    ('attendance', 'session_id'),
     ('class_sessions', 'batch_id'),
+
     ('enrollments', 'student_id'),
     ('enrollments', 'class_id'),
-    ('topics', 'class_id'),
+    ('topics', 'course_id'),
+
     ('quizzes', 'topic_id'),
     ('quiz_attempts', 'quiz_id'),
     ('quiz_attempts', 'student_id'),
     ('fee_ledger', 'class_id'),
     ('test_records', 'student_id'),
-    ('test_scores', 'student_id'),
 ]
+
 
 
 def _index_name(table: str, column: str) -> str:
