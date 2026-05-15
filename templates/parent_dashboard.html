@@ -148,27 +148,35 @@
                 </div>
             </div>
 
-            <!-- Row 3: AI Insights (Full Width) -->
+            <!-- Row 3: Premium Deep Dive (Data Moat) -->
             <div class="lg:col-span-3 bento-card !p-8 bg-zinc-950 border-zinc-800 relative overflow-hidden group">
                 <div class="absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,rgba(79,70,229,0.1),transparent)] pointer-events-none"></div>
+                <div class="absolute -right-20 -bottom-20 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
                 <div class="relative z-10">
                     <div class="flex items-center gap-2 mb-4">
-                        <div class="w-8 h-8 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-indigo-400">
-                            <span class="material-symbols-outlined text-[16px] animate-pulse">auto_awesome</span>
+                        <div class="w-8 h-8 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+                            <span class="material-symbols-outlined text-[16px]">troubleshoot</span>
                         </div>
-                        <h3 class="text-lg font-bold text-white tracking-tight">AI Narrative Progress Report</h3>
+                        <h3 class="text-lg font-bold text-white tracking-tight">Premium Deep Dive <span class="text-xs font-medium text-indigo-400 ml-2 tracking-widest uppercase">Data Moat Report</span></h3>
                     </div>
                     {% if item.child.has_deep_insight %}
-                    <div class="text-zinc-400 font-medium leading-relaxed max-w-4xl text-sm italic">
-                        "{{ item.ai_insight }}"
+                    <div class="bg-white/5 border border-white/10 rounded-xl p-6">
+                        <div class="text-zinc-300 font-medium leading-relaxed max-w-4xl text-sm italic border-l-2 border-indigo-500 pl-4">
+                            "{{ item.ai_insight }}"
+                        </div>
                     </div>
                     {% else %}
-                    <div class="flex items-center justify-between gap-8 py-2">
-                        <p class="text-zinc-500 text-xs font-medium max-w-md">Detailed machine-learning analysis of learning patterns and velocity is available for this child.</p>
-                        <form action="{{ url_for('parent.unlock_insight', student_id=item.child.id) }}" method="POST">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-8 py-2 bg-white/5 border border-white/10 rounded-xl p-6">
+                        <div class="max-w-xl">
+                            <p class="text-white font-bold mb-1">Unlock the true potential of your child's learning patterns.</p>
+                            <p class="text-zinc-500 text-xs font-medium leading-relaxed">
+                                Go beyond basic scores. Our proprietary Data Moat analysis synthesizes attendance, homework velocity, and quiz metrics to reveal hidden learning gaps and predict future academic performance.
+                            </p>
+                        </div>
+                        <form action="{{ url_for('parent.unlock_insight', student_id=item.child.id) }}" method="POST" class="shrink-0">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="h-9 px-5 bg-indigo-600 text-white font-black text-[9px] uppercase tracking-widest rounded-lg hover:bg-indigo-500 transition-all whitespace-nowrap">
-                                Unlock Narrative — ₹50
+                            <button type="submit" class="h-10 px-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-black text-[10px] uppercase tracking-widest rounded-lg hover:shadow-lg hover:shadow-indigo-500/20 transition-all whitespace-nowrap transform hover:-translate-y-0.5">
+                                Unlock Deep Dive — ₹99
                             </button>
                         </form>
                     </div>

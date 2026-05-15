@@ -80,6 +80,53 @@
   </div>
 </header>
 
+{% set ns = namespace(students=0, batches=0) %}
+{% for c in courses %}
+  {% set ns.students = ns.students + c.students|length %}
+  {% set ns.batches = ns.batches + c.batches|length %}
+{% endfor %}
+
+<!-- ── 4 Stat Cards Skeleton ──────────────────────────────────────────── -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 motion-element opacity-0" data-delay="0.15">
+  <div class="p-4 bg-white border border-zinc-100 rounded-2xl shadow-sm flex items-center gap-4">
+    <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+      <span class="material-symbols-outlined">groups</span>
+    </div>
+    <div>
+      <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Total Students</p>
+      <p class="text-xl font-black text-zinc-900">{{ ns.students }}</p>
+    </div>
+  </div>
+  <div class="p-4 bg-white border border-zinc-100 rounded-2xl shadow-sm flex items-center gap-4">
+    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+      <span class="material-symbols-outlined">layers</span>
+    </div>
+    <div>
+      <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Active Batches</p>
+      <p class="text-xl font-black text-zinc-900">{{ ns.batches }}</p>
+    </div>
+  </div>
+  <div class="p-4 bg-white border border-zinc-100 rounded-2xl shadow-sm flex items-center gap-4">
+    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+      <span class="material-symbols-outlined">fact_check</span>
+    </div>
+    <div>
+      <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Daily Attendance</p>
+      <p class="text-xl font-black text-zinc-900">0%</p>
+    </div>
+  </div>
+  <div class="p-4 bg-white border border-zinc-100 rounded-2xl shadow-sm flex items-center gap-4">
+    <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+      <span class="material-symbols-outlined">payments</span>
+    </div>
+    <div>
+      <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Pending Fees</p>
+      <p class="text-xl font-black text-zinc-900">{{ summary_metrics.unpaid_dues if summary_metrics.unpaid_dues else '₹0' }}</p>
+    </div>
+  </div>
+</div>
+
+{% if courses|length > 0 %}
 <!-- ── 3-Column Bento Grid ──────────────────────────────────────────── -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20">
   
@@ -95,7 +142,6 @@
         </a>
       </div>
 
-      {% if courses %}
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         {% for course in courses[:4] %}
         {% set stats = course_stats[course.id] %}
@@ -125,12 +171,6 @@
         </a>
         {% endfor %}
       </div>
-      {% else %}
-      <div class="py-12 text-center bg-zinc-50 border border-dashed border-zinc-200 rounded-2xl">
-        <p class="text-metadata uppercase">No active classes yet</p>
-        <button onclick="openCreateClassModal()" class="mt-4 text-xs font-bold text-primary hover:underline">Create your first class</button>
-      </div>
-      {% endif %}
     </div>
   </div>
 
@@ -236,6 +276,35 @@
   </a>
 
 </div>
+{% else %}
+<!-- ── The "Get Started" Hero (Empty State) ──────────────────────────────────────────── -->
+<div class="bg-white border border-zinc-100 rounded-3xl p-10 text-center shadow-sm motion-element opacity-0 mb-8" data-delay="0.2">
+  <div class="w-20 h-20 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto mb-6">
+    <span class="material-symbols-outlined text-[40px]">rocket_launch</span>
+  </div>
+  <h2 class="text-3xl font-black text-zinc-900 mb-2">Welcome to TutorTrack, {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}!</h2>
+  <p class="text-zinc-500 max-w-md mx-auto mb-8 font-medium">Automate your admin, reclaim your weekends. Let's get your first batch running. Start here:</p>
+  
+  <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+    <a href="#" class="px-6 py-3 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl font-bold transition-all shadow-lg shadow-[#25D366]/20 flex items-center gap-2">
+      <span class="material-symbols-outlined text-[20px]">forum</span>
+      Import from WhatsApp
+    </a>
+    <button onclick="openCreateClassModal()" class="px-6 py-3 bg-white border-2 border-zinc-200 hover:border-primary text-zinc-900 rounded-xl font-bold transition-all flex items-center gap-2">
+      <span class="material-symbols-outlined text-[20px]">add</span>
+      + Create Manual Class
+    </button>
+  </div>
+</div>
+
+<!-- ── Recent Activity Placeholder ──────────────────────────────────────────── -->
+<div class="mb-20 motion-element opacity-0" data-delay="0.3">
+  <h3 class="text-h3 text-zinc-900 mb-4">Recent Activity</h3>
+  <div class="p-8 border-2 border-dashed border-zinc-200 rounded-2xl text-center bg-zinc-50/50">
+    <p class="text-sm font-medium text-zinc-400">Your recent student updates and fee logs will appear here.</p>
+  </div>
+</div>
+{% endif %}
 {% else %}
 <!-- ── Guest / Marketing View ────────────────────────────────────────── -->
 <div class="max-w-4xl mx-auto py-20 text-center">
