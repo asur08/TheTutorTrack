@@ -21,6 +21,12 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
+  window.onerror = function(message, source, lineno, colno, error) {
+    console.error('Global Error Captured:', { message, source, lineno, colno, error });
+    // Attempt to notify user or logging service (can be expanded later)
+  };
+</script>
+<script>
   tailwind.config = {
     darkMode: 'class',
     theme: {
@@ -259,7 +265,7 @@
     </nav>
 
     <!-- Footer Stats / AI Credits -->
-    <div id="sidebar-footer" class="px-4 py-8 mt-auto border-t border-zinc-100/50">
+    <div id="sidebar-footer" class="px-4 py-4 pb-6 mt-auto border-t border-zinc-100/50">
       <div id="ai-credits-block" class="bg-zinc-900 rounded-2xl p-4 shadow-xl shadow-zinc-950/20 relative overflow-hidden group cursor-pointer"
            {% if current_user.ai_credits is defined %}data-credits="{{ current_user.ai_credits }}"{% else %}data-credits="50"{% endif %} 
            data-max="50">
@@ -944,6 +950,22 @@ document.addEventListener("DOMContentLoaded", () => {
             overlay.classList.add('hidden');
             document.body.style.overflow = '';
         };
+
+        // 3. Form Double-Tap Protection
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', function(e) {
+                if (this.dataset.submitting === 'true') {
+                    e.preventDefault();
+                    return;
+                }
+                this.dataset.submitting = 'true';
+                const submitBtn = this.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    submitBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[20px] inline-block align-middle">progress_activity</span>';
+                }
+            });
+        });
     }
 } catch (e) {
     console.warn("Motion library failed to load, using fallback visibility.");

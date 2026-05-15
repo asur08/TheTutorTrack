@@ -5,62 +5,150 @@
 {% block content %}
 <div class="max-w-7xl mx-auto py-32 md:py-48 px-6">
     <!-- Hero Section -->
-    <div class="text-center mb-24 space-y-6">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold uppercase tracking-wider mb-2">
-            <i data-lucide="tag" class="w-3.5 h-3.5"></i>
-            Simple Pricing
+    <div class="text-center mb-20 space-y-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold uppercase tracking-wider mb-2">
+            <span class="material-symbols-outlined text-[14px]">star</span>
+            Bucket Pricing
         </div>
         <h1 class="text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-tight">
-            No surprises. Just <span class="text-indigo-600">one flat fee.</span>
+            Scale your teaching, <span class="text-primary">not your costs.</span>
         </h1>
         <p class="text-xl text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            ₹75 per student, per month. That's less than the cost of a single tea-break for your institute.
+            Stop paying per student. Choose a predictable flat-fee bucket that fits your institute's size.
         </p>
     </div>
 
-    <!-- The Math Section -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center mb-32">
-        <div class="space-y-8 animate-fade-in-up">
-            <h2 class="text-3xl font-bold text-slate-900 tracking-tight">How it works</h2>
-            <p class="text-lg text-slate-600 leading-relaxed">
-                We believe in fair, transparent pricing that grows with your institute. You only pay for active students you are teaching.
-            </p>
-            <div class="space-y-6">
-                <div class="flex items-start gap-4">
-                    <div class="w-12 h-12 rounded-2xl bg-indigo-100 flex items-center justify-center text-indigo-600 flex-shrink-0">
-                        <i data-lucide="users" class="w-6 h-6"></i>
-                    </div>
-                    <div>
-                        <p class="font-bold text-slate-900 text-lg">Per Student Pricing</p>
-                        <p class="text-slate-600">Scale up or down anytime. No long-term contracts.</p>
-                    </div>
-                </div>
-                <div class="flex items-start gap-4">
-                    <div class="w-12 h-12 rounded-2xl bg-indigo-100 flex items-center justify-center text-indigo-600 flex-shrink-0">
-                        <i data-lucide="calendar" class="w-6 h-6"></i>
-                    </div>
-                    <div>
-                        <p class="font-bold text-slate-900 text-lg">Monthly Billing</p>
-                        <p class="text-slate-600">Simple monthly cycle based on enrollment on the 7th of every month.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <!-- Pricing Tiers Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-24 items-end">
         
-        <div class="bg-slate-900 p-12 rounded-[2.5rem] text-white flex flex-col items-center justify-center text-center space-y-6 relative overflow-hidden shadow-2xl shadow-indigo-100 animate-fade-in-up" style="animation-delay: 0.2s;">
-            <div class="text-xs uppercase tracking-widest text-indigo-400 font-bold bg-indigo-500/10 px-4 py-1.5 rounded-full">The Math</div>
-            <div class="flex items-center gap-4 text-5xl font-black">
-                <span class="text-indigo-400">20</span>
-                <span class="text-white/20">×</span>
-                <span class="text-indigo-400">₹75</span>
+        <!-- 1. Free Tier -->
+        <div class="bg-white border border-slate-200 rounded-[2rem] p-8 shadow-sm hover:shadow-lg transition-all flex flex-col h-full">
+            <div class="mb-6">
+                <h3 class="text-xl font-bold text-slate-900 mb-2">Free</h3>
+                <p class="text-sm text-slate-500 font-medium h-10">Perfect for getting started and exploring the platform.</p>
             </div>
-            <div class="text-6xl font-black text-white">₹1,500<span class="text-base text-white/40 font-medium">/month</span></div>
-            <p class="text-white/60 max-w-xs leading-relaxed">
-                Most tutors charge ₹500–₹1,500 per student. TutorTrack costs less than 10% of your earnings from a single student.
-            </p>
-            <!-- Decorative blur -->
-            <div class="absolute -right-20 -bottom-20 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl"></div>
+            <div class="mb-8">
+                <span class="text-4xl font-black text-slate-900">₹0</span>
+                <span class="text-slate-500 font-medium">/mo</span>
+            </div>
+            <div class="flex-1 space-y-4 mb-8">
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-emerald-500 text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-700 font-medium">Up to 20 Students</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-emerald-500 text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-700 font-medium">1 Batch / Class</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-emerald-500 text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-700 font-medium">Basic Attendance</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-emerald-500 text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-700 font-medium">50 AI Credits</span>
+                </div>
+            </div>
+            <a href="{{ url_for('auth.signup', role='teacher') }}" class="block w-full py-4 text-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold transition-colors">Start Free</a>
         </div>
+
+        <!-- 2. Pro Tutor -->
+        <div class="bg-slate-900 border border-slate-800 rounded-[2rem] p-8 shadow-2xl shadow-primary/20 transform lg:-translate-y-4 flex flex-col h-full relative overflow-hidden">
+            <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-primary to-indigo-400"></div>
+            <div class="mb-6 mt-2">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xl font-bold text-white">Pro Tutor</h3>
+                    <span class="bg-primary/20 text-primary-light text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full">Most Popular</span>
+                </div>
+                <p class="text-sm text-slate-400 font-medium h-10">For independent tutors managing multiple batches.</p>
+            </div>
+            <div class="mb-8">
+                <span class="text-4xl font-black text-white">₹499</span>
+                <span class="text-slate-400 font-medium">/mo</span>
+            </div>
+            <div class="flex-1 space-y-4 mb-8">
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-primary-light text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-300 font-medium">Up to 150 Students</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-primary-light text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-300 font-medium">Unlimited Batches</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-primary-light text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-300 font-medium">Fee Ledger Tracking</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-primary-light text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-300 font-medium">250 AI Credits / mo</span>
+                </div>
+            </div>
+            <a href="{{ url_for('auth.signup', role='teacher') }}" class="block w-full py-4 text-center rounded-xl bg-primary hover:bg-primary-light text-white font-bold transition-colors shadow-lg shadow-primary/20">Go Pro</a>
+        </div>
+
+        <!-- 3. Coaching Center -->
+        <div class="bg-white border border-slate-200 rounded-[2rem] p-8 shadow-sm hover:shadow-lg transition-all flex flex-col h-full">
+            <div class="mb-6">
+                <h3 class="text-xl font-bold text-slate-900 mb-2">Center</h3>
+                <p class="text-sm text-slate-500 font-medium h-10">For growing academies with multiple teachers.</p>
+            </div>
+            <div class="mb-8">
+                <span class="text-4xl font-black text-slate-900">₹999</span>
+                <span class="text-slate-500 font-medium">/mo</span>
+            </div>
+            <div class="flex-1 space-y-4 mb-8">
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-emerald-500 text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-700 font-medium">Up to 500 Students</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-emerald-500 text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-700 font-medium">Add up to 5 Tutors</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-emerald-500 text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-700 font-medium">Parent Portal Access</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-emerald-500 text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-700 font-medium">1000 AI Credits / mo</span>
+                </div>
+            </div>
+            <a href="{{ url_for('auth.signup', role='teacher') }}" class="block w-full py-4 text-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold transition-colors">Choose Center</a>
+        </div>
+
+        <!-- 4. Enterprise -->
+        <div class="bg-white border border-slate-200 rounded-[2rem] p-8 shadow-sm hover:shadow-lg transition-all flex flex-col h-full">
+            <div class="mb-6">
+                <h3 class="text-xl font-bold text-slate-900 mb-2">Enterprise</h3>
+                <p class="text-sm text-slate-500 font-medium h-10">Large institutions needing custom solutions.</p>
+            </div>
+            <div class="mb-8">
+                <span class="text-4xl font-black text-slate-900">₹2,499</span>
+                <span class="text-slate-500 font-medium">/mo</span>
+            </div>
+            <div class="flex-1 space-y-4 mb-8">
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-emerald-500 text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-700 font-medium">Unlimited Students</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-emerald-500 text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-700 font-medium">Unlimited Tutors</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-emerald-500 text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-700 font-medium">White-label Reports</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-emerald-500 text-[20px]">check_circle</span>
+                    <span class="text-sm text-slate-700 font-medium">Custom API Access</span>
+                </div>
+            </div>
+            <a href="mailto:support@tutortrack.ai" class="block w-full py-4 text-center rounded-xl bg-white border-2 border-slate-200 hover:border-slate-300 text-slate-900 font-bold transition-colors">Contact Us</a>
+        </div>
+
     </div>
 
     <!-- Included Features -->
@@ -70,19 +158,19 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {% set features = [
-                ('Full student portal', 'user'),
-                ('Parent portal with live tracking', 'heart'),
-                ('AI-generated quiz engine', 'zap'),
-                ('Vision-powered grading', 'camera'),
-                ('Automated fee ledgers', 'wallet'),
-                ('AI-drafted parent updates', 'message-square'),
+                ('Full student portal', 'school'),
+                ('Parent portal tracking', 'family_restroom'),
+                ('AI-generated quizzes', 'bolt'),
+                ('Vision-powered grading', 'photo_camera'),
+                ('Automated fee ledgers', 'account_balance_wallet'),
+                ('AI-drafted updates', 'forum'),
                 ('Syllabus Quest Maps', 'map'),
-                ('Class analytics', 'bar-chart-3')
+                ('Class analytics', 'bar_chart')
             ] %}
             {% for feature, icon in features %}
-            <div class="flex flex-col gap-4 p-8 bg-white rounded-3xl border border-slate-100 hover:border-indigo-100 hover:shadow-lg hover:shadow-indigo-50 transition-all group">
-                <div class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors">
-                    <i data-lucide="{{ icon }}" class="w-5 h-5"></i>
+            <div class="flex flex-col gap-4 p-8 bg-white rounded-3xl border border-slate-100 hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all group">
+                <div class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
+                    <span class="material-symbols-outlined text-[20px]">{{ icon }}</span>
                 </div>
                 <span class="font-bold text-slate-900">{{ feature }}</span>
             </div>
@@ -91,22 +179,22 @@
     </div>
 
     <!-- Trial Callout -->
-    <div class="bg-indigo-600 rounded-[3rem] p-12 md:p-20 text-center relative overflow-hidden shadow-2xl shadow-indigo-200">
+    <div class="bg-zinc-950 rounded-[3rem] p-12 md:p-20 text-center relative overflow-hidden shadow-2xl">
         <div class="relative z-10 space-y-8">
             <h2 class="text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">Start free. No credit card needed.</h2>
-            <p class="text-xl text-indigo-100 max-w-2xl mx-auto leading-relaxed">
-                Every new teacher gets 90 days completely free. Experience the power of AI-driven tutoring before you pay a single rupee.
+            <p class="text-xl text-zinc-400 max-w-2xl mx-auto leading-relaxed">
+                Every new teacher gets 90 days completely free on the Pro plan. Experience the power of AI-driven tutoring before you pay a single rupee.
             </p>
             <div class="pt-4">
-                <a href="{{ url_for('auth.signup', role='teacher') }}" class="inline-flex items-center gap-3 bg-white text-indigo-600 px-10 py-5 rounded-2xl font-black hover:bg-slate-50 transition-all active:scale-95 shadow-xl no-underline">
+                <a href="{{ url_for('auth.signup', role='teacher') }}" class="inline-flex items-center gap-3 bg-white text-zinc-900 px-10 py-5 rounded-2xl font-black hover:bg-zinc-200 transition-all active:scale-95 shadow-xl no-underline">
                     Start Your 90-Day Free Trial
-                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
                 </a>
             </div>
         </div>
         <!-- Decorative bg -->
-        <div class="absolute -right-20 -bottom-20 w-80 h-80 bg-indigo-400/20 rounded-full blur-3xl"></div>
-        <div class="absolute -left-20 -top-20 w-80 h-80 bg-indigo-800/20 rounded-full blur-3xl"></div>
+        <div class="absolute -right-20 -bottom-20 w-80 h-80 bg-primary/20 rounded-full blur-3xl"></div>
+        <div class="absolute -left-20 -top-20 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl"></div>
     </div>
 </div>
 {% endblock %}

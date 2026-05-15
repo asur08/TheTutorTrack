@@ -378,13 +378,43 @@
 
 
   <!-- Bento Cards -->
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-8">
+    <!-- Rewards / Certificates -->
+    <a href="#"
+      class="bg-gradient-to-br from-amber-50 to-orange-50 p-6 rounded-xl stripe-shadow border border-amber-100 hover:border-amber-300 transition-all group block relative overflow-hidden">
+      <div class="absolute -right-6 -top-6 w-24 h-24 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all"></div>
+      <div class="flex justify-between items-start mb-4 relative z-10">
+        <div class="p-2 bg-amber-100 rounded-lg text-amber-600">
+          <span class="material-symbols-outlined">emoji_events</span>
+        </div>
+        <span class="bg-amber-500 text-white text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full">New</span>
+      </div>
+      <h4 class="font-label-md text-label-md text-amber-700 mb-1 uppercase tracking-widest relative z-10">Official Credentials</h4>
+      <p class="font-h3 text-h3 text-amber-900 mb-2 relative z-10">Rewards & Certs</p>
+      <p class="font-body-sm text-body-sm text-amber-800/80 relative z-10">Claim badges and print official certificates.</p>
+    </a>
+
+    <!-- Revision Center -->
+    <a href="#"
+      class="bg-gradient-to-br from-indigo-50 to-blue-50 p-6 rounded-xl stripe-shadow border border-indigo-100 hover:border-indigo-300 transition-all group block relative overflow-hidden">
+      <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-indigo-500/10 rounded-full blur-2xl group-hover:bg-indigo-500/20 transition-all"></div>
+      <div class="flex justify-between items-start mb-4 relative z-10">
+        <div class="p-2 bg-indigo-100 rounded-lg text-indigo-600">
+          <span class="material-symbols-outlined">psychology</span>
+        </div>
+        <span class="bg-indigo-500 text-white text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full shadow-sm shadow-indigo-500/20">AI Beta</span>
+      </div>
+      <h4 class="font-label-md text-label-md text-indigo-700 mb-1 uppercase tracking-widest relative z-10">Master Weak Topics</h4>
+      <p class="font-h3 text-h3 text-indigo-900 mb-2 relative z-10">Revision Center</p>
+      <p class="font-body-sm text-body-sm text-indigo-800/80 relative z-10">Practice with personalized AI-generated quizzes.</p>
+    </a>
+
     <!-- Fee Status shortcut -->
     <a href="{{ url_for('student.student_fees') }}"
       class="bg-white p-6 rounded-xl stripe-shadow border border-transparent hover:border-primary/20 transition-all group block">
       <div class="flex justify-between items-start mb-4">
-        <div class="p-2 bg-surface-container-low rounded-lg">
-          <span class="material-symbols-outlined text-secondary">receipt_long</span>
+        <div class="p-2 bg-surface-container-low rounded-lg text-secondary">
+          <span class="material-symbols-outlined">receipt_long</span>
         </div>
       </div>
       <h4 class="font-label-md text-label-md text-secondary mb-1 uppercase tracking-widest">Fee Status</h4>
@@ -396,8 +426,8 @@
     <a href="{{ url_for('pages.settings') }}"
       class="bg-white p-6 rounded-xl stripe-shadow border border-transparent hover:border-primary/20 transition-all group block">
       <div class="flex justify-between items-start mb-4">
-        <div class="p-2 bg-surface-container-low rounded-lg">
-          <span class="material-symbols-outlined text-secondary">manage_accounts</span>
+        <div class="p-2 bg-surface-container-low rounded-lg text-secondary">
+          <span class="material-symbols-outlined">manage_accounts</span>
         </div>
       </div>
       <h4 class="font-label-md text-label-md text-secondary mb-1 uppercase tracking-widest">Account</h4>

@@ -209,6 +209,32 @@
         if (nav) nav.classList.toggle('hidden');
       });
     })();
+
+    // Form Double-Tap Protection
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            if (this.dataset.submitting === 'true') {
+                e.preventDefault();
+                return;
+            }
+            this.dataset.submitting = 'true';
+            const submitBtn = this.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                // Check if Lucide is being used inside the button
+                if (submitBtn.querySelector('[data-lucide]')) {
+                  submitBtn.innerHTML = '<i data-lucide="loader" class="w-5 h-5 animate-spin mx-auto"></i>';
+                  if (window.lucide) lucide.createIcons();
+                } else {
+                  // Fallback or just change text
+                  const originalText = submitBtn.innerText;
+                  submitBtn.innerText = 'Processing...';
+                }
+            }
+        });
+      });
+    });
   </script>
 </body>
 
