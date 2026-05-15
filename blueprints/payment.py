@@ -95,3 +95,77 @@ def verify():
             return jsonify({"status": "error", "message": "Internal error updating records."}), 500
     else:
         return jsonify({"status": "failure", "message": "Signature verification failed!"}), 400
+
+@bp.route('/api/create-subscription', methods=['POST'])
+@login_required
+def create_subscription():
+    """
+    Creates a Razorpay subscription for the logged-in user.
+    Expected JSON: { "plan_type": "pro" | "center" }
+    """
+    data = request.json
+    plan_type = data.get('plan_type')
+    
+    # Map internal plan types to Razorpay Plan IDs (should be in config/env)
+    plan_mapping = {
+        "pro": current_app.config.get('RAZORPAY_PLAN_PRO') or os.environ.get('RAZORPAY_PLAN_PRO', 'plan_placeholder_pro'),
+        "center": current_app.config.get('RAZORPAY_PLAN_CENTER') or os.environ.get('RAZORPAY_PLAN_CENTER', 'plan_placeholder_center')
+    }
+    
+    plan_id = plan_mapping.get(plan_type)
+    if not plan_id:
+        return jsonify({"error": "Invalid plan type"}), 400
+        
+    notes = {
+        "user_id": current_user.id,
+        "email": current_user.email,
+        "plan_type": plan_type
+    }
+    
+    subscription = payment_service.create_subscription(plan_id, notes=notes, trial_days=60)
+    
+    if not subscription:
+        return jsonify({"error": "Failed to create subscription"}), 500
+        
+    return jsonify({
+        "subscription_id": subscription['id'],
+        "key_id": payment_service.key_id,
+        "email": current_user.email,
+        "contact": getattr(current_user, 'phone', '') # Add phone if available
+    })
+
+@bp.route('/verify_subscription')
+@login_required
+def verify_subscription():
+    """
+    Callback for successful subscription initiation.
+    """
+    subscription_id = request.args.get('subscription_id')
+    signature = request.args.get('signature')
+    
+    if not subscription_id or not signature:
+        flash("Invalid subscription verification data.", "error")
+        return redirect(url_for('auth.pricing'))
+
+    # Verify signature manually or trust the redirect if coming from successful handler
+    # In production, we'd use razorpay_subscription_id verification
+    try:
+        # Fetch subscription to check status
+        subscription = payment_service.client.subscription.fetch(subscription_id)
+        if subscription['status'] in ('authenticated', 'active'):
+            # Update user plan status
+            from app import db
+            current_user.account_status = 'active' # Or 'trial'
+            # current_user.plan_id = subscription_id
+            db.session.commit()
+            
+            flash("Welcome to TutorTrack Pro! Your 60-day trial has started.", "success")
+            return redirect(url_for('dashboard'))
+        else:
+            flash(f"Subscription status: {subscription['status']}. Please contact support.", "info")
+            return redirect(url_for('auth.pricing'))
+            
+    except Exception as e:
+        logger.error(f"Subscription verification failed: {e}")
+        flash("Verification failed. Please contact support.", "error")
+        return redirect(url_for('auth.pricing'))

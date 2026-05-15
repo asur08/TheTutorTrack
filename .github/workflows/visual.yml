@@ -39,7 +39,7 @@ jobs:
       - name: Gate on ARGOS_TOKEN presence
         id: gate
         env:
-          ARGOS_TOKEN: "${{ secrets.ARGOS_TOKEN }}"
+          ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
         run: |
           if [ -z "$ARGOS_TOKEN" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -85,7 +85,7 @@ jobs:
       - name: Run visual-regression spec
         if: steps.gate.outputs.skip != 'true'
         env:
-          ARGOS_TOKEN: "${{ secrets.ARGOS_TOKEN }}"
+          ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
         run: npx playwright test tests/visual-regression.spec.ts --project=chromium
 
       - name: Upload Playwright artifacts on failure

@@ -21,7 +21,43 @@ class RazorpayService:
             self.key_id = self.key_id or 'rzp_test_placeholder'
             self.key_secret = self.key_secret or 'secret_placeholder'
 
-        self.client = razorpay.Client(auth=(self.key_id, self.key_secret))
+        self.client = None
+        if self.key_id and self.key_secret:
+            try:
+                self.client = razorpay.Client(auth=(self.key_id, self.key_secret))
+            except Exception as e:
+                logger.error(f"Failed to initialize Razorpay client: {e}")
+
+    def create_subscription(self, plan_id: str, notes: dict = None, trial_days: int = 60):
+        """
+        Creates a Razorpay Subscription with a trial period.
+        :param plan_id: The ID of the plan from Razorpay Dashboard
+        :param notes: Metadata for the subscription
+        :param trial_days: Number of days for the trial (billing starts after this)
+        """
+        if not self.client:
+            logger.error("Razorpay client not initialized.")
+            return None
+
+        import time
+        # Billing starts after trial_days
+        start_at = int(time.time()) + (trial_days * 24 * 60 * 60)
+        
+        data = {
+            "plan_id": plan_id,
+            "total_count": 12,  # 1 year for now, or could be unlimited
+            "quantity": 1,
+            "customer_notify": 1,
+            "start_at": start_at,
+            "notes": notes or {}
+        }
+        
+        try:
+            subscription = self.client.subscription.create(data=data)
+            return subscription
+        except Exception as e:
+            logger.error(f"Razorpay Subscription Error: {e}")
+            return None
 
 
     def create_order(self, amount: int, currency: str = "INR", receipt: str = None, notes: dict = None):
