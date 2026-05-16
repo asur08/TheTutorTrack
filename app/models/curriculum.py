@@ -20,7 +20,7 @@ class Topic(db.Model):
     is_completed = db.Column(db.Boolean, default=False)
     is_custom = db.Column(db.Boolean, default=False)
     course_id = db.Column(
-        db.Integer, db.ForeignKey("course_classes.id"), nullable=False
+        db.Integer, db.ForeignKey("course_classes.id", ondelete="CASCADE"), nullable=False
     )
 
 
