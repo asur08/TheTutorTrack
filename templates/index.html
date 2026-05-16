@@ -374,6 +374,37 @@
     }
   }
 
+  async function dispatchMonthlyReports() {
+    const btn = event.currentTarget;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[16px]">progress_activity</span> Dispatching...';
+    btn.style.opacity = '0.7';
+    btn.style.pointerEvents = 'none';
+
+    try {
+      const response = await fetch('/api/v1/reports/dispatch-monthly', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'
+        }
+      });
+      const data = await response.json();
+      if (data.success) {
+        alert(data.message);
+      } else {
+        alert(data.message || 'Dispatch failed');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Network error during dispatch');
+    } finally {
+      btn.innerHTML = originalText;
+      btn.style.opacity = '1';
+      btn.style.pointerEvents = 'auto';
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll('.js-progress-bar').forEach(function(el) {
       el.style.width = el.dataset.pct + '%';
