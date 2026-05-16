@@ -514,7 +514,7 @@ def dispatch_monthly_reports():
             try:
                 model_name, temp = get_ai_service_config(current_user)
                 response = gemini_client.models.generate_content(
-                    model=model_name or 'gemini-2.5-flash',
+                    model=model_name or 'gemini-1.5-flash',
                     contents=prompt,
                     config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
                 )
@@ -548,7 +548,7 @@ def whatsapp_import():
             course = CourseClass(
                 user_id=current_user.id,
                 subject="Stability Test Batch",
-                grade_level="Grade 10",
+                grade_level=10,
                 class_code=secrets.token_hex(4).upper()
             )
             db.session.add(course)
