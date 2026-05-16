@@ -41,8 +41,8 @@
   </button>
 
   <a href="{{ url_for('teacher.student_records') }}"
-    class="flex items-center gap-4 p-5 bg-white border border-zinc-200 rounded-2xl hover:border-indigo-600 hover:shadow-xl hover:shadow-indigo-600/5 transition-all group">
-    <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+    class="flex items-center gap-4 p-5 bg-white border border-zinc-200 rounded-2xl hover:border-cta hover:shadow-xl hover:shadow-cta/5 transition-all group">
+    <div class="w-12 h-12 rounded-xl bg-cta-light text-primary flex items-center justify-center group-hover:bg-cta group-hover:text-white transition-colors">
       <span class="material-symbols-outlined text-[24px]">person_add</span>
     </div>
     <div class="text-left">
@@ -76,7 +76,7 @@
     <!-- Header -->
     <div class="flex items-start justify-between mb-6">
       <div class="flex items-center gap-4">
-        <div class="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 font-bold text-lg">
+        <div class="w-12 h-12 rounded-2xl bg-cta-light flex items-center justify-center text-primary font-bold text-lg">
           {{ course.subject[0] }}
         </div>
         <div>

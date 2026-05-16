@@ -3,211 +3,204 @@
 {% block title %}Sign Up — TutorTrack AI{% endblock %}
 
 {% block content %}
-<div class="min-h-screen flex flex-col items-center justify-center p-6 bg-slate-50/50">
+<div class="glass-card rounded-2xl p-8">
+
+  {% set role = request.args.get('role', 'teacher') %}
   
-  <!-- Isolated Logo Header -->
-  <div class="mb-8 text-center flex flex-col items-center">
-    <a href="/" class="mb-4 transition-transform hover:scale-105 active:scale-95">
-      <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" class="w-14 h-14 object-contain">
-    </a>
-    <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">TheTutorTrack</h1>
-    <p class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-1">
-      Tracking Simplified. Insights Amplified.
+  <!-- Heading -->
+  <div class="mb-7">
+    <h2 class="text-2xl font-bold text-slate-900 tracking-tight mb-1">Create account</h2>
+    <p class="text-sm text-slate-500">
+      {% if role == 'student' %}
+      Ready to start your learning journey?
+      {% else %}
+      Start tracking student performance today
+      {% endif %}
     </p>
   </div>
 
-  <!-- Main Form Card Wrapper -->
-  <div class="max-w-md w-full p-8 bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 flex flex-col gap-y-6">
-    
-    {% set role = request.args.get('role', 'teacher') %}
+  <form action="{{ url_for('auth.signup') }}" method="POST" class="space-y-5" id="signup-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-    <div class="text-center">
-      <h2 class="text-2xl font-bold text-slate-900 tracking-tight mb-1">Create account</h2>
-      <p class="text-sm text-slate-500">
-        {% if role == 'student' %}
-        Ready to start your learning journey?
-        {% else %}
-        Start tracking student performance today
-        {% endif %}
+    <div>
+      <label for="display_name" class="label-dim">Full Name</label>
+      <input type="text" id="display_name" name="display_name" required
+        class="input-dark"
+        placeholder="e.g. John Doe"/>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <label for="username" class="label-dim">Email Address</label>
+        <input type="email" id="username" name="username" required
+          class="input-dark"
+          placeholder="you@example.com"/>
+      </div>
+      <div id="age-group" class="{{ 'hidden' if role != 'student' else '' }}">
+        <label for="age" class="label-dim">Age</label>
+        <input type="number" id="age" name="age" min="10" max="20" {{ 'required' if role == 'student' else '' }}
+          class="input-dark"
+          placeholder="10-20"/>
+      </div>
+    </div>
+
+    <div id="parent-email-group" class="{{ 'hidden' if role != 'student' else '' }}">
+      <label for="parent_guardian_email" class="label-dim">Parent / Guardian Email</label>
+      <input type="email" id="parent_guardian_email" name="parent_guardian_email" {{ 'required' if role == 'student' else '' }}
+        class="input-dark"
+        placeholder="parent@example.com"/>
+      <p class="text-[11px] mt-1.5 leading-relaxed text-slate-400">
+        We'll let your parent know you've joined. That's it — no approval needed.
       </p>
     </div>
 
-    <form action="{{ url_for('auth.signup') }}" method="POST" class="flex flex-col gap-y-4" id="signup-form">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div>
-        <label for="display_name" class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Full Name</label>
-        <input type="text" id="display_name" name="display_name" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none"
-          placeholder="e.g. John Doe" />
-      </div>
-
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label for="username" class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Email Address</label>
-          <input type="email" id="username" name="username" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none" placeholder="you@example.com" />
-        </div>
-        <div id="age-group" class="{{ 'hidden' if role != 'student' else '' }}">
-          <label for="age" class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Age</label>
-          <input type="number" id="age" name="age" min="10" max="20" {{ 'required' if role=='student' else '' }}
-            class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none" placeholder="10-20" />
-        </div>
-      </div>
-
-      <div id="parent-email-group" class="{{ 'hidden' if role != 'student' else '' }}">
-        <label for="parent_guardian_email" class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Parent / Guardian Email</label>
-        <input type="email" id="parent_guardian_email" name="parent_guardian_email" {{ 'required' if role=='student'
-          else '' }} class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none" placeholder="parent@example.com" />
-        <p class="text-[11px] mt-2 leading-relaxed text-slate-400 italic">
-          We'll notify your parent of your signup.
-        </p>
-      </div>
-
-      <div>
-        <label for="password" class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Password</label>
-        <input type="password" id="password" name="password" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none"
-          placeholder="Min. 8 characters" />
-      </div>
-
-      <div id="confirm-password-group">
-        <label for="confirm_password" class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Confirm Password</label>
-        <input type="password" id="confirm_password" name="confirm_password" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none"
-          placeholder="Repeat password" />
-      </div>
-
-      <div id="role-selector-group">
-        <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">I am a</label>
-        <div class="grid grid-cols-2 gap-3">
-          <label class="role-option flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all border-2 border-slate-100 hover:border-indigo-200"
-            data-role="student">
-            <input type="radio" name="role" value="student" class="sr-only" {{ 'checked' if role=='student' else '' }} />
-            <span class="material-symbols-outlined text-[22px] text-slate-400">school</span>
-            <span class="text-sm font-semibold text-slate-600">Student</span>
-          </label>
-          <label class="role-option flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all border-2 border-slate-100 hover:border-indigo-200"
-            data-role="teacher">
-            <input type="radio" name="role" value="teacher" class="sr-only" {{ 'checked' if role !='student' else '' }} />
-            <span class="material-symbols-outlined text-[22px] text-slate-400">cast_for_education</span>
-            <span class="text-sm font-semibold text-slate-600">Teacher</span>
-          </label>
-        </div>
-      </div>
-
-      <div id="referral-group" class="hidden">
-        <label for="referred_by" class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">
-          Referral Code <span class="lowercase font-normal text-slate-300">(optional)</span>
-        </label>
-        <input type="text" id="referred_by" name="referred_by" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none" placeholder="e.g. TCH-123456" />
-      </div>
-
-      <button type="submit"
-        class="w-full py-3.5 bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition-all active:scale-[0.98] mt-2">
-        Create Account
-      </button>
-    </form>
-
-    <div class="relative flex items-center py-2">
-      <div class="flex-grow border-t border-slate-100"></div>
-      <span class="flex-shrink mx-4 text-[10px] font-bold text-slate-300 uppercase tracking-widest">or sign up with</span>
-      <div class="flex-grow border-t border-slate-100"></div>
+    <div>
+      <label for="password" class="label-dim">Password</label>
+      <input type="password" id="password" name="password" required
+        class="input-dark"
+        placeholder="Min. 8 characters"/>
     </div>
 
-    <a href="{{ url_for('auth.auth_google', role=role if role in ['teacher', 'parent', 'student'] else 'teacher') }}"
-      class="w-full py-3.5 border border-slate-200 rounded-xl flex items-center justify-center gap-x-3 text-slate-600 font-bold hover:bg-slate-50 transition-all active:scale-[0.98]"
-      id="google-signup-btn">
-      <svg width="20" height="20" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0">
-        <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4" />
-        <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.909-2.259c-.805.54-1.836.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853" />
-        <path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05" />
-        <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335" />
-      </svg>
-      Continue with Google
-    </a>
+    <div id="confirm-password-group">
+      <label for="confirm_password" class="label-dim">Confirm Password</label>
+      <input type="password" id="confirm_password" name="confirm_password" required
+        class="input-dark"
+        placeholder="Repeat password"/>
+    </div>
 
-    <p class="text-center text-sm text-slate-400">
-      Already have an account?
-      <a href="{{ url_for('auth.login') }}"
-        class="text-indigo-600 font-bold hover:text-indigo-700 ml-1 transition-colors">Sign In</a>
-    </p>
-  </div>
+    <div id="role-selector-group">
+      <label class="label-dim">I am a</label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="role-option flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all"
+               style="border: 1.5px solid rgba(0,0,0,0.10);" data-role="student">
+          <input type="radio" name="role" value="student" class="sr-only" {{ 'checked' if role == 'student' else '' }}/>
+          <span class="material-symbols-outlined text-[22px] text-slate-400">school</span>
+          <span class="text-sm font-semibold text-slate-600">Student</span>
+        </label>
+        <label class="role-option flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all"
+               style="border: 1.5px solid rgba(0,0,0,0.10);" data-role="teacher">
+          <input type="radio" name="role" value="teacher" class="sr-only" {{ 'checked' if role != 'student' else '' }}/>
+          <span class="material-symbols-outlined text-[22px] text-slate-400">cast_for_education</span>
+          <span class="text-sm font-semibold text-slate-600">Teacher</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="referral-group" class="hidden">
+      <label for="referred_by" class="label-dim">
+        Referral Code <span style="text-transform:none; font-weight:400; color: rgba(0,0,0,0.22);">(optional)</span>
+      </label>
+      <input type="text" id="referred_by" name="referred_by"
+        class="input-dark"
+        placeholder="e.g. TCH-123456"/>
+    </div>
+
+    <button type="submit" class="btn-indigo mt-2">Create Account</button>
+  </form>
+
+  <div class="oauth-divider">or sign up with</div>
+  <a href="{{ url_for('auth.auth_google', role=role if role in ['teacher', 'parent'] else 'teacher') }}" class="btn-google" id="google-signup-btn">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
+      <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.909-2.259c-.805.54-1.836.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/>
+      <path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/>
+      <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
+    </svg>
+    Continue with Google
+  </a>
+
+  <p class="mt-6 text-center text-sm text-slate-400">
+    Already have an account?
+    <a href="{{ url_for('auth.login') }}" class="text-primary font-semibold hover:opacity-75 transition-opacity ml-1">Sign In</a>
+  </p>
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-  const roleOptions = document.querySelectorAll('.role-option');
-  const referralGroup = document.getElementById('referral-group');
-  const ageGroup = document.getElementById('age-group');
-  const ageInput = document.getElementById('age');
-  const parentEmailGroup = document.getElementById('parent-email-group');
-  const parentEmailInput = document.getElementById('parent_guardian_email');
-  const googleBtn = document.getElementById('google-signup-btn');
+var roleOptions = document.querySelectorAll('.role-option');
+var referralGroup = document.getElementById('referral-group');
 
-  function setRoleActive(opt) {
-    roleOptions.forEach(function (el) {
-      el.classList.remove('border-indigo-500', 'bg-indigo-50/50');
-      el.classList.add('border-slate-100');
-    });
-    if (opt) {
-      opt.classList.remove('border-slate-100');
-      opt.classList.add('border-indigo-500', 'bg-indigo-50/50');
-    }
-  }
-
-  function updateGoogleRole(role) {
-    if (googleBtn) {
-      const targetRole = (role === 'teacher' || role === 'parent') ? role : 'teacher';
-      googleBtn.href = '/auth/google?role=' + encodeURIComponent(targetRole);
-    }
-  }
-
-  function updateFormFields(role) {
-    if (role === 'student') {
-      ageGroup.classList.remove('hidden');
-      ageInput.required = true;
-      parentEmailGroup.classList.remove('hidden');
-      parentEmailInput.required = true;
-      referralGroup.classList.add('hidden');
-    } else {
-      ageGroup.classList.add('hidden');
-      ageInput.required = false;
-      parentEmailGroup.classList.add('hidden');
-      parentEmailInput.required = false;
-      referralGroup.classList.remove('hidden');
-    }
-  }
-
-  roleOptions.forEach(function (option) {
-    option.addEventListener('click', function () {
-      const radio = option.querySelector('input[type="radio"]');
-      radio.checked = true;
-      setRoleActive(option);
-      updateGoogleRole(radio.value);
-      updateFormFields(radio.value);
-    });
+function setRoleActive(activeOption) {
+  roleOptions.forEach(function(o) {
+    o.style.borderColor = 'rgba(0,0,0,0.10)';
+    o.style.background = 'transparent';
+    var icon = o.querySelector('.material-symbols-outlined');
+    var label = o.querySelector('span:last-child');
+    if (icon) icon.style.color = 'rgba(0,0,0,0.4)';
+    if (label) label.style.color = 'rgba(0,0,0,0.7)';
   });
+  activeOption.style.borderColor = 'rgba(124, 58, 237, 0.50)';
+  activeOption.style.background = 'rgba(124, 58, 237, 0.07)';
+  var icon = activeOption.querySelector('.material-symbols-outlined');
+  var label = activeOption.querySelector('span:last-child');
+  if (icon) icon.style.color = '#7C3AED';
+  if (label) label.style.color = '#0f172a';
+}
 
-  // Robust URL Sanitization
-  function getSanitizedRole() {
-    const rawUrl = window.location.search;
-    const urlParams = new URLSearchParams(rawUrl);
-    let role = urlParams.get('role');
-    
-    if (role) {
-      role = role.split(/[?&]/)[0].toLowerCase();
-    }
-    
-    return (role === 'teacher' || role === 'student') ? role : 'teacher';
+var ageGroup = document.getElementById('age-group');
+var ageInput = document.getElementById('age');
+var parentEmailGroup = document.getElementById('parent-email-group');
+var parentEmailInput = document.getElementById('parent_guardian_email');
+
+function setRoleActive(opt) {
+  roleOptions.forEach(function(el) {
+    el.style.borderColor = 'rgba(0,0,0,0.10)';
+    el.style.backgroundColor = 'transparent';
+  });
+  if (opt) {
+    opt.style.borderColor = '#7C3AED';
+    opt.style.backgroundColor = 'rgba(124, 58, 237, 0.05)';
   }
+}
 
-  const initialRole = getSanitizedRole();
-  const initialOpt = document.querySelector(`[data-role="${initialRole}"]`);
+var googleBtn = document.getElementById('google-signup-btn');
 
-  if (initialOpt) {
-    const radio = initialOpt.querySelector('input[type="radio"]');
-    if (radio) radio.checked = true;
-    setRoleActive(initialOpt);
+function updateGoogleRole(role) {
+  if (googleBtn) {
+    // Only 'teacher' or 'parent' allowed for OAuth redirect in this logic
+    var targetRole = (role === 'teacher' || role === 'parent') ? role : 'teacher';
+    googleBtn.href = '/auth/google?role=' + encodeURIComponent(targetRole);
   }
-  updateGoogleRole(initialRole);
-  updateFormFields(initialRole);
+}
+
+function updateFormFields(role) {
+  if (role === 'student') {
+    ageGroup.classList.remove('hidden');
+    ageInput.required = true;
+    parentEmailGroup.classList.remove('hidden');
+    parentEmailInput.required = true;
+    referralGroup.classList.add('hidden');
+  } else {
+    ageGroup.classList.add('hidden');
+    ageInput.required = false;
+    parentEmailGroup.classList.add('hidden');
+    parentEmailInput.required = false;
+    referralGroup.classList.remove('hidden');
+  }
+}
+
+roleOptions.forEach(function(option) {
+  option.addEventListener('click', function() {
+    var radio = option.querySelector('input[type="radio"]');
+    radio.checked = true;
+    setRoleActive(option);
+    updateGoogleRole(radio.value);
+    updateFormFields(radio.value);
+  });
+});
+
+// Initial active state from URL or default
+var urlParams = new URLSearchParams(window.location.search);
+var initialRole = urlParams.get('role') || 'student';
+var initialOpt = document.querySelector('[data-role="' + initialRole + '"]');
+
+if (initialOpt) {
+  var radio = initialOpt.querySelector('input[type="radio"]');
+  if (radio) radio.checked = true;
+  setRoleActive(initialOpt);
+}
+updateGoogleRole(initialRole);
+updateFormFields(initialRole);
 </script>
 {% endblock %}
