@@ -14,27 +14,29 @@ down_revision = '0009'
 branch_labels = None
 depends_on = None
 
+
 def upgrade():
     # Use inspector to check for column existence for cross-DB compatibility (SQLite vs Postgres)
     conn = op.get_bind()
     inspector = sa.inspect(conn)
-    
+
     # Check study_resources
     columns = [c['name'] for c in inspector.get_columns('study_resources')]
     if 'file_hash' not in columns:
         with op.batch_alter_table('study_resources', schema=None) as batch_op:
-            batch_op.add_column(sa.Column('file_hash', sa.String(length=128), nullable=True))
+            batch_op.add_column(
+                sa.Column('file_hash', sa.String(length=128), nullable=True))
 
     # Check homeworks
     columns = [c['name'] for c in inspector.get_columns('homeworks')]
     if 'file_hash' not in columns:
         with op.batch_alter_table('homeworks', schema=None) as batch_op:
-            batch_op.add_column(sa.Column('file_hash', sa.String(length=128), nullable=True))
+            batch_op.add_column(
+                sa.Column('file_hash', sa.String(length=128), nullable=True))
 
 
 def downgrade():
-    with op.batch_alter_table('homeworks', schema=None) as batch_op:
-        batch_op.drop_column('file_hash')
-
-    with op.batch_alter_table('study_resources', schema=None) as batch_op:
-        batch_op.drop_column('file_hash')
+    # NOTE: This migration is intended to be forward-only in production.
+    # Downgrades can reintroduce crashes when runtime expects `StudyResource.file_hash`.
+    # Keep downgrade as a no-op to prevent schema drift.
+    pass
