@@ -32,12 +32,16 @@ class Enrollment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     student_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     class_id = db.Column(
-        db.Integer, db.ForeignKey("course_classes.id"), nullable=False
+        db.Integer, db.ForeignKey("course_classes.id", ondelete="CASCADE"), nullable=False
     )
     status = db.Column(db.String(20), default="pending")
 
     student_user = db.relationship("User", backref="enrollments", lazy=True)
-    course = db.relationship("CourseClass", backref="course_enrollments", lazy=True)
+    course = db.relationship(
+        "CourseClass",
+        backref=db.backref("course_enrollments", cascade="all, delete-orphan"),
+        lazy=True,
+    )
 
 
 class Batch(db.Model):

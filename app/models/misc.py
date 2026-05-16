@@ -63,7 +63,11 @@ class StudyResource(db.Model):
         db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
     )
 
-    course = db.relationship("CourseClass", backref="study_resources", lazy=True)
+    course = db.relationship(
+        "CourseClass",
+        backref=db.backref("study_resources", cascade="all, delete-orphan"),
+        lazy=True,
+    )
     assigned_courses = db.relationship(
         "CourseClass",
         secondary=study_resource_assignments,

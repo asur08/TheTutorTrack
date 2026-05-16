@@ -11,7 +11,7 @@ class FeeLedger(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     student_id = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=False)
     class_id = db.Column(
-        db.Integer, db.ForeignKey("course_classes.id"), nullable=False
+        db.Integer, db.ForeignKey("course_classes.id", ondelete="CASCADE"), nullable=False
     )
     month_year = db.Column(db.String(20), nullable=False)
     amount_due = db.Column(db.Integer, nullable=False)
@@ -29,7 +29,10 @@ class FeeLedger(db.Model):
     )
 
     student_user = db.relationship("User", backref="fee_records")
-    course = db.relationship("CourseClass", backref="fee_records")
+    course = db.relationship(
+        "CourseClass",
+        backref=db.backref("fee_records", cascade="all, delete-orphan"),
+    )
 
     @property
     def is_paid(self) -> bool:
