@@ -9,12 +9,14 @@
     opacity: 0.15;
     mix-blend-mode: overlay;
   }
+
   .glass-icon-container {
     background: rgba(255, 255, 255, 0.05);
     backdrop-filter: blur(12px);
     border: 1px solid rgba(255, 255, 255, 0.1);
     box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
   }
+
   .input-refined {
     height: 42px;
     font-size: 14px;
@@ -24,12 +26,14 @@
     transition: all 0.3s ease;
     background: #F8FAFC;
   }
+
   .input-refined:focus {
     outline: none;
     border-color: #6366F1;
     background: #FFFFFF;
     box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
   }
+
   .btn-primary-refined {
     height: 40px;
     background: #4F46E5;
@@ -43,6 +47,7 @@
     transition: all 0.3s ease;
     box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
   }
+
   .btn-google-refined {
     height: 40px;
     background: white;
@@ -57,6 +62,7 @@
     gap: 10px;
     transition: all 0.3s ease;
   }
+
   .btn-google-refined:hover {
     background: #F8FAFC;
     border-color: #CBD5E1;
@@ -65,23 +71,23 @@
 {% endblock %}
 
 {% block content %}
-<div class="flex min-h-screen">
-  
+<div class="flex min-h-screen items-center">
+
   <!-- Left Side: Feature Showcase (60%) -->
   <div id="showcase-side" class="hidden lg:flex w-3/5 relative overflow-hidden bg-slate-900">
     <!-- Branding Overlay (Fixed to top-left of this side) -->
     <div class="absolute top-8 left-12 z-50 pointer-events-none">
-        <div class="flex items-center gap-4">
-            <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" 
-                 class="w-12 h-12 object-contain filter brightness-0 invert">
-            <div class="flex flex-col">
-                <span class="text-2xl font-black text-white tracking-tighter leading-none">TheTutorTrack</span>
-                <span class="text-[11px] font-bold text-white/60 uppercase tracking-[0.2em] mt-2 leading-tight">
-                    Tracking Simplified.<br/>
-                    Insights Amplified.
-                </span>
-            </div>
+      <div class="flex items-center gap-4">
+        <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo"
+          class="w-12 h-12 object-contain filter brightness-0 invert">
+        <div class="flex flex-col">
+          <span class="text-2xl font-black text-white tracking-tighter leading-none">TheTutorTrack</span>
+          <span class="text-[11px] font-bold text-white/60 uppercase tracking-[0.2em] mt-2 leading-tight">
+            Tracking Simplified.<br />
+            Insights Amplified.
+          </span>
         </div>
+      </div>
     </div>
 
     <!-- Carousel Container -->
@@ -90,14 +96,15 @@
     </div>
 
     <!-- Gradient Overlay for Legibility -->
-    <div class="absolute inset-0 z-10 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none"></div>
+    <div class="absolute inset-0 z-10 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none">
+    </div>
 
     <!-- Narrative Overlay -->
     <div class="absolute bottom-24 left-12 right-12 z-20 max-w-2xl pointer-events-none">
-        <div id="carousel-text-wrapper">
-          <h2 id="carousel-headline" class="text-4xl lg:text-5xl font-bold text-white mb-4 leading-tight"></h2>
-          <p id="carousel-subtext" class="text-lg lg:text-xl text-white/70 font-light max-w-lg"></p>
-        </div>
+      <div id="carousel-text-wrapper">
+        <h2 id="carousel-headline" class="text-4xl lg:text-5xl font-bold text-white mb-4 leading-tight"></h2>
+        <p id="carousel-subtext" class="text-lg lg:text-xl text-white/70 font-light max-w-lg"></p>
+      </div>
     </div>
 
     <!-- Pagination Indicators -->
@@ -108,9 +115,11 @@
 
 
   <!-- Right Side: Login Form (40%) -->
-  <div id="form-side" class="w-full lg:w-2/5 flex flex-col items-center justify-center p-8 lg:p-20 bg-white">
-    <div class="w-full max-w-sm motion-element" data-delay="0.1">
-      
+  <div id="form-side" class="w-full flex flex-col items-center justify-center p-8 lg:p-20">
+    <div
+      class="w-full max-w-sm motion-element bg-white rounded-xl shadow-md border border-gray-100 p-8 flex flex-col gap-y-4"
+      data-delay="0.1">
+
       <!-- Heading -->
       <div class="mb-8">
         <h2 class="text-2xl font-semibold text-slate-900 tracking-tight mb-2">Welcome back</h2>
@@ -134,17 +143,20 @@
         <form action="{{ url_for('auth.login', next=next) }}" method="POST" class="space-y-4">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div>
-            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Email Address</label>
-            <input type="email" name="username" class="w-full input-refined" placeholder="you@example.com" required/>
+            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Email
+              Address</label>
+            <input type="email" name="username" class="w-full input-refined" placeholder="you@example.com" required />
           </div>
           <div>
             <div class="flex items-center justify-between mb-1.5 ml-1">
               <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Password</label>
-              <a href="{{ url_for('auth.forgot_password') }}" class="text-[10px] font-bold text-indigo-600 hover:text-indigo-700">Forgot?</a>
+              <a href="{{ url_for('auth.forgot_password') }}"
+                class="text-[10px] font-bold text-indigo-600 hover:text-indigo-700">Forgot?</a>
             </div>
-            <input type="password" name="password" class="w-full input-refined" placeholder="••••••••" required/>
+            <input type="password" name="password" class="w-full input-refined" placeholder="••••••••" required />
           </div>
-          <button type="submit" id="btn-login-main" class="w-full btn-primary-refined mt-2">
+          <button type="submit" id="btn-login-main"
+            class="w-full py-3 bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-medium rounded-lg dynamic-transition mt-2">
             Sign In
           </button>
         </form>
@@ -155,42 +167,57 @@
           <div class="flex-grow border-t border-slate-100"></div>
         </div>
 
-        <a href="{{ url_for('auth.auth_google', role='teacher') }}" id="btn-google-main" class="btn-google-refined">
+        <a href="{{ url_for('auth.auth_google', role='teacher') }}" id="btn-google-main"
+          class="w-full py-3 border border-gray-300 rounded-lg flex items-center justify-center gap-x-2 text-gray-700 font-medium hover:bg-gray-50 dynamic-transition">
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
-            <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.909-2.259c-.805.54-1.836.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/>
-            <path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/>
-            <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
+            <path
+              d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"
+              fill="#4285F4" />
+            <path
+              d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.909-2.259c-.805.54-1.836.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"
+              fill="#34A853" />
+            <path
+              d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"
+              fill="#FBBC05" />
+            <path
+              d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z"
+              fill="#EA4335" />
           </svg>
           Continue with Google
         </a>
 
-        <p class="text-center text-xs text-slate-500 mt-8">
-          Don't have an account? 
+        <p class="text-center text-xs text-slate-500 mt-2">
+          Don't have an account?
           <a href="{{ url_for('auth.signup') }}" class="font-bold text-indigo-600 hover:underline">Create account</a>
         </p>
       </div>
 
       <!-- Form 2: Student (Hidden initially) -->
-      <div id="form-student" class="hidden space-y-6">
+      <div id="form-student" class="hidden flex flex-col gap-y-6">
         <form action="{{ url_for('auth.login', next=next) }}" method="POST" class="space-y-4">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="login_type" value="student">
           <div>
-            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Family Access Code</label>
-            <input type="text" name="family_access_code" maxlength="9" class="w-full input-refined uppercase tracking-widest" placeholder="TT-XXXXXX" required/>
+            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Family
+              Access Code</label>
+            <input type="text" name="family_access_code" maxlength="9"
+              class="w-full input-refined uppercase tracking-widest" placeholder="TT-XXXXXX" required />
           </div>
           <div>
-            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">4-Digit PIN</label>
-            <input type="password" name="student_pin" maxlength="4" inputmode="numeric" pattern="\d{4}" class="w-full input-refined" placeholder="••••" required/>
+            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">4-Digit
+              PIN</label>
+            <input type="password" name="student_pin" maxlength="4" inputmode="numeric" pattern="\d{4}"
+              class="w-full input-refined" placeholder="••••" required />
           </div>
-          <button type="submit" class="w-full btn-primary-refined mt-2">
+          <button type="submit"
+            class="w-full py-3 bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-medium rounded-lg dynamic-transition mt-2">
             Enter Dashboard
           </button>
         </form>
         <p class="text-center text-xs text-slate-500">
-          First time? 
-          <a href="{{ url_for('student.claim_student') }}" class="font-bold text-indigo-600 hover:underline">Claim your profile</a>
+          First time?
+          <a href="{{ url_for('student.claim_student') }}" class="font-bold text-indigo-600 hover:underline">Claim your
+            profile</a>
         </p>
       </div>
 
@@ -203,29 +230,34 @@
   .tab-active-refined {
     background: white;
     color: #4F46E5 !important;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   }
 </style>
 
 <style>
   /* Hide global branding from base_auth.html on this page */
-  body > div.fixed.top-8.left-8.z-50 { display: none !important; }
-  
+  body>div.fixed.top-8.left-8.z-50 {
+    display: none !important;
+  }
+
   .carousel-slide {
     position: absolute;
     inset: 0;
     opacity: 0;
     transition: opacity 0.8s ease-in-out;
   }
+
   .carousel-slide.active {
     opacity: 1;
     z-index: 1;
   }
+
   .carousel-image {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
+
   .pagination-dash {
     width: 32px;
     height: 4px;
@@ -234,6 +266,7 @@
     cursor: pointer;
     transition: all 0.3s ease;
   }
+
   .pagination-dash.active {
     background: white;
     width: 48px;
@@ -241,172 +274,172 @@
 </style>
 
 <script type="module">
-import { animate, spring, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
+  import { animate, spring, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
 
-// Carousel Data (Placeholders for now)
-const carouselData = [
-  { 
-    image: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=2070&auto=format&fit=crop', // Placeholder Image 1
-    headline: 'Simplified Tracking.', 
-    subtext: 'Automate attendance and fee management so you can focus on teaching.' 
-  },
-  { 
-    image: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=2071&auto=format&fit=crop', // Placeholder Image 2
-    headline: 'Amplified Insights.', 
-    subtext: 'AI-powered analytics that turn student data into actionable growth paths.' 
-  },
-  { 
-    image: 'https://images.unsplash.com/photo-1524178232363-1fb28f74b671?q=80&w=2070&auto=format&fit=crop', // Placeholder Image 3
-    headline: 'Seamless Connection.', 
-    subtext: 'Bridge the gap between tutors, students, and parents with real-time updates.' 
+  // Carousel Data (Placeholders for now)
+  const carouselData = [
+    {
+      image: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=2070&auto=format&fit=crop', // Placeholder Image 1
+      headline: 'Simplified Tracking.',
+      subtext: 'Automate attendance and fee management so you can focus on teaching.'
+    },
+    {
+      image: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=2071&auto=format&fit=crop', // Placeholder Image 2
+      headline: 'Amplified Insights.',
+      subtext: 'AI-powered analytics that turn student data into actionable growth paths.'
+    },
+    {
+      image: 'https://images.unsplash.com/photo-1524178232363-1fb28f74b671?q=80&w=2070&auto=format&fit=crop', // Placeholder Image 3
+      headline: 'Seamless Connection.',
+      subtext: 'Bridge the gap between tutors, students, and parents with real-time updates.'
+    }
+  ];
+
+  let currentIndex = 0;
+  let carouselInterval;
+  const SLIDE_DURATION = 5000;
+
+  function initCarousel() {
+    const container = document.getElementById('carousel-container');
+    const pagination = document.getElementById('carousel-pagination');
+
+    // Create slides and pagination
+    carouselData.forEach((item, index) => {
+      // Slide
+      const slide = document.createElement('div');
+      slide.className = `carousel-slide ${index === 0 ? 'active' : ''}`;
+      slide.innerHTML = `<img src="${item.image}" class="carousel-image" alt="Slide ${index + 1}">`;
+      container.appendChild(slide);
+
+      // Dash
+      const dash = document.createElement('div');
+      dash.className = `pagination-dash ${index === 0 ? 'active' : ''}`;
+      dash.onclick = () => goToSlide(index);
+      pagination.appendChild(dash);
+    });
+
+    updateText(0);
+    startTimer();
+
+    // Hover Pause
+    const showcase = document.getElementById('showcase-side');
+    showcase.onmouseenter = () => clearInterval(carouselInterval);
+    showcase.onmouseleave = () => startTimer();
   }
-];
 
-let currentIndex = 0;
-let carouselInterval;
-const SLIDE_DURATION = 5000;
+  function updateText(index) {
+    const headline = document.getElementById('carousel-headline');
+    const subtext = document.getElementById('carousel-subtext');
+    const data = carouselData[index];
 
-function initCarousel() {
-  const container = document.getElementById('carousel-container');
-  const pagination = document.getElementById('carousel-pagination');
-  
-  // Create slides and pagination
-  carouselData.forEach((item, index) => {
-    // Slide
-    const slide = document.createElement('div');
-    slide.className = `carousel-slide ${index === 0 ? 'active' : ''}`;
-    slide.innerHTML = `<img src="${item.image}" class="carousel-image" alt="Slide ${index + 1}">`;
-    container.appendChild(slide);
-    
-    // Dash
-    const dash = document.createElement('div');
-    dash.className = `pagination-dash ${index === 0 ? 'active' : ''}`;
-    dash.onclick = () => goToSlide(index);
-    pagination.appendChild(dash);
+    // Animate text out
+    animate([headline, subtext], { opacity: 0, y: 10 }, { duration: 0.2 }).then(() => {
+      headline.textContent = data.headline;
+      subtext.textContent = data.subtext;
+
+      // Animate text in (Staggered)
+      animate(headline, { opacity: 1, y: [20, 0] }, { duration: 0.6, easing: "easeOut" });
+      animate(subtext, { opacity: 1, y: [20, 0] }, { delay: 0.1, duration: 0.6, easing: "easeOut" });
+    });
+  }
+
+  function goToSlide(index) {
+    if (index === currentIndex) return;
+
+    const slides = document.querySelectorAll('.carousel-slide');
+    const dashes = document.querySelectorAll('.pagination-dash');
+
+    // Transition slides (Cross-dissolve handled by CSS opacity + JS z-index)
+    slides[currentIndex].classList.remove('active');
+    dashes[currentIndex].classList.remove('active');
+
+    currentIndex = index;
+
+    slides[currentIndex].classList.add('active');
+    dashes[currentIndex].classList.add('active');
+
+    // Ken Burns Effect on active image
+    const activeImg = slides[currentIndex].querySelector('img');
+    animate(activeImg, { scale: [1, 1.08] }, { duration: SLIDE_DURATION / 1000, easing: "linear" });
+
+    updateText(currentIndex);
+  }
+
+  function nextSlide() {
+    const next = (currentIndex + 1) % carouselData.length;
+    goToSlide(next);
+  }
+
+  function startTimer() {
+    clearInterval(carouselInterval);
+    carouselInterval = setInterval(nextSlide, SLIDE_DURATION);
+
+    // Initial Ken Burns for first slide
+    const firstImg = document.querySelector('.carousel-slide.active img');
+    if (firstImg) animate(firstImg, { scale: [1, 1.08] }, { duration: SLIDE_DURATION / 1000, easing: "linear" });
+  }
+
+  window.switchTab = function (tab) {
+    const isTeacher = tab === 'teacher';
+    const formTeacher = document.getElementById('form-teacher');
+    const formStudent = document.getElementById('form-student');
+    const tabTeacher = document.getElementById('tab-teacher');
+    const tabStudent = document.getElementById('tab-student');
+    if (isTeacher) {
+      formTeacher.classList.remove('hidden');
+      formStudent.classList.add('hidden');
+      tabTeacher.className = 'flex-1 py-2 text-xs font-bold transition-all rounded-lg tab-active-refined';
+      tabStudent.className = 'flex-1 py-2 text-xs font-bold transition-all rounded-lg text-slate-400';
+    } else {
+      formTeacher.classList.add('hidden');
+      formStudent.classList.remove('hidden');
+      tabTeacher.className = 'flex-1 py-2 text-xs font-bold transition-all rounded-lg text-slate-400';
+      tabStudent.className = 'flex-1 py-2 text-xs font-bold transition-all rounded-lg tab-active-refined';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const formSide = document.getElementById('form-side');
+    const motionElements = document.querySelectorAll('.motion-element');
+    const loginBtn = document.getElementById('btn-login-main');
+    const googleBtn = document.getElementById('btn-google-main');
+
+    initCarousel();
+
+    // Entrance Animations for Form Side
+    animate(formSide, { x: [100, 0], opacity: [0, 1] }, {
+      easing: spring({ stiffness: 100, damping: 20 })
+    });
+
+    motionElements.forEach(el => {
+      const delay = parseFloat(el.dataset.delay || 0.1);
+      animate(el, { opacity: [0, 1], y: [20, 0] }, { delay, duration: 0.6 });
+    });
+
+    if (loginBtn) {
+      loginBtn.onmouseenter = () => animate(loginBtn, { scale: 1.02 });
+      loginBtn.onmouseleave = () => animate(loginBtn, { scale: 1 });
+    }
+    if (googleBtn) {
+      googleBtn.onmouseenter = () => animate(googleBtn, { scale: 1.02 });
+      googleBtn.onmouseleave = () => animate(googleBtn, { scale: 1 });
+    }
+
+    // Operation Bulletproof: Session/Cache Invalidation
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('clear_cache') === '1') {
+      console.log('🛡️ Bulletproof: Clearing local session cache...');
+      localStorage.clear();
+      sessionStorage.clear();
+      // Clear Supabase session specifically if stored under a standard key
+      const supabaseKeys = Object.keys(localStorage).filter(k => k.startsWith('sb-'));
+      supabaseKeys.forEach(k => localStorage.removeItem(k));
+
+      // Clean URL
+      const newUrl = window.location.pathname;
+      window.history.replaceState({}, document.title, newUrl);
+    }
   });
-  
-  updateText(0);
-  startTimer();
-  
-  // Hover Pause
-  const showcase = document.getElementById('showcase-side');
-  showcase.onmouseenter = () => clearInterval(carouselInterval);
-  showcase.onmouseleave = () => startTimer();
-}
-
-function updateText(index) {
-  const headline = document.getElementById('carousel-headline');
-  const subtext = document.getElementById('carousel-subtext');
-  const data = carouselData[index];
-  
-  // Animate text out
-  animate([headline, subtext], { opacity: 0, y: 10 }, { duration: 0.2 }).then(() => {
-    headline.textContent = data.headline;
-    subtext.textContent = data.subtext;
-    
-    // Animate text in (Staggered)
-    animate(headline, { opacity: 1, y: [20, 0] }, { duration: 0.6, easing: "easeOut" });
-    animate(subtext, { opacity: 1, y: [20, 0] }, { delay: 0.1, duration: 0.6, easing: "easeOut" });
-  });
-}
-
-function goToSlide(index) {
-  if (index === currentIndex) return;
-  
-  const slides = document.querySelectorAll('.carousel-slide');
-  const dashes = document.querySelectorAll('.pagination-dash');
-  
-  // Transition slides (Cross-dissolve handled by CSS opacity + JS z-index)
-  slides[currentIndex].classList.remove('active');
-  dashes[currentIndex].classList.remove('active');
-  
-  currentIndex = index;
-  
-  slides[currentIndex].classList.add('active');
-  dashes[currentIndex].classList.add('active');
-  
-  // Ken Burns Effect on active image
-  const activeImg = slides[currentIndex].querySelector('img');
-  animate(activeImg, { scale: [1, 1.08] }, { duration: SLIDE_DURATION / 1000, easing: "linear" });
-  
-  updateText(currentIndex);
-}
-
-function nextSlide() {
-  const next = (currentIndex + 1) % carouselData.length;
-  goToSlide(next);
-}
-
-function startTimer() {
-  clearInterval(carouselInterval);
-  carouselInterval = setInterval(nextSlide, SLIDE_DURATION);
-  
-  // Initial Ken Burns for first slide
-  const firstImg = document.querySelector('.carousel-slide.active img');
-  if (firstImg) animate(firstImg, { scale: [1, 1.08] }, { duration: SLIDE_DURATION / 1000, easing: "linear" });
-}
-
-window.switchTab = function(tab) {
-  const isTeacher = tab === 'teacher';
-  const formTeacher = document.getElementById('form-teacher');
-  const formStudent = document.getElementById('form-student');
-  const tabTeacher = document.getElementById('tab-teacher');
-  const tabStudent = document.getElementById('tab-student');
-  if (isTeacher) {
-    formTeacher.classList.remove('hidden');
-    formStudent.classList.add('hidden');
-    tabTeacher.className = 'flex-1 py-2 text-xs font-bold transition-all rounded-lg tab-active-refined';
-    tabStudent.className = 'flex-1 py-2 text-xs font-bold transition-all rounded-lg text-slate-400';
-  } else {
-    formTeacher.classList.add('hidden');
-    formStudent.classList.remove('hidden');
-    tabTeacher.className = 'flex-1 py-2 text-xs font-bold transition-all rounded-lg text-slate-400';
-    tabStudent.className = 'flex-1 py-2 text-xs font-bold transition-all rounded-lg tab-active-refined';
-  }
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  const formSide = document.getElementById('form-side');
-  const motionElements = document.querySelectorAll('.motion-element');
-  const loginBtn = document.getElementById('btn-login-main');
-  const googleBtn = document.getElementById('btn-google-main');
-
-  initCarousel();
-
-  // Entrance Animations for Form Side
-  animate(formSide, { x: [100, 0], opacity: [0, 1] }, { 
-    easing: spring({ stiffness: 100, damping: 20 }) 
-  });
-
-  motionElements.forEach(el => {
-    const delay = parseFloat(el.dataset.delay || 0.1);
-    animate(el, { opacity: [0, 1], y: [20, 0] }, { delay, duration: 0.6 });
-  });
-
-  if (loginBtn) {
-    loginBtn.onmouseenter = () => animate(loginBtn, { scale: 1.02 });
-    loginBtn.onmouseleave = () => animate(loginBtn, { scale: 1 });
-  }
-  if (googleBtn) {
-    googleBtn.onmouseenter = () => animate(googleBtn, { scale: 1.02 });
-    googleBtn.onmouseleave = () => animate(googleBtn, { scale: 1 });
-  }
-
-  // Operation Bulletproof: Session/Cache Invalidation
-  const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get('clear_cache') === '1') {
-    console.log('🛡️ Bulletproof: Clearing local session cache...');
-    localStorage.clear();
-    sessionStorage.clear();
-    // Clear Supabase session specifically if stored under a standard key
-    const supabaseKeys = Object.keys(localStorage).filter(k => k.startsWith('sb-'));
-    supabaseKeys.forEach(k => localStorage.removeItem(k));
-    
-    // Clean URL
-    const newUrl = window.location.pathname;
-    window.history.replaceState({}, document.title, newUrl);
-  }
-});
 </script>
 
 

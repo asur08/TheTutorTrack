@@ -3,12 +3,12 @@
 {% block title %}Sign Up — TutorTrack AI{% endblock %}
 
 {% block content %}
-<div class="glass-card rounded-2xl p-8">
+<div class="max-w-md w-full mx-auto p-8 bg-white rounded-xl shadow-md border border-gray-100 flex flex-col gap-y-4">
 
   {% set role = request.args.get('role', 'teacher') %}
-  
+
   <!-- Heading -->
-  <div class="mb-7">
+  <div class="">
     <h2 class="text-2xl font-bold text-slate-900 tracking-tight mb-1">Create account</h2>
     <p class="text-sm text-slate-500">
       {% if role == 'student' %}
@@ -24,31 +24,26 @@
 
     <div>
       <label for="display_name" class="label-dim">Full Name</label>
-      <input type="text" id="display_name" name="display_name" required
-        class="input-dark"
-        placeholder="e.g. John Doe"/>
+      <input type="text" id="display_name" name="display_name" required class="input-dark"
+        placeholder="e.g. John Doe" />
     </div>
 
     <div class="grid grid-cols-2 gap-4">
       <div>
         <label for="username" class="label-dim">Email Address</label>
-        <input type="email" id="username" name="username" required
-          class="input-dark"
-          placeholder="you@example.com"/>
+        <input type="email" id="username" name="username" required class="input-dark" placeholder="you@example.com" />
       </div>
       <div id="age-group" class="{{ 'hidden' if role != 'student' else '' }}">
         <label for="age" class="label-dim">Age</label>
-        <input type="number" id="age" name="age" min="10" max="20" {{ 'required' if role == 'student' else '' }}
-          class="input-dark"
-          placeholder="10-20"/>
+        <input type="number" id="age" name="age" min="10" max="20" {{ 'required' if role=='student' else '' }}
+          class="input-dark" placeholder="10-20" />
       </div>
     </div>
 
     <div id="parent-email-group" class="{{ 'hidden' if role != 'student' else '' }}">
       <label for="parent_guardian_email" class="label-dim">Parent / Guardian Email</label>
-      <input type="email" id="parent_guardian_email" name="parent_guardian_email" {{ 'required' if role == 'student' else '' }}
-        class="input-dark"
-        placeholder="parent@example.com"/>
+      <input type="email" id="parent_guardian_email" name="parent_guardian_email" {{ 'required' if role=='student'
+        else '' }} class="input-dark" placeholder="parent@example.com" />
       <p class="text-[11px] mt-1.5 leading-relaxed text-slate-400">
         We'll let your parent know you've joined. That's it — no approval needed.
       </p>
@@ -56,30 +51,28 @@
 
     <div>
       <label for="password" class="label-dim">Password</label>
-      <input type="password" id="password" name="password" required
-        class="input-dark"
-        placeholder="Min. 8 characters"/>
+      <input type="password" id="password" name="password" required class="input-dark"
+        placeholder="Min. 8 characters" />
     </div>
 
     <div id="confirm-password-group">
       <label for="confirm_password" class="label-dim">Confirm Password</label>
-      <input type="password" id="confirm_password" name="confirm_password" required
-        class="input-dark"
-        placeholder="Repeat password"/>
+      <input type="password" id="confirm_password" name="confirm_password" required class="input-dark"
+        placeholder="Repeat password" />
     </div>
 
     <div id="role-selector-group">
       <label class="label-dim">I am a</label>
       <div class="grid grid-cols-2 gap-3">
         <label class="role-option flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all"
-               style="border: 1.5px solid rgba(0,0,0,0.10);" data-role="student">
-          <input type="radio" name="role" value="student" class="sr-only" {{ 'checked' if role == 'student' else '' }}/>
+          style="border: 1.5px solid rgba(0,0,0,0.10);" data-role="student">
+          <input type="radio" name="role" value="student" class="sr-only" {{ 'checked' if role=='student' else '' }} />
           <span class="material-symbols-outlined text-[22px] text-slate-400">school</span>
           <span class="text-sm font-semibold text-slate-600">Student</span>
         </label>
         <label class="role-option flex items-center gap-3 p-4 rounded-xl cursor-pointer transition-all"
-               style="border: 1.5px solid rgba(0,0,0,0.10);" data-role="teacher">
-          <input type="radio" name="role" value="teacher" class="sr-only" {{ 'checked' if role != 'student' else '' }}/>
+          style="border: 1.5px solid rgba(0,0,0,0.10);" data-role="teacher">
+          <input type="radio" name="role" value="teacher" class="sr-only" {{ 'checked' if role !='student' else '' }} />
           <span class="material-symbols-outlined text-[22px] text-slate-400">cast_for_education</span>
           <span class="text-sm font-semibold text-slate-600">Teacher</span>
         </label>
@@ -90,117 +83,133 @@
       <label for="referred_by" class="label-dim">
         Referral Code <span style="text-transform:none; font-weight:400; color: rgba(0,0,0,0.22);">(optional)</span>
       </label>
-      <input type="text" id="referred_by" name="referred_by"
-        class="input-dark"
-        placeholder="e.g. TCH-123456"/>
+      <input type="text" id="referred_by" name="referred_by" class="input-dark" placeholder="e.g. TCH-123456" />
     </div>
 
-    <button type="submit" class="btn-indigo mt-2">Create Account</button>
+    <button type="submit"
+      class="w-full py-3 bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-medium rounded-lg dynamic-transition">Create
+      Account</button>
   </form>
 
   <div class="oauth-divider">or sign up with</div>
-  <a href="{{ url_for('auth.auth_google', role=role if role in ['teacher', 'parent'] else 'teacher') }}" class="btn-google" id="google-signup-btn">
+  <a href="{{ url_for('auth.auth_google', role=role if role in ['teacher', 'parent'] else 'teacher') }}"
+    class="w-full py-3 border border-gray-300 rounded-lg flex items-center justify-center gap-x-2 text-gray-700 font-medium hover:bg-gray-50 dynamic-transition"
+    id="google-signup-btn">
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
-      <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.909-2.259c-.805.54-1.836.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/>
-      <path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/>
-      <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
+      <path
+        d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"
+        fill="#4285F4" />
+      <path
+        d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.909-2.259c-.805.54-1.836.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"
+        fill="#34A853" />
+      <path
+        d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"
+        fill="#FBBC05" />
+      <path
+        d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z"
+        fill="#EA4335" />
     </svg>
     Continue with Google
   </a>
 
   <p class="mt-6 text-center text-sm text-slate-400">
     Already have an account?
-    <a href="{{ url_for('auth.login') }}" class="text-indigo-600 font-semibold hover:opacity-75 transition-opacity ml-1">Sign In</a>
+    <a href="{{ url_for('auth.login') }}"
+      class="text-indigo-600 font-semibold hover:opacity-75 transition-opacity ml-1">Sign In</a>
   </p>
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-var roleOptions = document.querySelectorAll('.role-option');
-var referralGroup = document.getElementById('referral-group');
+  var roleOptions = document.querySelectorAll('.role-option');
+  var referralGroup = document.getElementById('referral-group');
 
-function setRoleActive(activeOption) {
-  roleOptions.forEach(function(o) {
-    o.style.borderColor = 'rgba(0,0,0,0.10)';
-    o.style.background = 'transparent';
-    var icon = o.querySelector('.material-symbols-outlined');
-    var label = o.querySelector('span:last-child');
-    if (icon) icon.style.color = 'rgba(0,0,0,0.4)';
-    if (label) label.style.color = 'rgba(0,0,0,0.7)';
-  });
-  activeOption.style.borderColor = 'rgba(79, 70, 229, 0.50)';
-  activeOption.style.background = 'rgba(79, 70, 229, 0.07)';
-  var icon = activeOption.querySelector('.material-symbols-outlined');
-  var label = activeOption.querySelector('span:last-child');
-  if (icon) icon.style.color = '#4f46e5';
-  if (label) label.style.color = '#0f172a';
-}
-
-var ageGroup = document.getElementById('age-group');
-var ageInput = document.getElementById('age');
-var parentEmailGroup = document.getElementById('parent-email-group');
-var parentEmailInput = document.getElementById('parent_guardian_email');
-
-function setRoleActive(opt) {
-  roleOptions.forEach(function(el) {
-    el.style.borderColor = 'rgba(0,0,0,0.10)';
-    el.style.backgroundColor = 'transparent';
-  });
-  if (opt) {
-    opt.style.borderColor = '#4f46e5';
-    opt.style.backgroundColor = 'rgba(79, 70, 229, 0.05)';
+  function setRoleActive(activeOption) {
+    roleOptions.forEach(function (o) {
+      o.style.borderColor = 'rgba(0,0,0,0.10)';
+      o.style.background = 'transparent';
+      var icon = o.querySelector('.material-symbols-outlined');
+      var label = o.querySelector('span:last-child');
+      if (icon) icon.style.color = 'rgba(0,0,0,0.4)';
+      if (label) label.style.color = 'rgba(0,0,0,0.7)';
+    });
+    activeOption.style.borderColor = 'rgba(79, 70, 229, 0.50)';
+    activeOption.style.background = 'rgba(79, 70, 229, 0.07)';
+    var icon = activeOption.querySelector('.material-symbols-outlined');
+    var label = activeOption.querySelector('span:last-child');
+    if (icon) icon.style.color = '#4f46e5';
+    if (label) label.style.color = '#0f172a';
   }
-}
 
-var googleBtn = document.getElementById('google-signup-btn');
+  var ageGroup = document.getElementById('age-group');
+  var ageInput = document.getElementById('age');
+  var parentEmailGroup = document.getElementById('parent-email-group');
+  var parentEmailInput = document.getElementById('parent_guardian_email');
 
-function updateGoogleRole(role) {
-  if (googleBtn) {
-    // Only 'teacher' or 'parent' allowed for OAuth redirect in this logic
-    var targetRole = (role === 'teacher' || role === 'parent') ? role : 'teacher';
-    googleBtn.href = '/auth/google?role=' + encodeURIComponent(targetRole);
+  function setRoleActive(opt) {
+    roleOptions.forEach(function (el) {
+      el.style.borderColor = 'rgba(0,0,0,0.10)';
+      el.style.backgroundColor = 'transparent';
+    });
+    if (opt) {
+      opt.style.borderColor = '#4f46e5';
+      opt.style.backgroundColor = 'rgba(79, 70, 229, 0.05)';
+    }
   }
-}
 
-function updateFormFields(role) {
-  if (role === 'student') {
-    ageGroup.classList.remove('hidden');
-    ageInput.required = true;
-    parentEmailGroup.classList.remove('hidden');
-    parentEmailInput.required = true;
-    referralGroup.classList.add('hidden');
-  } else {
-    ageGroup.classList.add('hidden');
-    ageInput.required = false;
-    parentEmailGroup.classList.add('hidden');
-    parentEmailInput.required = false;
-    referralGroup.classList.remove('hidden');
+  var googleBtn = document.getElementById('google-signup-btn');
+
+  function updateGoogleRole(role) {
+    if (googleBtn) {
+      // Only 'teacher' or 'parent' allowed for OAuth redirect in this logic
+      var targetRole = (role === 'teacher' || role === 'parent') ? role : 'teacher';
+      googleBtn.href = '/auth/google?role=' + encodeURIComponent(targetRole);
+    }
   }
-}
 
-roleOptions.forEach(function(option) {
-  option.addEventListener('click', function() {
-    var radio = option.querySelector('input[type="radio"]');
-    radio.checked = true;
-    setRoleActive(option);
-    updateGoogleRole(radio.value);
-    updateFormFields(radio.value);
+  function updateFormFields(role) {
+    if (role === 'student') {
+      ageGroup.classList.remove('hidden');
+      ageInput.required = true;
+      parentEmailGroup.classList.remove('hidden');
+      parentEmailInput.required = true;
+      referralGroup.classList.add('hidden');
+    } else {
+      ageGroup.classList.add('hidden');
+      ageInput.required = false;
+      parentEmailGroup.classList.add('hidden');
+      parentEmailInput.required = false;
+      referralGroup.classList.remove('hidden');
+    }
+  }
+
+  roleOptions.forEach(function (option) {
+    option.addEventListener('click', function () {
+      var radio = option.querySelector('input[type="radio"]');
+      radio.checked = true;
+      setRoleActive(option);
+      updateGoogleRole(radio.value);
+      updateFormFields(radio.value);
+    });
   });
-});
 
-// Initial active state from URL or default
-var urlParams = new URLSearchParams(window.location.search);
-var initialRole = urlParams.get('role') || 'student';
-var initialOpt = document.querySelector('[data-role="' + initialRole + '"]');
+  // Initial active state from URL or default
+  var urlParams = new URLSearchParams(window.location.search);
+  var initialRole = urlParams.get('role');
+  // Fix malformed URLs like ?role=teacher?plan=pro
+  if (initialRole && initialRole.includes('?')) {
+    initialRole = initialRole.split('?')[0];
+  }
+  initialRole = initialRole || 'student';
+  var initialOpt = document.querySelector('[data-role="' + initialRole + '"]');
 
-if (initialOpt) {
-  var radio = initialOpt.querySelector('input[type="radio"]');
-  if (radio) radio.checked = true;
-  setRoleActive(initialOpt);
-}
-updateGoogleRole(initialRole);
-updateFormFields(initialRole);
+  if (initialOpt) {
+    var radio = initialOpt.querySelector('input[type="radio"]');
+    if (radio) radio.checked = true;
+    setRoleActive(initialOpt);
+  }
+  updateGoogleRole(initialRole);
+  updateFormFields(initialRole);
 </script>
 {% endblock %}
