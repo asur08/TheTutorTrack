@@ -9,11 +9,11 @@
 
     <!-- Trial Status Banner -->
     {% if current_user.is_trial_active %}
-    <div class="relative overflow-hidden bg-indigo-600 text-white rounded-2xl p-6 shadow-lg border border-indigo-500/20">
+    <div class="relative overflow-hidden bg-cta text-white rounded-2xl p-6 shadow-lg border border-cta/20">
         <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div class="space-y-1">
                 <h2 class="text-h2">{{ current_user.trial_days_left }} days left to explore TutorTrack free</h2>
-                <p class="text-indigo-50 text-body-sm opacity-90">Enjoy unlimited access to all features during your trial period.</p>
+                <p class="text-white/90 text-body-sm opacity-90">Enjoy unlimited access to all features during your trial period.</p>
             </div>
             <div class="w-full md:w-64 space-y-2">
                 <div class="flex justify-between text-label-sm">
@@ -21,7 +21,7 @@
                     <span>{{ ((90 - current_user.trial_days_left) / 90 * 100) | round | int }}%</span>
                 </div>
                 {% set trial_progress = ((90 - current_user.trial_days_left) / 90 * 100) | round | int %}
-                <div class="h-2 bg-indigo-700/50 rounded-full overflow-hidden">
+                <div class="h-2 bg-cta-dark/50 rounded-full overflow-hidden">
                     <div id="trial-progress-bar" class="h-full bg-white rounded-full transition-all duration-700" data-width="{{ trial_progress }}%"></div>
                     <script>
                         (function() {
@@ -70,7 +70,7 @@
                     <div class="flex items-baseline gap-2">
                         <p class="text-display-sm text-primary">₹{{ bill.total_due }}</p>
                         {% if current_user.is_trial_active %}
-                        <span class="text-label-sm text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded">Trial Active</span>
+                        <span class="text-label-sm text-primary font-bold bg-cta-light px-2 py-0.5 rounded">Trial Active</span>
                         {% endif %}
                     </div>
                     {% if current_user.is_trial_active %}
@@ -140,8 +140,8 @@
                         </td>
                         <td class="px-6 py-4">
                             {% if item.billable %}
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold border border-indigo-100">
-                                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cta-light text-primary-dark text-[11px] font-bold border border-cta-light">
+                                <span class="w-1.5 h-1.5 rounded-full bg-cta"></span>
                                 YES
                             </span>
                             {% else %}

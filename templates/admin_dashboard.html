@@ -100,15 +100,15 @@
         <div class="flex items-center justify-between mb-8 px-2">
             <div class="flex items-center gap-3">
                 <h2 class="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Students</h2>
-                <span class="bg-indigo-50 text-indigo-600 text-[10px] font-black px-2 py-0.5 rounded-full border border-indigo-100">{{ all_students|length }}</span>
+                <span class="bg-cta-light text-primary text-[10px] font-black px-2 py-0.5 rounded-full border border-cta-light">{{ all_students|length }}</span>
             </div>
             <div class="h-px bg-zinc-100 flex-1 ml-6"></div>
         </div>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             {% for student in all_students %}
-            <div class="bento-card !p-5 flex items-center gap-5 group hover:border-indigo-300 transition-all">
-                <div class="w-12 h-12 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-lg font-black text-zinc-400 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-sm">
+            <div class="bento-card !p-5 flex items-center gap-5 group hover:border-cta transition-all">
+                <div class="w-12 h-12 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-lg font-black text-zinc-400 group-hover:bg-cta group-hover:text-white transition-all shadow-sm">
                     {{ student.username[0]|upper }}
                 </div>
                 <div class="flex-1 min-w-0">
@@ -123,7 +123,7 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <a href="{{ url_for('admin.admin_impersonate', user_id=student.id) }}" class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-indigo-600 hover:bg-white transition-all" title="View As">
+                    <a href="{{ url_for('admin.admin_impersonate', user_id=student.id) }}" class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-primary hover:bg-white transition-all" title="View As">
                         <span class="material-symbols-outlined text-[20px]">visibility</span>
                     </a>
                 </div>
@@ -224,16 +224,16 @@
             </div>
         </div>
 
-        <div class="bento-card !p-8 group hover:border-indigo-300 transition-all">
+        <div class="bento-card !p-8 group hover:border-cta transition-all">
             <div class="flex items-center gap-4 mb-6">
-                <div class="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
+                <div class="w-10 h-10 bg-cta-light rounded-xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[20px]">share</span>
                 </div>
                 <p class="tagline">Total Referrals</p>
             </div>
             <h3 class="text-5xl font-black text-zinc-900 tracking-tight">{{ referrals_count }}</h3>
             <div class="mt-6 flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                <span class="w-2 h-2 rounded-full bg-cta"></span>
                 <span class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Community Vitality</span>
             </div>
         </div>

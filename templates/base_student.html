@@ -12,7 +12,7 @@ body { font-family: 'Inter', sans-serif; background-color: #ffffff; }
 .stripe-shadow { box-shadow: 0 2px 5px -1px rgba(50,50,93,0.05), 0 1px 3px -1px rgba(0,0,0,0.03); }
 
 .navbar-logo {
-  height: 2.5rem; /* mobile */
+  height: 3.75rem; /* mobile ~60px (50% up from 2.5rem) */
   width: auto;
   object-fit: contain;
   filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.1));
@@ -23,7 +23,7 @@ body { font-family: 'Inter', sans-serif; background-color: #ffffff; }
 }
 @media (min-width: 768px) {
   .navbar-logo {
-    height: 4rem; /* md:h-16 equivalent */
+    height: 6rem; /* md: ~96px (50% up from 4rem) */
     transform: scale(2.25);
   }
 }
@@ -77,7 +77,7 @@ body { font-family: 'Inter', sans-serif; background-color: #ffffff; }
 {% block content %}
 <div class="px-6 pt-6">
   <a href="/">
-    <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" class="navbar-logo">
+    <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack Logo" class="navbar-logo">
   </a>
 </div>
 {% endblock %}
