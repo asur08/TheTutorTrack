@@ -68,7 +68,7 @@
 
     /* Logo inside header — prominent brand mark */
     .header-logo {
-      height: 4.5rem;           /* 72px mobile */
+      height: 6.75rem;          /* 108px mobile (+50%) */
       width: auto;
       object-fit: contain;
       flex-shrink: 0;
@@ -77,13 +77,13 @@
 
     @media (min-width: 768px) {
       .header-logo {
-        height: 6.5rem;         /* 104px desktop */
+        height: 9.75rem;        /* 156px desktop (+50%) */
       }
     }
 
     @media (min-width: 1024px) {
       .header-logo {
-        height: 7.5rem;         /* 120px large desktop */
+        height: 11.25rem;       /* 180px large desktop (+50%) */
       }
     }
 
@@ -93,11 +93,11 @@
 
     /* Compact on scroll — still visible, not overwhelming */
     #site-header.is-scrolled .header-logo {
-      height: 3rem;             /* 48px scrolled mobile */
+      height: 4.5rem;           /* 72px scrolled mobile (+50%) */
     }
     @media (min-width: 768px) {
       #site-header.is-scrolled .header-logo {
-        height: 3.5rem;         /* 56px scrolled desktop */
+        height: 5.25rem;        /* 84px scrolled desktop (+50%) */
       }
     }
 
@@ -127,7 +127,7 @@
 </head>
 
 <body
-  class="bg-white min-h-screen text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900 flex flex-col">
+  class="bg-white min-h-screen text-slate-900 antialiased selection:bg-cta-light selection:text-primary-dark flex flex-col">
 
 
 
@@ -136,7 +136,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-12 py-3 md:py-4 flex justify-between items-center">
       <!-- Logo — left-aligned inside header -->
       <a href="/" class="flex items-center no-underline pointer-events-auto">
-        <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack AI" class="header-logo" data-testid="header-logo">
+        <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack AI" class="header-logo" data-testid="header-logo">
       </a>
 
       <!-- Desktop Nav Buttons -->

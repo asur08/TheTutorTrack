@@ -26,13 +26,13 @@
   }
   .input-refined:focus {
     outline: none;
-    border-color: #6366F1;
+    border-color: #7C3AED;
     background: #FFFFFF;
-    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+    box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.1);
   }
   .btn-primary-refined {
     height: 40px;
-    background: #4F46E5;
+    background: #7C3AED;
     color: white;
     font-weight: 600;
     font-size: 14px;
@@ -41,7 +41,11 @@
     align-items: center;
     justify-content: center;
     transition: all 0.3s ease;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);
+  }
+  .btn-primary-refined:hover {
+    background: #6D28D9;
+    box-shadow: 0 6px 16px rgba(124, 58, 237, 0.35);
   }
   .btn-google-refined {
     height: 40px;
@@ -72,8 +76,8 @@
     <!-- Branding Overlay (Fixed to top-left of this side) -->
     <div class="absolute top-8 left-12 z-50 pointer-events-none">
         <div class="flex items-center gap-4">
-            <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" 
-                 class="w-12 h-12 object-contain filter brightness-0 invert">
+            <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack Logo" 
+                 class="w-[72px] h-[72px] object-contain filter brightness-0 invert">
             <div class="flex flex-col">
                 <span class="text-2xl font-black text-white tracking-tighter leading-none">TheTutorTrack</span>
                 <span class="text-[11px] font-bold text-white/60 uppercase tracking-[0.2em] mt-2 leading-tight">
@@ -140,7 +144,7 @@
           <div>
             <div class="flex items-center justify-between mb-1.5 ml-1">
               <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Password</label>
-              <a href="{{ url_for('auth.forgot_password') }}" class="text-[10px] font-bold text-indigo-600 hover:text-indigo-700">Forgot?</a>
+              <a href="{{ url_for('auth.forgot_password') }}" class="text-[10px] font-bold text-primary hover:text-primary-dark">Forgot?</a>
             </div>
             <input type="password" name="password" class="w-full input-refined" placeholder="••••••••" required/>
           </div>
@@ -167,7 +171,7 @@
 
         <p class="text-center text-xs text-slate-500 mt-8">
           Don't have an account? 
-          <a href="{{ url_for('auth.signup') }}" class="font-bold text-indigo-600 hover:underline">Create account</a>
+          <a href="{{ url_for('auth.signup') }}" class="font-bold text-primary hover:underline">Create account</a>
         </p>
       </div>
 
@@ -190,7 +194,7 @@
         </form>
         <p class="text-center text-xs text-slate-500">
           First time? 
-          <a href="{{ url_for('student.claim_student') }}" class="font-bold text-indigo-600 hover:underline">Claim your profile</a>
+          <a href="{{ url_for('student.claim_student') }}" class="font-bold text-primary hover:underline">Claim your profile</a>
         </p>
       </div>
 
@@ -202,7 +206,7 @@
 <style>
   .tab-active-refined {
     background: white;
-    color: #4F46E5 !important;
+    color: #7C3AED !important;
     box-shadow: 0 4px 12px rgba(0,0,0,0.05);
   }
 </style>
