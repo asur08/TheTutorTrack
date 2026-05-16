@@ -21,7 +21,30 @@
 
   /* Flash message colors */
   .flash-error  { background: rgba(248,81,73,0.10);  color: #ff7b72; border: 1px solid rgba(248,81,73,0.20); }
-  .flash-success{ background: rgba(79,70,229,0.10); color: #4f46e5; border: 1px solid rgba(79,70,229,0.20); }
+  .flash-success{ background: rgba(15,76,129,0.08); color: #0F4C81; border: 1px solid rgba(15,76,129,0.15); }
+
+  /* CTA button for auth forms */
+  .btn-indigo {
+    background: linear-gradient(135deg, #7C3AED 0%, #9333EA 100%);
+    color: #fff;
+    font-weight: 700;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    border: none;
+    cursor: pointer;
+    transition: all 0.18s;
+    width: 100%;
+    display: block;
+    text-align: center;
+    font-size: 0.9375rem;
+  }
+  .btn-indigo:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(124, 58, 237, 0.25);
+  }
+  .btn-indigo:active {
+    transform: translateY(0);
+  }
 </style>
 {% block extra_head %}{% endblock %}
 </head>
@@ -32,7 +55,7 @@
 <div class="fixed top-8 left-8 z-50 pointer-events-none">
     <div class="flex items-center gap-3">
         <a href="/" class="pointer-events-auto transition-transform hover:scale-105 active:scale-95">
-            <img src="{{ url_for('static', filename='images/logo_v8.png') }}" alt="TutorTrack Logo" class="w-10 h-10 object-contain">
+            <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack Logo" class="w-[60px] h-[60px] object-contain">
         </a>
         <div class="flex flex-col">
             <span class="text-xl font-extrabold text-slate-900 tracking-tight leading-none">TheTutorTrack</span>
@@ -53,7 +76,7 @@
         {% if category in ('error', 'danger') %}bg-rose-50 text-rose-700 border-rose-100
         {% elif category == 'success' %}bg-emerald-50 text-emerald-800 border-emerald-100
         {% elif category == 'warning' %}bg-amber-50 text-amber-800 border-amber-100
-        {% else %}bg-indigo-50 text-indigo-800 border-indigo-100{% endif %}"
+        {% else %}bg-cta-light text-primary-dark border-cta-light{% endif %}"
         data-delay="0.1">
         <span class="material-symbols-outlined text-[20px]">
             {% if category in ('error', 'danger') %}error
