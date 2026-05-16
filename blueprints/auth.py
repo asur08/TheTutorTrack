@@ -475,7 +475,7 @@ def auth_google():
     from app import google_oauth, is_safe_url, log
 
     role = request.args.get('role', 'teacher')
-    if role not in ('teacher', 'parent'):
+    if role not in ('teacher', 'parent', 'student'):
         role = 'teacher'
     session['oauth_role'] = role
 
@@ -499,17 +499,24 @@ def auth_google_callback():
         token = google_oauth.authorize_access_token()
         user_info = token.get('userinfo') or google_oauth.userinfo()
         email = user_info.get('email', '').lower().strip()
+        
+        log.info(f"Google OAuth callback received for email: {email}")
+
         if not email:
+            log.error("Google OAuth callback failed: No email returned from Google")
             flash('Google did not return an email address.', 'error')
             return redirect(url_for('auth.login'))
 
         user = User.query.filter_by(username=email).first()
         if not user:
             role = session.pop('oauth_role', 'teacher')
+            log.info(f"Creating new user via Google OAuth: {email} with role: {role}")
+            
             is_superadmin = False
             is_approved = True
             referral_code = None
             teacher_id = None
+            student_code = None
 
             if is_admin_email(email):
                 role = 'admin'
@@ -519,6 +526,9 @@ def auth_google_callback():
                 is_approved = False
                 referral_code = _generate_unique_referral_code()
                 teacher_id = _generate_unique_teacher_id()
+            elif role == 'student':
+                from app import _generate_student_code
+                student_code = _generate_student_code()
 
             ai_credits = 50 if role == 'teacher' else 10
 
@@ -538,6 +548,7 @@ def auth_google_callback():
                 is_approved=is_approved,
                 referral_code=referral_code,
                 teacher_id=teacher_id,
+                student_code=student_code,
                 ai_credits=ai_credits,
                 trial_started_at=trial_started_at,
                 trial_ends_at=trial_ends_at,
