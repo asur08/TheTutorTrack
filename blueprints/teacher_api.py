@@ -471,64 +471,71 @@ def dispatch_monthly_reports():
     if current_user.role != 'teacher':
         return jsonify({"success": False, "message": "Unauthorized"}), 403
 
-    data = request.get_json() or {}
-    selected_students = data.get('students', None)
+    try:
+        data = request.get_json() or {}
+        selected_students = data.get('students', None)
 
-# Local import removed
-    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
-    students = []
-    student_remarks = {}
-    for c in courses:
-        for b in c.batches:
-            for sp in b.students:
-                if sp not in students:
-                    students.append(sp)
+    # Local import removed
+        courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
+        students = []
+        student_remarks = {}
+        for c in courses:
+            for b in c.batches:
+                for sp in b.students:
+                    if sp not in students:
+                        students.append(sp)
 
-    if not students:
-        return jsonify({"success": False, "message": "Add a student to dispatch their monthly report"}), 400
+        if not students:
+            return jsonify({"success": False, "message": "Add a student to dispatch their monthly report"}), 400
 
-    # Filter if selected_students is provided
-    if selected_students is not None:
-        selected_ids = {int(s['id']) for s in selected_students}
-        for s in selected_students:
-            if s.get('remark'):
-                student_remarks[int(s['id'])] = s['remark']
-        students = [s for s in students if s.id in selected_ids]
+        # Filter if selected_students is provided
+        if selected_students is not None:
+            selected_ids = {int(s['id']) for s in selected_students}
+            for s in selected_students:
+                if s.get('remark'):
+                    student_remarks[int(s['id'])] = s['remark']
+            students = [s for s in students if s.id in selected_ids]
 
-    dispatched = 0
-    for student in students:
-        attendance_count = Attendance.query.filter(Attendance.student_id == student.id).count()
-        present_count = Attendance.query.filter(Attendance.student_id == student.id, Attendance.is_present == True).count()
-        attendance_rate = round(present_count / attendance_count * 100) if attendance_count else 100
+        dispatched = 0
+        for student in students:
+            attendance_count = Attendance.query.filter(Attendance.student_id == student.id).count()
+            present_count = Attendance.query.filter(Attendance.student_id == student.id, Attendance.is_present == True).count()
+            attendance_rate = round(present_count / attendance_count * 100) if attendance_count else 100
 
-        attempts = QuizAttempt.query.filter(QuizAttempt.student_id == student.id).all()
-        quiz_scores = [round(a.score / a.total_marks * 100) for a in attempts if a.total_marks > 0]
-        avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
+            attempts = QuizAttempt.query.filter(QuizAttempt.student_id == student.id).all()
+            quiz_scores = [round(a.score / a.total_marks * 100) for a in attempts if a.total_marks > 0]
+            avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
 
-        teacher_remark = student_remarks.get(student.id)
-        remark_str = f" Teacher's remark: {teacher_remark}." if teacher_remark else ""
-        prompt = f"Write a brief 2-3 sentence AI narrative performance report for {student.name}. Attendance rate: {attendance_rate}%. Average quiz score: {avg_quiz}%.{remark_str} Suggest exactly one focus area."
-        
-        ai_narrative = f"Showing great progress. Focus on consistent practice in recent quiz topics.{remark_str}"
-        if gemini_client:
-            try:
-                model_name, temp = get_ai_service_config(current_user)
-                response = gemini_client.models.generate_content(
-                    model=model_name or 'gemini-1.5-flash',
-                    contents=prompt,
-                    config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
-                )
-                ai_narrative = response.text.strip()
-            except Exception as e:
-                print(f"Gemini error: {e}")
+            teacher_remark = student_remarks.get(student.id)
+            remark_str = f" Teacher's remark: {teacher_remark}." if teacher_remark else ""
+            prompt = f"Write a brief 2-3 sentence AI narrative performance report for {student.name}. Attendance rate: {attendance_rate}%. Average quiz score: {avg_quiz}%.{remark_str} Suggest exactly one focus area."
 
-        recipient = student.parent.username if student.parent else student.name + '@tutortrack.ai'
-        if recipient and '@' in recipient:
-            subject = f"Monthly Report for {student.name} — TutorTrack AI"
-            send_smart_email(recipient, subject, 'homework_assigned', title=f"Monthly Academic Report for {student.name}", description=ai_narrative)
-            dispatched += 1
+            ai_narrative = f"Showing great progress. Focus on consistent practice in recent quiz topics.{remark_str}"
+            if gemini_client:
+                try:
+                    model_name, temp = get_ai_service_config(current_user)
+                    response = gemini_client.models.generate_content(
+                        model=model_name or 'gemini-1.5-flash',
+                        contents=prompt,
+                        config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
+                    )
+                    ai_narrative = response.text.strip()
+                except Exception as e:
+                    print(f"Gemini error: {e}")
 
-    return jsonify({"success": True, "message": f"Successfully dispatched monthly reports to {dispatched} students."})
+            recipient = student.parent.username if student.parent else student.name + '@tutortrack.ai'
+            if recipient and '@' in recipient:
+                subject = f"Monthly Report for {student.name} — TutorTrack AI"
+                send_smart_email(recipient, subject, 'homework_assigned', title=f"Monthly Academic Report for {student.name}", description=ai_narrative)
+                dispatched += 1
+
+        return jsonify({"success": True, "message": f"Successfully dispatched monthly reports to {dispatched} students."})
+
+    except (ValueError, TypeError) as e:
+        return jsonify({"success": False, "message": f"Invalid input data: {str(e)}"}), 400
+    except Exception as e:
+        print(f"[dispatch_monthly_reports] Unhandled error: {e}")
+        return jsonify({"success": False, "message": "An unexpected error occurred while dispatching reports. Please try again."}), 500
 
 
 @bp.route('/api/whatsapp_import', methods=['POST'])
@@ -536,43 +543,49 @@ def dispatch_monthly_reports():
 def whatsapp_import():
     if current_user.role != 'teacher':
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
-    
-    data = request.get_json() or {}
-    batch_id = data.get('batch_id')
-    if not batch_id:
-        # If no batch_id, create a default class and batch for the teacher
-        from app import CourseClass, Batch, db
-        import secrets
-        course = CourseClass.query.filter_by(user_id=current_user.id).first()
-        if not course:
-            course = CourseClass(
-                user_id=current_user.id,
-                subject="Stability Test Batch",
-                grade_level=10,
-                class_code=secrets.token_hex(4).upper()
-            )
-            db.session.add(course)
-            db.session.commit()
-        
-        batch = Batch.query.filter_by(course_class_id=course.id).first()
-        if not batch:
-            batch = Batch(name="Morning Batch", course_class_id=course.id)
-            db.session.add(batch)
-            db.session.commit()
-        batch_id = batch.id
 
-    from app import StudentProfile, db
-    batch = Batch.query.get_or_404(batch_id)
-    
-    # Simulate importing 2 students
-    s1 = StudentProfile(name="John Doe", batch_id=batch.id, parent_id=current_user.id, account_status='active')
-    s2 = StudentProfile(name="Jane Smith", batch_id=batch.id, parent_id=current_user.id, account_status='active')
-    db.session.add(s1)
-    db.session.add(s2)
-    db.session.commit()
-    
-    return jsonify({
-        'success': True,
-        'message': 'Successfully imported 2 students from WhatsApp.',
-        'batch_id': batch.id
-    })
+    try:
+        data = request.get_json() or {}
+        batch_id = data.get('batch_id')
+        if not batch_id:
+            # If no batch_id, create a default class and batch for the teacher
+            from app import CourseClass, Batch, db
+            import secrets
+            course = CourseClass.query.filter_by(user_id=current_user.id).first()
+            if not course:
+                course = CourseClass(
+                    user_id=current_user.id,
+                    subject="Stability Test Batch",
+                    grade_level=10,
+                    class_code=secrets.token_hex(4).upper()
+                )
+                db.session.add(course)
+                db.session.commit()
+
+            batch = Batch.query.filter_by(course_class_id=course.id).first()
+            if not batch:
+                batch = Batch(name="Morning Batch", course_class_id=course.id)
+                db.session.add(batch)
+                db.session.commit()
+            batch_id = batch.id
+
+        from app import StudentProfile, db
+        batch = Batch.query.get_or_404(batch_id)
+
+        # Simulate importing 2 students
+        s1 = StudentProfile(name="John Doe", batch_id=batch.id, parent_id=current_user.id, account_status='active')
+        s2 = StudentProfile(name="Jane Smith", batch_id=batch.id, parent_id=current_user.id, account_status='active')
+        db.session.add(s1)
+        db.session.add(s2)
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'message': 'Successfully imported 2 students from WhatsApp.',
+            'batch_id': batch.id
+        })
+
+    except Exception as e:
+        db.session.rollback()
+        print(f"[whatsapp_import] Unhandled error: {e}")
+        return jsonify({'success': False, 'message': 'Import failed. Please try again.'}), 500
