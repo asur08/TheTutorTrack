@@ -57,6 +57,11 @@ def invite_parent():
     if current_user.role != 'teacher':
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
 
+    from app.plan_limits import can_add_student
+    allowed, reason = can_add_student(current_user)
+    if not allowed:
+        return jsonify({'success': False, 'message': reason}), 403
+
     data = request.get_json() or {}
     phone_number = data.get('phone_number', '').strip()
     batch_id = data.get('batch_id')
@@ -125,6 +130,11 @@ def bulk_invite_parents():
     """Triggered by the teacher to send invites to multiple phone numbers at once."""
     if current_user.role != 'teacher':
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
+
+    from app.plan_limits import can_add_student
+    allowed, reason = can_add_student(current_user)
+    if not allowed:
+        return jsonify({'success': False, 'message': reason}), 403
 
     data = request.get_json() or {}
     raw_text = data.get('raw_text', '')

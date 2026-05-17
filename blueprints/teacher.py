@@ -12,7 +12,7 @@ import datetime
 import re
 import secrets
 
-from app import Attendance, Batch, ClassSchedule, ClassSession, CourseClass, DashboardBatch, Enrollment, FeeLedger, Homework, HomeworkStatus, MasterSyllabus, Student, StudentPost, StudentProfile, StudentRoster, SyllabusTopic, TeacherCode, TestRecord, Topic, User, _generate_family_code, db, supabase_client, to_ist
+from app import Attendance, Batch, ClassSchedule, ClassSession, CourseClass, DashboardBatch, Enrollment, FeeLedger, Homework, HomeworkStatus, MasterSyllabus, Student, StudentPost, StudentProfile, StudentRoster, SyllabusTopic, TeacherCode, TestRecord, Topic, User, ParentInteraction, _generate_family_code, db, supabase_client, to_ist
 bp = Blueprint('teacher', __name__)
 
 # ---------------------------------------------------------------------------
@@ -183,6 +183,13 @@ def create_course():
     if current_user.role != 'teacher' or not bool(current_user.is_approved):
         return "Unauthorized", 403
 
+    # Plan limit enforcement
+    from app.plan_limits import can_create_course
+    allowed, reason = can_create_course(current_user)
+    if not allowed:
+        flash(reason, 'error')
+        return redirect(url_for('teacher.teacher_dashboard'))
+
     import string
 
     grade_level_str = request.form.get('grade_level')
@@ -292,6 +299,14 @@ def add_student(course_id):
     course = CourseClass.query.get_or_404(course_id)
     if current_user.role != 'teacher' or str(course.user_id) != str(current_user.id):
         return "Unauthorized", 403
+
+    # Plan limit enforcement
+    from app.plan_limits import can_add_student
+    allowed, reason = can_add_student(current_user)
+    if not allowed:
+        flash(reason, 'error')
+        return redirect(url_for('teacher.view_course', course_id=course_id))
+
     name = request.form['student_name']
     roll_number = request.form.get('roll_number', '')
     parent_phone = request.form.get('parent_phone', '')
@@ -354,6 +369,14 @@ def create_batch(course_id):
     course = CourseClass.query.get_or_404(course_id)
     if str(course.user_id) != str(current_user.id):
         return "Unauthorized", 403
+
+    # Plan limit enforcement (batches count as courses)
+    from app.plan_limits import can_create_course
+    allowed, reason = can_create_course(current_user)
+    if not allowed:
+        flash(reason, 'error')
+        return redirect(url_for('teacher.view_course', course_id=course_id))
+
     batch_name = request.form.get('batch_name', '').strip()
     grade = request.form.get('grade') or request.form.get('grade_level') or str(course.grade_level)
     subject = request.form.get('subject') or course.subject
@@ -545,6 +568,14 @@ def add_student_to_batch(batch_id):
     batch = Batch.query.get_or_404(batch_id)
     if str(batch.course_class.user_id) != str(current_user.id):
         return "Unauthorized", 403
+
+    # Plan limit enforcement
+    from app.plan_limits import can_add_student
+    allowed, reason = can_add_student(current_user)
+    if not allowed:
+        flash(reason, 'error')
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
     name = request.form.get('student_name', '').strip()
     age_raw = request.form.get('age', '').strip()
     if not name:
@@ -562,6 +593,112 @@ def add_student_to_batch(batch_id):
     db.session.commit()
     flash(
         f'Student "{name}" added. Share Family Code: {family_code}', 'success')
+    return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
+
+@bp.route('/batch/<int:batch_id>/bulk_onboard', methods=['POST'])
+@login_required
+def bulk_onboard(batch_id):
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    batch = Batch.query.get_or_404(batch_id)
+    if str(batch.course_class.user_id) != str(current_user.id):
+        return "Unauthorized", 403
+
+    # Premium gate
+    if current_user.plan_type not in ['center', 'enterprise']:
+        flash('Bulk CSV Student Onboarding is a premium feature exclusive to Center and Enterprise plans.', 'error')
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
+    file = request.files.get('csv_file')
+    if not file or not file.filename.endswith('.csv'):
+        flash('Please upload a valid CSV file.', 'error')
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
+    import csv
+    import io
+    
+    try:
+        # Read the file content
+        stream = io.StringIO(file.stream.read().decode("utf-8-sig"), newline=None)
+        csv_reader = csv.reader(stream)
+        
+        # Check headers
+        header = next(csv_reader, None)
+        if not header:
+            flash('The CSV file is empty.', 'error')
+            return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+        
+        rows = []
+        # Basic normalization to see if header exists
+        h0 = str(header[0]).lower().strip()
+        if 'name' in h0 or 'roll' in h0 or 'student' in h0:
+            pass # Skip header row
+        else:
+            rows.append(header) # Treat it as actual data
+            
+        for r in csv_reader:
+            if r:
+                rows.append(r)
+                
+        if not rows:
+            flash('No student records found in the CSV.', 'error')
+            return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
+        from app.plan_limits import can_add_student
+        
+        success_count = 0
+        skipped_count = 0
+        limit_reached = False
+        reason = ""
+        
+        for row in rows:
+            if not row:
+                continue
+            name = str(row[0]).strip()
+            if not name:
+                skipped_count += 1
+                continue
+                
+            # Parse age
+            age = None
+            if len(row) > 1:
+                age_str = str(row[1]).strip()
+                if age_str.isdigit():
+                    age = int(age_str)
+                    
+            # Check tier limit
+            allowed, limit_reason = can_add_student(current_user)
+            if not allowed:
+                limit_reached = True
+                reason = limit_reason
+                break
+                
+            family_code = _generate_family_code()
+            sp = StudentProfile(
+                name=name,
+                age=age,
+                batch_id=batch_id,
+                family_access_code=family_code,
+                account_status='pending'
+            )
+            db.session.add(sp)
+            success_count += 1
+
+        db.session.commit()
+        
+        if limit_reached:
+            flash(f"Successfully onboarded {success_count} students. Limit reached: {reason}", 'warning')
+        else:
+            msg = f"Successfully bulk onboarded {success_count} students."
+            if skipped_count > 0:
+                msg += f" (Skipped {skipped_count} invalid records)"
+            flash(msg, 'success')
+            
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Error parsing CSV: {str(e)}", 'error')
+        
     return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
 
@@ -634,7 +771,10 @@ def delete_class(class_id):
         flash('Permission denied.', 'error')
         return redirect(url_for('dashboard'))
         
-    course = CourseClass.query.filter_by(id=class_id, user_id=current_user.id).first()
+    course = CourseClass.query.filter(
+        CourseClass.id == class_id,
+        db.cast(CourseClass.user_id, db.String) == str(current_user.id)
+    ).first()
     if course:
         db.session.delete(course)
         db.session.commit()
@@ -866,4 +1006,145 @@ def delete_homework(hw_id):
     flash(f'Homework "{title}" deleted.', 'success')
     return redirect(url_for('teacher.view_course', course_id=course_id))
 
+
+# ---------------------------------------------------------------------------
+# CSV Export (Pro + above)
+# ---------------------------------------------------------------------------
+
+@bp.route('/export/students.csv')
+@login_required
+def export_students_csv():
+    """
+    Download all students across all classes as a CSV file.
+    Gated to Pro plan and above (max_courses >= 3 or None).
+    """
+    import csv
+    import io
+    from flask import Response
+    from app.plan_limits import get_plan_config
+
+    if current_user.role != 'teacher':
+        abort(403)
+
+    cfg = get_plan_config(current_user)
+    plan_name = cfg['display_name']
+    # Starter has max_courses == 1; Pro and above have 3 or None.
+    if cfg['max_courses'] == 1:
+        flash(
+            f'CSV export is available on the Pro Tutor plan and above. '
+            f'You are currently on the {plan_name} plan.', 'error'
+        )
+        return redirect(url_for('teacher.teacher_dashboard'))
+
+    courses = CourseClass.query.filter(
+        db.cast(CourseClass.user_id, db.String) == str(current_user.id)
+    ).all()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['Student Name', 'Roll Number', 'Parent Phone', 'Class Name', 'Grade', 'Subject'])
+
+    for course in courses:
+        class_label = f"Grade {course.grade_level} – {course.subject}"
+        for student in course.students:
+            writer.writerow([
+                student.name,
+                student.roll_number or '',
+                student.parent_phone or '',
+                class_label,
+                course.grade_level,
+                course.subject,
+            ])
+
+    output.seek(0)
+    return Response(
+        output.getvalue(),
+        mimetype='text/csv',
+        headers={'Content-Disposition': 'attachment; filename=tutortrack_students.csv'}
+    )
+
+
+@bp.route('/teacher/inbox')
+@login_required
+def teacher_inbox():
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+        
+    interactions = ParentInteraction.query.filter_by(teacher_id=current_user.id).order_by(
+        ParentInteraction.is_resolved.asc(),
+        ParentInteraction.created_at.desc()
+    ).all()
+    
+    return render_template('teacher_inbox.html', interactions=interactions)
+
+
+@bp.route('/teacher/interaction/<int:interaction_id>/reply', methods=['POST'])
+@login_required
+def reply_to_interaction(interaction_id):
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+        
+    interaction = ParentInteraction.query.get_or_404(interaction_id)
+    if str(interaction.teacher_id) != str(current_user.id):
+        return "Unauthorized", 403
+        
+    reply = request.form.get('reply', '').strip()
+    if not reply:
+        flash('Reply message cannot be empty.', 'error')
+        return redirect(url_for('teacher.teacher_inbox'))
+        
+    interaction.reply = reply
+    interaction.is_resolved = True
+    interaction.resolved_at = datetime.datetime.now(datetime.UTC)
+    db.session.commit()
+    
+    flash('Response recorded and conversation marked resolved successfully!', 'success')
+    return redirect(url_for('teacher.teacher_inbox'))
+
+
+@bp.route('/batch/<int:batch_id>/link_student_by_code', methods=['POST'])
+@login_required
+def link_student_by_code(batch_id):
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    batch = Batch.query.get_or_404(batch_id)
+    if str(batch.course_class.user_id) != str(current_user.id):
+        return "Unauthorized", 403
+
+    student_code = request.form.get('student_code', '').strip().upper()
+    if not student_code:
+        flash('Student code is required.', 'error')
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
+    student_user = User.query.filter_by(student_code=student_code, role='student').first()
+    if not student_user:
+        flash(f"No student found with code '{student_code}'.", 'error')
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
+    if student_user.linked_batch_id:
+        flash(f"Student '{student_user.username}' is already linked to a batch.", 'warning')
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
+    # Link the student User
+    student_user.linked_teacher_id = current_user.id
+    student_user.linked_batch_id = batch.id
+    student_user.linked_at = datetime.datetime.now(datetime.UTC)
+
+    # Also create a StudentProfile for them if it doesn't exist
+    sp = StudentProfile.query.filter_by(parent_id=student_user.id, batch_id=batch.id).first()
+    if not sp:
+        family_code = _generate_family_code()
+        sp = StudentProfile(
+            name=student_user.display_name or student_user.username.split('@')[0],
+            batch_id=batch.id,
+            parent_id=student_user.id,
+            family_access_code=family_code,
+            account_status='active',
+            age=student_user.age
+        )
+        db.session.add(sp)
+
+    db.session.commit()
+    flash(f"Student '{student_user.display_name or student_user.username}' linked successfully.", 'success')
+    return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 

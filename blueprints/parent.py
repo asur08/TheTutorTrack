@@ -10,7 +10,7 @@ import datetime
 import json
 import re
 
-from app import Attendance, ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, db, gemini_client, genai_types, get_ai_service_config
+from app import Attendance, ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, ParentInteraction, db, gemini_client, genai_types, get_ai_service_config
 bp = Blueprint('parent', __name__)
 
 @bp.route('/parent/dashboard')
@@ -87,6 +87,9 @@ def parent_dashboard():
         fee_records = FeeLedger.query.filter_by(student_id=child.id).order_by(FeeLedger.created_at.desc()).all()
         pending_fees_count = sum(1 for f in fee_records if f.status != 'confirmed')
 
+        # Fetch parent interactions
+        interactions = ParentInteraction.query.filter_by(student_id=child.id).order_by(ParentInteraction.created_at.desc()).all()
+
         children_data.append({
             'child': child,
             'exam_labels': exam_labels,
@@ -100,6 +103,7 @@ def parent_dashboard():
             'ai_insight': ai_narrative,
             'fee_records': fee_records,
             'pending_fees_count': pending_fees_count,
+            'interactions': interactions,
         })
         
     return render_template('parent_dashboard.html', children_data=children_data)
@@ -117,6 +121,45 @@ def unlock_insight(student_id):
     child.has_deep_insight = True
     db.session.commit()
     flash("Successfully unlocked Deep AI Narrative insights for your child!", "success")
+    return redirect(url_for('parent.parent_dashboard'))
+
+
+@bp.route('/parent/student/<int:student_id>/interact', methods=['POST'])
+@login_required
+def parent_interact(student_id):
+    if current_user.role not in ('parent', 'admin'):
+        abort(403)
+        
+    child = StudentProfile.query.filter(
+        db.cast(StudentProfile.id, db.String) == str(student_id),
+        db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
+    ).first()
+    if not child:
+        abort(404)
+        
+    category = request.form.get('category', 'general').strip()
+    message = request.form.get('message', '').strip()
+    
+    if not message:
+        flash('Message cannot be empty.', 'error')
+        return redirect(url_for('parent.parent_dashboard'))
+        
+    teacher = child.batch.course_class.tutor if (child.batch and child.batch.course_class) else None
+    if not teacher:
+        flash('No class instructor linked to this student.', 'error')
+        return redirect(url_for('parent.parent_dashboard'))
+        
+    interaction = ParentInteraction(
+        student_id=child.id,
+        parent_id=current_user.id,
+        teacher_id=teacher.id,
+        category=category,
+        message=message,
+        is_resolved=False
+    )
+    db.session.add(interaction)
+    db.session.commit()
+    flash('Your message has been sent to the instructor successfully!', 'success')
     return redirect(url_for('parent.parent_dashboard'))
 
 @bp.route('/api/parent/radar-data')

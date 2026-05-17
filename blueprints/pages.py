@@ -43,6 +43,57 @@ def update_display_name():
         flash('Display name updated.', 'success')
     return redirect(url_for('pages.settings'))
 
+@bp.route('/settings/upload_logo', methods=['POST'])
+@login_required
+def upload_logo():
+    from app import db
+    import os
+    from werkzeug.utils import secure_filename
+    from flask_login import current_user
+    from flask import session
+
+    print("DEBUG UPLOAD_LOGO: SESSION =", dict(session))
+    print("DEBUG UPLOAD_LOGO: USER =", current_user, "AUTH =", current_user.is_authenticated, "PLAN =", getattr(current_user, 'plan_type', None))
+
+    # Tier guard: only 'center' and 'enterprise' can upload custom logo.
+    if current_user.plan_type not in ['center', 'enterprise']:
+        flash('Branded Academy logo is a premium feature available only on Center and Enterprise plans.', 'error')
+        return redirect(url_for('pages.settings'))
+
+    if 'logo' not in request.files:
+        flash('No file part', 'error')
+        return redirect(url_for('pages.settings'))
+
+    file = request.files['logo']
+    if file.filename == '':
+        flash('No file selected', 'error')
+        return redirect(url_for('pages.settings'))
+
+    if file:
+        filename = secure_filename(file.filename)
+        ext = os.path.splitext(filename)[1].lower()
+        if ext not in ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp']:
+            flash('Only image files (PNG, JPG, JPEG, GIF, SVG, WEBP) are allowed.', 'error')
+            return redirect(url_for('pages.settings'))
+
+        upload_dir = os.path.join('static', 'uploads', 'logos')
+        os.makedirs(upload_dir, exist_ok=True)
+        
+        # Save as logo_<user_id><ext>
+        new_filename = f"logo_{current_user.id}{ext}"
+        save_path = os.path.join(upload_dir, new_filename)
+        file.save(save_path)
+        
+        # Update current_user.app_metadata
+        metadata = dict(current_user.app_metadata or {})
+        metadata['logo_url'] = f"/static/uploads/logos/{new_filename}"
+        current_user.app_metadata = metadata
+        
+        db.session.commit()
+        flash('Academy logo uploaded successfully!', 'success')
+
+    return redirect(url_for('pages.settings'))
+
 @bp.route('/support')
 def support_center():
     return render_template('support_center.html')

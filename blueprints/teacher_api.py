@@ -473,7 +473,7 @@ def dispatch_monthly_reports():
         return jsonify({"success": False, "message": "Unauthorized"}), 403
 
     try:
-        data = request.get_json() or {}
+        data = request.get_json(silent=True) or {}
         selected_students = data.get('students', None)
 
         # CourseClass.user_id is VARCHAR(36); User.id is INTEGER. Without
@@ -482,12 +482,22 @@ def dispatch_monthly_reports():
         courses = CourseClass.query.filter(
             db.cast(CourseClass.user_id, db.String) == str(current_user.id)
         ).all()
+        
         students = []
         student_remarks = {}
+        
+        # Pull roster students
+        for c in courses:
+            for s in c.students:
+                if s not in students:
+                    students.append(s)
+                    
+        # Pull batch student profiles
         for c in courses:
             for b in c.batches:
                 for sp in b.students:
-                    if sp not in students:
+                    # Avoid duplicates by name
+                    if not any(x.name == sp.name for x in students):
                         students.append(sp)
 
         if not students:

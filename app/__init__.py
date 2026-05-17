@@ -19,7 +19,7 @@ from app.models import (
     TestRecord, TestScore, Exam, ExamSection, Score, Quiz,
     QuizAttempt, Homework, HomeworkStatus, ClassSession,
     Attendance, FeeLedger, SupportTicket, MigrationLog,
-    StudyResource, study_resource_assignments
+    StudyResource, study_resource_assignments, ParentInteraction
 )
 from app.helpers import (
     is_safe_url, send_smart_email, send_report_email, send_reset_email,
@@ -52,7 +52,40 @@ log = logging.getLogger('app')
 # Token serializer for password resets
 ts = URLSafeTimedSerializer(os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-secret-key'))
 
+# --- S12: Gemini Prompt Cap Backward Compatibility ---
+GEMINI_PROMPT_MAX_CHARS = int(os.environ.get('GEMINI_PROMPT_MAX_CHARS', '20000'))
 
+class GeminiPromptTooLarge(ValueError):
+    """Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS."""
+
+def _gemini_prompt_len(contents) -> int:
+    if contents is None:
+        return 0
+    if isinstance(contents, str):
+        return len(contents)
+    try:
+        return len(repr(contents))
+    except Exception:
+        return 0
+
+def gemini_generate(contents, *, model: str = "gemini-2.0-flash", **kwargs):
+    from app.extensions import gemini_client
+    if not gemini_client:
+        raise RuntimeError("Gemini client not configured (missing GEMINI_API_KEY)")
+    size = _gemini_prompt_len(contents)
+    if size > GEMINI_PROMPT_MAX_CHARS:
+        raise GeminiPromptTooLarge(
+            f"Prompt size {size} exceeds cap of {GEMINI_PROMPT_MAX_CHARS} chars"
+        )
+    return gemini_client.models.generate_content(
+        model=model, contents=contents, **kwargs
+    )
+
+def __getattr__(name):
+    if name == 'gemini_client':
+        from app.extensions import gemini_client
+        return gemini_client
+    raise AttributeError(f"module '{__name__}' has no attribute '{name}'")
 
 def _ensure_model_tables(app):
     """Idempotent runtime guard: create any model table missing in the live DB.
@@ -273,6 +306,60 @@ def create_app(test_config=None):
     login_manager.init_app(app)
     oauth.init_app(app)
 
+    # --- Security Headers via Flask-Talisman ---
+    try:
+        from flask_talisman import Talisman
+        _csp = {
+            'default-src': "'self'",
+            'script-src': [
+                "'self'",
+                "'unsafe-inline'",
+                "https://cdn.tailwindcss.com",
+                "https://unpkg.com",
+                "https://accounts.google.com",
+                "https://cdn.jsdelivr.net",
+            ],
+            'style-src': [
+                "'self'",
+                "'unsafe-inline'",
+                "https://fonts.googleapis.com",
+                "https://cdn.jsdelivr.net",
+            ],
+            'font-src': ["'self'", "https://fonts.gstatic.com", "data:"],
+            'img-src': [
+                "'self'", "data:", "blob:", "https:",
+            ],
+            'connect-src': [
+                "'self'",
+                "https://*.supabase.co",
+                "https://accounts.google.com",
+                "https://generativelanguage.googleapis.com",
+            ],
+            'frame-src': ["'self'", "https://accounts.google.com"],
+            'object-src': "'none'",
+            'base-uri': "'self'",
+        }
+        _is_production = (
+            os.environ.get('FLASK_ENV') == 'production'
+            or bool(os.environ.get('RENDER'))
+        )
+        Talisman(
+            app,
+            force_https=_is_production,
+            strict_transport_security=_is_production,
+            strict_transport_security_max_age=31536000,
+            strict_transport_security_include_subdomains=True,
+            strict_transport_security_preload=False,
+            content_security_policy=_csp,
+            content_security_policy_nonce_in=[],
+            frame_options='DENY',
+            referrer_policy='strict-origin-when-cross-origin',
+            session_cookie_secure=_is_production,
+            session_cookie_http_only=True,
+        )
+    except ImportError:
+        app.logger.warning("[security] flask-talisman not installed; security headers OFF")
+
     # --- Clients ---
     global gemini_client, supabase_client
     
@@ -280,6 +367,22 @@ def create_app(test_config=None):
     if gemini_key:
         from app import extensions
         extensions.gemini_client = genai.Client(api_key=gemini_key)
+        # S12 monkeypatch: enforce prompt size limit across all Gemini call sites
+        if extensions.gemini_client is not None:
+            _orig_generate_content = extensions.gemini_client.models.generate_content
+
+            def _guarded_generate_content(*args, **kwargs):
+                contents = kwargs.get('contents')
+                if contents is None and len(args) >= 2:
+                    contents = args[1]
+                size = _gemini_prompt_len(contents)
+                if size > GEMINI_PROMPT_MAX_CHARS:
+                    raise GeminiPromptTooLarge(
+                        f"Prompt size {size} exceeds cap of {GEMINI_PROMPT_MAX_CHARS} chars"
+                    )
+                return _orig_generate_content(*args, **kwargs)
+
+            extensions.gemini_client.models.generate_content = _guarded_generate_content
         
     supa_url = os.environ.get("SUPABASE_URL")
     supa_key = os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_KEY")
@@ -485,4 +588,8 @@ def create_app(test_config=None):
     app.register_blueprint(payment_bp)
 
     return app
+
+
+# Default app instance for backward-compatibility with testing and script entrypoints
+app = create_app()
 
