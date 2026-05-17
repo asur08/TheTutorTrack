@@ -13,7 +13,7 @@
       </button>
     </div>
 
-    <form action="{{ url_for('teacher.create_course') }}" method="POST" class="space-y-5">
+    <form id="createClassForm" action="{{ url_for('teacher.create_course') }}" method="POST" class="space-y-5">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <div>
@@ -53,7 +53,7 @@
           class="flex-1 h-12 border border-zinc-200 rounded-xl text-sm font-bold text-zinc-600 hover:bg-zinc-50 transition-all">
           Cancel
         </button>
-        <button type="submit"
+        <button type="submit" id="createClassSubmitBtn"
           class="flex-1 h-12 bg-cta hover:bg-cta-dark text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-cta/20">
           Create Class
         </button>
@@ -89,10 +89,21 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   gradeSelect.addEventListener('change', updateGlobalSubjects);
-  
+
   // Initial population if grade is already selected (e.g. on page reload with state)
   if (gradeSelect.value) {
     updateGlobalSubjects();
+  }
+
+  // Double-tap protection for Create Class form
+  const createClassForm = document.getElementById('createClassForm');
+  const createClassBtn = document.getElementById('createClassSubmitBtn');
+  if (createClassForm && createClassBtn) {
+    createClassForm.addEventListener('submit', function() {
+      createClassBtn.disabled = true;
+      createClassBtn.textContent = 'Creating…';
+      createClassBtn.classList.add('opacity-60', 'cursor-not-allowed');
+    });
   }
 });
 </script>

@@ -382,13 +382,19 @@
     btn.style.pointerEvents = 'none';
 
     try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 60000);
+
       const response = await fetch('/api/v1/reports/dispatch-monthly', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'X-CSRFToken': '{{ csrf_token() }}'
-        }
+        },
+        signal: controller.signal
       });
+      clearTimeout(timeout);
+
       const data = await response.json();
       if (data.success) {
         alert(data.message);
@@ -397,7 +403,11 @@
       }
     } catch (err) {
       console.error(err);
-      alert('Network error during dispatch');
+      if (err.name === 'AbortError') {
+        alert('Request timed out. The server may still be processing — check back shortly.');
+      } else {
+        alert('Network error during dispatch');
+      }
     } finally {
       btn.innerHTML = originalText;
       btn.style.opacity = '1';

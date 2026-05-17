@@ -293,8 +293,8 @@
            {% if current_user.ai_credits is defined %}data-credits="{{ current_user.ai_credits }}"{% else %}data-credits="50"{% endif %} 
            data-max="50">
         
-        <!-- Expanded View (Horizontal Bar) -->
-        <div id="ai-expanded-view" class="relative z-10 block-content">
+        <!-- Expanded View (Horizontal Bar) — hidden by default (sidebar starts collapsed) -->
+        <div id="ai-expanded-view" class="relative z-10 block-content" style="display:none; opacity:0;">
           <div class="flex items-center justify-between mb-3">
             <span class="text-[10px] font-bold text-zinc-300 uppercase tracking-widest label">AI Credits</span>
             <span class="text-[10px] font-bold text-primary">{{ current_user.ai_credits or 0 }}/50</span>
@@ -308,8 +308,8 @@
           </button>
         </div>
 
-        <!-- Collapsed View (Circular Ring) -->
-        <div id="ai-collapsed-view" class="hidden absolute inset-0 flex items-center justify-center">
+        <!-- Collapsed View (Circular Ring) — visible by default (sidebar starts collapsed) -->
+        <div id="ai-collapsed-view" class="absolute inset-0 flex items-center justify-center">
           <div class="relative w-12 h-12 flex items-center justify-center group/ring">
             <svg class="w-full h-full transform -rotate-90">
               <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent" class="text-white/5" />
