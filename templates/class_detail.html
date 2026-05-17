@@ -31,9 +31,9 @@
   }
   .cd-tab:hover { color: rgba(255,255,255,0.65); background: rgba(255,255,255,0.04); }
   .cd-tab.active {
-    background: rgba(124, 58, 237, 0.10);
-    color: #7C3AED;
-    border: 1px solid rgba(124, 58, 237, 0.18);
+    background: rgba(249, 115, 22, 0.10);
+    color: #F97316;
+    border: 1px solid rgba(249, 115, 22, 0.18);
   }
   /* ── Inputs ── */
   .cd-input {
@@ -47,10 +47,10 @@
     outline: none;
     transition: border-color 0.15s;
   }
-  .cd-input:focus { border-color: rgba(124, 58, 237, 0.40); }
+  .cd-input:focus { border-color: rgba(249, 115, 22, 0.40); }
   /* ── Indigo button ── */
   .cd-btn-indigo {
-    background: linear-gradient(135deg, #7C3AED 0%, #9333EA 100%);
+    background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
     color: #fff; font-weight: 700; font-size: 0.8125rem;
     padding: 0.55rem 1.4rem;
     border-radius: 0.5rem;
@@ -58,16 +58,16 @@
     transition: all 0.18s;
     display: inline-flex; align-items: center; gap: 0.4rem;
   }
-  .cd-btn-indigo:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(124, 58, 237, 0.25); }
+  .cd-btn-indigo:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(249, 115, 22, 0.25); }
   /* ── Topic pill ── */
-  .topic-done  { color: #7C3AED; }
+  .topic-done  { color: #F97316; }
   .topic-todo  { color: rgba(255,255,255,0.30); }
   /* ── Student avatar ── */
   .stu-avatar {
     width: 32px; height: 32px; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center;
     font-size: 0.75rem; font-weight: 700; color: #fff;
-    background: linear-gradient(135deg, #7C3AED, #9333EA);
+    background: linear-gradient(135deg, #F97316, #EA580C);
     flex-shrink: 0;
   }
   /* ── Session row ── */
@@ -105,7 +105,7 @@
   <!-- ── Stats strip ── -->
   <div class="grid grid-cols-3 gap-4 mb-6">
     <div class="stat-badge text-center">
-      <p class="text-2xl font-bold" style="color: #7C3AED;">{{ syllabus_pct }}%</p>
+      <p class="text-2xl font-bold" style="color: #F97316;">{{ syllabus_pct }}%</p>
       <p class="text-[11px] mt-0.5" style="color: rgba(255, 255, 255, 0.38);">Syllabus covered</p>
     </div>
     <div class="stat-badge text-center">
@@ -159,7 +159,7 @@
         <div class="w-full rounded-full h-2 mb-4" style="background: rgba(255,255,255,0.07);">
           <div class="h-2 rounded-full transition-all js-progress-bar"
                data-pct="{{ syllabus_pct }}"
-               style="background: linear-gradient(90deg, #7C3AED, #9333EA);"></div>
+               style="background: linear-gradient(90deg, #F97316, #EA580C);"></div>
         </div>
 
         <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
@@ -217,14 +217,14 @@
             <div class="flex-1 min-w-0">
               <p class="text-sm font-semibold text-white truncate">{{ stu.name }}</p>
               <p class="text-[11px]" style="color: rgba(255,255,255,0.35);">
-                Code: <span style="color: #7C3AED; font-family: monospace;">{{ stu.family_access_code }}</span>
+                Code: <span style="color: #F97316; font-family: monospace;">{{ stu.family_access_code }}</span>
               </p>
             </div>
             <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full
                          {% if stu.parent %}bg-cta/10 text-primary border border-cta/20{% else %}bg-white/5 text-white/30 border border-white/10{% endif %}">
               {% if stu.parent %}active{% else %}pending{% endif %}
             </span>
-            <form action="{{ url_for('delete_student_profile', id=stu.id) }}" method="POST"
+            <form action="{{ url_for('teacher.delete_student_from_roster', student_id=stu.id) }}" method="POST"
                   onsubmit="return confirm('Remove {{ stu.name }}? All scores and attendance deleted.');">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" title="Remove student"
@@ -525,8 +525,8 @@
     const scores  = isEmpty ? [62, 74, 55, 80, 66] : data.scores;
 
     const alpha = isEmpty ? 0.06 : 0.12;
-    const border = isEmpty ? 'rgba(124, 58, 237, 0.18)' : '#7C3AED';
-    const point  = isEmpty ? 'rgba(124, 58, 237, 0.18)' : '#7C3AED';
+    const border = isEmpty ? 'rgba(249, 115, 22, 0.18)' : '#F97316';
+    const point  = isEmpty ? 'rgba(249, 115, 22, 0.18)' : '#F97316';
     const labelColor = isEmpty ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0.55)';
 
     new Chart(document.getElementById('classRadar'), {
@@ -536,7 +536,7 @@
         datasets: [{
           label: 'Avg Score %',
           data: scores,
-          backgroundColor: `rgba(124, 58, 237, ${alpha})`,
+          backgroundColor: `rgba(249, 115, 22, ${alpha})`,
           borderColor: border,
           pointBackgroundColor: point,
           pointRadius: isEmpty ? 3 : 4,

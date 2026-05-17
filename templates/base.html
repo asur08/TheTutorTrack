@@ -56,9 +56,9 @@
       extend: {
         colors: {
           primary: {
-            DEFAULT: '#7C3AED',
-            dark: '#6D28D9',
-            light: '#9333EA',
+            DEFAULT: '#ea580c',
+            dark: '#c2410c',
+            light: '#fff7ed',
           },
           zinc: {
             950: '#09090b',
@@ -129,8 +129,8 @@
   }
 
   .nav-pill.active {
-    background: rgba(124, 58, 237, 0.08);
-    color: #7C3AED;
+    background: rgba(234, 88, 12, 0.08);
+    color: #ea580c;
   }
 
   .nav-pill.active::before {
@@ -141,9 +141,9 @@
     transform: translateY(-50%);
     height: 60%;
     width: 4px;
-    background: #7C3AED;
+    background: #ea580c;
     border-radius: 0 4px 4px 0;
-    box-shadow: 0 0 12px rgba(124, 58, 237, 0.5);
+    box-shadow: 0 0 12px rgba(234, 88, 12, 0.5);
   }
 
   .bento-card {
@@ -156,7 +156,7 @@
 
   .bento-card:hover {
     transform: translateY(-2px) scale(1.02);
-    border-color: rgba(124, 58, 237, 0.2);
+    border-color: rgba(234, 88, 12, 0.2);
     box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.08);
   }
 
@@ -246,6 +246,10 @@
           <span class="ml-auto w-5 h-5 bg-primary text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm nav-badge">{{ pending_posts_count }}</span>
           {% endif %}
         </a>
+        <a href="{{ url_for('teacher.teacher_inbox') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher.teacher_inbox' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">mail</span>
+          <span class="nav-label">Inbox</span>
+        </a>
       {% elif current_user.role == 'student' %}
         <a href="{{ url_for('dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">home</span>
@@ -261,7 +265,7 @@
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">family_restroom</span>
           <span class="nav-label">Parent Portal</span>
         </a>
-        <a href="{{ url_for('claim_student') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'claim_student' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+        <a href="{{ url_for('student.claim_student') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'student.claim_student' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">person_add</span>
           <span class="nav-label">Add Child</span>
         </a>
