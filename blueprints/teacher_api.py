@@ -471,21 +471,21 @@ def dispatch_monthly_reports():
     if current_user.role != 'teacher':
         return jsonify({"success": False, "message": "Unauthorized"}), 403
 
-    data = request.get_json() or {}
-    selected_students = data.get('students', None)
+    try:
+        data = request.get_json() or {}
+        selected_students = data.get('students', None)
 
-# Local import removed
-    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
-    students = []
-    student_remarks = {}
-    for c in courses:
-        for b in c.batches:
-            for sp in b.students:
-                if sp not in students:
-                    students.append(sp)
+        courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+        students = []
+        student_remarks = {}
+        for c in courses:
+            for b in c.batches:
+                for sp in b.students:
+                    if sp not in students:
+                        students.append(sp)
 
-    if not students:
-        return jsonify({"success": False, "message": "Add a student to dispatch their monthly report"}), 400
+        if not students:
+            return jsonify({"success": False, "message": "Add a student to dispatch their monthly report"}), 400
 
     # Filter if selected_students is provided
     if selected_students is not None:
@@ -528,7 +528,11 @@ def dispatch_monthly_reports():
             send_smart_email(recipient, subject, 'homework_assigned', title=f"Monthly Academic Report for {student.name}", description=ai_narrative)
             dispatched += 1
 
-    return jsonify({"success": True, "message": f"Successfully dispatched monthly reports to {dispatched} students."})
+        return jsonify({"success": True, "message": f"Successfully dispatched monthly reports to {dispatched} students."})
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({"success": False, "message": f"Server error: {str(e)}"}), 500
 
 
 @bp.route('/api/whatsapp_import', methods=['POST'])
@@ -537,42 +541,48 @@ def whatsapp_import():
     if current_user.role != 'teacher':
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
     
-    data = request.get_json() or {}
-    batch_id = data.get('batch_id')
-    if not batch_id:
-        # If no batch_id, create a default class and batch for the teacher
-        from app import CourseClass, Batch, db
-        import secrets
-        course = CourseClass.query.filter_by(user_id=current_user.id).first()
-        if not course:
-            course = CourseClass(
-                user_id=current_user.id,
-                subject="Stability Test Batch",
-                grade_level=10,
-                class_code=secrets.token_hex(4).upper()
-            )
-            db.session.add(course)
-            db.session.commit()
-        
-        batch = Batch.query.filter_by(course_class_id=course.id).first()
-        if not batch:
-            batch = Batch(name="Morning Batch", course_class_id=course.id)
-            db.session.add(batch)
-            db.session.commit()
-        batch_id = batch.id
+    try:
+        data = request.get_json() or {}
+        batch_id = data.get('batch_id')
+        if not batch_id:
+            # If no batch_id, create a default class and batch for the teacher
+            from app import CourseClass, Batch, db
+            import secrets
+            course = CourseClass.query.filter_by(user_id=current_user.id).first()
+            if not course:
+                course = CourseClass(
+                    user_id=current_user.id,
+                    subject="Stability Test Batch",
+                    grade_level=10,
+                    class_code=secrets.token_hex(4).upper()
+                )
+                db.session.add(course)
+                db.session.commit()
+            
+            batch = Batch.query.filter_by(course_class_id=course.id).first()
+            if not batch:
+                batch = Batch(name="Morning Batch", course_class_id=course.id)
+                db.session.add(batch)
+                db.session.commit()
+            batch_id = batch.id
 
-    from app import StudentProfile, db
-    batch = Batch.query.get_or_404(batch_id)
-    
-    # Simulate importing 2 students
-    s1 = StudentProfile(name="John Doe", batch_id=batch.id, parent_id=current_user.id, account_status='active')
-    s2 = StudentProfile(name="Jane Smith", batch_id=batch.id, parent_id=current_user.id, account_status='active')
-    db.session.add(s1)
-    db.session.add(s2)
-    db.session.commit()
-    
-    return jsonify({
-        'success': True,
-        'message': 'Successfully imported 2 students from WhatsApp.',
-        'batch_id': batch.id
-    })
+        from app import StudentProfile, db, _generate_family_code
+        batch = Batch.query.get_or_404(batch_id)
+        
+        # Simulate importing 2 students
+        s1 = StudentProfile(name="John Doe", batch_id=batch.id, parent_id=current_user.id, account_status='active', family_access_code=_generate_family_code())
+        s2 = StudentProfile(name="Jane Smith", batch_id=batch.id, parent_id=current_user.id, account_status='active', family_access_code=_generate_family_code())
+        db.session.add(s1)
+        db.session.add(s2)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Successfully imported 2 students from WhatsApp.',
+            'batch_id': batch.id
+        })
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        db.session.rollback()
+        return jsonify({"success": False, "message": f"Server error: {str(e)}"}), 500
