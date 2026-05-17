@@ -289,13 +289,19 @@ def signup():
     otp = str(secrets.randbelow(900000) + 100000)
     expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
 
-    ai_credits = 50 if role == 'teacher' else 10
+    # Determine starting plan from URL param (set when coming from pricing page CTA)
+    from app.plan_limits import PLAN_CONFIG, get_ai_credits_for_plan
+    requested_plan = request.args.get('plan', 'starter').lower()
+    if requested_plan not in PLAN_CONFIG:
+        requested_plan = 'starter'
+    initial_plan = requested_plan if role == 'teacher' else 'starter'
+    ai_credits = get_ai_credits_for_plan(initial_plan) if role == 'teacher' else 10
 
     trial_started_at = None
     trial_ends_at = None
     if role == 'teacher':
         trial_started_at = datetime.datetime.utcnow()
-        trial_ends_at = trial_started_at + datetime.timedelta(days=90)
+        trial_ends_at = trial_started_at + datetime.timedelta(days=14)
 
     new_user = User(
         username=username, password_hash=hashed_password, role=role,
@@ -303,6 +309,7 @@ def signup():
         is_superadmin=is_superadmin, is_approved=is_approved,
         referral_code=referral_code, referred_by=referred_by,
         teacher_id=teacher_id, ai_credits=ai_credits,
+        plan_type=initial_plan,
         trial_started_at=trial_started_at, trial_ends_at=trial_ends_at,
         student_code=student_code, parent_guardian_email=parent_guardian_email,
         age=age, display_name=display_name,
@@ -530,13 +537,18 @@ def auth_google_callback():
                 from app import _generate_student_code
                 student_code = _generate_student_code()
 
-            ai_credits = 50 if role == 'teacher' else 10
+            from app.plan_limits import PLAN_CONFIG, get_ai_credits_for_plan
+            requested_plan = request.args.get('plan', 'starter').lower()
+            if requested_plan not in PLAN_CONFIG:
+                requested_plan = 'starter'
+            initial_plan = requested_plan if role == 'teacher' else 'starter'
+            ai_credits = get_ai_credits_for_plan(initial_plan) if role == 'teacher' else 10
 
             trial_started_at = None
             trial_ends_at = None
             if role == 'teacher':
                 trial_started_at = datetime.datetime.utcnow()
-                trial_ends_at = trial_started_at + datetime.timedelta(days=90)
+                trial_ends_at = trial_started_at + datetime.timedelta(days=14)
 
             user = User(
                 username=email,
@@ -550,6 +562,7 @@ def auth_google_callback():
                 teacher_id=teacher_id,
                 student_code=student_code,
                 ai_credits=ai_credits,
+                plan_type=initial_plan,
                 trial_started_at=trial_started_at,
                 trial_ends_at=trial_ends_at,
             )

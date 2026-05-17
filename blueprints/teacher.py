@@ -183,6 +183,13 @@ def create_course():
     if current_user.role != 'teacher' or not bool(current_user.is_approved):
         return "Unauthorized", 403
 
+    # Plan limit enforcement
+    from app.plan_limits import can_create_course
+    allowed, reason = can_create_course(current_user)
+    if not allowed:
+        flash(reason, 'error')
+        return redirect(url_for('teacher.teacher_dashboard'))
+
     import string
 
     grade_level_str = request.form.get('grade_level')
@@ -292,6 +299,14 @@ def add_student(course_id):
     course = CourseClass.query.get_or_404(course_id)
     if current_user.role != 'teacher' or str(course.user_id) != str(current_user.id):
         return "Unauthorized", 403
+
+    # Plan limit enforcement
+    from app.plan_limits import can_add_student
+    allowed, reason = can_add_student(current_user)
+    if not allowed:
+        flash(reason, 'error')
+        return redirect(url_for('teacher.view_course', course_id=course_id))
+
     name = request.form['student_name']
     roll_number = request.form.get('roll_number', '')
     parent_phone = request.form.get('parent_phone', '')
@@ -354,6 +369,14 @@ def create_batch(course_id):
     course = CourseClass.query.get_or_404(course_id)
     if str(course.user_id) != str(current_user.id):
         return "Unauthorized", 403
+
+    # Plan limit enforcement (batches count as courses)
+    from app.plan_limits import can_create_course
+    allowed, reason = can_create_course(current_user)
+    if not allowed:
+        flash(reason, 'error')
+        return redirect(url_for('teacher.view_course', course_id=course_id))
+
     batch_name = request.form.get('batch_name', '').strip()
     grade = request.form.get('grade') or request.form.get('grade_level') or str(course.grade_level)
     subject = request.form.get('subject') or course.subject
@@ -545,6 +568,14 @@ def add_student_to_batch(batch_id):
     batch = Batch.query.get_or_404(batch_id)
     if str(batch.course_class.user_id) != str(current_user.id):
         return "Unauthorized", 403
+
+    # Plan limit enforcement
+    from app.plan_limits import can_add_student
+    allowed, reason = can_add_student(current_user)
+    if not allowed:
+        flash(reason, 'error')
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
     name = request.form.get('student_name', '').strip()
     age_raw = request.form.get('age', '').strip()
     if not name:
@@ -867,3 +898,58 @@ def delete_homework(hw_id):
     return redirect(url_for('teacher.view_course', course_id=course_id))
 
 
+# ---------------------------------------------------------------------------
+# CSV Export (Pro + above)
+# ---------------------------------------------------------------------------
+
+@bp.route('/export/students.csv')
+@login_required
+def export_students_csv():
+    """
+    Download all students across all classes as a CSV file.
+    Gated to Pro plan and above (max_courses >= 3 or None).
+    """
+    import csv
+    import io
+    from flask import Response
+    from app.plan_limits import get_plan_config
+
+    if current_user.role != 'teacher':
+        abort(403)
+
+    cfg = get_plan_config(current_user)
+    plan_name = cfg['display_name']
+    # Starter has max_courses == 1; Pro and above have 3 or None.
+    if cfg['max_courses'] == 1:
+        flash(
+            f'CSV export is available on the Pro Tutor plan and above. '
+            f'You are currently on the {plan_name} plan.', 'error'
+        )
+        return redirect(url_for('teacher.teacher_dashboard'))
+
+    courses = CourseClass.query.filter(
+        db.cast(CourseClass.user_id, db.String) == str(current_user.id)
+    ).all()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['Student Name', 'Roll Number', 'Parent Phone', 'Class Name', 'Grade', 'Subject'])
+
+    for course in courses:
+        class_label = f"Grade {course.grade_level} – {course.subject}"
+        for student in course.students:
+            writer.writerow([
+                student.name,
+                student.roll_number or '',
+                student.parent_phone or '',
+                class_label,
+                course.grade_level,
+                course.subject,
+            ])
+
+    output.seek(0)
+    return Response(
+        output.getvalue(),
+        mimetype='text/csv',
+        headers={'Content-Disposition': 'attachment; filename=tutortrack_students.csv'}
+    )
