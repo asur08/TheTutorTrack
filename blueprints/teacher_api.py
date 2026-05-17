@@ -488,45 +488,45 @@ def dispatch_monthly_reports():
             return jsonify({"success": False, "message": "Add a student to dispatch their monthly report"}), 400
 
     # Filter if selected_students is provided
-    if selected_students is not None:
-        selected_ids = {int(s['id']) for s in selected_students}
-        for s in selected_students:
-            if s.get('remark'):
-                student_remarks[int(s['id'])] = s['remark']
-        students = [s for s in students if s.id in selected_ids]
+        if selected_students is not None:
+            selected_ids = {int(s['id']) for s in selected_students}
+            for s in selected_students:
+                if s.get('remark'):
+                    student_remarks[int(s['id'])] = s['remark']
+            students = [s for s in students if s.id in selected_ids]
 
-    dispatched = 0
-    for student in students:
-        attendance_count = Attendance.query.filter(Attendance.student_id == student.id).count()
-        present_count = Attendance.query.filter(Attendance.student_id == student.id, Attendance.is_present == True).count()
-        attendance_rate = round(present_count / attendance_count * 100) if attendance_count else 100
+        dispatched = 0
+        for student in students:
+            attendance_count = Attendance.query.filter(Attendance.student_id == student.id).count()
+            present_count = Attendance.query.filter(Attendance.student_id == student.id, Attendance.is_present == True).count()
+            attendance_rate = round(present_count / attendance_count * 100) if attendance_count else 100
 
-        attempts = QuizAttempt.query.filter(QuizAttempt.student_id == student.id).all()
-        quiz_scores = [round(a.score / a.total_marks * 100) for a in attempts if a.total_marks > 0]
-        avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
+            attempts = QuizAttempt.query.filter(QuizAttempt.student_id == student.id).all()
+            quiz_scores = [round(a.score / a.total_marks * 100) for a in attempts if a.total_marks > 0]
+            avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
 
-        teacher_remark = student_remarks.get(student.id)
-        remark_str = f" Teacher's remark: {teacher_remark}." if teacher_remark else ""
-        prompt = f"Write a brief 2-3 sentence AI narrative performance report for {student.name}. Attendance rate: {attendance_rate}%. Average quiz score: {avg_quiz}%.{remark_str} Suggest exactly one focus area."
-        
-        ai_narrative = f"Showing great progress. Focus on consistent practice in recent quiz topics.{remark_str}"
-        if gemini_client:
-            try:
-                model_name, temp = get_ai_service_config(current_user)
-                response = gemini_client.models.generate_content(
-                    model=model_name or 'gemini-1.5-flash',
-                    contents=prompt,
-                    config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
-                )
-                ai_narrative = response.text.strip()
-            except Exception as e:
-                print(f"Gemini error: {e}")
+            teacher_remark = student_remarks.get(student.id)
+            remark_str = f" Teacher's remark: {teacher_remark}." if teacher_remark else ""
+            prompt = f"Write a brief 2-3 sentence AI narrative performance report for {student.name}. Attendance rate: {attendance_rate}%. Average quiz score: {avg_quiz}%.{remark_str} Suggest exactly one focus area."
+            
+            ai_narrative = f"Showing great progress. Focus on consistent practice in recent quiz topics.{remark_str}"
+            if gemini_client:
+                try:
+                    model_name, temp = get_ai_service_config(current_user)
+                    response = gemini_client.models.generate_content(
+                        model=model_name or 'gemini-1.5-flash',
+                        contents=prompt,
+                        config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
+                    )
+                    ai_narrative = response.text.strip()
+                except Exception as e:
+                    print(f"Gemini error: {e}")
 
-        recipient = student.parent.username if student.parent else student.name + '@tutortrack.ai'
-        if recipient and '@' in recipient:
-            subject = f"Monthly Report for {student.name} — TutorTrack AI"
-            send_smart_email(recipient, subject, 'homework_assigned', title=f"Monthly Academic Report for {student.name}", description=ai_narrative)
-            dispatched += 1
+            recipient = student.parent.username if student.parent else student.name + '@tutortrack.ai'
+            if recipient and '@' in recipient:
+                subject = f"Monthly Report for {student.name} — TutorTrack AI"
+                send_smart_email(recipient, subject, 'homework_assigned', title=f"Monthly Academic Report for {student.name}", description=ai_narrative)
+                dispatched += 1
 
         return jsonify({"success": True, "message": f"Successfully dispatched monthly reports to {dispatched} students."})
     except Exception as e:
