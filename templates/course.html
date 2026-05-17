@@ -307,7 +307,7 @@
                     {{ sp.account_status.title() }}
                   </p>
                 </div>
-                <form action="{{ url_for('delete_student_profile', id=sp.id) }}" method="POST"
+                <form action="{{ url_for('teacher.delete_student_from_roster', student_id=sp.id) }}" method="POST"
                       onsubmit="return confirm('Remove {{ sp.name }} from this batch? All their scores and attendance will be deleted.');">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" title="Remove student"
@@ -334,6 +334,48 @@
               Add
             </button>
           </form>
+
+          <!-- Bulk Import CSV Section -->
+          <div class="mt-4 pt-3 border-t border-dashed border-outline-variant">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-label-sm font-semibold text-secondary flex items-center gap-1.5">
+                <i class="ph ph-file-csv text-primary" style="font-size:16px;"></i>
+                Bulk Onboarding
+              </span>
+              {% if current_user.plan_type not in ['center', 'enterprise'] %}
+              <span class="text-[9px] font-black text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 uppercase tracking-wider">Premium</span>
+              {% endif %}
+            </div>
+            
+            <form action="{{ url_for('teacher.bulk_onboard', batch_id=batch.id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="flex-1 relative">
+                <input type="file" name="csv_file" accept=".csv" required id="csv_file_{{ batch.id }}"
+                  class="absolute inset-0 opacity-0 w-full h-full cursor-pointer z-10"
+                  {% if current_user.plan_type not in ['center', 'enterprise'] %}disabled{% endif %}>
+                <div class="px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-zinc-50 flex items-center justify-between hover:bg-zinc-100 transition-colors">
+                  <span class="text-zinc-400 text-xs truncate select-none file-name-display_{{ batch.id }}">Choose spreadsheet (.csv)...</span>
+                  <i class="ph ph-upload text-zinc-400" style="font-size:16px;"></i>
+                </div>
+              </div>
+              <button type="submit" 
+                class="px-4 py-2 text-body-sm font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap
+                {% if current_user.plan_type in ['center', 'enterprise'] %}
+                bg-primary text-white hover:bg-primary/90 shadow-sm
+                {% else %}
+                bg-zinc-100 text-zinc-400 cursor-not-allowed border border-zinc-200
+                {% endif %}"
+                {% if current_user.plan_type not in ['center', 'enterprise'] %}disabled{% endif %}>
+                Import CSV
+              </button>
+            </form>
+            <script>
+              document.getElementById('csv_file_{{ batch.id }}')?.addEventListener('change', function(e) {
+                const fileName = e.target.files[0]?.name || 'Choose spreadsheet (.csv)...';
+                document.querySelector('.file-name-display_{{ batch.id }}').textContent = fileName;
+              });
+            </script>
+          </div>
 
           <!-- Assign Homework -->
           <div class="mt-5 pt-4 border-t border-outline-variant">
@@ -414,7 +456,7 @@
               <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider">Link Student</p>
               <span class="bg-primary/10 text-primary text-[10px] font-bold px-1.5 py-0.5 rounded">NEW</span>
             </div>
-            <form action="{{ url_for('link_student_by_code', batch_id=batch.id) }}" method="POST" class="flex gap-2">
+            <form action="{{ url_for('teacher.link_student_by_code', batch_id=batch.id) }}" method="POST" class="flex gap-2">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="text" name="student_code" placeholder="Enter STU-XXXXXX" required
                 class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary uppercase font-mono">

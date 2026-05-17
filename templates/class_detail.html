@@ -224,7 +224,7 @@
                          {% if stu.parent %}bg-cta/10 text-primary border border-cta/20{% else %}bg-white/5 text-white/30 border border-white/10{% endif %}">
               {% if stu.parent %}active{% else %}pending{% endif %}
             </span>
-            <form action="{{ url_for('delete_student_profile', id=stu.id) }}" method="POST"
+            <form action="{{ url_for('teacher.delete_student_from_roster', student_id=stu.id) }}" method="POST"
                   onsubmit="return confirm('Remove {{ stu.name }}? All scores and attendance deleted.');">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" title="Remove student"
