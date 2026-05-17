@@ -134,12 +134,19 @@ TutorTrack AI follows a **Per-Student-Per-Month (PSPM)** model, ensuring that sm
 - **Full AI Suite**: OCR Grading, Generative Quizzes, and AI Progress Reports.
 - **Financial Control**: Automated Fee Ledger & UPI Verification.
 - **Portals**: Teacher, Student, and Parent access included.
-- **Trial**: 90 days of full access to all features.
+- **Trial**: 90 days of full access to all features (no credit card required).
+- **Automated Metering**: A background cron engine automatically tallies unique active student profiles across linked batches to generate the monthly platform invoice.
 
 ---
 
+> [!NOTE]
+> **Strategic Positioning & Premium Anchoring**
+> We have successfully positioned TutorTrack AI from a simple "utility tool" to a **"Premium Educational Asset."** By pricing at ₹149+ in the future, we anchor ourselves as the **Gold Standard** for independent tutors.
+
 > [!TIP]
-> **Marketing Strategy**: We don't sell an ERP; we sell **Administrative Freedom**. Every ₹1 spent on TutorTrack AI should save the teacher at least ₹10 in billable time.
+> **Marketing Strategy & Pitch Value Propositions**:
+> 1. **The ROI of Time**: A teacher saving 8 hours a week on manual grading and parent reporting (via our Vision OCR) effectively earns back **₹10,000+** in billable teaching hours. The ₹75/student/month fee is completely negligible compared to this gain.
+> 2. **The Professionalism Dividend**: Tutors using a cinematic, AI-powered portal can command premium tuition rates from parents, often increasing their own center revenue by **20-30%**.
 
 ---
 
