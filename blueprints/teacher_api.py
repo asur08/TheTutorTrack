@@ -544,17 +544,29 @@ def whatsapp_import():
     if current_user.role != 'teacher':
         return jsonify({'success': False, 'message': 'Unauthorized'}), 403
 
+    # CourseClass.user_id is VARCHAR(36) but User.id is INTEGER. Passing the
+    # raw int to a string column makes Postgres throw:
+    #   operator does not exist: character varying = integer
+    # which surfaces to the browser as a generic "Network error" (the 500 page
+    # is HTML, so `await response.json()` rejects in the fetch handler).
+    # Cast both sides explicitly.
+    teacher_uid = str(current_user.id)
+
     try:
-        data = request.get_json() or {}
+        data = request.get_json(silent=True) or {}
         batch_id = data.get('batch_id')
+
         if not batch_id:
             # If no batch_id, create a default class and batch for the teacher
-            from app import CourseClass, Batch, db
             import secrets
-            course = CourseClass.query.filter_by(user_id=current_user.id).first()
+            course = (
+                CourseClass.query
+                .filter(db.cast(CourseClass.user_id, db.String) == teacher_uid)
+                .first()
+            )
             if not course:
                 course = CourseClass(
-                    user_id=current_user.id,
+                    user_id=teacher_uid,
                     subject="Stability Test Batch",
                     grade_level=10,
                     class_code=secrets.token_hex(4).upper()
@@ -569,7 +581,6 @@ def whatsapp_import():
                 db.session.commit()
             batch_id = batch.id
 
-        from app import StudentProfile, db
         batch = Batch.query.get_or_404(batch_id)
 
         # Simulate importing 2 students
@@ -587,5 +598,5 @@ def whatsapp_import():
 
     except Exception as e:
         db.session.rollback()
-        print(f"[whatsapp_import] Unhandled error: {e}")
+        current_app.logger.exception("[whatsapp_import] Unhandled error: %s", e)
         return jsonify({'success': False, 'message': 'Import failed. Please try again.'}), 500
