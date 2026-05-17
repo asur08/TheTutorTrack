@@ -88,6 +88,15 @@ def verify():
                     db.session.commit()
                     return jsonify({"status": "success", "redirect": url_for('parent.parent_dashboard')})
             
+            elif payment_type == "subscription_upgrade":
+                # Teacher upgraded their plan via a one-time order payment
+                new_plan = notes.get('plan_type', 'pro')
+                from app.plan_limits import activate_plan
+                activate_plan(current_user, new_plan)
+                db.session.commit()
+                flash(f'Your plan has been upgraded to {new_plan.title()}!', 'success')
+                return jsonify({"status": "success", "redirect": url_for('dashboard')})
+
             return jsonify({"status": "success", "message": "Payment verified but no action taken."})
             
         except Exception as e:
@@ -153,14 +162,16 @@ def verify_subscription():
         # Fetch subscription to check status
         subscription = payment_service.client.subscription.fetch(subscription_id)
         if subscription['status'] in ('authenticated', 'active'):
-            # Update user plan status
-            from app import db
-            current_user.account_status = 'active' # Or 'trial'
-            # current_user.plan_id = subscription_id
-            db.session.commit()
-            
-            flash("Welcome to TutorTrack Pro! Your 60-day trial has started.", "success")
-            return redirect(url_for('dashboard'))
+                # Determine which plan was purchased from the subscription notes
+                plan_type = subscription.get('notes', {}).get('plan_type', 'pro')
+                from app import db
+                from app.plan_limits import activate_plan
+                activate_plan(current_user, plan_type)
+                current_user.account_status = 'active'
+                db.session.commit()
+
+                flash(f"Welcome to TutorTrack {plan_type.title()}! Your 14-day trial has started.", "success")
+                return redirect(url_for('dashboard'))
         else:
             flash(f"Subscription status: {subscription['status']}. Please contact support.", "info")
             return redirect(url_for('auth.pricing'))
