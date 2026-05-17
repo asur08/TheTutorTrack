@@ -174,6 +174,49 @@ def _ensure_file_hash_columns(app):
         app.logger.error("[schema-guard] Skipped schema check: %s", e)
 
 
+def _ensure_plan_columns(app):
+    """Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns
+    to `users` if missing. Backstops alembic migration 0012 in production where
+    the upgrade step may not have run yet.
+
+    Safe to call on every boot. Logs failures but never raises.
+    """
+    try:
+        from sqlalchemy import inspect, text
+        insp = inspect(db.engine)
+        existing_tables = set(insp.get_table_names())
+        if 'users' not in existing_tables:
+            return
+        dialect = db.engine.dialect.name
+        cols = {c['name'] for c in insp.get_columns('users')}
+
+        targets = [
+            ('plan_type', "VARCHAR(20) NOT NULL DEFAULT 'starter'"),
+            ('credits_reset_at', 'TIMESTAMP'),
+        ]
+        for column, coltype in targets:
+            if column in cols:
+                continue
+            try:
+                with db.engine.begin() as conn:
+                    if dialect == 'postgresql':
+                        conn.execute(text(
+                            f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {column} {coltype}"
+                        ))
+                    else:
+                        conn.execute(text(
+                            f"ALTER TABLE users ADD COLUMN {column} {coltype}"
+                        ))
+                app.logger.warning(
+                    "[schema-guard] Added missing column users.%s (alembic migration 0012 had not run).",
+                    column,
+                )
+            except Exception as ddl_err:  # noqa: BLE001
+                app.logger.error("[schema-guard] Failed to add users.%s: %s", column, ddl_err)
+    except Exception as e:  # noqa: BLE001
+        app.logger.error("[schema-guard] Skipped plan columns check: %s", e)
+
+
 def create_app(test_config=None):
     root_path = os.path.dirname(os.path.abspath(__file__))
     app = Flask(__name__, 
@@ -256,6 +299,7 @@ def create_app(test_config=None):
     with app.app_context():
         _ensure_model_tables(app)
         _ensure_file_hash_columns(app)
+        _ensure_plan_columns(app)
     csrf.init_app(app)
     limiter.init_app(app)
     mail.init_app(app)
