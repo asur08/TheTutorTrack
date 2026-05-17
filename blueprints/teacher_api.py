@@ -555,7 +555,17 @@ def dispatch_monthly_reports():
 
             if recipient and '@' in recipient:
                 subject = f"Monthly Report for {student.name} — TutorTrack AI"
-                send_smart_email(recipient, subject, 'homework_assigned', title=f"Monthly Academic Report for {student.name}", description=ai_narrative)
+                send_smart_email(
+                    recipient,
+                    subject,
+                    'academic_report',
+                    student=student,
+                    tutor=current_user,
+                    title=f"Monthly Academic Report for {student.name}",
+                    description=ai_narrative,
+                    attendance_rate=attendance_rate,
+                    avg_quiz=avg_quiz
+                )
                 dispatched += 1
 
         return jsonify({"success": True, "message": f"Successfully dispatched monthly reports to {dispatched} students."})

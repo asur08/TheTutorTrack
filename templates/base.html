@@ -246,6 +246,10 @@
           <span class="ml-auto w-5 h-5 bg-primary text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm nav-badge">{{ pending_posts_count }}</span>
           {% endif %}
         </a>
+        <a href="{{ url_for('teacher.teacher_inbox') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher.teacher_inbox' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">mail</span>
+          <span class="nav-label">Inbox</span>
+        </a>
       {% elif current_user.role == 'student' %}
         <a href="{{ url_for('dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">home</span>
@@ -261,7 +265,7 @@
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">family_restroom</span>
           <span class="nav-label">Parent Portal</span>
         </a>
-        <a href="{{ url_for('claim_student') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'claim_student' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+        <a href="{{ url_for('student.claim_student') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'student.claim_student' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">person_add</span>
           <span class="nav-label">Add Child</span>
         </a>

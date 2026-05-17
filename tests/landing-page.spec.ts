@@ -15,12 +15,12 @@ test.describe('Landing Page', () => {
   test('should display the hero section', async ({ page }) => {
     const heroSection = page.locator('#hero');
     await expect(heroSection).toBeVisible();
-    await expect(heroSection).toContainText('AI-Powered Tutoring Platform');
-    await expect(heroSection).toContainText('Real-Time Progress Tracking');
+    await expect(heroSection).toContainText('Simplified.');
+    await expect(heroSection).toContainText('Kochi');
   });
 
   test('should have functional CTAs', async ({ page }) => {
-    const startJourneyBtn = page.locator('a:has-text("Start Your Journey")');
+    const startJourneyBtn = page.locator('a:has-text("Start Free Trial")');
     await expect(startJourneyBtn).toBeVisible();
     await expect(startJourneyBtn).toHaveAttribute('href', '/signup');
     
@@ -42,7 +42,7 @@ test.describe('Landing Page', () => {
   test('should display pricing section', async ({ page }) => {
     const pricingSection = page.locator('#pricing');
     await expect(pricingSection).toBeVisible();
-    await expect(pricingSection).toContainText('Rs. 50');
+    await expect(pricingSection).toContainText('Pro Tutor');
   });
 
   test('should display contact form', async ({ page }) => {

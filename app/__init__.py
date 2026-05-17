@@ -19,7 +19,7 @@ from app.models import (
     TestRecord, TestScore, Exam, ExamSection, Score, Quiz,
     QuizAttempt, Homework, HomeworkStatus, ClassSession,
     Attendance, FeeLedger, SupportTicket, MigrationLog,
-    StudyResource, study_resource_assignments
+    StudyResource, study_resource_assignments, ParentInteraction
 )
 from app.helpers import (
     is_safe_url, send_smart_email, send_reset_email,

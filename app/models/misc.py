@@ -74,3 +74,23 @@ class StudyResource(db.Model):
         backref="shared_study_resources",
         lazy=True,
     )
+
+
+class ParentInteraction(db.Model):
+    __tablename__ = "parent_interactions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("student_profiles.id", ondelete="CASCADE"), nullable=False)
+    parent_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    teacher_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    category = db.Column(db.String(50), nullable=False)  # 'progress_note', 'fee'
+    message = db.Column(db.Text, nullable=False)
+    reply = db.Column(db.Text, nullable=True)
+    is_resolved = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
+    resolved_at = db.Column(db.DateTime, nullable=True)
+
+    student = db.relationship("StudentProfile", backref=db.backref("interactions", cascade="all, delete-orphan"))
+    parent = db.relationship("User", foreign_keys=[parent_id])
+    teacher = db.relationship("User", foreign_keys=[teacher_id])
+
