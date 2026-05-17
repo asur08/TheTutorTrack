@@ -31,7 +31,7 @@ class User(UserMixin, db.Model):
     teacher_id = db.Column(db.String(20), unique=True, nullable=True)
     ai_credits = db.Column(db.Integer, default=10)
     is_trial = db.Column(db.Boolean, default=True)
-    plan_type = db.Column(db.String(20), default='starter', nullable=False)
+    plan_type = db.Column(db.String(20), default="starter", nullable=False)
     credits_reset_at = db.Column(db.DateTime, nullable=True)
     has_completed_onboarding = db.Column(db.Boolean, default=False)
     display_name = db.Column(db.String(150), nullable=True)
