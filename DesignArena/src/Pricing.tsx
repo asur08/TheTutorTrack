@@ -114,67 +114,82 @@ const Pricing = () => {
 
   const plans: Plan[] = [
     {
-      name: 'Free',
+      name: 'Starter',
       price: '0',
-      description: 'Perfect for getting started and exploring the platform.',
+      description: 'Try the platform with a small batch. No time limit.',
       features: [
-        { text: 'Up to 20 Students', locked: false },
-        { text: '1 Batch / Class', locked: false },
-        { text: 'Basic Attendance Tracking', locked: false },
-        { text: '50 AI Credits', locked: false },
-        { text: 'Fee Ledger', locked: true },
+        { text: 'Up to 10 Students', locked: false },
+        { text: '1 Class / Batch', locked: false },
+        { text: 'Attendance Tracking', locked: false },
+        { text: 'Basic Progress Notes', locked: false },
+        { text: '10 AI Credits / mo', locked: false },
+        { text: 'AI Reports', locked: true },
         { text: 'Parent Portal', locked: true },
+        { text: 'WhatsApp Updates', locked: true },
       ],
       cta: 'Get Started Free',
-      note: 'Includes 60-day trial of Pro features',
-      type: 'free',
-      handler: () => window.location.href = '/signup?plan=free'
+      note: 'No credit card required',
+      type: 'starter',
+      handler: () => window.location.href = '/signup?plan=starter'
     },
     {
       name: 'Pro Tutor',
-      price: '499',
+      price: '599',
       description: 'For independent tutors managing multiple batches.',
       features: [
-        { text: 'Up to 150 Students', locked: false },
-        { text: 'Unlimited Batches', locked: false },
-        { text: 'Fee Ledger Tracking', locked: false },
-        { text: 'Parent Portal Access', locked: false },
-        { text: '250 AI Credits / mo', locked: false },
+        { text: 'Up to 75 Students', locked: false },
+        { text: '3 Classes / Batches', locked: false },
+        { text: 'AI Report Generation', locked: false },
+        { text: 'Parent Portal (read-only)', locked: false },
+        { text: 'WhatsApp Parent Updates', locked: false },
+        { text: 'Basic Fee Tracking', locked: false },
+        { text: '150 AI Credits / mo', locked: false },
+        { text: 'NCERT Syllabus Maps', locked: false },
+        { text: 'CSV Data Export', locked: false },
       ],
-      cta: 'Start 60-Day Free Trial',
+      cta: 'Start 14-Day Free Trial',
       popular: true,
       type: 'pro',
       handler: () => handleSubscription('pro')
     },
     {
-      name: 'Coaching Center',
-      price: '999',
-      description: 'For growing academies with multiple teachers.',
+      name: 'Center',
+      price: '1,499',
+      description: 'For coaching academies with multiple tutors.',
       features: [
-        { text: 'Up to 500 Students', locked: false },
-        { text: 'Add up to 5 Tutors', locked: false },
-        { text: 'Parent Portal Access', locked: false },
-        { text: 'White-label Reports', locked: false },
-        { text: '1000 AI Credits / mo', locked: false },
+        { text: 'Up to 300 Students', locked: false },
+        { text: 'Up to 8 Tutors', locked: false },
+        { text: 'Unlimited Classes', locked: false },
+        { text: 'Interactive Parent Portal', locked: false },
+        { text: 'Full Fee Ledger + Payment Tracking', locked: false },
+        { text: 'AI Quizzes + Vision Grading', locked: false },
+        { text: 'WhatsApp Bulk Broadcasts', locked: false },
+        { text: 'Branded Reports (your logo)', locked: false },
+        { text: '800 AI Credits / mo', locked: false },
+        { text: 'Priority Support (24hr)', locked: false },
       ],
-      cta: 'Start 60-Day Free Trial',
+      cta: 'Start 14-Day Free Trial',
       type: 'center',
       handler: () => handleSubscription('center')
     },
     {
       name: 'Enterprise',
-      price: 'Custom',
-      description: 'Large institutions needing custom solutions.',
+      price: '4,999',
+      description: 'For coaching chains and large institutions.',
       features: [
         { text: 'Unlimited Students', locked: false },
         { text: 'Unlimited Tutors', locked: false },
-        { text: 'White-label Reports', locked: false },
+        { text: 'Unlimited AI Credits', locked: false },
+        { text: 'Multi-location Dashboard', locked: false },
         { text: 'Custom API Access', locked: false },
+        { text: 'SSO + Bulk Onboarding', locked: false },
+        { text: 'White-label Option', locked: false },
         { text: 'Dedicated Account Manager', locked: false },
+        { text: 'High Availability (best-effort)', locked: false },
       ],
       cta: 'Contact Sales',
       type: 'enterprise',
-      handler: () => window.location.href = 'mailto:billing@thetutortrack.com?subject=Enterprise Plan Inquiry&body=I am interested in the Enterprise plan for [Your Center Name]. Please contact me to discuss custom pricing.'
+      handler: () => window.location.href = 'mailto:enterprise@thetutortrack.com?subject=Enterprise Plan Inquiry'
     }
   ];
 
@@ -185,7 +200,7 @@ const Pricing = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-20">
           <h2 className="text-4xl font-black text-slate-900 mb-6 tracking-tight">Simple, <span className="text-indigo-600">Transparent</span> Pricing</h2>
-          <p className="text-lg text-slate-600">Stop paying per student. Choose a predictable flat-fee plan that fits your size. Every paid plan includes a 60-day risk-free trial.</p>
+          <p className="text-lg text-slate-600">Stop paying per student. Choose a predictable flat-fee plan that fits your size. Every paid plan includes a 14-day risk-free trial.</p>
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-24 items-stretch">
@@ -243,10 +258,10 @@ const Pricing = () => {
                     </span>
                   </div>
                 ))}
-                {plan.type !== 'free' && plan.type !== 'enterprise' && (
+                {plan.type !== 'starter' && plan.type !== 'enterprise' && (
                   <div className={`mt-4 pt-4 flex items-center gap-2 text-xs font-semibold border-t ${plan.popular ? 'border-indigo-800 text-indigo-300' : 'border-slate-100 text-slate-500'}`}>
                     <ShieldCheck className="w-4 h-4" />
-                    60-day risk-free trial included
+                    14-day risk-free trial included
                   </div>
                 )}
               </div>

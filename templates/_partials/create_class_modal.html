@@ -68,8 +68,8 @@ document.addEventListener('DOMContentLoaded', function() {
   const subjectSelect = document.getElementById('global_mc_subject');
   if (!gradeSelect || !subjectSelect) return;
 
-  const standardSubjects = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'History', 'Geography'];
-  const higherSubjects   = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'History', 'Geography', 'Economics', 'Business Studies', 'Computer Science', 'Accountancy'];
+  const standardSubjects = ['Mathematics', 'Physics', 'Chemistry', 'Biology'];
+  const higherSubjects   = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'Economics', 'Business Studies', 'Computer Science', 'Accountancy'];
 
   function updateGlobalSubjects() {
     const val = parseInt(gradeSelect.value) || 0;
