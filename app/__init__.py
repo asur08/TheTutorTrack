@@ -54,6 +54,54 @@ ts = URLSafeTimedSerializer(os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-s
 
 
 
+def _ensure_file_hash_columns(app):
+    """Idempotent runtime guard: add `file_hash` column to `study_resources`
+    and `homeworks` if missing. Backstops alembic migrations 0010/0011 in
+    production where the upgrade step has been observed to skip silently.
+
+    Safe to call on every boot. Logs failures but never raises — startup
+    must continue even if introspection or DDL fails (e.g. read-replica).
+    """
+    try:
+        from sqlalchemy import inspect, text
+        insp = inspect(db.engine)
+        existing_tables = set(insp.get_table_names())
+        dialect = db.engine.dialect.name  # 'postgresql' | 'sqlite' | ...
+
+        # Postgres supports `ADD COLUMN IF NOT EXISTS` since 9.6. SQLite needs
+        # a guarded plain `ADD COLUMN`. Both branches are idempotent because
+        # we first check the live column list via inspector.
+        targets = [
+            ('study_resources', 'file_hash', 'VARCHAR(128)'),
+            ('homeworks',       'file_hash', 'VARCHAR(128)'),
+        ]
+        for table, column, coltype in targets:
+            if table not in existing_tables:
+                continue
+            cols = {c['name'] for c in insp.get_columns(table)}
+            if column in cols:
+                continue
+            try:
+                with db.engine.begin() as conn:
+                    if dialect == 'postgresql':
+                        conn.execute(text(
+                            f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {coltype}"
+                        ))
+                    else:
+                        conn.execute(text(
+                            f"ALTER TABLE {table} ADD COLUMN {column} {coltype}"
+                        ))
+                app.logger.warning(
+                    "[schema-guard] Added missing column %s.%s (alembic migration 0010/0011 had not run).",
+                    table, column,
+                )
+            except Exception as ddl_err:  # noqa: BLE001
+                app.logger.error("[schema-guard] Failed to add %s.%s: %s", table, column, ddl_err)
+    except Exception as e:  # noqa: BLE001
+        # Inspector failures, missing engine, etc. — never crash app boot.
+        app.logger.error("[schema-guard] Skipped schema check: %s", e)
+
+
 def create_app(test_config=None):
     root_path = os.path.dirname(os.path.abspath(__file__))
     app = Flask(__name__, 
@@ -125,6 +173,16 @@ def create_app(test_config=None):
             db.create_all()
 
     migrate.init_app(app, db)
+
+    # --- Runtime schema safety guard ---
+    # Defends against missing `file_hash` columns in production when alembic
+    # migrations 0010/0011 fail to run (e.g. build step skipped, alembic head
+    # stuck on an older revision). Idempotent: only adds the column if absent.
+    # Triggered by recurring crash:
+    #   psycopg2.errors.UndefinedColumn: column study_resources.file_hash does not exist
+    # which fires when cascading delete on a course touches study_resources.
+    with app.app_context():
+        _ensure_file_hash_columns(app)
     csrf.init_app(app)
     limiter.init_app(app)
     mail.init_app(app)
@@ -245,13 +303,70 @@ def create_app(test_config=None):
             app.logger.error(f"Health check failed: {e}")
             return {"status": "unhealthy", "error": str(e)}, 500
 
+    # Flask-WTF CSRF rejects with 400 + HTML by default. For /api/* this
+    # fails the frontend's `await response.json()` and surfaces as
+    # "Network error" — the exact symptom reported on dispatch + WhatsApp.
+    from flask_wtf.csrf import CSRFError as _CSRFError
+    from werkzeug.exceptions import HTTPException as _HTTPException
+    @app.errorhandler(_CSRFError)
+    def handle_csrf_error(e):
+        from flask import request as _req, jsonify as _jsonify
+        path = (_req.path or '')
+        if path.startswith('/api/') or _req.is_json or 'application/json' in (_req.headers.get('Accept') or ''):
+            return _jsonify({
+                'success': False,
+                'message': 'Your session expired. Please refresh the page and try again.',
+            }), 400
+        return (e.description or 'CSRF validation failed'), 400
+
+    # Wrap any 4xx HTTPException raised inside an /api/* route (e.g. 404 from
+    # `get_or_404`, 401/403 from auth, 405 from method mismatch) so the
+    # response is JSON. Without this, `await response.json()` rejects and the
+    # browser shows a generic 'Network error'.
+    @app.errorhandler(_HTTPException)
+    def handle_http_exception(e):
+        from flask import request as _req, jsonify as _jsonify
+        path = (_req.path or '')
+        wants_json = (
+            path.startswith('/api/')
+            or _req.is_json
+            or 'application/json' in (_req.headers.get('Accept') or '')
+        )
+        if wants_json and 400 <= (e.code or 500) < 600:
+            return _jsonify({
+                'success': False,
+                'message': e.description or e.name or 'Request failed',
+            }), e.code
+        return e  # default HTML response for non-API routes
+
     @app.errorhandler(500)
     def handle_500(e):
-        """Diagnostic error handler for production."""
+        """Diagnostic error handler for production.
+
+        For /api/* requests we MUST return JSON. Otherwise the browser's
+        `await response.json()` rejects with a SyntaxError and the user
+        sees a generic 'Network error' — masking the real cause and
+        producing the dispatch/WhatsApp-import bug that's been bouncing
+        around for weeks.
+        """
         import traceback
+        from flask import request as _req, jsonify as _jsonify
         error_msg = traceback.format_exc()
         app.logger.error(f"Internal Server Error Traceback:\n{error_msg}")
-        # DEBUG: Return traceback to browser for rapid troubleshooting
+
+        path = (_req.path or '')
+        wants_json = (
+            path.startswith('/api/')
+            or _req.is_json
+            or 'application/json' in (_req.headers.get('Accept') or '')
+        )
+        if wants_json:
+            return _jsonify({
+                'success': False,
+                'message': 'Server error. Please try again or contact support if it persists.',
+            }), 500
+
+        # DEBUG: Return traceback to browser for rapid troubleshooting on HTML pages
         return f"<h1>Internal Server Error</h1><pre>{error_msg}</pre>", 500
 
     # --- Rate Limiting Fixups ---

@@ -13,62 +13,79 @@
             Simple, Transparent Pricing
         </div>
 
-        <!-- ACT 2: Bold, dark centered headline -->
         <h1 class="text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight" style="color: #1F2937;">
             Empower Your Teaching.<br>
-            <span style="color: #7C3AED;">Risk-Free for 60 Days.</span>
+            <span style="color: #7C3AED;">14-Day Free Trial.</span>
         </h1>
         <p class="text-xl max-w-2xl mx-auto leading-relaxed" style="color: #374151;">
             Stop paying per student. Choose a predictable flat-fee plan that fits your size.
-            Every paid plan includes a <strong style="color: #1F2937;">60-day risk-free trial</strong> — no credit card required.
+            Every paid plan includes a <strong style="color: #1F2937;">14-day free trial</strong> with full access to all features.
         </p>
+
+        <!-- Billing toggle -->
+        <div class="flex items-center justify-center gap-4 pt-4">
+            <span class="text-sm font-bold" style="color: #6B7280;" id="label-monthly">Monthly</span>
+            <button id="billingToggle" onclick="toggleBilling()" class="relative w-14 h-7 rounded-full transition-colors cursor-pointer" style="background-color: #7C3AED;">
+                <span id="billingDot" class="absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform"></span>
+            </button>
+            <span class="text-sm font-bold" style="color: #1F2937;" id="label-annual">
+                Annual
+                <span class="ml-1.5 inline-flex px-2 py-0.5 rounded-full text-[10px] font-black uppercase" style="background-color: #ECFDF5; color: #059669;">Save 2 months</span>
+            </span>
+        </div>
     </div>
 
     <!-- ══ Pricing Tiers Grid ════════════════════════════════════════ -->
-    <!-- ACT 3: items-stretch ensures equal card heights -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-24 items-stretch">
 
-        <!-- 1. Free / Common Man ─────────────────────────────────── -->
+        <!-- 1. Starter (Free) ────────────────────────────────────── -->
         <div class="bg-white border border-slate-200 rounded-[2rem] p-8 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
             <div class="mb-6">
-                <h3 class="text-xl font-bold mb-2" style="color: #1F2937;">Free</h3>
-                <p class="text-sm font-medium h-10" style="color: #6B7280;">Perfect for getting started and exploring the platform.</p>
+                <h3 class="text-xl font-bold mb-2" style="color: #1F2937;">Starter</h3>
+                <p class="text-sm font-medium h-10" style="color: #6B7280;">Try the platform with a small batch. No time limit.</p>
             </div>
             <div class="mb-8">
                 <span class="text-4xl font-black" style="color: #1F2937;">₹0</span>
-                <span class="font-medium" style="color: #6B7280;">/mo</span>
+                <span class="font-medium" style="color: #6B7280;">/forever</span>
             </div>
 
             <div class="flex-1 space-y-3 mb-6">
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
-                    <span class="text-sm font-medium" style="color: #374151;">Up to 20 Students</span>
+                    <span class="text-sm font-medium" style="color: #374151;">Up to 10 Students</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
-                    <span class="text-sm font-medium" style="color: #374151;">1 Batch / Class</span>
+                    <span class="text-sm font-medium" style="color: #374151;">1 Class / Batch</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
-                    <span class="text-sm font-medium" style="color: #374151;">Basic Attendance Tracking</span>
+                    <span class="text-sm font-medium" style="color: #374151;">Attendance Tracking</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
-                    <span class="text-sm font-medium" style="color: #374151;">50 AI Credits</span>
+                    <span class="text-sm font-medium" style="color: #374151;">Basic Progress Notes</span>
                 </div>
-                <!-- ACT 3: Lock icons darkened to #6B7280 -->
-                <div class="flex items-center gap-3 opacity-60">
+                <div class="flex items-center gap-3">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
+                    <span class="text-sm font-medium" style="color: #374151;">10 AI Credits / mo</span>
+                </div>
+                <!-- Locked features -->
+                <div class="flex items-center gap-3 opacity-50">
                     <i data-lucide="lock" class="w-5 h-5 flex-shrink-0" style="color: #4B5563;"></i>
-                    <span class="text-sm font-medium line-through" style="color: #6B7280;">Fee Ledger</span>
+                    <span class="text-sm font-medium line-through" style="color: #6B7280;">AI Reports</span>
                 </div>
-                <div class="flex items-center gap-3 opacity-60">
+                <div class="flex items-center gap-3 opacity-50">
                     <i data-lucide="lock" class="w-5 h-5 flex-shrink-0" style="color: #4B5563;"></i>
                     <span class="text-sm font-medium line-through" style="color: #6B7280;">Parent Portal</span>
                 </div>
+                <div class="flex items-center gap-3 opacity-50">
+                    <i data-lucide="lock" class="w-5 h-5 flex-shrink-0" style="color: #4B5563;"></i>
+                    <span class="text-sm font-medium line-through" style="color: #6B7280;">WhatsApp Updates</span>
+                </div>
             </div>
 
-            <!-- ACT 1: Free CTA with 60-day Pro trial note -->
-            <a href="{{ url_for('auth.signup', role='teacher') }}?plan=free"
+            <a href="{{ url_for('auth.signup', role='teacher') }}?plan=starter"
                class="block w-full py-4 text-center rounded-xl font-bold transition-all no-underline"
                style="background-color: #F1F5F9; color: #1F2937; box-shadow: 0 1px 3px rgba(0,0,0,0.1);"
                onmouseover="this.style.backgroundColor='#E2E8F0'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.12)'"
@@ -76,19 +93,18 @@
                 Get Started Free
             </a>
             <p class="text-center text-xs mt-3 font-medium" style="color: #6B7280;">
-                Includes 60-day trial of Pro features
+                No credit card required
             </p>
         </div>
 
-        <!-- 2. Pro Tutor ──────────────────────────────────────────── -->
-        <!-- ACT 2: Most Popular badge at top, lg:-translate-y-4 for elevation effect -->
+        <!-- 2. Pro Tutor ─────────────────────────────────────────── -->
         <div class="rounded-[2rem] p-8 shadow-2xl flex flex-col relative overflow-hidden lg:-translate-y-4"
              style="background-color: #1E1B4B; border: 1px solid #312E81;">
             <!-- Top accent bar -->
             <div class="absolute top-0 inset-x-0 h-1.5 rounded-t-[2rem]"
                  style="background: linear-gradient(to right, #7C3AED, #818CF8);"></div>
 
-            <!-- ACT 2: Most Popular badge — prominent, at top -->
+            <!-- Most Popular badge -->
             <div class="flex justify-center mb-4 mt-1">
                 <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest"
                       style="background-color: #7C3AED; color: white; box-shadow: 0 0 20px rgba(124,58,237,0.5);">
@@ -102,127 +118,159 @@
                 <p class="text-sm font-medium h-10" style="color: #A5B4FC;">For independent tutors managing multiple batches.</p>
             </div>
             <div class="mb-8">
-                <span class="text-4xl font-black text-white">₹499</span>
-                <span class="font-medium" style="color: #A5B4FC;">/mo</span>
+                <span class="text-4xl font-black text-white price-display" data-monthly="599" data-annual="5999">₹599</span>
+                <span class="font-medium period-display" style="color: #A5B4FC;">/mo</span>
+                <span class="block text-xs mt-1 annual-savings hidden" style="color: #34D399;">₹1,189 saved per year</span>
             </div>
 
             <div class="flex-1 space-y-3 mb-6">
-                <!-- Cumulative: Everything in Free + -->
                 <div class="flex items-center gap-2 mb-3 pb-3" style="border-bottom: 1px solid #312E81;">
                     <i data-lucide="layers" class="w-4 h-4" style="color: #C4B5FD;"></i>
-                    <span class="text-xs font-bold uppercase tracking-wider" style="color: #C4B5FD;">Everything in Free, plus:</span>
+                    <span class="text-xs font-bold uppercase tracking-wider" style="color: #C4B5FD;">Everything in Starter, plus:</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #A78BFA;"></i>
-                    <span class="text-sm font-medium text-white">Up to 100 Students</span>
+                    <span class="text-sm font-medium text-white">Up to 75 Students</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #A78BFA;"></i>
-                    <span class="text-sm font-medium text-white">Unlimited Batches</span>
+                    <span class="text-sm font-medium text-white">3 Classes / Batches</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #A78BFA;"></i>
-                    <span class="text-sm font-medium text-white">Fee Ledger Tracking</span>
+                    <span class="text-sm font-medium text-white">AI Report Generation</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #A78BFA;"></i>
-                    <span class="text-sm font-medium text-white">Parent Portal Access</span>
+                    <span class="text-sm font-medium text-white">Parent Portal (read-only)</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #A78BFA;"></i>
-                    <span class="text-sm font-medium text-white">250 AI Credits / mo</span>
+                    <span class="text-sm font-medium text-white">WhatsApp Parent Updates</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #A78BFA;"></i>
+                    <span class="text-sm font-medium text-white">Basic Fee Tracking</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #A78BFA;"></i>
+                    <span class="text-sm font-medium text-white">150 AI Credits / mo</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #A78BFA;"></i>
+                    <span class="text-sm font-medium text-white">NCERT Syllabus Maps</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #A78BFA;"></i>
+                    <span class="text-sm font-medium text-white">CSV Data Export</span>
                 </div>
                 <div class="mt-4 pt-4 flex items-center gap-2 text-xs font-semibold" style="border-top: 1px solid #312E81; color: #C4B5FD;">
                     <i data-lucide="shield-check" class="w-4 h-4"></i>
-                    60-day risk-free trial included
+                    14-day free trial included
                 </div>
             </div>
 
-            <!-- ACT 1: Solid primary button, clearly visible on dark background -->
             <a href="{{ url_for('auth.signup', role='teacher') }}?plan=pro"
                class="block w-full py-4 text-center rounded-xl font-black transition-all no-underline"
                style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.5);"
                onmouseover="this.style.backgroundColor='#6D28D9'; this.style.boxShadow='0 6px 28px rgba(109,40,217,0.6)'"
                onmouseout="this.style.backgroundColor='#7C3AED'; this.style.boxShadow='0 4px 20px rgba(124,58,237,0.5)'">
-                Start 60-Day Free Trial
+                Start 14-Day Free Trial
             </a>
         </div>
 
-        <!-- 3. Coaching Center ───────────────────────────────────── -->
+        <!-- 3. Center ────────────────────────────────────────────── -->
         <div class="bg-white border border-slate-200 rounded-[2rem] p-8 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
             <div class="mb-6">
                 <h3 class="text-xl font-bold mb-2" style="color: #1F2937;">Center</h3>
-                <p class="text-sm font-medium h-10" style="color: #6B7280;">For growing academies with multiple teachers.</p>
+                <p class="text-sm font-medium h-10" style="color: #6B7280;">For coaching academies with multiple tutors.</p>
             </div>
             <div class="mb-8">
-                <span class="text-4xl font-black" style="color: #1F2937;">₹999</span>
-                <span class="font-medium" style="color: #6B7280;">/mo</span>
+                <span class="text-4xl font-black price-display" style="color: #1F2937;" data-monthly="1499" data-annual="14999">₹1,499</span>
+                <span class="font-medium period-display" style="color: #6B7280;">/mo</span>
+                <span class="block text-xs mt-1 annual-savings hidden" style="color: #059669;">₹2,989 saved per year</span>
             </div>
 
             <div class="flex-1 space-y-3 mb-6">
-                <!-- Cumulative: Everything in Pro Tutor + -->
                 <div class="flex items-center gap-2 mb-3 pb-3" style="border-bottom: 1px solid #E2E8F0;">
                     <i data-lucide="layers" class="w-4 h-4" style="color: #7C3AED;"></i>
                     <span class="text-xs font-bold uppercase tracking-wider" style="color: #7C3AED;">Everything in Pro Tutor, plus:</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
-                    <span class="text-sm font-medium" style="color: #374151;">Up to 250 Students</span>
+                    <span class="text-sm font-medium" style="color: #374151;">Up to 300 Students</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
-                    <span class="text-sm font-medium" style="color: #374151;">Add up to 5 Tutors</span>
+                    <span class="text-sm font-medium" style="color: #374151;">Up to 8 Tutors</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
-                    <span class="text-sm font-medium" style="color: #374151;">Parent Portal Access</span>
+                    <span class="text-sm font-medium" style="color: #374151;">Unlimited Classes</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
-                    <span class="text-sm font-medium" style="color: #374151;">White-label Reports</span>
+                    <span class="text-sm font-medium" style="color: #374151;">Interactive Parent Portal</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
-                    <span class="text-sm font-medium" style="color: #374151;">1000 AI Credits / mo</span>
+                    <span class="text-sm font-medium" style="color: #374151;">Full Fee Ledger + Invoicing</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
+                    <span class="text-sm font-medium" style="color: #374151;">AI Quizzes + Vision Grading</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
+                    <span class="text-sm font-medium" style="color: #374151;">WhatsApp Bulk Broadcasts</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
+                    <span class="text-sm font-medium" style="color: #374151;">Branded Reports (your logo)</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
+                    <span class="text-sm font-medium" style="color: #374151;">800 AI Credits / mo</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
+                    <span class="text-sm font-medium" style="color: #374151;">Priority Support (24hr)</span>
                 </div>
                 <div class="mt-4 pt-4 flex items-center gap-2 text-xs font-semibold" style="border-top: 1px solid #F1F5F9; color: #6B7280;">
                     <i data-lucide="shield-check" class="w-4 h-4"></i>
-                    60-day risk-free trial included
+                    14-day free trial + onboarding call
                 </div>
             </div>
 
-            <!-- ACT 1: Uniform paid tier button style -->
             <a href="{{ url_for('auth.signup', role='teacher') }}?plan=center"
                class="block w-full py-4 text-center rounded-xl font-black transition-all no-underline"
                style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.3);"
                onmouseover="this.style.backgroundColor='#6D28D9'; this.style.boxShadow='0 6px 28px rgba(109,40,217,0.4)'"
                onmouseout="this.style.backgroundColor='#7C3AED'; this.style.boxShadow='0 4px 20px rgba(124,58,237,0.3)'">
-                Start 60-Day Free Trial
+                Start 14-Day Free Trial
             </a>
         </div>
 
-        <!-- 4. Enterprise ───────────────────────────────────────── -->
-        <!-- ACT 2: Centered layout matching other cards -->
+        <!-- 4. Enterprise ────────────────────────────────────────── -->
         <div class="bg-white border border-slate-200 rounded-[2rem] p-8 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
             <div class="mb-6">
-                <!-- ACT 2: Centered title, price, subtext -->
                 <h3 class="text-xl font-bold mb-2" style="color: #1F2937;">Enterprise</h3>
-                <p class="text-sm font-medium h-10" style="color: #6B7280;">Large institutions needing custom solutions.</p>
+                <p class="text-sm font-medium h-10" style="color: #6B7280;">For coaching chains and large institutions.</p>
             </div>
             <div class="mb-8">
-                <span class="text-4xl font-black" style="color: #1F2937;">Custom</span>
-                <span class="block text-sm font-medium mt-1" style="color: #6B7280;">Pricing on request</span>
+                <span class="text-3xl font-black" style="color: #1F2937;">₹4,999</span>
+                <span class="font-medium" style="color: #6B7280;">/mo</span>
+                <span class="block text-xs font-medium mt-1" style="color: #6B7280;">Starting price. Custom plans available.</span>
             </div>
 
             <div class="flex-1 space-y-3 mb-6">
-                <!-- Cumulative: Everything in Center + -->
                 <div class="flex items-center gap-2 mb-3 pb-3" style="border-bottom: 1px solid #E2E8F0;">
                     <i data-lucide="layers" class="w-4 h-4" style="color: #7C3AED;"></i>
                     <span class="text-xs font-bold uppercase tracking-wider" style="color: #7C3AED;">Everything in Center, plus:</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
-                    <span class="text-sm font-medium" style="color: #374151;">250+ Students</span>
+                    <span class="text-sm font-medium" style="color: #374151;">Unlimited Students</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
@@ -230,7 +278,11 @@
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
-                    <span class="text-sm font-medium" style="color: #374151;">White-label Reports</span>
+                    <span class="text-sm font-medium" style="color: #374151;">Unlimited AI Credits</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
+                    <span class="text-sm font-medium" style="color: #374151;">Multi-location Dashboard</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
@@ -238,16 +290,27 @@
                 </div>
                 <div class="flex items-center gap-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
+                    <span class="text-sm font-medium" style="color: #374151;">SSO + Bulk Onboarding</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
+                    <span class="text-sm font-medium" style="color: #374151;">White-label Option</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
                     <span class="text-sm font-medium" style="color: #374151;">Dedicated Account Manager</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0" style="color: #10B981;"></i>
+                    <span class="text-sm font-medium" style="color: #374151;">99.9% Uptime SLA</span>
                 </div>
                 <div class="mt-4 pt-4 flex items-center gap-2 text-xs font-semibold" style="border-top: 1px solid #F1F5F9; color: #6B7280;">
                     <i data-lucide="shield-check" class="w-4 h-4"></i>
-                    Custom onboarding included
+                    Custom onboarding + annual contracts
                 </div>
             </div>
 
-            <!-- ACT 1: Uniform paid tier button style -->
-            <a href="mailto:support@thetutortrack.com"
+            <a href="mailto:enterprise@thetutortrack.com?subject=Enterprise%20Plan%20Inquiry"
                class="block w-full py-4 text-center rounded-xl font-black transition-all no-underline"
                style="background-color: #1F2937; color: white; box-shadow: 0 4px 20px rgba(31,41,55,0.25);"
                onmouseover="this.style.backgroundColor='#111827'; this.style.boxShadow='0 6px 28px rgba(17,24,39,0.35)'"
@@ -258,22 +321,64 @@
 
     </div><!-- /grid -->
 
+    <!-- ══ Add-Ons Section ══════════════════════════════════════════ -->
+    <div class="mb-32">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold tracking-tight mb-4" style="color: #1F2937;">Need More? Add-Ons</h2>
+            <p class="text-lg max-w-2xl mx-auto" style="color: #4B5563;">Scale any plan without upgrading. Pay only for what you need.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-5xl mx-auto">
+            <div class="p-6 bg-white rounded-2xl border border-slate-100 hover:border-violet-200 hover:shadow-lg transition-all text-center">
+                <div class="w-10 h-10 mx-auto mb-3 rounded-xl flex items-center justify-center" style="background-color: #F5F3FF;">
+                    <i data-lucide="sparkles" class="w-5 h-5" style="color: #7C3AED;"></i>
+                </div>
+                <h4 class="font-bold mb-1" style="color: #1F2937;">100 AI Credits</h4>
+                <p class="text-2xl font-black mb-1" style="color: #7C3AED;">₹149</p>
+                <p class="text-xs" style="color: #6B7280;">One-time top-up</p>
+            </div>
+            <div class="p-6 bg-white rounded-2xl border border-slate-100 hover:border-violet-200 hover:shadow-lg transition-all text-center">
+                <div class="w-10 h-10 mx-auto mb-3 rounded-xl flex items-center justify-center" style="background-color: #F5F3FF;">
+                    <i data-lucide="users" class="w-5 h-5" style="color: #7C3AED;"></i>
+                </div>
+                <h4 class="font-bold mb-1" style="color: #1F2937;">+50 Students</h4>
+                <p class="text-2xl font-black mb-1" style="color: #7C3AED;">₹199<span class="text-sm font-medium" style="color: #6B7280;">/mo</span></p>
+                <p class="text-xs" style="color: #6B7280;">Grow without tier jump</p>
+            </div>
+            <div class="p-6 bg-white rounded-2xl border border-slate-100 hover:border-violet-200 hover:shadow-lg transition-all text-center">
+                <div class="w-10 h-10 mx-auto mb-3 rounded-xl flex items-center justify-center" style="background-color: #F5F3FF;">
+                    <i data-lucide="message-circle" class="w-5 h-5" style="color: #7C3AED;"></i>
+                </div>
+                <h4 class="font-bold mb-1" style="color: #1F2937;">SMS Pack</h4>
+                <p class="text-2xl font-black mb-1" style="color: #7C3AED;">₹99<span class="text-sm font-medium" style="color: #6B7280;">/mo</span></p>
+                <p class="text-xs" style="color: #6B7280;">For parents without WhatsApp</p>
+            </div>
+            <div class="p-6 bg-white rounded-2xl border border-slate-100 hover:border-violet-200 hover:shadow-lg transition-all text-center">
+                <div class="w-10 h-10 mx-auto mb-3 rounded-xl flex items-center justify-center" style="background-color: #F5F3FF;">
+                    <i data-lucide="headphones" class="w-5 h-5" style="color: #7C3AED;"></i>
+                </div>
+                <h4 class="font-bold mb-1" style="color: #1F2937;">Priority Support</h4>
+                <p class="text-2xl font-black mb-1" style="color: #7C3AED;">₹299<span class="text-sm font-medium" style="color: #6B7280;">/mo</span></p>
+                <p class="text-xs" style="color: #6B7280;">24hr email response</p>
+            </div>
+        </div>
+    </div>
+
     <!-- ══ Included Features ════════════════════════════════════════ -->
     <div class="mb-32">
         <div class="text-center mb-16">
             <h2 class="text-3xl font-bold tracking-tight mb-4" style="color: #1F2937;">Everything you need to grow</h2>
-            <p class="text-lg max-w-2xl mx-auto" style="color: #4B5563;">All plans—from Free to Enterprise—include these core tools to automate your academy and save you hours every week.</p>
+            <p class="text-lg max-w-2xl mx-auto" style="color: #4B5563;">Core tools included across all plans to automate your academy and save hours every week.</p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {% set features = [
-                ('Full student portal', 'graduation-cap', 'Engage students with gamified learning.'),
-                ('Parent portal tracking', 'users', 'Real-time updates for peace of mind.'),
-                ('AI-generated quizzes', 'zap', 'Instantly test retention.'),
-                ('Vision-powered grading', 'camera', 'Grade papers with a snap.'),
-                ('Automated fee ledgers', 'wallet', 'Never miss a payment again.'),
-                ('AI-drafted updates', 'message-square', 'Professional parent comms.'),
-                ('Syllabus Quest Maps', 'map', 'Visualize learning journeys.'),
-                ('Class analytics', 'bar-chart', 'Identify weak points instantly.')
+                ('Student Portal', 'graduation-cap', 'Gamified learning engagement for every student.'),
+                ('Performance Analytics', 'bar-chart', 'Identify weak points and track growth instantly.'),
+                ('NCERT Syllabus Maps', 'map', 'Visual learning journeys aligned to curriculum.'),
+                ('Attendance Tracking', 'calendar-check', 'One-tap attendance with parent notifications.'),
+                ('AI-Powered Reports', 'file-text', 'Generate professional progress reports in seconds.'),
+                ('Parent Portal', 'users', 'Real-time updates for peace of mind.'),
+                ('Fee Management', 'wallet', 'Track payments, send reminders, generate receipts.'),
+                ('WhatsApp Integration', 'message-square', 'Automated parent communication on WhatsApp.')
             ] %}
             {% for feature, icon, desc in features %}
             <div class="flex flex-col gap-3 p-8 bg-white rounded-3xl border border-slate-100 hover:border-cta-light hover:shadow-lg hover:shadow-cta-light transition-all group h-full">
@@ -295,28 +400,36 @@
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div class="p-6 rounded-2xl" style="background-color: #F8FAFC;">
-                <h4 class="font-bold mb-2" style="color: #1F2937;">Can I export my data?</h4>
-                <p class="text-sm" style="color: #4B5563;">Yes, you own your data. Export student records and financial ledgers as CSV at any time.</p>
+                <h4 class="font-bold mb-2" style="color: #1F2937;">How does the 14-day trial work?</h4>
+                <p class="text-sm" style="color: #4B5563;">Sign up for any paid plan and get full access for 14 days. We ask for a card on day 7 to continue. If you cancel before day 14, you're never charged.</p>
             </div>
             <div class="p-6 rounded-2xl" style="background-color: #F8FAFC;">
                 <h4 class="font-bold mb-2" style="color: #1F2937;">What happens when I hit my student limit?</h4>
-                <p class="text-sm" style="color: #4B5563;">We'll gently notify you. Upgrade seamlessly without losing any past data.</p>
+                <p class="text-sm" style="color: #4B5563;">We'll notify you gently. You can add a student pack (₹199/mo for 50 more) or upgrade tiers seamlessly without losing data.</p>
+            </div>
+            <div class="p-6 rounded-2xl" style="background-color: #F8FAFC;">
+                <h4 class="font-bold mb-2" style="color: #1F2937;">What if I run out of AI credits?</h4>
+                <p class="text-sm" style="color: #4B5563;">Your existing features keep working — only AI generation pauses. Top up 100 credits anytime for ₹149, or wait for your monthly reset.</p>
             </div>
             <div class="p-6 rounded-2xl" style="background-color: #F8FAFC;">
                 <h4 class="font-bold mb-2" style="color: #1F2937;">Is there a contract or lock-in?</h4>
-                <p class="text-sm" style="color: #4B5563;">No. Cancel at any time. There are no hidden setup fees or cancellation charges.</p>
+                <p class="text-sm" style="color: #4B5563;">No. Monthly plans cancel anytime. Annual plans save 2 months and can be cancelled with a prorated refund for unused months.</p>
             </div>
             <div class="p-6 rounded-2xl" style="background-color: #F8FAFC;">
-                <h4 class="font-bold mb-2" style="color: #1F2937;">Do parents need to pay for the app?</h4>
-                <p class="text-sm" style="color: #4B5563;">No — the Parent Portal and Student Portal are completely free for your clients, forever.</p>
+                <h4 class="font-bold mb-2" style="color: #1F2937;">Do parents or students pay anything?</h4>
+                <p class="text-sm" style="color: #4B5563;">Never. The Parent Portal and Student Portal are completely free for your clients, on every plan, forever.</p>
             </div>
             <div class="p-6 rounded-2xl" style="background-color: #F8FAFC;">
-                <h4 class="font-bold mb-2" style="color: #1F2937;">How does the 60-day trial work?</h4>
-                <p class="text-sm" style="color: #4B5563;">Sign up for any paid tier and use it free for 60 days. No credit card needed to start. Billing begins only after your trial ends.</p>
+                <h4 class="font-bold mb-2" style="color: #1F2937;">Can I export my data?</h4>
+                <p class="text-sm" style="color: #4B5563;">Pro and above include CSV export. Your data is always yours — we never lock you in.</p>
+            </div>
+            <div class="p-6 rounded-2xl" style="background-color: #F8FAFC;">
+                <h4 class="font-bold mb-2" style="color: #1F2937;">How does annual billing work?</h4>
+                <p class="text-sm" style="color: #4B5563;">Pay for 10 months, get 12. That's 2 months free. Billed as a single payment at the start of each year.</p>
             </div>
             <div class="p-6 rounded-2xl" style="background-color: #F8FAFC;">
                 <h4 class="font-bold mb-2" style="color: #1F2937;">How do I get support?</h4>
-                <p class="text-sm" style="color: #4B5563;">Email us at <a href="mailto:support@thetutortrack.com" style="color: #7C3AED; font-weight: 600;">support@thetutortrack.com</a>. Pro and Center plans get priority responses within 24 hours.</p>
+                <p class="text-sm" style="color: #4B5563;">Email us at <a href="mailto:support@thetutortrack.com" style="color: #7C3AED; font-weight: 600;">support@thetutortrack.com</a>. Center plans get priority 24hr responses. Enterprise gets a dedicated account manager.</p>
             </div>
         </div>
     </div>
@@ -329,24 +442,22 @@
                 Ready to automate your academy?
             </h2>
             <p class="text-xl max-w-2xl mx-auto leading-relaxed" style="color: #C7D2FE;">
-                Start with our <strong class="text-white">Free forever plan</strong>, or try any paid tier with our
-                <strong class="text-white">60-day risk-free trial</strong>. No credit card required.
+                Start free with 10 students, or try any paid plan with a
+                <strong class="text-white">14-day free trial</strong>. Card required on day 7 only.
             </p>
             <div class="pt-4 flex flex-col sm:flex-row gap-4 justify-center items-center">
-                <!-- Primary: Free CTA -->
-                <a href="{{ url_for('auth.signup', role='teacher') }}?plan=free"
+                <a href="{{ url_for('auth.signup', role='teacher') }}?plan=starter"
                    class="inline-flex items-center gap-3 bg-white px-10 py-5 rounded-2xl font-black hover:bg-slate-100 transition-all active:scale-95 no-underline"
                    style="color: #3730A3; box-shadow: 0 4px 24px rgba(255,255,255,0.18), 0 2px 8px rgba(0,0,0,0.35);">
-                    Get Started with Free
+                    Get Started Free
                     <i data-lucide="arrow-right" class="w-5 h-5"></i>
                 </a>
-                <!-- Secondary: Pro trial -->
                 <a href="{{ url_for('auth.signup', role='teacher') }}?plan=pro"
                    class="inline-flex items-center gap-3 px-10 py-5 rounded-2xl font-bold transition-all no-underline"
                    style="border: 1px solid #818CF8; color: #C7D2FE;"
                    onmouseover="this.style.borderColor='white'; this.style.color='white';"
                    onmouseout="this.style.borderColor='#818CF8'; this.style.color='#C7D2FE';">
-                    Start 60-Day Pro Trial
+                    Start Pro Trial
                 </a>
             </div>
         </div>
@@ -363,5 +474,53 @@
 {% block extra_scripts %}
 <script>
     lucide.createIcons();
+
+    // Billing toggle (monthly/annual)
+    let isAnnual = false;
+
+    function toggleBilling() {
+        isAnnual = !isAnnual;
+        const dot = document.getElementById('billingDot');
+        const labelMonthly = document.getElementById('label-monthly');
+        const labelAnnual = document.getElementById('label-annual');
+        const toggle = document.getElementById('billingToggle');
+
+        if (isAnnual) {
+            dot.style.transform = 'translateX(28px)';
+            toggle.style.backgroundColor = '#059669';
+            labelMonthly.style.color = '#6B7280';
+            labelAnnual.style.color = '#1F2937';
+        } else {
+            dot.style.transform = 'translateX(0)';
+            toggle.style.backgroundColor = '#7C3AED';
+            labelMonthly.style.color = '#1F2937';
+            labelAnnual.style.color = '#6B7280';
+        }
+
+        // Update prices
+        document.querySelectorAll('.price-display').forEach(function(el) {
+            const monthly = parseInt(el.dataset.monthly);
+            const annual = parseInt(el.dataset.annual);
+            if (isAnnual) {
+                el.textContent = '₹' + annual.toLocaleString('en-IN');
+            } else {
+                el.textContent = '₹' + monthly.toLocaleString('en-IN');
+            }
+        });
+
+        // Update period labels
+        document.querySelectorAll('.period-display').forEach(function(el) {
+            el.textContent = isAnnual ? '/year' : '/mo';
+        });
+
+        // Show/hide annual savings
+        document.querySelectorAll('.annual-savings').forEach(function(el) {
+            if (isAnnual) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        });
+    }
 </script>
 {% endblock %}
