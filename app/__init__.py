@@ -54,6 +54,45 @@ ts = URLSafeTimedSerializer(os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-s
 
 
 
+def _ensure_model_tables(app):
+    """Idempotent runtime guard: create any model table missing in the live DB.
+
+    Backstops the chronic drift between SQLAlchemy models and alembic
+    migrations on this project. Many model tables were added (study_resources,
+    study_resource_assignments, quizzes, quiz_attempts, badges, student_badges,
+    dashboard_batches, syllabus_topics, curriculum_master, class_schedule,
+    student_posts, student_roster, etc.) without corresponding alembic
+    migrations, so production Postgres boots with a partial schema and crashes
+    the first time a request touches one of the missing tables. Two confirmed
+    symptoms:
+
+      * delete_class → 'relation "study_resource_assignments" does not exist'
+      * dispatch_monthly_reports → quiz_attempts SELECT fails
+
+    db.create_all() is idempotent: it inspects the live DB and only emits
+    CREATE TABLE for tables that don't yet exist. It NEVER alters or drops an
+    existing table, so there is no data-loss risk and no interference with
+    alembic-tracked tables. We log which tables we created so the drift is
+    visible in Render logs.
+
+    Safe to call on every boot. Logs failures but never raises — startup must
+    continue even if introspection or DDL fails (e.g. read-replica).
+    """
+    try:
+        from sqlalchemy import inspect
+        before = set(inspect(db.engine).get_table_names())
+        db.create_all()
+        after = set(inspect(db.engine).get_table_names())
+        created = sorted(after - before)
+        if created:
+            app.logger.warning(
+                "[schema-guard] Created %d missing table(s): %s",
+                len(created), ", ".join(created),
+            )
+    except Exception as e:  # noqa: BLE001
+        app.logger.error("[schema-guard] create_all() failed: %s", e)
+
+
 def _ensure_file_hash_columns(app):
     """Idempotent runtime guard: add `file_hash` column to `study_resources`
     and `homeworks` if missing. Backstops alembic migrations 0010/0011 in
@@ -175,13 +214,14 @@ def create_app(test_config=None):
     migrate.init_app(app, db)
 
     # --- Runtime schema safety guard ---
-    # Defends against missing `file_hash` columns in production when alembic
-    # migrations 0010/0011 fail to run (e.g. build step skipped, alembic head
-    # stuck on an older revision). Idempotent: only adds the column if absent.
-    # Triggered by recurring crash:
-    #   psycopg2.errors.UndefinedColumn: column study_resources.file_hash does not exist
-    # which fires when cascading delete on a course touches study_resources.
+    # Order matters:
+    #   1. _ensure_model_tables → create any model table missing in prod
+    #      (covers study_resource_assignments, quiz_attempts, etc.)
+    #   2. _ensure_file_hash_columns → add file_hash column where it's missing
+    #      on already-existing study_resources / homeworks tables
+    # Both are idempotent and safe to run on every boot.
     with app.app_context():
+        _ensure_model_tables(app)
         _ensure_file_hash_columns(app)
     csrf.init_app(app)
     limiter.init_app(app)

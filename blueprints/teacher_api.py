@@ -538,8 +538,19 @@ def dispatch_monthly_reports():
     except (ValueError, TypeError) as e:
         return jsonify({"success": False, "message": f"Invalid input data: {str(e)}"}), 400
     except Exception as e:
-        current_app.logger.exception("[dispatch_monthly_reports] Unhandled error: %s", e)
-        return jsonify({"success": False, "message": "An unexpected error occurred while dispatching reports. Please try again."}), 500
+        current_app.logger.exception("[dispatch_monthly_reports] Unhandled error")
+        # Include the underlying error type so future "vague error" reports
+        # surface actionable info (e.g. UndefinedTable, OperationalError).
+        # We deliberately omit str(e) — DB error strings can include SQL
+        # parameters / table fragments which we don't want to leak to the UI.
+        err_type = type(e).__name__
+        return jsonify({
+            "success": False,
+            "message": (
+                f"Dispatch failed ({err_type}). The team has been notified. "
+                "Please refresh and try again — if it keeps failing, contact support."
+            ),
+        }), 500
 
 
 @bp.route('/api/whatsapp_import', methods=['POST'])
