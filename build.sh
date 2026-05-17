@@ -3,6 +3,11 @@
 # the worker process — this is the right place for migrations.
 set -euo pipefail
 
+echo "[build] installing system deps for WeasyPrint (pango, cairo, gdk-pixbuf)"
+apt-get update -qq && apt-get install -y -qq \
+  libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf2.0-0 \
+  libffi-dev libcairo2 libglib2.0-0 shared-mime-info 2>/dev/null || true
+
 echo "[build] installing python deps"
 pip install --no-cache-dir -r requirements.txt
 
