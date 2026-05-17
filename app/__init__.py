@@ -498,6 +498,7 @@ def create_app(test_config=None):
     # "Network error" — the exact symptom reported on dispatch + WhatsApp.
     from flask_wtf.csrf import CSRFError as _CSRFError
     from werkzeug.exceptions import HTTPException as _HTTPException
+    from werkzeug.exceptions import MethodNotAllowed as _MethodNotAllowed
     @app.errorhandler(_CSRFError)
     def handle_csrf_error(e):
         from flask import request as _req, jsonify as _jsonify
@@ -523,10 +524,32 @@ def create_app(test_config=None):
             or 'application/json' in (_req.headers.get('Accept') or '')
         )
         if wants_json and 400 <= (e.code or 500) < 600:
-            return _jsonify({
+            resp = _jsonify({
                 'success': False,
                 'message': e.description or e.name or 'Request failed',
-            }), e.code
+            })
+            resp.status_code = e.code
+            # RFC 9110 §15.5.6: 405 responses MUST include Allow header
+            if e.code == 405:
+                adapter = app.url_map.bind('')
+                try:
+                    adapter.match(_req.path)
+                except _MethodNotAllowed as mna:
+                    resp.headers['Allow'] = ', '.join(sorted(mna.valid_methods or []))
+                except Exception:
+                    resp.headers['Allow'] = 'GET, POST'
+            return resp
+        # Non-JSON 405 also needs Allow header (RFC compliance)
+        if e.code == 405:
+            response = e.get_response()
+            adapter = app.url_map.bind('')
+            try:
+                adapter.match(_req.path)
+            except _MethodNotAllowed as mna:
+                response.headers['Allow'] = ', '.join(sorted(mna.valid_methods or []))
+            except Exception:
+                response.headers['Allow'] = 'GET, POST'
+            return response
         return e  # default HTML response for non-API routes
 
     @app.errorhandler(500)
