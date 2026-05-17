@@ -132,3 +132,26 @@ class StudentBadge(db.Model):
         "StudentProfile", backref="earned_badges", lazy=True
     )
     badge = db.relationship("Badge", backref="awarded_to", lazy=True)
+
+
+class WhatsAppOnboardingState(db.Model):
+    __tablename__ = "whatsapp_onboarding_states"
+
+    id = db.Column(db.Integer, primary_key=True)
+    phone_number = db.Column(db.String(20), unique=True, nullable=False)
+    teacher_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    batch_id = db.Column(db.Integer, db.ForeignKey("batches.id"), nullable=False)
+    step = db.Column(db.String(50), default="AWAITING_STUDENT_NAME")
+    student_name = db.Column(db.String(150), nullable=True)
+    created_at = db.Column(
+        db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
+    )
+    updated_at = db.Column(
+        db.DateTime,
+        default=lambda: datetime.datetime.now(datetime.UTC),
+        onupdate=lambda: datetime.datetime.now(datetime.UTC),
+    )
+
+    teacher = db.relationship("User", foreign_keys=[teacher_id], lazy=True)
+    batch = db.relationship("Batch", lazy=True)
+
