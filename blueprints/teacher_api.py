@@ -472,7 +472,7 @@ def dispatch_monthly_reports():
         return jsonify({"success": False, "message": "Unauthorized"}), 403
 
     try:
-        data = request.get_json() or {}
+        data = request.get_json(silent=True) or {}
         selected_students = data.get('students', None)
 
         # CourseClass.user_id is VARCHAR(36); User.id is INTEGER. Without
@@ -481,12 +481,22 @@ def dispatch_monthly_reports():
         courses = CourseClass.query.filter(
             db.cast(CourseClass.user_id, db.String) == str(current_user.id)
         ).all()
+        
         students = []
         student_remarks = {}
+        
+        # Pull roster students
+        for c in courses:
+            for s in c.students:
+                if s not in students:
+                    students.append(s)
+                    
+        # Pull batch student profiles
         for c in courses:
             for b in c.batches:
                 for sp in b.students:
-                    if sp not in students:
+                    # Avoid duplicates by name
+                    if not any(x.name == sp.name for x in students):
                         students.append(sp)
 
         if not students:
@@ -502,13 +512,29 @@ def dispatch_monthly_reports():
 
         dispatched = 0
         for student in students:
-            attendance_count = Attendance.query.filter(Attendance.student_id == student.id).count()
-            present_count = Attendance.query.filter(Attendance.student_id == student.id, Attendance.is_present == True).count()
-            attendance_rate = round(present_count / attendance_count * 100) if attendance_count else 100
+            is_profile = hasattr(student, 'parent_id')
+            
+            if is_profile:
+                attendance_count = Attendance.query.filter(Attendance.student_id == student.id).count()
+                present_count = Attendance.query.filter(Attendance.student_id == student.id, Attendance.is_present == True).count()
+                attendance_rate = round(present_count / attendance_count * 100) if attendance_count else 100
 
-            attempts = QuizAttempt.query.filter(QuizAttempt.student_id == student.id).all()
-            quiz_scores = [round(a.score / a.total_marks * 100) for a in attempts if a.total_marks > 0]
-            avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
+                attempts = QuizAttempt.query.filter(QuizAttempt.student_id == student.id).all()
+                quiz_scores = [round(a.score / a.total_marks * 100) for a in attempts if a.total_marks > 0]
+                avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
+                recipient = student.parent.username if student.parent else None
+            else:
+                attendance_rate = 100
+                quiz_scores = [round(r.marks_obtained / r.total_marks * 100) for r in student.test_records if r.total_marks > 0]
+                avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
+                recipient = None
+
+            if not recipient:
+                phone = getattr(student, 'parent_phone', None)
+                if phone:
+                    recipient = f"{phone}@tutortrack.ai"
+                else:
+                    recipient = f"{student.name.replace(' ', '').lower()}@tutortrack.ai"
 
             teacher_remark = student_remarks.get(student.id)
             remark_str = f" Teacher's remark: {teacher_remark}." if teacher_remark else ""
@@ -527,7 +553,6 @@ def dispatch_monthly_reports():
                 except Exception as e:
                     current_app.logger.warning("Gemini error in dispatch: %s", e)
 
-            recipient = student.parent.username if student.parent else student.name + '@tutortrack.ai'
             if recipient and '@' in recipient:
                 subject = f"Monthly Report for {student.name} — TutorTrack AI"
                 send_smart_email(recipient, subject, 'homework_assigned', title=f"Monthly Academic Report for {student.name}", description=ai_narrative)

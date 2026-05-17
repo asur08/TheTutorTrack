@@ -273,6 +273,7 @@ def create_app(test_config=None):
                 "https://cdn.tailwindcss.com",
                 "https://unpkg.com",
                 "https://accounts.google.com",
+                "https://cdn.jsdelivr.net",
             ],
             'style-src': [
                 "'self'",
