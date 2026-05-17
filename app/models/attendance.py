@@ -14,7 +14,7 @@ class ClassSession(db.Model):
     portion_notes = db.Column(db.Text, nullable=True)
     is_final_lesson = db.Column(db.Boolean, default=False)
 
-    batch = db.relationship("Batch", backref="sessions", lazy=True)
+    batch = db.relationship("Batch", backref=db.backref("sessions", cascade="all, delete-orphan"), lazy=True)
     attendance = db.relationship(
         "Attendance", backref="session", lazy=True, cascade="all, delete-orphan"
     )

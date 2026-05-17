@@ -80,7 +80,16 @@ TutorTrack provides a highly scalable, transparent subscription and payment mech
 | **Plan Name** | Pro Plan |
 | **Price** | ₹75 per student/month |
 | **Core Included Benefits** | Complete student roster access, NCERT automated syllabus tracker, full parent portal activation, generative AI quiz access, automated fee due calculations. |
+| **Free Trial** | 90 Days Unlimited (all AI features active) |
+| **Billing Type** | Per-Student-Per-Month (PSPM) based on active linked batch rosters |
 
+### 🚀 Strategic Positioning & Value Pitch
+
+We have successfully elevated TutorTrack AI from a simple "utility tool" to a **"Premium Educational Asset"** for independent tutors.
+
+*   **Premium Anchoring:** By positioning the product value around a future baseline of **₹149+**, we establish ourselves as the **Gold Standard** in professional tutoring software.
+*   **The ROI of Time:** A tutor who saves just 8 hours a week on admin, attendance, grading, and reporting (via Vision OCR) effectively earns back **₹10,000+** in billable teaching hours. A ₹75/student platform charge is completely negligible against these hours saved.
+*   **The Professionalism Dividend:** Tutors providing parents with a gorgeous, real-time parent portal and automated receipts can command higher premium fees, often boosting their institute's gross revenue by **20-30%**.
 
 ### 💳 How Tutors Collect Fees
 TutorTrack simplifies fee collection through its **Automated Fee Ledger**:
@@ -91,4 +100,4 @@ TutorTrack simplifies fee collection through its **Automated Fee Ledger**:
 ---
 
 > [!TIP]
-> **Pro-Tip for Tutors**: Maximize the generative AI grading and quiz engines to keep your students continuously engaged without spending extra hours creating and assessing tests manually.
+> **Pro-Tip for Tutors**: Maximize the generative AI grading and quiz engines to keep your students continuously engaged without spending extra hours creating and assessing tests manually. Use your 90-day trial to fully onboard parents and students to realize the Professionalism Dividend immediately!

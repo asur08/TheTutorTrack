@@ -242,6 +242,9 @@ def create_app(test_config=None):
 
     from blueprints.testing import bp as testing_bp
     app.register_blueprint(testing_bp)
+    
+    from blueprints.whatsapp_api import bp as whatsapp_api_bp
+    app.register_blueprint(whatsapp_api_bp)
 
     # --- Globals & Context Processors ---
     @app.context_processor

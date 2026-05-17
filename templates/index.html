@@ -342,25 +342,33 @@
   }
 
   async function handleWhatsAppImport() {
+    const rawText = window.prompt("Paste the raw text from WhatsApp here (e.g. participant list). We will automatically extract the phone numbers:");
+    if (!rawText) return;
+
     const btn = document.getElementById('whatsappImportBtn');
     const originalText = btn.innerHTML;
-    btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span> Importing...';
+    btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span> Sending Invites...';
     btn.style.opacity = '0.7';
     btn.style.pointerEvents = 'none';
 
     try {
-      const response = await fetch('/api/whatsapp_import', {
+      const response = await fetch('/api/whatsapp/bulk_invite', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'X-CSRFToken': '{{ csrf_token() }}'
-        }
+        },
+        body: JSON.stringify({
+          raw_text: rawText,
+          batch_id: null 
+        })
       });
       const data = await response.json();
       if (data.success) {
+        alert(data.message);
         window.location.reload();
       } else {
-        alert(data.message || 'Import failed');
+        alert(data.message || 'Invites failed');
         btn.innerHTML = originalText;
         btn.style.opacity = '1';
         btn.style.pointerEvents = 'auto';
