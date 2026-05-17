@@ -90,7 +90,7 @@ def homework_and_assignments():
             
         batch = Batch.query.get_or_404(batch_id)
         course = CourseClass.query.get_or_404(batch.course_class_id)
-        if course.user_id != current_user.id:
+        if str(course.user_id) != str(current_user.id):
             abort(403)
             
         try:
@@ -182,7 +182,7 @@ def create_homework(batch_id):
     # Local import removed
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if course.user_id != current_user.id:
+    if str(course.user_id) != str(current_user.id):
         abort(403)
     title = request.form.get('title', '').strip()
     description = request.form.get('description', '').strip()
@@ -247,7 +247,7 @@ def api_create_homework():
         
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if course.user_id != current_user.id:
+    if str(course.user_id) != str(current_user.id):
         return jsonify({"error": "Unauthorized"}), 403
         
     try:
@@ -376,7 +376,7 @@ def toggle_homework_api(hw_id):
         student_id=current_user.id, class_id=course.id, status='approved'
     ).first() is not None
     is_rostered = StudentRoster.query.filter_by(
-        student_id=current_user.id, teacher_id=course.user_id
+        student_id=current_user.id, teacher_id=int(course.user_id) if course.user_id and str(course.user_id).isdigit() else None
     ).first() is not None
     is_linked = (current_user.linked_batch_id == hw.batch_id)
     if not (is_enrolled or is_rostered or is_linked):
@@ -413,7 +413,7 @@ def create_exam(batch_id):
     # Local import removed
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if course.user_id != current_user.id:
+    if str(course.user_id) != str(current_user.id):
         abort(403)
     name = request.form.get('name', '').strip()
     date_str = request.form.get('date', '').strip()
@@ -441,7 +441,7 @@ def grade_exam(batch_id, exam_id):
     # Local import removed
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if course.user_id != current_user.id:
+    if str(course.user_id) != str(current_user.id):
         abort(403)
     exam = Exam.query.get_or_404(exam_id)
     if request.method == 'POST':
@@ -496,7 +496,7 @@ def draft_batch_analysis(batch_id, exam_id):
     # Local import removed
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if course.user_id != current_user.id:
+    if str(course.user_id) != str(current_user.id):
         abort(403)
     exam = Exam.query.get_or_404(exam_id)
     from utils.ai_agent import draft_parent_update
@@ -624,7 +624,7 @@ def save_attendance():
 def class_detail(class_id):
     # Local import removed
     course = CourseClass.query.get_or_404(class_id)
-    if current_user.role != 'teacher' or course.user_id != current_user.id:
+    if current_user.role != 'teacher' or str(course.user_id) != str(current_user.id):
         return "Unauthorized", 403
     topics = course.topics
     covered = sum(1 for t in topics if t.is_completed)
@@ -652,7 +652,7 @@ def study_lab(class_id):
     course = CourseClass.query.get_or_404(class_id)
     # Check access: Teacher of course or Student in one of the batches
     if current_user.role == 'teacher':
-        if course.user_id != current_user.id:
+        if str(course.user_id) != str(current_user.id):
             abort(403)
     elif current_user.role == 'student':
         # Check if student is in any batch of this course
@@ -679,7 +679,7 @@ def study_lab(class_id):
 def upload_resource(class_id):
     # Local import removed
     course = CourseClass.query.get_or_404(class_id)
-    if course.user_id != current_user.id:
+    if str(course.user_id) != str(current_user.id):
         abort(403)
         
     file = request.files.get('file')
@@ -753,7 +753,7 @@ def upload_resource(class_id):
 def delete_resource(resource_id):
     # Local import removed
     res = StudyResource.query.get_or_404(resource_id)
-    if res.course.user_id != current_user.id:
+    if res.course and str(res.course.user_id) != str(current_user.id):
         abort(403)
         
     import os
@@ -850,7 +850,7 @@ def pending_homework_api(student_id):
 def class_radar_data(class_id):
     # Local import removed
     course = CourseClass.query.get_or_404(class_id)
-    if current_user.role != 'teacher' or course.user_id != current_user.id:
+    if current_user.role != 'teacher' or str(course.user_id) != str(current_user.id):
         return jsonify({"error": "Unauthorized"}), 403
     labels = []
     scores = []
