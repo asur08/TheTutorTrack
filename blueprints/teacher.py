@@ -634,10 +634,7 @@ def delete_class(class_id):
         flash('Permission denied.', 'error')
         return redirect(url_for('dashboard'))
         
-    course = CourseClass.query.filter(
-        db.cast(CourseClass.id, db.String) == str(class_id),
-        db.cast(CourseClass.user_id, db.String) == str(current_user.id)
-    ).first()
+    course = CourseClass.query.filter_by(id=class_id, user_id=current_user.id).first()
     if course:
         db.session.delete(course)
         db.session.commit()

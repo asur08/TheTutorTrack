@@ -475,8 +475,12 @@ def dispatch_monthly_reports():
         data = request.get_json() or {}
         selected_students = data.get('students', None)
 
-    # Local import removed
-        courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
+        # CourseClass.user_id is VARCHAR(36); User.id is INTEGER. Without
+        # the cast Postgres throws: operator does not exist: character
+        # varying = integer.
+        courses = CourseClass.query.filter(
+            db.cast(CourseClass.user_id, db.String) == str(current_user.id)
+        ).all()
         students = []
         student_remarks = {}
         for c in courses:
@@ -521,7 +525,7 @@ def dispatch_monthly_reports():
                     )
                     ai_narrative = response.text.strip()
                 except Exception as e:
-                    print(f"Gemini error: {e}")
+                    current_app.logger.warning("Gemini error in dispatch: %s", e)
 
             recipient = student.parent.username if student.parent else student.name + '@tutortrack.ai'
             if recipient and '@' in recipient:
@@ -534,7 +538,7 @@ def dispatch_monthly_reports():
     except (ValueError, TypeError) as e:
         return jsonify({"success": False, "message": f"Invalid input data: {str(e)}"}), 400
     except Exception as e:
-        print(f"[dispatch_monthly_reports] Unhandled error: {e}")
+        current_app.logger.exception("[dispatch_monthly_reports] Unhandled error: %s", e)
         return jsonify({"success": False, "message": "An unexpected error occurred while dispatching reports. Please try again."}), 500
 
 
@@ -581,11 +585,17 @@ def whatsapp_import():
                 db.session.commit()
             batch_id = batch.id
 
+        # `_generate_family_code` is needed on main — StudentProfile requires a
+        # family_access_code at insert time (NOT NULL on that column).
+        from app import _generate_family_code
+
         batch = Batch.query.get_or_404(batch_id)
 
         # Simulate importing 2 students
-        s1 = StudentProfile(name="John Doe", batch_id=batch.id, parent_id=current_user.id, account_status='active')
-        s2 = StudentProfile(name="Jane Smith", batch_id=batch.id, parent_id=current_user.id, account_status='active')
+        s1 = StudentProfile(name="John Doe",  batch_id=batch.id, parent_id=current_user.id,
+                            account_status='active', family_access_code=_generate_family_code())
+        s2 = StudentProfile(name="Jane Smith", batch_id=batch.id, parent_id=current_user.id,
+                            account_status='active', family_access_code=_generate_family_code())
         db.session.add(s1)
         db.session.add(s2)
         db.session.commit()
