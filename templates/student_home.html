@@ -216,7 +216,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
     async function toggleHomework(statusId, btn) {
       const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
       try {

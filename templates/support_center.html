@@ -118,7 +118,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 async function askPlatformAssistant() {
     const queryInput = document.getElementById('ai-query');
     const chatWindow = document.getElementById('ai-chat-window');

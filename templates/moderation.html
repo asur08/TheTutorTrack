@@ -63,7 +63,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 function moderatePost(postId, action) {
     if (!confirm(`Are you sure you want to ${action} this post?`)) return;
     

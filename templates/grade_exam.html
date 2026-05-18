@@ -195,7 +195,7 @@
 
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
   function copyWA(id) {
     const text = document.getElementById(id).value;
     const url = 'https://wa.me/?text=' + encodeURIComponent(text);

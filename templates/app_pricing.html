@@ -239,7 +239,7 @@
 
 <!-- Razorpay SDK -->
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
     // Billing toggle
     let isAnnual = false;
 

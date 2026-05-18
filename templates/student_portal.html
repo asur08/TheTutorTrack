@@ -21,7 +21,7 @@
     <span class="material-symbols-outlined text-[18px]">close</span>
   </button>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
   setTimeout(() => {
     const el = document.getElementById('notificationAlertOverlay');
     if (el) el.remove();
@@ -84,7 +84,7 @@
         </button>
       </form>
     </div>
-    <script>
+    <script nonce="{{ csp_nonce() }}">
       async function handleOnboardWithCode(e) {
         e.preventDefault();
         const code = document.getElementById('instructor_code').value;
@@ -127,7 +127,7 @@
         <p id="nextClassTime" class="font-body-md text-body-md text-white/90">...</p>
       </div>
     </div>
-    <script>
+    <script nonce="{{ csp_nonce() }}">
       document.addEventListener("DOMContentLoaded", async () => {
         try {
           const response = await fetch('/api/schedule/upcoming');
@@ -180,7 +180,7 @@
         </div>
         <div class="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
           <div class="h-full bg-primary-container rounded-full transition-all"></div>
-          <script>document.currentScript.previousElementSibling.style.width = "{{ progress }}%";</script>
+          <script nonce="{{ csp_nonce() }}">document.currentScript.previousElementSibling.style.width = "{{ progress }}%";</script>
         </div>
         <div class="mt-4 flex justify-between">
           <span class="font-body-sm text-body-sm text-secondary">{{ covered }} of {{ total_topics }} topics finished</span>
@@ -279,7 +279,7 @@
     </div>
   </section>
 
-  <script>
+  <script nonce="{{ csp_nonce() }}">
   async function toggleHomeworkStatus(hwId, btn) {
     const svg = btn.querySelector('svg');
     try {

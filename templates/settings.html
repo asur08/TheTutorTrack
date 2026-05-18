@@ -288,7 +288,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
   function showDeleteModal() {
     document.getElementById('deleteModal').style.display = 'flex';
   }

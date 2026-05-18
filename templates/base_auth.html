@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
-<style>
+<style nonce="{{ csp_nonce() }}">
   * { box-sizing: border-box; }
   body { font-family: 'Inter', sans-serif; }
   
@@ -95,7 +95,7 @@
 
 {% block extra_scripts %}{% endblock %}
 
-<script type="module">
+<script type="module" nonce="{{ csp_nonce() }}">
 import { animate, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
 
 document.addEventListener("DOMContentLoaded", () => {

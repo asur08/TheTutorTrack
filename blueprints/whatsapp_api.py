@@ -14,6 +14,7 @@ from app.helpers import _generate_family_code
 try:
     from twilio.rest import Client
     from twilio.twiml.messaging_response import MessagingResponse
+    from twilio.request_validator import RequestValidator
     TWILIO_AVAILABLE = True
 except ImportError:
     TWILIO_AVAILABLE = False
@@ -229,6 +230,14 @@ def whatsapp_webhook():
     """Twilio hits this endpoint when a parent replies."""
     if not TWILIO_AVAILABLE:
         return "Twilio not installed", 500
+
+    # C-04 FIX: Validate Twilio request signature to prevent forgery
+    auth_token = os.environ.get('TWILIO_AUTH_TOKEN', '')
+    validator = RequestValidator(auth_token)
+    twilio_signature = request.headers.get('X-Twilio-Signature', '')
+    if not validator.validate(request.url, request.form, twilio_signature):
+        current_app.logger.warning("[SECURITY] Invalid Twilio signature on webhook")
+        return "Forbidden", 403
 
     incoming_msg = request.values.get('Body', '').strip()
     from_number = request.values.get('From', '') # e.g. whatsapp:+1234567890

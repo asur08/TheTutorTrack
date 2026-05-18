@@ -95,10 +95,12 @@ def assistant_query():
         return jsonify({"error": "AI not configured"}), 500
 
     data = request.get_json() or {}
-    query = data.get('query')
+    query = (data.get('query') or '').strip()
     preferred_language = data.get('preferred_language', 'en')
     if not query:
         return jsonify({"error": "Missing query"}), 400
+    if len(query) > 1000:
+        return jsonify({"error": "Query too long (max 1000 chars)"}), 400
 
     system_prompt = _build_assistant_prompt(preferred_language)
 
