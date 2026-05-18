@@ -19,7 +19,7 @@ bp = Blueprint('teacher', __name__)
 # Routes
 # ---------------------------------------------------------------------------
 
-@bp.route('/dashboard')
+@bp.route('/teacher/dashboard')
 @login_required
 def teacher_dashboard():
 # Local import removed

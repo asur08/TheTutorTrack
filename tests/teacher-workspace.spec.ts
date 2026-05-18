@@ -2,9 +2,15 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Teacher Batch Workspace', () => {
   const batchId = '123';
-  const workspaceUrl = `http://localhost:3000/teacher/classes/${batchId}`;
+  const workspaceUrl = `http://127.0.0.1:3000/classes/${batchId}`;
 
   test.beforeEach(async ({ page }) => {
+    // Log console and error events
+    page.on('console', msg => console.log('BROWSER LOG:', msg.text()));
+    page.on('pageerror', err => console.log('BROWSER ERROR:', err.message));
+    page.on('request', req => console.log('BROWSER REQUEST:', req.method(), req.url()));
+    page.on('requestfailed', req => console.log('REQUEST FAILED:', req.url(), req.failure()?.errorText));
+
     // Mock the workspace data API
     await page.route(`**/api/classes/${batchId}/workspace`, async (route) => {
       await route.fulfill({
@@ -72,6 +78,16 @@ test.describe('Teacher Batch Workspace', () => {
     // In a real CI environment, we would start the server first.
     // For this test, we navigate to the page and check the UI.
     await page.goto(workspaceUrl);
+    await page.waitForTimeout(2000);
+    console.log("ACTUAL URL:", page.url());
+    const content = await page.content();
+    console.log("ACTUAL HTML SIZE:", content.length);
+    const fs = require('fs');
+    fs.mkdirSync('artifacts', { recursive: true });
+    fs.writeFileSync('artifacts/workspace_page.html', content);
+    console.log("CONTAINS 'Workspace not found.':", content.includes("Workspace not found."));
+    console.log("CONTAINS 'Class 10':", content.includes("Class 10"));
+    console.log("CONTAINS 'Syllabus GPS':", content.includes("Syllabus GPS"));
 
     // Check Header
     await expect(page.getByText('Class 10 - Mathematics Workspace')).toBeVisible();

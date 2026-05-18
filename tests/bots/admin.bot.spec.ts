@@ -13,7 +13,7 @@ test.describe('Admin Bot', () => {
     await page.goto('/testing/login-as-admin');
     await page.waitForURL('**/admin/dashboard');
     
-    const rows = page.locator('table tr');
+    const rows = page.locator('p:has-text("@")');
     const count = await rows.count();
     console.log(`Bot Info: Found ${count} user records.`);
     expect(count).toBeGreaterThan(0);

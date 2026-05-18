@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 
+// Reset storage state for this manual login test to avoid the redirect loop
+test.use({ storageState: { cookies: [], origins: [] } });
+
 /**
  * QA Automation Test Script: Login and Create Batch
  * 
@@ -11,7 +14,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Teacher Dashboard - Batch Management', () => {
   
   // Base URL should be configured in playwright.config.ts or passed as an environment variable
-  const BASE_URL = process.env.BASE_URL || 'http://localhost:5005';
+  const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:5005';
 
   test.beforeEach(async ({ page }) => {
     // Global Network Guard: Fail and log on non-200 OK responses

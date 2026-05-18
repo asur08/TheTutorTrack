@@ -526,7 +526,7 @@ def draft_batch_analysis(batch_id, exam_id):
 def create_session(batch_id):
     # Local import removed
     batch = Batch.query.get_or_404(batch_id)
-    if batch.course_class.user_id != current_user.id:
+    if str(batch.course_class.user_id) != str(current_user.id):
         abort(403)
     date_str = request.form.get('session_date', '').strip()
     label = request.form.get('label', '').strip() or None
@@ -550,7 +550,7 @@ def take_attendance(session_id):
     # Local import removed
     cs = ClassSession.query.get_or_404(session_id)
     batch = cs.batch
-    if batch.course_class.user_id != current_user.id:
+    if str(batch.course_class.user_id) != str(current_user.id):
         abort(403)
     students = StudentProfile.query.filter_by(
         batch_id=batch.id).order_by(StudentProfile.name).all()
@@ -596,7 +596,7 @@ def save_attendance():
     batch = cs.batch
 
     # Verify teacher owns this batch
-    if batch.course_class.user_id != current_user.id:
+    if str(batch.course_class.user_id) != str(current_user.id):
         abort(403)
 
     # Update ClassSession with topic_id, portion_notes, and is_final_lesson
