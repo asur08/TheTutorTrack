@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..700,0..1,-50..200" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
+  <script nonce="{{ csp_nonce() }}">
     tailwind.config = {
       theme: {
         extend: {
@@ -48,7 +48,7 @@
     };
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <style>
+  <style nonce="{{ csp_nonce() }}">
     :root { scroll-behavior: smooth; }
 
     html, body {
@@ -233,12 +233,12 @@
     </div>
   </footer>
 
-  <script>
+  <script nonce="{{ csp_nonce() }}">
     lucide.createIcons();
   </script>
   {% block extra_scripts %}{% endblock %}
 
-  <script>
+  <script nonce="{{ csp_nonce() }}">
     // Premium Sticky Header Logic
     (function () {
       const header = document.getElementById('site-header');

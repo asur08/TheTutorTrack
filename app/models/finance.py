@@ -9,7 +9,7 @@ class FeeLedger(db.Model):
     __tablename__ = "fee_ledger"
 
     id = db.Column(db.Integer, primary_key=True)
-    student_id = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     class_id = db.Column(
         db.Integer, db.ForeignKey("course_classes.id", ondelete="CASCADE"), nullable=False
     )

@@ -147,7 +147,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.addEventListener('DOMContentLoaded', function() {
   // Progress bars
   document.querySelectorAll('.js-progress-bar').forEach(el => {

@@ -147,7 +147,7 @@
     {% endif %}
   </div>
 
-  <script>
+  <script nonce="{{ csp_nonce() }}">
     const dormantToggle = document.querySelector('input[name="is_dormant"]');
     const durationSection = document.getElementById('dormantDurationSection');
     const dormantUntil = document.getElementById('dormant_until');

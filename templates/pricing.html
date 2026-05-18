@@ -474,7 +474,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
     lucide.createIcons();
 
     // Billing toggle (monthly/annual)
