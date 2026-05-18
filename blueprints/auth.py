@@ -128,6 +128,14 @@ def pricing():
     return render_template('pricing.html')
 
 
+@bp.route('/app/pricing')
+@login_required
+def app_pricing():
+    """Authenticated pricing page with Razorpay checkout."""
+    plan_param = request.args.get('plan')
+    return render_template('app_pricing.html', requested_plan=plan_param)
+
+
 @bp.route('/billing/pay')
 @login_required
 def billing_pay():

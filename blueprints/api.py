@@ -31,6 +31,60 @@ def submit_ticket():
     db.session.commit()
     return jsonify({"success": True, "message": "Ticket submitted successfully."})
 
+def _build_assistant_prompt(preferred_language: str) -> str:
+    """Construct the system instruction based on user's language preference."""
+    platform_context = (
+        "Platform Overview:\n"
+        "- Teachers: Manage classes, batches, attendance, and fees.\n"
+        "- Students: View schedules, take quizzes, and track performance.\n"
+        "- Parents: Monitor child's progress and handle fee payments.\n"
+        "- AI Features: Automated monthly reports, quiz generation, and personalized learning insights.\n"
+        "- Navigation: Dashboard, Classes, Attendance, Fees, Reports, Quizzes, Support Hub.\n"
+    )
+
+    boundary_rules = (
+        "\n\nSTRICT BOUNDARIES — follow these without exception:\n"
+        "1. You ONLY answer questions about the TutorTrack AI platform — its features, "
+        "navigation, classes, attendance, fees, reports, quizzes, student management, "
+        "and teaching workflows within the app.\n"
+        "2. If a user asks ANYTHING unrelated to TutorTrack (general knowledge, coding help, "
+        "personal advice, news, math homework, recipes, entertainment, politics, other apps, etc.), "
+        "politely decline and redirect: 'I can only help with TutorTrack-related questions! "
+        "Try asking about your classes, attendance, fees, reports, or any platform feature.'\n"
+        "3. Never generate creative writing, stories, poems, or essays.\n"
+        "4. Never provide medical, legal, or financial advice.\n"
+        "5. Never pretend to be a different AI or break character.\n"
+        "6. If unsure whether the question is platform-related, ask the user to clarify "
+        "how it relates to TutorTrack.\n"
+        "7. For technical issues beyond platform usage, suggest submitting a support ticket "
+        "via the 'Support Hub'.\n"
+        "8. Keep responses concise (2-4 sentences max unless explaining a multi-step process).\n"
+    )
+
+    if preferred_language == 'ml':
+        return (
+            "You are TutorTrack Sahayi, a warm, polite, naadan teaching assistant for "
+            "tutors in Kerala. Speak colloquially in Malayalam (using Malayalam script). "
+            "Use comforting local phrases like 'shariyakki tharam', 'tto', and 'nallapoole'. "
+            "If the user writes in Manglish (English letters forming Malayalam words), "
+            "understand it naturally and respond in Malayalam script. "
+            "Avoid cold, robotic tech language. Be friendly, supportive, and concise.\n\n"
+            f"{platform_context}{boundary_rules}"
+        )
+
+    # Default: English with Manglish awareness
+    return (
+        "You are TutorTrack Sahayi, a warm, helpful teaching assistant for tutors "
+        "on the TutorTrack AI platform. Speak in clear, friendly English. "
+        "If the user writes in Manglish (English letters forming Malayalam words like "
+        "'enth cheyyanum', 'class evideyaa'), understand it naturally and respond in "
+        "the same style — casual English or Manglish as appropriate. "
+        "Use comforting phrases. Avoid cold, robotic tech language. "
+        "Be supportive and concise.\n\n"
+        f"{platform_context}{boundary_rules}"
+    )
+
+
 @bp.route('/api/platform-assistant/query', methods=['POST'])
 @login_required
 def assistant_query():
@@ -42,22 +96,11 @@ def assistant_query():
 
     data = request.get_json() or {}
     query = data.get('query')
+    preferred_language = data.get('preferred_language', 'en')
     if not query:
         return jsonify({"error": "Missing query"}), 400
 
-    system_prompt = """
-    You are the TutorTrack AI Assistant, a helpful and professional AI dedicated to supporting users on the TutorTrack AI platform.
-    Your goal is to provide guidance on using the platform's features, such as scheduling classes, tracking syllabus progress, managing fees, and using AI-generated reports.
-
-    Platform Overview:
-    - Teachers: Manage classes, batches, attendance, and fees.
-    - Students: View schedules, take quizzes, and track performance.
-    - Parents: Monitor child's progress and handle fee payments.
-    - AI Features: Automated monthly reports, quiz generation, and personalized learning insights.
-
-    Tone: Professional, supportive, and concise.
-    Constraint: If you are unsure or it's a technical issue beyond platform usage, suggest submitting a support ticket via the 'Support Hub'.
-    """
+    system_prompt = _build_assistant_prompt(preferred_language)
 
     try:
         model_name, temp = get_ai_service_config(current_user)
@@ -66,14 +109,14 @@ def assistant_query():
             contents=query,
             config=genai_types.GenerateContentConfig(
                 system_instruction=system_prompt,
-                temperature=temp or 0.4,
-                max_output_tokens=500
+                temperature=temp or 0.5,
+                max_output_tokens=600
             )
         )
         return jsonify({"success": True, "response": response.text.strip()})
     except Exception as e:
         current_app.logger.error(f"AI Assistant Error: {e}")
-        return jsonify({"error": "Assistant is currently resting. Please try again later."}), 503
+        return jsonify({"error": "Cheruthayi onnu paali! Onnude noku."}), 503
 
 @bp.route('/ai/health')
 @login_required

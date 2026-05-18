@@ -63,6 +63,29 @@ def send_smart_email(
         return False
 
 
+def send_report_email(
+    recipient_email: str,
+    subject: str,
+    body_html: str,
+    pdf_bytes: bytes,
+    pdf_filename: str,
+) -> bool:
+    """Send an email with an attached PDF report."""
+    try:
+        msg = Message(subject, recipients=[recipient_email])
+        msg.html = body_html
+        msg.attach(
+            pdf_filename,
+            "application/pdf",
+            pdf_bytes,
+        )
+        mail.send(msg)
+        return True
+    except Exception as e:
+        current_app.logger.error(f"Failed to send report to {recipient_email}: {e}")
+        return False
+
+
 def send_reset_email(user) -> None:
     """Send a password-reset email with a time-limited token."""
     from itsdangerous import URLSafeTimedSerializer

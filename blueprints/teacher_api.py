@@ -11,7 +11,8 @@ from flask_login import login_required, current_user
 from sqlalchemy.orm import joinedload
 import datetime
 
-from app import Attendance, Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, QuizAttempt, Score, Student, StudentProfile, StudentRoster, SyllabusTopic, TestScore, Topic, db, gemini_client, genai_types, get_ai_service_config, parse_ist, send_smart_email, to_ist, to_utc
+from app import Attendance, Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, QuizAttempt, Score, Student, StudentBadge, StudentProfile, StudentRoster, SyllabusTopic, TestScore, Topic, db, gemini_client, genai_types, get_ai_service_config, parse_ist, send_report_email, send_smart_email, to_ist, to_utc
+from services.report_pdf import generate_monthly_report_pdf
 bp = Blueprint('teacher_api', __name__)
 
 # ---------------------------------------------------------------------------
@@ -512,63 +513,121 @@ def dispatch_monthly_reports():
 
         dispatched = 0
         for student in students:
-            is_profile = hasattr(student, 'parent_id')
-            
-            if is_profile:
-                attendance_count = Attendance.query.filter(Attendance.student_id == student.id).count()
-                present_count = Attendance.query.filter(Attendance.student_id == student.id, Attendance.is_present == True).count()
-                attendance_rate = round(present_count / attendance_count * 100) if attendance_count else 100
+            # Look up the batch this student belongs to
+            batch = Batch.query.get(student.batch_id)
+            if not batch:
+                current_app.logger.warning("Student %s has no batch, skipping", student.id)
+                continue
 
-                attempts = QuizAttempt.query.filter(QuizAttempt.student_id == student.id).all()
-                quiz_scores = [round(a.score / a.total_marks * 100) for a in attempts if a.total_marks > 0]
-                avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
-                recipient = student.parent.username if student.parent else None
-            else:
-                attendance_rate = 100
-                quiz_scores = [round(r.marks_obtained / r.total_marks * 100) for r in student.test_records if r.total_marks > 0]
-                avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
-                recipient = None
+            # Gather quiz attempts
+            attempts = QuizAttempt.query.filter(
+                QuizAttempt.student_id == student.id
+            ).all()
+            quiz_scores = [
+                round(a.score / a.total_marks * 100)
+                for a in attempts if a.total_marks and a.total_marks > 0
+            ]
+            avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
 
-            if not recipient:
-                phone = getattr(student, 'parent_phone', None)
-                if phone:
-                    recipient = f"{phone}@tutortrack.ai"
-                else:
-                    recipient = f"{student.name.replace(' ', '').lower()}@tutortrack.ai"
+            # Attendance rate (for AI prompt)
+            att_total = Attendance.query.filter(
+                Attendance.student_id == student.id
+            ).count()
+            att_present = Attendance.query.filter(
+                Attendance.student_id == student.id,
+                Attendance.is_present.is_(True),
+            ).count()
+            attendance_rate = round(att_present / att_total * 100) if att_total else 100
 
+            # Badges earned
+            earned_badges = StudentBadge.query.filter(
+                StudentBadge.student_profile_id == student.id
+            ).all()
+
+            # AI narrative
             teacher_remark = student_remarks.get(student.id)
             remark_str = f" Teacher's remark: {teacher_remark}." if teacher_remark else ""
-            prompt = f"Write a brief 2-3 sentence AI narrative performance report for {student.name}. Attendance rate: {attendance_rate}%. Average quiz score: {avg_quiz}%.{remark_str} Suggest exactly one focus area."
+            prompt = (
+                f"Write a brief 2-3 sentence AI narrative performance report for "
+                f"{student.name}. Attendance rate: {attendance_rate}%. "
+                f"Average quiz score: {avg_quiz}%.{remark_str} "
+                f"Suggest exactly one focus area."
+            )
 
-            ai_narrative = f"Showing great progress. Focus on consistent practice in recent quiz topics.{remark_str}"
+            ai_narrative = (
+                f"Showing great progress. Focus on consistent practice "
+                f"in recent quiz topics.{remark_str}"
+            )
             if gemini_client:
                 try:
                     model_name, temp = get_ai_service_config(current_user)
                     response = gemini_client.models.generate_content(
                         model=model_name or 'gemini-1.5-flash',
                         contents=prompt,
-                        config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
+                        config=genai_types.GenerateContentConfig(
+                            temperature=temp or 0.4
+                        ),
                     )
                     ai_narrative = response.text.strip()
                 except Exception as e:
                     current_app.logger.warning("Gemini error in dispatch: %s", e)
 
-            if recipient and '@' in recipient:
-                subject = f"Monthly Report for {student.name} — TutorTrack AI"
-                send_smart_email(
-                    recipient,
-                    subject,
-                    'academic_report',
-                    student=student,
-                    tutor=current_user,
-                    title=f"Monthly Academic Report for {student.name}",
-                    description=ai_narrative,
-                    attendance_rate=attendance_rate,
-                    avg_quiz=avg_quiz
+            # Generate PDF
+            try:
+                pdf_bytes = generate_monthly_report_pdf(
+                    student_profile=student,
+                    batch=batch,
+                    quiz_attempts=attempts,
+                    earned_badges=earned_badges,
+                    teacher=current_user,
+                    attendance_model=Attendance,
+                    db=db,
+                    ai_narrative=ai_narrative,
+                    teacher_comment=teacher_remark,
                 )
+            except Exception as e:
+                current_app.logger.error(
+                    "PDF generation failed for student %s: %s", student.id, e
+                )
+                pdf_bytes = None
+
+            # Send email with PDF attachment
+            recipient = (
+                student.parent.username
+                if student.parent
+                else student.name + "@tutortrack.ai"
+            )
+            if recipient and "@" in recipient:
+                subject = f"Monthly Report for {student.name} — TutorTrack AI"
+                if pdf_bytes:
+                    safe_name = student.name.replace(" ", "_")
+                    month_tag = datetime.date.today().strftime("%b_%Y")
+                    body_html = (
+                        f"<p>Hi,</p>"
+                        f"<p>Please find attached the monthly progress report "
+                        f"for <strong>{student.name}</strong>.</p>"
+                        f"<p>— TutorTrack AI</p>"
+                    )
+                    send_report_email(
+                        recipient,
+                        subject,
+                        body_html,
+                        pdf_bytes,
+                        f"TutorTrack_Report_{safe_name}_{month_tag}.pdf",
+                    )
+                else:
+                    # Fallback: plain text email if PDF generation fails
+                    send_smart_email(
+                        recipient, subject, 'homework_assigned',
+                        title=f"Monthly Academic Report for {student.name}",
+                        description=ai_narrative,
+                    )
                 dispatched += 1
 
-        return jsonify({"success": True, "message": f"Successfully dispatched monthly reports to {dispatched} students."})
+        return jsonify({
+            "success": True,
+            "message": f"Successfully dispatched monthly reports to {dispatched} students.",
+        })
 
     except (ValueError, TypeError) as e:
         return jsonify({"success": False, "message": f"Invalid input data: {str(e)}"}), 400

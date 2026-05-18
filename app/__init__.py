@@ -2,7 +2,10 @@ import os
 import sys
 import logging
 import sentry_sdk
+from dotenv import load_dotenv
 from flask import Flask, session, request
+
+load_dotenv()
 from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_login import current_user
 from flask_mail import Message
@@ -22,7 +25,7 @@ from app.models import (
     StudyResource, study_resource_assignments, ParentInteraction
 )
 from app.helpers import (
-    is_safe_url, send_smart_email, send_reset_email,
+    is_safe_url, send_smart_email, send_report_email, send_reset_email,
     calculate_teacher_bill, _generate_family_code, _generate_student_code,
     generate_upi_link, generate_qr_url, get_ai_service_config,
     format_ist_date
