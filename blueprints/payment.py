@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash
+from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash, abort
 
 from flask_login import login_required, current_user
 from app.services.payment_service import payment_service
@@ -30,8 +30,10 @@ def checkout(payment_type, item_id):
         
     elif payment_type == "student_fee":
         ledger = FeeLedger.query.get_or_404(item_id)
-        # Check if user is parent of this student or the student themselves
-        # For now, let's just check if the ledger belongs to a student they have access to
+        # C-02 FIX: Verify caller owns this student's ledger
+        student = StudentProfile.query.get(ledger.student_id)
+        if not student or str(student.parent_id) != str(current_user.id):
+            abort(403)
         amount = int(ledger.amount_due * 100) # Convert to paisa
         notes["month_year"] = ledger.month_year
         notes["student_id"] = ledger.student_id
@@ -143,40 +145,46 @@ def create_subscription():
         "contact": getattr(current_user, 'phone', '') # Add phone if available
     })
 
-@bp.route('/verify_subscription')
+@bp.route('/verify_subscription', methods=['POST'])
 @login_required
 def verify_subscription():
     """
-    Callback for successful subscription initiation.
+    C-03 FIX: POST with cryptographic Razorpay subscription signature verification.
+    Expected JSON: {razorpay_payment_id, razorpay_subscription_id, razorpay_signature}
     """
-    subscription_id = request.args.get('subscription_id')
-    signature = request.args.get('signature')
-    
-    if not subscription_id or not signature:
-        flash("Invalid subscription verification data.", "error")
-        return redirect(url_for('auth.pricing'))
+    data = request.json or {}
+    payment_id = data.get('razorpay_payment_id')
+    subscription_id = data.get('razorpay_subscription_id')
+    signature = data.get('razorpay_signature')
 
-    # Verify signature manually or trust the redirect if coming from successful handler
-    # In production, we'd use razorpay_subscription_id verification
+    if not all([payment_id, subscription_id, signature]):
+        return jsonify({"status": "error", "message": "Missing verification parameters."}), 400
+
+    if not payment_service.verify_subscription_signature(payment_id, subscription_id, signature):
+        logger.warning(f"[SECURITY] Subscription signature verification failed for {subscription_id}")
+        return jsonify({"status": "failure", "message": "Signature verification failed!"}), 400
+
     try:
-        # Fetch subscription to check status
         subscription = payment_service.client.subscription.fetch(subscription_id)
         if subscription['status'] in ('authenticated', 'active'):
-                # Determine which plan was purchased from the subscription notes
-                plan_type = subscription.get('notes', {}).get('plan_type', 'pro')
-                from app import db
-                from app.plan_limits import activate_plan
-                activate_plan(current_user, plan_type)
-                current_user.account_status = 'active'
-                db.session.commit()
+            plan_type = subscription.get('notes', {}).get('plan_type', 'pro')
+            from app import db
+            from app.plan_limits import activate_plan
+            activate_plan(current_user, plan_type)
+            current_user.account_status = 'active'
+            db.session.commit()
 
-                flash(f"Welcome to TutorTrack {plan_type.title()}! Your 14-day trial has started.", "success")
-                return redirect(url_for('dashboard'))
+            return jsonify({
+                "status": "success",
+                "redirect": url_for('dashboard'),
+                "message": f"Welcome to TutorTrack {plan_type.title()}!"
+            })
         else:
-            flash(f"Subscription status: {subscription['status']}. Please contact support.", "info")
-            return redirect(url_for('auth.pricing'))
-            
+            return jsonify({
+                "status": "error",
+                "message": f"Subscription status: {subscription['status']}. Contact support."
+            }), 400
+
     except Exception as e:
         logger.error(f"Subscription verification failed: {e}")
-        flash("Verification failed. Please contact support.", "error")
-        return redirect(url_for('auth.pricing'))
+        return jsonify({"status": "error", "message": "Verification failed. Contact support."}), 500

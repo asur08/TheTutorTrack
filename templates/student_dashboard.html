@@ -162,7 +162,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script type="module">
+<script type="module" nonce="{{ csp_nonce() }}">
 import { animate, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
 
 document.addEventListener("DOMContentLoaded", () => {

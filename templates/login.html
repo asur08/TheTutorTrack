@@ -3,7 +3,7 @@
 {% block title %}Login — TheTutorTrack{% endblock %}
 
 {% block extra_head %}
-<style>
+<style nonce="{{ csp_nonce() }}">
   .mesh-noise {
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
     opacity: 0.15;
@@ -207,7 +207,7 @@
 
 </div>
 
-<style>
+<style nonce="{{ csp_nonce() }}">
   .tab-active-refined {
     background: white;
     color: #F97316 !important;
@@ -215,7 +215,7 @@
   }
 </style>
 
-<style>
+<style nonce="{{ csp_nonce() }}">
   /* Hide global branding from base_auth.html on this page */
   body > div.fixed.top-8.left-8.z-50 { display: none !important; }
   
@@ -248,7 +248,7 @@
   }
 </style>
 
-<script type="module">
+<script type="module" nonce="{{ csp_nonce() }}">
 import { animate, spring, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
 
 // Carousel Data (Placeholders for now)

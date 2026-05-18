@@ -3,7 +3,7 @@
 {% block page_title %}{{ course.name }}{% endblock %}
 
 {% block extra_head %}
-<style>
+<style nonce="{{ csp_nonce() }}">
   /* ── Card shell ── */
   .cd-card {
     background: rgba(13,17,23,0.92);
@@ -489,7 +489,7 @@
 
 {% block extra_scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
   // ── Tab switcher ──────────────────────────────────────────────────────────
   function showTab(name) {
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));

@@ -369,7 +369,7 @@
                 Import CSV
               </button>
             </form>
-            <script>
+            <script nonce="{{ csp_nonce() }}">
               document.getElementById('csv_file_{{ batch.id }}')?.addEventListener('change', function(e) {
                 const fileName = e.target.files[0]?.name || 'Choose spreadsheet (.csv)...';
                 document.querySelector('.file-name-display_{{ batch.id }}').textContent = fileName;
@@ -603,7 +603,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 function toggleStudent(id) {
   document.querySelector('#student-' + id + ' .student-detail').classList.toggle('hidden');
 }
@@ -656,7 +656,7 @@ window.onclick = function(event) {
   if (event.target === ticketModal) ticketModal.style.display = 'none';
 };
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 async function generateQuiz(topicId) {
     const btn = document.getElementById(`quiz-btn-${topicId}`);
     const originalHtml = btn.innerHTML;

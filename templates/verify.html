@@ -35,7 +35,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 var otpInput = document.getElementById('otp');
 otpInput.addEventListener('input', function() {
   otpInput.value = otpInput.value.replace(/\D/g, '').slice(0, 6);

@@ -24,7 +24,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 function showStep(stepId) {
     document.querySelectorAll('.lesson-step').forEach(s => s.style.display = 'none');
     document.getElementById('step-' + stepId).style.display = 'block';

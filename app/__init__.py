@@ -44,7 +44,7 @@ _sentry_dsn = os.environ.get('SENTRY_DSN')
 if _sentry_dsn:
     sentry_sdk.init(
         dsn=_sentry_dsn,
-        send_default_pii=True,          # captures user info, request headers
+        send_default_pii=False,         # never send PII to Sentry
         traces_sample_rate=1.0,         # 100% of transactions for performance monitoring
         profiles_sample_rate=1.0,       # profiling (tune down in high-traffic prod)
     )
@@ -354,7 +354,7 @@ def create_app(test_config=None):
             strict_transport_security_include_subdomains=True,
             strict_transport_security_preload=False,
             content_security_policy=_csp,
-            content_security_policy_nonce_in=[],
+            content_security_policy_nonce_in=['script-src', 'style-src'],
             frame_options='DENY',
             referrer_policy='strict-origin-when-cross-origin',
             session_cookie_secure=_is_production,
@@ -430,8 +430,9 @@ def create_app(test_config=None):
     from blueprints.api import bp as api_bp
     app.register_blueprint(api_bp)
 
-    from blueprints.testing import bp as testing_bp
-    app.register_blueprint(testing_bp)
+    if app.config.get('TESTING') or os.environ.get('APP_ENV') == 'development':
+        from blueprints.testing import bp as testing_bp
+        app.register_blueprint(testing_bp)
     
     from blueprints.whatsapp_api import bp as whatsapp_api_bp
     app.register_blueprint(whatsapp_api_bp)
@@ -582,8 +583,9 @@ def create_app(test_config=None):
                 'message': 'Server error. Please try again or contact support if it persists.',
             }), 500
 
-        # DEBUG: Return traceback to browser for rapid troubleshooting on HTML pages
-        return f"<h1>Internal Server Error</h1><pre>{error_msg}</pre>", 500
+        if app.debug:
+            return f"<h1>Internal Server Error</h1><pre>{error_msg}</pre>", 500
+        return render_template('errors/500.html'), 500
 
     # --- Rate Limiting Fixups ---
     # Re-apply rate limits on routes that were originally decorated in app.py
