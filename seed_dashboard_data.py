@@ -20,7 +20,8 @@ def seed_dashboard_data():
                 role='teacher',
                 is_verified=True,
                 is_approved=True,
-                ai_credits=10
+                ai_credits=10,
+                plan_type='enterprise'
             )
             db.session.add(teacher)
             db.session.commit()
@@ -28,6 +29,7 @@ def seed_dashboard_data():
             teacher.is_verified = True
             teacher.is_approved = True
             teacher.ai_credits = 10
+            teacher.plan_type = 'enterprise'
             db.session.commit()
         
         teacher_id = teacher.id

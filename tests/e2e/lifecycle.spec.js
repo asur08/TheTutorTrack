@@ -15,6 +15,17 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
     // 2. Student Import: Simulate WhatsApp import of 2 students
     // This custom-built simulation also creates the "Stability Test Batch" course if it doesn't exist.
     console.log('Step 2: Simulating WhatsApp student import...');
+    
+    // Register dialog listener to intercept and accept native prompts and alerts
+    page.on('dialog', async dialog => {
+      console.log(`[Dialog Intercepted] Type: ${dialog.type()}, Message: ${dialog.message()}`);
+      if (dialog.type() === 'prompt') {
+        await dialog.accept('STABILITY_TEST');
+      } else {
+        await dialog.accept();
+      }
+    });
+
     const whatsappBtn = page.locator('#whatsappImportBtn');
     
     // If we're not on the empty state (e.g. previous runs left data), we might need to find another way,
@@ -27,7 +38,8 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
       console.log('Dashboard already has classes, checking for Stability Test Batch...');
     }
     
-    await page.waitForLoadState('networkidle');
+    // Wait for the UI to update
+    await page.waitForTimeout(500);
     
     // 3. Verification: Assert "Stability Test Batch" exists and students are imported
     console.log('Step 3: Verifying class creation...');
@@ -37,7 +49,7 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
     // 4. Action: Navigate to class and record attendance
     console.log('Step 4: Recording attendance...');
     await classCard.click();
-    await page.waitForURL(/.*course.*/);
+    await expect(page).toHaveURL(/.*course.*/);
     
     // Create a class session for today
     const today = new Date().toISOString().split('T')[0];
@@ -45,24 +57,23 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
     await page.fill('input[name="label"]', 'Stability Test Session');
     await page.click('button:has-text("Take")');
     
-    await page.waitForURL(/.*attendance/);
+    await expect(page).toHaveURL(/.*attendance.*/);
     
     // Mark "Jane Smith" as Absent (John Doe remains Present by default)
     console.log('Marking Jane Smith as Absent...');
-    const janeRow = page.locator('.student-row', { hasText: 'Jane Smith' });
-    // The checkbox is sr-only, so we click the toggle div or the status label
-    await janeRow.locator('.status-label').click(); 
-    await expect(janeRow.locator('.status-label')).toHaveText('Absent');
+    const janeLabel = page.locator('div.student-row:has-text("Jane Smith") label').first();
+    await janeLabel.click();
+    await expect(page.locator('div.student-row:has-text("Jane Smith") .status-label').first()).toHaveText('Absent');
     
     // Save Attendance
-    await page.click('button:has-text("Save Attendance")');
+    await page.locator('button:has-text("Save Attendance")').evaluate(el => el.click());
     
     // 5. Verification: Assert that 'Absent' student triggers a simulated notification log
     console.log('Step 5: Verifying notification flash...');
-    await page.waitForURL(/.*course.*/);
+    await expect(page).toHaveURL(/.*course.*/);
     
-    const successFlash = page.locator('.bg-indigo-50', { hasText: 'Attendance saved.' });
-    const notificationFlash = page.locator('.bg-blue-50', { hasText: 'Notification sent to Jane Smith' });
+    const successFlash = page.getByText('Attendance saved.').first();
+    const notificationFlash = page.getByText('Notification sent to Jane Smith').first();
     
     await expect(successFlash).toBeVisible();
     await expect(notificationFlash).toBeVisible();

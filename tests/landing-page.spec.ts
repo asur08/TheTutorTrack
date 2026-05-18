@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Landing Page', () => {
+  // Use clean storage state so we are not logged in
+  test.use({ storageState: { cookies: [], origins: [] } });
+
   test.beforeEach(async ({ page }) => {
     // Go to the landing page
     await page.goto('/');

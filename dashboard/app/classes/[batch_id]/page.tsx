@@ -48,11 +48,13 @@ interface BatchWorkspaceData {
 
 export default function BatchWorkspacePage() {
   const { batch_id } = useParams()
+  console.log("RENDER BatchWorkspacePage, batch_id:", batch_id);
   const [loading, setLoading] = React.useState(true)
   const [data, setData] = React.useState<BatchWorkspaceData | null>(null)
   const [searchQuery, setSearchQuery] = React.useState("")
 
   const fetchWorkspace = React.useCallback(async () => {
+    console.log("FETCHWORKSPACE EXECUTION START, batch_id:", batch_id);
     try {
       setLoading(true)
       // Headers as per constitution: check for impersonationToken
@@ -65,6 +67,7 @@ export default function BatchWorkspacePage() {
         headers['Authorization'] = `Bearer ${impersonationToken}`
       }
 
+      console.log("FETCHING FROM:", `/api/classes/${batch_id}/workspace`);
       const response = await fetch(`/api/classes/${batch_id}/workspace`, { headers })
       
       if (!response.ok) {
@@ -73,16 +76,19 @@ export default function BatchWorkspacePage() {
       }
 
       const result = await response.json()
+      console.log("FETCHWORKSPACE SUCCESS, data:", result);
       setData(result)
     } catch (error) {
       console.error('Error fetching workspace:', error)
       toast.error(error instanceof Error ? error.message : 'An error occurred while fetching data')
     } finally {
+      console.log("FETCHWORKSPACE FINALLY SETTING LOADING TO FALSE");
       setLoading(false)
     }
   }, [batch_id])
 
   React.useEffect(() => {
+    console.log("USEEFFECT TRIGGERED, calling fetchWorkspace");
     fetchWorkspace()
   }, [fetchWorkspace])
 

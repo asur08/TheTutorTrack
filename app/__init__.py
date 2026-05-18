@@ -227,6 +227,9 @@ def create_app(test_config=None):
     # Load basic config from environment
     app.config['SECRET_KEY'] = os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-secret-key')
     app.config['WTF_CSRF_ENABLED'] = os.environ.get('WTF_CSRF_ENABLED', 'true').lower() in ['true', '1', 'yes']
+    if os.environ.get('APP_ENV') == 'testing':
+        app.config['RATELIMIT_ENABLED'] = False
+        app.config['WTF_CSRF_ENABLED'] = False
     
     db_url = os.environ.get('DATABASE_URL')
     if db_url:
@@ -439,6 +442,19 @@ def create_app(test_config=None):
         import datetime
         return {'now': datetime.datetime.now()}
 
+    @app.before_request
+    def log_request_info():
+        from flask import request
+        from flask_login import current_user
+        try:
+            auth_status = "authenticated" if current_user.is_authenticated else "anonymous"
+            user_info = f"user={current_user.username}, role={getattr(current_user, 'role', None)}" if current_user.is_authenticated else ""
+            with open("auth_flow.log", "a") as f:
+                f.write(f"[request] {request.method} {request.path} | {auth_status} | {user_info}\n")
+        except Exception as e:
+            with open("auth_flow.log", "a") as f:
+                f.write(f"[request] Error in logger: {e}\n")
+
     # --- Global Routes (Optional, or moved to a core blueprint) ---
     @app.route('/')
     def index():
@@ -453,6 +469,8 @@ def create_app(test_config=None):
             carousel_images = sorted([f for f in os.listdir(hero_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))])
             
         if current_user.is_authenticated:
+            with open("auth_debug.log", "a") as f:
+                f.write(f"[auth-debug] index route redirecting authenticated user {current_user.username} to dashboard\n")
             try:
                 return redirect(url_for('dashboard'))
             except Exception:
@@ -464,9 +482,13 @@ def create_app(test_config=None):
         from flask import redirect, url_for, flash
         from flask_login import current_user
         if not current_user.is_authenticated:
+            with open("auth_debug.log", "a") as f:
+                f.write("[auth-debug] dashboard route redirecting unauthenticated user to login\n")
             return redirect(url_for('auth.login'))
             
         role = getattr(current_user, 'role', None)
+        with open("auth_debug.log", "a") as f:
+            f.write(f"[auth-debug] dashboard route loaded for user={current_user.username}, role={role}, is_superadmin={getattr(current_user, 'is_superadmin', None)}\n")
         try:
             if role == 'teacher':
                 return redirect(url_for('teacher.teacher_dashboard'))
@@ -477,9 +499,12 @@ def create_app(test_config=None):
             elif role == 'admin':
                 return redirect(url_for('admin.admin_dashboard'))
         except Exception as e:
-            app.logger.error(f"Dashboard redirect failed for role {role}: {e}")
+            with open("auth_debug.log", "a") as f:
+                f.write(f"[auth-debug] Dashboard redirect failed for role {role}: {e}\n")
             flash("Dashboard is currently unavailable. Please try again later.", "error")
             
+        with open("auth_debug.log", "a") as f:
+            f.write(f"[auth-debug] dashboard route falling through to index for role={role}\n")
         return redirect(url_for('index'))
 
     @app.route('/healthz')

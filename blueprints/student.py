@@ -28,16 +28,29 @@ def claim_student():
             return render_template('claim_student.html')
             
         profile = StudentProfile.query.filter_by(family_access_code=fac).first()
+        print(f"DEBUG CLAIM: fac={fac}, pin={pin}, c_pin={c_pin}, profile={profile}")
         if not profile:
+            print("DEBUG CLAIM: profile not found!")
             flash('Invalid Family Access Code.', 'error')
             return render_template('claim_student.html')
             
+        from werkzeug.security import check_password_hash
         if profile.student_pin:
-            flash('This profile has already been claimed.', 'info')
-            return redirect(url_for('auth.login'))
+            is_match = check_password_hash(profile.student_pin, pin)
+            print(f"DEBUG CLAIM: profile.student_pin is set. check_password_hash={is_match}")
+            if not is_match:
+                flash('Incorrect Student PIN.', 'error')
+                return render_template('claim_student.html')
+        else:
+            profile.student_pin = generate_password_hash(pin)
             
-        profile.student_pin = generate_password_hash(pin)
         profile.account_status = 'active'
+        if current_user.is_authenticated and current_user.role == 'parent':
+            profile.parent_id = current_user.id
+            db.session.commit()
+            flash('Child linked successfully!', 'success')
+            return redirect(url_for('parent.parent_dashboard'))
+            
         db.session.commit()
         
         flash('Account activated! You can now log in using your Family Code and PIN.', 'success')

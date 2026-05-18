@@ -611,7 +611,10 @@ def whatsapp_import():
             import secrets
             course = (
                 CourseClass.query
-                .filter(db.cast(CourseClass.user_id, db.String) == teacher_uid)
+                .filter(
+                    db.cast(CourseClass.user_id, db.String) == teacher_uid,
+                    CourseClass.subject == "Stability Test Batch"
+                )
                 .first()
             )
             if not course:

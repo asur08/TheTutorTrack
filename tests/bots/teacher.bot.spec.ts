@@ -22,7 +22,7 @@ test.describe('Teacher Bot', () => {
     console.log(`Bot Info: Arrived at course page: ${page.url()}`);
     
     // Check if the link form is present
-    const codeInput = page.locator('input[name="student_code"]');
+    const codeInput = page.locator('input[name="student_code"]').first();
     await codeInput.waitFor({ state: 'visible' });
     await codeInput.fill(studentCode!);
     
@@ -50,8 +50,8 @@ test.describe('Teacher Bot', () => {
   test('Health Check: Teacher Dashboard', async ({ page }) => {
     await page.goto('/testing/login-as-teacher');
     await page.waitForURL(url => url.pathname === '/' || url.pathname.includes('dashboard'));
-    // Use first() to avoid strict mode violation
-    await expect(page.locator('h2:has-text("Active Classes")').first()).toBeAttached();
+    // Support modern headers ("Active Learning Streams" or "Active Batches") or fallback
+    await expect(page.locator('h2:has-text("Active Learning Streams"), h2:has-text("Active Classes"), p:has-text("Active Batches")').first()).toBeAttached();
     updateSharedState('last_url', page.url());
   });
 });

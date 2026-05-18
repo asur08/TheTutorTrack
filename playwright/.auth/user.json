@@ -2,8 +2,8 @@
   "cookies": [
     {
       "name": "session",
-      "value": ".eJwljkFqBDEMBP_icw6Sxrak_cxgWRIJgQRmdk8hf48gp6b7UF0_7cwr7vf2eF6veGvnh7dHA_bg4eaVMHlNF-y8XdNE1NFyyKGrAy8IZBuBMpD6gTCTSeawQNVU2TIm7g4uLgvXIV2HouLaIZs4zTMI1IzAOhFjKPloJfK64_q3war7vvJ8fn_GVw1aDDtEY3I9py-WUgjIAgITjoz67rv9_gG-Vz8E.agcjsw.Bx93XNW3OxOZdfKsZ3IgO04SCr8",
-      "domain": "localhost",
+      "value": ".eJwlzkFqAzEMheG7eJ2FJFu2lMsMsiXREmhhJlmF3L2Grh7_W33vcuQZ11e5P89X3Mrx7eVeYHgM9ul7oQ_rLtjGcs0poo4zWapag2EQOCYHCiO1itBzkHSegaqpsoQ7rgYuLoZWpSkrKtoKWTRyegaBzkkwG9HAUHIuG_K64vzX4M51nXk8fx_xsw9TYlvJ5FsVvKxGVqUeq0mvDrq5Gg3K5w_HHj7j.agpySw.0GPa2O6odrmCl8dcF64wKVEPOwE",
+      "domain": "127.0.0.1",
       "path": "/",
       "expires": -1,
       "httpOnly": true,
