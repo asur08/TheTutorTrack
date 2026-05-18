@@ -2,7 +2,10 @@ import os
 import sys
 import logging
 import sentry_sdk
+from dotenv import load_dotenv
 from flask import Flask, session, request
+
+load_dotenv()
 from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_login import current_user
 from flask_mail import Message

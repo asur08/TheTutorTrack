@@ -170,7 +170,7 @@
                 </div>
             </div>
 
-            <a href="{{ url_for('auth.signup', role='teacher') }}?plan=pro"
+            <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro') | urlencode }}"
                class="block w-full py-4 text-center rounded-xl font-black transition-all no-underline"
                style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.5);"
                onmouseover="this.style.backgroundColor='#6D28D9'; this.style.boxShadow='0 6px 28px rgba(109,40,217,0.6)'"
@@ -244,7 +244,7 @@
                 </div>
             </div>
 
-            <a href="{{ url_for('auth.signup', role='teacher') }}?plan=center"
+            <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='center') | urlencode }}"
                class="block w-full py-4 text-center rounded-xl font-black transition-all no-underline"
                style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.3);"
                onmouseover="this.style.backgroundColor='#6D28D9'; this.style.boxShadow='0 6px 28px rgba(109,40,217,0.4)'"
@@ -454,7 +454,7 @@
                     Get Started Free
                     <i data-lucide="arrow-right" class="w-5 h-5"></i>
                 </a>
-                <a href="{{ url_for('auth.signup', role='teacher') }}?plan=pro"
+                <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro') | urlencode }}"
                    class="inline-flex items-center gap-3 px-10 py-5 rounded-2xl font-bold transition-all no-underline"
                    style="border: 1px solid #818CF8; color: #C7D2FE;"
                    onmouseover="this.style.borderColor='white'; this.style.color='white';"
