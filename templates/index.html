@@ -17,7 +17,7 @@
     <span class="material-symbols-outlined text-[18px]">close</span>
   </button>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
   setTimeout(() => {
     const el = document.getElementById('notificationAlertOverlay');
     if (el) el.remove();
@@ -335,7 +335,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
   function openCreateClassModal() {
     const modal = document.getElementById('scheduleClassModal');
     if (modal) modal.classList.remove('hidden');

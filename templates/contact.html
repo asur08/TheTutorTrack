@@ -76,7 +76,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
   async function submitContactForm(event) {
     event.preventDefault();
     const btn = document.getElementById('contact-submit-btn');

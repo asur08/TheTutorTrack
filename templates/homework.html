@@ -156,7 +156,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
   function validateHomeworkForm(form) {
     const fileInput = form.querySelector('input[name="additional_material"]');
     if (fileInput && fileInput.files.length > 0) {

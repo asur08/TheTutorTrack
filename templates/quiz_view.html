@@ -58,7 +58,7 @@
   </div>
 </main>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 const quizData = JSON.parse(document.getElementById('quiz-container').getAttribute('data-quiz-content'));
 const quizId = parseInt('{{ quiz.id }}');
 let currentQuestionIndex = 0;

@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://browser.sentry-cdn.com/8.54.0/bundle.tracing.replay.min.js" crossorigin="anonymous"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
   // Sentry — "Eye in the Sky" error monitoring
   // DSN is injected from Flask config (SENTRY_DSN env var).
   // If not set, Sentry is disabled silently (no error thrown).
@@ -49,7 +49,7 @@
     console.error('Unhandled Promise Rejection:', event.reason);
   });
 </script>
-<script>
+<script nonce="{{ csp_nonce() }}">
   tailwind.config = {
     darkMode: 'class',
     theme: {
@@ -93,7 +93,7 @@
     }
   }
 </script>
-<style>
+<style nonce="{{ csp_nonce() }}">
   :root {
     --grid-unit: 8px;
     --sidebar-width: 260px;
@@ -566,7 +566,7 @@
 </div>
 {% endif %}
 
-<script>
+<script nonce="{{ csp_nonce() }}">
   document.querySelectorAll('.js-progress-bar[data-pct]').forEach(function(el) {
     el.style.width = el.dataset.pct + '%';
   });
@@ -706,7 +706,7 @@
   {% include "_partials/create_class_modal.html" %}
 {% endif %}
 
-<script type="module">
+<script type="module" nonce="{{ csp_nonce() }}">
   // Failsafe: if Motion library fails to load or animation takes too long, force visibility
   setTimeout(() => {
     document.querySelectorAll('.motion-element').forEach(el => {

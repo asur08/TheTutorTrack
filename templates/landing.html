@@ -4,7 +4,7 @@
 
 {% block extra_head %}
 <meta name="description" content="Real-time progress tracking and AI-driven Quest Maps for Kochi's best tutors, parents, and students." />
-<style>
+<style nonce="{{ csp_nonce() }}">
   @keyframes fade-in-up {
     from { opacity: 0; transform: translateY(20px); }
     to { opacity: 1; transform: translateY(0); }
@@ -844,10 +844,10 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<style>
+<style nonce="{{ csp_nonce() }}">
   .preserve-3d { transform-style: preserve-3d; }
 </style>
-<script>
+<script nonce="{{ csp_nonce() }}">
 
   // Hero Carousel Logic
   (function() {
