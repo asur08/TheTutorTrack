@@ -13,8 +13,8 @@
   }
   /* ── Stat badges ── */
   .stat-badge {
-    background: rgba(15, 76, 129, 0.06);
-    border: 1px solid rgba(15, 76, 129, 0.15);
+    background: rgba(234, 88, 12, 0.06);
+    border: 1px solid rgba(234, 88, 12, 0.15);
     border-radius: 0.75rem;
     padding: 1rem 1.25rem;
   }
@@ -135,7 +135,7 @@
       <!-- Radar chart -->
       <div class="cd-card p-5">
         <p class="text-xs font-bold uppercase tracking-widest mb-4"
-           style="color: rgba(15, 76, 129, 0.65);">Class Performance Radar</p>
+           style="color: rgba(234, 88, 12, 0.65);">Class Performance Radar</p>
         <div style="position: relative;">
           <canvas id="classRadar" height="220"></canvas>
           <div id="radar-overlay"
@@ -153,7 +153,7 @@
       <!-- Syllabus progress -->
       <div class="cd-card p-5">
         <p class="text-xs font-bold uppercase tracking-widest mb-4"
-           style="color: rgba(15, 76, 129, 0.65);">Syllabus ({{ covered }}/{{ total_topics }} topics)</p>
+           style="color: rgba(234, 88, 12, 0.65);">Syllabus ({{ covered }}/{{ total_topics }} topics)</p>
 
         <!-- Progress bar -->
         <div class="w-full rounded-full h-2 mb-4" style="background: rgba(255,255,255,0.07);">
@@ -178,7 +178,7 @@
             {% endfor %}
           {% else %}
             <div class="flex flex-col items-center py-6 gap-2 text-center">
-              <span class="material-symbols-outlined" style="font-size: 32px; color: rgba(15, 76, 129, 0.20);">menu_book</span>
+              <span class="material-symbols-outlined" style="font-size: 32px; color: rgba(234, 88, 12, 0.20);">menu_book</span>
               <p class="text-[13px] font-semibold" style="color: rgba(255, 255, 255, 0.35);">No topics loaded yet</p>
               <p class="text-[11px]" style="color: rgba(255,255,255,0.20);">
                 Create a new class with "Import NCERT syllabus" checked<br>to auto-populate 13 topics.
@@ -206,7 +206,7 @@
       {% for batch in course.batches %}
       <div class="cd-card p-5 mb-4">
         <p class="text-xs font-bold uppercase tracking-widest mb-4"
-           style="color: rgba(15, 76, 129, 0.65);">{{ batch.name }}</p>
+           style="color: rgba(234, 88, 12, 0.65);">{{ batch.name }}</p>
         {% if batch.students %}
         <div class="space-y-3">
           {% for stu in batch.students %}
@@ -255,7 +255,7 @@
   <div id="tab-schedule" class="tab-panel">
     <div class="cd-card p-5 mb-5">
       <p class="text-xs font-bold uppercase tracking-widest mb-4"
-         style="color: rgba(15, 76, 129, 0.65);">Add New Session</p>
+         style="color: rgba(234, 88, 12, 0.65);">Add New Session</p>
 
       {% if course.batches %}
       <form id="scheduleForm" method="POST"
@@ -302,7 +302,7 @@
     {% if batch_sessions %}
     <div class="cd-card p-5 mb-4">
       <p class="text-xs font-bold uppercase tracking-widest mb-3"
-         style="color: rgba(15, 76, 129, 0.65);">{{ batch.name }} Sessions</p>
+         style="color: rgba(234, 88, 12, 0.65);">{{ batch.name }} Sessions</p>
       {% for item in batch_sessions %}
       <div class="sess-row">
         <div>
@@ -325,7 +325,7 @@
     {% if all_sessions %}
     <div class="cd-card p-5">
       <p class="text-xs font-bold uppercase tracking-widest mb-4"
-         style="color: rgba(15, 76, 129, 0.65);">All Sessions — Attendance</p>
+         style="color: rgba(234, 88, 12, 0.65);">All Sessions — Attendance</p>
       {% for item in all_sessions %}
       {% set session = item.session %}
       {% set batch = item.batch %}
@@ -375,7 +375,7 @@
     <div class="cd-card p-5 mb-5">
       <div class="flex items-center justify-between mb-4">
         <p class="text-xs font-bold uppercase tracking-widest"
-           style="color: rgba(15, 76, 129, 0.65);">Homework Management — {{ batch.name }}</p>
+           style="color: rgba(234, 88, 12, 0.65);">Homework Management — {{ batch.name }}</p>
         <button onclick="document.getElementById('hw-form-{{ batch.id }}').classList.toggle('hidden')"
                 class="cd-btn-indigo" style="padding: 0.35rem 0.85rem; font-size: 0.75rem;">
           <span class="material-symbols-outlined text-[14px]">add</span>
