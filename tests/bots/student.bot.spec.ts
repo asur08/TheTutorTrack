@@ -4,7 +4,7 @@ import { updateSharedState } from './utils';
 test.describe('Student Bot', () => {
   test('Capture Student Code', async ({ page }) => {
     // Navigate directly to backdoor
-    await page.goto('/testing/login-as-student');
+    await page.goto('/testing/login-as-student?unlinked=true');
     await page.waitForURL('**/student-dashboard');
     
     // Use a very simple selector
@@ -19,7 +19,7 @@ test.describe('Student Bot', () => {
   });
 
   test('Health Check: Student Dashboard', async ({ page }) => {
-    await page.goto('/testing/login-as-student');
+    await page.goto('/testing/login-as-student?unlinked=true');
     await page.waitForURL('**/student-dashboard');
     await expect(page.locator('h1:has-text("Welcome")')).toBeAttached();
     updateSharedState('last_url', page.url());

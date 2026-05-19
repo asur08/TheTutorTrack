@@ -39,15 +39,21 @@ for (const route of ROUTES) {
 
       // Stabilise dynamic surfaces so screenshots are deterministic.
       // Disable animations + freeze time-based widgets (e.g. countdowns).
-      await page.addStyleTag({
-        content: `
+      await page.evaluate(() => {
+        const nonce = document.querySelector('script[nonce], style[nonce]')?.getAttribute('nonce') || '';
+        const style = document.createElement('style');
+        if (nonce) {
+          style.setAttribute('nonce', nonce);
+        }
+        style.innerHTML = `
           *, *::before, *::after {
             animation-duration: 0s !important;
             animation-delay: 0s !important;
             transition-duration: 0s !important;
             transition-delay: 0s !important;
           }
-        `,
+        `;
+        document.head.appendChild(style);
       });
 
       // Web fonts: wait for them to settle so a font swap doesn't fail diff.

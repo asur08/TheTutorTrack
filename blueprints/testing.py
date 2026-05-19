@@ -1,4 +1,4 @@
-from flask import Blueprint, redirect, url_for, current_app, session
+from flask import Blueprint, redirect, url_for, current_app, session, request
 from flask_login import login_user
 from app.models import User, CourseClass, Batch, StudentProfile, ClassSession
 from app.extensions import db
@@ -159,6 +159,9 @@ def login_as_student():
         
     teacher, batch = _ensure_default_teacher_and_batch()
     user = User.query.filter_by(username='student_demo@example.com').first()
+    
+    unlinked = request.args.get('unlinked') == 'true'
+    
     if not user:
         try:
             from app.helpers import _generate_student_code
@@ -168,8 +171,8 @@ def login_as_student():
                 role='student',
                 is_verified=True,
                 is_approved=True,
-                linked_teacher_id=teacher.id,
-                linked_batch_id=batch.id,
+                linked_teacher_id=None if unlinked else teacher.id,
+                linked_batch_id=None if unlinked else batch.id,
                 student_code=_generate_student_code(),
                 has_completed_onboarding=True
             )
@@ -183,8 +186,12 @@ def login_as_student():
         user.role = 'student'
         user.is_verified = True
         user.is_approved = True
-        user.linked_teacher_id = teacher.id
-        user.linked_batch_id = batch.id
+        if unlinked:
+            user.linked_teacher_id = None
+            user.linked_batch_id = None
+        else:
+            user.linked_teacher_id = teacher.id
+            user.linked_batch_id = batch.id
         if not user.student_code:
             from app.helpers import _generate_student_code
             user.student_code = _generate_student_code()
@@ -192,6 +199,9 @@ def login_as_student():
         
     login_user(user)
     
+    if unlinked:
+        return redirect(url_for('student.student_dashboard'))
+        
     # Ensure student profile exists
     sp = StudentProfile.query.filter_by(family_access_code="DEMO-FAM9").first()
     if sp:
@@ -214,8 +224,9 @@ def login_as_student():
             db.session.rollback()
             sp = StudentProfile.query.filter_by(parent_id=user.id).first()
         
-    session['student_profile_id'] = sp.id
-    session['student_profile_name'] = sp.name
+    if sp:
+        session['student_profile_id'] = sp.id
+        session['student_profile_name'] = sp.name
     return redirect(url_for('student.student_dashboard'))
 
 @bp.route('/testing/login-as-parent')
