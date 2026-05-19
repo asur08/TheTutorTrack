@@ -78,6 +78,13 @@ def _resolve_limiter_storage_uri() -> str:
     redis_url = os.environ.get("REDIS_URL")
     if redis_url:
         return redis_url
+    if _is_production():
+        log.warning(
+            "LIMITER_STORAGE_URI and REDIS_URL unset in production — "
+            "rate limiter using in-memory backend. "
+            "Limits will NOT be shared across workers. "
+            "Set REDIS_URL for proper multi-worker rate limiting."
+        )
     return "memory://"
 
 
@@ -162,9 +169,13 @@ class Config:
     RAZORPAY_KEY_ID: str | None = os.environ.get("RAZORPAY_KEY_ID")
     RAZORPAY_KEY_SECRET: str | None = os.environ.get("RAZORPAY_KEY_SECRET")
 
-    # --- Allowed upload extensions ---
-    ALLOWED_UPLOAD_EXTENSIONS: set[str] = {
+    # --- Upload ---
+    UPLOAD_FOLDER: str = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "instance", "uploads",
+    )
+    ALLOWED_UPLOAD_EXTENSIONS: frozenset[str] = frozenset({
         ".pdf", ".doc", ".docx", ".ppt", ".pptx",
         ".xls", ".xlsx", ".png", ".jpg", ".jpeg",
         ".gif", ".webp", ".txt", ".csv", ".zip",
-    }
+    })

@@ -1,15 +1,21 @@
 """Reusable route decorators."""
 
+import logging
 from functools import wraps
 
-from flask import flash, redirect, url_for
+from flask import Response, flash, make_response, redirect, url_for
 from flask_login import current_user
 
 from app.extensions import db
 
+logger = logging.getLogger(__name__)
+
 
 def require_ai_credits(cost=1):
     """Gate AI routes behind credit balance, consuming ``cost`` per call.
+
+    Credits are only deducted when the route returns a successful response
+    (HTTP 2xx). Failed requests do not consume credits.
 
     Supports both ``@require_ai_credits`` and ``@require_ai_credits(cost=3)``.
     """
@@ -24,9 +30,20 @@ def require_ai_credits(cost=1):
                 )
                 return redirect(url_for("pages.upgrade_prompt"))
             result = f(*args, **kwargs)
-            current_user.ai_credits = max(0, (current_user.ai_credits or 0) - cost)
-            db.session.commit()
-            return result
+            # Only deduct credits on successful responses
+            response = result if isinstance(result, Response) else make_response(result)
+            if 200 <= response.status_code < 300:
+                current_user.ai_credits = max(
+                    0, (current_user.ai_credits or 0) - cost
+                )
+                db.session.commit()
+            else:
+                logger.warning(
+                    "AI credit not deducted for user %s — response status %s",
+                    current_user.id,
+                    response.status_code,
+                )
+            return response
 
         return decorated
 
