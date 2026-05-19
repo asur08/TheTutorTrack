@@ -228,6 +228,7 @@ def create_app(test_config=None):
     app.config['SECRET_KEY'] = os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-secret-key')
     app.config['WTF_CSRF_ENABLED'] = os.environ.get('WTF_CSRF_ENABLED', 'true').lower() in ['true', '1', 'yes']
     if os.environ.get('APP_ENV') == 'testing':
+        app.config['TESTING'] = True
         app.config['RATELIMIT_ENABLED'] = False
         app.config['WTF_CSRF_ENABLED'] = False
     
@@ -346,6 +347,7 @@ def create_app(test_config=None):
             os.environ.get('FLASK_ENV') == 'production'
             or bool(os.environ.get('RENDER'))
         )
+        _nonce_in = None if app.config.get('TESTING') else ['script-src', 'style-src']
         Talisman(
             app,
             force_https=_is_production,
@@ -354,7 +356,7 @@ def create_app(test_config=None):
             strict_transport_security_include_subdomains=True,
             strict_transport_security_preload=False,
             content_security_policy=_csp,
-            content_security_policy_nonce_in=['script-src', 'style-src'],
+            content_security_policy_nonce_in=_nonce_in,
             frame_options='DENY',
             referrer_policy='strict-origin-when-cross-origin',
             session_cookie_secure=_is_production,

@@ -5173,3 +5173,977 @@
 [request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
 [request] GET /static/images/feature_cards/Student.jpg | anonymous | 
 [request] GET /favicon.ico | anonymous | 
+[request] GET / | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /signup | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /student-home | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /api/student/quest_data | authenticated | user=student_demo@example.com, role=student
+[request] POST /signup | anonymous | 
+[request] GET /api/students | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET /verify/3 | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /student/lessons | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /student/lesson/1 | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] POST /student/lesson/complete/1 | authenticated | user=student_demo@example.com, role=student
+[request] GET /student/lesson/success | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-parent | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /student-home | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /student-home | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /claim-student | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] POST /claim-student | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /api/student/quest_data | authenticated | user=student_demo@example.com, role=student
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /testing/login-as-parent | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /api/student/quest_data | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] POST /login | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /student-home | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET / | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /api/student/quest_data | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET /student/lessons | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /student/lesson/1 | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] POST /student/lesson/complete/1 | authenticated | user=student_demo@example.com, role=student
+[request] GET /student/lesson/success | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /signup | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /api/students | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] POST /signup | anonymous | 
+[request] GET /verify/6 | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET /classes | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET /ledger | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /syllabus | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /classes | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /moderation | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /support | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /ledger | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /syllabus | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /classes | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /classes | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /moderation | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /support | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /classes | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /ledger | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /syllabus | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /classes | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /moderation | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /support | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /syllabus | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /ledger | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /classes | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /classes | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /moderation | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /support | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-parent | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /student-home | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /api/student/quest_data | authenticated | user=student_demo@example.com, role=student
+[request] GET /claim-student | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /student-home | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] POST /claim-student | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /testing/login-as-parent | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /api/student/quest_data | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] POST /login | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /course/1/create_batch | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /api/whatsapp_import | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/2 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/3/create_session | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /session/2/attendance | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /session/2/attendance | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/2 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /logout | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /student-home | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /api/student/quest_data | authenticated | user=student_demo@example.com, role=student
+[request] GET /student/lessons | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /student/lesson/1 | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] POST /student/lesson/complete/1 | authenticated | user=student_demo@example.com, role=student
+[request] GET /student/lesson/success | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET / | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /api/students | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] POST /signup | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET /verify/7 | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /api/contact | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /classes | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /ledger | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /syllabus | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /classes | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /moderation | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /support | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /classes | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /ledger | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /syllabus | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /classes | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /moderation | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /support | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /student-home | authenticated | user=student_demo@example.com, role=student
+[request] GET /student-home | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /api/student/quest_data | authenticated | user=student_demo@example.com, role=student
+[request] GET /api/student/quest_data | authenticated | user=student_demo@example.com, role=student
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-student | anonymous | 
+[request] GET /testing/login-as-student | anonymous | 
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | anonymous | 
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-parent | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /claim-student | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=parent_demo@example.com, role=parent
+[request] POST /claim-student | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /testing/login-as-parent | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /student-home | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /api/student/quest_data | authenticated | user=student_demo@example.com, role=student
+[request] GET /student/lessons | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /student/lesson/1 | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] POST /student/lesson/complete/1 | authenticated | user=student_demo@example.com, role=student
+[request] GET /student/lesson/success | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET / | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] POST /signup | anonymous | 
+[request] GET /verify/8 | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /api/students | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /classes | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /ledger | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /syllabus | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /classes | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /moderation | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /support | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /pricing | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /login | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher

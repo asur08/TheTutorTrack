@@ -16,15 +16,21 @@ test.describe('Sentinel: Visual Integrity', () => {
       await page.goto(route.path, { waitUntil: 'networkidle' });
       
       // Wait for any animations to finish or force them to finish
-      await page.addStyleTag({
-        content: `
+      await page.evaluate(() => {
+        const nonce = document.querySelector('script[nonce], style[nonce]')?.getAttribute('nonce') || '';
+        const style = document.createElement('style');
+        if (nonce) {
+          style.setAttribute('nonce', nonce);
+        }
+        style.innerHTML = `
           *, *::before, *::after {
             animation-duration: 0.01s !important;
             animation-delay: 0s !important;
             transition-duration: 0.01s !important;
             transition-delay: 0s !important;
           }
-        `,
+        `;
+        document.head.appendChild(style);
       });
 
       // Hide dynamic data that might cause false positives (e.g. AI Energy Tracker)
