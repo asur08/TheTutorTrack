@@ -10,37 +10,19 @@ from flask import (
 from flask_login import login_required, current_user
 import datetime
 import json
+import logging
 import re
 import secrets
 import os
 import uuid
 
+logger = logging.getLogger(__name__)
+
 bp = Blueprint('teacher_content', __name__)
 from app import Attendance, Batch, ClassSession, CourseClass, DashboardBatch, Enrollment, Exam, Homework, HomeworkStatus, Quiz, Score, Student, StudentProfile, StudentRoster, StudyResource, SyllabusTopic, Topic, check_teacher_onboarding, db, gemini_client, genai_types, send_smart_email, supabase_client
 
 
-def _require_ai_credits(cost=1):
-    """Inline AI-credits gate — mirrors app.require_ai_credits to avoid circular import."""
-    from functools import wraps
-
-    def decorator(f):
-        @wraps(f)
-        def decorated(*args, **kwargs):
-    # Local import removed
-            if current_user.ai_credits is None or current_user.ai_credits <= 0:
-                flash('You have used all your AI credits. Upgrade to continue.', 'error')
-                return redirect(url_for('pages.upgrade_prompt'))
-            result = f(*args, **kwargs)
-            current_user.ai_credits = max(0, (current_user.ai_credits or 0) - cost)
-            db.session.commit()
-            return result
-        return decorated
-
-    if callable(cost):
-        f = cost
-        cost = 1
-        return decorator(f)
-    return decorator
+from app.decorators import require_ai_credits as _require_ai_credits
 
 # ---------------------------------------------------------------------------
 # Routes
@@ -142,16 +124,16 @@ def homework_and_assignments():
                                 res_pub = supabase_client.storage.from_(current_app.config['SUPABASE_HOMEWORK_BUCKET']).get_public_url(supabase_path)
                                 resource_url = res_pub if isinstance(res_pub, str) else res_pub.get("publicURL")
                         except Exception as e:
-                            print(f"[SUPABASE] Upload failed: {e}")
-                            upload_dir = os.path.join('static', 'uploads', 'homework')
+                            logger.exception("Supabase upload failed for homework file %s", filename)
+                            upload_dir = os.path.join(current_app.config['UPLOAD_FOLDER'], 'homework')
                             os.makedirs(upload_dir, exist_ok=True)
                             file.save(os.path.join(upload_dir, filename))
-                            resource_url = f'/static/uploads/homework/{filename}'
+                            resource_url = f'/uploads/homework/{filename}'
                     else:
-                        upload_dir = os.path.join('static', 'uploads', 'homework')
+                        upload_dir = os.path.join(current_app.config['UPLOAD_FOLDER'], 'homework')
                         os.makedirs(upload_dir, exist_ok=True)
                         file.save(os.path.join(upload_dir, filename))
-                        resource_url = f'/static/uploads/homework/{filename}'
+                        resource_url = f'/uploads/homework/{filename}'
 
         hw = Homework(
             batch_id=batch.id,
@@ -297,16 +279,16 @@ def api_create_homework():
                             res_pub = supabase_client.storage.from_(current_app.config['SUPABASE_HOMEWORK_BUCKET']).get_public_url(supabase_path)
                             resource_url = res_pub if isinstance(res_pub, str) else res_pub.get("publicURL")
                     except Exception as e:
-                        print(f"[SUPABASE] Upload failed: {e}")
-                        upload_dir = os.path.join('static', 'uploads', 'homework')
+                        logger.exception("Supabase upload failed for homework file %s", filename)
+                        upload_dir = os.path.join(current_app.config['UPLOAD_FOLDER'], 'homework')
                         os.makedirs(upload_dir, exist_ok=True)
                         file.save(os.path.join(upload_dir, filename))
-                        resource_url = f'/static/uploads/homework/{filename}'
+                        resource_url = f'/uploads/homework/{filename}'
                 else:
-                    upload_dir = os.path.join('static', 'uploads', 'homework')
+                    upload_dir = os.path.join(current_app.config['UPLOAD_FOLDER'], 'homework')
                     os.makedirs(upload_dir, exist_ok=True)
                     file.save(os.path.join(upload_dir, filename))
-                    resource_url = f'/static/uploads/homework/{filename}'
+                    resource_url = f'/uploads/homework/{filename}'
 
     hw = Homework(
         batch_id=batch.id,
@@ -720,8 +702,10 @@ def upload_resource(class_id):
         # Create new resource
         filename = secure_filename(file.filename)
         unique_filename = f"{uuid.uuid4().hex}_{filename}"
-        upload_path = os.path.join('static/uploads/study_materials/', unique_filename)
-        
+        upload_dir = os.path.join(current_app.config['UPLOAD_FOLDER'], 'study_materials')
+        os.makedirs(upload_dir, exist_ok=True)
+        upload_path = os.path.join(upload_dir, unique_filename)
+
         file.save(upload_path)
         
         # Extract text for RAG
