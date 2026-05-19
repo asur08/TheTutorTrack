@@ -5067,3 +5067,96 @@
 [request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
 [request] GET /student/fees | authenticated | user=student_fees, role=student
 [request] POST /student/claim_paid/999999 | authenticated | user=student_fees, role=student
+[request] GET /signup | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /favicon.ico | anonymous | 
+[request] GET /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /verify/99999 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /pricing | anonymous | 
+[request] GET /forgot-password | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /billing | anonymous | 
+[request] GET /billing/pay | anonymous | 
+[request] GET /settings | anonymous | 
+[request] POST /signup | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] GET /login | anonymous | 
+[request] POST /settings/upload_logo | authenticated | user=starter_teacher@test.com, role=teacher
+[request] GET /settings | authenticated | user=starter_teacher@test.com, role=teacher
+[request] POST /settings/upload_logo | authenticated | user=enterprise_teacher@test.com, role=teacher
+[request] GET /settings | authenticated | user=enterprise_teacher@test.com, role=teacher
+[request] POST /batch/1/bulk_onboard | authenticated | user=bulk_teacher@test.com, role=teacher
+[request] GET /course/1 | authenticated | user=bulk_teacher@test.com, role=teacher
+[request] POST /parent/student/1/interact | authenticated | user=parent@test.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent@test.com, role=parent
+[request] GET /teacher/inbox | authenticated | user=interact_teacher@test.com, role=teacher
+[request] POST /teacher/interaction/1/reply | authenticated | user=interact_teacher@test.com, role=teacher
+[request] GET /teacher/inbox | authenticated | user=interact_teacher@test.com, role=teacher
+[request] GET /parent/dashboard | authenticated | user=parent@test.com, role=parent
+[request] GET /payment/1 | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /batches/1/buy-extension | anonymous | 
+[request] GET /payment/999999 | anonymous | 
+[request] POST /student/claim_paid/1 | anonymous | 
+[request] POST /student/claim_paid/1 | authenticated | user=teacher_fees, role=teacher
+[request] POST /student/claim_paid/1 | authenticated | user=intruder_student, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/999999 | authenticated | user=student_fees, role=student
+[request] GET /uploads/homework/somefile.pdf | anonymous | 
+[request] GET /uploads/exams/somefile.pdf | authenticated | user=t_cat, role=teacher
+[request] GET /uploads/homework/nonexistent.pdf | authenticated | user=t_nofile, role=teacher
+[request] GET /uploads/homework/admin_test.pdf | authenticated | user=admin1, role=teacher
+[request] GET /uploads/homework/hw_own.pdf | authenticated | user=t_own_hw, role=teacher
+[request] GET /uploads/homework/hw_other.pdf | authenticated | user=t_intruder_hw, role=teacher
+[request] GET /uploads/homework/hw_enrolled.pdf | authenticated | user=s_hw_enr, role=student
+[request] GET /uploads/homework/hw_unenrolled.pdf | authenticated | user=s_hw_uen, role=student
+[request] GET /uploads/study_materials/notes_own.pdf | authenticated | user=t_own_sm, role=teacher
+[request] GET /uploads/study_materials/notes_other.pdf | authenticated | user=t_intruder_sm, role=teacher
+[request] GET /uploads/study_materials/notes_enrolled.pdf | authenticated | user=s_sm_enr, role=student
+[request] GET /uploads/study_materials/notes_unenrolled.pdf | authenticated | user=s_sm_uen, role=student
+[request] GET /pricing | anonymous | 
+[request] GET /forgot-password | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /billing | anonymous | 
+[request] GET /billing/pay | anonymous | 
+[request] GET /settings | anonymous | 
+[request] POST /signup | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /verify/99999 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /test-admin-only | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /signup | anonymous | 
+[request] HEAD /signup | anonymous | 
+[request] HEAD /forgot-password | anonymous | 
