@@ -24,10 +24,14 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from itsdangerous import SignatureExpired, BadSignature
 from flask_mail import Message
 import datetime
+import hmac
+import logging
 import os
 import random
 import secrets
 import string
+
+log = logging.getLogger(__name__)
 
 bp = Blueprint('auth', __name__)
 
@@ -349,7 +353,9 @@ def verify(user_id):
 
     if request.method == 'POST':
         otp_input = request.form.get('otp')
-        if (user.otp_code == otp_input and user.otp_expiry
+        if (user.otp_code and otp_input
+                and hmac.compare_digest(user.otp_code, otp_input)
+                and user.otp_expiry
                 and datetime.datetime.now() <= user.otp_expiry):
             user.is_verified = True
             user.otp_code = None
@@ -610,5 +616,5 @@ def auth_google_callback():
         return redirect(url_for('dashboard'))
     except Exception as e:
         log.error(f"Google OAuth callback failed: {e}", exc_info=True)
-        flash(f'Google sign-in failed: {str(e)}', 'error')
+        flash('Google sign-in failed. Please try again.', 'error')
         return redirect(url_for('auth.login'))
