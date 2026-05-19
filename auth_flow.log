@@ -5160,3 +5160,16 @@
 [request] GET /signup | anonymous | 
 [request] HEAD /signup | anonymous | 
 [request] HEAD /forgot-password | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /static/css/main.css | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.jpg | anonymous | 
+[request] GET /static/images/logo_v9_orange.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_4gug79lj.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.png | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_ellguc0r.webp | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.png | anonymous | 
+[request] GET /static/images/feature_cards/Tutor.jpg | anonymous | 
+[request] GET /static/images/hero_carousel/designarena_image_tkznrar8.webp | anonymous | 
+[request] GET /static/images/feature_cards/Parent.jpg | anonymous | 
+[request] GET /static/images/feature_cards/Student.jpg | anonymous | 
+[request] GET /favicon.ico | anonymous | 
