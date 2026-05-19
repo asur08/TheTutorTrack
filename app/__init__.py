@@ -437,6 +437,9 @@ def create_app(test_config=None):
     from blueprints.whatsapp_api import bp as whatsapp_api_bp
     app.register_blueprint(whatsapp_api_bp)
 
+    from blueprints.uploads import bp as uploads_bp
+    app.register_blueprint(uploads_bp)
+
     # --- Globals & Context Processors ---
     @app.context_processor
     def inject_now():

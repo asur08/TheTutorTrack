@@ -16,19 +16,21 @@ class RazorpayService:
             self.key_id = os.environ.get('RAZORPAY_KEY_ID')
             self.key_secret = os.environ.get('RAZORPAY_KEY_SECRET')
 
-        if not self.key_id or not self.key_secret:
-            logger.warning("Razorpay keys not found in config or environment. Using placeholders.")
-            self.key_id = self.key_id or 'rzp_test_placeholder'
-            self.key_secret = self.key_secret or 'secret_placeholder'
-
         self.client = None
-        if self.key_id and self.key_secret:
-            try:
-                self.client = razorpay.Client(auth=(self.key_id, self.key_secret))
-            except Exception as e:
-                logger.error(f"Failed to initialize Razorpay client: {e}")
+        if not self.key_id or not self.key_secret:
+            logger.error(
+                "Razorpay keys not configured. Set RAZORPAY_KEY_ID and "
+                "RAZORPAY_KEY_SECRET in environment or app config. "
+                "Payment features will be disabled."
+            )
+            return
 
-    def create_subscription(self, plan_id: str, notes: dict = None, trial_days: int = 60):
+        try:
+            self.client = razorpay.Client(auth=(self.key_id, self.key_secret))
+        except Exception as e:
+            logger.error("Failed to initialize Razorpay client: %s", e)
+
+    def create_subscription(self, plan_id: str, notes: dict | None = None, trial_days: int = 60):
         """
         Creates a Razorpay Subscription with a trial period.
         :param plan_id: The ID of the plan from Razorpay Dashboard
@@ -56,11 +58,11 @@ class RazorpayService:
             subscription = self.client.subscription.create(data=data)
             return subscription
         except Exception as e:
-            logger.error(f"Razorpay Subscription Error: {e}")
+            logger.error("Razorpay Subscription Error: %s", e)
             return None
 
 
-    def create_order(self, amount: int, currency: str = "INR", receipt: str = None, notes: dict = None):
+    def create_order(self, amount: int, currency: str = "INR", receipt: str | None = None, notes: dict | None = None):
         """
         Creates a Razorpay Order.
         :param amount: Amount in paisa (e.g., 500 INR = 50000)
@@ -82,7 +84,7 @@ class RazorpayService:
             order = self.client.order.create(data=data)
             return order
         except Exception as e:
-            print(f"Razorpay Error: {e}")
+            logger.error("Razorpay order creation error: %s", e)
             return None
 
     def verify_payment_signature(self, order_id: str, payment_id: str, signature: str) -> bool:

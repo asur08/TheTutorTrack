@@ -1,12 +1,40 @@
-"""Flask context processors — injected into every template render."""
+"""Flask context processors — injected into every template render.
+
+Query results are cached on Flask ``g`` so multiple processors sharing
+the same data (e.g. teacher courses) only hit the DB once per request.
+"""
 
 from __future__ import annotations
 
+import logging
 import os
 
+from flask import g
 from flask_login import current_user
 
 from app.extensions import db
+
+logger = logging.getLogger(__name__)
+
+
+def _get_teacher_courses() -> list:
+    """Return current teacher's courses, cached on ``g`` for the request."""
+    if hasattr(g, "teacher_courses"):
+        return g.teacher_courses
+
+    from app.models.course import CourseClass
+
+    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    g.teacher_courses = courses
+    return courses
+
+
+def _is_teacher() -> bool:
+    return (
+        current_user
+        and current_user.is_authenticated
+        and current_user.role == "teacher"
+    )
 
 
 def inject_globals() -> dict:
@@ -34,7 +62,7 @@ def inject_pending_approvals() -> dict:
                 status="open"
             ).count()
     except Exception:
-        pass
+        logger.exception("Failed to load pending approvals for admin context")
     return {
         "pending_approvals_count": approvals_count,
         "open_tickets_count": tickets_count,
@@ -43,19 +71,13 @@ def inject_pending_approvals() -> dict:
 
 def inject_teacher_courses() -> dict:
     courses: list = []
-    if (
-        current_user
-        and current_user.is_authenticated
-        and current_user.role == "teacher"
-    ):
+    if _is_teacher():
         try:
-            from app.models.course import CourseClass
-
-            courses = CourseClass.query.filter_by(
-                user_id=current_user.id
-            ).all()
+            courses = _get_teacher_courses()
         except Exception:
-            pass
+            logger.exception(
+                "Failed to load courses for teacher %s", current_user.id
+            )
     return {"all_teacher_courses": courses}
 
 
@@ -65,22 +87,15 @@ def inject_teacher_notifications() -> dict:
         "pending_fees_count": 0,
         "pending_posts_count": 0,
     }
-    if (
-        current_user
-        and current_user.is_authenticated
-        and current_user.role == "teacher"
-    ):
+    if _is_teacher():
         try:
-            from app.models.course import CourseClass, Enrollment
+            from app.models.course import Batch, CourseClass, Enrollment
             from app.models.finance import FeeLedger
             from app.models.student import StudentPost
 
-            course_ids = [
-                c.id
-                for c in CourseClass.query.filter_by(
-                    user_id=current_user.id
-                ).all()
-            ]
+            courses = _get_teacher_courses()
+            course_ids = [c.id for c in courses]
+
             if course_ids:
                 counts["pending_enrollments_count"] = Enrollment.query.filter(
                     Enrollment.class_id.in_(course_ids),
@@ -92,8 +107,6 @@ def inject_teacher_notifications() -> dict:
                     FeeLedger.status == "claimed_paid",
                 ).count()
 
-                from app.models.course import Batch
-
                 counts["pending_posts_count"] = (
                     StudentPost.query.join(Batch)
                     .join(CourseClass)
@@ -104,7 +117,10 @@ def inject_teacher_notifications() -> dict:
                     .count()
                 )
         except Exception:
-            pass
+            logger.exception(
+                "Failed to load notifications for teacher %s",
+                current_user.id,
+            )
     return counts
 
 
