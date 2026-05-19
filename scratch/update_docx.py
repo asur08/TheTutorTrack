@@ -7,7 +7,7 @@ try:
         p = doc.add_paragraph(text)
         try:
             p.style = style_name
-        except:
+        except Exception:
             print(f"Warning: Could not apply style {style_name}")
         return p
 

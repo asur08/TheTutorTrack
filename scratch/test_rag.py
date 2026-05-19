@@ -1,7 +1,6 @@
 from reportlab.pdfgen import canvas
 from utils.rag_engine import extract_text_from_pdf
 import io
-import os
 
 def test_pdf_extraction():
     # 1. Create a dummy PDF

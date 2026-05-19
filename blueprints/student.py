@@ -5,14 +5,13 @@ All routes require @login_required or student-profile session.
 """
 from flask import (
     Blueprint, render_template, request, redirect,
-    url_for, flash, jsonify, session, abort, current_app
+    url_for, flash, jsonify, session, abort
 )
 from flask_login import login_required, current_user
-import datetime
 
 from werkzeug.security import generate_password_hash
 
-from app import Attendance, ClassSession, Enrollment, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, Topic, db, generate_qr_url, generate_upi_link
+from app import ClassSession, FeeLedger, Homework, HomeworkStatus, StudentProfile, db, generate_qr_url, generate_upi_link
 bp = Blueprint('student', __name__)
 
 @bp.route('/claim-student', methods=['GET', 'POST'])
@@ -167,7 +166,7 @@ def complete_lesson(lesson_id):
     sp_id = session.get('student_profile_id')
     if not sp_id:
         return redirect(url_for('student.student_dashboard'))
-    lesson = ClassSession.query.get_or_404(lesson_id)
+    _ = ClassSession.query.get_or_404(lesson_id)
     # Logic to record completion could go here (e.g. updating an Enrollment or a new LessonCompletion model)
     return redirect(url_for('student.lesson_success'))
 
@@ -191,7 +190,6 @@ def student_quest_data():
 
 @bp.route('/payment/<int:ledger_id>')
 def pay_fee(ledger_id):
-    from app import db
     if not current_user.is_authenticated:
         return jsonify({"error": "Unauthenticated"}), 401
         

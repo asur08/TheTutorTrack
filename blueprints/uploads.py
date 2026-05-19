@@ -19,7 +19,6 @@ import os
 from flask import Blueprint, abort, current_app, send_from_directory
 from flask_login import current_user, login_required
 
-from app.extensions import db
 
 bp = Blueprint("uploads", __name__)
 logger = logging.getLogger(__name__)
@@ -33,7 +32,6 @@ def _user_may_access(category: str, filename: str) -> bool:
         return True
 
     role = getattr(current_user, "role", None)
-    url_fragment = f"/uploads/{category}/{filename}"
 
     if category == "homework":
         from app.models.assessment import Homework

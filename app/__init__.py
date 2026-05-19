@@ -1,41 +1,39 @@
 import os
-import sys
 import logging
 import sentry_sdk
 from dotenv import load_dotenv
-from flask import Flask, session, request
+from flask import Flask, session, request, render_template
 
 load_dotenv()
-from werkzeug.middleware.proxy_fix import ProxyFix
-from flask_login import current_user
-from flask_mail import Message
+from werkzeug.middleware.proxy_fix import ProxyFix  # noqa: E402
+from flask_login import current_user  # noqa: E402
 
-from app.extensions import (
-    db, migrate, csrf, limiter, mail, login_manager, 
-    oauth, google_oauth, gemini_client, supabase_client
+from app.extensions import (  # noqa: E402
+    db, migrate, csrf, limiter, mail, login_manager,  # noqa: F401
+    oauth, google_oauth, gemini_client, supabase_client  # noqa: F401
 )
-from app.models import (
-    User, TeacherCode, Plan, CourseClass, Enrollment, Batch,
-    ClassSchedule, DashboardBatch, Student, StudentProfile,
-    StudentRoster, StudentPost, Badge, StudentBadge,
-    MasterSyllabus, Topic, SyllabusTopic, CurriculumMaster,
-    TestRecord, TestScore, Exam, ExamSection, Score, Quiz,
-    QuizAttempt, Homework, HomeworkStatus, ClassSession,
-    Attendance, FeeLedger, SupportTicket, MigrationLog,
-    StudyResource, study_resource_assignments, ParentInteraction
+from app.models import (  # noqa: E402
+    User, TeacherCode, Plan, CourseClass, Enrollment, Batch,  # noqa: F401
+    ClassSchedule, DashboardBatch, Student, StudentProfile,  # noqa: F401
+    StudentRoster, StudentPost, Badge, StudentBadge,  # noqa: F401
+    MasterSyllabus, Topic, SyllabusTopic, CurriculumMaster,  # noqa: F401
+    TestRecord, TestScore, Exam, ExamSection, Score, Quiz,  # noqa: F401
+    QuizAttempt, Homework, HomeworkStatus, ClassSession,  # noqa: F401
+    Attendance, FeeLedger, SupportTicket, MigrationLog,  # noqa: F401
+    StudyResource, study_resource_assignments, ParentInteraction  # noqa: F401
 )
-from app.helpers import (
-    is_safe_url, send_smart_email, send_report_email, send_reset_email,
-    calculate_teacher_bill, _generate_family_code, _generate_student_code,
-    generate_upi_link, generate_qr_url, get_ai_service_config,
-    format_ist_date
+from app.helpers import (  # noqa: E402
+    is_safe_url, send_smart_email, send_report_email, send_reset_email,  # noqa: F401
+    calculate_teacher_bill, _generate_family_code, _generate_student_code,  # noqa: F401
+    generate_upi_link, generate_qr_url, get_ai_service_config,  # noqa: F401
+    format_ist_date  # noqa: F401
 )
-from app.utils import parse_ist, to_utc, to_ist
-from app.context_processors import check_teacher_onboarding
+from app.utils import parse_ist, to_utc, to_ist  # noqa: E402, F401
+from app.context_processors import check_teacher_onboarding  # noqa: E402, F401
 
-import google.genai as genai
-from google.genai import types as genai_types
-from itsdangerous import URLSafeTimedSerializer
+import google.genai as genai  # noqa: E402
+from google.genai import types as genai_types  # noqa: E402, F401
+from itsdangerous import URLSafeTimedSerializer  # noqa: E402
 
 # --- Sentry — Server-side error monitoring ---
 # Initialized before the app is created so it captures ALL errors,
@@ -72,7 +70,6 @@ def _gemini_prompt_len(contents) -> int:
         return 0
 
 def gemini_generate(contents, *, model: str = "gemini-2.0-flash", **kwargs):
-    from app.extensions import gemini_client
     if not gemini_client:
         raise RuntimeError("Gemini client not configured (missing GEMINI_API_KEY)")
     size = _gemini_prompt_len(contents)
@@ -393,6 +390,7 @@ def create_app(test_config=None):
     supa_url = os.environ.get("SUPABASE_URL")
     supa_key = os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_KEY")
     if supa_url and supa_key:
+        from supabase import create_client
         from app import extensions
         extensions.supabase_client = create_client(supa_url, supa_key)
 
@@ -451,7 +449,6 @@ def create_app(test_config=None):
 
     @app.before_request
     def log_request_info():
-        from flask import request
         from flask_login import current_user
         try:
             auth_status = "authenticated" if current_user.is_authenticated else "anonymous"
@@ -466,7 +463,6 @@ def create_app(test_config=None):
     @app.route('/')
     def index():
         from flask import render_template, redirect, url_for
-        from flask_login import current_user
         import os
         
         # Get hero carousel images
@@ -487,7 +483,6 @@ def create_app(test_config=None):
     @app.route('/dashboard')
     def dashboard():
         from flask import redirect, url_for, flash
-        from flask_login import current_user
         if not current_user.is_authenticated:
             with open("auth_debug.log", "a") as f:
                 f.write("[auth-debug] dashboard route redirecting unauthenticated user to login\n")
@@ -630,7 +625,6 @@ def create_app(test_config=None):
 
     # Per-family-code shared limit for student PIN
     def _student_pin_limit(f):
-        from flask import request, session
         from flask_limiter.util import get_remote_address
         def key_func():
             return session.get('family_access_code') or get_remote_address()

@@ -4908,3 +4908,4 @@
 [request] GET /static/css/main.css | anonymous | 
 [request] GET /static/images/logo_v9_orange.png | anonymous | 
 [request] GET /favicon.ico | anonymous | 
+[request] GET /test-admin-only | anonymous | 

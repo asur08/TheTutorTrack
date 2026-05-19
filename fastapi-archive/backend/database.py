@@ -7,7 +7,6 @@ Collection mapping:
   config/admin      → config/admin  (unchanged — same auth pattern)
 """
 import logging
-from functools import lru_cache
 from typing import Optional
 
 import firebase_admin

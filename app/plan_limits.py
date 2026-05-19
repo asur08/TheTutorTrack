@@ -7,8 +7,6 @@ Usage in routes:
     from app.plan_limits import get_plan_config, check_course_limit, check_student_limit
 """
 import datetime
-from functools import wraps
-from flask import flash, redirect, url_for
 from flask_login import current_user
 
 # ---------------------------------------------------------------------------
@@ -143,7 +141,6 @@ def activate_plan(user, plan_type: str):
     Set the user's plan_type and replenish AI credits to the plan allocation.
     Call this inside a db.session that will be committed by the caller.
     """
-    from app import db
     plan_type = plan_type.lower().strip()
     if plan_type not in PLAN_CONFIG:
         raise ValueError(f"Unknown plan_type: {plan_type!r}")

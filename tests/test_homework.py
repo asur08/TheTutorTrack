@@ -1,5 +1,5 @@
 import pytest
-from app import app, db, User, Homework, CourseClass, Batch, HomeworkStatus
+from app import app, db, User, Homework, CourseClass, Batch
 import datetime
 
 @pytest.fixture

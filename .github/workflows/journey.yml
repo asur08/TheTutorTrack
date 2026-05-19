@@ -36,7 +36,9 @@ jobs:
         run: pip install --no-cache-dir -r requirements.txt
 
       - name: Install Node deps
-        run: npm ci || npm install
+        run: |
+          npm ci || npm install
+          npm --prefix dashboard ci || npm --prefix dashboard install
 
       - name: Initialize database
         run: |

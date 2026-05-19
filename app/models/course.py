@@ -1,6 +1,5 @@
 """CourseClass, Enrollment, Batch, ClassSchedule, DashboardBatch models."""
 
-import datetime
 
 from app.extensions import db
 

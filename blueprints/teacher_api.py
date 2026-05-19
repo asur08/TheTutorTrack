@@ -5,13 +5,13 @@ All routes require @login_required. Teacher-role gating is inline per route.
 """
 from flask import (
     Blueprint, render_template, request, redirect,
-    url_for, flash, jsonify, session, current_app
+    url_for, flash, jsonify, current_app
 )
 from flask_login import login_required, current_user
 from sqlalchemy.orm import joinedload
 import datetime
 
-from app import Attendance, Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, QuizAttempt, Score, Student, StudentBadge, StudentProfile, StudentRoster, SyllabusTopic, TestScore, Topic, db, gemini_client, genai_types, get_ai_service_config, parse_ist, send_report_email, send_smart_email, to_ist, to_utc
+from app import Attendance, Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, QuizAttempt, StudentBadge, StudentProfile, StudentRoster, SyllabusTopic, TestScore, Topic, db, gemini_client, genai_types, get_ai_service_config, parse_ist, send_report_email, send_smart_email, to_ist, to_utc
 from services.report_pdf import generate_monthly_report_pdf
 bp = Blueprint('teacher_api', __name__)
 
@@ -43,7 +43,7 @@ def schedule_create():
                 db.session.add(b)
                 db.session.commit()
             batch_id = b.id
-        except Exception as e:
+        except Exception:
             return jsonify({'success': False, 'message': 'Error resolving batch'}), 400
     elif batch_id:
         try:

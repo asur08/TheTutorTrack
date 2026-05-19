@@ -1,5 +1,4 @@
 from docx import Document
-import sys
 
 try:
     doc = Document('TutorTrack_AI_Architecture.docx')

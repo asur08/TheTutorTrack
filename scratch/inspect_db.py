@@ -1,11 +1,10 @@
 
 import sys
-import os
 
 # Add the project root to sys.path
 sys.path.append('/Users/lakshmi/Documents/GitHub/TutorTrack AI')
 
-from app import create_app, db
+from app import create_app
 from app.models.course import ClassSchedule, DashboardBatch
 from app.models.user import User
 

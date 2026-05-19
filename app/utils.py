@@ -1,6 +1,4 @@
-import os
 import random
-import secrets
 import pytz
 from datetime import datetime
 import string
@@ -62,7 +60,8 @@ def _generate_family_code():
 IST = pytz.timezone('Asia/Kolkata')
 
 def parse_ist(dt_str):
-    if not dt_str: return None
+    if not dt_str:
+        return None
     try:
         # Try different common formats
         for fmt in ('%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d'):
@@ -76,13 +75,15 @@ def parse_ist(dt_str):
     return None
 
 def to_utc(dt):
-    if not dt: return None
+    if not dt:
+        return None
     if dt.tzinfo is None:
         dt = IST.localize(dt)
     return dt.astimezone(pytz.UTC)
 
 def to_ist(dt):
-    if not dt: return None
+    if not dt:
+        return None
     if dt.tzinfo is None:
         dt = pytz.UTC.localize(dt)
     return dt.astimezone(IST)

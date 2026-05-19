@@ -5,14 +5,13 @@ All routes require @login_required. Teacher-role gating is inline per route.
 """
 from flask import (
     Blueprint, render_template, request, redirect,
-    url_for, flash, jsonify, session, abort, current_app
+    url_for, flash, jsonify, abort, current_app
 )
 from flask_login import login_required, current_user
 import datetime
-import re
 import secrets
 
-from app import Attendance, Batch, ClassSchedule, ClassSession, CourseClass, DashboardBatch, Enrollment, FeeLedger, Homework, HomeworkStatus, MasterSyllabus, Student, StudentPost, StudentProfile, StudentRoster, SyllabusTopic, TeacherCode, TestRecord, Topic, User, ParentInteraction, _generate_family_code, db, supabase_client, to_ist
+from app import Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, Homework, HomeworkStatus, MasterSyllabus, Student, StudentPost, StudentProfile, StudentRoster, SyllabusTopic, TeacherCode, TestRecord, Topic, User, ParentInteraction, _generate_family_code, db, supabase_client, to_ist
 bp = Blueprint('teacher', __name__)
 
 # ---------------------------------------------------------------------------
@@ -194,7 +193,7 @@ def create_course():
 
     grade_level_str = request.form.get('grade_level')
     subject = request.form.get('subject')
-    import_ncert = request.form.get('import_ncert') == 'on'
+    _import_ncert = request.form.get('import_ncert') == 'on'
 
     if not grade_level_str or not subject:
         return jsonify({"error": "Bad Request", "details": "Missing grade_level or subject in payload"}), 400
@@ -223,7 +222,7 @@ def create_course():
             f"Advanced Principles of {subject} (2026-27)",
             f"Critical Analysis & Case Studies in {subject} (2026-27)",
             f"Applications & Trends in {subject} (2026-27)",
-            f"Syllabus Review and Final Examination Prep (2026-27)"
+            "Syllabus Review and Final Examination Prep (2026-27)"
         ]
         for t_name in default_topics:
             new_topic = Topic(name=t_name, course_id=new_course.id, is_custom=False)

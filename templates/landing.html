@@ -4,6 +4,44 @@
 
 {% block extra_head %}
 <meta name="description" content="Real-time progress tracking and AI-driven Quest Maps for Kochi's best tutors, parents, and students." />
+<script type="application/ld+json" nonce="{{ csp_nonce() }}">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "name": "TheTutorTrack",
+      "url": "https://www.thetutortrack.com",
+      "logo": "https://www.thetutortrack.com/static/images/logo_v9_orange.png",
+      "description": "AI-powered tutoring platform for teachers, parents, and students in Kochi, Kerala.",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Kochi",
+        "addressRegion": "Kerala",
+        "addressCountry": "IN"
+      },
+      "sameAs": []
+    },
+    {
+      "@type": "WebSite",
+      "name": "TheTutorTrack",
+      "url": "https://www.thetutortrack.com"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "TutorTrack AI",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Web",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "INR",
+        "description": "Free tier with 7-day trial of premium features"
+      }
+    }
+  ]
+}
+</script>
 <style nonce="{{ csp_nonce() }}">
   @keyframes fade-in-up {
     from { opacity: 0; transform: translateY(20px); }
@@ -130,7 +168,7 @@
               Start Free Trial <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </a>
             <a href="#features" class="inline-flex items-center gap-3 bg-white/80 backdrop-blur text-slate-700 px-8 py-4 rounded-2xl font-bold text-lg border border-slate-200 hover:border-primary/30 hover:text-primary transition-all no-underline hover:-translate-y-0.5">
-              <i data-lucide="play-circle" class="w-5 h-5"></i> See How It Works
+              <i data-lucide="layers" class="w-5 h-5"></i> Explore Features
             </a>
           </div>
 
@@ -165,7 +203,8 @@
                     src="{{ url_for('static', filename='images/hero_carousel/' + image) }}"
                     alt="TutorTrack AI Platform - {{ image }}"
                     class="carousel-image {% if loop.first %}active{% endif %}"
-                    {% if loop.first %}loading="eager"{% endif %}
+                    width="1600" height="1000"
+                    {% if loop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}
                   />
                   {% endfor %}
                 {% else %}
@@ -174,7 +213,8 @@
                     src="{{ url_for('static', filename='screenshots/dashboard.png') }}"
                     alt="Teacher Dashboard"
                     class="carousel-image active"
-                    loading="eager"
+                    width="1600" height="1000"
+                    loading="eager" fetchpriority="high"
                   />
                 {% endif %}
               </div>
@@ -216,7 +256,7 @@
         <!-- Tutor Card (featured - slightly elevated) -->
         <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full md:-mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/feature_cards/Tutor.jpg') }}" alt="Tutor using TutorTrack AI for class management" loading="lazy" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Tutor.jpg') }}" alt="Tutor using TutorTrack AI for class management" width="600" height="400" loading="lazy" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-8 lg:p-10 flex flex-col flex-1">
@@ -236,7 +276,7 @@
         <!-- Parent Card -->
         <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full md:mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/feature_cards/Parent.jpg') }}" alt="Parent monitoring student progress via TutorTrack AI" loading="lazy" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Parent.jpg') }}" alt="Parent monitoring student progress via TutorTrack AI" width="600" height="400" loading="lazy" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-8 lg:p-10 flex flex-col flex-1">
@@ -253,7 +293,7 @@
         <!-- Student Card -->
         <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full md:-mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/feature_cards/Student.jpg') }}" alt="Student engaging with personalized learning quest on TutorTrack AI" loading="lazy" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Student.jpg') }}" alt="Student engaging with personalized learning quest on TutorTrack AI" width="600" height="400" loading="lazy" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-8 lg:p-10 flex flex-col flex-1">
@@ -852,14 +892,67 @@
   // Hero Carousel Logic
   (function() {
     const images = document.querySelectorAll('.carousel-image');
-    if (images.length === 0) return;
-    
+    const carousel = document.getElementById('hero-carousel');
+    if (images.length < 2) return;
+
     let currentIndex = 0;
-    setInterval(() => {
+    let paused = false;
+
+    function goTo(idx) {
       images[currentIndex].classList.remove('active');
-      currentIndex = (currentIndex + 1) % images.length;
+      currentIndex = ((idx % images.length) + images.length) % images.length;
       images[currentIndex].classList.add('active');
-    }, 5000);
+    }
+
+    setInterval(() => { if (!paused) goTo(currentIndex + 1); }, 5000);
+
+    if (carousel) {
+      carousel.addEventListener('mouseenter', () => { paused = true; });
+      carousel.addEventListener('mouseleave', () => { paused = false; });
+
+      carousel.style.position = 'relative';
+
+      const btnClass = 'absolute top-1/2 -translate-y-1/2 z-20 bg-white/70 backdrop-blur rounded-full p-2 shadow hover:bg-white transition-all';
+
+      const prevBtn = document.createElement('button');
+      prevBtn.className = btnClass + ' left-3';
+      prevBtn.setAttribute('aria-label', 'Previous slide');
+      const prevSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      prevSvg.setAttribute('width', '20');
+      prevSvg.setAttribute('height', '20');
+      prevSvg.setAttribute('viewBox', '0 0 24 24');
+      prevSvg.setAttribute('fill', 'none');
+      prevSvg.setAttribute('stroke', 'currentColor');
+      prevSvg.setAttribute('stroke-width', '2');
+      prevSvg.setAttribute('stroke-linecap', 'round');
+      prevSvg.setAttribute('stroke-linejoin', 'round');
+      const prevPoly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      prevPoly.setAttribute('points', '15 18 9 12 15 6');
+      prevSvg.appendChild(prevPoly);
+      prevBtn.appendChild(prevSvg);
+      prevBtn.addEventListener('click', () => goTo(currentIndex - 1));
+
+      const nextBtn = document.createElement('button');
+      nextBtn.className = btnClass + ' right-3';
+      nextBtn.setAttribute('aria-label', 'Next slide');
+      const nextSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      nextSvg.setAttribute('width', '20');
+      nextSvg.setAttribute('height', '20');
+      nextSvg.setAttribute('viewBox', '0 0 24 24');
+      nextSvg.setAttribute('fill', 'none');
+      nextSvg.setAttribute('stroke', 'currentColor');
+      nextSvg.setAttribute('stroke-width', '2');
+      nextSvg.setAttribute('stroke-linecap', 'round');
+      nextSvg.setAttribute('stroke-linejoin', 'round');
+      const nextPoly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      nextPoly.setAttribute('points', '9 18 15 12 9 6');
+      nextSvg.appendChild(nextPoly);
+      nextBtn.appendChild(nextSvg);
+      nextBtn.addEventListener('click', () => goTo(currentIndex + 1));
+
+      carousel.appendChild(prevBtn);
+      carousel.appendChild(nextBtn);
+    }
   })();
 
 
@@ -879,6 +972,8 @@
       message: document.getElementById('contact-message').value
     };
 
+    const statusClasses = ['bg-primary/10', 'text-primary', 'border-primary/20', 'bg-red-500/10', 'text-red-400', 'border-red-500/20', 'border'];
+
     try {
       const response = await fetch('/api/contact', {
         method: 'POST',
@@ -889,20 +984,19 @@
         body: JSON.stringify(formData)
       });
       const data = await response.json();
+      statusBox.classList.remove(...statusClasses, 'hidden');
       if (data.success) {
         statusBox.textContent = data.message || 'Message sent successfully!';
         statusBox.classList.add('bg-primary/10', 'text-primary', 'border', 'border-primary/20');
-        statusBox.classList.remove('hidden');
         document.getElementById('contact-form').reset();
       } else {
         statusBox.textContent = data.error || 'Something went wrong.';
         statusBox.classList.add('bg-red-500/10', 'text-red-400', 'border', 'border-red-500/20');
-        statusBox.classList.remove('hidden');
       }
     } catch (err) {
+      statusBox.classList.remove(...statusClasses, 'hidden');
       statusBox.textContent = 'Failed to send message.';
       statusBox.classList.add('bg-red-500/10', 'text-red-400', 'border', 'border-red-500/20');
-      statusBox.classList.remove('hidden');
     } finally {
       btn.disabled = false;
       btn.textContent = 'Send Message';
@@ -915,21 +1009,21 @@
     const periods = document.querySelectorAll('.billing-period');
 
     if (period === 'monthly') {
-      monthlyBtn.classList.add('bg-white', 'shadow-sm', 'text-slate-900');
+      monthlyBtn.classList.add('bg-primary', 'text-white', 'shadow-sm');
       monthlyBtn.classList.remove('text-slate-500');
-      yearlyBtn.classList.remove('bg-white', 'shadow-sm', 'text-slate-900');
+      yearlyBtn.classList.remove('bg-primary', 'text-white', 'shadow-sm');
       yearlyBtn.classList.add('text-slate-500');
-      
-      prices.forEach(p => p.textContent = '₹' + p.dataset.monthly);
+
+      prices.forEach(p => p.textContent = '₹' + parseInt(p.dataset.monthly).toLocaleString('en-IN'));
       periods.forEach(p => p.textContent = '/mo');
     } else {
-      yearlyBtn.classList.add('bg-white', 'shadow-sm', 'text-slate-900');
+      yearlyBtn.classList.add('bg-primary', 'text-white', 'shadow-sm');
       yearlyBtn.classList.remove('text-slate-500');
-      monthlyBtn.classList.remove('bg-white', 'shadow-sm', 'text-slate-900');
+      monthlyBtn.classList.remove('bg-primary', 'text-white', 'shadow-sm');
       monthlyBtn.classList.add('text-slate-500');
 
-      prices.forEach(p => p.textContent = '₹' + p.dataset.yearly);
-      periods.forEach(p => p.textContent = '/mo, billed yearly');
+      prices.forEach(p => p.textContent = '₹' + parseInt(p.dataset.yearly).toLocaleString('en-IN'));
+      periods.forEach(p => p.textContent = '/yr');
     }
   }
 </script>

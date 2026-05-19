@@ -6,7 +6,6 @@ Usage:
 """
 
 import datetime
-import os
 from pathlib import Path
 from typing import Optional
 

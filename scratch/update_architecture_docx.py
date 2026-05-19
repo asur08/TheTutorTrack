@@ -1,5 +1,4 @@
 import os
-import docx
 from docx import Document
 from docx.text.paragraph import Paragraph
 from docx.oxml import OxmlElement

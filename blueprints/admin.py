@@ -35,7 +35,6 @@ def _admin_required(f):
 @login_required
 @_admin_required
 def admin_dashboard():
-    from app import db
     from app.models.user import User
     from app.models.misc import SupportTicket
 
@@ -47,16 +46,16 @@ def admin_dashboard():
     now = datetime.datetime.now()
     active_trials = User.query.filter(
         User.role == 'student',
-        User.trial_ends_at != None,
+        User.trial_ends_at != None,  # noqa: E711
         User.trial_ends_at > now,
     ).count()
     expired_trials = User.query.filter(
         User.role == 'student',
-        User.trial_ends_at != None,
+        User.trial_ends_at != None,  # noqa: E711
         User.trial_ends_at <= now,
     ).count()
     referrals_count = User.query.filter(
-        User.referred_by != None,
+        User.referred_by != None,  # noqa: E711
         User.referred_by != '',
     ).count()
 
