@@ -61,7 +61,7 @@ def test_protected_pages_redirect_when_anon(client, path):
 # ---------------------------------------------------------------------------
 
 def test_admin_self_signup_blocked(client):
-    r = client.post('/signup', data={
+    _ = client.post('/signup', data={
         'username': 'attacker@example.com',
         'password': 'super-secret-pw',
         'role': 'admin',

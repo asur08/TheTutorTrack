@@ -17,7 +17,7 @@ Routes still in app.py (pending migration):
 """
 from flask import (
     Blueprint, render_template, request, redirect,
-    url_for, flash, jsonify, abort, session, current_app,
+    url_for, flash, jsonify, abort, session,
 )
 from flask_login import login_required, current_user, login_user, logout_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -27,7 +27,6 @@ import datetime
 import hmac
 import logging
 import os
-import random
 import secrets
 import string
 

@@ -6,7 +6,7 @@ load_dotenv()
 
 # Add parent directory to path so we can import from app
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-from app import app, db, CurriculumMaster
+from app import app, db, CurriculumMaster  # noqa: E402
 
 # NCERT Data Structure
 CURRICULUM_DATA = [

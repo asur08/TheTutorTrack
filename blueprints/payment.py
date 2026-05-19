@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash, abort
+from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash, abort, current_app
 
 from flask_login import login_required, current_user
 from app.services.payment_service import payment_service
@@ -6,8 +6,8 @@ import os
 
 bp = Blueprint('payment', __name__, url_prefix='/payment')
 
-from app import FeeLedger, StudentProfile, db
-import logging
+from app import FeeLedger, StudentProfile, db  # noqa: E402
+import logging  # noqa: E402
 
 logger = logging.getLogger(__name__)
 

@@ -13,10 +13,10 @@ def patch_legacy_users():
         # Find users with NULL or missing fields for is_verified, is_approved, is_suspended, account_status
         users = User.query.filter(
             db.or_(
-                User.is_verified == None,
-                User.is_approved == None,
-                User.is_suspended == None,
-                User.account_status == None,
+                User.is_verified == None,  # noqa: E711
+                User.is_approved == None,  # noqa: E711
+                User.is_suspended == None,  # noqa: E711
+                User.account_status == None,  # noqa: E711
                 User.username == "matharcade2025@gmail.com"
             )
         ).all()

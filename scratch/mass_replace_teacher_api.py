@@ -1,5 +1,4 @@
 
-import re
 
 file_path = '/Users/lakshmi/Documents/GitHub/TutorTrack AI/blueprints/teacher_api.py'
 with open(file_path, 'r') as f:

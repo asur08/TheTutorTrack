@@ -1,13 +1,11 @@
 
 import sys
-import os
 
 # Add the project root to sys.path
 sys.path.append('/Users/lakshmi/Documents/GitHub/TutorTrack AI')
 
 from app import create_app, db
 from app.models.course import ClassSchedule
-from sqlalchemy import cast, String
 
 app = create_app()
 with app.app_context():

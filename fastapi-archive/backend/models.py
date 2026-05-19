@@ -8,8 +8,7 @@ Adapted from the Guesthouse Booking app:
 from __future__ import annotations
 from enum import Enum
 from typing import Optional
-from pydantic import BaseModel, EmailStr, field_validator, model_validator
-import re
+from pydantic import BaseModel, field_validator, model_validator
 
 
 # ══════════════════════════════════════════════════════════════════

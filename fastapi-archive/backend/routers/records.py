@@ -23,7 +23,7 @@ import logging
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from auth import require_admin
 from config import get_settings
@@ -32,7 +32,7 @@ from database import (
     get_record_by_doc_id, update_record_status,
 )
 from models import (
-    ClassAnalytics, Grade, MessageResponse, RecordStatus,
+    ClassAnalytics, MessageResponse, RecordStatus,
     StatusUpdate, StudentRecordCreate, StudentRecordResponse,
 )
 from services.date_utils import now_ist

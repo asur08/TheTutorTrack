@@ -1,7 +1,7 @@
 
 import os
 import sys
-from datetime import datetime, date
+from datetime import date
 
 # Add the project root to sys.path
 sys.path.append(os.getcwd())

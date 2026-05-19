@@ -3,7 +3,7 @@ Pages blueprint: static content, settings, support center, and generic legal pag
 """
 from flask import (
     Blueprint, render_template, request, redirect,
-    url_for, flash, jsonify, session, abort, current_app
+    url_for, flash, jsonify, session
 )
 from flask_login import login_required, current_user
 from werkzeug.security import generate_password_hash
@@ -50,7 +50,6 @@ def upload_logo():
     import os
     from werkzeug.utils import secure_filename
     from flask_login import current_user
-    from flask import session
 
     print("DEBUG UPLOAD_LOGO: SESSION =", dict(session))
     print("DEBUG UPLOAD_LOGO: USER =", current_user, "AUTH =", current_user.is_authenticated, "PLAN =", getattr(current_user, 'plan_type', None))

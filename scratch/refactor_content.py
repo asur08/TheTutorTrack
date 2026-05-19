@@ -1,5 +1,4 @@
 
-import os
 import re
 
 file_path = '/Users/lakshmi/Documents/GitHub/TutorTrack AI/blueprints/teacher_content.py'

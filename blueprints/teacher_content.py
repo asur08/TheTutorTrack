@@ -9,9 +9,7 @@ from flask import (
 )
 from flask_login import login_required, current_user
 import datetime
-import json
 import logging
-import re
 import secrets
 import os
 import uuid
@@ -19,10 +17,10 @@ import uuid
 logger = logging.getLogger(__name__)
 
 bp = Blueprint('teacher_content', __name__)
-from app import Attendance, Batch, ClassSession, CourseClass, DashboardBatch, Enrollment, Exam, Homework, HomeworkStatus, Quiz, Score, Student, StudentProfile, StudentRoster, StudyResource, SyllabusTopic, Topic, check_teacher_onboarding, db, gemini_client, genai_types, send_smart_email, supabase_client
+from app import Attendance, Batch, ClassSession, CourseClass, DashboardBatch, Enrollment, Exam, Homework, HomeworkStatus, Quiz, Score, StudentProfile, StudentRoster, StudyResource, SyllabusTopic, Topic, check_teacher_onboarding, db, gemini_client, genai_types, send_smart_email, supabase_client  # noqa: E402
 
 
-from app.decorators import require_ai_credits as _require_ai_credits
+from app.decorators import require_ai_credits as _require_ai_credits  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Routes
@@ -123,7 +121,7 @@ def homework_and_assignments():
                             else:
                                 res_pub = supabase_client.storage.from_(current_app.config['SUPABASE_HOMEWORK_BUCKET']).get_public_url(supabase_path)
                                 resource_url = res_pub if isinstance(res_pub, str) else res_pub.get("publicURL")
-                        except Exception as e:
+                        except Exception:
                             logger.exception("Supabase upload failed for homework file %s", filename)
                             upload_dir = os.path.join(current_app.config['UPLOAD_FOLDER'], 'homework')
                             os.makedirs(upload_dir, exist_ok=True)
@@ -278,7 +276,7 @@ def api_create_homework():
                         else:
                             res_pub = supabase_client.storage.from_(current_app.config['SUPABASE_HOMEWORK_BUCKET']).get_public_url(supabase_path)
                             resource_url = res_pub if isinstance(res_pub, str) else res_pub.get("publicURL")
-                    except Exception as e:
+                    except Exception:
                         logger.exception("Supabase upload failed for homework file %s", filename)
                         upload_dir = os.path.join(current_app.config['UPLOAD_FOLDER'], 'homework')
                         os.makedirs(upload_dir, exist_ok=True)
@@ -680,7 +678,6 @@ def upload_resource(class_id):
     import os
     import hashlib
     from werkzeug.utils import secure_filename
-    import uuid
     
     # 1. Compute file hash to avoid duplicates
     file_bytes = file.read()
@@ -798,7 +795,7 @@ def generate_ai_quiz(topic_id):
             
         db.session.commit()
         return jsonify({'success': True, 'quiz_id': quiz.id})
-    except Exception as e:
+    except Exception:
         db.session.rollback()
         return jsonify({'error': 'Quiz generation failed'}), 500
 
@@ -889,7 +886,7 @@ def toggle_syllabus_topic(batch_id):
             "topic_id": topic.id
         })
 
-    except Exception as e:
+    except Exception:
         db.session.rollback()
         return jsonify({"error": "Internal Server Error"}), 500
 

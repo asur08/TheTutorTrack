@@ -63,7 +63,9 @@ jobs:
 
       - name: Install Node deps
         if: steps.gate.outputs.skip != 'true'
-        run: npm ci || npm install
+        run: |
+          npm ci || npm install
+          npm --prefix dashboard ci || npm --prefix dashboard install
 
       - name: Install Playwright browser
         if: steps.gate.outputs.skip != 'true'

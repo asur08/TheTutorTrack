@@ -6,9 +6,6 @@ from flask import (
     url_for, flash, jsonify, session, abort, current_app
 )
 from flask_login import login_required, current_user
-import datetime
-import json
-import re
 
 from app import Attendance, ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, ParentInteraction, db, gemini_client, genai_types, get_ai_service_config
 bp = Blueprint('parent', __name__)

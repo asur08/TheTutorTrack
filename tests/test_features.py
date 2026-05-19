@@ -1,7 +1,5 @@
-import pytest
 import io
-import datetime
-from app import app, db, User, CourseClass, Batch, StudentProfile, ParentInteraction
+from app import db, User, CourseClass, Batch, StudentProfile, ParentInteraction
 
 def test_branded_reports_tier_gating_starter(client):
     # Create a Starter teacher

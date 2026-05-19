@@ -5,14 +5,12 @@ from flask import (
     Blueprint, request, jsonify, current_app
 )
 from flask_login import login_required, current_user
-import datetime
 
 bp = Blueprint('api', __name__)
 
 @bp.route('/api/students', methods=['GET'])
 @login_required
 def get_students_api():
-    from app import StudentProfile
     if current_user.role != 'teacher':
         return jsonify({"error": "Unauthorized"}), 403
     # Logic for fetching students for a teacher... (extracted from app.py)
@@ -139,7 +137,6 @@ def contact_submit():
     from flask import current_app
     from flask_mail import Message
     from app import mail
-    import os
     data = request.get_json() or {}
     name = data.get('name', '').strip()
     email = data.get('email', '').strip()

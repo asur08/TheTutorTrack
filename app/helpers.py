@@ -2,7 +2,6 @@
 
 import datetime
 import os
-import random
 import secrets
 import urllib.parse
 from typing import Optional
@@ -12,7 +11,7 @@ from flask import current_app, render_template, request
 from flask_mail import Message
 from urllib.parse import urlparse, urljoin
 
-from app.extensions import db, mail
+from app.extensions import mail
 
 
 # ---------------------------------------------------------------------------
