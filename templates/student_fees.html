@@ -39,10 +39,9 @@
         </div>
         {% endif %}
 
-        <form action="{{ url_for('student.claim_paid', ledger_id=record.id) }}" method="POST" class="mt-4 pt-4 border-t border-outline-variant/30">
+        <form action="{{ url_for('student.claim_paid', ledger_id=record.id) }}" method="POST" class="js-claim-paid-form mt-4 pt-4 border-t border-outline-variant/30">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit"
-            onclick="return confirm('Confirm you have completed the UPI payment?')"
             class="w-full py-2.5 bg-secondary-container text-on-secondary-container rounded-xl text-label-md font-semibold hover:bg-outline-variant transition-colors">
             Already Paid? Claim Now
           </button>
@@ -74,4 +73,14 @@
   </div>
   {% endif %}
 </main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script nonce="{{ csp_nonce() }}">
+  document.querySelectorAll('.js-claim-paid-form').forEach(function(form) {
+    form.addEventListener('submit', function(e) {
+      if (!confirm('Confirm you have completed the UPI payment?')) e.preventDefault();
+    });
+  });
+</script>
 {% endblock %}

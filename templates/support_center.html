@@ -51,7 +51,7 @@
                 <div class="flex gap-2 p-1 bg-zinc-50 rounded-2xl border border-zinc-100">
                     <input type="text" id="ai-query" placeholder="Ask anything about the platform..." 
                            class="flex-1 bg-transparent border-none focus:ring-0 text-sm px-4 h-12 outline-none">
-                    <button onclick="askPlatformAssistant()" class="h-12 px-6 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition-all flex items-center gap-2 active:scale-95">
+                    <button id="btn-send-ai" class="h-12 px-6 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition-all flex items-center gap-2 active:scale-95">
                         <span>Send</span>
                         <span class="material-symbols-outlined text-[18px]">send</span>
                     </button>
@@ -190,6 +190,8 @@ async function askPlatformAssistant() {
         document.getElementById('ai-loading').remove();
     }
 }
+
+document.getElementById('btn-send-ai').addEventListener('click', askPlatformAssistant);
 
 // Allow Enter key to send
 document.getElementById('ai-query').addEventListener('keypress', (e) => {

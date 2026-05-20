@@ -24,7 +24,7 @@
         <!-- Billing toggle -->
         <div class="flex items-center justify-center gap-4 pt-4">
             <span class="text-sm font-bold" style="color: #1F2937;" id="label-monthly">Monthly</span>
-            <button id="billingToggle" onclick="toggleBilling()" class="relative w-14 h-7 rounded-full transition-colors cursor-pointer" style="background-color: #7C3AED;">
+            <button id="billingToggle" class="relative w-14 h-7 rounded-full transition-colors cursor-pointer" style="background-color: #7C3AED;">
                 <span id="billingDot" class="absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform"></span>
             </button>
             <span class="text-sm font-bold" style="color: #6B7280;" id="label-annual">
@@ -127,11 +127,9 @@
                 Current Plan
             </div>
             {% else %}
-            <button onclick="subscribe('pro')"
+            <button id="btn-subscribe-pro"
                     class="subscribe-btn w-full py-3 text-center rounded-xl font-bold text-sm cursor-pointer transition-all"
                     style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.5);"
-                    onmouseover="this.style.backgroundColor='#6D28D9'"
-                    onmouseout="this.style.backgroundColor='#7C3AED'"
                     data-plan="pro">
                 Start 14-Day Free Trial
             </button>
@@ -183,11 +181,9 @@
                 Current Plan
             </div>
             {% else %}
-            <button onclick="subscribe('center')"
+            <button id="btn-subscribe-center"
                     class="subscribe-btn w-full py-3 text-center rounded-xl font-bold text-sm cursor-pointer transition-all"
                     style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.3);"
-                    onmouseover="this.style.backgroundColor='#6D28D9'"
-                    onmouseout="this.style.backgroundColor='#7C3AED'"
                     data-plan="center">
                 Start 14-Day Free Trial
             </button>
@@ -226,10 +222,8 @@
                 </div>
             </div>
             <a href="mailto:hello@thetutortrack.com?subject=Enterprise%20Inquiry"
-               class="w-full py-3 text-center rounded-xl font-bold text-sm no-underline transition-all block"
-               style="border: 1px solid #E2E8F0; color: #374151;"
-               onmouseover="this.style.backgroundColor='#F8FAFC'"
-               onmouseout="this.style.backgroundColor='transparent'">
+               class="w-full py-3 text-center rounded-xl font-bold text-sm no-underline transition-all block hover:bg-slate-50"
+               style="border: 1px solid #E2E8F0; color: #374151;">
                 Contact Sales
             </a>
         </div>
@@ -332,6 +326,22 @@
             alert("Something went wrong. Please try again.");
             if (btn) { btn.disabled = false; btn.textContent = 'Start 14-Day Free Trial'; }
         });
+    }
+
+    var btnBillingToggle = document.getElementById('billingToggle');
+    if (btnBillingToggle) btnBillingToggle.addEventListener('click', toggleBilling);
+
+    var btnSubPro = document.getElementById('btn-subscribe-pro');
+    if (btnSubPro) {
+        btnSubPro.addEventListener('click', function() { subscribe('pro'); });
+        btnSubPro.addEventListener('mouseover', function() { this.style.backgroundColor = '#6D28D9'; });
+        btnSubPro.addEventListener('mouseout', function() { this.style.backgroundColor = '#7C3AED'; });
+    }
+    var btnSubCenter = document.getElementById('btn-subscribe-center');
+    if (btnSubCenter) {
+        btnSubCenter.addEventListener('click', function() { subscribe('center'); });
+        btnSubCenter.addEventListener('mouseover', function() { this.style.backgroundColor = '#6D28D9'; });
+        btnSubCenter.addEventListener('mouseout', function() { this.style.backgroundColor = '#7C3AED'; });
     }
 
     // Auto-trigger if plan param present

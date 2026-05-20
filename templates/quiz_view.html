@@ -72,6 +72,12 @@ const prevBtn = document.getElementById('prev-btn');
 const progressBar = document.getElementById('quiz-progress');
 const timerBadge = document.getElementById('timer-badge');
 
+// Delegated click — survives innerHTML resets in renderQuestion()
+questionCard.addEventListener('click', function(e) {
+    var btn = e.target.closest('.option-btn');
+    if (btn) selectOption(btn.dataset.option);
+});
+
 function updateTimer() {
     const elapsed = Math.floor((Date.now() - startTime) / 1000);
     const remaining = Math.max(0, 300 - elapsed);
@@ -95,7 +101,7 @@ function renderQuestion() {
     q.options.forEach((option, idx) => {
         const isSelected = userAnswers[currentQuestionIndex] === option;
         html += `
-            <button onclick="selectOption('${option.replace(/'/g, "\\'")}')" 
+            <button data-option="${option.replace(/"/g, '&quot;')}"
                 class="option-btn text-left p-4 rounded-xl border ${isSelected ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-outline-variant hover:border-primary/50'} transition-all flex items-center gap-4">
                 <span class="w-8 h-8 rounded-full border border-outline-variant flex items-center justify-center font-bold text-label-sm ${isSelected ? 'bg-primary text-white border-primary' : 'text-secondary'}">
                     ${String.fromCharCode(65 + idx)}

@@ -472,8 +472,8 @@
       <!-- Billing Toggle -->
       <div class="flex justify-start mb-14 js-reveal-up">
         <div class="flex items-center gap-2 bg-white p-1.5 rounded-full border border-slate-200 shadow-sm">
-          <button id="toggle-monthly" class="px-6 py-2.5 rounded-full font-bold text-sm bg-primary text-white shadow-sm transition-all" onclick="setBilling('monthly')">Monthly</button>
-          <button id="toggle-yearly" class="px-6 py-2.5 rounded-full font-bold text-sm text-slate-500 hover:text-slate-900 transition-all" onclick="setBilling('yearly')">Yearly <span class="text-accent ml-1 font-extrabold">-20%</span></button>
+          <button id="toggle-monthly" class="px-6 py-2.5 rounded-full font-bold text-sm bg-primary text-white shadow-sm transition-all">Monthly</button>
+          <button id="toggle-yearly" class="px-6 py-2.5 rounded-full font-bold text-sm text-slate-500 hover:text-slate-900 transition-all">Yearly <span class="text-accent ml-1 font-extrabold">-20%</span></button>
         </div>
       </div>
 
@@ -847,7 +847,7 @@
         <!-- Right form — 3 cols -->
         <div class="lg:col-span-3 bg-white rounded-3xl p-8 lg:p-10 border border-slate-200 shadow-xl shadow-slate-100/50 js-reveal-right">
           <h3 class="text-xl font-bold text-slate-900 mb-6">Send us a message</h3>
-          <form id="contact-form" onsubmit="submitContactForm(event)" class="space-y-5">
+          <form id="contact-form" class="space-y-5">
             <div class="grid sm:grid-cols-2 gap-4">
               <div class="space-y-2">
                 <label class="text-sm font-semibold text-slate-700">Name</label>
@@ -1002,6 +1002,9 @@
       btn.textContent = 'Send Message';
     }
   }
+  document.getElementById('toggle-monthly').addEventListener('click', () => setBilling('monthly'));
+  document.getElementById('toggle-yearly').addEventListener('click', () => setBilling('yearly'));
+
   function setBilling(period) {
     const monthlyBtn = document.getElementById('toggle-monthly');
     const yearlyBtn = document.getElementById('toggle-yearly');
@@ -1026,5 +1029,8 @@
       periods.forEach(p => p.textContent = '/yr');
     }
   }
+
+  var landingContactForm = document.getElementById('contact-form');
+  if (landingContactForm) landingContactForm.addEventListener('submit', submitContactForm);
 </script>
 {% endblock %}

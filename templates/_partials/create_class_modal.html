@@ -7,7 +7,7 @@
         <h3 class="text-xl font-bold text-zinc-900 tracking-tight">Create New Class</h3>
         <p class="text-sm font-medium text-zinc-500 mt-0.5">Define your subject and grade level to start tracking progress.</p>
       </div>
-      <button onclick="document.getElementById('createClassModal').classList.add('hidden')"
+      <button id="btn-close-create-class-modal"
         class="w-10 h-10 rounded-full hover:bg-zinc-100 flex items-center justify-center transition-colors text-zinc-400">
         <span class="material-symbols-outlined" style="font-size:20px;">close</span>
       </button>
@@ -49,7 +49,7 @@
       </div>
 
       <div class="flex gap-3 pt-2">
-        <button type="button" onclick="document.getElementById('createClassModal').classList.add('hidden')"
+        <button type="button" id="btn-cancel-create-class-modal"
           class="flex-1 h-12 border border-zinc-200 rounded-xl text-sm font-bold text-zinc-600 hover:bg-zinc-50 transition-all">
           Cancel
         </button>
@@ -94,6 +94,12 @@ document.addEventListener('DOMContentLoaded', function() {
   if (gradeSelect.value) {
     updateGlobalSubjects();
   }
+
+  function closeCreateClassModal() { document.getElementById('createClassModal').classList.add('hidden'); }
+  var btnCloseModal = document.getElementById('btn-close-create-class-modal');
+  if (btnCloseModal) btnCloseModal.addEventListener('click', closeCreateClassModal);
+  var btnCancelModal = document.getElementById('btn-cancel-create-class-modal');
+  if (btnCancelModal) btnCancelModal.addEventListener('click', closeCreateClassModal);
 
   // Double-tap protection for Create Class form
   const createClassForm = document.getElementById('createClassForm');

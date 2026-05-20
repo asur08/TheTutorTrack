@@ -17,7 +17,7 @@
     <p class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-0.5">TutorTrack AI</p>
     <p class="text-sm font-medium leading-relaxed text-zinc-100">{{ notification_alert }}</p>
   </div>
-  <button onclick="document.getElementById('notificationAlertOverlay').remove();" class="text-zinc-400 hover:text-white transition-colors">
+  <button id="btn-close-notification" class="text-zinc-400 hover:text-white transition-colors">
     <span class="material-symbols-outlined text-[18px]">close</span>
   </button>
 </div>
@@ -26,6 +26,10 @@
     const el = document.getElementById('notificationAlertOverlay');
     if (el) el.remove();
   }, 8000);
+  var btnCloseNotif = document.getElementById('btn-close-notification');
+  if (btnCloseNotif) btnCloseNotif.addEventListener('click', function() {
+    document.getElementById('notificationAlertOverlay').remove();
+  });
 </script>
 {% endif %}
 
@@ -75,7 +79,7 @@
           <p class="font-body-sm text-body-sm text-amber-700">Enter your instructor's 6-digit code below to unlock their classes.</p>
         </div>
       </div>
-      <form onsubmit="handleOnboardWithCode(event)" class="flex flex-col sm:flex-row gap-3 items-stretch">
+      <form id="form-onboard-code" class="flex flex-col sm:flex-row gap-3 items-stretch">
         <input type="text" id="instructor_code" maxlength="6" required
           class="flex-1 h-12 px-4 rounded-xl border border-amber-200 bg-white focus:border-amber-500 font-mono text-body-md uppercase tracking-wider outline-none"
           placeholder="E.G. A1B2C3" />
@@ -113,6 +117,8 @@
           alert('A network error occurred. Please try again later.');
         }
       }
+      var onboardForm = document.getElementById('form-onboard-code');
+      if (onboardForm) onboardForm.addEventListener('submit', handleOnboardWithCode);
     </script>
     {% endif %}
 
@@ -256,7 +262,7 @@
         {% for task in pending_homework %}
         <li class="flex items-start gap-4 px-6 py-4 group hover:bg-zinc-50/50 transition-colors" data-task-id="{{ task.id }}">
           <!-- Checkbox / Toggle Status -->
-          <button data-hw-id="{{ task.id }}" onclick="toggleHomeworkStatus(this.getAttribute('data-hw-id'), this)" class="mt-0.5 w-5 h-5 rounded border-2 border-zinc-200 flex-shrink-0 flex items-center justify-center group-hover:border-primary/40 transition-colors bg-white">
+          <button data-hw-id="{{ task.id }}" class="js-toggle-hw-status mt-0.5 w-5 h-5 rounded border-2 border-zinc-200 flex-shrink-0 flex items-center justify-center group-hover:border-primary/40 transition-colors bg-white">
             <svg class="w-3 h-3 text-transparent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
             </svg>
@@ -312,6 +318,10 @@
       alert('A network error occurred. Please try again later.');
     }
   }
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.js-toggle-hw-status');
+    if (btn) toggleHomeworkStatus(btn.dataset.hwId, btn);
+  });
   </script>
   {% endif %}
 

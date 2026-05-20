@@ -73,7 +73,7 @@
               {% for hs in homework_statuses %}
               <div class="p-3 bg-zinc-50 border border-zinc-100 rounded-xl transition-all group hover:bg-white {% if hs.is_completed %}opacity-60{% endif %}" id="hw-item-{{ hs.id }}">
                 <div class="flex items-start gap-3">
-                  <button onclick="toggleHomework('{{ hs.id }}', this)" class="mt-0.5 w-4 h-4 rounded border-2 flex-shrink-0 flex items-center justify-center transition-all {% if hs.is_completed %}bg-primary border-primary{% else %}border-zinc-300 hover:border-primary{% endif %}">
+                  <button class="js-toggle-hw mt-0.5 w-4 h-4 rounded border-2 flex-shrink-0 flex items-center justify-center transition-all {% if hs.is_completed %}bg-primary border-primary{% else %}border-zinc-300 hover:border-primary{% endif %}" data-hw-id="{{ hs.id }}">
                     <span class="material-symbols-outlined text-white text-[10px] {% if not hs.is_completed %}hidden{% endif %}" id="hw-check-{{ hs.id }}">check</span>
                   </button>
                   <div class="flex-1 min-w-0">
@@ -274,5 +274,10 @@
         } catch (e) { console.error(e); }
     }
     document.addEventListener('DOMContentLoaded', initQuestMap);
+
+    document.addEventListener('click', function(e) {
+        var btn = e.target.closest('.js-toggle-hw');
+        if (btn) toggleHomework(btn.dataset.hwId, btn);
+    });
 </script>
 {% endblock %}

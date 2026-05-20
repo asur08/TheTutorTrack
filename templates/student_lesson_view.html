@@ -11,7 +11,7 @@
             </div>
             <div class="mt-4">
                 {% if not loop.last %}
-                <button class="btn btn-secondary next-step" onclick="showStep('{{ step.id + 1 }}')">Next</button>
+                <button class="btn btn-secondary next-step js-show-step" data-step-id="{{ step.id + 1 }}">Next</button>
                 {% else %}
                 <form action="{{ url_for('student.complete_lesson', lesson_id=lesson.id) }}" method="POST">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
@@ -29,5 +29,10 @@ function showStep(stepId) {
     document.querySelectorAll('.lesson-step').forEach(s => s.style.display = 'none');
     document.getElementById('step-' + stepId).style.display = 'block';
 }
+
+document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.js-show-step');
+    if (btn) showStep(btn.dataset.stepId);
+});
 </script>
 {% endblock %}

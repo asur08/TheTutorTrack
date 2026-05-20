@@ -29,12 +29,12 @@
   <!-- Tabs -->
   <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
     <div class="flex border-b border-outline-variant px-1">
-      <button class="ledger-tab-btn px-5 py-3.5 text-body-sm font-medium text-primary border-b-2 border-primary -mb-px transition-colors" onclick="showLedgerTab('setup', this)">Fee Setup</button>
-      <button class="ledger-tab-btn px-5 py-3.5 text-body-sm font-medium text-secondary border-b-2 border-transparent -mb-px transition-colors hover:text-on-background" onclick="showLedgerTab('verify', this)">
+      <button class="ledger-tab-btn px-5 py-3.5 text-body-sm font-medium text-primary border-b-2 border-primary -mb-px transition-colors" data-tab="setup">Fee Setup</button>
+      <button class="ledger-tab-btn px-5 py-3.5 text-body-sm font-medium text-secondary border-b-2 border-transparent -mb-px transition-colors hover:text-on-background" data-tab="verify">
         Verification Queue
         {% if claimed_records %}<span class="ml-1.5 bg-amber-100 text-amber-700 text-label-sm px-2 py-0.5 rounded-full">{{ claimed_records|length }}</span>{% endif %}
       </button>
-      <button class="ledger-tab-btn px-5 py-3.5 text-body-sm font-medium text-secondary border-b-2 border-transparent -mb-px transition-colors hover:text-on-background" onclick="showLedgerTab('roster', this)">Fee Roster</button>
+      <button class="ledger-tab-btn px-5 py-3.5 text-body-sm font-medium text-secondary border-b-2 border-transparent -mb-px transition-colors hover:text-on-background" data-tab="roster">Fee Roster</button>
     </div>
 
     <!-- Fee Setup Tab -->
@@ -183,5 +183,9 @@ function showLedgerTab(tabId, btn) {
   btn.classList.remove('text-secondary', 'border-transparent');
   btn.classList.add('text-primary', 'border-primary');
 }
+
+document.querySelectorAll('.ledger-tab-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() { showLedgerTab(btn.dataset.tab, btn); });
+});
 </script>
 {% endblock %}

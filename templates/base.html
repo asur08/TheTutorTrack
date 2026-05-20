@@ -19,7 +19,6 @@
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css"/>
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css"/>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
-<script src="https://cdn.tailwindcss.com"></script>
 <script src="https://browser.sentry-cdn.com/8.54.0/bundle.tracing.replay.min.js" crossorigin="anonymous"></script>
 <script nonce="{{ csp_nonce() }}">
   // Sentry — "Eye in the Sky" error monitoring
@@ -49,6 +48,23 @@
     console.error('Unhandled Promise Rejection:', event.reason);
   });
 </script>
+{% if config.get('POSTHOG_KEY') %}
+<script nonce="{{ csp_nonce() }}">
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]);t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+" (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys onSessionId setPersonProperties".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||(window.posthog=[]));
+    posthog.init('{{ config.get("POSTHOG_KEY") }}', {
+        api_host: 'https://us.i.posthog.com',
+        person_profiles: 'identified_only',
+        capture_pageview: true,
+        autocapture: true,
+    });
+    {% if current_user and current_user.is_authenticated %}
+    posthog.identify('{{ current_user.id }}', {
+        email: '{{ current_user.email }}',
+        role: '{{ current_user.role }}',
+    });
+    {% endif %}
+</script>
+{% endif %}
 <script nonce="{{ csp_nonce() }}">
   tailwind.config = {
     darkMode: 'class',
@@ -197,7 +213,7 @@
 <body class="bg-[#FAFAFA] text-zinc-900 antialiased h-screen overflow-hidden flex">
 
   <!-- Sidebar Overlay (Mobile) -->
-  <div id="sidebar-overlay" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-[90] hidden lg:hidden" onclick="closeSidebar()"></div>
+  <div id="sidebar-overlay" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-[90] hidden lg:hidden"></div>
 
   <!-- ── Sidebar ────────────────────────────────────────────────────────── -->
   <aside id="main-sidebar" class="relative h-screen w-[80px] bg-white border-r border-zinc-100 z-[100] hidden lg:flex flex-col flex-shrink-0 overflow-hidden">
@@ -343,7 +359,7 @@
   <header class="sticky top-0 z-40 flex justify-center h-16 w-full bg-white/60 backdrop-blur-xl border-b border-zinc-100">
     <div class="flex justify-between items-center w-full max-w-[1600px] px-6 lg:px-10">
       <div class="flex items-center gap-4 flex-1">
-        <button onclick="openSidebar();" class="lg:hidden p-2 text-zinc-500 hover:bg-zinc-50 rounded-lg transition-colors">
+        <button id="btn-open-sidebar" class="lg:hidden p-2 text-zinc-500 hover:bg-zinc-50 rounded-lg transition-colors">
           <span class="material-symbols-outlined">menu</span>
         </button>
         <div id="global-search-wrap" class="relative w-full max-w-sm hidden md:block transition-all duration-300">
@@ -506,12 +522,12 @@
         <h3 class="text-h2 text-zinc-900">Schedule New Class</h3>
         <p class="text-body-sm text-zinc-500">Conflicts will be checked automatically.</p>
       </div>
-      <button onclick="document.getElementById('scheduleClassModal').classList.add('hidden');"
+      <button id="btn-close-schedule-modal"
         class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
         <span class="material-symbols-outlined text-zinc-400">close</span>
       </button>
     </div>
-    <form id="scheduleClassFormGlobal" onsubmit="handleScheduleClassGlobal(event)" class="space-y-5">
+    <form id="scheduleClassFormGlobal" class="space-y-5">
       <div>
         <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Select Class / Batch</label>
         <select id="schedule_batch_id_global" required
@@ -699,6 +715,24 @@
       }
     }).showToast();
   }
+
+  // Sidebar open/close
+  var btnOpenSidebar = document.getElementById('btn-open-sidebar');
+  if (btnOpenSidebar) btnOpenSidebar.addEventListener('click', openSidebar);
+  var sidebarOverlay = document.getElementById('sidebar-overlay');
+  if (sidebarOverlay) sidebarOverlay.addEventListener('click', closeSidebar);
+
+  // Schedule class modal close
+  var btnCloseScheduleModal = document.getElementById('btn-close-schedule-modal');
+  if (btnCloseScheduleModal) {
+    btnCloseScheduleModal.addEventListener('click', function() {
+      document.getElementById('scheduleClassModal').classList.add('hidden');
+    });
+  }
+
+  // Schedule class form submit
+  var scheduleForm = document.getElementById('scheduleClassFormGlobal');
+  if (scheduleForm) scheduleForm.addEventListener('submit', handleScheduleClassGlobal);
 </script>
 
 

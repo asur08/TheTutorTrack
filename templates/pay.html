@@ -24,7 +24,7 @@
                 <p class="text-label-sm text-secondary uppercase tracking-widest mb-3">UPI ID</p>
                 <div class="bg-white border border-outline-variant px-4 py-3 rounded-xl flex items-center justify-between gap-4">
                     <code class="text-body-sm font-bold text-on-background">{{ default_upi }}</code>
-                    <button onclick="copyToClipboard('{{ default_upi }}')" class="text-primary hover:text-primary-dark transition-colors">
+                    <button id="btn-copy-upi" data-upi="{{ default_upi }}" class="text-primary hover:text-primary-dark transition-colors">
                         <span class="material-symbols-outlined">content_copy</span>
                     </button>
                 </div>
@@ -60,5 +60,8 @@ function copyToClipboard(text) {
         window.__copyToastTimer = setTimeout(function(){ t.classList.remove("opacity-100"); t.classList.add("opacity-0"); }, 1800);
     });
 }
+
+var btnCopyUpi = document.getElementById('btn-copy-upi');
+if (btnCopyUpi) btnCopyUpi.addEventListener('click', function() { copyToClipboard(btnCopyUpi.dataset.upi); });
 </script>
 {% endblock %}

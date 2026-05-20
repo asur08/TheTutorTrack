@@ -19,12 +19,12 @@
         
         <!-- Premium Segmented Control -->
         <div class="inline-flex p-1.5 bg-zinc-100 rounded-2xl border border-zinc-200/50 shadow-sm">
-            <button onclick="showTab('users')" id="tab-users-btn" 
+            <button id="tab-users-btn"
                 class="tab-btn h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 bg-white text-zinc-900 shadow-md shadow-zinc-900/5">
                 <span class="material-symbols-outlined text-[18px]">group</span>
                 Users
             </button>
-            <button onclick="showTab('approvals')" id="tab-approvals-btn" 
+            <button id="tab-approvals-btn"
                 class="tab-btn h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
                 <span class="material-symbols-outlined text-[18px]">verified</span>
                 Approvals
@@ -32,12 +32,12 @@
                 <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
                 {% endif %}
             </button>
-            <button onclick="showTab('financials')" id="tab-financials-btn" 
+            <button id="tab-financials-btn"
                 class="tab-btn h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
                 <span class="material-symbols-outlined text-[18px]">payments</span>
                 Stats
             </button>
-            <button onclick="showTab('support')" id="tab-support-btn" 
+            <button id="tab-support-btn"
                 class="tab-btn h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
                 <span class="material-symbols-outlined text-[18px]">support_agent</span>
                 Support
@@ -86,7 +86,7 @@
                     <a href="{{ url_for('admin.admin_impersonate', user_id=teacher.id) }}" class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-primary hover:bg-white transition-all" title="View As">
                         <span class="material-symbols-outlined text-[20px]">visibility</span>
                     </a>
-                    <button data-user-id="{{ teacher.id }}" data-username="{{ teacher.username }}" onclick="deleteUser(this.dataset.userId, this.dataset.username)" class="w-10 h-10 rounded-xl bg-white border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-red-500 hover:border-red-100 transition-all">
+                    <button data-user-id="{{ teacher.id }}" data-username="{{ teacher.username }}" data-action="delete-user" class="w-10 h-10 rounded-xl bg-white border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-red-500 hover:border-red-100 transition-all">
                         <span class="material-symbols-outlined text-[20px]">delete</span>
                     </button>
                 </div>
@@ -306,9 +306,21 @@ document.addEventListener("DOMContentLoaded", () => {
             { duration: 0.6, delay: delay, easing: [0.22, 1, 0.36, 1] }
         );
     });
+
+    // Tab buttons — replaces blocked inline onclick handlers
+    ['users', 'approvals', 'financials', 'support'].forEach(id => {
+        const btn = document.getElementById('tab-' + id + '-btn');
+        if (btn) btn.addEventListener('click', () => showTab(id));
+    });
+
+    // Delete user buttons — event delegation replaces blocked inline onclick
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action="delete-user"]');
+        if (btn) deleteUser(btn.dataset.userId, btn.dataset.username);
+    });
 });
 
-window.showTab = function(id) {
+function showTab(id) {
     // 1. Toggle visibility
     document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
     document.getElementById('tab-' + id).classList.remove('hidden');
@@ -330,7 +342,7 @@ window.showTab = function(id) {
     );
 }
 
-window.deleteUser = async function(userId, username) {
+async function deleteUser(userId, username) {
     if (!confirm(`Are you sure you want to delete user "${username}"? This is a soft-delete.`)) return;
     
     try {

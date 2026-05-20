@@ -13,7 +13,7 @@
     <p class="text-[10px] font-bold uppercase tracking-wider text-rose-400 mb-0.5">TutorTrack AI</p>
     <p class="text-sm font-medium leading-relaxed text-zinc-100">{{ notification_alert }}</p>
   </div>
-  <button onclick="document.getElementById('notificationAlertOverlay').remove();" class="text-zinc-400 hover:text-white transition-colors">
+  <button id="btn-close-notification" class="text-zinc-400 hover:text-white transition-colors">
     <span class="material-symbols-outlined text-[18px]">close</span>
   </button>
 </div>
@@ -22,6 +22,11 @@
     const el = document.getElementById('notificationAlertOverlay');
     if (el) el.remove();
   }, 8000);
+  var btnCloseNotif = document.getElementById('btn-close-notification');
+  if (btnCloseNotif) btnCloseNotif.addEventListener('click', function() {
+    var ov = document.getElementById('notificationAlertOverlay');
+    if (ov) ov.remove();
+  });
 </script>
 {% endif %}
 
@@ -67,17 +72,17 @@
         </div>
       </div>
       
-      <button onclick="dispatchMonthlyReports()" class="h-10 px-4 bg-zinc-900 hover:bg-black text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-zinc-200/50">
+      <button id="btn-dispatch" class="h-10 px-4 bg-zinc-900 hover:bg-black text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-zinc-200/50">
         <span class="material-symbols-outlined text-[16px]">send</span>
         Dispatch
       </button>
 
-      <button id="whatsappImportBtn" onclick="handleWhatsAppImport()" class="h-10 px-4 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-[#25D366]/10">
+      <button id="whatsappImportBtn" class="h-10 px-4 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-[#25D366]/10">
         <span class="material-symbols-outlined text-[16px]">forum</span>
         WhatsApp Import
       </button>
 
-      <button onclick="openCreateClassModal()" class="h-10 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-primary/20">
+      <button id="btn-new-class" class="h-10 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-primary/20">
         <span class="material-symbols-outlined text-[16px]">add_circle</span>
         New Class
       </button>
@@ -259,7 +264,7 @@
   </div>
 
   <!-- Support Hub -->
-  <a href="javascript:void(0)" onclick="toggleAIChat()" class="bento-card motion-element opacity-0 !py-4 bg-zinc-950 border-zinc-800 relative overflow-hidden group hover:scale-[1.02] transition-all block" data-delay="0.6">
+  <a href="javascript:void(0)" id="btn-ai-chat-link" class="bento-card motion-element opacity-0 !py-4 bg-zinc-950 border-zinc-800 relative overflow-hidden group hover:scale-[1.02] transition-all block" data-delay="0.6">
     <div class="absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,rgba(234,88,12,0.08),transparent)] pointer-events-none"></div>
     <div class="relative z-10 flex flex-col justify-between h-full">
       <div class="flex items-center justify-between mb-4">
@@ -292,12 +297,12 @@
   <p class="text-zinc-500 max-w-md mx-auto mb-8 font-medium">Automate your admin, reclaim your weekends. Let's get your first batch running. Start here:</p>
   
   <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-    <a href="javascript:void(0)" id="whatsappImportBtn" onclick="handleWhatsAppImport()" class="px-6 py-3 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl font-bold transition-all shadow-lg shadow-[#25D366]/20 flex items-center gap-2">
+    <a href="javascript:void(0)" id="whatsappImportBtn" class="px-6 py-3 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl font-bold transition-all shadow-lg shadow-[#25D366]/20 flex items-center gap-2">
       <span class="material-symbols-outlined text-[20px]">forum</span>
       Import from WhatsApp
     </a>
 
-    <button onclick="openCreateClassModal()" class="px-6 py-3 bg-white border-2 border-zinc-200 hover:border-primary text-zinc-900 rounded-xl font-bold transition-all flex items-center gap-2">
+    <button id="btn-new-class-empty" class="px-6 py-3 bg-white border-2 border-zinc-200 hover:border-primary text-zinc-900 rounded-xl font-bold transition-all flex items-center gap-2">
       <span class="material-symbols-outlined text-[20px]">add</span>
       + Create Manual Class
     </button>
@@ -417,8 +422,7 @@
     }
   }
 
-  async function dispatchMonthlyReports() {
-    const btn = event.currentTarget;
+  async function dispatchMonthlyReports(btn) {
     const originalText = btn.innerHTML;
     btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[16px]">progress_activity</span> Dispatching...';
     btn.style.opacity = '0.7';
@@ -462,6 +466,21 @@
     document.querySelectorAll('.js-progress-bar').forEach(function(el) {
       el.style.width = el.dataset.pct + '%';
     });
+
+    var btnDispatch = document.getElementById('btn-dispatch');
+    if (btnDispatch) btnDispatch.addEventListener('click', function() { dispatchMonthlyReports(this); });
+
+    var whatsappBtn = document.getElementById('whatsappImportBtn');
+    if (whatsappBtn) whatsappBtn.addEventListener('click', handleWhatsAppImport);
+
+    var btnNewClass = document.getElementById('btn-new-class');
+    if (btnNewClass) btnNewClass.addEventListener('click', openCreateClassModal);
+
+    var btnNewClassEmpty = document.getElementById('btn-new-class-empty');
+    if (btnNewClassEmpty) btnNewClassEmpty.addEventListener('click', openCreateClassModal);
+
+    var btnAIChat = document.getElementById('btn-ai-chat-link');
+    if (btnAIChat) btnAIChat.addEventListener('click', function(e) { e.preventDefault(); if (typeof toggleAIChat === 'function') toggleAIChat(); });
   });
 </script>
 

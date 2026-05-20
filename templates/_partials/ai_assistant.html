@@ -18,18 +18,18 @@
                         </div>
                     </div>
                 </div>
-                <button onclick="toggleAIChat()" class="text-zinc-400 hover:text-white transition-colors">
+                <button id="btn-ai-chat-close" class="text-zinc-400 hover:text-white transition-colors">
                     <span class="material-symbols-outlined">close</span>
                 </button>
             </div>
             <!-- Language Toggle -->
             <div class="flex items-center justify-center">
                 <div id="ai-lang-toggle" class="inline-flex rounded-lg bg-zinc-800 p-0.5 text-[11px] font-medium">
-                    <button type="button" data-lang="en" onclick="setAILang('en')"
+                    <button type="button" data-lang="en"
                         class="ai-lang-btn px-3 py-1 rounded-md transition-all bg-primary text-white">
                         English
                     </button>
-                    <button type="button" data-lang="ml" onclick="setAILang('ml')"
+                    <button type="button" data-lang="ml"
                         class="ai-lang-btn px-3 py-1 rounded-md transition-all text-zinc-400 hover:text-zinc-200">
                         &#xD2E;&#xD32;&#xD2F;&#xD3E;&#xD33;&#xD02;
                     </button>
@@ -52,7 +52,7 @@
 
         <!-- Input Area -->
         <div class="p-4 bg-white border-t border-zinc-100">
-            <form id="ai-chat-form" onsubmit="handleAISubmit(event)" class="relative">
+            <form id="ai-chat-form" class="relative">
                 <input type="text" id="ai-chat-input" placeholder="Type your question..."
                     class="w-full h-11 pl-4 pr-12 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none text-sm transition-all" />
                 <button type="submit" class="absolute right-1.5 top-1.5 w-8 h-8 rounded-lg bg-primary hover:bg-primary-dark text-white flex items-center justify-center shadow-lg shadow-primary/20 transition-all active:scale-90">
@@ -64,7 +64,7 @@
     </div>
 
     <!-- Toggle Button -->
-    <button id="ai-chat-toggle" onclick="toggleAIChat()" class="pointer-events-auto w-14 h-14 rounded-full bg-zinc-950 text-white flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition-all group relative border border-white/10">
+    <button id="ai-chat-toggle" class="pointer-events-auto w-14 h-14 rounded-full bg-zinc-950 text-white flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition-all group relative border border-white/10">
         <div class="absolute inset-0 rounded-full bg-primary/20 animate-ping group-hover:hidden"></div>
         <span class="material-symbols-outlined text-[28px] group-hover:hidden">smart_toy</span>
         <span class="material-symbols-outlined text-[28px] hidden group-hover:block">forum</span>
@@ -214,5 +214,15 @@
             }
             aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
         };
+
+        var btnToggle = document.getElementById('ai-chat-toggle');
+        if (btnToggle) btnToggle.addEventListener('click', window.toggleAIChat);
+        var btnClose = document.getElementById('btn-ai-chat-close');
+        if (btnClose) btnClose.addEventListener('click', window.toggleAIChat);
+        document.querySelectorAll('.ai-lang-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() { window.setAILang(btn.dataset.lang); });
+        });
+        var aiChatForm = document.getElementById('ai-chat-form');
+        if (aiChatForm) aiChatForm.addEventListener('submit', window.handleAISubmit);
     })();
 </script>
