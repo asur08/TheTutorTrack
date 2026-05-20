@@ -77,9 +77,9 @@ TutorTrack AI is an all-in-one academic management and student success platform 
 - **Secure Authentication**: OTP-based signup, time-limited password reset tokens, and seamless auth account linking.
 - **Set Password for Social Users**: Users signing up via Google can configure a password on their settings page to enable manual login.
 - **Forgot Password Flow with Recovery Email**: Sends recovery links directly via Email/Supabase for quick and secure access.
-- **Cinematic UI (v4)**: A premium, dark glassmorphism interface built with Next.js 15+, React 19, and Tailwind CSS v4.
-- **Framer Motion Micro-Interactions**: Staggered entry animations on all dashboards (Teacher, Student, Admin) using the Vanilla JS Motion API for a polished first-load experience.
-- **Enhanced Layout Spacing**: Implemented a 100px global offset for better content clearance and a slimmer, more modern navigation profile.
+- **Cinematic UI**: Premium glassmorphism interface with Tailwind CSS, Lucide icons, Poppins + Open Sans typography
+- **CSP Nonce Security**: All inline scripts use `nonce="{{ csp_nonce() }}"` for Content Security Policy compliance
+- **Framer Motion Micro-Interactions**: Staggered entry animations on dashboards using the Vanilla JS Motion API
 - **Rate Limiting**: Protection against brute-force attacks and spam.
 
 ### 13. Hardened Portal Infrastructure (Phase 4 Refinement)
@@ -111,17 +111,39 @@ TutorTrack AI is an all-in-one academic management and student success platform 
 
 ---
 
+## 🌐 Marketing Landing Page
+*Conversion-optimized public face.*
+
+### 14. Redesigned Landing Page (May 2026)
+- **Design System**: Primary orange (#EA580C), Poppins headings + Open Sans body, Lucide icon library (v1.16.0, SRI-pinned)
+- **Responsive Mobile Nav**: Slide-in drawer with backdrop blur, animated hamburger icon, smooth open/close transitions
+- **Sticky Header**: Scroll-aware header with dynamic shadow on scroll
+- **SEO-Optimized**: Schema.org JSON-LD structured data (SoftwareApplication + FAQPage), Open Graph + Twitter Card meta tags
+- **Interactive Pricing Toggle**: Monthly/Annual switch with smooth price animation, Indian number formatting
+- **Accessible FAQ Accordion**: Full ARIA support (`aria-expanded`, `aria-controls`), keyboard navigable
+- **Performance**: Lazy-loaded images, `fetchpriority="high"` on hero, CSP nonce-based inline scripts
+- **Form Protection**: Double-submit prevention on all CTAs
+
+### 15. Architecture Knowledge Graph
+- **774 nodes, 1,463 edges, 22 communities** — auto-generated via graphify AST extraction across 102 source files
+- **God Nodes** (highest connectivity hubs): User (67 edges), CourseClass (46), Services pkg (38), teacher.py (38), StudentProfile (29)
+- **Interactive HTML visualization** at `graphify-out/graph.html` for navigating codebase architecture
+- **77% EXTRACTED edges** (verified from source), 23% INFERRED — honest audit trail on every relationship
+
+---
+
 ## 🛠️ Technology Stack
 *Robust, scalable, and modern.*
 
-- **Backend**: Python / Flask 3 (REST API)
-- **Frontend**: Next.js 15+, React 19, Tailwind CSS v4 (Vite-powered)
+- **Backend**: Python / Flask 3 (Blueprint architecture: `app/`, `blueprints/`, `app/services/`)
+- **Frontend**: Jinja2 server-rendered templates, Tailwind CSS (CDN, custom config), Lucide icons (v1.16.0 + SRI), Poppins + Open Sans
 - **Database**: PostgreSQL (Production via Supabase, Transaction Pooler for IPv4) / SQLite (Development)
 - **AI Engine**: Google Gemini Pro & Flash (Generative AI + Vision)
-- **Analytics**: Recharts (Modern Dashboard Analytics)
-- **Animations**: Framer Motion (Vanilla JS CDN) — staggered entry animations across all dashboards
+- **Analytics**: Chart.js (radar charts for class analytics)
+- **SEO**: Schema.org JSON-LD, Open Graph, Twitter Cards
 - **Testing**: Playwright (E2E, cross-browser) + Argos-CI (visual regression, PR-gated)
-- **Security**: JWT & Session-based Auth, ItsDangerous (Timed Tokens), Flask-Limiter (Rate Limiting), Flask-Talisman (CSP headers)
+- **Security**: Session-based Auth, ItsDangerous (Timed Tokens), Flask-Limiter (Rate Limiting), Flask-Talisman (CSP nonce-based headers), timing-safe OTP verification
+- **Architecture Tooling**: graphify (knowledge graph generation, community detection, interactive visualization)
 
 ---
 
