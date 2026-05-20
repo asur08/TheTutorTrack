@@ -322,6 +322,7 @@ def create_app(test_config=None):
                 "https://unpkg.com",
                 "https://accounts.google.com",
                 "https://cdn.jsdelivr.net",
+                "https://us-assets.i.posthog.com",
             ],
             'style-src': [
                 "'self'",
@@ -338,6 +339,7 @@ def create_app(test_config=None):
                 "https://*.supabase.co",
                 "https://accounts.google.com",
                 "https://generativelanguage.googleapis.com",
+                "https://us.i.posthog.com",
             ],
             'frame-src': ["'self'", "https://accounts.google.com"],
             'object-src': "'none'",
