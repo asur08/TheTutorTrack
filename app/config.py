@@ -169,6 +169,9 @@ class Config:
     RAZORPAY_KEY_ID: str | None = os.environ.get("RAZORPAY_KEY_ID")
     RAZORPAY_KEY_SECRET: str | None = os.environ.get("RAZORPAY_KEY_SECRET")
 
+    # --- Analytics ---
+    POSTHOG_KEY: str | None = os.environ.get("POSTHOG_KEY")
+
     # --- Upload ---
     UPLOAD_FOLDER: str = os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
