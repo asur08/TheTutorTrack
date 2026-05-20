@@ -28,7 +28,9 @@ A Flask web application for independent tutors to manage courses, students, atte
 - **Auth tokens:** `itsdangerous` URLSafeTimedSerializer (password reset)
 - **AI:** Google Gemini API (`google-generativeai`)
 - **Database:** SQLite (local) · PostgreSQL (production via `DATABASE_URL`)
-- **Frontend:** Jinja2 templates · Tailwind CSS (CDN) · Material Design 3 icons
+- **Frontend:** Jinja2 templates · Tailwind CSS (CDN, custom config) · Lucide icons (pinned v1.16.0 + SRI) · Poppins + Open Sans typography
+- **SEO:** Schema.org JSON-LD structured data · Open Graph / Twitter meta tags
+- **Security:** Flask-Talisman CSP (nonce-based inline scripts) · Flask-WTF CSRF · Flask-Limiter rate limiting
 - **Deployment:** Gunicorn · Render
 
 ---
@@ -36,41 +38,45 @@ A Flask web application for independent tutors to manage courses, students, atte
 ## Project Structure
 
 ```
-app.py                  # Main Flask application — models, routes, business logic
-ncert_data.py           # NCERT syllabus reference data for AI insights
-gunicorn_config.py      # Gunicorn worker config for production
-requirements.txt        # Python dependencies
-.env.example            # Environment variable reference
+app/
+  __init__.py             # Flask app factory, extensions, blueprint registration
+  config.py               # Config classes (Dev/Prod/Test)
+  context_processors.py   # Jinja2 context (teacher courses, g-cached)
+  decorators.py           # @role_required, @teacher_required, @admin_required
+  models.py               # SQLAlchemy models (User, CourseClass, StudentProfile, etc.)
+  services/
+    payment_service.py    # Razorpay integration, subscription logic
+
+blueprints/
+  auth.py                 # Login, signup, OTP, forgot-password, Google OAuth
+  teacher_content.py      # Teacher dashboard, courses, AI insights
+  uploads.py              # File upload handling (configurable UPLOAD_FOLDER)
+
+app.py                    # Entry point — imports app factory
+ncert_data.py             # NCERT syllabus reference data for AI insights
+gunicorn_config.py        # Gunicorn worker config for production
+requirements.txt          # Python dependencies
+.env.example              # Environment variable reference
 
 templates/
-  base.html                          # Dashboard shell (sidebar + topbar)
-  base_auth.html                     # Auth page shell (centered card)
-  base_student.html                  # Student portal shell
-  index.html                         # Teacher dashboard (courses overview)
-  course.html                        # Course detail (students, marks, topics)
-  teacher_ledger.html                # Fee ledger for teachers
-  student_portal.html                # Student home
-  student_fees.html                  # Student fee dues view
-  admin_dashboard.html               # Admin control panel
-  settings.html                      # User settings
-  login.html                         # Login
-  signup.html                        # Sign up
-  verify.html                        # OTP verification
-  forgot_password.html               # Forgot password — request reset link
-  reset_password.html                # Reset password — set new password via token
-  teacher_dashboard.html             # Teacher dashboard (stitch design reference)
-  class_detail.html                  # Class detail — 4-tab view (Overview/Students/Schedule/Attendance) with radar chart
-  class_management_ledger.html       # Class management ledger (stitch design reference)
-  teacher_fee_ledger_verification.html  # Teacher fee verification (stitch design reference)
-  student_fee_payment_dashboard.html # Student fee payment dashboard (stitch design reference)
-  parent_portal_paywall.html         # Parent portal (stitch design reference)
-  secure_authentication.html         # Authentication (stitch design reference)
-  upgrade_prompt.html                # Pro plan upgrade page (gold glassmorphism)
+  base.html               # Dashboard shell (sidebar + topbar)
+  base_public.html        # Public pages shell (header, footer, mobile nav drawer)
+  base_auth.html          # Auth page shell (centered card)
+  base_student.html       # Student portal shell
+  landing.html            # Marketing landing page (hero, features, pricing, FAQ, CTA)
+  index.html              # Teacher dashboard (courses overview)
+  course.html             # Course detail (students, marks, topics)
+  ...                     # (20+ additional templates for all portals)
 
 static/
-  manifest.json         # PWA manifest
-  sw.js                 # Service worker
-  icons/                # App icons
+  manifest.json           # PWA manifest
+  sw.js                   # Service worker
+  icons/                  # App icons
+
+graphify-out/             # Knowledge graph outputs (auto-generated)
+  graph.json              # 774 nodes, 1,463 edges, 22 communities
+  graph.html              # Interactive HTML visualization
+  GRAPH_REPORT.md         # Architecture analysis report
 ```
 
 ---
@@ -151,6 +157,27 @@ The first registered user is automatically promoted to master admin.
 ---
 
 ## Changelog
+
+### 2026-05-19 — Landing Page Revamp & Codebase Modularization
+- **Codebase modularized**: Monolithic `app.py` split into `app/` package (factory pattern), `blueprints/` (auth, teacher_content, uploads), `app/services/`, `app/decorators.py`, `app/context_processors.py`
+- **Landing page redesigned** with new design system: primary orange (#EA580C), Poppins + Open Sans typography, Lucide icons (v1.16.0 + SRI hash)
+- **13 bug fixes** committed to `templates/landing.html` and `templates/base_public.html`:
+  - Fixed pricing toggle (monthly/annual) broken JS reference
+  - Added CSP nonce to all inline `<script>` tags (`nonce="{{ csp_nonce() }}"`)
+  - Added Schema.org JSON-LD structured data (SoftwareApplication + FAQPage)
+  - Added Open Graph and Twitter Card meta tags
+  - Added `loading="lazy"` to all below-fold images, `fetchpriority="high"` to hero
+  - Fixed mobile nav drawer toggle (was non-functional)
+  - Added sticky header with scroll-based shadow
+  - Replaced placeholder testimonial avatars with `ui-avatars.com` generated initials
+  - Fixed FAQ accordion aria attributes (`aria-expanded`, `aria-controls`)
+  - Indian number formatting for pricing (`toLocaleString('en-IN')`)
+  - Added skip-to-content link for accessibility
+  - Form double-submit protection on all CTAs
+  - Footer year auto-updates via JS
+- **Knowledge graph generated** via graphify: 774 nodes, 1,463 edges, 22 communities — interactive visualization at `graphify-out/graph.html`
+- **God nodes identified** (highest connectivity): User (67 edges), CourseClass (46), Services pkg (38), teacher.py (38), StudentProfile (29)
+- **Security fixes**: OTP verification now uses timing-safe comparison; AI credits only deducted on successful responses; Razorpay service no longer uses placeholder credentials; upload paths moved from `static/` to configurable `UPLOAD_FOLDER`
 
 ### 2026-04-28
 - Added `class_detail.html` — 4-tab class analytics view (Overview with Chart.js radar, Students, Schedule, Attendance)
