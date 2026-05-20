@@ -55,8 +55,8 @@
                         </div>
                     </div>
                     <div class="p-8 bg-surface-container-low flex items-center gap-4">
-                        <button type="button" onclick="closeDistributionModal()" class="flex-1 py-4 text-body-sm font-bold text-secondary hover:text-on-background transition-colors">Just this class</button>
-                        <button type="button" onclick="submitWithDistribution()" class="flex-[2] py-4 bg-primary text-white rounded-2xl text-body-sm font-bold shadow-xl shadow-primary/20 hover:bg-primary-container hover:text-on-primary-container transition-all active:scale-95">Confirm & Distribute</button>
+                        <button type="button" id="btn-just-this-class" class="flex-1 py-4 text-body-sm font-bold text-secondary hover:text-on-background transition-colors">Just this class</button>
+                        <button type="button" id="btn-confirm-distribute" class="flex-[2] py-4 bg-primary text-white rounded-2xl text-body-sm font-bold shadow-xl shadow-primary/20 hover:bg-primary-container hover:text-on-primary-container transition-all active:scale-95">Confirm & Distribute</button>
                     </div>
                 </div>
             </div>
@@ -73,7 +73,7 @@
                             <span class="text-body-xs font-medium text-on-background truncate" title="{{ res.title }}">{{ res.title }}</span>
                         </div>
                         {% if current_user.role == 'teacher' %}
-                        <form action="{{ url_for('teacher_content.delete_resource', resource_id=res.id) }}" method="POST" onsubmit="return confirm('Remove this resource?')">
+                        <form action="{{ url_for('teacher_content.delete_resource', resource_id=res.id) }}" method="POST" class="js-delete-resource-form">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="opacity-0 group-hover:opacity-100 p-1 text-secondary hover:text-error transition-all">
                                 <span class="material-symbols-outlined text-[16px]">delete</span>
@@ -128,7 +128,7 @@
             <div class="relative max-w-3xl mx-auto">
                 <textarea id="user-input" rows="1" placeholder="Type your question..." 
                     class="w-full pl-4 pr-12 py-3 bg-white border border-outline-variant rounded-2xl text-body-sm text-on-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none overflow-hidden"></textarea>
-                <button onclick="sendQuery()" id="send-btn"
+                <button id="send-btn"
                     class="absolute right-2 top-1.5 w-9 h-9 bg-primary text-white rounded-xl flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container transition-all active:scale-95 disabled:opacity-50">
                     <span class="material-symbols-outlined text-[20px]">send</span>
                 </button>
@@ -268,5 +268,17 @@
             userInput.focus();
         }
     }
+
+    document.getElementById('send-btn').addEventListener('click', sendQuery);
+    var justThisBtn = document.getElementById('btn-just-this-class');
+    if (justThisBtn) justThisBtn.addEventListener('click', closeDistributionModal);
+    var distributeBtn = document.getElementById('btn-confirm-distribute');
+    if (distributeBtn) distributeBtn.addEventListener('click', submitWithDistribution);
+
+    document.querySelectorAll('.js-delete-resource-form').forEach(function(form) {
+        form.addEventListener('submit', function(e) {
+            if (!confirm('Remove this resource?')) e.preventDefault();
+        });
+    });
 </script>
 {% endblock %}

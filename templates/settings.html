@@ -154,7 +154,7 @@
                 <p class="mb-1 text-xs text-zinc-500 font-semibold">Click to upload logo</p>
                 <p class="text-[10px] text-zinc-400">PNG, JPG, SVG or WEBP (Max 2MB)</p>
               </div>
-              <input type="file" name="logo" required accept="image/*" class="hidden" onchange="this.form.submit()" />
+              <input type="file" name="logo" id="logo-file-input" required accept="image/*" class="hidden" />
             </label>
           </div>
         </div>
@@ -194,7 +194,7 @@
           <input type="password" id="current_password" name="current_password" required
             class="block w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:bg-white focus:border-cta focus:ring-1 focus:ring-cta outline-none transition-colors"
             placeholder="Your current password"/>
-          <button type="button" onclick="toggleVis('current_password', 'eye0')"
+          <button type="button" id="btn-eye0"
             class="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600">
             <span id="eye0" class="material-symbols-outlined" style="font-size:18px;">visibility</span>
           </button>
@@ -208,7 +208,7 @@
           <input type="password" id="new_password" name="new_password" required minlength="8"
             class="block w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:bg-white focus:border-cta focus:ring-1 focus:ring-cta outline-none transition-colors"
             placeholder="Minimum 8 characters"/>
-          <button type="button" onclick="toggleVis('new_password', 'eye1')"
+          <button type="button" id="btn-eye1"
             class="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600">
             <span id="eye1" class="material-symbols-outlined" style="font-size:18px;">visibility</span>
           </button>
@@ -226,7 +226,7 @@
           <input type="password" id="confirm_password" name="confirm_password" required minlength="8"
             class="block w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:bg-white focus:border-cta focus:ring-1 focus:ring-cta outline-none transition-colors"
             placeholder="Re-enter new password"/>
-          <button type="button" onclick="toggleVis('confirm_password', 'eye2')"
+          <button type="button" id="btn-eye2"
             class="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600">
             <span id="eye2" class="material-symbols-outlined" style="font-size:18px;">visibility</span>
           </button>
@@ -251,7 +251,7 @@
     <p class="text-body-sm text-red-600 mb-5 leading-relaxed">
       Deleting your account is permanent. All your classes, students, and data will become inaccessible. This action cannot be undone.
     </p>
-    <button type="button" onclick="showDeleteModal()"
+    <button type="button" id="btn-delete-modal"
       class="px-5 py-2.5 bg-red-600 text-white text-label-md rounded-lg hover:bg-red-700 active:scale-95 transition-all">
       Delete My Account
     </button>
@@ -271,7 +271,7 @@
       Are you sure? This action cannot be undone. All your data, classes, and student records will be permanently removed.
     </p>
     <div class="flex gap-3 justify-center">
-      <button onclick="hideDeleteModal()"
+      <button type="button" id="btn-hide-delete-modal"
         class="px-5 py-2.5 bg-surface-container text-on-background text-label-md rounded-lg hover:bg-surface-container-high transition-colors">
         Cancel
       </button>
@@ -352,5 +352,19 @@
 
   if (newPwInput) newPwInput.addEventListener('input', validateMatch);
   if (confirmInput) confirmInput.addEventListener('input', validateMatch);
+
+  // ── Eye toggles ──────────────────────────────────────────────────────────
+  document.getElementById('btn-eye0').addEventListener('click', function() { toggleVis('current_password', 'eye0'); });
+  document.getElementById('btn-eye1').addEventListener('click', function() { toggleVis('new_password', 'eye1'); });
+  document.getElementById('btn-eye2').addEventListener('click', function() { toggleVis('confirm_password', 'eye2'); });
+
+  // ── Delete modal ─────────────────────────────────────────────────────────
+  var btnDeleteModal = document.getElementById('btn-delete-modal');
+  if (btnDeleteModal) btnDeleteModal.addEventListener('click', showDeleteModal);
+  document.getElementById('btn-hide-delete-modal').addEventListener('click', hideDeleteModal);
+
+  // ── Logo file input auto-submit ───────────────────────────────────────────
+  var logoInput = document.getElementById('logo-file-input');
+  if (logoInput) logoInput.addEventListener('change', function() { this.form.submit(); });
 </script>
 {% endblock %}

@@ -25,7 +25,7 @@
         <!-- Billing toggle -->
         <div class="flex items-center justify-center gap-4 pt-4">
             <span class="text-sm font-bold" style="color: #6B7280;" id="label-monthly">Monthly</span>
-            <button id="billingToggle" onclick="toggleBilling()" class="relative w-14 h-7 rounded-full transition-colors cursor-pointer" style="background-color: #7C3AED;">
+            <button id="billingToggle" class="relative w-14 h-7 rounded-full transition-colors cursor-pointer" style="background-color: #7C3AED;">
                 <span id="billingDot" class="absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform"></span>
             </button>
             <span class="text-sm font-bold" style="color: #1F2937;" id="label-annual">
@@ -86,10 +86,9 @@
             </div>
 
             <a href="{{ url_for('auth.signup', role='teacher') }}?plan=starter"
+               id="plan-starter-cta"
                class="block w-full py-4 text-center rounded-xl font-bold transition-all no-underline"
-               style="background-color: #F1F5F9; color: #1F2937; box-shadow: 0 1px 3px rgba(0,0,0,0.1);"
-               onmouseover="this.style.backgroundColor='#E2E8F0'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.12)'"
-               onmouseout="this.style.backgroundColor='#F1F5F9'; this.style.boxShadow='0 1px 3px rgba(0,0,0,0.1)'">
+               style="background-color: #F1F5F9; color: #1F2937; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
                 Get Started Free
             </a>
             <p class="text-center text-xs mt-3 font-medium" style="color: #6B7280;">
@@ -171,10 +170,9 @@
             </div>
 
             <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro') | urlencode }}"
+               id="plan-pro-cta"
                class="block w-full py-4 text-center rounded-xl font-black transition-all no-underline"
-               style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.5);"
-               onmouseover="this.style.backgroundColor='#6D28D9'; this.style.boxShadow='0 6px 28px rgba(109,40,217,0.6)'"
-               onmouseout="this.style.backgroundColor='#7C3AED'; this.style.boxShadow='0 4px 20px rgba(124,58,237,0.5)'">
+               style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.5);">
                 Start 14-Day Free Trial
             </a>
         </div>
@@ -245,10 +243,9 @@
             </div>
 
             <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='center') | urlencode }}"
+               id="plan-center-cta"
                class="block w-full py-4 text-center rounded-xl font-black transition-all no-underline"
-               style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.3);"
-               onmouseover="this.style.backgroundColor='#6D28D9'; this.style.boxShadow='0 6px 28px rgba(109,40,217,0.4)'"
-               onmouseout="this.style.backgroundColor='#7C3AED'; this.style.boxShadow='0 4px 20px rgba(124,58,237,0.3)'">
+               style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.3);">
                 Start 14-Day Free Trial
             </a>
         </div>
@@ -313,10 +310,9 @@
             </div>
 
             <a href="mailto:enterprise@thetutortrack.com?subject=Enterprise%20Plan%20Inquiry"
+               id="plan-enterprise-cta"
                class="block w-full py-4 text-center rounded-xl font-black transition-all no-underline"
-               style="background-color: #1F2937; color: white; box-shadow: 0 4px 20px rgba(31,41,55,0.25);"
-               onmouseover="this.style.backgroundColor='#111827'; this.style.boxShadow='0 6px 28px rgba(17,24,39,0.35)'"
-               onmouseout="this.style.backgroundColor='#1F2937'; this.style.boxShadow='0 4px 20px rgba(31,41,55,0.25)'">
+               style="background-color: #1F2937; color: white; box-shadow: 0 4px 20px rgba(31,41,55,0.25);">
                 Contact Sales
             </a>
         </div>
@@ -455,10 +451,9 @@
                     <i data-lucide="arrow-right" class="w-5 h-5"></i>
                 </a>
                 <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro') | urlencode }}"
+                   id="plan-pro-trial-cta"
                    class="inline-flex items-center gap-3 px-10 py-5 rounded-2xl font-bold transition-all no-underline"
-                   style="border: 1px solid #818CF8; color: #C7D2FE;"
-                   onmouseover="this.style.borderColor='white'; this.style.color='white';"
-                   onmouseout="this.style.borderColor='#818CF8'; this.style.color='#C7D2FE';">
+                   style="border: 1px solid #818CF8; color: #C7D2FE;">
                     Start Pro Trial
                 </a>
             </div>
@@ -523,6 +518,35 @@
                 el.classList.add('hidden');
             }
         });
+    }
+
+    document.getElementById('billingToggle').addEventListener('click', toggleBilling);
+
+    // Plan CTA hover effects
+    var starterCta = document.getElementById('plan-starter-cta');
+    if (starterCta) {
+        starterCta.addEventListener('mouseover', function() { this.style.backgroundColor='#E2E8F0'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.12)'; });
+        starterCta.addEventListener('mouseout',  function() { this.style.backgroundColor='#F1F5F9'; this.style.boxShadow='0 1px 3px rgba(0,0,0,0.1)'; });
+    }
+    var proCta = document.getElementById('plan-pro-cta');
+    if (proCta) {
+        proCta.addEventListener('mouseover', function() { this.style.backgroundColor='#6D28D9'; this.style.boxShadow='0 6px 28px rgba(109,40,217,0.6)'; });
+        proCta.addEventListener('mouseout',  function() { this.style.backgroundColor='#7C3AED'; this.style.boxShadow='0 4px 20px rgba(124,58,237,0.5)'; });
+    }
+    var centerCta = document.getElementById('plan-center-cta');
+    if (centerCta) {
+        centerCta.addEventListener('mouseover', function() { this.style.backgroundColor='#6D28D9'; this.style.boxShadow='0 6px 28px rgba(109,40,217,0.4)'; });
+        centerCta.addEventListener('mouseout',  function() { this.style.backgroundColor='#7C3AED'; this.style.boxShadow='0 4px 20px rgba(124,58,237,0.3)'; });
+    }
+    var enterpriseCta = document.getElementById('plan-enterprise-cta');
+    if (enterpriseCta) {
+        enterpriseCta.addEventListener('mouseover', function() { this.style.backgroundColor='#111827'; this.style.boxShadow='0 6px 28px rgba(17,24,39,0.35)'; });
+        enterpriseCta.addEventListener('mouseout',  function() { this.style.backgroundColor='#1F2937'; this.style.boxShadow='0 4px 20px rgba(31,41,55,0.25)'; });
+    }
+    var proTrialCta = document.getElementById('plan-pro-trial-cta');
+    if (proTrialCta) {
+        proTrialCta.addEventListener('mouseover', function() { this.style.borderColor='white'; this.style.color='white'; });
+        proTrialCta.addEventListener('mouseout',  function() { this.style.borderColor='#818CF8'; this.style.color='#C7D2FE'; });
     }
 </script>
 {% endblock %}

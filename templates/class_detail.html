@@ -90,10 +90,9 @@
   <!-- ── Page header ── -->
   <div class="flex items-center gap-3 mb-7">
     <a href="{{ url_for('teacher.view_course', course_id=course.id) }}"
+       id="cd-back-btn"
        class="flex items-center justify-center w-9 h-9 rounded-lg transition-colors"
-       style="background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.50);"
-       onmouseover="this.style.background='rgba(255,255,255,0.09)'"
-       onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+       style="background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.50);">
       <span class="material-symbols-outlined text-[18px]">arrow_back</span>
     </a>
     <div>
@@ -120,11 +119,11 @@
 
   <!-- ── Tab bar ── -->
   <div class="flex gap-2 mb-5 flex-wrap">
-    <button class="cd-tab active" onclick="showTab('overview');">Overview</button>
-    <button class="cd-tab" onclick="showTab('students');">Students</button>
-    <button class="cd-tab" onclick="showTab('schedule');">Schedule</button>
-    <button class="cd-tab" onclick="showTab('attendance');">Attendance</button>
-    <button class="cd-tab" onclick="showTab('homework');">Homework</button>
+    <button class="cd-tab active" data-tab="overview">Overview</button>
+    <button class="cd-tab" data-tab="students">Students</button>
+    <button class="cd-tab" data-tab="schedule">Schedule</button>
+    <button class="cd-tab" data-tab="attendance">Attendance</button>
+    <button class="cd-tab" data-tab="homework">Homework</button>
     <a href="{{ url_for('teacher_content.study_lab', class_id=course.id) }}" class="cd-tab no-underline">Study Lab</a>
   </div>
 
@@ -195,8 +194,7 @@
   <div id="tab-students" class="tab-panel">
     <div class="flex items-center justify-between mb-6">
       <h2 class="text-xs font-bold uppercase tracking-widest text-white/40">Student Batches</h2>
-      <button onclick="document.getElementById('createBatchModal').classList.remove('hidden')"
-              class="cd-btn-indigo" id="add-batch-btn">
+      <button class="cd-btn-indigo" id="add-batch-btn">
         <span class="material-symbols-outlined text-[18px]">group_add</span>
         Add New Batch
       </button>
@@ -225,12 +223,10 @@
               {% if stu.parent %}active{% else %}pending{% endif %}
             </span>
             <form action="{{ url_for('teacher.delete_student_from_roster', student_id=stu.id) }}" method="POST"
-                  onsubmit="return confirm('Remove {{ stu.name }}? All scores and attendance deleted.');">
+                  class="js-remove-student-cd-form" data-name="{{ stu.name }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" title="Remove student"
-                style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 5px 7px; cursor: pointer; transition: all 200ms;"
-                onmouseover="this.style.background='rgba(239, 68, 68, 0.15)'; this.style.borderColor='rgba(239, 68, 68, 0.3)';"
-                onmouseout="this.style.background='rgba(255, 255, 255, 0.05)'; this.style.borderColor='rgba(255, 255, 255, 0.08)';">
+              <button type="submit" title="Remove student" class="js-cd-delete-btn"
+                style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 5px 7px; cursor: pointer; transition: all 200ms;">
                 <i class="ph ph-trash" style="font-size: 14px; color: rgba(255, 255, 255, 0.40); pointer-events: none;"></i>
               </button>
             </form>
@@ -265,7 +261,7 @@
           <div>
             <label class="block text-[11px] font-semibold uppercase tracking-wide mb-1.5"
                    style="color: rgba(255,255,255,0.40);">Batch</label>
-            <select class="cd-input" onchange="updateScheduleAction(this);">
+            <select class="cd-input" id="schedule-batch-select">
               {% for batch in course.batches %}
               <option value="{{ url_for('teacher_content.create_session', batch_id=batch.id) }}">{{ batch.name }}</option>
               {% endfor %}
@@ -376,8 +372,7 @@
       <div class="flex items-center justify-between mb-4">
         <p class="text-xs font-bold uppercase tracking-widest"
            style="color: rgba(234, 88, 12, 0.65);">Homework Management — {{ batch.name }}</p>
-        <button onclick="document.getElementById('hw-form-{{ batch.id }}').classList.toggle('hidden')"
-                class="cd-btn-indigo" style="padding: 0.35rem 0.85rem; font-size: 0.75rem;">
+        <button class="cd-btn-indigo js-hw-toggle" data-hw-batch="{{ batch.id }}" style="padding: 0.35rem 0.85rem; font-size: 0.75rem;">
           <span class="material-symbols-outlined text-[14px]">add</span>
           New Assignment
         </button>
@@ -429,7 +424,7 @@
           </div>
           <div class="flex items-center gap-2 ml-4">
             <form action="{{ url_for('teacher.delete_homework', hw_id=hw.id) }}" method="POST"
-                  onsubmit="return confirm('Permanently delete this assignment and all student progress?');">
+                  class="js-delete-homework-form">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" class="text-zinc-500 hover:text-red-400 transition-colors">
                 <span class="material-symbols-outlined text-[18px]">delete</span>
@@ -459,7 +454,7 @@
         <h3 class="text-lg font-bold text-zinc-900">Add New Batch</h3>
         <p class="text-xs text-zinc-500 mt-1">Group your students into batches for easier management.</p>
       </div>
-      <button onclick="document.getElementById('createBatchModal').classList.add('hidden')"
+      <button id="btn-close-batch-modal-top"
         class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
         <span class="material-symbols-outlined text-zinc-400" style="font-size:18px;">close</span>
       </button>
@@ -473,7 +468,7 @@
           class="w-full h-11 px-4 rounded-xl border border-zinc-200 bg-zinc-50 focus:border-cta focus:ring-4 focus:ring-cta/5 outline-none text-sm font-medium">
       </div>
       <div class="flex gap-3 pt-2">
-        <button type="button" onclick="document.getElementById('createBatchModal').classList.add('hidden')"
+        <button type="button" id="btn-close-batch-modal-cancel"
           class="flex-1 h-11 border border-zinc-200 rounded-xl text-sm font-bold text-zinc-500 hover:bg-zinc-50 transition-all">
           Cancel
         </button>
@@ -491,11 +486,11 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script nonce="{{ csp_nonce() }}">
   // ── Tab switcher ──────────────────────────────────────────────────────────
-  function showTab(name) {
+  function showTab(name, btn) {
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.cd-tab').forEach(b => b.classList.remove('active'));
     document.getElementById('tab-' + name).classList.add('active');
-    event.currentTarget.classList.add('active');
+    if (btn) btn.classList.add('active');
   }
 
   // ── Schedule form batch routing ───────────────────────────────────────────
@@ -564,5 +559,66 @@
       overlay.style.display = 'flex';
     }
   })();
+
+  document.querySelectorAll('.cd-tab[data-tab]').forEach(function(btn) {
+    btn.addEventListener('click', function() { showTab(btn.dataset.tab, btn); });
+  });
+
+  var addBatchBtn = document.getElementById('add-batch-btn');
+  if (addBatchBtn) addBatchBtn.addEventListener('click', function() {
+    document.getElementById('createBatchModal').classList.remove('hidden');
+  });
+
+  document.querySelectorAll('.js-hw-toggle').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.getElementById('hw-form-' + btn.dataset.hwBatch).classList.toggle('hidden');
+    });
+  });
+
+  function closeBatchModal() { document.getElementById('createBatchModal').classList.add('hidden'); }
+  var btnCloseTop = document.getElementById('btn-close-batch-modal-top');
+  if (btnCloseTop) btnCloseTop.addEventListener('click', closeBatchModal);
+  var btnCloseCancel = document.getElementById('btn-close-batch-modal-cancel');
+  if (btnCloseCancel) btnCloseCancel.addEventListener('click', closeBatchModal);
+
+  // Back button hover
+  var cdBackBtn = document.getElementById('cd-back-btn');
+  if (cdBackBtn) {
+    cdBackBtn.addEventListener('mouseover', function() { this.style.background = 'rgba(255,255,255,0.09)'; });
+    cdBackBtn.addEventListener('mouseout',  function() { this.style.background = 'rgba(255,255,255,0.05)'; });
+  }
+
+  // Delete student button hover (delegated for Jinja loop items)
+  document.querySelectorAll('.js-cd-delete-btn').forEach(function(btn) {
+    btn.addEventListener('mouseover', function() {
+      this.style.background = 'rgba(239, 68, 68, 0.15)';
+      this.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+    });
+    btn.addEventListener('mouseout', function() {
+      this.style.background = 'rgba(255, 255, 255, 0.05)';
+      this.style.borderColor = 'rgba(255, 255, 255, 0.08)';
+    });
+  });
+
+  // Remove student confirm (Jinja loop)
+  document.querySelectorAll('.js-remove-student-cd-form').forEach(function(form) {
+    form.addEventListener('submit', function(e) {
+      var name = form.dataset.name;
+      if (!confirm('Remove ' + name + '? All scores and attendance deleted.')) e.preventDefault();
+    });
+  });
+
+  // Delete homework confirm (Jinja loop)
+  document.querySelectorAll('.js-delete-homework-form').forEach(function(form) {
+    form.addEventListener('submit', function(e) {
+      if (!confirm('Permanently delete this assignment and all student progress?')) e.preventDefault();
+    });
+  });
+
+  // Schedule batch select
+  var scheduleBatchSelect = document.getElementById('schedule-batch-select');
+  if (scheduleBatchSelect) {
+    scheduleBatchSelect.addEventListener('change', function() { updateScheduleAction(this); });
+  }
 </script>
 {% endblock %}

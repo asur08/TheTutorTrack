@@ -127,11 +127,11 @@
 
       <!-- Tab switcher (Slimmed down) -->
       <div class="flex mb-6 p-1 bg-slate-50 rounded-xl border border-slate-100">
-        <button id="tab-teacher" onclick="switchTab('teacher')"
+        <button id="tab-teacher"
           class="flex-1 py-2 text-xs font-bold transition-all rounded-lg tab-active-refined">
           TEACHER / PARENT
         </button>
-        <button id="tab-student" onclick="switchTab('student')"
+        <button id="tab-student"
           class="flex-1 py-2 text-xs font-bold transition-all rounded-lg text-slate-400">
           STUDENT LOGIN
         </button>
@@ -354,7 +354,7 @@ function startTimer() {
   if (firstImg) animate(firstImg, { scale: [1, 1.08] }, { duration: SLIDE_DURATION / 1000, easing: "linear" });
 }
 
-window.switchTab = function(tab) {
+function switchTab(tab) {
   const isTeacher = tab === 'teacher';
   const formTeacher = document.getElementById('form-teacher');
   const formStudent = document.getElementById('form-student');
@@ -380,6 +380,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const googleBtn = document.getElementById('btn-google-main');
 
   initCarousel();
+
+  // Tab switchers
+  document.getElementById('tab-teacher').addEventListener('click', () => switchTab('teacher'));
+  document.getElementById('tab-student').addEventListener('click', () => switchTab('student'));
 
   // Entrance Animations for Form Side
   animate(formSide, { x: [100, 0], opacity: [0, 1] }, { 

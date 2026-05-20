@@ -68,8 +68,7 @@
     <p class="text-body-sm text-amber-700 mb-4">
       Clears all attendance sessions and resets syllabus progress to zero. Students are kept. Optionally promotes the class grade level by 1.
     </p>
-    <form action="{{ url_for('teacher.reset_batch', batch_id=batch.id) }}" method="POST"
-          onsubmit="return confirm('Reset batch for new year? Attendance and syllabus will be cleared. Students are kept.');">
+    <form action="{{ url_for('teacher.reset_batch', batch_id=batch.id) }}" method="POST" id="reset-batch-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="flex items-center gap-2 mb-4 cursor-pointer select-none">
         <input type="checkbox" name="grade_bump" value="1"
@@ -185,6 +184,21 @@
         }
       });
     }
+
+    var resetForm = document.getElementById('reset-batch-form');
+    if (resetForm) {
+      resetForm.addEventListener('submit', function(e) {
+        if (!confirm('Reset batch for new year? Attendance and syllabus will be cleared. Students are kept.')) e.preventDefault();
+      });
+    }
+
+    var deleteBatchForm = document.getElementById('delete-batch-form');
+    if (deleteBatchForm) {
+      deleteBatchForm.addEventListener('submit', function(e) {
+        var name = deleteBatchForm.dataset.name;
+        if (!confirm('Delete batch "' + name + '" and all its data? This is permanent.')) e.preventDefault();
+      });
+    }
   </script>
 
   <!-- Danger Zone -->
@@ -193,8 +207,7 @@
     <p class="text-body-sm text-red-600 mb-4">
       Deleting this batch removes all students, attendance sessions, exams, and homework in it. This cannot be undone.
     </p>
-    <form action="{{ url_for('teacher.delete_batch', batch_id=batch.id) }}" method="POST"
-          onsubmit="return confirm('Delete batch &quot;{{ batch.name }}&quot; and all its data? This is permanent.');">
+    <form action="{{ url_for('teacher.delete_batch', batch_id=batch.id) }}" method="POST" id="delete-batch-form" data-name="{{ batch.name }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit"
         class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-body-sm font-semibold transition-all active:scale-95">

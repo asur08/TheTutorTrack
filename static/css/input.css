@@ -3,6 +3,7 @@
 @theme {
   --color-primary: #EA580C;
   --color-primary-dark: #C2410C;
+  --color-primary-200: #FED7AA;
   --color-accent: #F97316;
   --color-accent-dark: #EA580C;
   --color-accent-light: #FFF7ED;
@@ -21,6 +22,8 @@
   --color-slate-900: #0f172a;
 
   --font-sans: 'Poppins', 'Open Sans', 'ui-sans-serif', 'system-ui';
+  --font-body: 'Open Sans', ui-sans-serif, system-ui;
+  --font-heading: 'Poppins', ui-sans-serif, system-ui;
 
   --animate-bounce-slow: bounce-slow 3s ease-in-out infinite;
 

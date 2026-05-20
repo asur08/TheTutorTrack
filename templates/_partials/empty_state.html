@@ -39,7 +39,7 @@ Usage:
 
     {% if empty_action_url and empty_action_label %}
       <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-        <a href="{{ empty_action_url }}"
+        <a href="{{ empty_action_url }}" {% if empty_action_id %}id="{{ empty_action_id }}"{% endif %}
            class="inline-flex items-center gap-2 rounded-2xl bg-cta px-8 py-3.5 text-sm font-bold text-white shadow-xl shadow-cta-light hover:bg-cta-dark hover:shadow-cta-light active:scale-95 transition-all duration-200 group/btn">
           <span>{{ empty_action_label }}</span>
           <span class="material-symbols-outlined text-[18px] group-hover/btn:translate-x-1 transition-transform">arrow_forward</span>

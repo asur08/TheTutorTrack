@@ -42,7 +42,7 @@
         </h2>
         <p class="text-body-xs text-secondary mt-0.5">Use AI to read marks from a photo of the answer sheet.</p>
       </div>
-      <button id="btn-open-camera" onclick="openCamera()"
+      <button id="btn-open-camera"
         class="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-xl text-body-sm font-semibold transition-all active:scale-95">
         <span class="material-symbols-outlined text-[18px]">camera_alt</span>
         Open Camera
@@ -56,11 +56,11 @@
         <canvas id="camera-canvas" class="hidden"></canvas>
       </div>
       <div class="flex items-center gap-3">
-        <button type="button" onclick="captureFrame()"
+        <button type="button" id="btn-capture-frame"
           class="flex-1 py-2.5 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary/90 transition-all active:scale-95">
           Capture &amp; Scan
         </button>
-        <button type="button" onclick="closeCamera()"
+        <button type="button" id="btn-close-camera"
           class="px-4 py-2.5 border border-outline-variant rounded-xl text-body-sm text-secondary hover:text-on-background transition-all">
           Cancel
         </button>
@@ -99,8 +99,8 @@
             <input type="number" name="marks_{{ student.id }}" id="marks_{{ student.id }}" value="{{ existing_scores.get(student.id, '') }}" min="0"
               max="{{ exam.total_marks }}" step="0.5" placeholder="—"
               class="w-24 px-3 py-1.5 rounded-lg border border-outline-variant text-body-sm text-right bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-            <button type="button" onclick="draftSingleAI('{{ student.id }}', '{{ student.name }}')" 
-              class="w-8 h-8 flex items-center justify-center rounded-lg border border-outline-variant hover:border-primary hover:text-primary transition-all active:scale-90 group"
+            <button type="button" class="js-draft-ai w-8 h-8 flex items-center justify-center rounded-lg border border-outline-variant hover:border-primary hover:text-primary transition-all active:scale-90 group"
+              data-student-id="{{ student.id }}" data-student-name="{{ student.name }}"
               title="AI Ghostwriter">
               <span class="material-symbols-outlined text-[18px] group-hover:fill-1">auto_awesome</span>
             </button>
@@ -174,8 +174,8 @@
         <textarea id="msg_{{ student.id }}" rows="3"
           class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm text-on-background bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none">{{ msg }}</textarea>
         <div class="flex justify-end mt-2">
-          <button type="button" onclick="copyWA('msg_{{ student.id }}')"
-            class="inline-flex items-center gap-2 px-3 py-1.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white rounded-lg text-body-xs font-semibold transition-all active:scale-95">
+          <button type="button" class="js-copy-wa inline-flex items-center gap-2 px-3 py-1.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white rounded-lg text-body-xs font-semibold transition-all active:scale-95"
+            data-msg-id="msg_{{ student.id }}">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
               <path
                 d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
@@ -291,7 +291,7 @@
     errBox.classList.remove('hidden');
   }
 
-  async function draftSingleAI(studentId, studentName) {
+  async function draftSingleAI(studentId, studentName, btn) {
     const marks = document.getElementById(`marks_${studentId}`).value;
     const total = "{{ exam.total_marks }}";
     const examName = "{{ exam.name }}";
@@ -300,8 +300,6 @@
       alert("Please enter marks first.");
       return;
     }
-
-    const btn = event.currentTarget;
     const icon = btn.querySelector('.material-symbols-outlined');
     const originalIcon = icon.textContent;
     icon.textContent = 'hourglass_empty';
@@ -345,5 +343,22 @@
       btn.disabled = false;
     }
   }
+
+  var btnOpenCamera = document.getElementById('btn-open-camera');
+  if (btnOpenCamera) btnOpenCamera.addEventListener('click', openCamera);
+  var btnCaptureFrame = document.getElementById('btn-capture-frame');
+  if (btnCaptureFrame) btnCaptureFrame.addEventListener('click', captureFrame);
+  var btnCloseCamera = document.getElementById('btn-close-camera');
+  if (btnCloseCamera) btnCloseCamera.addEventListener('click', closeCamera);
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.js-draft-ai');
+    if (btn) draftSingleAI(btn.dataset.studentId, btn.dataset.studentName, btn);
+  });
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.js-copy-wa');
+    if (btn) copyWA(btn.dataset.msgId);
+  });
 </script>
 {% endblock %}

@@ -24,7 +24,7 @@
                         <p class="tagline mb-0.5">My Student ID</p>
                         <p id="studentCodeDisplay" class="text-base font-mono font-bold text-zinc-900 tracking-widest leading-none">{{ current_user.student_code }}</p>
                     </div>
-                    <button onclick="copyCode('{{ current_user.student_code }}', event)" class="p-2 hover:bg-zinc-50 rounded-lg text-zinc-400 hover:text-primary transition-colors ml-2" title="Copy Code">
+                    <button id="btn-copy-student-code" data-student-code="{{ current_user.student_code }}" class="p-2 hover:bg-zinc-50 rounded-lg text-zinc-400 hover:text-primary transition-colors ml-2" title="Copy Code">
                         <span class="material-symbols-outlined text-[18px]">content_copy</span>
                     </button>
                 </div>
@@ -55,7 +55,7 @@
                             <span class="material-symbols-outlined text-[18px]">quiz</span>
                             Take Sample Quiz
                         </a>
-                        <button onclick="document.getElementById('quest-map').classList.remove('hidden'); this.remove();" class="h-12 px-8 bg-white text-zinc-900 border border-zinc-200 font-bold rounded-xl hover:bg-zinc-50 transition-all">
+                        <button id="btn-preview-quest-map" class="h-12 px-8 bg-white text-zinc-900 border border-zinc-200 font-bold rounded-xl hover:bg-zinc-50 transition-all">
                             Preview Quest Map
                         </button>
                     </div>
@@ -175,10 +175,20 @@ document.addEventListener("DOMContentLoaded", () => {
             { duration: 0.6, delay: delay, easing: [0.22, 1, 0.36, 1] }
         );
     });
+
+    var btnCopyCode = document.getElementById('btn-copy-student-code');
+    if (btnCopyCode) btnCopyCode.addEventListener('click', function() {
+        window.copyCode(this.dataset.studentCode, this);
+    });
+
+    var btnPreviewMap = document.getElementById('btn-preview-quest-map');
+    if (btnPreviewMap) btnPreviewMap.addEventListener('click', function() {
+        document.getElementById('quest-map').classList.remove('hidden');
+        this.remove();
+    });
 });
 
-window.copyCode = function(code, event) {
-    const btn = event.currentTarget;
+window.copyCode = function(code, btn) {
     navigator.clipboard.writeText(code).then(() => {
         const icon = btn.querySelector('span');
         const originalText = icon.textContent;

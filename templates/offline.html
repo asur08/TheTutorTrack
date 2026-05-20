@@ -51,6 +51,9 @@
   </div>
   <h1>You're offline</h1>
   <p>TutorTrack needs an internet connection to fetch your latest classes, homework, and reports. Reconnect and we'll pick up where you left off.</p>
-  <button onclick="location.reload()">Try again</button>
+  <button id="btn-retry">Try again</button>
 </body>
+<script nonce="{{ csp_nonce() }}">
+  document.getElementById('btn-retry').addEventListener('click', function() { location.reload(); });
+</script>
 </html>
