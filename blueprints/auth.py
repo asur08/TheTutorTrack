@@ -238,7 +238,7 @@ def _generate_unique_teacher_id():
 @bp.route('/signup', methods=['GET', 'POST'])
 def signup():
     """User registration. Rate-limit attached at blueprint registration."""
-    from app import db, mail, User, _generate_student_code, log
+    from app import db, mail, User, _generate_student_code
 
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
@@ -344,7 +344,7 @@ def signup():
 @bp.route('/verify/<int:user_id>', methods=['GET', 'POST'])
 def verify(user_id):
     """OTP verification. Rate-limit attached at blueprint registration."""
-    from app import db, mail, User, log
+    from app import db, mail, User
 
     user = User.query.get_or_404(user_id)
     if user.is_verified:
@@ -492,7 +492,7 @@ def login():
 
 @bp.route('/auth/google')
 def auth_google():
-    from app import google_oauth, is_safe_url, log
+    from app import google_oauth, is_safe_url
 
     role = request.args.get('role', 'teacher')
     if role not in ('teacher', 'parent', 'student'):
@@ -513,7 +513,7 @@ def auth_google():
 
 @bp.route('/auth/google/callback')
 def auth_google_callback():
-    from app import db, google_oauth, User, is_safe_url, log
+    from app import db, google_oauth, User, is_safe_url
 
     try:
         token = google_oauth.authorize_access_token()
