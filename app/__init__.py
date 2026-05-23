@@ -327,12 +327,14 @@ def create_app(test_config=None):
                 "https://accounts.google.com",
                 "https://cdn.jsdelivr.net",
                 "https://us-assets.i.posthog.com",
+                "https://browser.sentry-cdn.com",
             ],
             'style-src': [
                 "'self'",
                 "'unsafe-inline'",
                 "https://fonts.googleapis.com",
                 "https://cdn.jsdelivr.net",
+                "https://unpkg.com",
             ],
             'font-src': ["'self'", "https://fonts.gstatic.com", "data:"],
             'img-src': [
@@ -353,7 +355,7 @@ def create_app(test_config=None):
             os.environ.get('FLASK_ENV') == 'production'
             or bool(os.environ.get('RENDER'))
         )
-        _nonce_in = None if app.config.get('TESTING') else ['script-src', 'style-src']
+        _nonce_in = None if app.config.get('TESTING') else ['script-src']
         Talisman(
             app,
             force_https=_is_production,

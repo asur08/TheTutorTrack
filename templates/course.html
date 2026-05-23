@@ -31,13 +31,11 @@
     <!-- Segmented Tab Bar Control -->
     <div class="flex gap-1.5 p-1 bg-zinc-100 rounded-xl border border-zinc-200/60 w-fit mb-6">
       <button id="tab-syllabus-btn" 
-        class="px-5 py-2 text-xs font-bold rounded-lg transition-all focus:outline-none bg-white text-zinc-900 shadow-sm border border-zinc-200/20"
-        onclick="switchTab('syllabus')">
+        class="px-5 py-2 text-xs font-bold rounded-lg transition-all focus:outline-none bg-white text-zinc-900 shadow-sm border border-zinc-200/20 cursor-pointer">
         Syllabus Tracker
       </button>
       <button id="tab-roster-btn" 
-        class="px-5 py-2 text-xs font-bold rounded-lg transition-all focus:outline-none text-zinc-500 hover:text-zinc-900"
-        onclick="switchTab('roster')">
+        class="px-5 py-2 text-xs font-bold rounded-lg transition-all focus:outline-none text-zinc-500 hover:text-zinc-900 cursor-pointer">
         Student Roster
       </button>
     </div>
@@ -694,7 +692,7 @@ async function getAIInsight(studentId) {
           <div class="space-y-3">
             <p class="text-label-sm text-red-300 uppercase tracking-wider font-bold">AI Assistant Error</p>
             <p class="text-body-sm text-red-200 leading-relaxed">${errMsg}</p>
-            <button onclick="restoreSidebarDefault()" class="mt-2 px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-[10px] uppercase font-bold tracking-wider transition-colors">
+            <button class="js-clear-insight mt-2 px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-[10px] uppercase font-bold tracking-wider transition-colors cursor-pointer">
               Clear Insight
             </button>
           </div>
@@ -705,7 +703,7 @@ async function getAIInsight(studentId) {
           <div class="space-y-3">
             <p class="text-label-sm text-white/50 uppercase tracking-wider font-bold">Insight for ${studentName}</p>
             <p class="text-body-sm text-white leading-relaxed whitespace-pre-wrap">${formattedText}</p>
-            <button onclick="restoreSidebarDefault()" class="mt-2 px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-[10px] uppercase font-bold tracking-wider transition-colors">
+            <button class="js-clear-insight mt-2 px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-[10px] uppercase font-bold tracking-wider transition-colors cursor-pointer">
               Clear Insight
             </button>
           </div>
@@ -716,7 +714,7 @@ async function getAIInsight(studentId) {
       <div class="space-y-3">
         <p class="text-label-sm text-red-300 uppercase tracking-wider font-bold">Network Error</p>
         <p class="text-body-sm text-red-200 leading-relaxed">A network error occurred. Please try again later.</p>
-        <button onclick="restoreSidebarDefault()" class="mt-2 px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-[10px] uppercase font-bold tracking-wider transition-colors">
+        <button class="js-clear-insight mt-2 px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-[10px] uppercase font-bold tracking-wider transition-colors cursor-pointer">
           Clear Insight
         </button>
       </div>
@@ -770,6 +768,12 @@ function switchTab(tab) {
 
 // Load active tab on page load
 document.addEventListener('DOMContentLoaded', function() {
+  // Bind tab listeners for CSP compliance
+  const tabSyllabusBtn = document.getElementById('tab-syllabus-btn');
+  const tabRosterBtn = document.getElementById('tab-roster-btn');
+  if (tabSyllabusBtn) tabSyllabusBtn.addEventListener('click', () => switchTab('syllabus'));
+  if (tabRosterBtn) tabRosterBtn.addEventListener('click', () => switchTab('roster'));
+
   const activeTab = localStorage.getItem('active_course_tab_' + '{{ course.id }}') || 'syllabus';
   switchTab(activeTab);
 
@@ -818,6 +822,13 @@ document.addEventListener('click', function(e) {
 document.addEventListener('click', function(e) {
   var btn = e.target.closest('.js-ai-insight');
   if (btn) { e.stopPropagation(); getAIInsight(btn.dataset.studentId); }
+});
+
+// Clear Insight button (event delegation for CSP compliance)
+document.addEventListener('click', function(e) {
+  if (e.target.closest('.js-clear-insight')) {
+    restoreSidebarDefault();
+  }
 });
 
 // Quiz buttons (event delegation via id prefix)
