@@ -24,7 +24,7 @@ def _get_teacher_courses() -> list:
 
     from app.models.course import CourseClass
 
-    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
     g.teacher_courses = courses
     return courses
 

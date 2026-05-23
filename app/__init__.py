@@ -10,7 +10,7 @@ from flask_login import current_user  # noqa: E402
 
 from app.extensions import (  # noqa: E402
     db, migrate, csrf, limiter, mail, login_manager,  # noqa: F401
-    oauth, google_oauth, gemini_client, supabase_client  # noqa: F401
+    oauth, google_oauth  # noqa: F401
 )
 from app.models import (  # noqa: E402
     User, TeacherCode, Plan, CourseClass, Enrollment, Batch,  # noqa: F401
@@ -70,6 +70,7 @@ def _gemini_prompt_len(contents) -> int:
         return 0
 
 def gemini_generate(contents, *, model: str = "gemini-2.0-flash", **kwargs):
+    from app.extensions import gemini_client
     if not gemini_client:
         raise RuntimeError("Gemini client not configured (missing GEMINI_API_KEY)")
     size = _gemini_prompt_len(contents)
@@ -85,6 +86,9 @@ def __getattr__(name):
     if name == 'gemini_client':
         from app.extensions import gemini_client
         return gemini_client
+    if name == 'supabase_client':
+        from app.extensions import supabase_client
+        return supabase_client
     raise AttributeError(f"module '{__name__}' has no attribute '{name}'")
 
 def _ensure_model_tables(app):
