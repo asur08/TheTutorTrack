@@ -310,6 +310,11 @@ def add_student(course_id):
     roll_number = request.form.get('roll_number', '')
     parent_phone = request.form.get('parent_phone', '')
 
+    existing_student = Student.query.filter_by(course_id=course_id, name=name).first()
+    if existing_student:
+        flash(f'Student "{name}" is already enrolled in this class.', 'error')
+        return redirect(url_for('teacher.view_course', course_id=course_id))
+
     new_student = Student(name=name, roll_number=roll_number,
                           parent_phone=parent_phone, course_id=course_id)
     db.session.add(new_student)
@@ -580,6 +585,12 @@ def add_student_to_batch(batch_id):
     if not name:
         flash('Student name is required.', 'error')
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
+    existing_student = StudentProfile.query.filter_by(batch_id=batch_id, name=name).first()
+    if existing_student:
+        flash(f'Student "{name}" is already enrolled in this batch.', 'error')
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
     family_code = _generate_family_code()
     sp = StudentProfile(
         name=name,
@@ -735,11 +746,13 @@ def reject_request(enrollment_id):
     return redirect(url_for('dashboard'))
 
 
-@bp.route('/teacher/student/delete/<int:student_id>', methods=['POST'])
+@bp.route('/teacher/student/delete/<int:student_id>', methods=['POST', 'DELETE'])
 @login_required
 def delete_student_from_roster(student_id):
 # Local import removed
     if current_user.role != 'teacher':
+        if request.is_json or request.headers.get('Accept') == 'application/json':
+            return jsonify({'success': False, 'message': 'Permission denied.'}), 403
         flash('Permission denied.', 'error')
         return redirect(url_for('dashboard'))
         
@@ -747,18 +760,25 @@ def delete_student_from_roster(student_id):
     if s:
         b = db.session.get(Batch, s.batch_id)
         if b and b.course_class and str(b.course_class.user_id) == str(current_user.id):
+            student_name = s.name
             db.session.delete(s)
             db.session.commit()
-            flash(f'Student {s.name} removed successfully.', 'success')
+            if request.is_json or request.headers.get('Accept') == 'application/json':
+                return jsonify({'success': True, 'message': f'Student {student_name} removed successfully.'})
+            flash(f'Student {student_name} removed successfully.', 'success')
             return redirect(url_for('dashboard'))
             
     sr = StudentRoster.query.filter_by(id=student_id, teacher_id=current_user.id).first()
     if sr:
         db.session.delete(sr)
         db.session.commit()
+        if request.is_json or request.headers.get('Accept') == 'application/json':
+            return jsonify({'success': True, 'message': 'Student removed from roster successfully.'})
         flash('Student removed from roster successfully.', 'success')
         return redirect(url_for('dashboard'))
         
+    if request.is_json or request.headers.get('Accept') == 'application/json':
+        return jsonify({'success': False, 'message': 'Student not found or access denied.'}), 404
     flash('Student not found or access denied.', 'error')
     return redirect(url_for('dashboard'))
 

@@ -35,3 +35,10 @@ You must strictly follow this workflow for every new task:
 
 ## 5. PENALTY DIRECTIVE
 If you output code that breaks the existing API interceptors, generates unhandled 500 errors, or uses mismatched variable casing between the frontend and backend, you will be required to revert your changes entirely. Measure twice, cut once.
+
+## 6. COST-EFFICIENT PLANNING & SKELETON-FIRST RULE
+To minimize API token usage and development costs:
+- **Interactive Brainstorming:** For any new project or major feature, the agent must first interview the user to clarify features, requirements, and technical recommendations.
+- **Skeleton Architecture First:** A complete structure, interface skeleton, and mock flows must be approved by the user before any detailed functional code is implemented.
+- **Strict Scope Control:** Limit context files and keep conversation histories short by resetting sessions when distinct development phases complete.
+

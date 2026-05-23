@@ -73,7 +73,7 @@ def invite_parent():
     if not batch_id:
         # Create a default class and batch for the teacher if none provided
         import secrets
-        course = CourseClass.query.filter_by(user_id=current_user.id).first()
+        course = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).first()
         if not course:
             course = CourseClass(
                 user_id=current_user.id,
@@ -171,7 +171,7 @@ def bulk_invite_parents():
     if not batch_id:
         # Create a default class and batch for the teacher if none provided
         import secrets
-        course = CourseClass.query.filter_by(user_id=current_user.id).first()
+        course = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).first()
         if not course:
             course = CourseClass(
                 user_id=current_user.id,

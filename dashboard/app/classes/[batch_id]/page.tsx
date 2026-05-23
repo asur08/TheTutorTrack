@@ -9,7 +9,8 @@ import {
   Circle, 
   Loader2,
   ArrowLeft,
-  Search
+  Search,
+  Trash2
 } from "lucide-react"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/dashboard/app-sidebar"
@@ -133,6 +134,47 @@ export default function BatchWorkspacePage() {
     }
   }
 
+  const deleteStudent = async (studentId: number) => {
+    if (!confirm("Are you sure you want to remove this student?")) {
+      return
+    }
+
+    try {
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+      }
+      
+      const impersonationToken = typeof window !== 'undefined' ? localStorage.getItem('impersonationToken') : null
+      if (impersonationToken) {
+        headers['Authorization'] = `Bearer ${impersonationToken}`
+      }
+
+      const response = await fetch(`/teacher/student/delete/${studentId}`, {
+        method: 'POST',
+        headers,
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || 'Failed to delete student')
+      }
+
+      const result = await response.json()
+      
+      if (data) {
+        setData({
+          ...data,
+          roster: data.roster.filter(s => s.id !== studentId)
+        })
+      }
+      
+      toast.success(result.message || 'Student removed successfully')
+    } catch (error) {
+      console.error('Error deleting student:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to delete student')
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
@@ -227,7 +269,17 @@ export default function BatchWorkspacePage() {
                             </Badge>
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button variant="ghost" size="sm">View Records</Button>
+                            <div className="flex justify-end items-center gap-2">
+                              <Button variant="ghost" size="sm">View Records</Button>
+                              <Button 
+                                variant="ghost" 
+                                size="icon"
+                                className="text-destructive hover:text-destructive hover:bg-destructive/10 h-8 w-8"
+                                onClick={() => deleteStudent(student.id)}
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}

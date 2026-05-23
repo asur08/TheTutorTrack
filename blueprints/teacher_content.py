@@ -33,7 +33,7 @@ def homework_and_assignments():
     if current_user.role != 'teacher':
         abort(403)
         
-    courses = CourseClass.query.filter_by(user_id=current_user.id).all()
+    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
     batch_ids = [b.id for c in courses for b in c.batches]
     
     # Auto cleanup routine: 30 days old homework
@@ -888,6 +888,59 @@ def toggle_syllabus_topic(batch_id):
 
     except Exception:
         db.session.rollback()
+        return jsonify({"error": "Internal Server Error"}), 500
+
+
+@bp.route('/api/classes/<int:batch_id>/workspace', methods=['GET'])
+@login_required
+def get_batch_workspace(batch_id):
+    """
+    Returns the workspace data for a specific batch (batch metadata, syllabus chapters, and student roster).
+    """
+    if current_user.role != 'teacher':
+        return jsonify({'error': 'Unauthorized'}), 403
+
+    try:
+        # Verify batch ownership
+        dashboard_batch = DashboardBatch.query.filter_by(id=batch_id, teacher_id=current_user.id).first()
+        if not dashboard_batch:
+            return jsonify({"error": "Batch not found or unauthorized"}), 404
+
+        # Fetch syllabus topics
+        syllabus_topics = SyllabusTopic.query.filter_by(batch_id=batch_id).order_by(SyllabusTopic.order_index).all()
+        syllabus_data = []
+        for t in syllabus_topics:
+            syllabus_data.append({
+                "id": t.id,
+                "name": t.topic_name,
+                "status": 'completed' if (t.status and t.status.lower() == 'completed') else 'pending',
+                "planned_hours": t.planned_hours,
+                "taught_hours": t.taught_hours
+            })
+
+        # Fetch student roster
+        students = StudentProfile.query.filter_by(batch_id=batch_id).all()
+        roster_data = []
+        for s in students:
+            roster_data.append({
+                "id": s.id,
+                "name": s.name,
+                "status": 'active' if (s.account_status and s.account_status.lower() == 'active') else 'pending',
+                "parent_id": s.parent_id
+            })
+
+        return jsonify({
+            "batch": {
+                "id": dashboard_batch.id,
+                "name": dashboard_batch.batch_name,
+                "subject": dashboard_batch.subject
+            },
+            "syllabus": syllabus_data,
+            "roster": roster_data
+        })
+
+    except Exception as e:
+        current_app.logger.error(f"[WORKSPACE API ERROR] {e}", exc_info=True)
         return jsonify({"error": "Internal Server Error"}), 500
 
 
