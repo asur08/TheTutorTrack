@@ -5,540 +5,601 @@
 {% block page_title %}Class {{ course.grade_level }} {{ course.subject }}{% endblock %}
 
 {% block topbar_actions %}
-<a href="{{ url_for('dashboard') }}" class="text-body-sm text-secondary hover:text-on-background transition-colors">← Dashboard</a>
-<span class="text-outline-variant mx-2">|</span>
-<span class="px-3 py-1.5 bg-primary/10 text-primary text-label-md rounded-full font-semibold">
-  Avg: {{ "%.1f"|format(class_average) }}%
-</span>
+<div class="flex items-center gap-3">
+  <a href="{{ url_for('dashboard') }}" class="text-body-sm text-secondary hover:text-on-background transition-colors">← Dashboard</a>
+  <span class="text-outline-variant">|</span>
+  <span class="px-3 py-1.5 bg-primary/10 text-primary text-label-md rounded-full font-semibold">
+    Avg: {{ "%.1f"|format(class_average) }}%
+  </span>
+  {% if current_user.role == 'teacher' %}
+  <span class="text-outline-variant">|</span>
+  <button id="btn-open-ticket-modal"
+    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-outline-variant rounded-lg text-label-md text-secondary hover:bg-surface-container-low transition-colors shadow-sm">
+    <span class="material-symbols-outlined text-[16px]">support_agent</span>
+    Support Ticket
+  </button>
+  {% endif %}
+</div>
 {% endblock %}
 
 {% block content %}
-<div class="grid grid-cols-12 gap-5">
+<div class="grid grid-cols-12 gap-8">
 
   <!-- Left Rail (8 cols) -->
-  <div class="col-span-8 space-y-5">
+  <div class="col-span-8 space-y-8">
 
-    <!-- Syllabus Manager -->
-    <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
-      <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
-        <h2 class="text-h3 font-semibold text-on-background">Syllabus</h2>
-           <span class="text-label-sm text-secondary uppercase tracking-wider">
-             {{ covered_topics|length }} / {{ (covered_topics|length + pending_topics|length) }} covered
-           </span>
-      </div>
-
-      {% if current_user.role == 'teacher' %}
-      <div class="px-5 pt-4">
-        <form action="{{ url_for('teacher.add_topic', course_id=course.id) }}" method="POST" class="flex gap-2">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="text" name="topic_name" placeholder="Add custom topic..." required
-            class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-          <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap">
-            Add
-          </button>
-        </form>
-      </div>
-      {% endif %}
-
-      <div class="grid grid-cols-2 p-5 pt-4 gap-0">
-        <div class="pr-5 border-r border-outline-variant/50">
-          <p class="text-label-sm text-secondary uppercase tracking-wider mb-3">Pending ({{ pending_topics|length }})</p>
-          {% if pending_topics %}
-          <ul class="space-y-2">
-            {% for topic in pending_topics %}
-            <li class="flex items-center justify-between gap-2 group">
-              <span class="text-body-sm text-on-background flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-outline" style="font-size:18px">check_box_outline_blank</span>
-                {{ topic.name }}
-                {% if topic.is_custom %}<span class="text-label-sm text-secondary">(custom)</span>{% endif %}
-              </span>
-              {% if current_user.role == 'teacher' %}
-              <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
-                <form action="{{ url_for('teacher.toggle_topic', topic_id=topic.id) }}" method="POST">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button type="submit" class="p-1 rounded text-primary hover:bg-cta-light transition-colors" title="Mark Completed">
-                    <span class="material-symbols-outlined" style="font-size:16px">check_circle</span>
-                  </button>
-                </form>
-                <button id="quiz-btn-{{ topic.id }}" class="p-1 rounded text-primary hover:bg-primary/10 transition-colors" title="Generate AI Quiz">
-                  <span class="material-symbols-outlined" style="font-size:16px">bolt</span>
-                </button>
-                <form action="{{ url_for('teacher.delete_topic', topic_id=topic.id) }}" method="POST">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button type="submit" class="p-1 rounded text-error hover:bg-error-container transition-colors" title="Remove">
-                    <span class="material-symbols-outlined" style="font-size:16px">close</span>
-                  </button>
-                </form>
-              </div>
-              {% endif %}
-            </li>
-            {% endfor %}
-          </ul>
-          {% else %}
-          <p class="text-body-sm text-secondary">No pending topics.</p>
-          {% endif %}
-        </div>
-        <div class="pl-5">
-          <p class="text-label-sm text-secondary uppercase tracking-wider mb-3">Completed ({{ covered_topics|length }})</p>
-          {% if covered_topics %}
-          <ul class="space-y-2">
-            {% for topic in covered_topics %}
-            <li class="flex items-center justify-between gap-2 group">
-              <span class="text-body-sm text-secondary line-through flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-primary" style="font-size:18px">check_circle</span>
-                {{ topic.name }}
-              </span>
-              {% if current_user.role == 'teacher' %}
-                <button id="quiz-btn-{{ topic.id }}" class="p-1 rounded text-primary hover:bg-primary/10 transition-colors" title="Generate AI Quiz">
-                  <span class="material-symbols-outlined" style="font-size:16px">bolt</span>
-                </button>
-                <form action="{{ url_for('teacher.toggle_topic', topic_id=topic.id) }}" method="POST" class="opacity-0 group-hover:opacity-100 transition-opacity">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button type="submit" class="p-1 rounded text-secondary hover:bg-surface-container transition-colors" title="Mark Pending">
-                    <span class="material-symbols-outlined" style="font-size:16px">undo</span>
-                  </button>
-                </form>
-              {% endif %}
-            </li>
-            {% endfor %}
-          </ul>
-          {% else %}
-          <p class="text-body-sm text-secondary">No completed topics yet.</p>
-          {% endif %}
-        </div>
-      </div>
+    <!-- Segmented Tab Bar Control -->
+    <div class="flex gap-1.5 p-1 bg-zinc-100 rounded-xl border border-zinc-200/60 w-fit mb-6">
+      <button id="tab-syllabus-btn" 
+        class="px-5 py-2 text-xs font-bold rounded-lg transition-all focus:outline-none bg-white text-zinc-900 shadow-sm border border-zinc-200/20"
+        onclick="switchTab('syllabus')">
+        Syllabus Tracker
+      </button>
+      <button id="tab-roster-btn" 
+        class="px-5 py-2 text-xs font-bold rounded-lg transition-all focus:outline-none text-zinc-500 hover:text-zinc-900"
+        onclick="switchTab('roster')">
+        Student Roster
+      </button>
     </div>
 
-    <!-- Students & Marks -->
-    <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
-      <div class="px-5 py-4 border-b border-outline-variant">
-        <h2 class="text-h3 font-semibold text-on-background">Students & Marks</h2>
-      </div>
+    <!-- Tab 1: Syllabus Tracker Content -->
+    <div id="tab-syllabus-content" class="space-y-8">
+      <!-- Syllabus Manager -->
+      <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
+        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
+          <h2 class="text-h3 font-semibold text-on-background">Syllabus</h2>
+             <span class="text-label-sm text-secondary uppercase tracking-wider">
+               {{ covered_topics|length }} / {{ (covered_topics|length + pending_topics|length) }} covered
+             </span>
+        </div>
 
-      {% if current_user.role == 'teacher' %}
-      <div class="p-5 border-b border-outline-variant bg-surface-container-low">
-        <form action="{{ url_for('teacher.add_student', course_id=course.id) }}" method="POST">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <div class="grid grid-cols-2 gap-3 mb-3">
-            <input type="text" name="student_name" placeholder="Student Name" required
-              class="px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-            <input type="text" name="roll_number" placeholder="Roll No."
-              class="px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-          </div>
-          <div class="flex gap-3">
-            <input type="text" name="parent_phone" placeholder="Parent WhatsApp (e.g. 1234567890)"
+        {% if current_user.role == 'teacher' %}
+        <div class="px-5 pt-4">
+          <form action="{{ url_for('teacher.add_topic', course_id=course.id) }}" method="POST" class="flex gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="topic_name" placeholder="Add custom topic..." required
               class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
             <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap">
-              Add Student
-            </button>
-          </div>
-        </form>
-      </div>
-      {% endif %}
-
-      {% if students %}
-      <div class="divide-y divide-outline-variant/30">
-        {% for student in students %}
-        <div id="student-{{ student.id }}">
-          <div class="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-surface-container-low transition-colors js-student-toggle"
-            data-student-id="{{ student.id }}">
-            <div class="flex items-center gap-3">
-              <div class="h-9 w-9 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant text-label-md font-bold flex-shrink-0">
-                {{ student.name[0]|upper }}
-              </div>
-              <p class="text-body-sm font-semibold text-on-background">
-                {{ student.name }}
-                {% if student.roll_number %}
-                <span class="text-label-sm text-secondary font-normal ml-1">{{ student.roll_number }}</span>
-                {% endif %}
-              </p>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="px-2.5 py-1 rounded-full text-label-sm font-semibold
-                {% if student in needs_support %}bg-error-container text-on-error-container
-                {% elif student in top_performers %}bg-cta-light text-primary-dark
-                {% else %}bg-secondary-container text-on-secondary-container{% endif %}">
-                {{ "%.1f"|format(student.average_percentage) }}%
-              </span>
-              {% if current_user.role == 'teacher' %}
-              <button class="px-3 py-1.5 bg-primary text-white rounded-lg text-label-md hover:bg-primary-container transition-colors js-ai-insight js-stop-prop"
-                data-student-id="{{ student.id }}">
-                ✨ AI
-              </button>
-              {% if student.parent_phone %}
-              <a href="https://wa.me/{{ student.parent_phone }}?text={{ ('Hello! Here is the latest progress update for ' ~ student.name ~ ' from TutorTrack. Avg: ' ~ '%.1f'|format(student.average_percentage) ~ '%. View Dashboard: ' ~ request.host_url ~ 'course/' ~ course.id)|urlencode }}"
-                target="_blank" class="js-stop-prop"
-                class="px-3 py-1.5 rounded-lg text-label-md text-white transition-colors whitespace-nowrap"
-                style="background-color:#25D366">
-                WhatsApp
-              </a>
-              {% endif %}
-              {% endif %}
-            </div>
-          </div>
-          <div class="student-detail hidden px-5 pb-5 bg-surface-container-low/50">
-            {% if student.test_records %}
-            <table class="w-full mb-4 mt-2">
-              <thead>
-                <tr class="border-b border-outline-variant">
-                  <th class="text-left py-2 text-label-sm text-secondary uppercase tracking-wider">Date</th>
-                  <th class="text-left py-2 text-label-sm text-secondary uppercase tracking-wider">Topic</th>
-                  <th class="text-left py-2 text-label-sm text-secondary uppercase tracking-wider">Score</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-outline-variant/30">
-                {% for record in student.test_records|reverse %}
-                <tr>
-                  <td class="py-2.5 text-body-sm text-secondary">{{ record.test_date.strftime('%Y-%m-%d') }}</td>
-                  <td class="py-2.5 text-body-sm text-on-background">{{ record.topic_name or 'N/A' }}</td>
-                  <td class="py-2.5 text-body-sm font-semibold text-on-background">{{ record.marks_obtained }}/{{ record.total_marks }}</td>
-                </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-            {% else %}
-            <p class="text-body-sm text-secondary mt-2 mb-4">No test records yet.</p>
-            {% endif %}
-            {% if current_user.role == 'teacher' %}
-            <form action="{{ url_for('teacher.add_marks', student_id=student.id) }}" method="POST" class="space-y-2">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <div class="grid grid-cols-4 gap-2">
-                <input type="text" name="topic_name" placeholder="Test Topic" required
-                  class="col-span-2 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <input type="number" name="marks_obtained" placeholder="Marks" required
-                  class="px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <input type="number" name="total_marks" value="100" placeholder="Total"
-                  class="px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-              </div>
-              <div class="flex gap-2">
-                <input type="date" name="test_date" required
-                  class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <button type="submit" class="px-5 py-2 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap">
-                  Add Record
-                </button>
-              </div>
-            </form>
-            {% endif %}
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-      {% else %}
-      <div class="text-center py-12 text-secondary">
-        <p class="text-body-sm">No students yet. Add one above.</p>
-      </div>
-      {% endif %}
-    </div>
-    <!-- Batch Management (teacher only) -->
-    {% if current_user.role == 'teacher' %}
-    <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
-      <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
-        <div>
-          <h2 class="text-h3 font-semibold text-on-background">Batches</h2>
-          <p class="text-label-sm text-secondary mt-0.5">Group students &amp; generate Family Codes for app login</p>
-        </div>
-      </div>
-
-      <!-- Create batch -->
-      <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low">
-        <form action="{{ url_for('teacher.create_batch', course_id=course.id) }}" method="POST" class="flex flex-wrap gap-2 items-end">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <div class="flex-1 min-w-[200px]">
-            <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-1">Batch Name</label>
-            <input type="text" name="batch_name" placeholder="e.g. Batch A, Morning Group" required
-              class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-          </div>
-          <div class="w-32">
-            <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-1">Grade</label>
-            <select name="grade" required class="w-full px-3 py-2 h-10 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-              <option value="" disabled>Select Grade</option>
-              <option value="11" {% if course.grade_level == 11 %}selected{% endif %}>11</option>
-              <option value="12" {% if course.grade_level == 12 %}selected{% endif %}>12</option>
-            </select>
-          </div>
-          <div class="w-48">
-            <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-1">Subject</label>
-            <select name="subject" required class="w-full px-3 py-2 h-10 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-              <option value="" disabled>Select Subject</option>
-              <option value="Mathematics" {% if course.subject == 'Mathematics' %}selected{% endif %}>Mathematics</option>
-              <option value="Physics" {% if course.subject == 'Physics' %}selected{% endif %}>Physics</option>
-              <option value="Chemistry" {% if course.subject == 'Chemistry' %}selected{% endif %}>Chemistry</option>
-              <option value="Biology" {% if course.subject == 'Biology' %}selected{% endif %}>Biology</option>
-              <option value="Economics" {% if course.subject == 'Economics' %}selected{% endif %}>Economics</option>
-              <option value="Accountancy" {% if course.subject == 'Accountancy' %}selected{% endif %}>Accountancy</option>
-              <option value="Business Studies" {% if course.subject == 'Business Studies' %}selected{% endif %}>Business Studies</option>
-            </select>
-          </div>
-          <button type="submit" class="h-10 px-4 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap">
-            Create Batch
-          </button>
-        </form>
-      </div>
-
-      {% if course.batches %}
-      <div class="divide-y divide-outline-variant/30">
-        {% for batch in course.batches %}
-        <div class="px-5 py-5">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="font-semibold text-on-background text-body-sm">{{ batch.name }}</h3>
-            <span class="text-label-sm text-secondary">{{ batch.students|length }} student{{ 's' if batch.students|length != 1 }}</span>
-          </div>
-
-          <!-- Students in this batch -->
-          {% if batch.students %}
-          <div class="mb-4 space-y-2">
-            {% for sp in batch.students %}
-            <div class="flex items-center justify-between py-2.5 px-3 rounded-lg bg-surface-container-low border border-outline-variant/50">
-              <div class="flex items-center gap-3">
-                <div class="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-label-md font-bold flex-shrink-0">
-                  {{ sp.name[0]|upper }}
-                </div>
-                <div>
-                  <p class="text-body-sm font-semibold text-on-background">{{ sp.name }}</p>
-                  {% if sp.age %}<p class="text-label-sm text-secondary">Age {{ sp.age }}</p>{% endif %}
-                </div>
-              </div>
-              <div class="flex items-center gap-3">
-                <div class="text-right">
-                  <p class="text-label-sm text-secondary mb-0.5">Family Code</p>
-                  <code class="family-code-display text-label-sm font-bold text-primary tracking-widest bg-primary/5 px-2 py-0.5 rounded">{{ sp.family_access_code }}</code>
-                  <p class="text-label-sm mt-0.5
-                    {% if sp.account_status == 'active' %}text-primary{% else %}text-secondary{% endif %}">
-                    {{ sp.account_status.title() }}
-                  </p>
-                </div>
-                <form action="{{ url_for('teacher.delete_student_from_roster', student_id=sp.id) }}" method="POST"
-                      class="js-remove-student-form" data-name="{{ sp.name }}">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button type="submit" title="Remove student"
-                    class="p-1.5 rounded-lg text-secondary hover:text-red-600 hover:bg-red-50 transition-all">
-                    <i class="ph ph-trash" style="font-size:16px;"></i>
-                  </button>
-                </form>
-              </div>
-            </div>
-            {% endfor %}
-          </div>
-          {% else %}
-          <p class="text-body-sm text-secondary mb-4">No students in this batch yet.</p>
-          {% endif %}
-
-          <!-- Add student to batch -->
-          <form action="{{ url_for('teacher.add_student_to_batch', batch_id=batch.id) }}" method="POST" class="flex gap-2">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="text" name="student_name" placeholder="Student name" required
-              class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-            <input type="number" name="age" placeholder="Age" min="1" max="25"
-              class="w-20 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-            <button type="submit" class="px-4 py-2 bg-surface-container border border-outline-variant text-on-background rounded-lg text-body-sm font-semibold hover:bg-primary hover:text-white hover:border-primary transition-all whitespace-nowrap">
               Add
             </button>
           </form>
+        </div>
+        {% endif %}
 
-          <!-- Bulk Import CSV Section -->
-          <div class="mt-4 pt-3 border-t border-dashed border-outline-variant">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-label-sm font-semibold text-secondary flex items-center gap-1.5">
-                <i class="ph ph-file-csv text-primary" style="font-size:16px;"></i>
-                Bulk Onboarding
-              </span>
-              {% if current_user.plan_type not in ['center', 'enterprise'] %}
-              <span class="text-[9px] font-black text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 uppercase tracking-wider">Premium</span>
-              {% endif %}
-            </div>
-            
-            <form action="{{ url_for('teacher.bulk_onboard', batch_id=batch.id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <div class="flex-1 relative">
-                <input type="file" name="csv_file" accept=".csv" required id="csv_file_{{ batch.id }}"
-                  class="absolute inset-0 opacity-0 w-full h-full cursor-pointer z-10"
-                  {% if current_user.plan_type not in ['center', 'enterprise'] %}disabled{% endif %}>
-                <div class="px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-zinc-50 flex items-center justify-between hover:bg-zinc-100 transition-colors">
-                  <span class="text-zinc-400 text-xs truncate select-none file-name-display_{{ batch.id }}">Choose spreadsheet (.csv)...</span>
-                  <i class="ph ph-upload text-zinc-400" style="font-size:16px;"></i>
-                </div>
-              </div>
-              <button type="submit" 
-                class="px-4 py-2 text-body-sm font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap
-                {% if current_user.plan_type in ['center', 'enterprise'] %}
-                bg-primary text-white hover:bg-primary/90 shadow-sm
-                {% else %}
-                bg-zinc-100 text-zinc-400 cursor-not-allowed border border-zinc-200
-                {% endif %}"
-                {% if current_user.plan_type not in ['center', 'enterprise'] %}disabled{% endif %}>
-                Import CSV
-              </button>
-            </form>
-            <script nonce="{{ csp_nonce() }}">
-              document.getElementById('csv_file_{{ batch.id }}')?.addEventListener('change', function(e) {
-                const fileName = e.target.files[0]?.name || 'Choose spreadsheet (.csv)...';
-                document.querySelector('.file-name-display_{{ batch.id }}').textContent = fileName;
-              });
-            </script>
-          </div>
-
-          <!-- Assign Homework -->
-          <div class="mt-5 pt-4 border-t border-outline-variant">
-            <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-2">Assign Homework</p>
-            <form action="{{ url_for('teacher_content.create_homework', batch_id=batch.id) }}" method="POST" class="space-y-2">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="text" name="title" placeholder="Homework title" required
-                class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-              <textarea name="description" placeholder="Description (optional)" rows="2"
-                class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"></textarea>
-              <input type="url" name="resource_url" placeholder="Reference URL (optional)"
-                class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-              <div class="flex flex-col gap-3">
-                <div class="flex items-center gap-2 px-1">
-                  <input type="checkbox" name="notify_parents" id="notify_parents_{{ batch.id }}" class="w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary/20">
-                  <label for="notify_parents_{{ batch.id }}" class="text-label-sm text-secondary cursor-pointer">Notify parents via email</label>
-                </div>
-                <div class="flex gap-2">
-                  <input type="date" name="due_date" required
-                    class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                  <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary/90 transition-all whitespace-nowrap">
-                    Assign
+        <div class="grid grid-cols-2 p-5 pt-4 gap-0">
+          <div class="pr-5 border-r border-outline-variant/50">
+            <p class="text-label-sm text-secondary uppercase tracking-wider mb-3">Pending ({{ pending_topics|length }})</p>
+            {% if pending_topics %}
+            <ul class="space-y-2">
+              {% for topic in pending_topics %}
+              <li class="flex items-center justify-between gap-2 group">
+                <span class="text-body-sm text-on-background flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-outline" style="font-size:18px">check_box_outline_blank</span>
+                  {{ topic.name }}
+                  {% if topic.is_custom %}<span class="text-label-sm text-secondary">(custom)</span>{% endif %}
+                </span>
+                {% if current_user.role == 'teacher' %}
+                <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                  <form action="{{ url_for('teacher.toggle_topic', topic_id=topic.id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="p-1 rounded text-primary hover:bg-cta-light transition-colors" title="Mark Completed">
+                      <span class="material-symbols-outlined" style="font-size:16px">check_circle</span>
+                    </button>
+                  </form>
+                  <button id="quiz-btn-{{ topic.id }}" class="p-1 rounded text-primary hover:bg-primary/10 transition-colors" title="Generate AI Quiz">
+                    <span class="material-symbols-outlined" style="font-size:16px">bolt</span>
                   </button>
+                  <form action="{{ url_for('teacher.delete_topic', topic_id=topic.id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="p-1 rounded text-error hover:bg-error-container transition-colors" title="Remove">
+                      <span class="material-symbols-outlined" style="font-size:16px">close</span>
+                    </button>
+                  </form>
                 </div>
-              </div>
-            </form>
-          </div>
-
-          <!-- Take Attendance -->
-          <div class="mt-4 pt-4 border-t border-outline-variant">
-            <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-2">Record Attendance</p>
-            <form action="{{ url_for('teacher_content.create_session', batch_id=batch.id) }}" method="POST" class="flex gap-2">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="date" name="session_date" required
-                class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-              <input type="text" name="label" placeholder="Label (optional)"
-                class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-              <button type="submit" class="px-4 py-2 bg-surface-container border border-outline-variant text-on-background rounded-lg text-body-sm font-semibold hover:bg-primary hover:text-white hover:border-primary transition-all whitespace-nowrap">
-                <span class="material-symbols-outlined text-base align-middle">how_to_reg</span>
-                Take
-              </button>
-            </form>
-            {% if batch.sessions %}
-            <div class="mt-2 space-y-1">
-              {% for s in batch.sessions | sort(attribute='date', reverse=True) %}{% if loop.index <= 3 %}
-              <a href="{{ url_for('teacher_content.take_attendance', session_id=s.id) }}"
-                 class="flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-surface-container-low group text-body-sm">
-                <span class="text-zinc-500 group-hover:text-on-surface">{{ s.label or 'Session' }} · {{ s.date.strftime('%d %b') }}</span>
-                <span class="text-xs text-secondary">{{ s.attendance|selectattr('is_present')|list|length }}/{{ s.attendance|length }}</span>
-              </a>
-              {% endif %}{% endfor %}
-            </div>
+                {% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-body-sm text-secondary">No pending topics.</p>
             {% endif %}
           </div>
-
-          <!-- Create Exam -->
-          <div class="mt-4 pt-4 border-t border-outline-variant">
-            <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-2">Create Exam</p>
-            <form action="{{ url_for('teacher_content.create_exam', batch_id=batch.id) }}" method="POST" class="space-y-2">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="text" name="name" placeholder="Exam name" required
-                class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-              <div class="flex gap-2">
-                <input type="date" name="date" required
-                  class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <input type="number" name="total_marks" placeholder="Total marks" min="1" required
-                  class="w-32 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <button type="submit" class="px-4 py-2 bg-surface-container border border-outline-variant text-on-background rounded-lg text-body-sm font-semibold hover:bg-primary hover:text-white hover:border-primary transition-all whitespace-nowrap">
-                  Create
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <!-- Link Self-Registered Student -->
-          <div class="mt-4 pt-4 border-t border-outline-variant">
-            <div class="flex items-center justify-between mb-2">
-              <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider">Link Student</p>
-              <span class="bg-primary/10 text-primary text-[10px] font-bold px-1.5 py-0.5 rounded">NEW</span>
-            </div>
-            <form action="{{ url_for('teacher.link_student_by_code', batch_id=batch.id) }}" method="POST" class="flex gap-2">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="text" name="student_code" placeholder="Enter STU-XXXXXX" required
-                class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary uppercase font-mono">
-              <button type="submit" class="px-4 py-2 bg-cta text-white rounded-lg text-body-sm font-semibold hover:bg-cta-dark transition-all whitespace-nowrap">
-                Link
-              </button>
-            </form>
-            <p class="mt-1.5 text-[10px] text-secondary leading-tight">Link a student who signed up independently using their unique code.</p>
+          <div class="pl-5">
+            <p class="text-label-sm text-secondary uppercase tracking-wider mb-3">Completed ({{ covered_topics|length }})</p>
+            {% if covered_topics %}
+            <ul class="space-y-2">
+              {% for topic in covered_topics %}
+              <li class="flex items-center justify-between gap-2 group">
+                <span class="text-body-sm text-secondary line-through flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-primary" style="font-size:18px">check_circle</span>
+                  {{ topic.name }}
+                </span>
+                {% if current_user.role == 'teacher' %}
+                  <button id="quiz-btn-{{ topic.id }}" class="p-1 rounded text-primary hover:bg-primary/10 transition-colors" title="Generate AI Quiz">
+                    <span class="material-symbols-outlined" style="font-size:16px">bolt</span>
+                  </button>
+                  <form action="{{ url_for('teacher.toggle_topic', topic_id=topic.id) }}" method="POST" class="opacity-0 group-hover:opacity-100 transition-opacity">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="p-1 rounded text-secondary hover:bg-surface-container transition-colors" title="Mark Pending">
+                      <span class="material-symbols-outlined" style="font-size:16px">undo</span>
+                    </button>
+                  </form>
+                {% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-body-sm text-secondary">No completed topics yet.</p>
+            {% endif %}
           </div>
         </div>
-        {% endfor %}
       </div>
-      {% else %}
-      <div class="text-center py-8 text-secondary">
-        <p class="text-body-sm">No batches yet. Create one above to start grouping students.</p>
+    </div>
+
+    <!-- Tab 2: Student Roster Content -->
+    <div id="tab-roster-content" class="hidden space-y-8">
+      <!-- Students & Marks -->
+      <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
+        <div class="px-5 py-4 border-b border-outline-variant flex justify-between items-center bg-zinc-50/50">
+          <h2 class="text-h3 font-semibold text-on-background">Students & Marks</h2>
+          {% if current_user.role == 'teacher' %}
+          <button id="btn-toggle-enroll" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:bg-primary-dark text-white text-xs font-semibold rounded-lg transition-all focus:outline-none shadow-sm cursor-pointer">
+            <span class="material-symbols-outlined text-[16px]">add</span>
+            Enroll Student
+          </button>
+          {% endif %}
+        </div>
+
+        {% if current_user.role == 'teacher' %}
+        <div id="enroll-form-container" class="max-h-0 opacity-0 overflow-hidden transition-all duration-300 ease-in-out bg-zinc-50/30">
+          <form action="{{ url_for('teacher.add_student', course_id=course.id) }}" method="POST" class="p-5 space-y-4 border-b border-outline-variant">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Student Name</label>
+                <input type="text" name="student_name" placeholder="Enter student name" required
+                  class="w-full px-3.5 py-2.5 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Roll Number (Optional)</label>
+                <input type="text" name="roll_number" placeholder="e.g. Roll 24"
+                  class="w-full px-3.5 py-2.5 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Parent WhatsApp Number (Optional)</label>
+              <div class="flex gap-3">
+                <input type="text" name="parent_phone" placeholder="e.g. 911234567890"
+                  class="flex-1 px-3.5 py-2.5 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                <button type="submit" class="h-[42px] px-5 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-dark transition-all whitespace-nowrap">
+                  Enroll Student
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+        {% endif %}
+
+        {% if students %}
+        <div class="divide-y divide-outline-variant/30">
+          {% for student in students %}
+          <div id="student-{{ student.id }}">
+            <div class="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-surface-container-low transition-colors js-student-toggle"
+              data-student-id="{{ student.id }}">
+              <div class="flex items-center gap-3">
+                <div class="h-9 w-9 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant text-label-md font-bold flex-shrink-0">
+                  {{ student.name[0]|upper }}
+                </div>
+                <p class="text-body-sm font-semibold text-on-background">
+                  {{ student.name }}
+                  {% if student.roll_number %}
+                  <span class="text-label-sm text-secondary font-normal ml-1">{{ student.roll_number }}</span>
+                  {% endif %}
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-label-sm font-semibold
+                  {% if student in needs_support %}bg-error-container text-on-error-container
+                  {% elif student in top_performers %}bg-cta-light text-primary-dark
+                  {% else %}bg-secondary-container text-on-secondary-container{% endif %}">
+                  {{ "%.1f"|format(student.average_percentage) }}%
+                </span>
+                {% if current_user.role == 'teacher' %}
+                <button class="px-3 py-1.5 bg-primary text-white rounded-lg text-label-md hover:bg-primary-container transition-colors js-ai-insight js-stop-prop"
+                  data-student-id="{{ student.id }}">
+                  ✨ AI
+                </button>
+                {% if student.parent_phone %}
+                <a href="https://wa.me/{{ student.parent_phone }}?text={{ ('Hello! Here is the latest progress update for ' ~ student.name ~ ' from TutorTrack. Avg: ' ~ '%.1f'|format(student.average_percentage) ~ '%. View Dashboard: ' ~ request.host_url ~ 'course/' ~ course.id)|urlencode }}"
+                  target="_blank" class="js-stop-prop px-3 py-1.5 rounded-lg text-label-md text-white transition-colors whitespace-nowrap"
+                  style="background-color:#25D366">
+                  WhatsApp
+                </a>
+                {% endif %}
+                {% endif %}
+              </div>
+            </div>
+            <div class="student-detail hidden px-5 pb-5 bg-surface-container-low/50">
+              {% if student.test_records %}
+              <table class="w-full mb-4 mt-2">
+                <thead>
+                  <tr class="border-b border-outline-variant">
+                    <th class="text-left py-2 text-label-sm text-secondary uppercase tracking-wider">Date</th>
+                    <th class="text-left py-2 text-label-sm text-secondary uppercase tracking-wider">Topic</th>
+                    <th class="text-left py-2 text-label-sm text-secondary uppercase tracking-wider">Score</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant/30">
+                  {% for record in student.test_records|reverse %}
+                  <tr>
+                    <td class="py-2.5 text-body-sm text-secondary">{{ record.test_date.strftime('%Y-%m-%d') }}</td>
+                    <td class="py-2.5 text-body-sm text-on-background">{{ record.topic_name or 'N/A' }}</td>
+                    <td class="py-2.5 text-body-sm font-semibold text-on-background">{{ record.marks_obtained }}/{{ record.total_marks }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+              {% else %}
+              <p class="text-body-sm text-secondary mt-2 mb-4">No test records yet.</p>
+              {% endif %}
+              {% if current_user.role == 'teacher' %}
+              <form action="{{ url_for('teacher.add_marks', student_id=student.id) }}" method="POST" class="space-y-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="grid grid-cols-4 gap-2">
+                  <input type="text" name="topic_name" placeholder="Test Topic" required
+                    class="col-span-2 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  <input type="number" name="marks_obtained" placeholder="Marks" required
+                    class="px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  <input type="number" name="total_marks" value="100" placeholder="Total"
+                    class="px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                </div>
+                <div class="flex gap-2">
+                  <input type="date" name="test_date" required
+                    class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  <button type="submit" class="px-5 py-2 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap">
+                    Add Record
+                  </button>
+                </div>
+              </form>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-12 text-secondary">
+          <p class="text-body-sm">No students yet. Add one above.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Batch Management (teacher only) -->
+      {% if current_user.role == 'teacher' %}
+      <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
+        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
+          <div>
+            <h2 class="text-h3 font-semibold text-on-background">Batches</h2>
+            <p class="text-label-sm text-secondary mt-0.5">Group students &amp; generate Family Codes for app login</p>
+          </div>
+        </div>
+
+        <!-- Create batch -->
+        <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low">
+          <form action="{{ url_for('teacher.create_batch', course_id=course.id) }}" method="POST" class="flex flex-wrap gap-2 items-end">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="flex-1 min-w-[200px]">
+              <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-1">Batch Name</label>
+              <input type="text" name="batch_name" placeholder="e.g. Batch A, Morning Group" required
+                class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+            </div>
+            <div class="w-32">
+              <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-1">Grade</label>
+              <select name="grade" required class="w-full px-3 py-2 h-10 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                <option value="" disabled>Select Grade</option>
+                <option value="11" {% if course.grade_level == 11 %}selected{% endif %}>11</option>
+                <option value="12" {% if course.grade_level == 12 %}selected{% endif %}>12</option>
+              </select>
+            </div>
+            <div class="w-48">
+              <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-1">Subject</label>
+              <select name="subject" required class="w-full px-3 py-2 h-10 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                <option value="" disabled>Select Subject</option>
+                <option value="Mathematics" {% if course.subject == 'Mathematics' %}selected{% endif %}>Mathematics</option>
+                <option value="Physics" {% if course.subject == 'Physics' %}selected{% endif %}>Physics</option>
+                <option value="Chemistry" {% if course.subject == 'Chemistry' %}selected{% endif %}>Chemistry</option>
+                <option value="Biology" {% if course.subject == 'Biology' %}selected{% endif %}>Biology</option>
+                <option value="Economics" {% if course.subject == 'Economics' %}selected{% endif %}>Economics</option>
+                <option value="Accountancy" {% if course.subject == 'Accountancy' %}selected{% endif %}>Accountancy</option>
+                <option value="Business Studies" {% if course.subject == 'Business Studies' %}selected{% endif %}>Business Studies</option>
+              </select>
+            </div>
+            <button type="submit" class="h-10 px-4 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap">
+              Create Batch
+            </button>
+          </form>
+        </div>
+
+        {% if course.batches %}
+        <div class="divide-y divide-outline-variant/30">
+          {% for batch in course.batches %}
+          <div class="px-5 py-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-semibold text-on-background text-body-sm">{{ batch.name }}</h3>
+              <span class="text-label-sm text-secondary">{{ batch.students|length }} student{{ 's' if batch.students|length != 1 }}</span>
+            </div>
+
+            <!-- Students in this batch -->
+            {% if batch.students %}
+            <div class="mb-4 space-y-2">
+              {% for sp in batch.students %}
+              <div class="flex items-center justify-between py-2.5 px-3 rounded-lg bg-surface-container-low border border-outline-variant/50">
+                <div class="flex items-center gap-3">
+                  <div class="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-label-md font-bold flex-shrink-0">
+                    {{ sp.name[0]|upper }}
+                  </div>
+                  <div>
+                    <p class="text-body-sm font-semibold text-on-background">{{ sp.name }}</p>
+                    {% if sp.age %}<p class="text-label-sm text-secondary">Age {{ sp.age }}</p>{% endif %}
+                  </div>
+                </div>
+                <div class="flex items-center gap-3">
+                  <div class="text-right">
+                    <p class="text-label-sm text-secondary mb-0.5">Family Code</p>
+                    <code class="family-code-display text-label-sm font-bold text-primary tracking-widest bg-primary/5 px-2 py-0.5 rounded">{{ sp.family_access_code }}</code>
+                    <p class="text-label-sm mt-0.5
+                      {% if sp.account_status == 'active' %}text-primary{% else %}text-secondary{% endif %}">
+                      {{ sp.account_status.title() }}
+                    </p>
+                  </div>
+                  <form action="{{ url_for('teacher.delete_student_from_roster', student_id=sp.id) }}" method="POST"
+                        class="js-remove-student-form" data-name="{{ sp.name }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" title="Remove student"
+                      class="p-1.5 rounded-lg text-secondary hover:text-red-600 hover:bg-red-50 transition-all">
+                      <i class="ph ph-trash" style="font-size:16px;"></i>
+                    </button>
+                  </form>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-body-sm text-secondary mb-4">No students in this batch yet.</p>
+            {% endif %}
+
+            <!-- Add student to batch -->
+            <form action="{{ url_for('teacher.add_student_to_batch', batch_id=batch.id) }}" method="POST" class="flex gap-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="text" name="student_name" placeholder="Student name" required
+                class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+              <input type="number" name="age" placeholder="Age" min="1" max="25"
+                class="w-20 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+              <button type="submit" class="px-4 py-2 bg-surface-container border border-outline-variant text-on-background rounded-lg text-body-sm font-semibold hover:bg-primary hover:text-white hover:border-primary transition-all whitespace-nowrap">
+                Add
+              </button>
+            </form>
+
+            <!-- Bulk Import CSV Section -->
+            <div class="mt-4 pt-3 border-t border-dashed border-outline-variant">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-label-sm font-semibold text-secondary flex items-center gap-1.5">
+                  <i class="ph ph-file-csv text-primary" style="font-size:16px;"></i>
+                  Bulk Onboarding
+                </span>
+                {% if current_user.plan_type not in ['center', 'enterprise'] %}
+                <span class="text-[9px] font-black text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 uppercase tracking-wider">Premium</span>
+                {% endif %}
+              </div>
+              
+              <form action="{{ url_for('teacher.bulk_onboard', batch_id=batch.id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="flex-1 relative">
+                  <input type="file" name="csv_file" accept=".csv" required id="csv_file_{{ batch.id }}"
+                    class="absolute inset-0 opacity-0 w-full h-full cursor-pointer z-10"
+                    {% if current_user.plan_type not in ['center', 'enterprise'] %}disabled{% endif %}>
+                  <div class="px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-zinc-50 flex items-center justify-between hover:bg-zinc-100 transition-colors">
+                    <span class="text-zinc-400 text-xs truncate select-none file-name-display_{{ batch.id }}">Choose spreadsheet (.csv)...</span>
+                    <i class="ph ph-upload text-zinc-400" style="font-size:16px;"></i>
+                  </div>
+                </div>
+                <button type="submit" 
+                  class="px-4 py-2 text-body-sm font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap
+                  {% if current_user.plan_type in ['center', 'enterprise'] %}
+                  bg-primary text-white hover:bg-primary/90 shadow-sm
+                  {% else %}
+                  bg-zinc-100 text-zinc-400 cursor-not-allowed border border-zinc-200
+                  {% endif %}"
+                  {% if current_user.plan_type not in ['center', 'enterprise'] %}disabled{% endif %}>
+                  Import CSV
+                </button>
+              </form>
+              <script nonce="{{ csp_nonce() }}">
+                document.getElementById('csv_file_{{ batch.id }}')?.addEventListener('change', function(e) {
+                  const fileName = e.target.files[0]?.name || 'Choose spreadsheet (.csv)...';
+                  document.querySelector('.file-name-display_{{ batch.id }}').textContent = fileName;
+                });
+              </script>
+            </div>
+
+            <!-- Assign Homework -->
+            <div class="mt-5 pt-4 border-t border-outline-variant">
+              <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-2">Assign Homework</p>
+              <form action="{{ url_for('teacher_content.create_homework', batch_id=batch.id) }}" method="POST" class="space-y-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="title" placeholder="Homework title" required
+                  class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                <textarea name="description" placeholder="Description (optional)" rows="2"
+                  class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"></textarea>
+                <input type="url" name="resource_url" placeholder="Reference URL (optional)"
+                  class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                <div class="flex flex-col gap-3">
+                  <div class="flex items-center gap-2 px-1">
+                    <input type="checkbox" name="notify_parents" id="notify_parents_{{ batch.id }}" class="w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary/20">
+                    <label for="notify_parents_{{ batch.id }}" class="text-label-sm text-secondary cursor-pointer">Notify parents via email</label>
+                  </div>
+                  <div class="flex gap-2">
+                    <input type="date" name="due_date" required
+                      class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                    <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary/90 transition-all whitespace-nowrap">
+                      Assign
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <!-- Take Attendance -->
+            <div class="mt-4 pt-4 border-t border-outline-variant">
+              <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-2">Record Attendance</p>
+              <form action="{{ url_for('teacher_content.create_session', batch_id=batch.id) }}" method="POST" class="flex gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="date" name="session_date" required
+                  class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                <input type="text" name="label" placeholder="Label (optional)"
+                  class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                <button type="submit" class="px-4 py-2 bg-surface-container border border-outline-variant text-on-background rounded-lg text-body-sm font-semibold hover:bg-primary hover:text-white hover:border-primary transition-all whitespace-nowrap">
+                  <span class="material-symbols-outlined text-base align-middle">how_to_reg</span>
+                  Take
+                </button>
+              </form>
+              {% if batch.sessions %}
+              <div class="mt-2 space-y-1">
+                {% for s in batch.sessions | sort(attribute='date', reverse=True) %}{% if loop.index <= 3 %}
+                <a href="{{ url_for('teacher_content.take_attendance', session_id=s.id) }}"
+                   class="flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-surface-container-low group text-body-sm">
+                  <span class="text-zinc-500 group-hover:text-on-surface">{{ s.label or 'Session' }} · {{ s.date.strftime('%d %b') }}</span>
+                  <span class="text-xs text-secondary">{{ s.attendance|selectattr('is_present')|list|length }}/{{ s.attendance|length }}</span>
+                </a>
+                {% endif %}{% endfor %}
+              </div>
+              {% endif %}
+            </div>
+
+            <!-- Create Exam -->
+            <div class="mt-4 pt-4 border-t border-outline-variant">
+              <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-2">Create Exam</p>
+              <form action="{{ url_for('teacher_content.create_exam', batch_id=batch.id) }}" method="POST" class="space-y-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="name" placeholder="Exam name" required
+                  class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                <div class="flex gap-2">
+                  <input type="date" name="date" required
+                    class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  <input type="number" name="total_marks" placeholder="Total marks" min="1" required
+                    class="w-32 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  <button type="submit" class="px-4 py-2 bg-surface-container border border-outline-variant text-on-background rounded-lg text-body-sm font-semibold hover:bg-primary hover:text-white hover:border-primary transition-all whitespace-nowrap">
+                    Create
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Link Self-Registered Student -->
+            <div class="mt-4 pt-4 border-t border-outline-variant">
+              <div class="flex items-center justify-between mb-2">
+                <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider">Link Student</p>
+                <span class="bg-primary/10 text-primary text-[10px] font-bold px-1.5 py-0.5 rounded">NEW</span>
+              </div>
+              <form action="{{ url_for('teacher.link_student_by_code', batch_id=batch.id) }}" method="POST" class="flex gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="student_code" placeholder="Enter STU-XXXXXX" required
+                  class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary uppercase font-mono">
+                <button type="submit" class="px-4 py-2 bg-cta text-white rounded-lg text-body-sm font-semibold hover:bg-cta-dark transition-all whitespace-nowrap">
+                  Link
+                </button>
+              </form>
+              <p class="mt-1.5 text-[10px] text-secondary leading-tight">Link a student who signed up independently using their unique code.</p>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-8 text-secondary">
+          <p class="text-body-sm">No batches yet. Create one above to start grouping students.</p>
+        </div>
+        {% endif %}
       </div>
       {% endif %}
     </div>
-    {% endif %}
 
   </div>
 
   <!-- Right Rail (4 cols) -->
-  <div class="col-span-4 space-y-5">
+  <div class="col-span-4 space-y-8">
 
-    <!-- AI Focus Assistant -->
-    <div class="bg-primary-dark rounded-xl overflow-hidden stripe-shadow">
-      <div class="px-5 py-4 border-b border-primary-dark/60">
-        <p class="text-label-sm text-white/70 uppercase tracking-wider mb-0.5">AI Focus Assistant</p>
-        <h3 class="text-h3 font-semibold text-white">Teaching Insights</h3>
-      </div>
-      <div class="px-5 py-5">
-        <p class="text-body-sm text-white/70 leading-relaxed">
-          Select a student and tap <strong class="text-white/80">✨ AI</strong> to get personalized recommendations based on their test performance.
-        </p>
-      </div>
-    </div>
-
-    <!-- Performance Analytics -->
+    <!-- Class Insights (Merged AI Assistant + Performance Analytics) -->
     <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
-      <div class="px-5 py-4 border-b border-outline-variant">
-        <h3 class="text-h3 font-semibold text-on-background">Performance</h3>
+      <!-- Title Header -->
+      <div class="px-5 py-4 border-b border-outline-variant bg-[#FAFAFA] flex items-center justify-between">
+        <h3 class="text-h3 font-semibold text-on-background flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[20px]">insights</span>
+          Class Insights
+        </h3>
       </div>
+      
+      <!-- AI Insight Card Body -->
+      <div class="p-5 bg-zinc-950 text-white relative border-b border-outline-variant">
+        <div class="flex justify-between items-center mb-3">
+          <p class="text-label-sm text-white/50 uppercase tracking-wider font-bold">AI Focus Assistant</p>
+          <span class="material-symbols-outlined text-white/40" style="font-size:20px;">insights</span>
+        </div>
+        <div id="ai-focus-assistant-body">
+          <p class="text-body-sm text-white/70 leading-relaxed">
+            Select a student and tap <strong class="text-white/80">✨ AI</strong> to get personalized recommendations based on their test performance.
+          </p>
+        </div>
+      </div>
+      
+      <!-- Performance Analytics Body -->
       <div class="p-5 {% if is_trial_expired %}relative{% endif %}">
-        <div {% if is_trial_expired %}style="filter:blur(4px);pointer-events:none"{% endif %}>
-          <div class="mb-5">
-            <p class="text-label-sm text-secondary uppercase tracking-wider mb-2">Needs Support</p>
+        <div {% if is_trial_expired %}style="filter:blur(4px);pointer-events:none"{% endif %} class="space-y-6">
+          <!-- Needs Support Section -->
+          <div>
+            <div class="flex items-center gap-1.5 mb-2.5">
+              <span class="w-2 h-2 rounded-full bg-error"></span>
+              <p class="text-label-sm text-secondary uppercase tracking-wider font-bold">Needs Support</p>
+            </div>
             {% if needs_support %}
             <ul class="space-y-2">
               {% for s in needs_support %}
-              <li class="flex items-center justify-between">
-                <span class="text-body-sm text-on-background">{{ s.name }}</span>
-                <span class="text-label-sm font-semibold text-error">{{ "%.1f"|format(s.average_percentage) }}%</span>
+              <li class="flex items-center justify-between py-1 border-b border-zinc-100/50 last:border-0">
+                <span class="text-body-sm text-on-background font-medium">{{ s.name }}</span>
+                <span class="text-label-sm font-bold text-error bg-error/10 px-2 py-0.5 rounded">{{ "%.1f"|format(s.average_percentage) }}%</span>
               </li>
               {% endfor %}
             </ul>
             {% else %}
-            <p class="text-body-sm text-secondary">No students flagged.</p>
+            <p class="text-body-sm text-secondary italic">No students flagged.</p>
             {% endif %}
           </div>
+          
+          <!-- Top Performers Section -->
           <div>
-            <p class="text-label-sm text-secondary uppercase tracking-wider mb-2">Top Performers</p>
+            <div class="flex items-center gap-1.5 mb-2.5">
+              <span class="w-2 h-2 rounded-full bg-primary"></span>
+              <p class="text-label-sm text-secondary uppercase tracking-wider font-bold">Top Performers</p>
+            </div>
             {% if top_performers %}
             <ul class="space-y-2">
               {% for s in top_performers %}
-              <li class="flex items-center justify-between">
-                <span class="text-body-sm text-on-background">{{ s.name }}</span>
-                <span class="text-label-sm font-semibold text-primary">{{ "%.1f"|format(s.average_percentage) }}%</span>
+              <li class="flex items-center justify-between py-1 border-b border-zinc-100/50 last:border-0">
+                <span class="text-body-sm text-on-background font-medium">{{ s.name }}</span>
+                <span class="text-label-sm font-bold text-primary bg-primary/10 px-2 py-0.5 rounded">{{ "%.1f"|format(s.average_percentage) }}%</span>
               </li>
               {% endfor %}
             </ul>
             {% else %}
-            <p class="text-body-sm text-secondary">Need more test data.</p>
+            <p class="text-body-sm text-secondary italic">Need more test data.</p>
             {% endif %}
           </div>
         </div>
+        
         {% if is_trial_expired %}
-        <div class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
+        <div class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-white/95 backdrop-blur-sm">
           <p class="text-h3 font-semibold text-on-background mb-2">Analytics Locked</p>
           <p class="text-body-sm text-secondary mb-4">Trial expired. Upgrade to unlock analytics.</p>
           <button id="btn-upgrade-plan"
-            class="px-4 py-2 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary-container transition-colors">
+            class="px-4 py-2 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary-container transition-colors shadow-sm">
             Upgrade Plan
           </button>
         </div>
@@ -546,21 +607,13 @@
       </div>
     </div>
 
-    {% if current_user.role == 'teacher' %}
-    <button id="btn-open-ticket-modal"
-      class="w-full px-5 py-3 bg-white border border-outline-variant rounded-xl text-body-sm text-secondary hover:bg-surface-container-low transition-colors stripe-shadow flex items-center gap-2">
-      <span class="material-symbols-outlined" style="font-size:18px">support_agent</span>
-      Raise a Support Ticket
-    </button>
-    {% endif %}
-
   </div>
 </div>
 {% endblock %}
 
 {% block after_main %}
 <!-- Ticket Modal -->
-<div id="ticketModal" class="fixed inset-0 bg-black/40 z-50 items-center justify-center" style="display:none">
+<div id="ticketModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 items-center justify-center" style="display:none">
   <div class="bg-white rounded-2xl stripe-shadow p-6 w-full max-w-md mx-4 relative">
     <button id="btn-close-ticket-modal"
       class="absolute top-4 right-4 p-1 text-secondary hover:text-on-background transition-colors">
@@ -586,8 +639,8 @@
   </div>
 </div>
 
-<!-- AI Insight Modal -->
-<div id="aiModal" class="fixed inset-0 bg-black/40 z-50 items-center justify-center" style="display:none">
+<!-- AI Insight Modal (Kept for fallback and styled to be fully isolated and high z-index) -->
+<div id="aiModal" class="fixed inset-0 bg-black/95 backdrop-blur-md z-[100] items-center justify-center" style="display:none">
   <div class="bg-white rounded-2xl stripe-shadow p-6 w-full max-w-md mx-4 relative">
     <button id="btn-close-ai-modal" class="absolute top-4 right-4 p-1 text-secondary hover:text-on-background transition-colors">
       <span class="material-symbols-outlined">close</span>
@@ -609,41 +662,135 @@ function toggleStudent(id) {
 }
 
 async function getAIInsight(studentId) {
-  const modal = document.getElementById('aiModal');
-  const loading = document.getElementById('aiLoading');
-  const result = document.getElementById('aiResult');
+  // Option 2: Redirect to the right-hand sidebar card
+  const sidebarBody = document.getElementById('ai-focus-assistant-body');
+  if (!sidebarBody) return;
 
-  modal.style.display = 'flex';
-  loading.style.display = 'flex';
-  while (result.firstChild) result.removeChild(result.firstChild);
+  // Extract student name from the student row toggle element
+  const studentRow = document.querySelector(`[data-student-id="${studentId}"].js-student-toggle`);
+  let studentName = "Student";
+  if (studentRow) {
+    const nameEl = studentRow.querySelector('.text-body-sm.font-semibold');
+    if (nameEl) {
+      studentName = nameEl.textContent.trim().split('\n')[0].trim();
+    }
+  }
+
+  // Update sidebar to loading state
+  sidebarBody.innerHTML = `
+    <div class="py-4 flex flex-col items-center gap-3">
+      <div class="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div>
+      <p class="text-body-sm text-white/70 text-center">Analyzing ${studentName} with AI...</p>
+    </div>
+  `;
 
   try {
     const response = await fetch('/ai_insight/' + studentId);
     const data = await response.json();
     
-    loading.style.display = 'none';
-    const p = document.createElement('p');
-    p.className = 'text-body-sm text-on-background leading-relaxed';
-    p.style.whiteSpace = 'pre-wrap';
-    
     if (!response.ok) {
-        p.textContent = data.error || data.details || 'An error occurred while fetching AI insight.';
-        p.className = 'text-body-sm text-error';
-    } else if (data.error) {
-        p.textContent = data.error;
-        p.className = 'text-body-sm text-error';
+        let errMsg = data.error || data.details || 'An error occurred while fetching AI insight.';
+        sidebarBody.innerHTML = `
+          <div class="space-y-3">
+            <p class="text-label-sm text-red-300 uppercase tracking-wider font-bold">AI Assistant Error</p>
+            <p class="text-body-sm text-red-200 leading-relaxed">${errMsg}</p>
+            <button onclick="restoreSidebarDefault()" class="mt-2 px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-[10px] uppercase font-bold tracking-wider transition-colors">
+              Clear Insight
+            </button>
+          </div>
+        `;
     } else {
-        p.textContent = data.insight;
+        const formattedText = data.insight;
+        sidebarBody.innerHTML = `
+          <div class="space-y-3">
+            <p class="text-label-sm text-white/50 uppercase tracking-wider font-bold">Insight for ${studentName}</p>
+            <p class="text-body-sm text-white leading-relaxed whitespace-pre-wrap">${formattedText}</p>
+            <button onclick="restoreSidebarDefault()" class="mt-2 px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-[10px] uppercase font-bold tracking-wider transition-colors">
+              Clear Insight
+            </button>
+          </div>
+        `;
     }
-    result.appendChild(p);
   } catch (err) {
-    loading.style.display = 'none';
-    const p = document.createElement('p');
-    p.className = 'text-body-sm text-error';
-    p.textContent = 'A network error occurred. Please try again later.';
-    result.appendChild(p);
+    sidebarBody.innerHTML = `
+      <div class="space-y-3">
+        <p class="text-label-sm text-red-300 uppercase tracking-wider font-bold">Network Error</p>
+        <p class="text-body-sm text-red-200 leading-relaxed">A network error occurred. Please try again later.</p>
+        <button onclick="restoreSidebarDefault()" class="mt-2 px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-[10px] uppercase font-bold tracking-wider transition-colors">
+          Clear Insight
+        </button>
+      </div>
+    `;
   }
 }
+
+function restoreSidebarDefault() {
+  const sidebarBody = document.getElementById('ai-focus-assistant-body');
+  if (sidebarBody) {
+    sidebarBody.innerHTML = `
+      <p class="text-body-sm text-white/70 leading-relaxed">
+        Select a student and tap <strong class="text-white/80">✨ AI</strong> to get personalized recommendations based on their test performance.
+      </p>
+    `;
+  }
+}
+
+function switchTab(tab) {
+  const syllabusBtn = document.getElementById('tab-syllabus-btn');
+  const rosterBtn = document.getElementById('tab-roster-btn');
+  const syllabusContent = document.getElementById('tab-syllabus-content');
+  const rosterContent = document.getElementById('tab-roster-content');
+  if (!syllabusBtn || !rosterBtn) return;
+
+  const activeClasses = ['bg-white', 'text-zinc-900', 'shadow-sm', 'border', 'border-zinc-200/20'];
+  const inactiveClasses = ['text-zinc-500', 'hover:text-zinc-900'];
+
+  if (tab === 'syllabus') {
+    if (syllabusContent) syllabusContent.classList.remove('hidden');
+    if (rosterContent) rosterContent.classList.add('hidden');
+    
+    syllabusBtn.classList.remove(...inactiveClasses);
+    syllabusBtn.classList.add(...activeClasses);
+    
+    rosterBtn.classList.remove(...activeClasses);
+    rosterBtn.classList.add(...inactiveClasses);
+    localStorage.setItem('active_course_tab_' + '{{ course.id }}', 'syllabus');
+  } else {
+    if (rosterContent) rosterContent.classList.remove('hidden');
+    if (syllabusContent) syllabusContent.classList.add('hidden');
+    
+    rosterBtn.classList.remove(...inactiveClasses);
+    rosterBtn.classList.add(...activeClasses);
+    
+    syllabusBtn.classList.remove(...activeClasses);
+    syllabusBtn.classList.add(...inactiveClasses);
+    localStorage.setItem('active_course_tab_' + '{{ course.id }}', 'roster');
+  }
+}
+
+// Load active tab on page load
+document.addEventListener('DOMContentLoaded', function() {
+  const activeTab = localStorage.getItem('active_course_tab_' + '{{ course.id }}') || 'syllabus';
+  switchTab(activeTab);
+
+  // Enroll Student form toggle (smooth transition)
+  const btnToggleEnroll = document.getElementById('btn-toggle-enroll');
+  const enrollFormContainer = document.getElementById('enroll-form-container');
+  if (btnToggleEnroll && enrollFormContainer) {
+    btnToggleEnroll.addEventListener('click', () => {
+      const isCollapsed = enrollFormContainer.classList.contains('max-h-0');
+      if (isCollapsed) {
+        enrollFormContainer.classList.remove('max-h-0', 'opacity-0');
+        enrollFormContainer.classList.add('max-h-[500px]', 'opacity-100');
+        const firstInput = enrollFormContainer.querySelector('input[name="student_name"]');
+        if (firstInput) firstInput.focus();
+      } else {
+        enrollFormContainer.classList.add('max-h-0', 'opacity-0');
+        enrollFormContainer.classList.remove('max-h-[500px]', 'opacity-100');
+      }
+    });
+  }
+});
 
 function closeAIModal() {
   document.getElementById('aiModal').style.display = 'none';

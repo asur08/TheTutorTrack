@@ -158,3 +158,61 @@ def contact_submit():
         current_app.logger.error(f"Failed to send contact notification: {e}")
         return jsonify({"success": False, "message": "Message could not be sent. Please try again."}), 503
 
+
+@bp.route('/ai_insight/<int:student_id>', methods=['GET'])
+@login_required
+def ai_insight(student_id):
+    from app import db, Student, TestRecord, gemini_client, genai_types, get_ai_service_config
+    
+    if current_user.role != 'teacher':
+        return jsonify({"error": "Unauthorized"}), 403
+
+    student = Student.query.get_or_404(student_id)
+    # verify ownership: student's course user_id must match current_user.id
+    if str(student.course.user_id) != str(current_user.id):
+        return jsonify({"error": "Unauthorized"}), 403
+
+    # Check credit balance
+    if current_user.ai_credits is None or current_user.ai_credits <= 0:
+        return jsonify({
+            "error": "You have used all your AI credits. Please upgrade your plan to continue using AI student insights."
+        }), 402
+
+    # Fetch last 5 test scores for this student
+    records = TestRecord.query.filter_by(student_id=student_id).order_by(TestRecord.test_date.desc()).limit(5).all()
+
+    if not records:
+        return jsonify({"error": f"No test records found for student {student.name}. Add a test record first."}), 404
+
+    # Format data for prompt
+    marks_summary = []
+    for r in reversed(records): # Reverse to be chronological for AI
+        marks_summary.append(f"- {r.test_date} ({r.topic_name}): {r.marks_obtained}/{r.total_marks}")
+    
+    marks_text = "\n".join(marks_summary)
+    
+    prompt = (
+        f"Analyze these test marks for student {student.name}. "
+        f"Identify the overall performance trend and give ONE concise, actionable teaching suggestion.\n\n"
+        f"Recent Marks:\n{marks_text}"
+    )
+
+    try:
+        model_name, temp = get_ai_service_config(current_user)
+        response = gemini_client.models.generate_content(
+            model=model_name or 'gemini-2.0-flash',
+            contents=prompt,
+            config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
+        )
+        insight_text = response.text.strip()
+        
+        # Deduct 1 credit on success
+        current_user.ai_credits = max(0, (current_user.ai_credits or 0) - 1)
+        db.session.commit()
+        
+        return jsonify({"insight": insight_text})
+    except Exception as e:
+        current_app.logger.error(f"Gemini error in ai_insight: {e}")
+        return jsonify({"error": f"Failed to generate insight from Gemini API: {str(e)}"}), 500
+
+
