@@ -61,7 +61,7 @@
 
         {% if current_user.role == 'teacher' %}
         <div class="px-5 pt-4">
-          <form action="{{ url_for('teacher.add_topic', course_id=course.id) }}" method="POST" class="flex gap-2">
+          <form action="{{ url_for('teacher.add_topic', course_id=course.id) }}{% if active_batch %}?batch_id={{ active_batch.id }}{% endif %}" method="POST" class="flex gap-2">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="text" name="topic_name" placeholder="Add custom topic..." required
               class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
@@ -158,7 +158,7 @@
 
         {% if current_user.role == 'teacher' %}
         <div id="enroll-form-container" class="max-h-0 opacity-0 overflow-hidden transition-all duration-300 ease-in-out bg-zinc-50/30">
-          <form action="{{ url_for('teacher.add_student', course_id=course.id) }}" method="POST" class="p-5 space-y-4 border-b border-outline-variant">
+          <form action="{% if active_batch %}{{ url_for('teacher.add_student_to_batch', batch_id=active_batch.id) }}{% else %}{{ url_for('teacher.add_student', course_id=course.id) }}{% endif %}" method="POST" class="p-5 space-y-4 border-b border-outline-variant">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -299,8 +299,8 @@
           <span class="bg-primary/10 text-primary text-[10px] font-bold px-2 py-0.5 rounded">NEW</span>
         </div>
         <div class="p-5">
-          {% if course.batches %}
-            <form action="{{ url_for('teacher.link_student_by_code', batch_id=course.batches[0].id) }}" method="POST" id="link-student-form" class="space-y-4">
+          {% if rendered_batches %}
+            <form action="{{ url_for('teacher.link_student_by_code', batch_id=rendered_batches[0].id) }}" method="POST" id="link-student-form" class="space-y-4">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -308,7 +308,7 @@
                   <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Select Batch</label>
                   <select name="batch_id" id="link-student-batch-select" required 
                     class="w-full h-11 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                    {% for batch in course.batches %}
+                    {% for batch in rendered_batches %}
                       <option value="{{ batch.id }}">{{ batch.name }}</option>
                     {% endfor %}
                   </select>
@@ -348,8 +348,8 @@
     <!-- Tab 3: Homework Content -->
     <div id="tab-homework-content" class="hidden space-y-8">
       {% if current_user.role == 'teacher' %}
-        {% if course.batches %}
-          {% for batch in course.batches %}
+        {% if rendered_batches %}
+          {% for batch in rendered_batches %}
           <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden mb-6">
             <div class="px-5 py-4 border-b border-outline-variant bg-zinc-50/50 flex items-center justify-between">
               <h2 class="text-h3 font-semibold text-on-background">{{ batch.name }} — Homework & Exams</h2>
@@ -444,8 +444,8 @@
     <!-- Tab 4: Attendance Content -->
     <div id="tab-attendance-content" class="hidden space-y-8">
       {% if current_user.role == 'teacher' %}
-        {% if course.batches %}
-          {% for batch in course.batches %}
+        {% if rendered_batches %}
+          {% for batch in rendered_batches %}
           <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden mb-6">
             <div class="px-5 py-4 border-b border-outline-variant bg-zinc-50/50 flex items-center justify-between">
               <h2 class="text-h3 font-semibold text-on-background">{{ batch.name }} — Attendance Tracker</h2>

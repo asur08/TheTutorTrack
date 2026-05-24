@@ -20,22 +20,9 @@ export function TopNavbar() {
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-card px-4 md:px-6">
       <div className="flex items-center gap-4">
         <SidebarTrigger className="md:hidden" />
-        <div className="relative hidden md:block">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Search students, lessons..."
-            className="w-[300px] pl-9 bg-secondary/50 border-transparent focus:bg-background focus:border-input"
-          />
-        </div>
       </div>
 
       <div className="flex items-center gap-3">
-        {/* Mobile search button */}
-        <Button variant="ghost" size="icon" className="md:hidden">
-          <Search className="size-5" />
-          <span className="sr-only">Search</span>
-        </Button>
 
         {/* Notifications */}
         <DropdownMenu>

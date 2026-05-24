@@ -365,35 +365,13 @@
         <button id="btn-open-sidebar" class="lg:hidden p-2 text-zinc-500 hover:bg-zinc-50 rounded-lg transition-colors">
           <span class="material-symbols-outlined">menu</span>
         </button>
-        <div id="global-search-wrap" class="relative w-full max-w-sm hidden md:block transition-all duration-300">
-          <input id="global-search-input"
-                 class="w-full pl-4 pr-10 h-10 bg-zinc-100/50 border border-transparent rounded-lg text-sm transition-all duration-300 placeholder:text-zinc-400 focus:outline-none focus:border-primary/30 focus:ring-[3px] focus:ring-primary/10 focus:bg-white"
-                 placeholder="Search students, classes, reports..." type="text" autocomplete="off"/>
-          <button id="global-search-icon" class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center justify-center text-[#A0AEC0] transition-colors duration-300 cursor-pointer">
-            <span id="search-magnifier" class="material-symbols-outlined text-[18px]">search</span>
-            <svg id="search-loading" class="hidden animate-spin h-4 w-4 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-          </button>
-  
-          <!-- Search Results Dropdown -->
-          <div id="search-results-portal" class="hidden absolute top-full left-0 right-0 mt-2 bg-white/80 backdrop-blur-md border border-zinc-200 rounded-2xl shadow-2xl z-[150] overflow-hidden origin-top">
-            <div id="search-results-list" class="max-h-[400px] overflow-y-auto p-2 space-y-1">
-              <!-- Results injected here -->
-            </div>
-            <div id="search-empty-state" class="hidden p-8 text-center">
-              <p class="text-sm text-zinc-500">No matches found for '<span id="search-term-display" class="font-bold text-zinc-900"></span>'</p>
-            </div>
-          </div>
-        </div>
       </div>
   
       <div class="flex items-center gap-4">
-        <div class="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-white rounded-lg border border-zinc-100 shadow-sm">
+        <button id="btn-calendar-header" class="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-white hover:bg-zinc-50 rounded-lg border border-zinc-100 shadow-sm transition-all duration-200 cursor-pointer">
           <span class="material-symbols-outlined text-zinc-400 text-[16px]">calendar_today</span>
           <span class="text-xs font-bold text-zinc-600">{{ current_date }}</span>
-        </div>
+        </button>
         
         <div class="h-8 w-px bg-zinc-100 mx-1"></div>
   
@@ -730,6 +708,21 @@
         boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1)"
       }
     }).showToast();
+  }
+  // Calendar Button Event Listener
+  var btnCalendarHeader = document.getElementById('btn-calendar-header');
+  if (btnCalendarHeader) {
+    btnCalendarHeader.addEventListener('click', function() {
+      var timelineWidget = document.getElementById('timeline-widget');
+      if (timelineWidget) {
+        timelineWidget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        var scheduleModal = document.getElementById('scheduleClassModal');
+        if (scheduleModal) {
+          scheduleModal.classList.remove('hidden');
+        }
+      }
+    });
   }
 
   // Sidebar open/close

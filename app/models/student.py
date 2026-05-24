@@ -33,6 +33,15 @@ class Student(db.Model):
         return total_perc / len(self.test_records)
 
 
+class SimpleRecord:
+    def __init__(self, id, topic_name, marks_obtained, total_marks, test_date):
+        self.id = id
+        self.topic_name = topic_name
+        self.marks_obtained = marks_obtained
+        self.total_marks = total_marks
+        self.test_date = test_date
+
+
 class StudentProfile(db.Model):
     __tablename__ = "student_profiles"
 
@@ -60,6 +69,40 @@ class StudentProfile(db.Model):
         if not self.student_pin:
             return False
         return check_password_hash(self.student_pin, pin)
+
+    @property
+    def average_percentage(self):
+        from app.models.assessment import Score
+        scores = Score.query.filter_by(student_id=self.id).all()
+        if not scores:
+            return 0.0
+        total_perc = 0.0
+        valid_count = 0
+        for s in scores:
+            if s.exam and s.exam.total_marks > 0:
+                total_perc += (s.marks_obtained / s.exam.total_marks) * 100
+                valid_count += 1
+        return total_perc / valid_count if valid_count > 0 else 0.0
+
+    @property
+    def roll_number(self):
+        return self.family_access_code
+
+    @property
+    def test_records(self):
+        from app.models.assessment import Score
+        scores = Score.query.filter_by(student_id=self.id).all()
+        records = []
+        for s in scores:
+            if s.exam:
+                records.append(SimpleRecord(
+                    id=s.id,
+                    topic_name=s.exam.name,
+                    marks_obtained=s.marks_obtained,
+                    total_marks=s.exam.total_marks,
+                    test_date=s.exam.date
+                ))
+        return records
 
 
 class StudentRoster(db.Model):
