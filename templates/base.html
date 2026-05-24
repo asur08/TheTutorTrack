@@ -57,13 +57,15 @@
         capture_pageview: true,
         autocapture: true,
     });
-    {% if current_user and current_user.is_authenticated %}
+</script>
+{% if current_user and current_user.is_authenticated %}
+<script nonce="{{ csp_nonce() }}">
     posthog.identify('{{ current_user.id }}', {
         email: '{{ current_user.email }}',
         role: '{{ current_user.role }}',
     });
-    {% endif %}
 </script>
+{% endif %}
 {% endif %}
 <script src="https://cdn.tailwindcss.com"></script>
 <script nonce="{{ csp_nonce() }}">
@@ -533,18 +535,28 @@
         <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Select Class / Batch</label>
         <select id="schedule_batch_id_global" required
           class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm">
-          <option value="">Choose a Class/Batch</option>
-          {% for course in all_teacher_courses %}
-          <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
-            {% if course.batches %}
-              {% for b in course.batches %}
-              <option value="{{ b.id }}">{{ b.name }}</option>
-              {% endfor %}
-            {% else %}
-              <option value="course_{{ course.id }}">Default Batch</option>
-            {% endif %}
-          </optgroup>
-          {% endfor %}
+          {% if all_teacher_courses is undefined %}
+            {# Context processor failed to inject — safe fallback #}
+            <option value="" disabled selected>Loading classes...</option>
+          {% elif all_teacher_courses | length == 0 %}
+            {# Teacher has no active classes yet #}
+            <option value="" disabled selected>No active classes found. Create a class first.</option>
+          {% else %}
+            <option value="">Choose a Class/Batch</option>
+            {% for course in all_teacher_courses %}
+              {% if course.batches %}
+                <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
+                  {% for b in course.batches %}
+                    <option value="{{ b.id }}">{{ b.name }}</option>
+                  {% endfor %}
+                </optgroup>
+              {% else %}
+                <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
+                  <option value="course_{{ course.id }}">Class {{ course.grade_level }} – {{ course.subject }} (Default Batch)</option>
+                </optgroup>
+              {% endif %}
+            {% endfor %}
+          {% endif %}
         </select>
       </div>
       <div>
