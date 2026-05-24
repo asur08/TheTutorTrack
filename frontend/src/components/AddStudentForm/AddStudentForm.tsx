@@ -12,6 +12,10 @@ interface AddStudentPayload {
   name: string;
   age: number;
   batch_id: number;
+  classId: number;
+  class_id: number;
+  roll_number?: string;
+  parent_phone?: string;
   parent_whatsapp: string;
   billing_tier: BillingTier; // server WILL re-validate
 }
@@ -46,6 +50,7 @@ export default function AddStudentForm({
 }: AddStudentFormProps) {
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
+  const [rollNumber, setRollNumber] = useState('');
   const [phone, setPhone] = useState<string | undefined>();
   const [phoneError, setPhoneError] = useState<PhoneValidationError | null>(
     null,
@@ -98,6 +103,10 @@ export default function AddStudentForm({
       name: name.trim(),
       age: ageNum,
       batch_id: batchId,
+      classId: batchId,
+      class_id: batchId,
+      roll_number: rollNumber.trim() || undefined,
+      parent_phone: classified.e164,
       parent_whatsapp: classified.e164,
       billing_tier: classified.tier,
     };
@@ -108,6 +117,7 @@ export default function AddStudentForm({
       onCreated?.(data.id);
       setName('');
       setAge('');
+      setRollNumber('');
       setPhone(undefined);
     } catch (err) {
       setSubmitError(
@@ -156,6 +166,19 @@ export default function AddStudentForm({
           value={age}
           onChange={(e) => setAge(e.target.value)}
           className={inputCls}
+        />
+      </div>
+
+      <div>
+        <label htmlFor="student-roll" className={labelCls}>
+          Roll number (optional)
+        </label>
+        <input
+          id="student-roll"
+          value={rollNumber}
+          onChange={(e) => setRollNumber(e.target.value)}
+          className={inputCls}
+          placeholder="e.g. Roll 05"
         />
       </div>
 
