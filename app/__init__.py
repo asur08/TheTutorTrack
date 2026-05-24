@@ -357,6 +357,10 @@ def create_app(test_config=None):
                                                '.xls', '.xlsx', '.png', '.jpg', '.jpeg',
                                                '.gif', '.webp', '.txt', '.csv', '.zip'}
     app.config['SUPABASE_HOMEWORK_BUCKET'] = os.environ.get('SUPABASE_HOMEWORK_BUCKET', 'homework-materials')
+    app.config['UPLOAD_FOLDER'] = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "instance", "uploads"
+    )
 
     if test_config:
         app.config.from_mapping(test_config)

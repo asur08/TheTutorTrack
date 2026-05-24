@@ -22,18 +22,31 @@ import pytest
 # so the wider pytest suite doesn't break for contributors who haven't
 # installed the API-fuzz extras.
 schemathesis = pytest.importorskip('schemathesis')
+from hypothesis import settings, HealthCheck
+import yaml
+from flask import jsonify
 
 OPENAPI_PATH = os.path.join(os.path.dirname(__file__), '..', 'openapi.yaml')
+BASE_URL = os.environ.get('SCHEMATHESIS_BASE_URL')
 
-# Default to the local dev server; override for CI staging targets.
-BASE_URL = os.environ.get('SCHEMATHESIS_BASE_URL', 'http://localhost:5001')
+if BASE_URL:
+    schema = schemathesis.openapi.from_path(OPENAPI_PATH)
+else:
+    from app import app
 
+    if "get_openapi_spec" not in app.view_functions:
+        @app.route("/openapi.json")
+        def get_openapi_spec():
+            with open(OPENAPI_PATH, 'r') as f:
+                spec = yaml.safe_load(f)
+            return jsonify(spec)
 
-schema = schemathesis.openapi.from_path(OPENAPI_PATH)
+    schema = schemathesis.openapi.from_wsgi("/openapi.json", app)
 
 
 @schema.parametrize()
-def test_api_contract(case):
+@settings(suppress_health_check=[HealthCheck.function_scoped_fixture])
+def test_api_contract(case, app):
     """One property-based test per (method, path) combination.
 
     Schemathesis generates random valid AND adversarial payloads, then
@@ -41,7 +54,10 @@ def test_api_contract(case):
     pass `auth_token=...` — endpoints that require auth must reject
     anonymous calls cleanly (302/401/403), never crash with 5xx.
     """
-    response = case.call(base_url=BASE_URL)
+    if BASE_URL:
+        response = case.call(base_url=BASE_URL)
+    else:
+        response = case.call()
     case.validate_response(response)
 
     # Belt-and-braces: NEVER allow a 500 from a bad input.
@@ -49,3 +65,5 @@ def test_api_contract(case):
         f"{case.method} {case.path} returned {response.status_code} "
         f"for body={case.body!r}"
     )
+
+
