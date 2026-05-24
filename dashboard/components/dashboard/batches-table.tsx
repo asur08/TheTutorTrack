@@ -7,7 +7,21 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CircularProgress } from "@/components/dashboard/circular-progress"
 
-const batches = [
+export interface BatchData {
+  id?: number
+  name?: string
+  batch_name?: string
+  subject?: string
+  lastTopic?: string
+  progress?: number
+  status?: "Completed" | "Ongoing" | "Delayed"
+}
+
+interface BatchesTableProps {
+  batches?: BatchData[]
+}
+
+const SEED_BATCHES = [
   {
     name: "Class 10-A",
     subject: "Mathematics",
@@ -51,7 +65,9 @@ const statusStyles = {
   Delayed: "bg-warning/10 text-warning-foreground border-warning/20 hover:bg-warning/20",
 }
 
-export function BatchesTable() {
+export function BatchesTable({ batches = SEED_BATCHES }: BatchesTableProps) {
+  const classList = batches || []
+
   return (
     <Card>
       <CardHeader>
@@ -78,34 +94,51 @@ export function BatchesTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {batches.map((batch) => (
-              <TableRow
-                key={batch.name}
-                className="cursor-pointer transition-colors hover:bg-muted/50"
-              >
-                <TableCell className="font-medium">{batch.name}</TableCell>
-                <TableCell>{batch.subject}</TableCell>
-                <TableCell className="hidden md:table-cell text-muted-foreground">
-                  {batch.lastTopic}
-                </TableCell>
-                <TableCell>
-                  <div className="flex justify-center">
-                    <CircularProgress value={batch.progress} size={40} strokeWidth={3} />
-                  </div>
-                </TableCell>
-                <TableCell className="text-center">
-                  <Badge
-                    variant="outline"
-                    className={statusStyles[batch.status]}
-                  >
-                    {batch.status}
-                  </Badge>
+            {classList.map((batch) => {
+              const name = batch?.batch_name || batch?.name || "Unnamed Batch"
+              const subject = batch?.subject || "No Subject"
+              const lastTopic = batch?.lastTopic || "No topics covered yet"
+              const progress = batch?.progress || 0
+              const status = batch?.status || "Ongoing"
+
+              return (
+                <TableRow
+                  key={name}
+                  className="cursor-pointer transition-colors hover:bg-muted/50"
+                  onClick={() => batch?.id && (window.location.href = `/classes/${batch.id}`)}
+                >
+                  <TableCell className="font-medium">{name}</TableCell>
+                  <TableCell>{subject}</TableCell>
+                  <TableCell className="hidden md:table-cell text-muted-foreground">
+                    {lastTopic}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex justify-center">
+                      <CircularProgress value={progress} size={40} strokeWidth={3} />
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <Badge
+                      variant="outline"
+                      className={statusStyles[status] || statusStyles.Ongoing}
+                    >
+                      {status}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+            {classList.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                  No classes found yet. Get started by clicking '+ Create New Class'.
                 </TableCell>
               </TableRow>
-            ))}
+            )}
           </TableBody>
         </Table>
       </CardContent>
     </Card>
   )
 }
+

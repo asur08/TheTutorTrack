@@ -1,6 +1,6 @@
 "use client"
 
-import { Rocket, MessageSquare, Plus } from "lucide-react"
+import { Rocket, MessageSquare, Plus, Zap } from "lucide-react"
 import { motion } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import {
