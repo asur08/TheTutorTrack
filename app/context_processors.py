@@ -2,6 +2,13 @@
 
 Query results are cached on Flask ``g`` so multiple processors sharing
 the same data (e.g. teacher courses) only hit the DB once per request.
+
+Key note: ``_get_teacher_courses`` uses ``subqueryload`` to eagerly fetch
+the ``batches`` relationship in a single extra SQL query.  Without this,
+Jinja's lazy access to ``course.batches`` would fire N+1 queries and, if
+the SQLAlchemy session expired between the context-processor run and the
+template render, raise ``DetachedInstanceError`` — silently caught and
+returned as an empty list, leaving the Schedule modal dropdown blank.
 """
 
 from __future__ import annotations
@@ -11,6 +18,7 @@ import os
 
 from flask import g
 from flask_login import current_user
+from sqlalchemy.orm import subqueryload
 
 from app.extensions import db
 
@@ -18,13 +26,32 @@ logger = logging.getLogger(__name__)
 
 
 def _get_teacher_courses() -> list:
-    """Return current teacher's courses, cached on ``g`` for the request."""
+    """Return current teacher's courses, cached on ``g`` for the request.
+
+    Uses ``subqueryload`` to eagerly hydrate the ``batches`` relationship so
+    that Jinja template access to ``course.batches`` never triggers a
+    lazy-load after the session may have expired, and to avoid N+1 queries.
+    """
     if hasattr(g, "teacher_courses"):
         return g.teacher_courses
 
-    from app.models.course import CourseClass
+    from app.models.course import Batch, CourseClass
 
-    courses = CourseClass.query.filter(CourseClass.user_id == current_user.id).all()
+    try:
+        courses = (
+            CourseClass.query
+            .filter(CourseClass.user_id == current_user.id)
+            .options(subqueryload(CourseClass.batches))
+            .order_by(CourseClass.grade_level, CourseClass.subject)
+            .all()
+        )
+    except Exception:
+        logger.exception(
+            "DB error fetching courses for teacher %s — returning empty list",
+            current_user.id,
+        )
+        courses = []
+
     g.teacher_courses = courses
     return courses
 
@@ -70,15 +97,32 @@ def inject_pending_approvals() -> dict:
 
 
 def inject_teacher_courses() -> dict:
+    """Inject ``all_teacher_courses`` and ``teacher_courses_load_error`` into
+    every template context for the current teacher.
+
+    ``teacher_courses_load_error`` is ``True`` when a network drop, security
+    header violation, or DB error prevented the data from being fetched.  The
+    template uses this flag to show a distinct error message instead of
+    treating the failure identically to a legitimately empty course roster.
+    """
     courses: list = []
+    load_error: bool = False
+
     if _is_teacher():
         try:
             courses = _get_teacher_courses()
         except Exception:
+            load_error = True
             logger.exception(
-                "Failed to load courses for teacher %s", current_user.id
+                "Failed to load courses for teacher %s — modal dropdown will "
+                "show error fallback",
+                current_user.id,
             )
-    return {"all_teacher_courses": courses}
+
+    return {
+        "all_teacher_courses": courses,
+        "teacher_courses_load_error": load_error,
+    }
 
 
 def inject_teacher_notifications() -> dict:

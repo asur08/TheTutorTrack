@@ -535,14 +535,17 @@
         <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Select Class / Batch</label>
         <select id="schedule_batch_id_global" required
           class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm">
-          {% if all_teacher_courses is undefined %}
-            {# Context processor failed to inject — safe fallback #}
+          {% if teacher_courses_load_error %}
+            {# A DB or network error occurred while fetching — surface it clearly #}
+            <option value="" disabled selected>⚠ Could not load classes. Please refresh.</option>
+          {% elif all_teacher_courses is undefined %}
+            {# Context processor failed to inject (should not normally reach here) #}
             <option value="" disabled selected>Loading classes...</option>
           {% elif all_teacher_courses | length == 0 %}
             {# Teacher has no active classes yet #}
             <option value="" disabled selected>No active classes found. Create a class first.</option>
           {% else %}
-            <option value="">Choose a Class/Batch</option>
+            <option value="" disabled selected>Choose a Class / Batch…</option>
             {% for course in all_teacher_courses %}
               {% if course.batches %}
                 <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
