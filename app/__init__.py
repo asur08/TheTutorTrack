@@ -144,35 +144,35 @@ def _ensure_file_hash_columns(app):
         existing_tables = set(insp.get_table_names())
         dialect = db.engine.dialect.name  # 'postgresql' | 'sqlite' | ...
 
-        # Postgres supports `ADD COLUMN IF NOT EXISTS` since 9.6. SQLite needs
-        # a guarded plain `ADD COLUMN`. Both branches are idempotent because
-        # we first check the live column list via inspector.
         targets = [
-            ('study_resources', 'file_hash', 'VARCHAR(128)'),
-            ('homeworks',       'file_hash', 'VARCHAR(128)'),
+            ('study_resources', 'file_hash', 'VARCHAR(255)'),
+            ('homeworks',       'file_hash', 'VARCHAR(255)'),
         ]
         for table, column, coltype in targets:
             if table not in existing_tables:
                 continue
             cols = {c['name'] for c in insp.get_columns(table)}
-            if column in cols:
-                continue
             try:
                 with db.engine.begin() as conn:
-                    if dialect == 'postgresql':
+                    if column not in cols:
+                        if dialect == 'postgresql':
+                            conn.execute(text(
+                                f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {coltype}"
+                            ))
+                        else:
+                            conn.execute(text(
+                                f"ALTER TABLE {table} ADD COLUMN {column} {coltype}"
+                            ))
+                        app.logger.warning(
+                            "[schema-guard] Added missing column %s.%s.", table, column
+                        )
+                    elif dialect == 'postgresql':
+                        # Resize column if it already exists to VARCHAR(255) in PostgreSQL
                         conn.execute(text(
-                            f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {coltype}"
+                            f"ALTER TABLE {table} ALTER COLUMN {column} TYPE {coltype}"
                         ))
-                    else:
-                        conn.execute(text(
-                            f"ALTER TABLE {table} ADD COLUMN {column} {coltype}"
-                        ))
-                app.logger.warning(
-                    "[schema-guard] Added missing column %s.%s (alembic migration 0010/0011 had not run).",
-                    table, column,
-                )
             except Exception as ddl_err:  # noqa: BLE001
-                app.logger.error("[schema-guard] Failed to add %s.%s: %s", table, column, ddl_err)
+                app.logger.error("[schema-guard] Failed to sync column %s.%s: %s", table, column, ddl_err)
     except Exception as e:  # noqa: BLE001
         # Inspector failures, missing engine, etc. — never crash app boot.
         app.logger.error("[schema-guard] Skipped schema check: %s", e)
@@ -219,6 +219,79 @@ def _ensure_plan_columns(app):
                 app.logger.error("[schema-guard] Failed to add users.%s: %s", column, ddl_err)
     except Exception as e:  # noqa: BLE001
         app.logger.error("[schema-guard] Skipped plan columns check: %s", e)
+
+
+def _ensure_student_access_token(app):
+    """Idempotent runtime guard: add `access_token` and `parent_phone` columns to `student_profiles` if missing."""
+    try:
+        from sqlalchemy import inspect, text
+        import uuid
+        insp = inspect(db.engine)
+        existing_tables = set(insp.get_table_names())
+        dialect = db.engine.dialect.name
+        
+        if 'student_profiles' not in existing_tables:
+            return
+            
+        # Enable uuid-ossp extension in PostgreSQL if needed
+        if dialect == 'postgresql':
+            try:
+                with db.engine.begin() as conn:
+                    conn.execute(text('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"'))
+            except Exception as ext_err:
+                app.logger.error("[schema-guard] Failed to create uuid-ossp extension: %s", ext_err)
+
+        cols = {c['name'] for c in insp.get_columns('student_profiles')}
+        
+        # Add access_token column if missing
+        if 'access_token' not in cols:
+            try:
+                with db.engine.begin() as conn:
+                    if dialect == 'postgresql':
+                        conn.execute(text(
+                            "ALTER TABLE student_profiles ADD COLUMN IF NOT EXISTS access_token VARCHAR(100) UNIQUE DEFAULT uuid_generate_v4()"
+                        ))
+                    else:
+                        conn.execute(text(
+                            "ALTER TABLE student_profiles ADD COLUMN access_token VARCHAR(100)"
+                        ))
+                app.logger.warning("[schema-guard] Added missing column student_profiles.access_token.")
+            except Exception as ddl_err:
+                app.logger.error("[schema-guard] Failed to add student_profiles.access_token: %s", ddl_err)
+
+        # Add parent_phone column if missing
+        if 'parent_phone' not in cols:
+            try:
+                with db.engine.begin() as conn:
+                    if dialect == 'postgresql':
+                        conn.execute(text(
+                            "ALTER TABLE student_profiles ADD COLUMN IF NOT EXISTS parent_phone VARCHAR(20)"
+                        ))
+                    else:
+                        conn.execute(text(
+                            "ALTER TABLE student_profiles ADD COLUMN parent_phone VARCHAR(20)"
+                        ))
+                app.logger.warning("[schema-guard] Added missing column student_profiles.parent_phone.")
+            except Exception as ddl_err:
+                app.logger.error("[schema-guard] Failed to add student_profiles.parent_phone: %s", ddl_err)
+                
+        # Backfill any existing students with missing tokens
+        try:
+            with app.app_context():
+                from app.models.student import StudentProfile
+                null_students = StudentProfile.query.filter(
+                    (StudentProfile.access_token == None) | (StudentProfile.access_token == '')
+                ).all()
+                if null_students:
+                    for s in null_students:
+                        s.access_token = str(uuid.uuid4())
+                    db.session.commit()
+                    app.logger.info("[schema-guard] Backfilled %d empty student access tokens.", len(null_students))
+        except Exception as fill_err:
+            app.logger.error("[schema-guard] Failed to backfill student access tokens: %s", fill_err)
+            
+    except Exception as e:
+        app.logger.error("[schema-guard] Student token check skipped: %s", e)
 
 
 def create_app(test_config=None):
@@ -308,6 +381,7 @@ def create_app(test_config=None):
         _ensure_model_tables(app)
         _ensure_file_hash_columns(app)
         _ensure_plan_columns(app)
+        _ensure_student_access_token(app)
     csrf.init_app(app)
     limiter.init_app(app)
     mail.init_app(app)
@@ -336,7 +410,7 @@ def create_app(test_config=None):
                 "https://cdn.jsdelivr.net",
                 "https://unpkg.com",
             ],
-            'font-src': ["'self'", "https://fonts.gstatic.com", "data:"],
+            'font-src': ["'self'", "https://unpkg.com", "https://fonts.gstatic.com", "data:"],
             'img-src': [
                 "'self'", "data:", "blob:", "https:",
             ],

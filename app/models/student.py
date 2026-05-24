@@ -1,6 +1,7 @@
 """Student, StudentProfile, StudentRoster, StudentPost, Badge, StudentBadge."""
 
 import datetime
+import uuid
 
 from werkzeug.security import check_password_hash
 
@@ -28,9 +29,11 @@ class Student(db.Model):
         if not self.test_records:
             return 0.0
         total_perc = sum(
-            (r.marks_obtained / r.total_marks) * 100 for r in self.test_records
+            (r.marks_obtained / r.total_marks) * 100
+            for r in self.test_records
+            if r.total_marks > 0
         )
-        return total_perc / len(self.test_records)
+        return total_perc / len(self.test_records) if len(self.test_records) > 0 else 0.0
 
 
 class SimpleRecord:
@@ -50,6 +53,14 @@ class StudentProfile(db.Model):
     age = db.Column(db.Integer, nullable=True)
     batch_id = db.Column(db.Integer, db.ForeignKey("batches.id"), nullable=False)
     parent_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    parent_phone = db.Column(db.String(20), nullable=True)
+    access_token = db.Column(
+        db.String(100),
+        unique=True,
+        nullable=True,
+        default=lambda: str(uuid.uuid4()),
+        server_default=db.text("uuid_generate_v4()")
+    )
     family_access_code = db.Column(db.String(20), unique=True, nullable=False)
     student_pin = db.Column(db.String(200), nullable=True)
     account_status = db.Column(db.String(20), default="pending")

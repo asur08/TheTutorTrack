@@ -5,6 +5,7 @@ import './index.css';
 import AddStudentForm from './components/AddStudentForm/AddStudentForm';
 import FastOnboard from './components/FastOnboard/FastOnboard';
 import CourseDetailsPage from './components/CourseDetailsPage/CourseDetailsPage';
+import ParentPortalPage from './components/ParentPortalPage/ParentPortalPage';
 import { supabase } from './services/supabaseClient';
 
 Sentry.init({
@@ -18,7 +19,7 @@ Sentry.init({
   replaysOnErrorSampleRate: 1.0,
 });
 
-type AppView = 'course' | 'standard' | 'fast';
+type AppView = 'course' | 'standard' | 'fast' | 'portal';
 
 const APP_VIEWS: { id: AppView; label: string }[] = [
   { id: 'course',   label: 'Course Details' },
@@ -28,6 +29,7 @@ const APP_VIEWS: { id: AppView; label: string }[] = [
 
 function App() {
   const [view, setView] = useState<AppView>('course');
+  const [accessToken, setAccessToken] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -38,6 +40,14 @@ function App() {
       }
     };
     fetchUser();
+
+    // Capture token parameter if the client-side path matches /portal/p/:accessToken
+    const path = window.location.pathname;
+    const match = path.match(/^\/portal\/p\/([^/]+)/);
+    if (match) {
+      setView('portal');
+      setAccessToken(match[1]);
+    }
   }, []);
 
   return (
@@ -51,31 +61,35 @@ function App() {
           <p className="text-slate-500 mt-1 text-sm">Your intelligent teaching assistant.</p>
         </div>
 
-        {/* View switcher */}
-        <div
-          role="navigation"
-          aria-label="App sections"
-          className="flex bg-slate-100 p-1 rounded-2xl gap-0.5"
-        >
-          {APP_VIEWS.map(({ id, label }) => (
-            <button
-              key={id}
-              id={`nav-${id}`}
-              onClick={() => setView(id)}
-              className={`px-4 py-2 text-sm font-bold rounded-xl transition-all ${
-                view === id
-                  ? 'bg-white text-indigo-600 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {/* View switcher (only visible if not in parent portal) */}
+        {view !== 'portal' && (
+          <div
+            role="navigation"
+            aria-label="App sections"
+            className="flex bg-slate-100 p-1 rounded-2xl gap-0.5"
+          >
+            {APP_VIEWS.map(({ id, label }) => (
+              <button
+                key={id}
+                id={`nav-${id}`}
+                onClick={() => setView(id)}
+                className={`px-4 py-2 text-sm font-bold rounded-xl transition-all ${
+                  view === id
+                    ? 'bg-white text-indigo-600 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* ── Panel area ── */}
       <div className="animate-in fade-in slide-in-from-top-4 duration-500">
+        {view === 'portal' && accessToken && <ParentPortalPage accessToken={accessToken} />}
+        
         {view === 'course' && <CourseDetailsPage />}
 
         {view === 'standard' && (

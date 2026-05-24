@@ -1,4 +1,5 @@
 import { useState, useId } from 'react';
+import { generateWhatsAppInviteUrl } from '../../utils/whatsappInvite';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -10,6 +11,7 @@ interface Student {
   rollNumber: string;
   parentPhone?: string;
   avgScore?: number;
+  accessToken?: string;
 }
 
 interface HomeworkItem {
@@ -77,10 +79,10 @@ const SEED_TOPICS_COVERED = [
 ];
 
 const SEED_STUDENTS: Student[] = [
-  { id: 'STU-001', name: 'Aarav Sharma', rollNumber: 'Roll 01', parentPhone: '9123456789', avgScore: 87.5 },
-  { id: 'STU-002', name: 'Diya Patel',   rollNumber: 'Roll 02', parentPhone: '9876543210', avgScore: 72.0 },
-  { id: 'STU-003', name: 'Rohan Mehta',  rollNumber: 'Roll 03', parentPhone: '9345678901', avgScore: 91.3 },
-  { id: 'STU-004', name: 'Priya Nair',   rollNumber: 'Roll 04', parentPhone: '9456789012', avgScore: 55.8 },
+  { id: 'STU-001', name: 'Aarav Sharma', rollNumber: 'Roll 01', parentPhone: '9123456789', avgScore: 87.5, accessToken: '674e2b02-5c21-4d1a-bebc-4d8cc38d8d71' },
+  { id: 'STU-002', name: 'Diya Patel',   rollNumber: 'Roll 02', parentPhone: '9876543210', avgScore: 72.0, accessToken: 'bc7b2b01-e221-419b-ab0a-115f8df0ea3d' },
+  { id: 'STU-003', name: 'Rohan Mehta',  rollNumber: 'Roll 03', parentPhone: '9345678901', avgScore: 91.3, accessToken: 'ad7f3b89-a225-4c00-bf5d-2c3f8ee7cbcf' },
+  { id: 'STU-004', name: 'Priya Nair',   rollNumber: 'Roll 04', parentPhone: '9456789012', avgScore: 55.8, accessToken: 'ea1a6a57-cd24-4f05-b072-be9f7fa0ec74' },
 ];
 
 const SEED_HOMEWORK: HomeworkItem[] = [
@@ -433,6 +435,7 @@ function RosterPanel() {
       name,
       rollNumber: roll || `Roll ${String(students.length + 1).padStart(2, '0')}`,
       parentPhone: newPhone.trim() || undefined,
+      accessToken: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'mock-token-' + Math.random().toString(36).substring(2, 15),
     };
 
     setStudents((prev) => [...prev, student]);
@@ -599,6 +602,27 @@ function RosterPanel() {
                   </span>
                 </td>
                 <td className="px-5 py-4 text-right">
+                  {student.parentPhone && student.accessToken && (
+                    <button
+                      id={`whatsapp-invite-${student.id}`}
+                      onClick={() => {
+                        const url = generateWhatsAppInviteUrl(
+                          'Sreejith P.',
+                          student.name,
+                          student.accessToken || '',
+                          student.parentPhone || ''
+                        );
+                        window.open(url, '_blank');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#25D366] hover:bg-[#20ba5a] active:scale-95 transition-all shadow-sm shadow-green-100 mr-2"
+                      title="Send WhatsApp Access Link"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.949h.004c4.368 0 7.926-3.558 7.93-7.93a7.9 7.9 0 0 0-2.327-5.601zM7.995 14.566a6.5 6.5 0 0 1-3.23-.854l-.232-.138-2.404.63.64-2.34-.15-.24a6.5 6.5 0 0 1-1.002-3.502c.002-3.582 2.923-6.503 6.507-6.503a6.5 6.5 0 0 1 4.59 1.916 6.5 6.5 0 0 1 1.918 4.593c-.004 3.582-2.926 6.505-6.51 6.505m3.456-4.701c-.19-.094-1.125-.556-1.3-.62-.174-.063-.3-.094-.427.094-.127.188-.49.62-.6.73-.11.114-.218.126-.407.031-.19-.095-.8-.295-1.52-.938-.56-.5-1.002-1.118-1.11-1.3-.11-.18-.01-.277.08-.367.08-.08.19-.219.284-.33.095-.11.127-.188.19-.313.063-.125.032-.234-.015-.328-.047-.094-.427-1.03-.583-1.41-.153-.37-.308-.32-.427-.326-.11-.006-.24-.006-.37-.006-.13 0-.34.049-.517.242-.178.194-.678.662-.678 1.615s.698 1.87 1.796 2.015c1.098.145 2.164.838 2.576 1.074.412.236.634.341.868.326.234-.015.753-.308.86-.607.106-.299.106-.556.074-.607-.03-.053-.114-.094-.304-.19"/>
+                      </svg>
+                      Send WhatsApp Access Link
+                    </button>
+                  )}
                   <button
                     id={`delete-student-${student.id}`}
                     title={`Remove ${student.name}`}

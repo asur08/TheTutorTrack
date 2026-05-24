@@ -119,7 +119,7 @@ class Homework(db.Model):
     due_date = db.Column(db.Date, nullable=False)
     resource_url = db.Column(db.String(500), nullable=True)
     topic_name = db.Column(db.String(200), nullable=True)
-    file_hash = db.Column(db.String(128), nullable=True)
+    file_hash = db.Column(db.String(255), nullable=True)
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
     )

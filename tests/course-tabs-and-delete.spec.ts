@@ -15,6 +15,14 @@ async function gotoFirstCourse(page: any) {
   await page.goto('http://127.0.0.1:5005/classes');
   await page.waitForLoadState('networkidle');
 
+  // Since classes are grouped under custom cards with accordion drawers:
+  // First, find and click the "Open Class" trigger button to expand the batches drawer
+  const openClassBtn = page.locator('.js-open-class-btn').first();
+  if (await openClassBtn.count() > 0) {
+    await openClassBtn.click();
+    await page.waitForTimeout(300); // Wait for the transition/animation to complete
+  }
+
   // The my_classes.html "Open Class" button links to /course/<id>
   const firstCourseLink = page.locator('a[href*="/course/"]').first();
   const count = await firstCourseLink.count();

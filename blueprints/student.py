@@ -222,3 +222,160 @@ def pay_fee(ledger_id):
                            upi_link=upi_link, 
                            qr_url=qr_url)
 
+
+@bp.route('/portal/p/<access_token>')
+def public_student_portal(access_token):
+    from app import StudentProfile, ClassSession, Attendance, FeeLedger, Exam, Score, db
+    
+    if not access_token:
+        abort(404)
+        
+    student = StudentProfile.query.filter_by(access_token=access_token).first()
+    if not student:
+        abort(404)
+        
+    # Attendance metrics
+    total_sessions = ClassSession.query.filter_by(batch_id=student.batch_id).count()
+    present_count = Attendance.query.filter_by(student_id=student.id, is_present=True).count()
+    attendance_rate = round(present_count / total_sessions * 100) if total_sessions else 0
+    
+    attendance_logs = []
+    # Get last 10 sessions
+    sessions = ClassSession.query.filter_by(batch_id=student.batch_id).order_by(ClassSession.date.desc()).limit(10).all()
+    for s in sessions:
+        att = Attendance.query.filter_by(student_id=student.id, session_id=s.id).first()
+        status = "Present" if (att and att.is_present) else ("Absent" if att else "N/A")
+        attendance_logs.append({
+            "title": s.label or "Session",
+            "date": s.date.strftime('%Y-%m-%d') if s.date else "—",
+            "status": status
+        })
+        
+    # Fee records
+    fee_records = FeeLedger.query.filter_by(student_id=student.id).order_by(FeeLedger.created_at.desc()).all()
+    pending_fees_count = sum(1 for f in fee_records if f.status != 'confirmed')
+    
+    # Syllabus progression (active Quest Maps)
+    cc = student.batch.course_class if student.batch else None
+    quest_map = []
+    syllabus_pct = 0
+    if cc:
+        total_topics = len(cc.topics)
+        covered_topics = sum(1 for t in cc.topics if t.is_completed)
+        syllabus_pct = round(covered_topics / total_topics * 100) if total_topics else 0
+        for t in cc.topics:
+            quest_map.append({
+                "name": t.name,
+                "is_completed": t.is_completed
+            })
+        
+    # Exams progress (visual learning roadmap)
+    exams = Exam.query.filter_by(batch_id=student.batch_id).order_by(Exam.date).all()
+    exam_data = []
+    for e in exams:
+        sc = Score.query.filter_by(exam_id=e.id, student_id=student.id).first()
+        score_pct = round(sc.marks_obtained / e.total_marks * 100, 1) if sc else None
+        exam_data.append({
+            'name': e.name,
+            'date': e.date.strftime('%d %b, %Y') if e.date else '—',
+            'score_pct': score_pct,
+            'marks_obtained': sc.marks_obtained if sc else 0,
+            'total_marks': e.total_marks
+        })
+        
+    return render_template(
+        'student_portal_public.html',
+        student=student,
+        attendance_rate=attendance_rate,
+        total_sessions=total_sessions,
+        present_count=present_count,
+        attendance_logs=attendance_logs,
+        fee_records=fee_records,
+        pending_fees_count=pending_fees_count,
+        syllabus_pct=syllabus_pct,
+        quest_map=quest_map,
+        exam_data=exam_data
+    )
+
+
+@bp.route('/api/portal/parent/<access_token>')
+def api_portal_parent(access_token):
+    from app import StudentProfile, ClassSession, Attendance, FeeLedger, Exam, Score, db
+    
+    if not access_token:
+        abort(404)
+        
+    student = StudentProfile.query.filter_by(access_token=access_token).first()
+    if not student:
+        abort(404)
+        
+    # Read-only lookup of attendance logs
+    total_sessions = ClassSession.query.filter_by(batch_id=student.batch_id).count()
+    present_count = Attendance.query.filter_by(student_id=student.id, is_present=True).count()
+    attendance_rate = round(present_count / total_sessions * 100) if total_sessions else 0
+    
+    attendance_logs = []
+    sessions = ClassSession.query.filter_by(batch_id=student.batch_id).order_by(ClassSession.date.desc()).limit(10).all()
+    for s in sessions:
+        att = Attendance.query.filter_by(student_id=student.id, session_id=s.id).first()
+        status = "Present" if (att and att.is_present) else ("Absent" if att else "N/A")
+        attendance_logs.append({
+            "title": s.label or "Session",
+            "date": s.date.strftime('%Y-%m-%d') if s.date else "—",
+            "status": status
+        })
+        
+    # Read-only lookup of pending balance ledger states
+    fee_records = FeeLedger.query.filter_by(student_id=student.id).order_by(FeeLedger.created_at.desc()).all()
+    pending_balance_ledger = []
+    for f in fee_records:
+        pending_balance_ledger.append({
+            "id": f.id,
+            "month_year": f.month_year,
+            "amount_due": float(f.amount_due) if f.amount_due else 0.0,
+            "status": f.status,
+            "due_date": f.due_date.strftime('%Y-%m-%d') if f.due_date else "—"
+        })
+        
+    # Read-only lookup of active Quest Maps
+    cc = student.batch.course_class if student.batch else None
+    quest_map = []
+    syllabus_pct = 0
+    if cc:
+        total_topics = len(cc.topics)
+        covered_topics = sum(1 for t in cc.topics if t.is_completed)
+        syllabus_pct = round(covered_topics / total_topics * 100) if total_topics else 0
+        for t in cc.topics:
+            quest_map.append({
+                "name": t.name,
+                "is_completed": t.is_completed
+            })
+            
+    # Visual learning roadmap (Exams)
+    exams = Exam.query.filter_by(batch_id=student.batch_id).order_by(Exam.date).all()
+    test_roadmap = []
+    for e in exams:
+        sc = Score.query.filter_by(exam_id=e.id, student_id=student.id).first()
+        score_pct = round(sc.marks_obtained / e.total_marks * 100, 1) if sc else None
+        test_roadmap.append({
+            "exam_name": e.name,
+            "date": e.date.strftime('%Y-%m-%d') if e.date else "—",
+            "score_pct": score_pct,
+            "marks_obtained": float(sc.marks_obtained) if sc else 0.0,
+            "total_marks": float(e.total_marks)
+        })
+
+    return jsonify({
+        "success": True,
+        "student_name": student.name,
+        "batch_name": student.batch.name if student.batch else "—",
+        "attendance_rate": attendance_rate,
+        "total_sessions": total_sessions,
+        "present_count": present_count,
+        "attendance_logs": attendance_logs,
+        "pending_balance_ledger": pending_balance_ledger,
+        "syllabus_pct": syllabus_pct,
+        "quest_map": quest_map,
+        "test_roadmap": test_roadmap
+    })
+
