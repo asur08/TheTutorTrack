@@ -693,6 +693,7 @@ def add_student_to_batch(batch_id):
 
     name = request.form.get('student_name', '').strip()
     age_raw = request.form.get('age', '').strip()
+    parent_phone = request.form.get('parent_phone', '').strip()
     if not name:
         flash('Student name is required.', 'error')
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
@@ -707,6 +708,7 @@ def add_student_to_batch(batch_id):
         name=name,
         age=int(age_raw) if age_raw.isdigit() else None,
         batch_id=batch_id,
+        parent_phone=parent_phone if parent_phone else None,
         family_access_code=family_code,
         account_status='pending'
     )
@@ -874,8 +876,19 @@ def delete_student_from_roster(student_id):
             student_name = s.name
             db.session.delete(s)
             db.session.commit()
-            if request.is_json or request.headers.get('Accept') == 'application/json':
-                return jsonify({'success': True, 'message': f'Student {student_name} removed successfully.'})
+            if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
+                return jsonify({'success': True, 'message': f'Student {student_name} removed successfully.'}), 200
+            flash(f'Student {student_name} removed successfully.', 'success')
+            return redirect(url_for('dashboard'))
+            
+    std = Student.query.filter_by(id=student_id).first()
+    if std:
+        if std.course and str(std.course.user_id) == str(current_user.id):
+            student_name = std.name
+            db.session.delete(std)
+            db.session.commit()
+            if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
+                return jsonify({'success': True, 'message': f'Student {student_name} removed successfully.'}), 200
             flash(f'Student {student_name} removed successfully.', 'success')
             return redirect(url_for('dashboard'))
             
@@ -883,12 +896,12 @@ def delete_student_from_roster(student_id):
     if sr:
         db.session.delete(sr)
         db.session.commit()
-        if request.is_json or request.headers.get('Accept') == 'application/json':
-            return jsonify({'success': True, 'message': 'Student removed from roster successfully.'})
+        if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
+            return jsonify({'success': True, 'message': 'Student removed from roster successfully.'}), 200
         flash('Student removed from roster successfully.', 'success')
         return redirect(url_for('dashboard'))
         
-    if request.is_json or request.headers.get('Accept') == 'application/json':
+    if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
         return jsonify({'success': False, 'message': 'Student not found or access denied.'}), 404
     flash('Student not found or access denied.', 'error')
     return redirect(url_for('dashboard'))

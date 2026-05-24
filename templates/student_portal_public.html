@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{{ student.name }}'s Academic Journey — TutorTrack AI</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet"/>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script nonce="{{ csp_nonce() }}">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            outfit: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            primary: '#7C3AED',     /* Brand Amethyst */
+            'primary-dark': '#6D28D9',
+            accent: '#F97316',      /* Warm Accent */
+          }
+        }
+      }
+    }
+  </script>
+
+  <style nonce="{{ csp_nonce() }}">
+    body {
+      background-color: #F8FAFC;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.04);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800 antialiased overflow-x-hidden font-sans">
+
+  <!-- Header Banner -->
+  <div class="bg-gradient-to-br from-slate-900 via-zinc-950 to-slate-900 text-white py-12 px-6 shadow-xl relative overflow-hidden">
+    <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#7C3AED_1px,transparent_1px)] [background-size:16px_16px]"></div>
+    
+    <div class="max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
+      <div class="flex items-center gap-4 flex-wrap justify-center md:justify-start">
+        <div class="h-16 w-16 rounded-2xl bg-primary/20 border border-primary/30 flex items-center justify-center text-white text-3xl font-extrabold font-outfit shadow-inner">
+          {{ student.name[0]|upper }}
+        </div>
+        <div class="text-center md:text-left">
+          <h1 class="text-2xl md:text-3xl font-extrabold font-outfit tracking-tight text-white mb-1.5">{{ student.name }}</h1>
+          <div class="flex items-center gap-2 flex-wrap justify-center md:justify-start text-xs font-semibold text-slate-400">
+            <span class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 uppercase tracking-widest text-[10px]">{{ student.batch.name if student.batch else 'General Batch' }}</span>
+            <span class="h-1 w-1 rounded-full bg-slate-600"></span>
+            <span>Family Code: {{ student.family_access_code }}</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="flex flex-col items-center md:items-end text-center md:text-right bg-white/5 border border-white/10 p-4 rounded-2xl backdrop-blur-md">
+        <p class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-1">Partnership</p>
+        <div class="flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-primary text-[20px]">smart_toy</span>
+          <span class="text-sm font-black tracking-tight font-outfit text-white">TutorTrack AI</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="max-w-4xl mx-auto px-4 md:px-6 -mt-6 pb-20 relative z-20 space-y-6">
+
+    <!-- Overview KPIs Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      
+      <!-- Attendance Card -->
+      <div class="glass-card rounded-3xl p-6 flex items-center gap-4">
+        <div class="h-12 w-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-primary flex-shrink-0">
+          <span class="material-symbols-outlined text-[26px]">calendar_today</span>
+        </div>
+        <div class="flex-grow">
+          <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-0.5">Attendance Rate</p>
+          <p class="text-2xl font-bold font-outfit text-slate-900">{{ attendance_rate }}%</p>
+          <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
+            <div class="bg-primary h-full rounded-full" style="width: {{ attendance_rate }}%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Syllabus Progression Card -->
+      <div class="glass-card rounded-3xl p-6 flex items-center gap-4">
+        <div class="h-12 w-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600 flex-shrink-0">
+          <span class="material-symbols-outlined text-[26px]">route</span>
+        </div>
+        <div class="flex-grow">
+          <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-0.5">Syllabus Covered</p>
+          <p class="text-2xl font-bold font-outfit text-emerald-700">{{ syllabus_pct }}%</p>
+          <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
+            <div class="bg-emerald-500 h-full rounded-full" style="width: {{ syllabus_pct }}%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Outstanding Fees Card -->
+      <div class="glass-card rounded-3xl p-6 flex items-center gap-4">
+        <div class="h-12 w-12 rounded-2xl {% if pending_fees_count > 0 %}bg-amber-50 text-amber-600{% else %}bg-green-50 text-green-600{% endif %} flex items-center justify-center flex-shrink-0">
+          <span class="material-symbols-outlined text-[26px]">payments</span>
+        </div>
+        <div class="flex-grow">
+          <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-0.5">Dues Balance</p>
+          {% if pending_fees_count > 0 %}
+            <p class="text-2xl font-bold font-outfit text-amber-700">{{ pending_fees_count }} Pending</p>
+            <p class="text-[11px] text-amber-500 font-semibold mt-1">Actions required</p>
+          {% else %}
+            <p class="text-2xl font-bold font-outfit text-green-700">All Settled</p>
+            <p class="text-[11px] text-green-500 font-semibold mt-1">Excellent! No dues</p>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Main Sections Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      <!-- Left Column: learning Roadmap & Exams -->
+      <div class="space-y-6">
+        
+        <!-- Learning Roadmap -->
+        <div class="glass-card rounded-3xl p-6">
+          <div class="flex items-center gap-2 mb-6">
+            <span class="material-symbols-outlined text-primary text-[20px]">insights</span>
+            <h2 class="text-lg font-bold font-outfit text-slate-900">Learning Roadmap & Exams</h2>
+          </div>
+          
+          {% if exam_data %}
+            <div class="relative pl-6 border-l border-slate-200 space-y-6">
+              {% for exam in exam_data %}
+                <div class="relative">
+                  <!-- Marker dot -->
+                  <div class="absolute -left-[30px] top-1 h-4.5 w-4.5 rounded-full border-2 border-white shadow bg-primary flex items-center justify-center">
+                    <div class="h-1.5 w-1.5 rounded-full bg-white"></div>
+                  </div>
+                  
+                  <div class="flex items-start justify-between gap-4">
+                    <div>
+                      <h4 class="text-sm font-bold text-slate-900">{{ exam.name }}</h4>
+                      <p class="text-[11px] text-slate-400 font-semibold mt-0.5">{{ exam.date }}</p>
+                    </div>
+                    {% if exam.score_pct is not none %}
+                      <span class="px-2.5 py-1 rounded-full text-xs font-bold {% if exam.score_pct >= 80 %}bg-green-50 text-green-700{% elif exam.score_pct >= 50 %}bg-amber-50 text-amber-700{% else %}bg-red-50 text-red-700{% endif %}">
+                        {{ exam.marks_obtained|int }}/{{ exam.total_marks|int }} ({{ exam.score_pct|int }}%)
+                      </span>
+                    {% else %}
+                      <span class="text-xs font-semibold text-slate-400 italic">No score</span>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-center py-8">
+              <span class="material-symbols-outlined text-slate-300 text-4xl mb-2">assignment_late</span>
+              <p class="text-sm text-slate-400 font-semibold">No exam reports generated yet.</p>
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Attendance Logs -->
+        <div class="glass-card rounded-3xl p-6">
+          <div class="flex items-center gap-2 mb-6">
+            <span class="material-symbols-outlined text-primary text-[20px]">fact_check</span>
+            <h2 class="text-lg font-bold font-outfit text-slate-900">Recent Attendance Logs</h2>
+          </div>
+
+          {% if attendance_logs %}
+            <div class="divide-y divide-slate-100">
+              {% for log in attendance_logs %}
+                <div class="flex items-center justify-between py-3">
+                  <div>
+                    <h4 class="text-sm font-bold text-slate-800">{{ log.title }}</h4>
+                    <p class="text-[10px] text-slate-400 font-semibold mt-0.5">{{ log.date }}</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {% if log.status == 'Present' %}bg-emerald-50 text-emerald-700{% elif log.status == 'Absent' %}bg-rose-50 text-rose-700{% else %}bg-slate-50 text-slate-500{% endif %}">
+                    {{ log.status }}
+                  </span>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-sm text-slate-400 font-semibold text-center py-6">No attendance records found.</p>
+          {% endif %}
+        </div>
+
+      </div>
+
+      <!-- Right Column: Dues balance ledger & active Quest Maps -->
+      <div class="space-y-6">
+
+        <!-- Due balance ledger -->
+        <div class="glass-card rounded-3xl p-6">
+          <div class="flex items-center gap-2 mb-6">
+            <span class="material-symbols-outlined text-primary text-[20px]">account_balance_wallet</span>
+            <h2 class="text-lg font-bold font-outfit text-slate-900">Dues & Fee Ledger Book</h2>
+          </div>
+
+          {% if fee_records %}
+            <div class="space-y-3">
+              {% for fee in fee_records %}
+                <div class="p-4 rounded-2xl border border-slate-100 bg-slate-50/50 flex items-center justify-between">
+                  <div>
+                    <h4 class="text-sm font-bold text-slate-900">{{ fee.month_year }} Fees</h4>
+                    <p class="text-[10px] text-slate-400 font-semibold mt-0.5">Due: {{ fee.due_date.strftime('%d %b, %Y') if fee.due_date else '—' }}</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-sm font-bold text-slate-900">₹{{ fee.amount_due }}</p>
+                    <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider
+                      {% if fee.status == 'confirmed' %}bg-green-50 text-green-700
+                      {% elif fee.status == 'claimed_paid' %}bg-indigo-50 text-indigo-700
+                      {% else %}bg-amber-50 text-amber-700{% endif %}">
+                      {{ fee.status|title if fee.status else 'Unpaid' }}
+                    </span>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-center py-8">
+              <span class="material-symbols-outlined text-slate-300 text-4xl mb-2">account_balance</span>
+              <p class="text-sm text-slate-400 font-semibold">No billing ledger sheets logged.</p>
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- active Quest Maps -->
+        <div class="glass-card rounded-3xl p-6">
+          <div class="flex items-center gap-2 mb-6">
+            <span class="material-symbols-outlined text-primary text-[20px]">map</span>
+            <h2 class="text-lg font-bold font-outfit text-slate-900">Syllabus Topic Quest Map</h2>
+          </div>
+
+          {% if quest_map %}
+            <div class="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+              {% for topic in quest_map %}
+                <div class="flex items-center gap-3 p-3 rounded-xl border border-slate-100 {% if topic.is_completed %}bg-emerald-50/30 border-emerald-100{% else %}bg-slate-50/30{% endif %}">
+                  <span class="material-symbols-outlined text-[20px] {% if topic.is_completed %}text-emerald-500{% else %}text-slate-300{% endif %}"
+                        style="font-variation-settings: 'FILL' 1;">
+                    {% if topic.is_completed %}check_circle{% else %}radio_button_unchecked{% endif %}
+                  </span>
+                  <span class="text-xs font-semibold {% if topic.is_completed %}text-slate-800{% else %}text-slate-500{% endif %}">
+                    {{ topic.name }}
+                  </span>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-sm text-slate-400 font-semibold text-center py-6">No topics mapped for this course syllabus.</p>
+          {% endif %}
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="text-center text-[11px] text-slate-400 py-8 border-t border-slate-200 max-w-4xl mx-auto">
+    <p>This is a secure parent monitoring portal operated by <strong>TutorTrack AI</strong> on behalf of your class tutor.</p>
+    <p class="mt-1">All academic statistics are updated live by your tutor's class entries. No sign-up required.</p>
+  </footer>
+
+</body>
+</html>

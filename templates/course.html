@@ -216,19 +216,24 @@
                   ✨ AI
                 </button>
                 {% if student.parent_phone %}
-                <a href="https://wa.me/{{ student.parent_phone }}?text={{ ('Hello! Here is the latest progress update for ' ~ student.name ~ ' from TutorTrack. Avg: ' ~ '%.1f'|format(student.average_percentage) ~ '%. View Dashboard: ' ~ request.host_url ~ 'course/' ~ course.id)|urlencode }}"
-                  target="_blank" class="js-stop-prop px-3 py-1.5 rounded-lg text-label-md text-white transition-colors whitespace-nowrap"
-                  style="background-color:#25D366">
-                  WhatsApp
-                </a>
+                <button onclick="sendParentPortalInvite('{{ current_user.name|escape }}', '{{ student.name|escape }}', '{{ student.access_token|escape }}', '{{ student.parent_phone|escape }}')"
+                  class="js-stop-prop px-3 py-1.5 rounded-lg text-label-md text-white transition-colors whitespace-nowrap flex items-center gap-1.5 font-semibold bg-[#25D366] hover:bg-[#20ba5a] shadow-sm cursor-pointer"
+                  title="Send WhatsApp Access Link">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-whatsapp" viewBox="0 0 16 16">
+                    <path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.949h.004c4.368 0 7.926-3.558 7.93-7.93a7.9 7.9 0 0 0-2.327-5.601zM7.995 14.566a6.5 6.5 0 0 1-3.23-.854l-.232-.138-2.404.63.64-2.34-.15-.24a6.5 6.5 0 0 1-1.002-3.502c.002-3.582 2.923-6.503 6.507-6.503a6.5 6.5 0 0 1 4.59 1.916 6.5 6.5 0 0 1 1.918 4.593c-.004 3.582-2.926 6.505-6.51 6.505m3.456-4.701c-.19-.094-1.125-.556-1.3-.62-.174-.063-.3-.094-.427.094-.127.188-.49.62-.6.73-.11.114-.218.126-.407.031-.19-.095-.8-.295-1.52-.938-.56-.5-1.002-1.118-1.11-1.3-.11-.18-.01-.277.08-.367.08-.08.19-.219.284-.33.095-.11.127-.188.19-.313.063-.125.032-.234-.015-.328-.047-.094-.427-1.03-.583-1.41-.153-.37-.308-.32-.427-.326-.11-.006-.24-.006-.37-.006-.13 0-.34.049-.517.242-.178.194-.678.662-.678 1.615s.698 1.87 1.796 2.015c1.098.145 2.164.838 2.576 1.074.412.236.634.341.868.326.234-.015.753-.308.86-.607.106-.299.106-.556.074-.607-.03-.053-.114-.094-.304-.19"/>
+                  </svg>
+                  Send WhatsApp Access Link
+                </button>
                 {% endif %}
                 <form action="{{ url_for('teacher.delete_student_from_roster', student_id=student.id) }}" method="POST"
                       class="js-remove-student-inline-form js-stop-prop" data-name="{{ student.name }}" data-student-id="{{ student.id }}">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" id="delete-student-{{ student.id }}"
-                    title="Delete {{ student.name }}"
-                    class="p-1.5 rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-all js-stop-prop">
-                    <i class="ph ph-trash" style="font-size:16px; pointer-events:none;"></i>
+                    title="Remove student from class"
+                    class="p-1.5 rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-all duration-200 js-stop-prop flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                      <path d="M17 6h5v2h-2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8H2V6h5V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3zm1 2H6v12h12V8zm-9 3h2v6H9v-6zm4 0h2v6h-2v-6zM9 4v2h6V4H9z"/>
+                    </svg>
                   </button>
                 </form>
                 {% endif %}
@@ -657,6 +662,19 @@
 
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
+function sendParentPortalInvite(teacherName, childName, accessToken, parentPhone) {
+  const cleanPhone = parentPhone.replace(/\D/g, ''); // strip non-numeric
+  
+  const message = `📊 *Quick Update from ${teacherName}’s Classes*\n\n` +
+    `Dear Parent,\n\n` +
+    `We have partnered with *TutorTrack AI* to eliminate manual paperwork and give you instant, live insights into *${childName}*'s academic journey.\n\n` +
+    `Tap the unique, secure link below to see your child's attendance and our newly updated visual learning roadmap:\n\n` +
+    `🔗 https://thetutortrack.com/portal/p/${accessToken}\n\n` +
+    `*(Note: This is a secure link generated exclusively for your family. No sign-up required.)*`;
+
+  window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`, '_blank');
+}
+
 function toggleStudent(id) {
   document.querySelector('#student-' + id + ' .student-detail').classList.toggle('hidden');
 }
@@ -855,30 +873,36 @@ document.querySelectorAll('.js-remove-student-form').forEach(function(form) {
     });
 });
 
-// Inline delete button on the Students & Marks roster (instant DOM removal + confirm)
+// Inline delete button on the Students & Marks roster (non-optimistic deletion via async DELETE request + try/catch)
 document.querySelectorAll('.js-remove-student-inline-form').forEach(function(form) {
-    form.addEventListener('submit', function(e) {
+    form.addEventListener('submit', async function(e) {
         e.preventDefault();
         var name = form.dataset.name;
         var studentId = form.dataset.studentId;
         if (!confirm('Delete ' + name + '? This will permanently remove them from the class roster.')) return;
-        // Instantly remove the row from the DOM (handles duplicates like double Anashwara Jayaram)
-        var studentRow = document.getElementById('student-' + studentId);
-        if (studentRow) studentRow.remove();
-        // Then submit in the background
-        var formData = new FormData(form);
-        fetch(form.action, {
-            method: 'POST',
-            body: formData,
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        }).then(function(res) {
-            if (!res.ok) {
-                // If server fails, restore by reloading so state is consistent
-                window.location.reload();
+        
+        try {
+            var csrfToken = form.querySelector('input[name="csrf_token"]').value;
+            var response = await fetch('/teacher/student/delete/' + studentId, {
+                method: 'DELETE',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            
+            if (response.status === 200 || response.status === 204) {
+                // Instantly remove the row from the DOM only after successful deletion
+                var studentRow = document.getElementById('student-' + studentId);
+                if (studentRow) studentRow.remove();
+            } else {
+                alert('Failed to remove student from class roster. Server returned status: ' + response.status);
             }
-        }).catch(function() {
-            window.location.reload();
-        });
+        } catch (err) {
+            console.error('Error during student deletion:', err);
+            alert('An error occurred while removing the student. Please try again.');
+        }
     });
 });
 </script>

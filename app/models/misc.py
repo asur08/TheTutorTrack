@@ -58,7 +58,7 @@ class StudyResource(db.Model):
     file_path = db.Column(db.String(512))
     content_text = db.Column(db.Text)
     vector_id = db.Column(db.String(100))
-    file_hash = db.Column(db.String(128))
+    file_hash = db.Column(db.String(255))
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
     )
