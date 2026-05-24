@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
+import { ErrorBoundary } from "@/components/dashboard/error-boundary"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -177,9 +178,10 @@ interface SyllabusPanelProps {
   onToggle: (id: number) => void
 }
 
-function SyllabusPanel({ syllabus, onToggle }: SyllabusPanelProps) {
-  const completed = syllabus.filter((t) => t.status === "completed").length
-  const pct = syllabus.length > 0 ? Math.round((completed / syllabus.length) * 100) : 0
+function SyllabusPanel({ syllabus = [], onToggle }: SyllabusPanelProps) {
+  const syllabusList = syllabus || []
+  const completed = syllabusList.filter((t) => t?.status === "completed").length
+  const pct = syllabusList.length > 0 ? Math.round((completed / syllabusList.length) * 100) : 0
 
   return (
     <Card className="flex flex-col border-primary/20 bg-primary/5">
@@ -258,9 +260,10 @@ interface RosterPanelProps {
   onDeleteClick: (student: Student) => void
 }
 
-function RosterPanel({ roster, searchQuery, onSearchChange, onDeleteClick }: RosterPanelProps) {
-  const filtered = roster.filter((s) =>
-    s.name.toLowerCase().includes(searchQuery.toLowerCase())
+function RosterPanel({ roster = [], searchQuery, onSearchChange, onDeleteClick }: RosterPanelProps) {
+  const rosterList = roster || []
+  const filtered = rosterList.filter((s) =>
+    s?.name?.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
   return (
@@ -514,7 +517,8 @@ interface AttendancePanelProps {
   roster: Student[]
 }
 
-function AttendancePanel({ roster }: AttendancePanelProps) {
+function AttendancePanel({ roster = [] }: AttendancePanelProps) {
+  const rosterList = roster || []
   const today = new Date().toISOString().split("T")[0]
   const [selectedDate, setSelectedDate] = React.useState(today)
   const [attendance, setAttendance] = React.useState<AttendanceRecord>({})
@@ -636,8 +640,8 @@ function AttendancePanel({ roster }: AttendancePanelProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {roster.map((student, idx) => {
-                const current = attendance[student.id] ?? null
+              {rosterList.map((student, idx) => {
+                const current = attendance[student?.id] ?? null
                 return (
                   <TableRow key={student.id} className="group">
                     <TableCell className="text-muted-foreground text-sm">{idx + 1}</TableCell>
@@ -834,47 +838,49 @@ export default function BatchWorkspacePage() {
         <SidebarInset>
           <TopNavbar />
           <main className="flex-1 overflow-auto">
-            <div className="container mx-auto p-4 md:p-6 space-y-5">
+            <ErrorBoundary>
+              <div className="container mx-auto p-4 md:p-6 space-y-5">
 
-              {/* ── Page header ── */}
-              <div className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" onClick={() => window.history.back()}>
-                  <ArrowLeft className="size-5" />
-                </Button>
-                <div className="flex flex-col gap-1">
-                  <h1 className="text-2xl font-bold tracking-tight">
-                    {data.batch.name} Workspace
-                  </h1>
-                  <p className="text-muted-foreground text-sm">
-                    {data.batch.subject} &bull; {data.roster.length} Students enrolled
-                  </p>
+                {/* ── Page header ── */}
+                <div className="flex items-center gap-4">
+                  <Button variant="ghost" size="icon" onClick={() => window.history.back()}>
+                    <ArrowLeft className="size-5" />
+                  </Button>
+                  <div className="flex flex-col gap-1">
+                    <h1 className="text-2xl font-bold tracking-tight">
+                      {data?.batch?.name || "Batch"} Workspace
+                    </h1>
+                    <p className="text-muted-foreground text-sm">
+                      {data?.batch?.subject || "No Subject"} &bull; {(data?.roster || []).length} Students enrolled
+                    </p>
+                  </div>
                 </div>
+
+                {/* ── Segmented Tab Bar ── */}
+                <TabBar activeTab={activeTab} onChange={setActiveTab} />
+
+                {/* ── Tab Panels ── */}
+                <div className="min-h-[400px]">
+                  {activeTab === "syllabus" && (
+                    <SyllabusPanel syllabus={data?.syllabus || []} onToggle={toggleTopic} />
+                  )}
+
+                  {activeTab === "roster" && (
+                    <RosterPanel
+                      roster={data?.roster || []}
+                      searchQuery={searchQuery}
+                      onSearchChange={setSearchQuery}
+                      onDeleteClick={handleDeleteClick}
+                    />
+                  )}
+
+                  {activeTab === "homework" && <HomeworkPanel />}
+
+                  {activeTab === "attendance" && <AttendancePanel roster={data?.roster || []} />}
+                </div>
+
               </div>
-
-              {/* ── Segmented Tab Bar ── */}
-              <TabBar activeTab={activeTab} onChange={setActiveTab} />
-
-              {/* ── Tab Panels ── */}
-              <div className="min-h-[400px]">
-                {activeTab === "syllabus" && (
-                  <SyllabusPanel syllabus={data.syllabus} onToggle={toggleTopic} />
-                )}
-
-                {activeTab === "roster" && (
-                  <RosterPanel
-                    roster={data.roster}
-                    searchQuery={searchQuery}
-                    onSearchChange={setSearchQuery}
-                    onDeleteClick={handleDeleteClick}
-                  />
-                )}
-
-                {activeTab === "homework" && <HomeworkPanel />}
-
-                {activeTab === "attendance" && <AttendancePanel roster={data.roster} />}
-              </div>
-
-            </div>
+            </ErrorBoundary>
           </main>
         </SidebarInset>
       </SidebarProvider>
