@@ -16,6 +16,93 @@ def get_students_api():
     # Logic for fetching students for a teacher... (extracted from app.py)
     return jsonify({"students": []})
 
+@bp.route('/api/students', methods=['POST'])
+@login_required
+def create_student_api():
+    if current_user.role != 'teacher':
+        return jsonify({"error": "Unauthorized"}), 403
+
+    # Parse JSON body safely
+    data = request.get_json(silent=True) or {}
+
+    # Wrap incoming request payload processing in an immediate validation check:
+    # If key fields are missing or read as undefined, return 400 Bad Request
+    class_id = data.get('classId') or data.get('class_id') or data.get('batch_id')
+    name = data.get('name') or data.get('student_name')
+    roll_number = data.get('roll_number') or data.get('rollNumber') or ''
+    parent_phone = data.get('parent_phone') or data.get('parent_whatsapp')
+
+    if not class_id or not name:
+        return jsonify({"error": "Bad Request", "message": "Missing required field: classId or student details"}), 400
+
+    # Ensure context exists
+    from app import Batch, CourseClass, Student, StudentProfile, db
+    from blueprints.teacher import _generate_family_code
+
+    batch = Batch.query.get(class_id)
+    if batch:
+        course = batch.course_class
+    else:
+        course = CourseClass.query.get(class_id)
+
+    if not course:
+        return jsonify({"error": "Bad Request", "message": "Class or batch not found"}), 400
+
+    # Verify authorization/ownership
+    if str(course.user_id) != str(current_user.id):
+        return jsonify({"error": "Unauthorized"}), 403
+
+    # Check tier/plan limits
+    from app.plan_limits import can_add_student
+    allowed, reason = can_add_student(current_user)
+    if not allowed:
+        return jsonify({"error": "Plan Limit Reached", "message": reason}), 402
+
+    # Save to roster database
+    try:
+        if batch:
+            # Check duplicate enrollment in batch
+            existing_sp = StudentProfile.query.filter_by(batch_id=batch.id, name=name).first()
+            if existing_sp:
+                return jsonify({"error": "Conflict", "message": f'Student "{name}" is already enrolled in this batch.'}), 409
+
+            family_code = _generate_family_code()
+            age = data.get('age')
+            sp = StudentProfile(
+                name=name,
+                age=int(age) if age else None,
+                batch_id=batch.id,
+                family_access_code=family_code,
+                account_status='pending'
+            )
+            db.session.add(sp)
+            db.session.flush()
+            student_id = sp.id
+        else:
+            # Course-level enrollment
+            existing_s = Student.query.filter_by(course_id=course.id, name=name).first()
+            if existing_s:
+                return jsonify({"error": "Conflict", "message": f'Student "{name}" is already enrolled in this class.'}), 409
+
+            new_student = Student(
+                name=name,
+                roll_number=roll_number,
+                parent_phone=parent_phone,
+                course_id=course.id
+            )
+            db.session.add(new_student)
+            db.session.flush()
+            student_id = new_student.id
+
+        db.session.commit()
+        return jsonify({"success": True, "id": student_id}), 201
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error("API student registration failure: %s", e)
+        return jsonify({"error": "Internal Server Error", "message": str(e)}), 500
+
+
 @bp.route('/submit_ticket', methods=['POST'])
 @login_required
 def submit_ticket():

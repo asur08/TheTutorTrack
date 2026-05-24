@@ -51,6 +51,9 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
     await classCard.click();
     await expect(page).toHaveURL(/.*course.*/);
     
+    // Switch to Attendance tab so the Record Attendance form is visible and interactive
+    await page.getByRole('button', { name: 'Attendance' }).click();
+    
     // Create a class session for today
     const today = new Date().toISOString().split('T')[0];
     await page.fill('input[name="session_date"]', today);

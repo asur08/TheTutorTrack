@@ -288,281 +288,238 @@
         {% endif %}
       </div>
 
-      <!-- Batch Management (teacher only) -->
+      <!-- Link Self-Registered Student -->
       {% if current_user.role == 'teacher' %}
       <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
-        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
-          <div>
-            <h2 class="text-h3 font-semibold text-on-background">Batches</h2>
-            <p class="text-label-sm text-secondary mt-0.5">Group students &amp; generate Family Codes for app login</p>
-          </div>
+        <div class="px-5 py-4 border-b border-outline-variant bg-[#FAFAFA] flex items-center justify-between">
+          <h2 class="text-h3 font-semibold text-on-background flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary text-[20px]">link</span>
+            Link Student
+          </h2>
+          <span class="bg-primary/10 text-primary text-[10px] font-bold px-2 py-0.5 rounded">NEW</span>
         </div>
-
-        <!-- Create batch -->
-        <div class="px-5 py-4 border-b border-outline-variant bg-surface-container-low">
-          <form action="{{ url_for('teacher.create_batch', course_id=course.id) }}" method="POST" class="flex flex-wrap gap-2 items-end">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="flex-1 min-w-[200px]">
-              <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-1">Batch Name</label>
-              <input type="text" name="batch_name" placeholder="e.g. Batch A, Morning Group" required
-                class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-            </div>
-            <div class="w-32">
-              <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-1">Grade</label>
-              <select name="grade" required class="w-full px-3 py-2 h-10 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <option value="" disabled>Select Grade</option>
-                <option value="11" {% if course.grade_level == 11 %}selected{% endif %}>11</option>
-                <option value="12" {% if course.grade_level == 12 %}selected{% endif %}>12</option>
-              </select>
-            </div>
-            <div class="w-48">
-              <label class="block text-label-sm font-semibold text-secondary uppercase tracking-widest mb-1">Subject</label>
-              <select name="subject" required class="w-full px-3 py-2 h-10 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <option value="" disabled>Select Subject</option>
-                <option value="Mathematics" {% if course.subject == 'Mathematics' %}selected{% endif %}>Mathematics</option>
-                <option value="Physics" {% if course.subject == 'Physics' %}selected{% endif %}>Physics</option>
-                <option value="Chemistry" {% if course.subject == 'Chemistry' %}selected{% endif %}>Chemistry</option>
-                <option value="Biology" {% if course.subject == 'Biology' %}selected{% endif %}>Biology</option>
-                <option value="Economics" {% if course.subject == 'Economics' %}selected{% endif %}>Economics</option>
-                <option value="Accountancy" {% if course.subject == 'Accountancy' %}selected{% endif %}>Accountancy</option>
-                <option value="Business Studies" {% if course.subject == 'Business Studies' %}selected{% endif %}>Business Studies</option>
-              </select>
-            </div>
-            <button type="submit" class="h-10 px-4 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap">
-              Create Batch
-            </button>
-          </form>
-        </div>
-
-        {% if course.batches %}
-        <div class="divide-y divide-outline-variant/30">
-          {% for batch in course.batches %}
-          <div class="px-5 py-5">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="font-semibold text-on-background text-body-sm">{{ batch.name }}</h3>
-              <span class="text-label-sm text-secondary">{{ batch.students|length }} student{{ 's' if batch.students|length != 1 }}</span>
-            </div>
-
-            <!-- Students in this batch -->
-            {% if batch.students %}
-            <div class="mb-4 space-y-2">
-              {% for sp in batch.students %}
-              <div class="flex items-center justify-between py-2.5 px-3 rounded-lg bg-surface-container-low border border-outline-variant/50">
-                <div class="flex items-center gap-3">
-                  <div class="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-label-md font-bold flex-shrink-0">
-                    {{ sp.name[0]|upper }}
-                  </div>
-                  <div>
-                    <p class="text-body-sm font-semibold text-on-background">{{ sp.name }}</p>
-                    {% if sp.age %}<p class="text-label-sm text-secondary">Age {{ sp.age }}</p>{% endif %}
-                  </div>
-                </div>
-                <div class="flex items-center gap-3">
-                  <div class="text-right">
-                    <p class="text-label-sm text-secondary mb-0.5">Family Code</p>
-                    <code class="family-code-display text-label-sm font-bold text-primary tracking-widest bg-primary/5 px-2 py-0.5 rounded">{{ sp.family_access_code }}</code>
-                    <p class="text-label-sm mt-0.5
-                      {% if sp.account_status == 'active' %}text-primary{% else %}text-secondary{% endif %}">
-                      {{ sp.account_status.title() }}
-                    </p>
-                  </div>
-                  <form action="{{ url_for('teacher.delete_student_from_roster', student_id=sp.id) }}" method="POST"
-                        class="js-remove-student-form" data-name="{{ sp.name }}">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" title="Remove student"
-                      class="p-1.5 rounded-lg text-secondary hover:text-red-600 hover:bg-red-50 transition-all">
-                      <i class="ph ph-trash" style="font-size:16px;"></i>
-                    </button>
-                  </form>
-                </div>
-              </div>
-              {% endfor %}
-            </div>
-            {% else %}
-            <p class="text-body-sm text-secondary mb-4">No students in this batch yet.</p>
-            {% endif %}
-
-            <!-- Add student to batch -->
-            <form action="{{ url_for('teacher.add_student_to_batch', batch_id=batch.id) }}" method="POST" class="flex gap-2">
+        <div class="p-5">
+          {% if course.batches %}
+            <form action="{{ url_for('teacher.link_student_by_code', batch_id=course.batches[0].id) }}" method="POST" id="link-student-form" class="space-y-4">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="text" name="student_name" placeholder="Student name" required
-                class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-              <input type="number" name="age" placeholder="Age" min="1" max="25"
-                class="w-20 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-              <button type="submit" class="px-4 py-2 bg-surface-container border border-outline-variant text-on-background rounded-lg text-body-sm font-semibold hover:bg-primary hover:text-white hover:border-primary transition-all whitespace-nowrap">
-                Add
-              </button>
-            </form>
-
-            <!-- Bulk Import CSV Section -->
-            <div class="mt-4 pt-3 border-t border-dashed border-outline-variant">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-label-sm font-semibold text-secondary flex items-center gap-1.5">
-                  <i class="ph ph-file-csv text-primary" style="font-size:16px;"></i>
-                  Bulk Onboarding
-                </span>
-                {% if current_user.plan_type not in ['center', 'enterprise'] %}
-                <span class="text-[9px] font-black text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 uppercase tracking-wider">Premium</span>
-                {% endif %}
-              </div>
               
-              <form action="{{ url_for('teacher.bulk_onboard', batch_id=batch.id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="flex-1 relative">
-                  <input type="file" name="csv_file" accept=".csv" required id="csv_file_{{ batch.id }}"
-                    class="absolute inset-0 opacity-0 w-full h-full cursor-pointer z-10"
-                    {% if current_user.plan_type not in ['center', 'enterprise'] %}disabled{% endif %}>
-                  <div class="px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-zinc-50 flex items-center justify-between hover:bg-zinc-100 transition-colors">
-                    <span class="text-zinc-400 text-xs truncate select-none file-name-display_{{ batch.id }}">Choose spreadsheet (.csv)...</span>
-                    <i class="ph ph-upload text-zinc-400" style="font-size:16px;"></i>
-                  </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Select Batch</label>
+                  <select name="batch_id" id="link-student-batch-select" required 
+                    class="w-full h-11 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                    {% for batch in course.batches %}
+                      <option value="{{ batch.id }}">{{ batch.name }}</option>
+                    {% endfor %}
+                  </select>
                 </div>
-                <button type="submit" 
-                  class="px-4 py-2 text-body-sm font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap
-                  {% if current_user.plan_type in ['center', 'enterprise'] %}
-                  bg-primary text-white hover:bg-primary/90 shadow-sm
-                  {% else %}
-                  bg-zinc-100 text-zinc-400 cursor-not-allowed border border-zinc-200
-                  {% endif %}"
-                  {% if current_user.plan_type not in ['center', 'enterprise'] %}disabled{% endif %}>
-                  Import CSV
-                </button>
-              </form>
-              <script nonce="{{ csp_nonce() }}">
-                document.getElementById('csv_file_{{ batch.id }}')?.addEventListener('change', function(e) {
-                  const fileName = e.target.files[0]?.name || 'Choose spreadsheet (.csv)...';
-                  document.querySelector('.file-name-display_{{ batch.id }}').textContent = fileName;
-                });
-              </script>
-            </div>
-
-            <!-- Assign Homework -->
-            <div class="mt-5 pt-4 border-t border-outline-variant">
-              <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-2">Assign Homework</p>
-              <form action="{{ url_for('teacher_content.create_homework', batch_id=batch.id) }}" method="POST" class="space-y-2">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="text" name="title" placeholder="Homework title" required
-                  class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <textarea name="description" placeholder="Description (optional)" rows="2"
-                  class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"></textarea>
-                <input type="url" name="resource_url" placeholder="Reference URL (optional)"
-                  class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <div class="flex flex-col gap-3">
-                  <div class="flex items-center gap-2 px-1">
-                    <input type="checkbox" name="notify_parents" id="notify_parents_{{ batch.id }}" class="w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary/20">
-                    <label for="notify_parents_{{ batch.id }}" class="text-label-sm text-secondary cursor-pointer">Notify parents via email</label>
-                  </div>
-                  <div class="flex gap-2">
-                    <input type="date" name="due_date" required
-                      class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                    <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary/90 transition-all whitespace-nowrap">
-                      Assign
+                <div>
+                  <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Student Code</label>
+                  <div class="flex gap-3">
+                    <input type="text" name="student_code" placeholder="Enter STU-XXXXXX" required
+                      class="flex-1 h-11 px-3.5 py-2.5 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary uppercase font-mono">
+                    <button type="submit" class="h-11 px-6 bg-cta text-white rounded-lg text-body-sm font-semibold hover:bg-cta-dark transition-all whitespace-nowrap shadow-sm">
+                      Link Student
                     </button>
                   </div>
                 </div>
-              </form>
-            </div>
-
-            <!-- Take Attendance -->
-            <div class="mt-4 pt-4 border-t border-outline-variant">
-              <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-2">Record Attendance</p>
-              <form action="{{ url_for('teacher_content.create_session', batch_id=batch.id) }}" method="POST" class="flex gap-2">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="date" name="session_date" required
-                  class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <input type="text" name="label" placeholder="Label (optional)"
-                  class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <button type="submit" class="px-4 py-2 bg-surface-container border border-outline-variant text-on-background rounded-lg text-body-sm font-semibold hover:bg-primary hover:text-white hover:border-primary transition-all whitespace-nowrap">
-                  <span class="material-symbols-outlined text-base align-middle">how_to_reg</span>
-                  Take
-                </button>
-              </form>
-              {% if batch.sessions %}
-              <div class="mt-2 space-y-1">
-                {% for s in batch.sessions | sort(attribute='date', reverse=True) %}{% if loop.index <= 3 %}
-                <a href="{{ url_for('teacher_content.take_attendance', session_id=s.id) }}"
-                   class="flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-surface-container-low group text-body-sm">
-                  <span class="text-zinc-500 group-hover:text-on-surface">{{ s.label or 'Session' }} · {{ s.date.strftime('%d %b') }}</span>
-                  <span class="text-xs text-secondary">{{ s.attendance|selectattr('is_present')|list|length }}/{{ s.attendance|length }}</span>
-                </a>
-                {% endif %}{% endfor %}
               </div>
-              {% endif %}
+              <p class="text-[11px] text-secondary leading-tight mt-1">Link a student who signed up independently using their unique code. Make sure to select the correct batch.</p>
+            </form>
+            <script nonce="{{ csp_nonce() }}">
+              document.getElementById('link-student-batch-select')?.addEventListener('change', function(e) {
+                const batchId = e.target.value;
+                const form = document.getElementById('link-student-form');
+                if (form) {
+                  form.action = `/batch/${batchId}/link_student_by_code`;
+                }
+              });
+            </script>
+          {% else %}
+            <div class="text-center py-4 text-secondary">
+              <p class="text-body-sm">No batches created yet. Please contact support or import a batch to link students.</p>
             </div>
-
-            <!-- Create Exam -->
-            <div class="mt-4 pt-4 border-t border-outline-variant">
-              <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider mb-2">Create Exam</p>
-              <form action="{{ url_for('teacher_content.create_exam', batch_id=batch.id) }}" method="POST" class="space-y-2">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="text" name="name" placeholder="Exam name" required
-                  class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <div class="flex gap-2">
-                  <input type="date" name="date" required
-                    class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                  <input type="number" name="total_marks" placeholder="Total marks" min="1" required
-                    class="w-32 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                  <button type="submit" class="px-4 py-2 bg-surface-container border border-outline-variant text-on-background rounded-lg text-body-sm font-semibold hover:bg-primary hover:text-white hover:border-primary transition-all whitespace-nowrap">
-                    Create
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            <!-- Link Self-Registered Student -->
-            <div class="mt-4 pt-4 border-t border-outline-variant">
-              <div class="flex items-center justify-between mb-2">
-                <p class="text-label-sm font-semibold text-secondary uppercase tracking-wider">Link Student</p>
-                <span class="bg-primary/10 text-primary text-[10px] font-bold px-1.5 py-0.5 rounded">NEW</span>
-              </div>
-              <form action="{{ url_for('teacher.link_student_by_code', batch_id=batch.id) }}" method="POST" class="flex gap-2">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="text" name="student_code" placeholder="Enter STU-XXXXXX" required
-                  class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary uppercase font-mono">
-                <button type="submit" class="px-4 py-2 bg-cta text-white rounded-lg text-body-sm font-semibold hover:bg-cta-dark transition-all whitespace-nowrap">
-                  Link
-                </button>
-              </form>
-              <p class="mt-1.5 text-[10px] text-secondary leading-tight">Link a student who signed up independently using their unique code.</p>
-            </div>
-          </div>
-          {% endfor %}
+          {% endif %}
         </div>
-        {% else %}
-        <div class="text-center py-8 text-secondary">
-          <p class="text-body-sm">No batches yet. Create one above to start grouping students.</p>
-        </div>
-        {% endif %}
       </div>
       {% endif %}
     </div>
 
-    <!-- Tab 3: Homework Content (placeholder) -->
+    <!-- Tab 3: Homework Content -->
     <div id="tab-homework-content" class="hidden space-y-8">
-      <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
-        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between bg-zinc-50/50">
-          <h2 class="text-h3 font-semibold text-on-background">Homework</h2>
+      {% if current_user.role == 'teacher' %}
+        {% if course.batches %}
+          {% for batch in course.batches %}
+          <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden mb-6">
+            <div class="px-5 py-4 border-b border-outline-variant bg-zinc-50/50 flex items-center justify-between">
+              <h2 class="text-h3 font-semibold text-on-background">{{ batch.name }} — Homework & Exams</h2>
+              <span class="text-label-sm text-secondary">{{ batch.students|length }} Student{{ 's' if batch.students|length != 1 }}</span>
+            </div>
+            
+            <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-8 divide-y md:divide-y-0 md:divide-x divide-outline-variant/50">
+              <!-- Left Column: Assign Homework -->
+              <div class="space-y-4">
+                <p class="text-label-sm font-bold text-secondary uppercase tracking-wider flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-primary text-[18px]">assignment</span>
+                  Assign Homework
+                </p>
+                <form action="{{ url_for('teacher_content.create_homework', batch_id=batch.id) }}" method="POST" class="space-y-3">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="text" name="title" placeholder="Homework title" required
+                    class="w-full px-3.5 py-2.5 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  <textarea name="description" placeholder="Description (optional)" rows="3"
+                    class="w-full px-3.5 py-2.5 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"></textarea>
+                  <input type="url" name="resource_url" placeholder="Reference URL (optional)"
+                    class="w-full px-3.5 py-2.5 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  <div class="flex flex-col gap-3">
+                    <div class="flex items-center gap-2 px-1">
+                      <input type="checkbox" name="notify_parents" id="notify_parents_{{ batch.id }}" class="w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary/20">
+                      <label for="notify_parents_{{ batch.id }}" class="text-label-sm text-secondary cursor-pointer">Notify parents via email</label>
+                    </div>
+                    <div class="flex gap-3">
+                      <div class="flex-1">
+                        <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Due Date</label>
+                        <input type="date" name="due_date" required
+                          class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                      </div>
+                      <div class="flex items-end">
+                        <button type="submit" class="h-10 px-5 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-dark transition-all shadow-sm">
+                          Assign
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </form>
+              </div>
+              
+              <!-- Right Column: Create Exam -->
+              <div class="pt-6 md:pt-0 md:pl-8 space-y-4">
+                <p class="text-label-sm font-bold text-secondary uppercase tracking-wider flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-primary text-[18px]">quiz</span>
+                  Create Exam
+                </p>
+                <form action="{{ url_for('teacher_content.create_exam', batch_id=batch.id) }}" method="POST" class="space-y-3">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="text" name="name" placeholder="Exam name" required
+                    class="w-full px-3.5 py-2.5 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Exam Date</label>
+                      <input type="date" name="date" required
+                        class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Total Marks</label>
+                      <input type="number" name="total_marks" placeholder="e.g. 100" min="1" required
+                        class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                    </div>
+                  </div>
+                  <div class="pt-2 flex justify-end">
+                    <button type="submit" class="px-5 py-2.5 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-dark transition-all shadow-sm">
+                      Create Exam
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="bg-white rounded-xl border border-outline-variant stripe-shadow p-8 text-center text-secondary">
+            <span class="material-symbols-outlined text-[40px] mb-3 block text-zinc-300">group</span>
+            <p class="text-body-sm font-medium">No batches created yet</p>
+            <p class="text-label-sm text-secondary mt-1">Please create a batch under the "Student Roster" tab to manage homework and exams.</p>
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="bg-white rounded-xl border border-outline-variant stripe-shadow p-8 text-center text-secondary">
+          <span class="material-symbols-outlined text-[40px] mb-3 block text-zinc-300">lock</span>
+          <p class="text-body-sm font-medium">Unauthorized Access</p>
+          <p class="text-label-sm text-secondary mt-1">Only teachers can assign homework and manage exams.</p>
         </div>
-        <div class="px-5 py-12 text-center text-secondary">
-          <span class="material-symbols-outlined text-[40px] mb-3 block" style="color:rgba(0,0,0,0.12);">assignment</span>
-          <p class="text-body-sm font-medium">Homework Content Coming Soon</p>
-          <p class="text-label-sm text-secondary mt-1">Full homework management will be available here shortly.</p>
-        </div>
-      </div>
+      {% endif %}
     </div>
 
-    <!-- Tab 4: Attendance Content (placeholder) -->
+    <!-- Tab 4: Attendance Content -->
     <div id="tab-attendance-content" class="hidden space-y-8">
-      <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
-        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between bg-zinc-50/50">
-          <h2 class="text-h3 font-semibold text-on-background">Attendance</h2>
+      {% if current_user.role == 'teacher' %}
+        {% if course.batches %}
+          {% for batch in course.batches %}
+          <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden mb-6">
+            <div class="px-5 py-4 border-b border-outline-variant bg-zinc-50/50 flex items-center justify-between">
+              <h2 class="text-h3 font-semibold text-on-background">{{ batch.name }} — Attendance Tracker</h2>
+              <span class="text-label-sm text-secondary">{{ batch.students|length }} Student{{ 's' if batch.students|length != 1 }}</span>
+            </div>
+            
+            <div class="p-5 space-y-6">
+              <!-- Record Attendance Form -->
+              <div class="space-y-3">
+                <p class="text-label-sm font-bold text-secondary uppercase tracking-wider flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-primary text-[18px]">how_to_reg</span>
+                  Record Attendance
+                </p>
+                <form action="{{ url_for('teacher_content.create_session', batch_id=batch.id) }}" method="POST" class="flex flex-wrap md:flex-nowrap gap-3 items-end">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  
+                  <div class="flex-1 min-w-[150px]">
+                    <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Session Date</label>
+                    <input type="date" name="session_date" required
+                      class="w-full h-11 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  </div>
+                  
+                  <div class="flex-1 min-w-[200px]">
+                    <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Label (Optional)</label>
+                    <input type="text" name="label" placeholder="e.g. Regular Session, Weekly Test"
+                      class="w-full h-11 px-3.5 py-2.5 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  </div>
+                  
+                  <button type="submit" class="h-11 px-6 bg-primary text-white rounded-lg text-body-sm font-semibold hover:bg-primary-dark transition-all whitespace-nowrap shadow-sm flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-base">how_to_reg</span>
+                    Take Attendance
+                  </button>
+                </form>
+              </div>
+
+              <!-- Past Sessions List -->
+              {% if batch.sessions %}
+              <div class="pt-4 border-t border-outline-variant/60">
+                <p class="text-label-sm font-bold text-secondary uppercase tracking-wider mb-3">Recent Attendance Sessions</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  {% for s in batch.sessions | sort(attribute='date', reverse=True) %}
+                    {% if loop.index <= 6 %}
+                    <a href="{{ url_for('teacher_content.take_attendance', session_id=s.id) }}"
+                       class="flex items-center justify-between p-3.5 rounded-xl border border-outline-variant/70 hover:border-primary hover:bg-surface-container-low transition-all group">
+                      <div class="flex flex-col">
+                        <span class="text-body-sm font-semibold text-on-background group-hover:text-primary transition-colors">{{ s.label or 'Session' }}</span>
+                        <span class="text-label-sm text-secondary">{{ s.date.strftime('%d %b, %Y') }}</span>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-lg bg-zinc-100 text-zinc-800 text-xs font-bold font-mono group-hover:bg-primary/10 group-hover:text-primary transition-colors">
+                        {{ s.attendance|selectattr('is_present')|list|length }}/{{ s.attendance|length }}
+                      </span>
+                    </a>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="bg-white rounded-xl border border-outline-variant stripe-shadow p-8 text-center text-secondary">
+            <span class="material-symbols-outlined text-[40px] mb-3 block text-zinc-300">group</span>
+            <p class="text-body-sm font-medium">No batches created yet</p>
+            <p class="text-label-sm text-secondary mt-1">Please create a batch under the "Student Roster" tab to track attendance.</p>
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="bg-white rounded-xl border border-outline-variant stripe-shadow p-8 text-center text-secondary">
+          <span class="material-symbols-outlined text-[40px] mb-3 block text-zinc-300">lock</span>
+          <p class="text-body-sm font-medium">Unauthorized Access</p>
+          <p class="text-label-sm text-secondary mt-1">Only teachers can record and manage attendance.</p>
         </div>
-        <div class="px-5 py-12 text-center text-secondary">
-          <span class="material-symbols-outlined text-[40px] mb-3 block" style="color:rgba(0,0,0,0.12);">how_to_reg</span>
-          <p class="text-body-sm font-medium">Attendance Content Coming Soon</p>
-          <p class="text-label-sm text-secondary mt-1">Full attendance tracking will be available here shortly.</p>
-        </div>
-      </div>
+      {% endif %}
     </div>
 
   </div>

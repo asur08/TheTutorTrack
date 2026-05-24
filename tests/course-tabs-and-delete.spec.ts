@@ -41,8 +41,8 @@ test.describe('Course page – Tabs & Roster Delete', () => {
     await expect(page.getByRole('button', { name: 'Attendance' })).toBeVisible();
   });
 
-  // ── Test 2: Homework tab shows placeholder ─────────────────────────────────
-  test('Homework tab renders placeholder content', async ({ page }) => {
+  // ── Test 2: Homework tab shows form or batch empty state ───────────────────
+  test('Homework tab renders forms or batch empty state', async ({ page }) => {
     const hasCourse = await gotoFirstCourse(page);
     test.skip(!hasCourse, 'No courses available for this test teacher.');
 
@@ -50,11 +50,11 @@ test.describe('Course page – Tabs & Roster Delete', () => {
 
     const homeworkPanel = page.locator('#tab-homework-content');
     await expect(homeworkPanel).toBeVisible();
-    await expect(homeworkPanel).toContainText('Homework Content Coming Soon');
+    await expect(homeworkPanel.locator('p:has-text("Assign Homework"), p:has-text("No batches created yet")').first()).toBeVisible();
   });
 
-  // ── Test 3: Attendance tab shows placeholder ───────────────────────────────
-  test('Attendance tab renders placeholder content', async ({ page }) => {
+  // ── Test 3: Attendance tab shows form or batch empty state ──────────────────
+  test('Attendance tab renders forms or batch empty state', async ({ page }) => {
     const hasCourse = await gotoFirstCourse(page);
     test.skip(!hasCourse, 'No courses available for this test teacher.');
 
@@ -62,7 +62,7 @@ test.describe('Course page – Tabs & Roster Delete', () => {
 
     const attendancePanel = page.locator('#tab-attendance-content');
     await expect(attendancePanel).toBeVisible();
-    await expect(attendancePanel).toContainText('Attendance Content Coming Soon');
+    await expect(attendancePanel.locator('p:has-text("Record Attendance"), p:has-text("No batches created yet")').first()).toBeVisible();
   });
 
   // ── Test 4: Tab switching hides other panels ───────────────────────────────
