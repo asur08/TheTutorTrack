@@ -6418,3 +6418,47 @@
 [request] GET /ai_insight/1 | anonymous | 
 [request] GET /ai_insight/1 | authenticated | user=teacher_ai_1@test.com, role=teacher
 [request] GET /ai_insight/1 | authenticated | user=teacher_ai_2@test.com, role=teacher
+[request] GET /pricing | anonymous | 
+[request] GET /forgot-password | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /billing | anonymous | 
+[request] GET /billing/pay | anonymous | 
+[request] GET /settings | anonymous | 
+[request] POST /signup | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /ai_insight/1 | anonymous | 
+[request] GET /ai_insight/1 | authenticated | user=teacher_ai_1@test.com, role=teacher
+[request] GET /ai_insight/1 | authenticated | user=teacher_ai_2@test.com, role=teacher
+[request] GET /ai_insight/1 | anonymous | 
+[request] GET /ai_insight/1 | authenticated | user=teacher_ai_1@test.com, role=teacher
+[request] GET /ai_insight/1 | authenticated | user=teacher_ai_2@test.com, role=teacher
+[request] GET /pricing | anonymous | 
+[request] GET /forgot-password | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /billing | anonymous | 
+[request] GET /billing/pay | anonymous | 
+[request] GET /settings | anonymous | 
+[request] POST /signup | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] GET /login | anonymous | 
+[request] POST /settings/upload_logo | authenticated | user=starter_teacher@test.com, role=teacher
+[request] GET /settings | authenticated | user=starter_teacher@test.com, role=teacher
+[request] POST /settings/upload_logo | authenticated | user=enterprise_teacher@test.com, role=teacher
+[request] GET /settings | authenticated | user=enterprise_teacher@test.com, role=teacher
+[request] POST /batch/1/bulk_onboard | authenticated | user=bulk_teacher@test.com, role=teacher
+[request] GET /course/1 | authenticated | user=bulk_teacher@test.com, role=teacher
+[request] POST /parent/student/1/interact | authenticated | user=parent@test.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent@test.com, role=parent
+[request] GET /teacher/inbox | authenticated | user=interact_teacher@test.com, role=teacher
+[request] POST /teacher/interaction/1/reply | authenticated | user=interact_teacher@test.com, role=teacher
+[request] GET /teacher/inbox | authenticated | user=interact_teacher@test.com, role=teacher
+[request] GET /parent/dashboard | authenticated | user=parent@test.com, role=parent

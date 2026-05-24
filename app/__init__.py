@@ -29,7 +29,7 @@ from app.helpers import (  # noqa: E402
     format_ist_date  # noqa: F401
 )
 from app.utils import parse_ist, to_utc, to_ist  # noqa: E402, F401
-from app.context_processors import check_teacher_onboarding  # noqa: E402, F401
+from app.context_processors import check_teacher_onboarding, register_context_processors  # noqa: E402, F401
 
 import google.genai as genai  # noqa: E402
 from google.genai import types as genai_types  # noqa: E402, F401
@@ -646,6 +646,13 @@ def create_app(test_config=None):
 
     from blueprints.payment import bp as payment_bp
     app.register_blueprint(payment_bp)
+
+    # --- Context Processors ---
+    # Registers inject_teacher_courses (→ all_teacher_courses),
+    # inject_teacher_notifications, inject_pending_approvals, and inject_globals
+    # so they are available in every template render, including the global
+    # "Schedule New Class" modal in base.html.
+    register_context_processors(app)
 
     return app
 
