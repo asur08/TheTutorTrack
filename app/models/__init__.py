@@ -17,6 +17,8 @@ from .assessment import (
     Score,
     TestRecord,
     TestScore,
+    AIGeneratedSet,
+    GeneratedQuestion,
 )
 from .attendance import Attendance, ClassSession
 from .course import Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment
@@ -60,6 +62,8 @@ __all__ = [
     "QuizAttempt",
     "Homework",
     "HomeworkStatus",
+    "AIGeneratedSet",
+    "GeneratedQuestion",
     # attendance
     "ClassSession",
     "Attendance",

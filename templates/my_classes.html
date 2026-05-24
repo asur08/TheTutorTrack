@@ -17,7 +17,7 @@
 </header>
 
 <!-- Quick Actions Command Center -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10 motion-element opacity-0" data-delay="0.1">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10 motion-element opacity-0" data-delay="0.1">
   <button id="btn-create-class-quick"
     class="flex items-center gap-4 p-5 bg-white border border-zinc-200 rounded-2xl hover:border-primary hover:shadow-xl hover:shadow-primary/5 transition-all group">
     <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
@@ -39,17 +39,6 @@
       <p class="text-[11px] text-zinc-500">Set weekly timings</p>
     </div>
   </button>
-
-  <a href="{{ url_for('teacher.student_records') }}"
-    class="flex items-center gap-4 p-5 bg-white border border-zinc-200 rounded-2xl hover:border-cta hover:shadow-xl hover:shadow-cta/5 transition-all group">
-    <div class="w-12 h-12 rounded-xl bg-cta-light text-primary flex items-center justify-center group-hover:bg-cta group-hover:text-white transition-colors">
-      <span class="material-symbols-outlined text-[24px]">person_add</span>
-    </div>
-    <div class="text-left">
-      <p class="text-sm font-bold text-zinc-900">Add Student</p>
-      <p class="text-[11px] text-zinc-500">Link new enrollment</p>
-    </div>
-  </a>
 
   <a href="{{ url_for('teacher_api.teacher_ledger') }}"
     class="flex items-center gap-4 p-5 bg-white border border-zinc-200 rounded-2xl hover:border-emerald-600 hover:shadow-xl hover:shadow-emerald-600/5 transition-all group">

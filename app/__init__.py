@@ -20,7 +20,8 @@ from app.models import (  # noqa: E402
     TestRecord, TestScore, Exam, ExamSection, Score, Quiz,  # noqa: F401
     QuizAttempt, Homework, HomeworkStatus, ClassSession,  # noqa: F401
     Attendance, FeeLedger, SupportTicket, MigrationLog,  # noqa: F401
-    StudyResource, study_resource_assignments, ParentInteraction  # noqa: F401
+    StudyResource, study_resource_assignments, ParentInteraction,  # noqa: F401
+    AIGeneratedSet, GeneratedQuestion  # noqa: F401
 )
 from app.helpers import (  # noqa: E402
     is_safe_url, send_smart_email, send_report_email, send_reset_email,  # noqa: F401
@@ -69,7 +70,7 @@ def _gemini_prompt_len(contents) -> int:
     except Exception:
         return 0
 
-def gemini_generate(contents, *, model: str = "gemini-2.0-flash", **kwargs):
+def gemini_generate(contents, *, model: str = "gemini-3.0-flash", **kwargs):
     from app.extensions import gemini_client
     if not gemini_client:
         raise RuntimeError("Gemini client not configured (missing GEMINI_API_KEY)")

@@ -80,7 +80,7 @@ def _gemini_prompt_len(contents) -> int:
         return 0
 
 
-def gemini_generate(contents, *, model: str = "gemini-2.0-flash", **kwargs):
+def gemini_generate(contents, *, model: str = "gemini-3.0-flash", **kwargs):
     """Single chokepoint for Gemini calls.
 
     Raises ``GeminiPromptTooLarge`` if the rough size of *contents* exceeds
@@ -102,4 +102,4 @@ def gemini_generate(contents, *, model: str = "gemini-2.0-flash", **kwargs):
 
 def get_ai_service_config(user) -> tuple[str, float]:
     """Return ``(model_name, temperature)`` based on user tier."""
-    return "gemini-2.5-flash", 0.4
+    return "gemini-3.0-flash", 0.4

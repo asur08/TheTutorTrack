@@ -1,12 +1,12 @@
 # Graph Report - TutorTrack AI  (2026-05-24)
 
 ## Corpus Check
-- 270 files · ~2,881,782 words
+- 271 files · ~2,899,866 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1606 nodes · 2361 edges · 143 communities detected
-- Extraction: 67% EXTRACTED · 33% INFERRED · 0% AMBIGUOUS · INFERRED: 778 edges (avg confidence: 0.69)
+- 1614 nodes · 2394 edges · 144 communities detected
+- Extraction: 66% EXTRACTED · 34% INFERRED · 0% AMBIGUOUS · INFERRED: 805 edges (avg confidence: 0.69)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -40,19 +40,19 @@
 - [[_COMMUNITY_Community 28|Community 28]]
 - [[_COMMUNITY_Community 29|Community 29]]
 - [[_COMMUNITY_Community 30|Community 30]]
-- [[_COMMUNITY_Community 31|Community 31]]
+- [[_COMMUNITY_Community 32|Community 32]]
 - [[_COMMUNITY_Community 33|Community 33]]
 - [[_COMMUNITY_Community 34|Community 34]]
-- [[_COMMUNITY_Community 35|Community 35]]
+- [[_COMMUNITY_Community 37|Community 37]]
 - [[_COMMUNITY_Community 38|Community 38]]
 - [[_COMMUNITY_Community 39|Community 39]]
 - [[_COMMUNITY_Community 40|Community 40]]
-- [[_COMMUNITY_Community 41|Community 41]]
+- [[_COMMUNITY_Community 43|Community 43]]
 - [[_COMMUNITY_Community 44|Community 44]]
 - [[_COMMUNITY_Community 45|Community 45]]
 - [[_COMMUNITY_Community 46|Community 46]]
 - [[_COMMUNITY_Community 47|Community 47]]
-- [[_COMMUNITY_Community 48|Community 48]]
+- [[_COMMUNITY_Community 50|Community 50]]
 - [[_COMMUNITY_Community 51|Community 51]]
 - [[_COMMUNITY_Community 52|Community 52]]
 - [[_COMMUNITY_Community 53|Community 53]]
@@ -61,7 +61,7 @@
 - [[_COMMUNITY_Community 56|Community 56]]
 - [[_COMMUNITY_Community 57|Community 57]]
 - [[_COMMUNITY_Community 58|Community 58]]
-- [[_COMMUNITY_Community 61|Community 61]]
+- [[_COMMUNITY_Community 59|Community 59]]
 - [[_COMMUNITY_Community 62|Community 62]]
 - [[_COMMUNITY_Community 63|Community 63]]
 - [[_COMMUNITY_Community 64|Community 64]]
@@ -78,7 +78,7 @@
 - [[_COMMUNITY_Community 75|Community 75]]
 - [[_COMMUNITY_Community 76|Community 76]]
 - [[_COMMUNITY_Community 77|Community 77]]
-- [[_COMMUNITY_Community 86|Community 86]]
+- [[_COMMUNITY_Community 78|Community 78]]
 - [[_COMMUNITY_Community 87|Community 87]]
 - [[_COMMUNITY_Community 88|Community 88]]
 - [[_COMMUNITY_Community 89|Community 89]]
@@ -153,18 +153,19 @@
 - [[_COMMUNITY_Community 282|Community 282]]
 - [[_COMMUNITY_Community 283|Community 283]]
 - [[_COMMUNITY_Community 284|Community 284]]
+- [[_COMMUNITY_Community 285|Community 285]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `GET()` - 154 edges
-2. `User` - 76 edges
-3. `CourseClass` - 59 edges
-4. `StudentProfile` - 43 edges
-5. `Services package — report generation, PDF rendering, etc.` - 38 edges
-6. `Batch` - 29 edges
+1. `GET()` - 158 edges
+2. `User` - 77 edges
+3. `CourseClass` - 60 edges
+4. `StudentProfile` - 44 edges
+5. `Services package — report generation, PDF rendering, etc.` - 40 edges
+6. `Batch` - 30 edges
 7. `Score` - 24 edges
 8. `FeeLedger` - 24 edges
 9. `MessageResponse` - 15 edges
-10. `Enrollment` - 14 edges
+10. `CanvaPDFOverlayUtility` - 15 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `setup_master()` --calls--> `GET()`  [INFERRED]
@@ -182,15 +183,15 @@
 
 ### Community 0 - "Community 0"
 Cohesion: 0.03
-Nodes (135): delete_user(), create_student_api(), Exam, HomeworkStatus, DashboardBatch, SyllabusTopic, Topic, _generate_family_code() (+127 more)
+Nodes (137): delete_user(), create_student_api(), Exam, Homework, HomeworkStatus, SyllabusTopic, Topic, _generate_family_code() (+129 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.05
-Nodes (104): Inline admin gate — avoids circular import of decorator from app., ExamSection, Homework, Quiz, QuizAttempt, TestRecord, TestScore, Exam, ExamSection, Score, Quiz, QuizAttempt, Homework, Ho, Score, TestRecord (+96 more)
+Cohesion: 0.04
+Nodes (109): Inline admin gate — avoids circular import of decorator from app., AIGeneratedSet, ExamSection, GeneratedQuestion, Quiz, QuizAttempt, TestRecord, TestScore, Exam, ExamSection, Score, Quiz, QuizAttempt, Homework, Ho, Score (+101 more)
 
 ### Community 2 - "Community 2"
 Cohesion: 0.05
-Nodes (83): change_password(), login(), Admin blueprint: dashboard, user management, impersonation, approvals, tickets., Verify admin credentials and return a JWT bearer token.     The token expires af, Change the admin password. Requires a valid JWT., authenticate_admin(), change_admin_password(), create_access_token() (+75 more)
+Nodes (82): change_password(), login(), Admin blueprint: dashboard, user management, impersonation, approvals, tickets., Verify admin credentials and return a JWT bearer token.     The token expires af, Change the admin password. Requires a valid JWT., authenticate_admin(), change_admin_password(), create_access_token() (+74 more)
 
 ### Community 3 - "Community 3"
 Cohesion: 0.03
@@ -201,16 +202,16 @@ Cohesion: 0.08
 Nodes (41): _create_file(), _login(), _make_batch(), _make_course(), _make_enrollment(), _make_homework(), _make_study_resource(), _make_user() (+33 more)
 
 ### Community 5 - "Community 5"
+Cohesion: 0.05
+Nodes (40): app_pricing(), auth_google(), auth_google_callback(), auth_reconcile(), billing(), billing_pay(), forgot_password(), _generate_unique_referral_code() (+32 more)
+
+### Community 6 - "Community 6"
 Cohesion: 0.06
 Nodes (30): apiFetch(), clearErrors(), closeModal(), computeGrade(), createRecord(), deleteRecord(), fetchRecords(), getFilteredRecords() (+22 more)
 
-### Community 6 - "Community 6"
+### Community 7 - "Community 7"
 Cohesion: 0.05
 Nodes (26): gemini_generate(), _gemini_prompt_len(), GeminiPromptTooLarge, get_ai_service_config(), _guarded_generate_content(), Gemini AI client initialization, prompt guard, and helpers., Return ``(model_name, temperature)`` based on user tier., Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS. (+18 more)
-
-### Community 7 - "Community 7"
-Cohesion: 0.08
-Nodes (32): app_pricing(), auth_google(), auth_google_callback(), auth_reconcile(), billing(), billing_pay(), forgot_password(), _generate_unique_referral_code() (+24 more)
 
 ### Community 8 - "Community 8"
 Cohesion: 0.09
@@ -218,7 +219,7 @@ Nodes (23): admin_required(), Reusable route decorators., Gate AI routes behind 
 
 ### Community 9 - "Community 9"
 Cohesion: 0.08
-Nodes (18): CanvaPDFOverlayUtility, CanvaPDFOverlayUtility - Universal Pixel-Perfect PDF Overlay Engine. A highly mo, Read source template into memory bytes., Build and return custom styles mapping, programmatically enforcing typography ru, Convert payload story instructions into dynamic ReportLab Flowable objects., Universal PDF engine that overlays dynamic ReportLab flowable layers     directl, Initialize the overlay engine.          :param template_source: File path (str), Merge dynamic ReportLab transparent PDF bytes page-by-page on top of Canva PDF b (+10 more)
+Nodes (21): CanvaPDFOverlayUtility, CanvaPDFOverlayUtility - Universal Pixel-Perfect PDF Overlay Engine. A highly mo, Read source template into memory bytes with robust fallback if file path does no, Build and return custom styles mapping, programmatically enforcing typography ru, Universal PDF engine that overlays dynamic ReportLab flowable layers     directl, Initialize the overlay engine.          :param template_source: File path (str), Merge dynamic ReportLab transparent PDF bytes page-by-page on top of Canva PDF b, Generate the dynamic transparent text layer and merge it on top of the Canva tem (+13 more)
 
 ### Community 10 - "Community 10"
 Cohesion: 0.07
@@ -265,80 +266,80 @@ Cohesion: 0.44
 Nodes (10): a(), B(), c(), D(), g(), i(), k(), o() (+2 more)
 
 ### Community 22 - "Community 22"
-Cohesion: 0.27
-Nodes (11): _make_user(), OTP verification flow tests.  Covers the /verify/<user_id> route (GET + POST) in, Create a User row with sensible defaults; override any field via kwargs., test_verify_already_verified_redirects(), test_verify_correct_otp_marks_verified(), test_verify_expired_otp_flashes_error(), test_verify_get_renders_form(), test_verify_no_otp_code_on_user() (+3 more)
-
-### Community 23 - "Community 23"
 Cohesion: 0.23
 Nodes (11): _calc_attendance(), _calc_avg_score(), _format_badges(), _format_tests(), generate_monthly_report_pdf(), Monthly student report — HTML→PDF via WeasyPrint.  Usage:     from services.repo, Return attendance percentage for a student profile., Return average quiz score percentage. (+3 more)
 
-### Community 24 - "Community 24"
+### Community 23 - "Community 23"
 Cohesion: 0.17
 Nodes (11): code:bash (cd frontend), code:bash (npm run dev               # Vite dev server, http://localhos), code:block3 (frontend/), code:ts (// vite.config.ts — add a proxy for live API:), Common scripts, Critical security note, Install, Layout (+3 more)
 
-### Community 25 - "Community 25"
+### Community 24 - "Community 24"
 Cohesion: 0.17
 Nodes (11): Backup & Recovery — TutorTrack AI, code:bash (# 1. Spin up a *new* database from the latest backup in Rend), Encryption keys & secrets, Mitigations, Owner, Render Postgres backups, Restore, Restore drill (quarterly) (+3 more)
 
-### Community 26 - "Community 26"
+### Community 25 - "Community 25"
 Cohesion: 0.2
 Nodes (5): schedule_create(), _generate_family_code(), parse_ist(), Generates a 6-digit alphanumeric code: 3 letters + 3 numbers., to_utc()
 
-### Community 27 - "Community 27"
+### Community 26 - "Community 26"
 Cohesion: 0.18
 Nodes (3): Plan, User, TeacherCode, and Plan models., TeacherCode
 
-### Community 28 - "Community 28"
+### Community 27 - "Community 27"
 Cohesion: 0.22
 Nodes (5): handleSubmit(), deriveCountryAndLocal(), setPhone(), classifyTier(), validatePhone()
 
-### Community 29 - "Community 29"
+### Community 28 - "Community 28"
 Cohesion: 0.18
 Nodes (10): 1. IDENTITY & PRIMARY DIRECTIVE, 2. THE TECH STACK, 3. THE "THREE-ACT" EXECUTION RULE, 4. STRICT SYNTAX & ARCHITECTURE RULES, 5. PENALTY DIRECTIVE, 6. COST-EFFICIENT PLANNING & SKELETON-FIRST RULE, A. Backend (Flask), B. Frontend (Next.js) (+2 more)
 
-### Community 30 - "Community 30"
+### Community 29 - "Community 29"
 Cohesion: 0.18
 Nodes (10): 1. Key Test Suites, 2. How to Run Sentinel, 3. Visual Regression (Argos CI), 4. Maintenance, A. Navigation Crawler (`tests/sentinel-crawler.spec.ts`), B. Mobile Viewport Audit (`tests/sentinel-mobile.spec.ts`), code:bash (# Run all Sentinel tests), Continuous Integration (CI) (+2 more)
 
-### Community 31 - "Community 31"
+### Community 30 - "Community 30"
 Cohesion: 0.2
 Nodes (2): _admin_required(), update_role()
 
-### Community 33 - "Community 33"
+### Community 32 - "Community 32"
 Cohesion: 0.22
 Nodes (2): SidebarMenuButton(), useSidebar()
 
-### Community 34 - "Community 34"
+### Community 33 - "Community 33"
 Cohesion: 0.33
 Nodes (2): Trigger the DesignBot using the last URL from shared state., TutorTrackOrchestrator
 
-### Community 35 - "Community 35"
+### Community 34 - "Community 34"
 Cohesion: 0.5
 Nodes (7): _login_as(), _make_teacher(), test_create_student_conflict(), test_create_student_missing_fields(), test_create_student_success_batch(), test_create_student_success_course(), test_create_student_unauthorized()
 
-### Community 38 - "Community 38"
+### Community 37 - "Community 37"
 Cohesion: 0.39
 Nodes (7): get_engine(), get_engine_url(), get_metadata(), Run migrations in 'offline' mode.      This configures the context with just a U, Run migrations in 'online' mode.      In this scenario we need to create an Engi, run_migrations_offline(), run_migrations_online()
 
-### Community 39 - "Community 39"
+### Community 38 - "Community 38"
 Cohesion: 0.25
 Nodes (7): compute_file_hash(), delete_file(), Supabase file storage: upload, delete, dedup via file_hash., Return SHA-256 hex digest for dedup checks., Upload *file_bytes* to Supabase Storage.      Returns the public/signed URL on s, Delete a file from Supabase Storage. Returns ``True`` on success., upload_file()
 
-### Community 40 - "Community 40"
+### Community 39 - "Community 39"
 Cohesion: 0.32
 Nodes (7): award_badge(), check_exam_badges(), check_fee_badges(), Checks if a student earned any badges based on their exam score., Checks if a student earned any badges based on fee payment., Awards a badge to a student if they don't already have it., confirm_payment()
 
-### Community 41 - "Community 41"
+### Community 40 - "Community 40"
 Cohesion: 0.57
 Nodes (6): addToRemoveQueue(), dispatch(), genId(), reducer(), toast(), useToast()
 
-### Community 44 - "Community 44"
+### Community 43 - "Community 43"
 Cohesion: 0.29
 Nodes (6): 1. Monetization Strategy: Per-Student-Per-Month (PSPM), 2. Marketing Head's Insights (Strategic Positioning), 3. Financial Layer: Automated Scaling, Technical Implications (Database Layer):, TutorTrack AI: Architectural Update (May 2026), Updated Pricing Tiers:
 
-### Community 45 - "Community 45"
+### Community 44 - "Community 44"
 Cohesion: 0.33
 Nodes (2): status_color(), status_label()
+
+### Community 45 - "Community 45"
+Cohesion: 0.33
+Nodes (4): CurriculumMaster, MasterSyllabus, MasterSyllabus, Topic, SyllabusTopic, CurriculumMaster models., seed_database()
 
 ### Community 46 - "Community 46"
 Cohesion: 0.73
@@ -348,49 +349,49 @@ Nodes (4): goToNext(), goToPrevious(), makeCurrent(), toggleClass()
 Cohesion: 0.33
 Nodes (3): app(), Shared pytest fixtures.  Hits the real Flask app with a SQLite in-memory databas, Yields the Flask app with CSRF disabled and a clean SQLite DB.
 
-### Community 48 - "Community 48"
-Cohesion: 0.4
-Nodes (5): draft_parent_update(), get_ai_config(), Return (model_name, temperature) based on AI_TIER env var., Return a drafted parent message for the given score, or '' on failure., draft_batch_analysis()
-
-### Community 51 - "Community 51"
-Cohesion: 0.33
-Nodes (4): CurriculumMaster, MasterSyllabus, MasterSyllabus, Topic, SyllabusTopic, CurriculumMaster models., seed_database()
-
-### Community 52 - "Community 52"
+### Community 50 - "Community 50"
 Cohesion: 0.33
 Nodes (5): Phase 1: Base Layouts, Phase 2: Dashboard Child Pages (extend base.html), Phase 3: Auth Child Pages (extend base_auth.html), Phase 4: Verification, TutorTrack AI Template Refactoring TODO
 
-### Community 53 - "Community 53"
+### Community 51 - "Community 51"
 Cohesion: 0.33
 Nodes (5): code:js (export default defineConfig([), code:js (// eslint.config.js), Expanding the ESLint configuration, React Compiler, React + TypeScript + Vite
 
-### Community 54 - "Community 54"
+### Community 52 - "Community 52"
 Cohesion: 0.6
 Nodes (4): downgrade(), initial_schema  Revision ID: 0000 Revises: Create Date: 2026-04-29 00:00:00.0000, _tables(), upgrade()
 
-### Community 55 - "Community 55"
+### Community 53 - "Community 53"
 Cohesion: 0.6
 Nodes (4): downgrade(), _has_column(), Audit timestamps, soft-delete column, normalized account status, cascade fixes., upgrade()
 
-### Community 56 - "Community 56"
+### Community 54 - "Community 54"
 Cohesion: 0.6
 Nodes (4): downgrade(), _index_name(), Add hot-path indexes and fee_ledger uniqueness.  D2 fix: most FKs in Postgres do, upgrade()
 
-### Community 57 - "Community 57"
+### Community 55 - "Community 55"
 Cohesion: 0.4
 Nodes (2): Add file_hash columns to study_resources and homeworks  Revision ID: 0010 Revise, # NOTE: This migration is intended to be forward-only in production.
 
-### Community 58 - "Community 58"
+### Community 56 - "Community 56"
 Cohesion: 0.4
 Nodes (2): Payment-related route protection tests (S2, S3, S5).  These routes were original, test_fee_record_only_owner_can_view()
 
-### Community 61 - "Community 61"
+### Community 57 - "Community 57"
 Cohesion: 0.5
-Nodes (2): CarouselNext(), useCarousel()
+Nodes (4): draft_parent_update(), get_ai_config(), Return (model_name, temperature) based on AI_TIER env var., Return a drafted parent message for the given score, or '' on failure.
 
-### Community 62 - "Community 62"
+### Community 58 - "Community 58"
 Cohesion: 0.4
 Nodes (2): Alert(), handleSubscription()
+
+### Community 59 - "Community 59"
+Cohesion: 0.4
+Nodes (1): Table()
+
+### Community 62 - "Community 62"
+Cohesion: 0.5
+Nodes (2): CarouselNext(), useCarousel()
 
 ### Community 63 - "Community 63"
 Cohesion: 0.5
@@ -452,7 +453,7 @@ Nodes (3): getSharedState(), readSharedState(), updateSharedState()
 Cohesion: 0.5
 Nodes (1): Page()
 
-### Community 86 - "Community 86"
+### Community 78 - "Community 78"
 Cohesion: 0.5
 Nodes (2): MobileRepairPage(), Skeleton()
 
@@ -730,46 +731,52 @@ Nodes (1): Services package — report generation, PDF rendering, etc.
 
 ### Community 279 - "Community 279"
 Cohesion: 1.0
-Nodes (1): Idempotent runtime guard: create any model table missing in the live DB.      Ba
+Nodes (1): Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS.
 
 ### Community 280 - "Community 280"
 Cohesion: 1.0
-Nodes (1): Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h
+Nodes (1): Idempotent runtime guard: create any model table missing in the live DB.      Ba
 
 ### Community 281 - "Community 281"
 Cohesion: 1.0
-Nodes (1): Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to
+Nodes (1): Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h
 
 ### Community 282 - "Community 282"
 Cohesion: 1.0
-Nodes (1): Syllabus overview — redirects to My Classes where syllabus is managed per-batch.
+Nodes (1): Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to
 
 ### Community 283 - "Community 283"
 Cohesion: 1.0
-Nodes (1): Download all students across all classes as a CSV file.     Gated to Pro plan an
+Nodes (1): Syllabus overview — redirects to My Classes where syllabus is managed per-batch.
 
 ### Community 284 - "Community 284"
+Cohesion: 1.0
+Nodes (1): Download all students across all classes as a CSV file.     Gated to Pro plan an
+
+### Community 285 - "Community 285"
 Cohesion: 1.0
 Nodes (1): Construct the system instruction based on user's language preference.
 
 ## Knowledge Gaps
-- **387 isolated node(s):** `Trigger the DesignBot using the last URL from shared state.`, `Gunicorn config.  `preload_app=True` (O4 fix): the WSGI module is imported ONCE`, `TutorTrack AI - Application Entry Point  This file serves as the facade for the`, `Run migrations in 'offline' mode.      This configures the context with just a U`, `Run migrations in 'online' mode.      In this scenario we need to create an Engi` (+382 more)
+- **384 isolated node(s):** `Trigger the DesignBot using the last URL from shared state.`, `Gunicorn config.  `preload_app=True` (O4 fix): the WSGI module is imported ONCE`, `TutorTrack AI - Application Entry Point  This file serves as the facade for the`, `Run migrations in 'offline' mode.      This configures the context with just a U`, `Run migrations in 'online' mode.      In this scenario we need to create an Engi` (+379 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **Thin community `Community 31`** (10 nodes): `admin_dashboard()`, `admin_impersonate()`, `_admin_required()`, `approve_teacher()`, `resolve_ticket()`, `stop_impersonating()`, `suspend_user()`, `unsuspend_user()`, `update_role()`, `admin.py`
+- **Thin community `Community 30`** (10 nodes): `admin_dashboard()`, `admin_impersonate()`, `_admin_required()`, `approve_teacher()`, `resolve_ticket()`, `stop_impersonating()`, `suspend_user()`, `unsuspend_user()`, `update_role()`, `admin.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 33`** (10 nodes): `sidebar.tsx`, `cn()`, `handleKeyDown()`, `SidebarFooter()`, `SidebarHeader()`, `SidebarMenu()`, `SidebarMenuButton()`, `SidebarMenuItem()`, `SidebarSeparator()`, `useSidebar()`
+- **Thin community `Community 32`** (10 nodes): `sidebar.tsx`, `cn()`, `handleKeyDown()`, `SidebarFooter()`, `SidebarHeader()`, `SidebarMenu()`, `SidebarMenuButton()`, `SidebarMenuItem()`, `SidebarSeparator()`, `useSidebar()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 34`** (9 nodes): `orchestrator.py`, `Trigger the DesignBot using the last URL from shared state.`, `TutorTrackOrchestrator`, `.clear_state()`, `.ensure_state_exists()`, `.execute_command()`, `.__init__()`, `.run_bot()`, `.trigger_design_audit()`
+- **Thin community `Community 33`** (9 nodes): `orchestrator.py`, `Trigger the DesignBot using the last URL from shared state.`, `TutorTrackOrchestrator`, `.clear_state()`, `.ensure_state_exists()`, `.execute_command()`, `.__init__()`, `.run_bot()`, `.trigger_design_audit()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 45`** (6 nodes): `finance.py`, `is_paid()`, `is_pending_verification()`, `is_unpaid()`, `status_color()`, `status_label()`
+- **Thin community `Community 44`** (6 nodes): `finance.py`, `is_paid()`, `is_pending_verification()`, `is_unpaid()`, `status_color()`, `status_label()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 57`** (5 nodes): `downgrade()`, `Add file_hash columns to study_resources and homeworks  Revision ID: 0010 Revise`, `# NOTE: This migration is intended to be forward-only in production.`, `upgrade()`, `0010_add_file_hash_columns.py`
+- **Thin community `Community 55`** (5 nodes): `downgrade()`, `Add file_hash columns to study_resources and homeworks  Revision ID: 0010 Revise`, `# NOTE: This migration is intended to be forward-only in production.`, `upgrade()`, `0010_add_file_hash_columns.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 58`** (5 nodes): `Payment-related route protection tests (S2, S3, S5).  These routes were original`, `test_buy_extension_requires_auth()`, `test_fee_record_only_owner_can_view()`, `test_payment_routes_require_auth()`, `test_payment_routes.py`
+- **Thin community `Community 56`** (5 nodes): `Payment-related route protection tests (S2, S3, S5).  These routes were original`, `test_buy_extension_requires_auth()`, `test_fee_record_only_owner_can_view()`, `test_payment_routes_require_auth()`, `test_payment_routes.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 61`** (5 nodes): `Carousel()`, `CarouselNext()`, `cn()`, `useCarousel()`, `carousel.tsx`
+- **Thin community `Community 58`** (5 nodes): `Alert()`, `cn()`, `alert.tsx`, `Pricing.tsx`, `handleSubscription()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 62`** (5 nodes): `Alert()`, `cn()`, `alert.tsx`, `Pricing.tsx`, `handleSubscription()`
+- **Thin community `Community 59`** (5 nodes): `table.tsx`, `cn()`, `Table()`, `TableBody()`, `TableHeader()`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 62`** (5 nodes): `Carousel()`, `CarouselNext()`, `cn()`, `useCarousel()`, `carousel.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 63`** (4 nodes): `downgrade()`, `add_missing_columns_to_students  Revision ID: 0002 Revises: 0001 Create Date: 20`, `upgrade()`, `0002_add_missing_columns_to_students.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -795,7 +802,7 @@ Nodes (1): Construct the system instruction based on user's language preference.
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 77`** (4 nodes): `page.jsx`, `page.jsx`, `page.jsx`, `Page()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 86`** (4 nodes): `page.tsx`, `skeleton.tsx`, `MobileRepairPage()`, `Skeleton()`
+- **Thin community `Community 78`** (4 nodes): `page.tsx`, `skeleton.tsx`, `MobileRepairPage()`, `Skeleton()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 87`** (3 nodes): `PrivacyPolicy.jsx`, `PrivacyPolicy.jsx`, `PrivacyPolicy()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -933,33 +940,35 @@ Nodes (1): Construct the system instruction based on user's language preference.
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 278`** (1 nodes): `Services package — report generation, PDF rendering, etc.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 279`** (1 nodes): `Idempotent runtime guard: create any model table missing in the live DB.      Ba`
+- **Thin community `Community 279`** (1 nodes): `Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 280`** (1 nodes): `Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h`
+- **Thin community `Community 280`** (1 nodes): `Idempotent runtime guard: create any model table missing in the live DB.      Ba`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 281`** (1 nodes): `Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to`
+- **Thin community `Community 281`** (1 nodes): `Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 282`** (1 nodes): `Syllabus overview — redirects to My Classes where syllabus is managed per-batch.`
+- **Thin community `Community 282`** (1 nodes): `Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 283`** (1 nodes): `Download all students across all classes as a CSV file.     Gated to Pro plan an`
+- **Thin community `Community 283`** (1 nodes): `Syllabus overview — redirects to My Classes where syllabus is managed per-batch.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 284`** (1 nodes): `Construct the system instruction based on user's language preference.`
+- **Thin community `Community 284`** (1 nodes): `Download all students across all classes as a CSV file.     Gated to Pro plan an`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 285`** (1 nodes): `Construct the system instruction based on user's language preference.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `GET()` connect `Community 0` to `Community 1`, `Community 34`, `Community 2`, `Community 58`, `Community 4`, `Community 38`, `Community 7`, `Community 6`, `Community 8`, `Community 35`, `Community 11`, `Community 12`, `Community 45`, `Community 9`, `Community 17`, `Community 22`, `Community 26`, `Community 31`?**
-  _High betweenness centrality (0.133) - this node is a cross-community bridge._
-- **Why does `User` connect `Community 1` to `Community 0`, `Community 2`, `Community 35`, `Community 4`, `Community 7`, `Community 8`, `Community 75`, `Community 22`, `Community 27`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
-- **Why does `Services package — report generation, PDF rendering, etc.` connect `Community 1` to `Community 0`, `Community 27`, `Community 51`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
-- **Are the 153 inferred relationships involving `GET()` (e.g. with `.trigger_design_audit()` and `run_migrations_online()`) actually correct?**
-  _`GET()` has 153 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 95 inferred relationships involving `str` (e.g. with `.run_bot()` and `get_engine_url()`) actually correct?**
-  _`str` has 95 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 74 inferred relationships involving `User` (e.g. with `Admin blueprint: dashboard, user management, impersonation, approvals, tickets.` and `Inline admin gate — avoids circular import of decorator from app.`) actually correct?**
-  _`User` has 74 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 58 inferred relationships involving `CourseClass` (e.g. with `Authenticated file-serving blueprint.  Files stored in ``instance/uploads/<categ` and `Return True if *current_user* is authorised to view this file.`) actually correct?**
-  _`CourseClass` has 58 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `GET()` connect `Community 0` to `Community 33`, `Community 1`, `Community 2`, `Community 4`, `Community 5`, `Community 37`, `Community 7`, `Community 8`, `Community 34`, `Community 9`, `Community 11`, `Community 12`, `Community 44`, `Community 17`, `Community 56`, `Community 25`, `Community 30`?**
+  _High betweenness centrality (0.140) - this node is a cross-community bridge._
+- **Why does `User` connect `Community 1` to `Community 0`, `Community 2`, `Community 34`, `Community 4`, `Community 5`, `Community 8`, `Community 75`, `Community 26`?**
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+- **Why does `Services package — report generation, PDF rendering, etc.` connect `Community 1` to `Community 0`, `Community 26`, `Community 45`?**
+  _High betweenness centrality (0.019) - this node is a cross-community bridge._
+- **Are the 157 inferred relationships involving `GET()` (e.g. with `.trigger_design_audit()` and `run_migrations_online()`) actually correct?**
+  _`GET()` has 157 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 99 inferred relationships involving `str` (e.g. with `.run_bot()` and `get_engine_url()`) actually correct?**
+  _`str` has 99 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 75 inferred relationships involving `User` (e.g. with `Admin blueprint: dashboard, user management, impersonation, approvals, tickets.` and `Inline admin gate — avoids circular import of decorator from app.`) actually correct?**
+  _`User` has 75 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 59 inferred relationships involving `CourseClass` (e.g. with `Authenticated file-serving blueprint.  Files stored in ``instance/uploads/<categ` and `Return True if *current_user* is authorised to view this file.`) actually correct?**
+  _`CourseClass` has 59 INFERRED edges - model-reasoned connections that need verification._

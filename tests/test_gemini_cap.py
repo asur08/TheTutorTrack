@@ -28,6 +28,6 @@ def test_gemini_monkeypatch_rejects_oversized(app):
     big = 'x' * (a.GEMINI_PROMPT_MAX_CHARS + 1)
     with pytest.raises(a.GeminiPromptTooLarge):
         a.gemini_client.models.generate_content(
-            model='gemini-2.0-flash',
+            model='gemini-3.0-flash',
             contents=big,
         )
