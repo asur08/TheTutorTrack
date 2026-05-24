@@ -1,17 +1,10 @@
 import pytest
-from app import app, db, User, Homework, CourseClass, Batch
+from app.models.user import User
+from app.models.assessment import Homework
+from app.models.course import CourseClass, Batch
 import datetime
 
-@pytest.fixture
-def client():
-    app.config['TESTING'] = True
-    app.config['WTF_CSRF_ENABLED'] = False
-    ctx = app.app_context()
-    ctx.push()
-    yield app.test_client()
-    ctx.pop()
-
-def test_homework_creation_and_listing(client):
+def test_homework_creation_and_listing(client, db):
         # Clean up or setup a test user, course, and batch
         teacher = User.query.filter_by(username='teacher@test.com').first()
         if not teacher:
@@ -63,7 +56,7 @@ def test_homework_creation_and_listing(client):
 
         print("All homework and assignments tests passed successfully.")
 
-def test_api_homework_deduplication(client):
+def test_api_homework_deduplication(client, db):
     teacher = User.query.filter_by(username='teacher@test.com').first()
     if not teacher:
         teacher = User(username='teacher@test.com', password_hash='hash', role='teacher')

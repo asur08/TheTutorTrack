@@ -415,7 +415,7 @@ def view_course(course_id):
                 top_performers.append(s)
 
     current_date = datetime.datetime.now().strftime("%A, %B %d, %Y")
-    now = datetime.datetime.now()
+    now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
     is_trial_expired = False
     if current_user.role == 'student' and current_user.trial_ends_at:
         if current_user.trial_ends_at < now:

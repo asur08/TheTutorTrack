@@ -14,31 +14,37 @@ def app_with_routes(app, db):
     from app.decorators import admin_required, require_ai_credits
     from flask_login import login_required
 
-    @app.route("/test-admin-only")
-    @login_required
-    @admin_required
-    def test_admin():
-        return "admin-ok"
+    if "test_admin" not in app.view_functions:
+        original_got_first_request = app._got_first_request
+        app._got_first_request = False
+        try:
+            @app.route("/test-admin-only")
+            @login_required
+            @admin_required
+            def test_admin():
+                return "admin-ok"
 
-    @app.route("/test-ai-credits")
-    @login_required
-    @require_ai_credits
-    def test_credits():
-        return "credits-ok"
+            @app.route("/test-ai-credits")
+            @login_required
+            @require_ai_credits
+            def test_credits():
+                return "credits-ok"
 
-    @app.route("/test-ai-credits-cost3")
-    @login_required
-    @require_ai_credits(cost=3)
-    def test_credits_3():
-        return "credits3-ok"
+            @app.route("/test-ai-credits-cost3")
+            @login_required
+            @require_ai_credits(cost=3)
+            def test_credits_3():
+                return "credits3-ok"
 
-    @app.route("/test-ai-credits-error")
-    @login_required
-    @require_ai_credits
-    def test_credits_error():
-        from flask import abort
+            @app.route("/test-ai-credits-error")
+            @login_required
+            @require_ai_credits
+            def test_credits_error():
+                from flask import abort
 
-        abort(500)
+                abort(500)
+        finally:
+            app._got_first_request = original_got_first_request
 
     return app
 
@@ -113,6 +119,8 @@ class TestRequireAiCredits:
     def test_blocks_null_credits(self, app_with_routes, db):
         """ai_credits=None should redirect to the upgrade page."""
         user = _make_user(db, username="null_credits", ai_credits=None)
+        user.ai_credits = None
+        db.session.commit()
         client = app_with_routes.test_client()
         _login(client, user)
         resp = client.get("/test-ai-credits")

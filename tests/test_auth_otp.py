@@ -26,7 +26,7 @@ def _make_user(db, **overrides):
         'role': 'student',
         'is_verified': False,
         'otp_code': '123456',
-        'otp_expiry': datetime.datetime.now() + datetime.timedelta(minutes=10),
+        'otp_expiry': datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=10),
         'display_name': 'Test Student',
         'parent_guardian_email': None,
     }
@@ -54,7 +54,7 @@ def test_verify_get_renders_form(client, db):
 
 def test_verify_correct_otp_marks_verified(client, db):
     user = _make_user(db, otp_code='654321',
-                      otp_expiry=datetime.datetime.now() + datetime.timedelta(minutes=10))
+                      otp_expiry=datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=10))
     resp = client.post(f'/verify/{user.id}',
                        data={'otp': '654321'},
                        follow_redirects=False)
@@ -72,7 +72,7 @@ def test_verify_correct_otp_marks_verified(client, db):
 
 def test_verify_wrong_otp_flashes_error(client, db):
     user = _make_user(db, otp_code='111111',
-                      otp_expiry=datetime.datetime.now() + datetime.timedelta(minutes=10))
+                      otp_expiry=datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=10))
     resp = client.post(f'/verify/{user.id}',
                        data={'otp': '999999'},
                        follow_redirects=True)
@@ -89,7 +89,7 @@ def test_verify_wrong_otp_flashes_error(client, db):
 
 def test_verify_expired_otp_flashes_error(client, db):
     user = _make_user(db, otp_code='222222',
-                      otp_expiry=datetime.datetime.now() - datetime.timedelta(minutes=1))
+                      otp_expiry=datetime.datetime.now(datetime.UTC).replace(tzinfo=None) - datetime.timedelta(minutes=1))
     resp = client.post(f'/verify/{user.id}',
                        data={'otp': '222222'},
                        follow_redirects=True)
@@ -117,7 +117,7 @@ def test_verify_already_verified_redirects(client, db):
 
 def test_verify_otp_cleared_after_success(client, db):
     user = _make_user(db, otp_code='333333',
-                      otp_expiry=datetime.datetime.now() + datetime.timedelta(minutes=10))
+                      otp_expiry=datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=10))
     client.post(f'/verify/{user.id}',
                 data={'otp': '333333'},
                 follow_redirects=False)
@@ -144,7 +144,7 @@ def test_verify_nonexistent_user_returns_404(client, db):
 
 def test_verify_no_otp_code_on_user(client, db):
     user = _make_user(db, otp_code=None,
-                      otp_expiry=datetime.datetime.now() + datetime.timedelta(minutes=10))
+                      otp_expiry=datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=10))
     resp = client.post(f'/verify/{user.id}',
                        data={'otp': '123456'},
                        follow_redirects=True)

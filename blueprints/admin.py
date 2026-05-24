@@ -43,7 +43,7 @@ def admin_dashboard():
     all_teachers = User.query.filter_by(role='teacher').all()
     all_students = User.query.filter_by(role='student').all()
     open_tickets = SupportTicket.query.filter_by(status='open').all()
-    now = datetime.datetime.now()
+    now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
     active_trials = User.query.filter(
         User.role == 'student',
         User.trial_ends_at != None,  # noqa: E711

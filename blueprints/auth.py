@@ -298,7 +298,7 @@ def signup():
             return redirect(url_for('auth.signup', role='student'))
 
     otp = str(secrets.randbelow(900000) + 100000)
-    expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
+    expiry = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=10)
 
     # Determine starting plan from URL param (set when coming from pricing page CTA)
     from app.plan_limits import PLAN_CONFIG, get_ai_credits_for_plan
@@ -355,7 +355,7 @@ def verify(user_id):
         if (user.otp_code and otp_input
                 and hmac.compare_digest(user.otp_code, otp_input)
                 and user.otp_expiry
-                and datetime.datetime.now() <= user.otp_expiry):
+                and datetime.datetime.now(datetime.UTC).replace(tzinfo=None) <= user.otp_expiry):
             user.is_verified = True
             user.otp_code = None
             user.otp_expiry = None
@@ -447,7 +447,7 @@ def login():
     if not is_verified:
         otp = str(secrets.randbelow(900000) + 100000)
         user.otp_code = otp
-        user.otp_expiry = datetime.datetime.now() + datetime.timedelta(minutes=10)
+        user.otp_expiry = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=10)
         db.session.commit()
         try:
             msg = Message(
