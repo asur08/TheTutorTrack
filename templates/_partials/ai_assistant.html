@@ -113,6 +113,19 @@
             }
         };
 
+        function formatMarkdown(text) {
+            var escaped = text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+            return escaped
+                .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+                .replace(/\n/g, '<br>');
+        }
+
         function createMessageElement(text, isBot) {
             var msgDiv = document.createElement('div');
             msgDiv.className = isBot ? 'flex gap-3 max-w-[85%]' : 'flex gap-3 max-w-[85%] ml-auto flex-row-reverse';
@@ -137,19 +150,7 @@
             var para = document.createElement('p');
             para.className = 'text-sm leading-relaxed';
             
-            // Safe HTML formatting of basic markdown (bold, italic, newlines)
-            var escaped = text
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
-            var formatted = escaped
-                .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-                .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-                .replace(/\n/g, '<br>');
-            
-            para.innerHTML = formatted;
+            para.innerHTML = formatMarkdown(text);
             bubble.appendChild(para);
 
             msgDiv.appendChild(iconWrap);
@@ -206,18 +207,38 @@
                     },
                     body: JSON.stringify({ query: query, preferred_language: preferredLanguage })
                 });
-                var data = await response.json();
 
                 var loadingEl = document.getElementById(loadingId);
                 if (loadingEl) loadingEl.remove();
 
-                if (data.success) {
-                    aiChatMessages.appendChild(createMessageElement(data.response, true));
-                } else {
+                if (!response.ok) {
+                    var data = await response.json();
                     aiChatMessages.appendChild(createMessageElement(
                         data.error || 'Cheruthayi onnu paali! Onnude noku.', true
                     ));
+                    aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+                    return;
                 }
+
+                // Place empty bot message element for streaming
+                var botMessageEl = createMessageElement("", true);
+                aiChatMessages.appendChild(botMessageEl);
+                var botMessagePara = botMessageEl.querySelector('p');
+                aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+
+                var reader = response.body.getReader();
+                var decoder = new TextDecoder("utf-8");
+                var botResponseText = "";
+
+                while (true) {
+                    var { value, done } = await reader.read();
+                    if (done) break;
+                    var chunk = decoder.decode(value, { stream: true });
+                    botResponseText += chunk;
+                    botMessagePara.innerHTML = formatMarkdown(botResponseText);
+                    aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+                }
+
             } catch (err) {
                 var loadingEl = document.getElementById(loadingId);
                 if (loadingEl) loadingEl.remove();

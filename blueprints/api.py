@@ -83,13 +83,23 @@ def _build_assistant_prompt(preferred_language: str) -> str:
     )
 
 
+def jls_extract_def():
+    return 'gemini-3-flash'
+
+
 @bp.route('/api/platform-assistant/query', methods=['POST'])
 @login_required
 def assistant_query():
     from app import gemini_client, get_ai_service_config
     import google.genai.types as genai_types
+    import google.genai as genai
+    from flask import Response, stream_with_context
+    import os
 
-    if not gemini_client:
+    gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    client = gemini_client or (genai.Client(api_key=gemini_key) if gemini_key else None)
+
+    if not client:
         return jsonify({"error": "AI not configured"}), 500
 
     data = request.get_json() or {}
@@ -103,17 +113,26 @@ def assistant_query():
     system_prompt = _build_assistant_prompt(preferred_language)
 
     try:
-        model_name, temp = get_ai_service_config(current_user)
-        response = gemini_client.models.generate_content(
-            model=model_name or 'gemini-2.0-flash',
-            contents=query,
-            config=genai_types.GenerateContentConfig(
-                system_instruction=system_prompt,
-                temperature=temp or 0.5,
-                max_output_tokens=600
-            )
-        )
-        return jsonify({"success": True, "response": response.text.strip()})
+        def generate():
+            try:
+                jls_extract_var = jls_extract_def()
+                response_stream = client.models.generate_content_stream(
+                    model=jls_extract_var,
+                    contents=query,
+                    config=genai_types.GenerateContentConfig(
+                        system_instruction=system_prompt,
+                        temperature=0.5,
+                        max_output_tokens=600
+                    )
+                )
+                for chunk in response_stream:
+                    if chunk.text:
+                        yield chunk.text
+            except Exception as e:
+                current_app.logger.error(f"AI Assistant Stream Generation Error: {e}")
+                yield "Cheruthayi onnu paali! Onnude noku."
+
+        return Response(stream_with_context(generate()), mimetype='text/plain')
     except Exception as e:
         current_app.logger.error(f"AI Assistant Error: {e}")
         return jsonify({"error": "Cheruthayi onnu paali! Onnude noku."}), 503

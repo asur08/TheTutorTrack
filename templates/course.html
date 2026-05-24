@@ -38,6 +38,14 @@
         class="px-5 py-2 text-xs font-bold rounded-lg transition-all focus:outline-none text-zinc-500 hover:text-zinc-900 cursor-pointer">
         Student Roster
       </button>
+      <button id="tab-homework-btn"
+        class="px-5 py-2 text-xs font-bold rounded-lg transition-all focus:outline-none text-zinc-500 hover:text-zinc-900 cursor-pointer">
+        Homework
+      </button>
+      <button id="tab-attendance-btn"
+        class="px-5 py-2 text-xs font-bold rounded-lg transition-all focus:outline-none text-zinc-500 hover:text-zinc-900 cursor-pointer">
+        Attendance
+      </button>
     </div>
 
     <!-- Tab 1: Syllabus Tracker Content -->
@@ -214,6 +222,15 @@
                   WhatsApp
                 </a>
                 {% endif %}
+                <form action="{{ url_for('teacher.delete_student_from_roster', student_id=student.id) }}" method="POST"
+                      class="js-remove-student-inline-form js-stop-prop" data-name="{{ student.name }}" data-student-id="{{ student.id }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" id="delete-student-{{ student.id }}"
+                    title="Delete {{ student.name }}"
+                    class="p-1.5 rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-all js-stop-prop">
+                    <i class="ph ph-trash" style="font-size:16px; pointer-events:none;"></i>
+                  </button>
+                </form>
                 {% endif %}
               </div>
             </div>
@@ -520,6 +537,34 @@
       {% endif %}
     </div>
 
+    <!-- Tab 3: Homework Content (placeholder) -->
+    <div id="tab-homework-content" class="hidden space-y-8">
+      <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
+        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between bg-zinc-50/50">
+          <h2 class="text-h3 font-semibold text-on-background">Homework</h2>
+        </div>
+        <div class="px-5 py-12 text-center text-secondary">
+          <span class="material-symbols-outlined text-[40px] mb-3 block" style="color:rgba(0,0,0,0.12);">assignment</span>
+          <p class="text-body-sm font-medium">Homework Content Coming Soon</p>
+          <p class="text-label-sm text-secondary mt-1">Full homework management will be available here shortly.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Attendance Content (placeholder) -->
+    <div id="tab-attendance-content" class="hidden space-y-8">
+      <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
+        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between bg-zinc-50/50">
+          <h2 class="text-h3 font-semibold text-on-background">Attendance</h2>
+        </div>
+        <div class="px-5 py-12 text-center text-secondary">
+          <span class="material-symbols-outlined text-[40px] mb-3 block" style="color:rgba(0,0,0,0.12);">how_to_reg</span>
+          <p class="text-body-sm font-medium">Attendance Content Coming Soon</p>
+          <p class="text-label-sm text-secondary mt-1">Full attendance tracking will be available here shortly.</p>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <!-- Right Rail (4 cols) -->
@@ -734,48 +779,45 @@ function restoreSidebarDefault() {
 }
 
 function switchTab(tab) {
-  const syllabusBtn = document.getElementById('tab-syllabus-btn');
-  const rosterBtn = document.getElementById('tab-roster-btn');
-  const syllabusContent = document.getElementById('tab-syllabus-content');
-  const rosterContent = document.getElementById('tab-roster-content');
-  if (!syllabusBtn || !rosterBtn) return;
-
+  const tabs = ['syllabus', 'roster', 'homework', 'attendance'];
   const activeClasses = ['bg-white', 'text-zinc-900', 'shadow-sm', 'border', 'border-zinc-200/20'];
   const inactiveClasses = ['text-zinc-500', 'hover:text-zinc-900'];
 
-  if (tab === 'syllabus') {
-    if (syllabusContent) syllabusContent.classList.remove('hidden');
-    if (rosterContent) rosterContent.classList.add('hidden');
-    
-    syllabusBtn.classList.remove(...inactiveClasses);
-    syllabusBtn.classList.add(...activeClasses);
-    
-    rosterBtn.classList.remove(...activeClasses);
-    rosterBtn.classList.add(...inactiveClasses);
-    localStorage.setItem('active_course_tab_' + '{{ course.id }}', 'syllabus');
-  } else {
-    if (rosterContent) rosterContent.classList.remove('hidden');
-    if (syllabusContent) syllabusContent.classList.add('hidden');
-    
-    rosterBtn.classList.remove(...inactiveClasses);
-    rosterBtn.classList.add(...activeClasses);
-    
-    syllabusBtn.classList.remove(...activeClasses);
-    syllabusBtn.classList.add(...inactiveClasses);
-    localStorage.setItem('active_course_tab_' + '{{ course.id }}', 'roster');
-  }
+  tabs.forEach(function(t) {
+    var btn = document.getElementById('tab-' + t + '-btn');
+    var content = document.getElementById('tab-' + t + '-content');
+    if (!btn || !content) return;
+    if (t === tab) {
+      content.classList.remove('hidden');
+      btn.classList.remove(...inactiveClasses);
+      btn.classList.add(...activeClasses);
+    } else {
+      content.classList.add('hidden');
+      btn.classList.remove(...activeClasses);
+      btn.classList.add(...inactiveClasses);
+    }
+  });
+  localStorage.setItem('active_course_tab_' + '{{ course.id }}', tab);
 }
 
 // Load active tab on page load
 document.addEventListener('DOMContentLoaded', function() {
   // Bind tab listeners for CSP compliance
-  const tabSyllabusBtn = document.getElementById('tab-syllabus-btn');
-  const tabRosterBtn = document.getElementById('tab-roster-btn');
-  if (tabSyllabusBtn) tabSyllabusBtn.addEventListener('click', () => switchTab('syllabus'));
-  if (tabRosterBtn) tabRosterBtn.addEventListener('click', () => switchTab('roster'));
+  var tabDefs = [
+    { id: 'tab-syllabus-btn',    tab: 'syllabus'    },
+    { id: 'tab-roster-btn',      tab: 'roster'      },
+    { id: 'tab-homework-btn',    tab: 'homework'    },
+    { id: 'tab-attendance-btn',  tab: 'attendance'  }
+  ];
+  tabDefs.forEach(function(def) {
+    var btn = document.getElementById(def.id);
+    if (btn) btn.addEventListener('click', function() { switchTab(def.tab); });
+  });
 
-  const activeTab = localStorage.getItem('active_course_tab_' + '{{ course.id }}') || 'syllabus';
-  switchTab(activeTab);
+  const validTabs = ['syllabus', 'roster', 'homework', 'attendance'];
+  var savedTab = localStorage.getItem('active_course_tab_' + '{{ course.id }}') || 'syllabus';
+  if (!validTabs.includes(savedTab)) savedTab = 'syllabus';
+  switchTab(savedTab);
 
   // Enroll Student form toggle (smooth transition)
   const btnToggleEnroll = document.getElementById('btn-toggle-enroll');
@@ -853,6 +895,33 @@ document.querySelectorAll('.js-remove-student-form').forEach(function(form) {
     form.addEventListener('submit', function(e) {
         var name = form.dataset.name;
         if (!confirm('Remove ' + name + ' from this batch? All their scores and attendance will be deleted.')) e.preventDefault();
+    });
+});
+
+// Inline delete button on the Students & Marks roster (instant DOM removal + confirm)
+document.querySelectorAll('.js-remove-student-inline-form').forEach(function(form) {
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        var name = form.dataset.name;
+        var studentId = form.dataset.studentId;
+        if (!confirm('Delete ' + name + '? This will permanently remove them from the class roster.')) return;
+        // Instantly remove the row from the DOM (handles duplicates like double Anashwara Jayaram)
+        var studentRow = document.getElementById('student-' + studentId);
+        if (studentRow) studentRow.remove();
+        // Then submit in the background
+        var formData = new FormData(form);
+        fetch(form.action, {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(function(res) {
+            if (!res.ok) {
+                // If server fails, restore by reloading so state is consistent
+                window.location.reload();
+            }
+        }).catch(function() {
+            window.location.reload();
+        });
     });
 });
 </script>
