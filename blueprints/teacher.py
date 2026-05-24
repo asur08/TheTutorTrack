@@ -126,38 +126,68 @@ def my_classes():
 
     courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
 
-    course_stats = {}
+    from collections import defaultdict
+    grouped_classes = defaultdict(list)
     for c in courses:
-        total_topics = len(c.topics)
-        covered = sum(1 for t in c.topics if t.is_completed)
-        syllabus_pct = round((covered / total_topics) * 100) if total_topics > 0 else 0
+        grouped_classes[c.grade_level].append(c)
 
-        total_present = total_possible = 0
-        for batch in c.batches:
-            for sess in batch.sessions:
-                batch_size = len(batch.students)
-                if batch_size > 0 and len(sess.attendance) > 0:
-                    total_present += sum(1 for a in sess.attendance if a.is_present)
-                    total_possible += batch_size
-        attendance_pct = round((total_present / total_possible) * 100) if total_possible > 0 else None
+    unique_classes = []
+    course_stats = {}
+    for grade, grade_courses in sorted(grouped_classes.items()):
+        all_batches = []
+        student_count = 0
+        syllabus_pct_sum = 0
+        syllabus_count = 0
+        
+        for c in grade_courses:
+            total_topics = len(c.topics)
+            covered = sum(1 for t in c.topics if t.is_completed)
+            syllabus_pct = round((covered / total_topics) * 100) if total_topics > 0 else 0
+            
+            total_present = total_possible = 0
+            for batch in c.batches:
+                all_batches.append(batch)
+                student_count += len(batch.students)
+                for sess in batch.sessions:
+                    batch_size = len(batch.students)
+                    if batch_size > 0 and len(sess.attendance) > 0:
+                        total_present += sum(1 for a in sess.attendance if a.is_present)
+                        total_possible += batch_size
+            attendance_pct = round((total_present / total_possible) * 100) if total_possible > 0 else None
 
-        all_scores = []
-        for batch in c.batches:
-            for exam in batch.exams:
-                for score in exam.scores:
-                    if exam.total_marks > 0:
-                        all_scores.append((score.marks_obtained / exam.total_marks) * 100)
-        avg_score = round(sum(all_scores) / len(all_scores)) if all_scores else None
+            all_scores = []
+            for batch in c.batches:
+                for exam in batch.exams:
+                    for score in exam.scores:
+                        if exam.total_marks > 0:
+                            all_scores.append((score.marks_obtained / exam.total_marks) * 100)
+            avg_score = round(sum(all_scores) / len(all_scores)) if all_scores else None
 
-        course_stats[c.id] = {
-            'syllabus_pct': syllabus_pct,
-            'attendance_pct': attendance_pct,
-            'avg_score': avg_score,
-            'student_count': len(c.students),
-            'batch_count': len(c.batches),
-        }
+            course_stats[c.id] = {
+                'syllabus_pct': syllabus_pct,
+                'attendance_pct': attendance_pct,
+                'avg_score': avg_score,
+                'student_count': len(c.students),
+                'batch_count': len(c.batches),
+            }
+            
+            if syllabus_pct is not None:
+                syllabus_pct_sum += syllabus_pct
+                syllabus_count += 1
 
-    return render_template('my_classes.html', courses=courses, course_stats=course_stats)
+        avg_syllabus = round(syllabus_pct_sum / syllabus_count) if syllabus_count > 0 else 0
+        primary_course = grade_courses[0]
+        
+        unique_classes.append({
+            'grade_level': grade,
+            'primary_course_id': primary_course.id,
+            'student_count': student_count,
+            'syllabus_pct': avg_syllabus,
+            'batches': all_batches,
+            'courses': grade_courses
+        })
+
+    return render_template('my_classes.html', courses=courses, unique_classes=unique_classes, course_stats=course_stats)
 
 
 @bp.route('/student-records')
@@ -202,6 +232,15 @@ def create_course():
         grade_level = int(grade_level_str)
     except ValueError:
         return jsonify({"error": "Bad Request", "details": "grade_level must be an integer"}), 400
+
+    # Enforce unique class constraint per teacher
+    existing = CourseClass.query.filter(
+        CourseClass.grade_level == grade_level,
+        CourseClass.user_id == current_user.id
+    ).first()
+    if existing:
+        flash(f"Class {grade_level} already exists.", "warning")
+        return redirect(url_for('teacher.my_classes'))
     # Generate unique 6-character code
     while True:
         code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
@@ -255,8 +294,40 @@ def view_course(course_id):
     else:
         return "Unauthorized", 403
 
-    students = course.students
-    topics = course.topics
+    class SimpleTopic:
+        def __init__(self, id, name, is_completed, is_custom=False):
+            self.id = id
+            self.name = name
+            self.is_completed = is_completed
+            self.is_custom = is_custom
+
+    batch_id = request.args.get('batch_id', type=int)
+    active_batch = None
+    rendered_batches = course.batches
+
+    if batch_id:
+        active_batch = Batch.query.get_or_404(batch_id)
+        if active_batch.course_class_id != course.id:
+            abort(403)
+        rendered_batches = [active_batch]
+        
+        # Scope students to StudentProfile belonging to this batch
+        students = StudentProfile.query.filter_by(batch_id=active_batch.id).all()
+        
+        # Scope syllabus topics to SyllabusTopic belonging to this batch
+        db_topics = SyllabusTopic.query.filter_by(batch_id=active_batch.id).order_by(SyllabusTopic.order_index).all()
+        topics = []
+        for t in db_topics:
+            topics.append(SimpleTopic(
+                id=t.id,
+                name=t.topic_name,
+                is_completed=(t.status.lower() == 'completed'),
+                is_custom=False
+            ))
+    else:
+        students = course.students
+        topics = course.topics
+
     pending_topics = [t for t in topics if not t.is_completed]
     covered_topics = [t for t in topics if t.is_completed]
 
@@ -286,7 +357,18 @@ def view_course(course_id):
     return render_template('course.html', course=course, students=students,
                            pending_topics=pending_topics, covered_topics=covered_topics,
                            class_average=class_average, top_performers=top_performers,
-                           needs_support=needs_support, current_date=current_date, is_trial_expired=is_trial_expired)
+                           needs_support=needs_support, current_date=current_date, 
+                           is_trial_expired=is_trial_expired, active_batch=active_batch,
+                           rendered_batches=rendered_batches)
+
+
+@bp.route('/batch/<int:batch_id>')
+@login_required
+def view_batch(batch_id):
+    batch = Batch.query.get_or_404(batch_id)
+    if str(batch.course_class.user_id) != str(current_user.id):
+        abort(403)
+    return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
 
 @bp.route('/course/<int:course_id>/add_student', methods=['POST'])
@@ -332,6 +414,14 @@ def add_topic(course_id):
     if current_user.role != 'teacher' or str(course.user_id) != str(current_user.id):
         return "Unauthorized", 403
     name = request.form['topic_name']
+
+    batch_id = request.args.get('batch_id', type=int) or request.form.get('batch_id', type=int)
+    if batch_id:
+        t = SyllabusTopic(topic_name=name, batch_id=batch_id, status='pending', order_index=99)
+        db.session.add(t)
+        db.session.commit()
+        return redirect(url_for('teacher.view_course', course_id=course_id, batch_id=batch_id))
+
     t = Topic(name=name, course_id=course_id, is_custom=True)
     db.session.add(t)
     db.session.commit()
@@ -342,26 +432,47 @@ def add_topic(course_id):
 @login_required
 def toggle_topic(topic_id):
 # Local import removed
-    topic = Topic.query.get_or_404(topic_id)
-    if str(topic.course.user_id) != str(current_user.id):
-        return "Unauthorized", 403
-
-    topic.is_completed = not topic.is_completed
-    db.session.commit()
-    return redirect(url_for('teacher.view_course', course_id=topic.course_id))
+    topic = Topic.query.get(topic_id)
+    if topic:
+        if str(topic.course.user_id) != str(current_user.id):
+            return "Unauthorized", 403
+        topic.is_completed = not topic.is_completed
+        db.session.commit()
+        return redirect(url_for('teacher.view_course', course_id=topic.course_id))
+    else:
+        syllabus_topic = SyllabusTopic.query.get_or_404(topic_id)
+        batch = Batch.query.get(syllabus_topic.batch_id)
+        if str(batch.course_class.user_id) != str(current_user.id):
+            return "Unauthorized", 403
+        if syllabus_topic.status.lower() == 'completed':
+            syllabus_topic.status = 'pending'
+        else:
+            syllabus_topic.status = 'completed'
+        db.session.commit()
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
 
 @bp.route('/topic/<int:topic_id>/delete', methods=['POST'])
 @login_required
 def delete_topic(topic_id):
 # Local import removed
-    topic = Topic.query.get_or_404(topic_id)
-    if str(topic.course.user_id) != str(current_user.id):
-        return "Unauthorized", 403
-    course_id = topic.course_id
-    db.session.delete(topic)
-    db.session.commit()
-    return redirect(url_for('teacher.view_course', course_id=course_id))
+    topic = Topic.query.get(topic_id)
+    if topic:
+        if str(topic.course.user_id) != str(current_user.id):
+            return "Unauthorized", 403
+        course_id = topic.course_id
+        db.session.delete(topic)
+        db.session.commit()
+        return redirect(url_for('teacher.view_course', course_id=course_id))
+    else:
+        syllabus_topic = SyllabusTopic.query.get_or_404(topic_id)
+        batch = Batch.query.get(syllabus_topic.batch_id)
+        if str(batch.course_class.user_id) != str(current_user.id):
+            return "Unauthorized", 403
+        course_id = batch.course_class_id
+        db.session.delete(syllabus_topic)
+        db.session.commit()
+        return redirect(url_for('teacher.view_course', course_id=course_id, batch_id=batch.id))
 
 
 @bp.route('/course/<int:course_id>/create_batch', methods=['POST'])
@@ -974,9 +1085,6 @@ def add_marks(student_id):
     # owner would otherwise pass the second check.
     if current_user.role != 'teacher':
         return "Unauthorized", 403
-    student = Student.query.get_or_404(student_id)
-    if str(student.course.user_id) != str(current_user.id):
-        return "Unauthorized", 403
 
     topic_name = request.form['topic_name']
     marks_obtained = int(request.form['marks_obtained'])
@@ -985,12 +1093,37 @@ def add_marks(student_id):
     test_date_str = request.form['test_date']
     test_date = datetime.datetime.strptime(test_date_str, "%Y-%m-%d").date()
 
-    record = TestRecord(student_id=student.id, topic_name=topic_name, marks_obtained=marks_obtained,
-                        total_marks=total_marks, test_date=test_date)
-    db.session.add(record)
-    db.session.commit()
+    student = Student.query.get(student_id)
+    if student:
+        if str(student.course.user_id) != str(current_user.id):
+            return "Unauthorized", 403
+        record = TestRecord(student_id=student.id, topic_name=topic_name, marks_obtained=marks_obtained,
+                            total_marks=total_marks, test_date=test_date)
+        db.session.add(record)
+        db.session.commit()
+        return redirect(url_for('teacher.view_course', course_id=student.course_id))
+    else:
+        from app.models.assessment import Exam, Score
+        student_profile = StudentProfile.query.get_or_404(student_id)
+        batch = Batch.query.get(student_profile.batch_id)
+        if str(batch.course_class.user_id) != str(current_user.id):
+            return "Unauthorized", 403
 
-    return redirect(url_for('teacher.view_course', course_id=student.course_id))
+        exam = Exam.query.filter_by(batch_id=batch.id, name=topic_name).first()
+        if not exam:
+            exam = Exam(batch_id=batch.id, name=topic_name, date=test_date, total_marks=total_marks)
+            db.session.add(exam)
+            db.session.flush()
+
+        score = Score.query.filter_by(exam_id=exam.id, student_id=student_profile.id).first()
+        if not score:
+            score = Score(exam_id=exam.id, student_id=student_profile.id, marks_obtained=marks_obtained)
+            db.session.add(score)
+        else:
+            score.marks_obtained = marks_obtained
+
+        db.session.commit()
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
 
 @bp.route('/homework/delete/<int:hw_id>', methods=['POST'])
