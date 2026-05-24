@@ -129,7 +129,7 @@
       <div class="flex mb-6 p-1 bg-slate-50 rounded-xl border border-slate-100">
         <button id="tab-teacher"
           class="flex-1 py-2 text-xs font-bold transition-all rounded-lg tab-active-refined">
-          TEACHER / PARENT
+          TEACHER LOGIN
         </button>
         <button id="tab-student"
           class="flex-1 py-2 text-xs font-bold transition-all rounded-lg text-slate-400">
@@ -137,7 +137,7 @@
         </button>
       </div>
 
-      <!-- Form 1: Teacher/Parent -->
+      <!-- Form 1: Teacher Login -->
       <div id="form-teacher" class="space-y-6">
         <form action="{{ url_for('auth.login', next=next) }}" method="POST" class="space-y-4">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

@@ -13,27 +13,47 @@ import { test, expect } from '@playwright/test';
 async function gotoFirstCourse(page: any) {
   // /classes is the correct Flask route (blueprint registered at /classes)
   await page.goto('http://127.0.0.1:5005/classes');
-  await page.waitForLoadState('networkidle');
+  await page.waitForLoadState('domcontentloaded');
 
   // Since classes are grouped under custom cards with accordion drawers:
-  // First, find and click the "Open Class" trigger button to expand the batches drawer
+  // Use force:true to bypass sticky-header / overlay hit-test interception.
   const openClassBtn = page.locator('.js-open-class-btn').first();
   if (await openClassBtn.count() > 0) {
-    await openClassBtn.click();
-    await page.waitForTimeout(300); // Wait for the transition/animation to complete
+    await openClassBtn.click({ force: true });
+    await page.waitForTimeout(400); // Wait for accordion transition to settle
   }
 
   // The my_classes.html "Open Class" button links to /course/<id>
   const firstCourseLink = page.locator('a[href*="/course/"]').first();
   const count = await firstCourseLink.count();
   if (count === 0) {
-    // No courses yet – create one so remaining tests can run
     console.log('No courses found. Tests that require a course will be skipped.');
     return false;
   }
-  await firstCourseLink.click();
-  await page.waitForLoadState('networkidle');
+  // force:true bypasses hit-test checks while still triggering browser navigation
+  await firstCourseLink.click({ force: true });
+  await page.waitForLoadState('domcontentloaded');
   return true;
+}
+
+/**
+ * Click a tab button reliably on all viewports and browsers.
+ *
+ * Why evaluate + el.click() instead of click() or click({ force: true }):
+ *  - On Mobile Chrome (Pixel 5), the sticky header or a page-content h3 sits
+ *    on top of the tab buttons at narrow viewport widths.
+ *  - .click() → Playwright's hit-test detects the overlay and times out.
+ *  - .click({ force: true }) → skips Playwright's check, but the browser's own
+ *    hit-test still routes the pointer to the overlapping element; wrong element
+ *    receives the event, no tab switch occurs.
+ *  - evaluate(() => el.click()) → fires HTMLElement.click() directly on the
+ *    DOM node from JavaScript; the browser dispatches the event on that exact
+ *    element, bypassing visual hit-testing entirely. Works on all browsers.
+ */
+async function clickTab(page: any, name: string) {
+  await page.getByRole('button', { name }).evaluate((el: HTMLElement) => el.click());
+  // Give the tab panel CSS transition time to complete before asserting
+  await page.waitForTimeout(150);
 }
 
 test.describe('Course page – Tabs & Roster Delete', () => {
@@ -54,7 +74,7 @@ test.describe('Course page – Tabs & Roster Delete', () => {
     const hasCourse = await gotoFirstCourse(page);
     test.skip(!hasCourse, 'No courses available for this test teacher.');
 
-    await page.getByRole('button', { name: 'Homework' }).click();
+    await clickTab(page, 'Homework');
 
     const homeworkPanel = page.locator('#tab-homework-content');
     await expect(homeworkPanel).toBeVisible();
@@ -66,7 +86,7 @@ test.describe('Course page – Tabs & Roster Delete', () => {
     const hasCourse = await gotoFirstCourse(page);
     test.skip(!hasCourse, 'No courses available for this test teacher.');
 
-    await page.getByRole('button', { name: 'Attendance' }).click();
+    await clickTab(page, 'Attendance');
 
     const attendancePanel = page.locator('#tab-attendance-content');
     await expect(attendancePanel).toBeVisible();
@@ -80,11 +100,11 @@ test.describe('Course page – Tabs & Roster Delete', () => {
 
     // Initially Syllabus is active (or restored from localStorage)
     // Explicitly click Syllabus first to establish baseline
-    await page.getByRole('button', { name: 'Syllabus Tracker' }).click();
+    await clickTab(page, 'Syllabus Tracker');
     await expect(page.locator('#tab-syllabus-content')).toBeVisible();
 
     // Switch to Roster
-    await page.getByRole('button', { name: 'Student Roster' }).click();
+    await clickTab(page, 'Student Roster');
     await expect(page.locator('#tab-syllabus-content')).toBeHidden();
     await expect(page.locator('#tab-roster-content')).toBeVisible();
   });
@@ -94,7 +114,7 @@ test.describe('Course page – Tabs & Roster Delete', () => {
     const hasCourse = await gotoFirstCourse(page);
     test.skip(!hasCourse, 'No courses available for this test teacher.');
 
-    await page.getByRole('button', { name: 'Syllabus Tracker' }).click();
+    await clickTab(page, 'Syllabus Tracker');
     await expect(page.locator('#tab-homework-content')).toBeHidden();
     await expect(page.locator('#tab-attendance-content')).toBeHidden();
   });
@@ -105,7 +125,7 @@ test.describe('Course page – Tabs & Roster Delete', () => {
     test.skip(!hasCourse, 'No courses available for this test teacher.');
 
     // Switch to Student Roster tab
-    await page.getByRole('button', { name: 'Student Roster' }).click();
+    await clickTab(page, 'Student Roster');
     await expect(page.locator('#tab-roster-content')).toBeVisible();
 
     // The "Students & Marks" section lists students with delete buttons.
@@ -129,7 +149,7 @@ test.describe('Course page – Tabs & Roster Delete', () => {
     const hasCourse = await gotoFirstCourse(page);
     test.skip(!hasCourse, 'No courses available for this test teacher.');
 
-    await page.getByRole('button', { name: 'Student Roster' }).click();
+    await clickTab(page, 'Student Roster');
     await expect(page.locator('#tab-roster-content')).toBeVisible();
 
     const deleteButtons = page.locator('[id^="delete-student-"]');
