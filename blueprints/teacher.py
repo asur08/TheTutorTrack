@@ -190,12 +190,79 @@ def my_classes():
     return render_template('my_classes.html', courses=courses, unique_classes=unique_classes, course_stats=course_stats)
 
 
-@bp.route('/student-records')
+@bp.route('/student-records', methods=['GET', 'POST'])
 @login_required
 def student_records():
 # Local import removed
     if current_user.role != 'teacher' or not bool(current_user.is_approved):
+        if request.method == 'POST':
+            return jsonify({"error": "Unauthorized"}), 403
         return redirect(url_for('dashboard'))
+
+    if request.method == 'POST':
+        try:
+            data = request.get_json(silent=True)
+            if not data:
+                return jsonify({"error": "Bad Request", "message": "Request payload must be JSON"}), 400
+
+            batch_id = data.get('batchId')
+            if batch_id is None:
+                return jsonify({"error": "Bad Request", "message": "Missing critical parameter: batchId"}), 400
+
+            try:
+                batch_id = int(batch_id)
+            except ValueError:
+                return jsonify({"error": "Bad Request", "message": "batchId must be an integer"}), 400
+
+            batch = Batch.query.get(batch_id)
+            if not batch:
+                return jsonify({"error": "Bad Request", "message": f"Batch with ID {batch_id} not found"}), 400
+
+            if str(batch.course_class.user_id) != str(current_user.id):
+                return jsonify({"error": "Forbidden", "message": "You do not have permission to modify this batch"}), 403
+
+            # Plan limit enforcement
+            from app.plan_limits import can_add_student
+            allowed, reason = can_add_student(current_user)
+            if not allowed:
+                return jsonify({"error": "Forbidden", "message": reason}), 403
+
+            student_name = data.get('student_name')
+            roll_number = data.get('roll_number')
+            parent_contact = data.get('parent_contact') or data.get('parent_phone')
+
+            if not student_name or not student_name.strip():
+                return jsonify({"error": "Bad Request", "message": "Missing student_name"}), 400
+
+            student_name = student_name.strip()
+
+            # Enforce duplicate check in this batch
+            existing_student = StudentProfile.query.filter_by(batch_id=batch_id, name=student_name).first()
+            if existing_student:
+                return jsonify({"error": "Bad Request", "message": f"Student '{student_name}' is already enrolled in this batch."}), 400
+
+            family_code = _generate_family_code()
+            sp = StudentProfile(
+                name=student_name,
+                age=None,
+                batch_id=batch_id,
+                parent_phone=parent_contact if parent_contact else None,
+                family_access_code=family_code,
+                account_status='pending'
+            )
+            db.session.add(sp)
+            db.session.commit()
+
+            return jsonify({
+                "success": True,
+                "message": f"Student '{student_name}' enrolled successfully",
+                "student_id": sp.id
+            }), 200
+
+        except Exception as e:
+            db.session.rollback()
+            current_app.logger.error(f"Error in student-records POST: {str(e)}")
+            return jsonify({"error": "Internal Server Error", "message": "An unexpected error occurred while processing the request"}), 500
 
     courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
     all_students = []

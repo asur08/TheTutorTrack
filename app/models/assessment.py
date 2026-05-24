@@ -149,3 +149,32 @@ class HomeworkStatus(db.Model):
             "homework_id", "student_id", name="uq_homework_student"
         ),
     )
+
+
+class AIGeneratedSet(db.Model):
+    __tablename__ = "ai_generated_sets"
+
+    id = db.Column(db.Integer, primary_key=True)
+    teacher_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    batch_id = db.Column(db.Integer, db.ForeignKey("batches.id"), nullable=True)
+    topic_name = db.Column(db.String(255), nullable=False)
+    cognitive_level = db.Column(db.String(50), default="applying")
+    created_at = db.Column(
+        db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
+    )
+
+    questions = db.relationship("GeneratedQuestion", backref="generated_set", cascade="all, delete-orphan")
+
+
+class GeneratedQuestion(db.Model):
+    __tablename__ = "generated_questions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    set_id = db.Column(db.Integer, db.ForeignKey("ai_generated_sets.id", ondelete="CASCADE"), nullable=False)
+    question_type = db.Column(db.String(50), nullable=False)
+    prompt = db.Column(db.Text, nullable=False)
+    options = db.Column(db.JSON, nullable=True)
+    correct_answer = db.Column(db.Text, nullable=False)
+    step_by_step_solution = db.Column(db.Text, nullable=True)
+    sub_questions = db.Column(db.JSON, nullable=True)
+    marks_weight = db.Column(db.Integer, default=5)

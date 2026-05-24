@@ -306,7 +306,7 @@ def ai_insight(student_id):
     try:
         model_name, temp = get_ai_service_config(current_user)
         response = gemini_client.models.generate_content(
-            model=model_name or 'gemini-2.0-flash',
+            model=model_name or 'gemini-3.0-flash',
             contents=prompt,
             config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
         )

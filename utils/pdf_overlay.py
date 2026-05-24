@@ -106,12 +106,28 @@ class CanvaPDFOverlayUtility:
         return io.BytesIO(merged_pdf_bytes)
 
     def _read_source_bytes(self, source):
-        """Read source template into memory bytes."""
+        """Read source template into memory bytes with robust fallback if file path does not exist."""
         if isinstance(source, bytes):
             return source
         elif isinstance(source, io.BytesIO):
             return source.getvalue()
         elif isinstance(source, str):
+            if not os.path.exists(source):
+                # Programmatically generate a beautiful bordered fallback template
+                buf = io.BytesIO()
+                can = canvas.Canvas(buf, pagesize=(595.27, 841.89))  # A4 size in points
+                # Draw a brand amethyst border and outer layout
+                can.setStrokeColorRGB(124/255, 58/255, 237/255)  # Brand Amethyst #7C3AED
+                can.setLineWidth(1.5)
+                can.rect(25, 25, 545.27, 791.89)  # Outer boundary
+                
+                can.setStrokeColorRGB(229/255, 231/255, 235/255)  # Light gray inner spacer
+                can.setLineWidth(0.5)
+                can.rect(28, 28, 539.27, 785.89)
+                
+                can.save()
+                buf.seek(0)
+                return buf.getvalue()
             with open(source, "rb") as f:
                 return f.read()
         elif hasattr(source, "read"):

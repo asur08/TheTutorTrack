@@ -43,7 +43,7 @@ def generate_qr_url(data):
 
 def get_ai_service_config(user):
     # Logic from app.py
-    model = "gemini-2.0-flash"
+    model = "gemini-3.0-flash"
     temp = 0.4
     if user.is_authenticated and user.role == 'teacher':
         # Custom logic for teachers if any
