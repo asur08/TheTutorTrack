@@ -1130,40 +1130,82 @@ def link_student_by_code(batch_id):
     if str(batch.course_class.user_id) != str(current_user.id):
         return "Unauthorized", 403
 
+    # --- 1. Input validation ---
     student_code = request.form.get('student_code', '').strip().upper()
     if not student_code:
         flash('Student code is required.', 'error')
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
+    # --- 2. Locate the student user ---
     student_user = User.query.filter_by(student_code=student_code, role='student').first()
     if not student_user:
-        flash(f"No student found with code '{student_code}'.", 'error')
+        flash(f"No student found with code '{student_code}'. Ask the student to share their code from the Student App.", 'error')
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
-    if student_user.linked_batch_id:
-        flash(f"Student '{student_user.username}' is already linked to a batch.", 'warning')
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
-
-    # Link the student User
-    student_user.linked_teacher_id = current_user.id
-    student_user.linked_batch_id = batch.id
-    student_user.linked_at = datetime.datetime.now(datetime.UTC)
-
-    # Also create a StudentProfile for them if it doesn't exist
-    sp = StudentProfile.query.filter_by(parent_id=student_user.id, batch_id=batch.id).first()
-    if not sp:
-        family_code = _generate_family_code()
-        sp = StudentProfile(
-            name=student_user.display_name or student_user.username.split('@')[0],
-            batch_id=batch.id,
-            parent_id=student_user.id,
-            family_access_code=family_code,
-            account_status='active',
-            age=student_user.age
+    # --- 3. Duplicate-link guard: already linked to THIS batch ---
+    if student_user.linked_batch_id == batch_id:
+        flash(
+            f"'{student_user.display_name or student_user.username}' is already linked to this batch.",
+            'warning'
         )
-        db.session.add(sp)
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
-    db.session.commit()
-    flash(f"Student '{student_user.display_name or student_user.username}' linked successfully.", 'success')
-    return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+    # --- 4. Duplicate-link guard: linked to a DIFFERENT batch ---
+    if student_user.linked_batch_id and student_user.linked_batch_id != batch_id:
+        flash(
+            f"'{student_user.display_name or student_user.username}' is already linked to another batch. "
+            "They must unlink from their current batch first.",
+            'warning'
+        )
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
+    # --- 5. Write to DB inside try/except ---
+    try:
+        # Link the student User
+        student_user.linked_teacher_id = current_user.id
+        student_user.linked_batch_id = batch.id
+        student_user.linked_at = datetime.datetime.now(datetime.UTC)
+
+        # Also create a StudentProfile for them if it doesn't exist
+        sp = StudentProfile.query.filter_by(parent_id=student_user.id, batch_id=batch.id).first()
+        if not sp:
+            family_code = _generate_family_code()
+            safe_name = (
+                student_user.display_name
+                or (student_user.username.split('@')[0] if student_user.username else 'Student')
+            )
+            sp = StudentProfile(
+                name=safe_name,
+                batch_id=batch.id,
+                parent_id=student_user.id,
+                family_access_code=family_code,
+                account_status='active',
+                age=student_user.age
+            )
+            db.session.add(sp)
+
+        db.session.commit()
+        flash(
+            f"Student '{student_user.display_name or student_user.username}' linked successfully.",
+            'success'
+        )
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
+    except Exception as exc:
+        db.session.rollback()
+        import sqlalchemy.exc
+        if isinstance(exc, sqlalchemy.exc.IntegrityError):
+            # Unique constraint on family_access_code or duplicate profile row
+            current_app.logger.error("Link Student Failure [IntegrityError]: %s", exc)
+            flash(
+                "This student record is already linked to the class, or a database conflict occurred. "
+                "Please try again.",
+                'error'
+            )
+        else:
+            current_app.logger.error("Link Student Failure: %s", exc)
+            flash("An unexpected error occurred while linking the student. Please try again.", 'error')
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+
+
 
