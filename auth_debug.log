@@ -641,3 +641,6 @@
 [auth-debug] dashboard route loaded for user=teacher_demo@example.com, role=teacher, is_superadmin=False
 [auth-debug] dashboard route loaded for user=teacher_demo@example.com, role=teacher, is_superadmin=False
 [auth-debug] dashboard route loaded for user=teacher_demo@example.com, role=teacher, is_superadmin=False
+[auth-debug] dashboard route loaded for user=teacher_demo@example.com, role=teacher, is_superadmin=False
+[auth-debug] dashboard route loaded for user=teacher_demo@example.com, role=teacher, is_superadmin=False
+[auth-debug] dashboard route loaded for user=teacher_demo@example.com, role=teacher, is_superadmin=False
