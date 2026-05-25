@@ -3,7 +3,7 @@
 {% block title %}Family Hub — TheTutorTrack{% endblock %}
 
 {% block content %}
-<div class="max-w-[1600px] mx-auto">
+<div class="max-w-[1600px] mx-auto {% if not current_user.consent_granted %}filter blur-md pointer-events-none select-none{% endif %}">
 
     <!-- ── Dashboard Header ────────────────────────────────────────────────── -->
     <header class="mb-8 motion-element opacity-0" data-delay="0.1">
@@ -320,6 +320,67 @@
         </a>
     </div>
 </div>
+
+{% if not current_user.consent_granted %}
+<!-- DPDP Parental Consent Gate Modal -->
+<div id="consent-modal" class="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/70 backdrop-blur-lg">
+  <div class="bg-white p-8 md:p-10 rounded-[2.5rem] border border-slate-100 shadow-2xl w-full max-w-lg mx-4 text-center animate-in fade-in slide-in-from-bottom-8 duration-500">
+    <div class="w-16 h-16 bg-primary/10 text-primary rounded-3xl flex items-center justify-center mx-auto mb-6">
+      <span class="material-symbols-outlined text-[32px]">security</span>
+    </div>
+    <h2 class="text-2xl font-black text-slate-900 font-outfit tracking-tight">Parental Consent Required</h2>
+    <p class="text-xs font-bold text-primary uppercase tracking-[0.2em] mt-2 mb-4">DPDP Compliance Gate</p>
+    
+    <div class="bg-slate-50 border border-slate-100 rounded-2xl p-5 mb-6 text-left">
+      <p class="text-sm text-slate-700 font-medium leading-relaxed">
+        By proceeding, you grant verifiable parental consent for <strong>TutorTrack AI</strong> to securely process your child's attendance, syllabus progression, test results, and learning metrics as per the <strong>Digital Personal Data Protection (DPDP) Act 2023</strong> (India).
+      </p>
+      <div class="mt-4 flex items-start gap-2.5 text-xs text-slate-500">
+        <span class="material-symbols-outlined text-[16px] text-emerald-500 flex-shrink-0" style="font-variation-settings: 'FILL' 1">check_circle</span>
+        <span>Secure, isolated, and encrypted storage.</span>
+      </div>
+      <div class="mt-2 flex items-start gap-2.5 text-xs text-slate-500">
+        <span class="material-symbols-outlined text-[16px] text-emerald-500 flex-shrink-0" style="font-variation-settings: 'FILL' 1">check_circle</span>
+        <span>Zero behavioral marketing trackers or analytics pixels.</span>
+      </div>
+    </div>
+    
+    <button id="btn-accept-consent" class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-black text-xs uppercase tracking-widest rounded-xl hover:shadow-xl hover:shadow-primary/10 transition-all flex items-center justify-center cursor-pointer">
+      Accept & Proceed
+    </button>
+  </div>
+</div>
+
+<script nonce="{{ csp_nonce() }}">
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('btn-accept-consent');
+    if (btn) {
+      btn.addEventListener('click', async () => {
+        try {
+          const csrf_token = document.querySelector('input[name="csrf_token"]') ? document.querySelector('input[name="csrf_token"]').value : '';
+          const response = await fetch('/api/parent/grant-consent', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': csrf_token
+            }
+          });
+          const data = await response.json();
+          if (response.ok && data.success) {
+            window.location.reload();
+          } else {
+            alert(data.error || 'Failed to register consent. Please try again.');
+          }
+        } catch (err) {
+          console.error("Consent error:", err);
+          alert('A network error occurred. Please try again.');
+        }
+      });
+    }
+  });
+</script>
+{% endif %}
+
 {% endblock %}
 
 {% block extra_scripts %}
