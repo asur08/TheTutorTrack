@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/payment.py
+# hypothesis_version: 6.141.1
+
+[100, 400, 403, 500, 9900, '/payment', '/verify', '/verify_subscription', 'Invalid plan type', 'POST', 'RAZORPAY_PLAN_CENTER', 'RAZORPAY_PLAN_PRO', 'active', 'authenticated', 'center', 'confirmed', 'contact', 'dashboard', 'email', 'error', 'failure', 'id', 'item_id', 'key_id', 'message', 'month_year', 'notes', 'payment', 'payment_type', 'phone', 'plan_placeholder_pro', 'plan_type', 'premium_insight', 'pro', 'razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature', 'redirect', 'status', 'student_fee', 'student_id', 'student_name', 'subscription_id', 'subscription_upgrade', 'success', 'user_id']

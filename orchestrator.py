@@ -76,7 +76,21 @@ class TutorTrackOrchestrator:
             python_path = os.path.join("venv", "bin", "python")
             design_script = os.path.join("scripts", "design_bot.py")
             
-            subprocess.run([python_path, design_script, last_url], check=False)
+            # Start web server in background
+            server_process = subprocess.Popen(
+                [python_path, "wsgi.py"],
+                env={**os.environ, "APP_ENV": "testing", "TEST_SECRET_KEY": "super_secret_test_key_2026", "ENABLE_MOCK_OAUTH": "true", "IS_PULL_REQUEST": "true"},
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL
+            )
+            import time
+            time.sleep(3) # Wait for server to start
+            
+            try:
+                subprocess.run([python_path, design_script, last_url], check=False)
+            finally:
+                server_process.terminate()
+                server_process.wait()
             
         except Exception as e:
             print(f"Orchestrator: Design Audit failed: {e}")

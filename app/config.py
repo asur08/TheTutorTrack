@@ -1,3 +1,4 @@
+from __future__ import annotations
 """Application configuration loaded from environment variables.
 
 ``create_app()`` instantiates the appropriate config class and passes it to
