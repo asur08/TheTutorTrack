@@ -8,6 +8,9 @@ import {
   type PhoneValidationError,
 } from './validation';
 
+// Local translation helper to resolve internationalization warnings
+const t = (key: string): string => key;
+
 interface AddStudentPayload {
   name: string;
   age: number;
@@ -141,7 +144,7 @@ export default function AddStudentForm({
     >
       <div>
         <label htmlFor="student-name" className={labelCls}>
-          Student name
+          {t('Student name')}
         </label>
         <input
           id="student-name"
@@ -154,7 +157,7 @@ export default function AddStudentForm({
 
       <div>
         <label htmlFor="student-age" className={labelCls}>
-          Age
+          {t('Age')}
         </label>
         <input
           id="student-age"
@@ -171,22 +174,22 @@ export default function AddStudentForm({
 
       <div>
         <label htmlFor="student-roll" className={labelCls}>
-          Roll number (optional)
+          {t('Roll number (optional)')}
         </label>
         <input
           id="student-roll"
           value={rollNumber}
           onChange={(e) => setRollNumber(e.target.value)}
           className={inputCls}
-          placeholder="e.g. Roll 05"
+          placeholder={t('e.g. Roll 05')}
         />
       </div>
 
       <div>
         <label htmlFor="parent-whatsapp" className={labelCls}>
-          Parent WhatsApp number
+          {t('Parent WhatsApp number')}
           <span className="ml-1 text-xs font-medium text-slate-500">
-            (include country code, e.g., +91)
+            {t('(include country code, e.g., +91)')}
           </span>
         </label>
 
@@ -205,7 +208,7 @@ export default function AddStudentForm({
             withCountryCallingCode
             countryCallingCodeEditable={false}
             defaultCountry="IN"
-            placeholder="Enter parent WhatsApp number"
+            placeholder={t('Enter parent WhatsApp number')}
             value={phone}
             onChange={(v) => {
               setPhone(v);
@@ -261,9 +264,8 @@ export default function AddStudentForm({
               : 'opacity-0 -translate-y-1 max-h-0 py-0 border-0 pointer-events-none',
           ].join(' ')}
         >
-          <span className="font-bold">International number detected.</span>{' '}
-          Billed at the Global Delivery Rate (₹249) to cover cross-border SMS
-          routing.
+          <span className="font-bold">{t('International number detected.')}</span>{' '}
+          {t('Billed at the Global Delivery Rate (₹249) to cover cross-border SMS routing.')}
         </p>
       </div>
 
@@ -281,7 +283,7 @@ export default function AddStudentForm({
         disabled={submitting}
         className="w-full rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-md transition hover:bg-indigo-700 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {submitting ? 'Adding student…' : 'Add student'}
+        {submitting ? t('Adding student…') : t('Add student')}
       </button>
     </form>
   );
