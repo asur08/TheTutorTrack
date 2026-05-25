@@ -222,6 +222,48 @@ def _ensure_plan_columns(app):
         app.logger.error("[schema-guard] Skipped plan columns check: %s", e)
 
 
+def _ensure_consent_columns(app):
+    """Idempotent runtime guard: add `consent_granted` and `consent_timestamp` columns
+    to `users` if missing. Backstops parental consent tracking in production.
+
+    Safe to call on every boot. Logs failures but never raises.
+    """
+    try:
+        from sqlalchemy import inspect, text
+        insp = inspect(db.engine)
+        existing_tables = set(insp.get_table_names())
+        if 'users' not in existing_tables:
+            return
+        dialect = db.engine.dialect.name
+        cols = {c['name'] for c in insp.get_columns('users')}
+
+        targets = [
+            ('consent_granted', "BOOLEAN NOT NULL DEFAULT FALSE"),
+            ('consent_timestamp', 'TIMESTAMP'),
+        ]
+        for column, coltype in targets:
+            if column in cols:
+                continue
+            try:
+                with db.engine.begin() as conn:
+                    if dialect == 'postgresql':
+                        conn.execute(text(
+                            f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {column} {coltype}"
+                        ))
+                    else:
+                        conn.execute(text(
+                            f"ALTER TABLE users ADD COLUMN {column} {coltype}"
+                        ))
+                app.logger.warning(
+                    "[schema-guard] Added missing column users.%s.",
+                    column,
+                )
+            except Exception as ddl_err:  # noqa: BLE001
+                app.logger.error("[schema-guard] Failed to add users.%s: %s", column, ddl_err)
+    except Exception as e:  # noqa: BLE001
+        app.logger.error("[schema-guard] Skipped consent columns check: %s", e)
+
+
 def _ensure_student_access_token(app):
     """Idempotent runtime guard: add `access_token` and `parent_phone` columns to `student_profiles` if missing."""
     try:
@@ -306,6 +348,7 @@ def _ensure_student_access_token(app):
                     db.session.commit()
                     app.logger.info("[schema-guard] Backfilled %d empty student access tokens.", len(null_students))
         except Exception as fill_err:
+            db.session.rollback()
             app.logger.error("[schema-guard] Failed to backfill student access tokens: %s", fill_err)
             
     except Exception as e:
@@ -403,6 +446,7 @@ def create_app(test_config=None):
         _ensure_model_tables(app)
         _ensure_file_hash_columns(app)
         _ensure_plan_columns(app)
+        _ensure_consent_columns(app)
         _ensure_student_access_token(app)
     csrf.init_app(app)
     limiter.init_app(app)
