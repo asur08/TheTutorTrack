@@ -158,7 +158,11 @@
 
         {% if current_user.role == 'teacher' %}
         <div id="enroll-form-container" class="max-h-0 opacity-0 overflow-hidden transition-all duration-300 ease-in-out bg-zinc-50/30">
-          <form id="enroll-student-form" action="{% if active_batch %}{{ url_for('teacher.add_student_to_batch', batch_id=active_batch.id) }}{% else %}{{ url_for('teacher.add_student', course_id=course.id) }}{% endif %}" method="POST" class="p-5 space-y-4 border-b border-outline-variant">
+          <form id="enroll-student-form" 
+            data-active-batch="{% if active_batch %}true{% else %}false{% endif %}"
+            data-batch-id="{% if active_batch %}{{ active_batch.id }}{% endif %}"
+            action="{% if active_batch %}{{ url_for('teacher.add_student_to_batch', batch_id=active_batch.id) }}{% else %}{{ url_for('teacher.add_student', course_id=course.id) }}{% endif %}" 
+            method="POST" class="p-5 space-y-4 border-b border-outline-variant">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -369,7 +373,10 @@
                     <span class="material-symbols-outlined text-primary text-[18px]">assignment</span>
                     Assign Homework
                   </span>
-                  <button type="button" onclick="openAiAssignmentModal({{ batch.id }}, '{{ batch.name }}')" class="px-2.5 py-1 text-[11px] font-semibold bg-violet-100 hover:bg-violet-200 text-violet-700 rounded-full flex items-center gap-1 transition-all border border-violet-200 shadow-sm cursor-pointer">
+                  <button type="button" 
+                    data-batch-id="{{ batch.id }}"
+                    data-batch-name="{{ batch.name }}"
+                    class="js-open-ai-assignment px-2.5 py-1 text-[11px] font-semibold bg-violet-100 hover:bg-violet-200 text-violet-700 rounded-full flex items-center gap-1 transition-all border border-violet-200 shadow-sm cursor-pointer">
                     <span>✨ AI Assignment Builder</span>
                   </button>
                 </p>
@@ -975,58 +982,68 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
+  // AI Assignment Builder button listener
+  document.querySelectorAll('.js-open-ai-assignment').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const batchId = parseInt(this.dataset.batchId, 10);
+      const batchName = this.dataset.batchName;
+      openAiAssignmentModal(batchId, batchName);
+    });
+  });
+
   // Intercept enrollment form submission when active_batch is present
   const enrollStudentForm = document.getElementById('enroll-student-form');
   if (enrollStudentForm) {
     enrollStudentForm.addEventListener('submit', async function(e) {
-      {% if active_batch %}
-      e.preventDefault();
-      
-      const submitBtn = enrollStudentForm.querySelector('button[type="submit"]');
-      const originalBtnText = submitBtn ? submitBtn.innerHTML : 'Enroll Student';
-      
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[16px] inline-block align-middle mr-1">progress_activity</span> Enrolling...';
-      }
-      
-      const payload = {
-        batchId: {{ active_batch.id }},
-        student_name: enrollStudentForm.querySelector('input[name="student_name"]').value,
-        roll_number: enrollStudentForm.querySelector('input[name="roll_number"]').value,
-        parent_contact: enrollStudentForm.querySelector('input[name="parent_phone"]').value
-      };
-      
-      try {
-        const response = await fetch('/student-records', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': '{{ csrf_token() }}'
-          },
-          body: JSON.stringify(payload)
-        });
+      const isActiveBatch = enrollStudentForm.dataset.activeBatch === 'true';
+      if (isActiveBatch) {
+        e.preventDefault();
         
-        const data = await response.json();
+        const submitBtn = enrollStudentForm.querySelector('button[type="submit"]');
+        const originalBtnText = submitBtn ? submitBtn.innerHTML : 'Enroll Student';
         
-        if (response.ok) {
-          window.location.reload();
-        } else {
-          alert(data.message || data.error || 'Failed to enroll student.');
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[16px] inline-block align-middle mr-1">progress_activity</span> Enrolling...';
+        }
+        
+        const payload = {
+          batchId: parseInt(enrollStudentForm.dataset.batchId, 10),
+          student_name: enrollStudentForm.querySelector('input[name="student_name"]').value,
+          roll_number: enrollStudentForm.querySelector('input[name="roll_number"]').value,
+          parent_contact: enrollStudentForm.querySelector('input[name="parent_phone"]').value
+        };
+        
+        try {
+          const response = await fetch('/student-records', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify(payload)
+          });
+          
+          const data = await response.json();
+          
+          if (response.ok) {
+            window.location.reload();
+          } else {
+            alert(data.message || data.error || 'Failed to enroll student.');
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.innerHTML = originalBtnText;
+            }
+          }
+        } catch (err) {
+          console.error('Error during student enrollment:', err);
+          alert('A network error occurred. Please try again.');
           if (submitBtn) {
             submitBtn.disabled = false;
             submitBtn.innerHTML = originalBtnText;
           }
         }
-      } catch (err) {
-        console.error('Error during student enrollment:', err);
-        alert('A network error occurred. Please try again.');
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.innerHTML = originalBtnText;
-        }
       }
-      {% endif %}
     });
   }
 });

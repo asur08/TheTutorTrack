@@ -79,6 +79,72 @@ def gemini_generate(contents, *, model: str = "gemini-3.0-flash", **kwargs):
         raise GeminiPromptTooLarge(
             f"Prompt size {size} exceeds cap of {GEMINI_PROMPT_MAX_CHARS} chars"
         )
+    
+    # Ensure safety_settings are configured to control filtering thresholds
+    config = kwargs.get('config')
+    if config is None:
+        from google.genai import types as genai_types
+        safety_settings = [
+            genai_types.SafetySetting(
+                category=genai_types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+            ),
+            genai_types.SafetySetting(
+                category=genai_types.HarmCategory.HARM_CATEGORY_HARASSMENT,
+                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+            ),
+            genai_types.SafetySetting(
+                category=genai_types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
+                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+            ),
+            genai_types.SafetySetting(
+                category=genai_types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+            ),
+        ]
+        kwargs['config'] = genai_types.GenerateContentConfig(safety_settings=safety_settings)
+    elif isinstance(config, dict):
+        if 'safety_settings' not in config:
+            from google.genai import types as genai_types
+            config['safety_settings'] = [
+                genai_types.SafetySetting(
+                    category=genai_types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+                    threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                ),
+                genai_types.SafetySetting(
+                    category=genai_types.HarmCategory.HARM_CATEGORY_HARASSMENT,
+                    threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                ),
+                genai_types.SafetySetting(
+                    category=genai_types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
+                    threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                ),
+                genai_types.SafetySetting(
+                    category=genai_types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+                    threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                ),
+            ]
+    elif hasattr(config, 'safety_settings') and not config.safety_settings:
+        from google.genai import types as genai_types
+        config.safety_settings = [
+            genai_types.SafetySetting(
+                category=genai_types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+            ),
+            genai_types.SafetySetting(
+                category=genai_types.HarmCategory.HARM_CATEGORY_HARASSMENT,
+                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+            ),
+            genai_types.SafetySetting(
+                category=genai_types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
+                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+            ),
+            genai_types.SafetySetting(
+                category=genai_types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+            ),
+        ]
+
     return gemini_client.models.generate_content(
         model=model, contents=contents, **kwargs
     )
@@ -533,6 +599,71 @@ def create_app(test_config=None):
                     raise GeminiPromptTooLarge(
                         f"Prompt size {size} exceeds cap of {GEMINI_PROMPT_MAX_CHARS} chars"
                     )
+                
+                # Ensure safety_settings are configured to control filtering thresholds
+                config = kwargs.get('config')
+                if config is None:
+                    from google.genai import types as genai_types
+                    safety_settings = [
+                        genai_types.SafetySetting(
+                            category=genai_types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                        ),
+                        genai_types.SafetySetting(
+                            category=genai_types.HarmCategory.HARM_CATEGORY_HARASSMENT,
+                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                        ),
+                        genai_types.SafetySetting(
+                            category=genai_types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
+                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                        ),
+                        genai_types.SafetySetting(
+                            category=genai_types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                        ),
+                    ]
+                    kwargs['config'] = genai_types.GenerateContentConfig(safety_settings=safety_settings)
+                elif isinstance(config, dict):
+                    if 'safety_settings' not in config:
+                        from google.genai import types as genai_types
+                        config['safety_settings'] = [
+                            genai_types.SafetySetting(
+                                category=genai_types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+                                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                            ),
+                            genai_types.SafetySetting(
+                                category=genai_types.HarmCategory.HARM_CATEGORY_HARASSMENT,
+                                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                            ),
+                            genai_types.SafetySetting(
+                                category=genai_types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
+                                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                            ),
+                            genai_types.SafetySetting(
+                                category=genai_types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+                                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                            ),
+                        ]
+                elif hasattr(config, 'safety_settings') and not config.safety_settings:
+                    from google.genai import types as genai_types
+                    config.safety_settings = [
+                        genai_types.SafetySetting(
+                            category=genai_types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                        ),
+                        genai_types.SafetySetting(
+                            category=genai_types.HarmCategory.HARM_CATEGORY_HARASSMENT,
+                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                        ),
+                        genai_types.SafetySetting(
+                            category=genai_types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
+                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                        ),
+                        genai_types.SafetySetting(
+                            category=genai_types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+                        ),
+                    ]
                 return _orig_generate_content(*args, **kwargs)
 
             extensions.gemini_client.models.generate_content = _guarded_generate_content
