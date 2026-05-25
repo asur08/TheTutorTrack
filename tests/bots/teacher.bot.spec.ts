@@ -25,7 +25,6 @@ test.describe('Teacher Bot', () => {
     const rosterTabBtn = page.locator('#tab-roster-btn');
     await rosterTabBtn.waitFor({ state: 'visible' });
     await rosterTabBtn.click();
-
     // Check if the link form is present
     const codeInput = page.locator('input[name="student_code"]').first();
     await codeInput.waitFor({ state: 'visible' });

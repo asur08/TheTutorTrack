@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/app/plan_limits.py
+# hypothesis_version: 6.152.9
+
+[150, 300, 800, 'Center', 'Enterprise', 'Pro Tutor', 'Starter', 'ai_credits_monthly', 'center', 'display_name', 'enterprise', 'max_courses', 'max_students', 'plan_type', 'pro', 'starter']

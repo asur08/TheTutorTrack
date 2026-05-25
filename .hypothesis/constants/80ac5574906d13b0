@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/app/helpers.py
+# hypothesis_version: 6.141.1
+
+[0.4, '%B %Y', 'Asia/Kolkata', 'Counts next month', 'Enrolled before 7th', 'MAIL_DEFAULT_SENDER', 'STU-', 'TOKEN_SIGNING_KEY', 'active', 'application/pdf', 'auth.reset_password', 'batch', 'billable', 'billing_month', 'class', 'enrolled_on', 'gemini-2.5-flash', 'http', 'https', 'name', 'password-reset-salt', 'rate_per_student', 'reason', 'student_breakdown', 'students_billed', 'teacher_email', 'teacher_id', 'total_due']
