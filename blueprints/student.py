@@ -14,6 +14,23 @@ from werkzeug.security import generate_password_hash
 from app import ClassSession, FeeLedger, Homework, HomeworkStatus, StudentProfile, db, generate_qr_url, generate_upi_link
 bp = Blueprint('student', __name__)
 
+@bp.before_request
+def enforce_student_role():
+    if not request.endpoint:
+        return
+    # Exempt public, parental, payment, and registration endpoints from student-only checks
+    exempt_endpoints = [
+        'student.public_student_portal',
+        'student.api_portal_parent',
+        'student.claim_student',
+        'student.pay_fee'
+    ]
+    if request.endpoint in exempt_endpoints:
+        return
+        
+    if current_user.is_authenticated and current_user.role != 'student':
+        abort(403)
+
 @bp.route('/claim-student', methods=['GET', 'POST'])
 def claim_student():
 # Local import removed
@@ -95,8 +112,23 @@ def student_fees():
 # Local import removed
     if current_user.role != 'student':
         return redirect(url_for('dashboard'))
-    fees = FeeLedger.query.filter(
-        db.cast(FeeLedger.student_id, db.String) == str(current_user.id)
+    
+    sp_id = session.get('student_profile_id')
+    if not sp_id and current_user.is_authenticated and current_user.role == 'student':
+        sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
+        if sp:
+            sp_id = sp.id
+            session['student_profile_id'] = sp.id
+            session['student_profile_name'] = sp.name
+            
+    if sp_id:
+        sp = StudentProfile.query.get(sp_id)
+        target_student_id = sp.parent_id if (sp and sp.parent_id) else current_user.id
+    else:
+        target_student_id = current_user.id
+
+    fees = FeeLedger.query.filter_by(
+        student_id=target_student_id
     ).order_by(FeeLedger.month_year.desc()).all()
     return render_template('student_fees.html', fees=fees)
 
@@ -107,8 +139,24 @@ def claim_paid(ledger_id):
     if current_user.role != 'student':
         return "Unauthorized", 403
     record = FeeLedger.query.get_or_404(ledger_id)
-    if str(record.student_id) != str(current_user.id):
+    
+    sp_id = session.get('student_profile_id')
+    if not sp_id and current_user.is_authenticated and current_user.role == 'student':
+        sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
+        if sp:
+            sp_id = sp.id
+            session['student_profile_id'] = sp.id
+            session['student_profile_name'] = sp.name
+            
+    if sp_id:
+        sp = StudentProfile.query.get(sp_id)
+        target_student_id = sp.parent_id if (sp and sp.parent_id) else current_user.id
+    else:
+        target_student_id = current_user.id
+
+    if record.student_id != target_student_id:
         return "Unauthorized", 403
+
     
     # VULN-04 FIX: enforce state machine. A student can only claim payment 
     # if the status is 'unpaid'. This prevents double-claiming or 
@@ -378,4 +426,57 @@ def api_portal_parent(access_token):
         "quest_map": quest_map,
         "test_roadmap": test_roadmap
     })
+
+
+@bp.route('/api/compliance/purge-student', methods=['POST'])
+@login_required
+def purge_student_compliance():
+    from app import db, StudentProfile, Score, Attendance, HomeworkStatus, StudentBadge, ParentInteraction
+    
+    data = request.get_json() or {}
+    student_id = data.get('student_id')
+    
+    if not student_id:
+        return jsonify({"success": False, "message": "student_id is required."}), 400
+        
+    student = StudentProfile.query.get_or_404(student_id)
+    
+    # Verify authorization (Must be either the student's parent or the course's teacher)
+    is_teacher = False
+    is_parent = False
+    
+    if current_user.role == 'teacher':
+        # Check if the student belongs to a batch/course owned by this teacher
+        if student.batch and student.batch.course_class and str(student.batch.course_class.user_id) == str(current_user.id):
+            is_teacher = True
+    elif current_user.role == 'parent':
+        # Check if the student is linked to this parent
+        if str(student.parent_id) == str(current_user.id):
+            is_parent = True
+    elif current_user.is_superadmin:
+        # Admins always have access
+        is_teacher = True
+        
+    if not (is_teacher or is_parent):
+        return jsonify({"success": False, "message": "Unauthorized compliance request."}), 403
+        
+    try:
+        # Cascade Delete: permanently purge all related active DB arrays
+        Score.query.filter_by(student_id=student.id).delete()
+        Attendance.query.filter_by(student_id=student.id).delete()
+        HomeworkStatus.query.filter_by(student_id=student.id).delete()
+        StudentBadge.query.filter_by(student_profile_id=student.id).delete()
+        ParentInteraction.query.filter_by(student_id=student.id).delete()
+        
+        # Delete the profile itself
+        db.session.delete(student)
+        db.session.commit()
+        
+        return jsonify({
+            "success": True, 
+            "message": f"Student profile {student_id} and all academic, attendance, homework, and interaction arrays cleanly cascade purged under DPDP Compliance."
+        }), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"success": False, "message": f"Failed to execute compliance purge: {e}"}), 500
 

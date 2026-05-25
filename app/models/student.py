@@ -65,6 +65,8 @@ class StudentProfile(db.Model):
     student_pin = db.Column(db.String(200), nullable=True)
     account_status = db.Column(db.String(20), default="pending")
     has_deep_insight = db.Column(db.Boolean, default=False)
+    date_of_birth = db.Column(db.Date, nullable=True)
+    avatar_emoji = db.Column(db.String(20), nullable=True)
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
     )

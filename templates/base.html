@@ -19,6 +19,8 @@
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css"/>
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css"/>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+<link rel="manifest" href="/static/manifest.json">
+
 <script src="https://browser.sentry-cdn.com/8.54.0/bundle.tracing.replay.min.js" crossorigin="anonymous"></script>
 <script nonce="{{ csp_nonce() }}">
   // Sentry — "Eye in the Sky" error monitoring
@@ -577,7 +579,16 @@
 {% endif %}
 
 <script nonce="{{ csp_nonce() }}">
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('/static/sw.js')
+        .then(function(reg) { console.log('Service Worker registered:', reg.scope); })
+        .catch(function(err) { console.error('Service Worker registration failed:', err); });
+    });
+  }
+
   document.querySelectorAll('.js-progress-bar[data-pct]').forEach(function(el) {
+
     el.style.width = el.dataset.pct + '%';
   });
 

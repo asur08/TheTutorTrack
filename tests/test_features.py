@@ -131,6 +131,7 @@ def test_parent_teacher_interaction_flow(client):
         db.session.add(parent)
     else:
         parent.role = 'parent'
+    parent.consent_granted = True
     db.session.commit()
 
     teacher = User.query.filter_by(username='interact_teacher@test.com').first()

@@ -1,86 +1,67 @@
-// TutorTrack service worker.
-// Strategy:
-//   - Pre-cache the offline shell + brand assets on install.
-//   - GET navigations: network-first, fall back to /offline cached shell.
-//   - GET static assets: cache-first with background revalidate.
-//   - Anything else (POST, mutating fetch, /api/*): always go to the
-//     network — we never cache mutations, and stale auth state is worse
-//     than no response.
-
-const CACHE_VERSION = 'tt-v1';
-const SHELL_CACHE = `${CACHE_VERSION}-shell`;
-const ASSET_CACHE = `${CACHE_VERSION}-assets`;
-const SHELL_ASSETS = [
-  '/offline',
+const CACHE_NAME = 'tutortrack-v1';
+const ASSETS_TO_CACHE = [
   '/static/manifest.json',
-  '/static/images/icon-192x192.webp',
-  '/static/images/icon-512x512.webp',
-  '/static/images/logo_v8.png',
+  'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css',
+  'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) =>
-      // addAll fails the whole install if ANY asset 404s. Wrap each
-      // entry so a missing optional asset (e.g. an image we renamed)
-      // doesn't stop the worker from installing.
-      Promise.all(SHELL_ASSETS.map((url) =>
-        cache.add(url).catch(() => null)
-      ))
-    ).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(ASSETS_TO_CACHE);
+    })
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.map((k) => {
-        if (!k.startsWith(CACHE_VERSION)) return caches.delete(k);
-        return null;
-      }))
-    ).then(() => self.clients.claim())
+    caches.keys().then((cacheNames) => {
+      return Promise.all(
+        cacheNames.map((cache) => {
+          if (cache !== CACHE_NAME) {
+            return caches.delete(cache);
+          }
+        })
+      );
+    })
   );
 });
 
-function isStaticAsset(url) {
-  return url.pathname.startsWith('/static/');
-}
-
-function isApi(url) {
-  return url.pathname.startsWith('/api/');
-}
-
 self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  const url = new URL(req.url);
-
-  // Never cache cross-origin or mutating requests.
-  if (req.method !== 'GET' || url.origin !== location.origin || isApi(url)) {
-    return; // default network fetch
-  }
-
-  // Static assets: cache-first with background revalidate.
-  if (isStaticAsset(url)) {
-    event.respondWith(
-      caches.open(ASSET_CACHE).then((cache) =>
-        cache.match(req).then((hit) => {
-          const networkFetch = fetch(req).then((res) => {
-            if (res.ok) cache.put(req, res.clone());
-            return res;
-          }).catch(() => hit);
-          return hit || networkFetch;
-        })
-      )
-    );
+  // Only intercept HTTP/HTTPS GET requests (prevent caching API POSTs or Chrome extensions)
+  if (event.request.method !== 'GET' || !event.request.url.startsWith(self.location.origin) && !event.request.url.startsWith('https://')) {
     return;
   }
-
-  // Page navigations: network-first, offline fallback.
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req).catch(() =>
-        caches.open(SHELL_CACHE).then((cache) => cache.match('/offline'))
-      )
-    );
-  }
+  
+  event.respondWith(
+    caches.match(event.request).then((cachedResponse) => {
+      if (cachedResponse) {
+        return cachedResponse;
+      }
+      
+      return fetch(event.request).then((response) => {
+        if (!response || response.status !== 200 || response.type !== 'basic') {
+          return response;
+        }
+        
+        const responseToCache = response.clone();
+        caches.open(CACHE_NAME).then((cache) => {
+          // Cache stylesheet, javascript, image and font assets dynamically
+          const url = event.request.url;
+          if (url.includes('/static/') || url.includes('fonts.gstatic.com') || url.includes('cdn.jsdelivr.net')) {
+            cache.put(event.request, responseToCache);
+          }
+        });
+        
+        return response;
+      }).catch(() => {
+        // Fallback offline handler
+        return caches.match('/student-dashboard') || new Response("You are currently offline.", {
+          status: 503,
+          statusText: "Service Unavailable",
+          headers: new Headers({ 'Content-Type': 'text/plain' })
+        });
+      });
+    })
+  );
 });

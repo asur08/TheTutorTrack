@@ -617,3 +617,151 @@ def auth_google_callback():
         log.error(f"Google OAuth callback failed: {e}", exc_info=True)
         flash('Google sign-in failed. Please try again.', 'error')
         return redirect(url_for('auth.login'))
+
+
+# ---------------------------------------------------------------------------
+# Student DOB Authentication & Parent DPDP Consent Gates
+# ---------------------------------------------------------------------------
+
+@bp.route('/api/auth/student/login', methods=['POST'])
+def api_student_login():
+    from app import db, StudentProfile, User
+    import jwt
+    import re
+    from flask import current_app
+
+    data = request.get_json() or {}
+    phone_input = data.get('parent_phone', '').strip()
+    dob_input = data.get('date_of_birth', '').strip()
+    student_id = data.get('student_id')
+
+    if not phone_input or not dob_input:
+        return jsonify({'error': 'Parent mobile and Student DOB are required.'}), 400
+
+    # Normalise incoming phone (remove non-digits and leading zeros)
+    cleaned_phone_input = re.sub(r'[^0-9]', '', phone_input).lstrip('0')
+
+    # Normalise date format
+    try:
+        dob_date = datetime.datetime.strptime(dob_input, '%Y-%m-%d').date()
+    except ValueError:
+        return jsonify({'error': 'Invalid date format. Expected YYYY-MM-DD.'}), 400
+
+    # Query student profiles matching DOB
+    profiles = StudentProfile.query.filter_by(date_of_birth=dob_date).all()
+
+    # Filter matching profiles by parent phone
+    matching_profiles = []
+    for p in profiles:
+        if p.parent_phone:
+            cleaned_db_phone = re.sub(r'[^0-9]', '', p.parent_phone).lstrip('0')
+            if cleaned_db_phone == cleaned_phone_input:
+                matching_profiles.append(p)
+
+    if not matching_profiles:
+        return jsonify({'error': 'No matching student record found.'}), 401
+
+    # Twin / Sibling resolution
+    if len(matching_profiles) > 1 and not student_id:
+        return jsonify({
+            'requires_name_selection': True,
+            'students': [{'id': p.id, 'name': p.name, 'avatar_emoji': p.avatar_emoji or '🎓'} for p in matching_profiles]
+        }), 200
+
+    # If student_id is provided, select that one specifically
+    selected_profile = None
+    if student_id:
+        # Verify the student_id is indeed one of the matches
+        for p in matching_profiles:
+            if p.id == int(student_id):
+                selected_profile = p
+                break
+        if not selected_profile:
+            return jsonify({'error': 'Selected student does not match credentials.'}), 400
+    else:
+        selected_profile = matching_profiles[0]
+
+    # Generate secure dynamic student User if it doesn't exist
+    student_username = f"student_{selected_profile.id}@tutortrack.ai"
+    student_user = User.query.filter_by(username=student_username).first()
+    if not student_user:
+        try:
+            from werkzeug.security import generate_password_hash
+            import os
+            # Build student user
+            student_user = User(
+                username=student_username,
+                password_hash=generate_password_hash(os.urandom(16).hex()),
+                role='student',
+                is_verified=True,
+                is_approved=True,
+                display_name=selected_profile.name,
+                linked_teacher_id=selected_profile.batch.course_class.user_id if selected_profile.batch and selected_profile.batch.course_class else None,
+                linked_batch_id=selected_profile.batch_id,
+                student_code=selected_profile.family_access_code
+            )
+            db.session.add(student_user)
+            db.session.commit()
+        except Exception as e:
+            db.session.rollback()
+            return jsonify({'error': f'Failed to initialize student session: {e}'}), 500
+
+    # Ensure profile is linked to this user for standard features
+    if selected_profile.parent_id != student_user.id:
+        selected_profile.parent_id = student_user.id
+        db.session.commit()
+
+    # Generate JWT Token (expires in 24 hours)
+    secret_key = current_app.config.get('SECRET_KEY', 'dev-only-local-secret-key')
+    payload = {
+        'student_profile_id': selected_profile.id,
+        'user_id': student_user.id,
+        'role': 'student',
+        'exp': datetime.datetime.utcnow() + datetime.timedelta(hours=24)
+    }
+    token = jwt.encode(payload, secret_key, algorithm='HS256')
+
+    # Automatically set session cookie and standard Flask session values
+    session.clear()
+    session['student_profile_id'] = selected_profile.id
+    session['student_profile_name'] = selected_profile.name
+    login_user(student_user)
+
+    return jsonify({
+        'success': True,
+        'token': token,
+        'requires_name_selection': False,
+        'student': {
+            'id': selected_profile.id,
+            'name': selected_profile.name
+        }
+    }), 200
+
+
+@bp.route('/api/parent/grant-consent', methods=['POST'])
+@login_required
+def parent_grant_consent():
+    from app import db
+    from app.models.user import ConsentAuditLog
+    if current_user.role not in ('parent', 'admin'):
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    current_user.consent_granted = True
+    current_user.consent_timestamp = datetime.datetime.utcnow()
+    
+    # Log explicit consent audit trail (handling potential proxy headers)
+    ip_addr = request.headers.get('X-Forwarded-For', request.remote_addr or '127.0.0.1').split(',')[0].strip()
+    u_agent = request.headers.get('User-Agent') or (request.user_agent.string if request.user_agent else "Unknown")
+
+    
+    audit = ConsentAuditLog(
+        parent_id=current_user.id,
+        consent_type="DPDP_2023_PARENTAL_CONSENT",
+        policy_version="v2026.1",
+        ip_address=ip_addr,
+        user_agent=u_agent
+    )
+    db.session.add(audit)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Verification and DPDP consent successfully logged.'}), 200
+

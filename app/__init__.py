@@ -13,7 +13,7 @@ from app.extensions import (  # noqa: E402
     oauth, google_oauth  # noqa: F401
 )
 from app.models import (  # noqa: E402
-    User, TeacherCode, Plan, CourseClass, Enrollment, Batch,  # noqa: F401
+    User, TeacherCode, Plan, ConsentAuditLog, CourseClass, Enrollment, Batch,  # noqa: F401
     ClassSchedule, DashboardBatch, Student, StudentProfile,  # noqa: F401
     StudentRoster, StudentPost, Badge, StudentBadge,  # noqa: F401
     MasterSyllabus, Topic, SyllabusTopic, CurriculumMaster,  # noqa: F401
@@ -276,6 +276,23 @@ def _ensure_student_access_token(app):
             except Exception as ddl_err:
                 app.logger.error("[schema-guard] Failed to add student_profiles.parent_phone: %s", ddl_err)
                 
+        # Add avatar_emoji column if missing
+        if 'avatar_emoji' not in cols:
+            try:
+                with db.engine.begin() as conn:
+                    if dialect == 'postgresql':
+                        conn.execute(text(
+                            "ALTER TABLE student_profiles ADD COLUMN IF NOT EXISTS avatar_emoji VARCHAR(20)"
+                        ))
+                    else:
+                        conn.execute(text(
+                            "ALTER TABLE student_profiles ADD COLUMN avatar_emoji VARCHAR(20)"
+                        ))
+                app.logger.warning("[schema-guard] Added missing column student_profiles.avatar_emoji.")
+            except Exception as ddl_err:
+                app.logger.error("[schema-guard] Failed to add student_profiles.avatar_emoji: %s", ddl_err)
+
+                
         # Backfill any existing students with missing tokens
         try:
             with app.app_context():
@@ -537,6 +554,41 @@ def create_app(test_config=None):
         return {'now': datetime.datetime.now()}
 
     @app.before_request
+    def check_student_jwt_auth():
+        from flask_login import current_user, login_user
+        from app.models.student import StudentProfile
+        from app.models.user import User
+        import jwt
+        
+        # Only attempt JWT auth if the current session/user is not authenticated
+        if not current_user.is_authenticated:
+            # Check cookie or Authorization header
+            token = request.cookies.get('tutortrack_student_token')
+            if not token:
+                auth_header = request.headers.get('Authorization', '')
+                if auth_header.startswith('Bearer '):
+                    token = auth_header.split(' ', 1)[1]
+            
+            if token:
+                try:
+                    secret_key = app.config.get('SECRET_KEY', 'dev-only-local-secret-key')
+                    payload = jwt.decode(token, secret_key, algorithms=['HS256'])
+                    if payload.get('role') == 'student':
+                        student_profile_id = payload.get('student_profile_id')
+                        student_user_id = payload.get('user_id')
+                        
+                        sp = StudentProfile.query.get(student_profile_id)
+                        user = User.query.get(student_user_id)
+                        
+                        if sp and user:
+                            # Safely propagate to standard Flask session and log in the user
+                            session['student_profile_id'] = sp.id
+                            session['student_profile_name'] = sp.name
+                            login_user(user)
+                except Exception:
+                    pass # Ignore invalid or expired tokens gracefully
+
+    @app.before_request
     def log_request_info():
         from flask_login import current_user
         try:
@@ -711,6 +763,8 @@ def create_app(test_config=None):
     _attach_limit('auth.signup',          "5 per hour")
     _attach_limit('auth.verify',          "10 per 10 minutes")
     _attach_limit('auth.login',           "10 per minute")
+    _attach_limit('auth.api_student_login', "5 per minute; 20 per hour")
+
 
     # Per-family-code shared limit for student PIN
     def _student_pin_limit(f):
