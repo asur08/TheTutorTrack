@@ -1347,13 +1347,13 @@ def link_student_by_code(batch_id):
     student_code = request.form.get('student_code', '').strip().upper()
     if not student_code:
         flash('Student code is required.', 'error')
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
     # --- 2. Locate the student user ---
     student_user = User.query.filter_by(student_code=student_code, role='student').first()
     if not student_user:
         flash(f"No student found with code '{student_code}'. Ask the student to share their code from the Student App.", 'error')
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
     # --- 3. Duplicate-link guard: already linked to THIS batch ---
     if student_user.linked_batch_id == batch_id:
@@ -1361,7 +1361,7 @@ def link_student_by_code(batch_id):
             f"'{student_user.display_name or student_user.username}' is already linked to this batch.",
             'warning'
         )
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
     # --- 4. Duplicate-link guard: linked to a DIFFERENT batch ---
     if student_user.linked_batch_id and student_user.linked_batch_id != batch_id:
@@ -1370,7 +1370,7 @@ def link_student_by_code(batch_id):
             "They must unlink from their current batch first.",
             'warning'
         )
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
     # --- 5. Write to DB inside try/except ---
     try:
@@ -1418,7 +1418,7 @@ def link_student_by_code(batch_id):
         else:
             current_app.logger.error("Link Student Failure: %s", exc)
             flash("An unexpected error occurred while linking the student. Please try again.", 'error')
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
 
 

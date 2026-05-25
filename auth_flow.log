@@ -19437,3 +19437,1462 @@ WHERE users.id = ?]
 [request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
 [request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
 [request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /openapi.json | anonymous | 
+[request] GET /ai_insight/1 | anonymous | 
+[request] GET /ai_insight/1 | authenticated | user=teacher_ai_1@test.com, role=teacher
+[request] GET /ai_insight/1 | authenticated | user=teacher_ai_2@test.com, role=teacher
+[request] POST /api/students | anonymous | 
+[request] POST /api/students | authenticated | user=teacher_api_missing@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_missing@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_success@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_batch@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_conflict@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_u2@test.com, role=teacher
+[request] POST /api/platform-assistant/query | authenticated | user=teacher_assistant_stream@test.com, role=teacher
+[request] GET /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /verify/99999 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /pricing | anonymous | 
+[request] GET /forgot-password | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /billing | anonymous | 
+[request] GET /billing/pay | anonymous | 
+[request] GET /settings | anonymous | 
+[request] POST /signup | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /student/fees | authenticated | user=cto_teacher, role=teacher
+[request] POST /api/parent/grant-consent | authenticated | user=cto_parent, role=parent
+[request] POST /api/auth/student/login | anonymous | 
+[request] POST /api/parent/student/1/avatar | authenticated | user=cto_parent, role=parent
+[request] GET /test-admin-only | anonymous | 
+[request] GET /test-admin-only | authenticated | user=teacher1, role=teacher
+[request] GET /test-admin-only | authenticated | user=admin1, role=teacher
+[request] GET /test-ai-credits | authenticated | user=zero_credits, role=teacher
+[request] GET /test-ai-credits | authenticated | user=null_credits, role=teacher
+[request] GET /test-ai-credits | authenticated | user=has_credits, role=teacher
+[request] GET /test-ai-credits-error | authenticated | user=error_user, role=teacher
+[request] GET /test-ai-credits-cost3 | authenticated | user=cost3_user, role=teacher
+[request] GET /test-ai-credits | authenticated | user=bare_user, role=teacher
+[request] POST /settings/upload_logo | authenticated | user=starter_teacher@test.com, role=teacher
+[request] GET /settings | authenticated | user=starter_teacher@test.com, role=teacher
+[request] POST /settings/upload_logo | authenticated | user=enterprise_teacher@test.com, role=teacher
+[request] GET /settings | authenticated | user=enterprise_teacher@test.com, role=teacher
+[request] POST /batch/1/bulk_onboard | authenticated | user=bulk_teacher@test.com, role=teacher
+[request] GET /course/1 | authenticated | user=bulk_teacher@test.com, role=teacher
+[request] POST /parent/student/1/interact | authenticated | user=parent@test.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent@test.com, role=parent
+[request] GET /teacher/inbox | authenticated | user=interact_teacher@test.com, role=teacher
+[request] POST /teacher/interaction/1/reply | authenticated | user=interact_teacher@test.com, role=teacher
+[request] GET /teacher/inbox | authenticated | user=interact_teacher@test.com, role=teacher
+[request] GET /parent/dashboard | authenticated | user=parent@test.com, role=parent
+[request] GET /homework | authenticated | user=teacher@test.com, role=teacher
+[request] POST /homework | authenticated | user=teacher@test.com, role=teacher
+[request] GET /homework | authenticated | user=teacher@test.com, role=teacher
+[request] POST /api/homework/create | authenticated | user=teacher@test.com, role=teacher
+[request] POST /api/homework/create | authenticated | user=teacher@test.com, role=teacher
+[request] GET /portal/p/f8e94882-b66f-42d3-a408-f3904b14df6d | anonymous | 
+[request] GET /portal/p/invalid-token-123 | anonymous | 
+[request] GET /api/portal/parent/f8e94882-b66f-42d3-a408-f3904b14df6d | anonymous | 
+[request] GET /api/portal/parent/invalid-token-xyz | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /batches/1/buy-extension | anonymous | 
+[request] GET /payment/999999 | anonymous | 
+[request] POST /api/ai/questions/generate | authenticated | user=teacher_ai_gen@test.com, role=teacher
+[request] POST /api/ai/questions/regenerate-single | authenticated | user=teacher_ai_gen@test.com, role=teacher
+[request] POST /api/ai/questions/assign | authenticated | user=teacher_ai_gen@test.com, role=teacher
+[request] POST /api/auth/reconcile | anonymous | 
+[request] TRACE /api/auth/reconcile | anonymous | 
+[request] QUERY /api/auth/reconcile | anonymous | 
+[request] PUT /api/auth/reconcile | anonymous | 
+[request] PATCH /api/auth/reconcile | anonymous | 
+[request] OPTIONS /api/auth/reconcile | anonymous | 
+[request] GET /api/auth/reconcile | anonymous | 
+[request] DELETE /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] TRACE /healthz | anonymous | 
+[request] QUERY /healthz | anonymous | 
+[request] PUT /healthz | anonymous | 
+[request] POST /healthz | anonymous | 
+[request] PATCH /healthz | anonymous | 
+[request] OPTIONS /healthz | anonymous | 
+[request] DELETE /healthz | anonymous | 
+[request] GET /healthz | anonymous | 
+[request] GET /healthz | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] TRACE /payment/1 | anonymous | 
+[request] QUERY /payment/1 | anonymous | 
+[request] PUT /payment/1 | anonymous | 
+[request] POST /payment/1 | anonymous | 
+[request] PATCH /payment/1 | anonymous | 
+[request] OPTIONS /payment/1 | anonymous | 
+[request] DELETE /payment/1 | anonymous | 
+[request] GET /payment/null,null | anonymous | 
+[request] GET /payment/ | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/2.5890419884777833e-42 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/2 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/42 | anonymous | 
+[request] GET /payment/42 | anonymous | 
+[request] GET /payment/26396 | anonymous | 
+[request] GET /payment/4970 | anonymous | 
+[request] GET /payment/44 | anonymous | 
+[request] GET /payment/44 | anonymous | 
+[request] GET /payment/23244 | anonymous | 
+[request] GET /payment/1453022522 | anonymous | 
+[request] GET /payment/1453022522 | anonymous | 
+[request] GET /payment/25335 | anonymous | 
+[request] GET /payment/25335 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/10643 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/12751 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/136716459360093679939378505509772241884 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/31885 | anonymous | 
+[request] GET /payment/125 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/27547 | anonymous | 
+[request] GET /payment/¥򽃖	=¡󞖀P񍈛Þiõ³򽨼Ü󌎹ØÛZÄ | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/-42 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/-4 | anonymous | 
+[request] GET /payment/-4 | anonymous | 
+[request] GET /payment/-4 | anonymous | 
+[request] GET /payment/Ü÷ | anonymous | 
+[request] GET /payment/Ü÷ | anonymous | 
+[request] GET /payment/Ü÷ | anonymous | 
+[request] GET /payment/Ü÷ | anonymous | 
+[request] GET /payment/26576 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/71 | anonymous | 
+[request] GET /payment/126482654767438525713855407142757160576 | anonymous | 
+[request] GET /payment/126482654767438525713855407142757160576 | anonymous | 
+[request] GET /payment/120943341 | anonymous | 
+[request] GET /payment/򀁊񤜄 | anonymous | 
+[request] GET /payment/43 | anonymous | 
+[request] GET /payment/43 | anonymous | 
+[request] GET /payment/-938713771122223698 | anonymous | 
+[request] GET /payment/-938713771122223698 | anonymous | 
+[request] GET /payment/-938713771122223698 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/-40 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/127 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/532568211 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/Y(¼Qé | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/-1471666442 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/-8873819994438001565 | anonymous | 
+[request] GET /payment/32163 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/80 | anonymous | 
+[request] GET /payment/80 | anonymous | 
+[request] GET /payment/107 | anonymous | 
+[request] GET /payment/107 | anonymous | 
+[request] GET /payment/-1396 | anonymous | 
+[request] GET /payment/-1396 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/򵭦§򣾪 | anonymous | 
+[request] GET /payment/򵭦§򣾪 | anonymous | 
+[request] GET /payment/8567820436543010388 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/40 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/90 | anonymous | 
+[request] GET /payment/59 | anonymous | 
+[request] GET /payment/186 | anonymous | 
+[request] GET /payment/186 | anonymous | 
+[request] POST /topup | anonymous | 
+[request] TRACE /topup | anonymous | 
+[request] QUERY /topup | anonymous | 
+[request] PUT /topup | anonymous | 
+[request] PATCH /topup | anonymous | 
+[request] OPTIONS /topup | anonymous | 
+[request] GET /topup | anonymous | 
+[request] DELETE /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /student/claim_paid/1 | anonymous | 
+[request] POST /student/claim_paid/1 | authenticated | user=teacher_fees, role=teacher
+[request] POST /student/claim_paid/1 | authenticated | user=intruder_student, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/999999 | authenticated | user=student_fees, role=student
+[request] GET /uploads/homework/somefile.pdf | anonymous | 
+[request] GET /uploads/exams/somefile.pdf | authenticated | user=t_cat, role=teacher
+[request] GET /uploads/homework/nonexistent.pdf | authenticated | user=t_nofile, role=teacher
+[request] GET /uploads/homework/admin_test.pdf | authenticated | user=admin1, role=teacher
+[request] GET /uploads/homework/hw_own.pdf | authenticated | user=t_own_hw, role=teacher
+[request] GET /uploads/homework/hw_other.pdf | authenticated | user=t_intruder_hw, role=teacher
+[request] GET /uploads/homework/hw_enrolled.pdf | authenticated | user=s_hw_enr, role=student
+[request] GET /uploads/homework/hw_unenrolled.pdf | authenticated | user=s_hw_uen, role=student
+[request] GET /uploads/study_materials/notes_own.pdf | authenticated | user=t_own_sm, role=teacher
+[request] GET /uploads/study_materials/notes_other.pdf | authenticated | user=t_intruder_sm, role=teacher
+[request] GET /uploads/study_materials/notes_enrolled.pdf | authenticated | user=s_sm_enr, role=student
+[request] GET /uploads/study_materials/notes_unenrolled.pdf | authenticated | user=s_sm_uen, role=student
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /favicon.ico | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /favicon.ico | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /favicon.ico | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /favicon.ico | authenticated | user=student_demo@example.com, role=student
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /favicon.ico | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /favicon.ico | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /favicon.ico | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /openapi.json | anonymous | 
+[request] GET /ai_insight/1 | anonymous | 
+[request] GET /ai_insight/1 | authenticated | user=teacher_ai_1@test.com, role=teacher
+[request] GET /ai_insight/1 | authenticated | user=teacher_ai_2@test.com, role=teacher
+[request] POST /api/students | anonymous | 
+[request] POST /api/students | authenticated | user=teacher_api_missing@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_missing@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_success@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_batch@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_conflict@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_u2@test.com, role=teacher
+[request] POST /api/platform-assistant/query | authenticated | user=teacher_assistant_stream@test.com, role=teacher
+[request] GET /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /verify/99999 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /pricing | anonymous | 
+[request] GET /forgot-password | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /billing | anonymous | 
+[request] GET /billing/pay | anonymous | 
+[request] GET /settings | anonymous | 
+[request] POST /signup | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /student/fees | authenticated | user=cto_teacher, role=teacher
+[request] POST /api/parent/grant-consent | authenticated | user=cto_parent, role=parent
+[request] POST /api/auth/student/login | anonymous | 
+[request] POST /api/parent/student/1/avatar | authenticated | user=cto_parent, role=parent
+[request] GET /test-admin-only | anonymous | 
+[request] GET /test-admin-only | authenticated | user=teacher1, role=teacher
+[request] GET /test-admin-only | authenticated | user=admin1, role=teacher
+[request] GET /test-ai-credits | authenticated | user=zero_credits, role=teacher
+[request] GET /test-ai-credits | authenticated | user=null_credits, role=teacher
+[request] GET /test-ai-credits | authenticated | user=has_credits, role=teacher
+[request] GET /test-ai-credits-error | authenticated | user=error_user, role=teacher
+[request] GET /test-ai-credits-cost3 | authenticated | user=cost3_user, role=teacher
+[request] GET /test-ai-credits | authenticated | user=bare_user, role=teacher
+[request] POST /settings/upload_logo | authenticated | user=starter_teacher@test.com, role=teacher
+[request] GET /settings | authenticated | user=starter_teacher@test.com, role=teacher
+[request] POST /settings/upload_logo | authenticated | user=enterprise_teacher@test.com, role=teacher
+[request] GET /settings | authenticated | user=enterprise_teacher@test.com, role=teacher
+[request] POST /batch/1/bulk_onboard | authenticated | user=bulk_teacher@test.com, role=teacher
+[request] GET /course/1 | authenticated | user=bulk_teacher@test.com, role=teacher
+[request] POST /parent/student/1/interact | authenticated | user=parent@test.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent@test.com, role=parent
+[request] GET /teacher/inbox | authenticated | user=interact_teacher@test.com, role=teacher
+[request] POST /teacher/interaction/1/reply | authenticated | user=interact_teacher@test.com, role=teacher
+[request] GET /teacher/inbox | authenticated | user=interact_teacher@test.com, role=teacher
+[request] GET /parent/dashboard | authenticated | user=parent@test.com, role=parent
+[request] GET /homework | authenticated | user=teacher@test.com, role=teacher
+[request] POST /homework | authenticated | user=teacher@test.com, role=teacher
+[request] GET /homework | authenticated | user=teacher@test.com, role=teacher
+[request] POST /api/homework/create | authenticated | user=teacher@test.com, role=teacher
+[request] POST /api/homework/create | authenticated | user=teacher@test.com, role=teacher
+[request] GET /portal/p/8e23d308-f141-422c-b5aa-28cae0ddd80b | anonymous | 
+[request] GET /portal/p/invalid-token-123 | anonymous | 
+[request] GET /api/portal/parent/8e23d308-f141-422c-b5aa-28cae0ddd80b | anonymous | 
+[request] GET /api/portal/parent/invalid-token-xyz | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /batches/1/buy-extension | anonymous | 
+[request] GET /payment/999999 | anonymous | 
+[request] POST /api/ai/questions/generate | authenticated | user=teacher_ai_gen@test.com, role=teacher
+[request] POST /api/ai/questions/regenerate-single | authenticated | user=teacher_ai_gen@test.com, role=teacher
+[request] POST /api/ai/questions/assign | authenticated | user=teacher_ai_gen@test.com, role=teacher
+[request] POST /api/auth/reconcile | anonymous | 
+[request] TRACE /api/auth/reconcile | anonymous | 
+[request] QUERY /api/auth/reconcile | anonymous | 
+[request] PUT /api/auth/reconcile | anonymous | 
+[request] PATCH /api/auth/reconcile | anonymous | 
+[request] OPTIONS /api/auth/reconcile | anonymous | 
+[request] GET /api/auth/reconcile | anonymous | 
+[request] DELETE /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] TRACE /healthz | anonymous | 
+[request] QUERY /healthz | anonymous | 
+[request] PUT /healthz | anonymous | 
+[request] POST /healthz | anonymous | 
+[request] PATCH /healthz | anonymous | 
+[request] OPTIONS /healthz | anonymous | 
+[request] DELETE /healthz | anonymous | 
+[request] GET /healthz | anonymous | 
+[request] GET /healthz | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] TRACE /payment/1 | anonymous | 
+[request] QUERY /payment/1 | anonymous | 
+[request] PUT /payment/1 | anonymous | 
+[request] POST /payment/1 | anonymous | 
+[request] PATCH /payment/1 | anonymous | 
+[request] OPTIONS /payment/1 | anonymous | 
+[request] DELETE /payment/1 | anonymous | 
+[request] GET /payment/null,null | anonymous | 
+[request] GET /payment/ | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/2.5890419884777833e-42 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/2 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/40 | anonymous | 
+[request] GET /payment/40 | anonymous | 
+[request] GET /payment/90 | anonymous | 
+[request] GET /payment/95273856940080142877543084737471004060 | anonymous | 
+[request] GET /payment/95273856940080142877543084737471004060 | anonymous | 
+[request] GET /payment/2666 | anonymous | 
+[request] GET /payment/2666 | anonymous | 
+[request] GET /payment/16887 | anonymous | 
+[request] GET /payment/16887 | anonymous | 
+[request] GET /payment/5471828024628965313 | anonymous | 
+[request] GET /payment/94 | anonymous | 
+[request] GET /payment/94 | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/9328 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/1841081842 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/23131 | anonymous | 
+[request] GET /payment/23131 | anonymous | 
+[request] GET /payment/128 | anonymous | 
+[request] GET /payment/128 | anonymous | 
+[request] GET /payment/67 | anonymous | 
+[request] GET /payment/67 | anonymous | 
+[request] GET /payment/4938694224688627325 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/1178 | anonymous | 
+[request] GET /payment/1178 | anonymous | 
+[request] GET /payment/79 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/true | anonymous | 
+[request] GET /payment/8412 | anonymous | 
+[request] GET /payment/58 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/4714 | anonymous | 
+[request] GET /payment/4714 | anonymous | 
+[request] GET /payment/-29266 | anonymous | 
+[request] GET /payment/13313 | anonymous | 
+[request] GET /payment/6238 | anonymous | 
+[request] GET /payment/6238 | anonymous | 
+[request] GET /payment/-27 | anonymous | 
+[request] GET /payment/Õ_iF򓊃 | anonymous | 
+[request] GET /payment/Õ_iF򓊃 | anonymous | 
+[request] GET /payment/񞄭􅛳 | anonymous | 
+[request] GET /payment/13467 | anonymous | 
+[request] GET /payment/13467 | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/-57 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/true | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/1587 | anonymous | 
+[request] GET /payment/1587 | anonymous | 
+[request] GET /payment/30 | anonymous | 
+[request] GET /payment/30 | anonymous | 
+[request] GET /payment/12100 | anonymous | 
+[request] GET /payment/-1282 | anonymous | 
+[request] GET /payment/-12 | anonymous | 
+[request] GET /payment/4869 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/Å6 | anonymous | 
+[request] GET /payment/38 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/䑚󷷫$¨9[󓚺𣞁#| | anonymous | 
+[request] GET /payment/-32083 | anonymous | 
+[request] GET /payment/true | anonymous | 
+[request] GET /payment/true | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/true | anonymous | 
+[request] GET /payment/true | anonymous | 
+[request] GET /payment/true | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/true | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/񷧼OïN򃡦uGb | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/91 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/83 | anonymous | 
+[request] GET /payment/83 | anonymous | 
+[request] GET /payment/1346632971 | anonymous | 
+[request] GET /payment/1346632971 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] POST /topup | anonymous | 
+[request] TRACE /topup | anonymous | 
+[request] QUERY /topup | anonymous | 
+[request] PUT /topup | anonymous | 
+[request] PATCH /topup | anonymous | 
+[request] OPTIONS /topup | anonymous | 
+[request] GET /topup | anonymous | 
+[request] DELETE /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /student/claim_paid/1 | anonymous | 
+[request] POST /student/claim_paid/1 | authenticated | user=teacher_fees, role=teacher
+[request] POST /student/claim_paid/1 | authenticated | user=intruder_student, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/999999 | authenticated | user=student_fees, role=student
+[request] GET /uploads/homework/somefile.pdf | anonymous | 
+[request] GET /uploads/exams/somefile.pdf | authenticated | user=t_cat, role=teacher
+[request] GET /uploads/homework/nonexistent.pdf | authenticated | user=t_nofile, role=teacher
+[request] GET /uploads/homework/admin_test.pdf | authenticated | user=admin1, role=teacher
+[request] GET /uploads/homework/hw_own.pdf | authenticated | user=t_own_hw, role=teacher
+[request] GET /uploads/homework/hw_other.pdf | authenticated | user=t_intruder_hw, role=teacher
+[request] GET /uploads/homework/hw_enrolled.pdf | authenticated | user=s_hw_enr, role=student
+[request] GET /uploads/homework/hw_unenrolled.pdf | authenticated | user=s_hw_uen, role=student
+[request] GET /uploads/study_materials/notes_own.pdf | authenticated | user=t_own_sm, role=teacher
+[request] GET /uploads/study_materials/notes_other.pdf | authenticated | user=t_intruder_sm, role=teacher
+[request] GET /uploads/study_materials/notes_enrolled.pdf | authenticated | user=s_sm_enr, role=student
+[request] GET /uploads/study_materials/notes_unenrolled.pdf | authenticated | user=s_sm_uen, role=student
+[request] GET / | anonymous | 
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /favicon.ico | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /testing/login-as-admin | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /admin/dashboard | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/css/main.css | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /favicon.ico | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/sw.js | authenticated | user=admin_demo@example.com, role=admin
+[request] GET /static/manifest.json | authenticated | user=admin_demo@example.com, role=admin
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /favicon.ico | authenticated | user=student_demo@example.com, role=student
+[request] GET /testing/login-as-student | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /student-dashboard | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/css/main.css | authenticated | user=student_demo@example.com, role=student
+[request] GET /static/images/empty_states/student.png | authenticated | user=student_demo@example.com, role=student
+[request] GET /favicon.ico | authenticated | user=student_demo@example.com, role=student
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /favicon.ico | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /favicon.ico | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] POST /batch/1/link_student_by_code | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /course/1 | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-teacher | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /favicon.ico | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET / | anonymous | 
+[request] GET /testing/login-as-teacher | anonymous | 
+[request] GET /dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/css/main.css | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/sw.js | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /static/manifest.json | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /testing/login-as-parent | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /claim-student | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=parent_demo@example.com, role=parent
+[request] POST /claim-student | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /testing/login-as-parent | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /testing/login-as-parent | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /claim-student | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
+[request] POST /claim-student | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /testing/login-as-parent | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /testing/login-as-parent | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /claim-student | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=parent_demo@example.com, role=parent
+[request] POST /claim-student | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /testing/login-as-parent | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /testing/login-as-parent | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /favicon.ico | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /claim-student | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/images/logo_v9_orange.png | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /favicon.ico | authenticated | user=parent_demo@example.com, role=parent
+[request] POST /claim-student | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /testing/login-as-parent | authenticated | user=teacher_demo@example.com, role=teacher
+[request] GET /dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/css/main.css | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /favicon.ico | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/sw.js | authenticated | user=parent_demo@example.com, role=parent
+[request] GET /static/manifest.json | authenticated | user=parent_demo@example.com, role=parent
