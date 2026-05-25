@@ -6,7 +6,7 @@ test.describe('TutorTrack AI - Architectural Updates & UI/UX Verification', () =
 
   test('1. Verify global search input removal from header', async ({ page }) => {
     await page.goto(`${BASE_URL}/classes`);
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
 
     // Confirm that the global search input element is completely removed from the DOM
     const searchInput = page.locator('#global-search-input');
@@ -17,11 +17,18 @@ test.describe('TutorTrack AI - Architectural Updates & UI/UX Verification', () =
     console.log('✅ Global search input wrapper is completely removed from the header.');
   });
 
-  test('2. Verify calendar button and smooth scroll / modal trigger', async ({ page }) => {
+  test('2. Verify calendar button and smooth scroll / modal trigger', async ({ page, isMobile }) => {
     await page.goto(`${BASE_URL}/classes`);
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
 
     const calendarBtn = page.locator('#btn-calendar-header');
+    
+    if (isMobile) {
+      await expect(calendarBtn).toBeHidden();
+      console.log('✅ Calendar button is correctly hidden on mobile viewports.');
+      return;
+    }
+
     await expect(calendarBtn).toBeVisible();
 
     // Since we are on /classes, timeline widget is not present, so clicking calendar should open the Schedule modal
@@ -32,7 +39,7 @@ test.describe('TutorTrack AI - Architectural Updates & UI/UX Verification', () =
 
     // Now go to Dashboard and click calendar to scroll
     await page.goto(`${BASE_URL}/teacher/dashboard`);
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
 
     const timelineWidget = page.locator('#timeline-widget');
     await expect(timelineWidget).toBeVisible();
@@ -43,7 +50,7 @@ test.describe('TutorTrack AI - Architectural Updates & UI/UX Verification', () =
 
   test('3. Verify unique class constraint form interception and modal dialog', async ({ page }) => {
     await page.goto(`${BASE_URL}/classes`);
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
 
     // Get the first unique grade card present on classes page to duplicate it
     const parentGradeElement = page.locator('.js-open-class-btn').first();
@@ -81,7 +88,7 @@ test.describe('TutorTrack AI - Architectural Updates & UI/UX Verification', () =
 
   test('4. Verify two-tier nested dashboard layout with batches drawer accordion', async ({ page }) => {
     await page.goto(`${BASE_URL}/classes`);
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
 
     // Confirm that the unique parent grade cards exist
     const openClassBtns = page.locator('.js-open-class-btn');

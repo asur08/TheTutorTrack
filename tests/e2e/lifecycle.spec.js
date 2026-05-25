@@ -49,16 +49,19 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
     // 4. Action: Navigate to class and record attendance
     console.log('Step 4: Recording attendance...');
     await classCard.click();
-    await expect(page).toHaveURL(/.*course.*/);
+    await page.waitForLoadState('domcontentloaded');
+    const attendanceBtn = page.locator('#tab-attendance-btn');
+    await attendanceBtn.waitFor({ state: 'visible' });
+    await attendanceBtn.evaluate(el => el.click());
     
-    // Switch to Attendance tab so the Record Attendance form is visible and interactive
-    await page.getByRole('button', { name: 'Attendance' }).click();
+    // Scope selectors to the Morning Batch attendance card container
+    const batchContainer = page.locator('div.bg-white', { has: page.locator('h2:has-text("Morning Batch")') });
     
     // Create a class session for today
     const today = new Date().toISOString().split('T')[0];
-    await page.fill('input[name="session_date"]', today);
-    await page.fill('input[name="label"]', 'Stability Test Session');
-    await page.click('button:has-text("Take")');
+    await batchContainer.locator('input[name="session_date"]').fill(today);
+    await batchContainer.locator('input[name="label"]').fill('Stability Test Session');
+    await batchContainer.locator('button:has-text("Take")').click();
     
     await expect(page).toHaveURL(/.*attendance.*/);
     

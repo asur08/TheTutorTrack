@@ -116,7 +116,7 @@
 
 
   <!-- Right Side: Login Form (40%) -->
-  <div id="form-side" class="w-full lg:w-2/5 flex flex-col items-center justify-center p-8 lg:p-20 bg-white">
+  <div id="form-side" class="w-full lg:w-2/5 flex flex-col items-center justify-center p-6 sm:p-8 lg:p-20 bg-white">
     <div class="w-full max-w-sm motion-element" data-delay="0.1">
       
       <!-- Heading -->
@@ -124,15 +124,15 @@
         <h2 class="text-2xl font-semibold text-slate-900 tracking-tight mb-2">Welcome back</h2>
         <p class="text-sm text-slate-500">Sign in to manage your tutoring experience.</p>
       </div>
-
+ 
       <!-- Tab switcher (Slimmed down) -->
       <div class="flex mb-6 p-1 bg-slate-50 rounded-xl border border-slate-100">
         <button id="tab-teacher"
-          class="flex-1 py-2 text-xs font-bold transition-all rounded-lg tab-active-refined">
+          class="flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg tab-active-refined">
           TEACHER LOGIN
         </button>
         <button id="tab-student"
-          class="flex-1 py-2 text-xs font-bold transition-all rounded-lg text-slate-400">
+          class="flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg text-slate-400">
           STUDENT LOGIN
         </button>
       </div>
@@ -377,13 +377,13 @@ function switchTab(tab) {
   if (isTeacher) {
     formTeacher.classList.remove('hidden');
     formStudent.classList.add('hidden');
-    tabTeacher.className = 'flex-1 py-2 text-xs font-bold transition-all rounded-lg tab-active-refined';
-    tabStudent.className = 'flex-1 py-2 text-xs font-bold transition-all rounded-lg text-slate-400';
+    tabTeacher.className = 'flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg tab-active-refined';
+    tabStudent.className = 'flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg text-slate-400';
   } else {
     formTeacher.classList.add('hidden');
     formStudent.classList.remove('hidden');
-    tabTeacher.className = 'flex-1 py-2 text-xs font-bold transition-all rounded-lg text-slate-400';
-    tabStudent.className = 'flex-1 py-2 text-xs font-bold transition-all rounded-lg tab-active-refined';
+    tabTeacher.className = 'flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg text-slate-400';
+    tabStudent.className = 'flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg tab-active-refined';
   }
 }
 
