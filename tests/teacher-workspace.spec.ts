@@ -94,7 +94,9 @@ test.describe('Teacher Batch Workspace', () => {
     await expect(page.getByText('Mathematics • 2 Students enrolled')).toBeVisible();
 
     // Check Student Roster
-    await expect(page.getByText('Student Roster')).toBeVisible();
+    const rosterTabBtn = page.getByRole('button', { name: 'Student Roster' }).first();
+    await expect(rosterTabBtn).toBeVisible();
+    await rosterTabBtn.click();
     await expect(page.getByText('Arjun Singh')).toBeVisible();
     await expect(page.getByText('Sanya Malhotra')).toBeVisible();
   });

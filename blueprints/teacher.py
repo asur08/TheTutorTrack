@@ -1402,7 +1402,7 @@ def link_student_by_code(batch_id):
             f"Student '{student_user.display_name or student_user.username}' linked successfully.",
             'success'
         )
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
     except Exception as exc:
         db.session.rollback()
