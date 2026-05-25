@@ -21,6 +21,11 @@ test.describe('Teacher Bot', () => {
     await page.waitForURL('**/course/**', { timeout: 15000 });
     console.log(`Bot Info: Arrived at course page: ${page.url()}`);
     
+    // Switch to Student Roster tab to reveal the link form
+    const rosterTabBtn = page.locator('#tab-roster-btn');
+    await rosterTabBtn.waitFor({ state: 'visible' });
+    await rosterTabBtn.click();
+
     // Check if the link form is present
     const codeInput = page.locator('input[name="student_code"]').first();
     await codeInput.waitFor({ state: 'visible' });
@@ -34,8 +39,13 @@ test.describe('Teacher Bot', () => {
     await page.waitForSelector('text=/successfully|linked/i', { timeout: 15000 });
     console.log('Bot Info: Student linked successfully.');
     
-    // Find family code
-    const familyCodeElement = page.locator('.family-code-display, #familyAccessCode, .family-code').first();
+    // Switch back to Student Roster tab to reveal the linked student and their family code
+    const rosterTabBtn2 = page.locator('#tab-roster-btn');
+    await rosterTabBtn2.waitFor({ state: 'visible' });
+    await rosterTabBtn2.click();
+
+    // Find family code (renders as student.roll_number next to student name in the roster list)
+    const familyCodeElement = page.locator('#tab-roster-content span.text-label-sm.text-secondary.font-normal.ml-1').first();
     await familyCodeElement.waitFor({ state: 'attached' });
     const familyCode = await familyCodeElement.textContent();
     console.log(`Bot Info: Captured Family Access Code: ${familyCode}`);

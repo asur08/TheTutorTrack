@@ -54,30 +54,44 @@ test.describe('Teacher Dashboard - Batch Management', () => {
     // We check for 'dashboard' or 'index' depending on the app's routing
     await page.waitForURL(/\/(dashboard|index|)/);
     
-    // 4. Navigate to a Course Detail page dynamically
-    // Find the first course link on the dashboard
-    const firstCourseLink = page.locator('a[href^="/course/"]').first();
-    await firstCourseLink.click();
+    // 4. Navigate to the Classes page dynamically
+    await page.goto(`${BASE_URL}/classes`);
     await page.waitForLoadState('networkidle');
+
+    // Toggle the first unique class drawer
+    const openClassBtn = page.locator('.js-open-class-btn').first();
+    await openClassBtn.waitFor({ state: 'visible' });
+    await openClassBtn.click();
+
+    // Toggle the Create Batch form
+    const toggleCreateBatchBtn = page.locator('.js-toggle-create-batch').first();
+    await toggleCreateBatchBtn.waitFor({ state: 'visible' });
+    await toggleCreateBatchBtn.click();
 
     // 5. Fill the Create Batch form
     const batchName = `Batch ${Math.floor(Math.random() * 10000)}`;
-    await page.fill('input[name="batch_name"]', batchName);
-    
-    // Selecting Grade and Subject
-    await page.selectOption('select[name="grade"]', '12');
-    await page.selectOption('select[name="subject"]', 'Mathematics');
+    const batchNameInput = page.locator('input[name="batch_name"]').first();
+    await batchNameInput.waitFor({ state: 'visible' });
+    await batchNameInput.fill(batchName);
 
     // 6. Submit the form and wait for the action to complete
-    // We listen for the POST request or the subsequent navigation
+    const createForm = page.locator('form[id^="create-batch-form-"]:visible');
+    const submitBtn = createForm.locator('button[type="submit"]');
+
     await Promise.all([
       page.waitForResponse(resp => resp.url().includes('create_batch') && resp.status() === 302),
-      page.click('button:has-text("Create Batch")')
+      submitBtn.click()
     ]);
 
-    // 7. Verification: Check if the new batch appears in the list
+    // 7. Verification: Check if the new batch appears in the list on the course page
     await page.waitForLoadState('networkidle');
-    const batchTitle = page.locator('h3', { hasText: batchName });
+
+    // Switch to Homework tab to make the batch header visible
+    const homeworkTabBtn = page.locator('#tab-homework-btn');
+    await homeworkTabBtn.waitFor({ state: 'visible' });
+    await homeworkTabBtn.click();
+
+    const batchTitle = page.locator('h2, h3', { hasText: batchName }).first();
     await expect(batchTitle).toBeVisible();
 
     console.log(`Successfully verified creation of batch: ${batchName}`);
