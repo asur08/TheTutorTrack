@@ -73,7 +73,7 @@ test.describe('Teacher Batch Workspace', () => {
     });
   });
 
-  test('should display batch details and roster', async ({ page }) => {
+  test('should display batch details and roster', async ({ page, isMobile }) => {
     // Note: We are assuming the Next.js app is running on port 3000
     // In a real CI environment, we would start the server first.
     // For this test, we navigate to the page and check the UI.
@@ -94,7 +94,9 @@ test.describe('Teacher Batch Workspace', () => {
     await expect(page.getByText('Mathematics • 2 Students enrolled')).toBeVisible();
 
     // Check Student Roster
-    const rosterTabBtn = page.getByRole('button', { name: 'Student Roster' }).first();
+    const rosterTabBtn = isMobile 
+      ? page.getByRole('button', { name: 'Student' }).first()
+      : page.getByRole('button', { name: 'Student Roster' }).first();
     await expect(rosterTabBtn).toBeVisible();
     await rosterTabBtn.click();
     await expect(page.getByText('Arjun Singh')).toBeVisible();

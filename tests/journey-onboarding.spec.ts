@@ -32,7 +32,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 test.describe('Journey: landing -> signup -> add-student', () => {
   test('Landing page loads and shows primary nav', async ({ page }) => {
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
 
     // Title is "The Tutor Track | AI-Powered Tutoring Platform in Kochi" (landing.html)
     await expect(page).toHaveTitle(/Tutor\s*Track/i);
