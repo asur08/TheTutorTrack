@@ -46,6 +46,7 @@ def _get_teacher_courses() -> list:
             .all()
         )
     except Exception:
+        db.session.rollback()
         logger.exception(
             "DB error fetching courses for teacher %s — returning empty list",
             current_user.id,
@@ -89,6 +90,7 @@ def inject_pending_approvals() -> dict:
                 status="open"
             ).count()
     except Exception:
+        db.session.rollback()
         logger.exception("Failed to load pending approvals for admin context")
     return {
         "pending_approvals_count": approvals_count,
@@ -161,6 +163,7 @@ def inject_teacher_notifications() -> dict:
                     .count()
                 )
         except Exception:
+            db.session.rollback()
             logger.exception(
                 "Failed to load notifications for teacher %s",
                 current_user.id,
