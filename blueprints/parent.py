@@ -22,6 +22,24 @@ def parent_dashboard():
     ).all()
     children_data = []
     for child in children:
+        # DPDP Gating: structurally withhold child metrics if consent is not granted
+        if not current_user.consent_granted:
+            children_data.append({
+                'child': child,
+                'exam_labels': [],
+                'exam_scores': [],
+                'pending_hw': [],
+                'attendance_rate': 0,
+                'total_sessions': 0,
+                'syllabus_pct': 0,
+                'covered_topics': 0,
+                'total_topics': 0,
+                'ai_insight': "Please grant DPDP parental consent to view child performance metrics.",
+                'fee_records': [],
+                'pending_fees_count': 0,
+                'interactions': [],
+            })
+            continue
         exams = Exam.query.filter_by(
             batch_id=child.batch_id).order_by(Exam.date).all()
         exam_labels = [e.name for e in exams]
@@ -184,3 +202,28 @@ def parent_radar_data():
         scores.append(round(sc.marks_obtained /
                       e.total_marks * 100, 1) if sc else None)
     return jsonify({"labels": labels, "scores": scores})
+
+
+@bp.route('/api/parent/student/<int:student_id>/avatar', methods=['POST'])
+@login_required
+def parent_update_child_avatar(student_id):
+    if current_user.role not in ('parent', 'admin'):
+        return jsonify({"error": "Unauthorized"}), 403
+        
+    child = StudentProfile.query.filter(
+        db.cast(StudentProfile.id, db.String) == str(student_id),
+        db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
+    ).first()
+    
+    if not child:
+        return jsonify({"error": "Student profile not found or not linked to parent"}), 404
+        
+    data = request.get_json() or {}
+    avatar = data.get('avatar_emoji', '').strip()
+    if not avatar:
+        return jsonify({"error": "avatar_emoji is required"}), 400
+        
+    child.avatar_emoji = avatar
+    db.session.commit()
+    return jsonify({"success": True, "avatar_emoji": child.avatar_emoji}), 200
+

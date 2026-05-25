@@ -52,6 +52,8 @@ class User(UserMixin, db.Model):
     linked_at = db.Column(db.DateTime, nullable=True)
     parent_guardian_email = db.Column(db.String(255), nullable=True)
     age = db.Column(db.Integer, nullable=True)
+    consent_granted = db.Column(db.Boolean, default=False)
+    consent_timestamp = db.Column(db.DateTime, nullable=True)
 
     # Relationships
     courses = db.relationship(
@@ -147,3 +149,18 @@ class Plan(db.Model):
     name = db.Column(db.String(255), nullable=False)
     price = db.Column(db.Integer, nullable=False)
     tier = db.Column(db.String(50), nullable=False)
+
+
+class ConsentAuditLog(db.Model):
+    __tablename__ = "consent_audit_logs"
+    
+    id = db.Column(db.Integer, primary_key=True)
+    parent_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete="CASCADE"), nullable=False)
+    consent_type = db.Column(db.String(50), default="DPDP_2023_PARENTAL_CONSENT")
+    policy_version = db.Column(db.String(10), default="v2026.1")
+    ip_address = db.Column(db.String(45), nullable=False)
+    user_agent = db.Column(db.Text, nullable=False)
+    timestamp = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
+    
+    parent = db.relationship("User", backref="consent_logs", lazy=True)
+

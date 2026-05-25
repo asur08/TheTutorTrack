@@ -181,30 +181,44 @@
 
       <!-- Form 2: Student (Hidden initially) -->
       <div id="form-student" class="hidden space-y-6">
-        <form action="{{ url_for('auth.login', next=next) }}" method="POST" class="space-y-4">
+        <form id="student-login-form" class="space-y-4">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="hidden" name="login_type" value="student">
           <div>
-            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Family Access Code</label>
-            <input type="text" name="family_access_code" maxlength="9" class="w-full input-refined uppercase tracking-widest" placeholder="TT-XXXXXX" required/>
+            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Parent's Mobile Number</label>
+            <input type="tel" id="student_parent_phone" class="w-full input-refined" placeholder="Enter Parent's Mobile" required/>
           </div>
           <div>
-            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">4-Digit PIN</label>
-            <input type="password" name="student_pin" maxlength="4" inputmode="numeric" pattern="\d{4}" class="w-full input-refined" placeholder="••••" required/>
+            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Student's Date of Birth</label>
+            <input type="date" id="student_dob" class="w-full input-refined" required/>
           </div>
           <button type="submit" class="w-full btn-primary-refined mt-2">
-            Enter Dashboard
+            Enter Classroom
           </button>
         </form>
-        <p class="text-center text-xs text-slate-500">
-          First time? 
-          <a href="{{ url_for('student.claim_student') }}" class="font-bold text-primary hover:underline">Claim your profile</a>
-        </p>
       </div>
 
     </div>
   </div>
 
+</div>
+
+<!-- Sibling Selection Modal (DPDP Sibling Edge Case) -->
+<div id="sibling-modal" class="fixed inset-0 z-[150] hidden items-center justify-center bg-slate-900/40 backdrop-blur-md">
+  <div class="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-2xl w-full max-w-sm mx-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <div class="text-center mb-6">
+      <div class="w-12 h-12 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <span class="material-symbols-outlined text-[24px]">group</span>
+      </div>
+      <h3 class="text-xl font-bold text-slate-900">Select Profile</h3>
+      <p class="text-xs text-slate-500 mt-2">Multiple students registered under this parent phone and DOB. Who is entering the classroom?</p>
+    </div>
+    <div id="sibling-list" class="space-y-3">
+      <!-- Sibling cards dynamically loaded here -->
+    </div>
+    <button id="sibling-cancel" class="w-full mt-6 py-2.5 bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold rounded-xl text-xs transition-all text-center">
+      Cancel
+    </button>
+  </div>
 </div>
 
 <style nonce="{{ csp_nonce() }}">
@@ -379,11 +393,105 @@ document.addEventListener('DOMContentLoaded', () => {
   const loginBtn = document.getElementById('btn-login-main');
   const googleBtn = document.getElementById('btn-google-main');
 
+  // --- Student token bypass on app boot ---
+  const existingToken = localStorage.getItem('tutortrack_student_token');
+  const queryParams = new URLSearchParams(window.location.search);
+  if (existingToken && queryParams.get('clear_cache') !== '1') {
+    window.location.href = "/student-dashboard";
+    return;
+  }
+
   initCarousel();
 
   // Tab switchers
   document.getElementById('tab-teacher').addEventListener('click', () => switchTab('teacher'));
   document.getElementById('tab-student').addEventListener('click', () => switchTab('student'));
+
+  // Student login form submission interceptor
+  const studentForm = document.getElementById('student-login-form');
+  if (studentForm) {
+    studentForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const phoneRaw = document.getElementById('student_parent_phone').value;
+      const dob = document.getElementById('student_dob').value;
+      // Strip accidental spaces and leading zeroes
+      const parent_phone = phoneRaw.replace(/[\s\-()]/g, '').replace(/^0+/, '');
+      await executeStudentLogin(parent_phone, dob);
+    });
+  }
+
+  // Sibling selection modal cancel action
+  const siblingCancel = document.getElementById('sibling-cancel');
+  if (siblingCancel) {
+    siblingCancel.addEventListener('click', () => {
+      const modal = document.getElementById('sibling-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+  }
+
+  async function executeStudentLogin(parent_phone, dob, student_id = null) {
+    try {
+      const csrf_token = document.querySelector('input[name="csrf_token"]').value;
+      const payload = { parent_phone, date_of_birth: dob };
+      if (student_id) {
+        payload.student_id = student_id;
+      }
+      
+      const response = await fetch('/api/auth/student/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrf_token
+        },
+        body: JSON.stringify(payload)
+      });
+      
+      const data = await response.json();
+      if (!response.ok) {
+        alert(data.error || 'Login failed.');
+        return;
+      }
+      
+      if (data.requires_name_selection) {
+        // Render Sibling split selection modal
+        const modal = document.getElementById('sibling-modal');
+        const list = document.getElementById('sibling-list');
+        list.innerHTML = '';
+        
+        data.students.forEach(student => {
+          const btn = document.createElement('button');
+          btn.className = "w-full p-4 border border-slate-100 hover:border-primary hover:bg-primary/5 rounded-2xl flex items-center justify-between text-left transition-all font-semibold text-slate-800 text-sm";
+          btn.innerHTML = `
+            <div class="flex items-center space-x-3">
+              <span class="text-xl">${student.avatar_emoji || '🎓'}</span>
+              <span>${student.name}</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-primary">arrow_forward</span>
+          `;
+          btn.onclick = async () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            await executeStudentLogin(parent_phone, dob, student.id);
+          };
+          list.appendChild(btn);
+        });
+        
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        return;
+      }
+      
+      if (data.success && data.token) {
+        localStorage.setItem('tutortrack_student_token', data.token);
+        document.cookie = "tutortrack_student_token=" + data.token + "; path=/; max-age=86400; Secure; SameSite=Strict";
+        window.location.href = "/student-dashboard";
+      }
+    } catch (err) {
+      console.error("Student login failed:", err);
+      alert("A network error occurred. Please try again later.");
+    }
+  }
 
   // Entrance Animations for Form Side
   animate(formSide, { x: [100, 0], opacity: [0, 1] }, { 
@@ -405,8 +513,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Operation Bulletproof: Session/Cache Invalidation
-  const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get('clear_cache') === '1') {
+  if (queryParams.get('clear_cache') === '1') {
     console.log('🛡️ Bulletproof: Clearing local session cache...');
     localStorage.clear();
     sessionStorage.clear();
