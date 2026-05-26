@@ -229,3 +229,46 @@ def _generate_student_code() -> str:
 def get_ai_service_config(user) -> tuple[str, float]:
     """Return ``(model_name, temperature)`` based on user tier."""
     return "gemini-2.5-flash", 0.4
+
+
+# ---------------------------------------------------------------------------
+# Safe DB commit
+# ---------------------------------------------------------------------------
+
+def safe_commit(
+    success_msg: Optional[str] = None,
+    error_msg: str = "An error occurred. Please try again.",
+    logger=None,
+) -> bool:
+    """Wrap ``db.session.commit()`` in try/except with rollback.
+
+    Returns ``True`` on success, ``False`` on failure.
+    Flashes *success_msg* (if given) on success and *error_msg* on failure.
+    """
+    from app import db
+    from flask import flash
+    import logging as _logging
+
+    _log = logger or _logging.getLogger(__name__)
+    try:
+        db.session.commit()
+        if success_msg:
+            flash(success_msg, "success")
+        return True
+    except Exception as exc:
+        db.session.rollback()
+        _log.exception("DB commit failed: %s", exc)
+        flash(error_msg, "error")
+        return False
+
+
+# ---------------------------------------------------------------------------
+# Safe int cast
+# ---------------------------------------------------------------------------
+
+def safe_int(value, default: Optional[int] = None) -> Optional[int]:
+    """Cast *value* to ``int``, returning *default* on failure."""
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return default

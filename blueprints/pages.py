@@ -8,6 +8,8 @@ from flask import (
 from flask_login import login_required, current_user
 from werkzeug.security import generate_password_hash
 
+from app.helpers import safe_commit  # noqa: E402
+
 bp = Blueprint('pages', __name__)
 
 @bp.route('/settings')
@@ -28,8 +30,7 @@ def change_password():
         flash('Passwords do not match.', 'error')
         return redirect(url_for('pages.settings'))
     current_user.password_hash = generate_password_hash(password, method='pbkdf2:sha256')
-    db.session.commit()
-    flash('Password updated successfully.', 'success')
+    safe_commit('Password updated successfully.')
     return redirect(url_for('pages.settings'))
 
 @bp.route('/settings/update_display_name', methods=['POST'])
@@ -39,8 +40,7 @@ def update_display_name():
     name = request.form.get('display_name', '').strip()
     if name:
         current_user.display_name = name
-        db.session.commit()
-        flash('Display name updated.', 'success')
+        safe_commit('Display name updated.')
     return redirect(url_for('pages.settings'))
 
 @bp.route('/settings/upload_logo', methods=['POST'])
@@ -88,8 +88,7 @@ def upload_logo():
         metadata['logo_url'] = f"/static/uploads/logos/{new_filename}"
         current_user.app_metadata = metadata
         
-        db.session.commit()
-        flash('Academy logo uploaded successfully!', 'success')
+        safe_commit('Academy logo uploaded successfully!')
 
     return redirect(url_for('pages.settings'))
 
@@ -129,9 +128,11 @@ def topup_credits():
         return jsonify({"error": "Forbidden: Teachers only"}), 403
 
     current_user.ai_credits = (current_user.ai_credits or 0) + 50
-    db.session.commit()
-    flash('Successfully topped up with 50 AI credits!', 'success')
-    
+    if not safe_commit('Successfully topped up with 50 AI credits!'):
+        if request.is_json or request.headers.get('Accept') == 'application/json':
+            return jsonify({"error": "Failed to top up credits."}), 500
+        return redirect(url_for('pages.upgrade_prompt'))
+
     if request.is_json or request.headers.get('Accept') == 'application/json':
         return jsonify({"success": True, "credits": current_user.ai_credits}), 200
         
@@ -147,8 +148,8 @@ def delete_my_account():
         flash('Superadmin accounts cannot be self-deleted.', 'error')
         return redirect(url_for('pages.settings'))
     user.account_status = 'deleted'
-    db.session.commit()
+    if not safe_commit('Your account has been deleted. We are sorry to see you go.'):
+        return redirect(url_for('pages.settings'))
     logout_user()
-    flash('Your account has been deleted. We are sorry to see you go.', 'success')
     return redirect(url_for('auth.signup'))
 

@@ -6,6 +6,8 @@ from flask import (
 )
 from flask_login import login_required, current_user
 
+from app.helpers import safe_commit  # noqa: E402
+
 bp = Blueprint('api', __name__)
 
 @bp.route('/api/students', methods=['GET'])
@@ -94,13 +96,14 @@ def create_student_api():
             db.session.flush()
             student_id = new_student.id
 
-        db.session.commit()
+        if not safe_commit():
+            return jsonify({"error": "Internal Server Error", "message": "Failed to register student."}), 500
         return jsonify({"success": True, "id": student_id}), 201
 
     except Exception as e:
         db.session.rollback()
-        current_app.logger.error("API student registration failure: %s", e)
-        return jsonify({"error": "Internal Server Error", "message": str(e)}), 500
+        current_app.logger.error("API student registration failure: %s", e, exc_info=True)
+        return jsonify({"error": "Internal Server Error", "message": "An unexpected error occurred. Please try again."}), 500
 
 
 @bp.route('/submit_ticket', methods=['POST'])
@@ -113,7 +116,8 @@ def submit_ticket():
         return jsonify({"error": "Missing fields"}), 400
     ticket = SupportTicket(user_id=current_user.id, subject=subject, message=message)
     db.session.add(ticket)
-    db.session.commit()
+    if not safe_commit():
+        return jsonify({"error": "Failed to submit ticket. Please try again."}), 500
     return jsonify({"success": True, "message": "Ticket submitted successfully."})
 
 def _build_assistant_prompt(preferred_language: str) -> str:
@@ -314,11 +318,11 @@ def ai_insight(student_id):
         
         # Deduct 1 credit on success
         current_user.ai_credits = max(0, (current_user.ai_credits or 0) - 1)
-        db.session.commit()
+        safe_commit()  # best-effort credit deduction; don't block insight delivery
         
         return jsonify({"insight": insight_text})
     except Exception as e:
         current_app.logger.error(f"Gemini error in ai_insight: {e}")
-        return jsonify({"error": f"Failed to generate insight from Gemini API: {str(e)}"}), 500
+        return jsonify({"error": "Failed to generate insight. Please try again."}), 500
 
 

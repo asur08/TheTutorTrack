@@ -11,6 +11,8 @@ from flask_login import login_required, current_user, login_user
 import datetime
 import secrets
 
+from app.helpers import safe_commit  # noqa: E402
+
 bp = Blueprint('admin', __name__)
 
 
@@ -122,8 +124,8 @@ def approve_teacher(teacher_id):
     teacher = User.query.get_or_404(teacher_id)
     if teacher.role == 'teacher':
         teacher.is_approved = True
-        db.session.commit()
-        flash(f'Teacher {teacher.username} approved.', 'success')
+        if not safe_commit(f'Teacher {teacher.username} approved.'):
+            pass  # safe_commit flashes error
     return redirect(url_for('admin.admin_dashboard'))
 
 
@@ -140,8 +142,8 @@ def resolve_ticket(ticket_id):
 
     ticket = SupportTicket.query.get_or_404(ticket_id)
     ticket.status = 'resolved'
-    db.session.commit()
-    flash(f'Ticket #{ticket.id} marked as resolved.', 'success')
+    if not safe_commit(f'Ticket #{ticket.id} marked as resolved.'):
+        pass  # safe_commit flashes error
     return redirect(url_for('admin.admin_dashboard'))
 
 
@@ -161,8 +163,8 @@ def suspend_user(user_id):
         flash('Cannot suspend a superadmin account.', 'error')
         return redirect(url_for('admin.admin_dashboard'))
     user.is_suspended = True
-    db.session.commit()
-    flash(f'User {user.username} has been suspended.', 'success')
+    if not safe_commit(f'User {user.username} has been suspended.'):
+        pass  # safe_commit flashes error
     return redirect(url_for('admin.admin_dashboard'))
 
 
@@ -175,8 +177,8 @@ def unsuspend_user(user_id):
 
     user = User.query.get_or_404(user_id)
     user.is_suspended = False
-    db.session.commit()
-    flash(f'User {user.username} has been reactivated.', 'success')
+    if not safe_commit(f'User {user.username} has been reactivated.'):
+        pass  # safe_commit flashes error
     return redirect(url_for('admin.admin_dashboard'))
 
 
@@ -214,7 +216,8 @@ def delete_user(user_id):
         user.is_approved = False
         user.is_suspended = True
 
-        db.session.commit()
+        if not safe_commit():
+            return jsonify({"success": False, "message": "Failed to delete user."}), 500
         return jsonify({
             "success": True,
             "message": f"User '{username}' has been deleted and their data anonymised."
@@ -222,7 +225,7 @@ def delete_user(user_id):
     except Exception as e:
         db.session.rollback()
         import logging
-        logging.getLogger(__name__).error(f"Delete user failed: {str(e)}")
+        logging.getLogger(__name__).error("Delete user failed: %s", e, exc_info=True)
         return jsonify({
             "success": False,
             "message": "An internal error occurred. Please try again."
@@ -245,6 +248,6 @@ def update_role(user_id):
         flash('Invalid role selected.', 'error')
         return redirect(url_for('admin.admin_dashboard'))
     user.role = new_role
-    db.session.commit()
-    flash('User role updated successfully.', 'success')
+    if not safe_commit('User role updated successfully.'):
+        pass  # safe_commit flashes error
     return redirect(url_for('admin.admin_dashboard'))

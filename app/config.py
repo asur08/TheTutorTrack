@@ -102,7 +102,18 @@ class Config:
     IS_PRODUCTION: bool = _is_production()
 
     # --- Core Flask ---
-    SECRET_KEY: str = os.environ.get("FLASK_SECRET_KEY", "dev-only-local-secret-key")
+    SECRET_KEY: str = os.environ.get("FLASK_SECRET_KEY") or (
+        "dev-only-local-secret-key" if not _is_production() else None  # type: ignore[assignment]
+    )
+
+    def __post_init__(self) -> None:
+        if self.IS_PRODUCTION and (
+            not self.SECRET_KEY or self.SECRET_KEY == "dev-only-local-secret-key"
+        ):
+            raise RuntimeError(
+                "FLASK_SECRET_KEY must be set to a strong random value in production. "
+                "Generate one with: python -c \"import secrets; print(secrets.token_hex(32))\""
+            )
     TESTING: bool = os.environ.get("APP_ENV") == "testing"
 
     # --- CSRF / Session ---

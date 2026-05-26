@@ -12,6 +12,7 @@ from flask_login import login_required, current_user
 from werkzeug.security import generate_password_hash
 
 from app import ClassSession, FeeLedger, Homework, HomeworkStatus, StudentProfile, db, generate_qr_url, generate_upi_link
+from app.helpers import safe_commit
 bp = Blueprint('student', __name__)
 
 @bp.before_request
@@ -63,13 +64,12 @@ def claim_student():
         profile.account_status = 'active'
         if current_user.is_authenticated and current_user.role == 'parent':
             profile.parent_id = current_user.id
-            db.session.commit()
-            flash('Child linked successfully!', 'success')
+            if not safe_commit('Child linked successfully!'):
+                return redirect(url_for('student.claim_student'))
             return redirect(url_for('parent.parent_dashboard'))
             
-        db.session.commit()
-        
-        flash('Account activated! You can now log in using your Family Code and PIN.', 'success')
+        if not safe_commit('Account activated! You can now log in using your Family Code and PIN.'):
+            return redirect(url_for('student.claim_student'))
         return redirect(url_for('auth.login'))
         
     return render_template('claim_student.html')
@@ -166,14 +166,14 @@ def claim_paid(ledger_id):
         return redirect(url_for('student.student_fees'))
 
     record.status = 'claimed_paid'
-    db.session.commit()
-    flash('Payment claim submitted. Your teacher will verify it shortly.', 'success')
+    if not safe_commit('Payment claim submitted. Your teacher will verify it shortly.'):
+        pass  # safe_commit flashes error
     return redirect(url_for('student.student_fees'))
 
 @bp.route('/student/sample-quiz')
 @login_required
 def sample_quiz():
-    return render_template('sample_quiz.html')
+    return render_template('student_sample_quiz.html')
 
 @bp.route('/student-logout')
 @login_required
@@ -470,13 +470,15 @@ def purge_student_compliance():
         
         # Delete the profile itself
         db.session.delete(student)
-        db.session.commit()
-        
+        if not safe_commit():
+            return jsonify({"success": False, "message": "Failed to execute compliance purge. Please try again."}), 500
+
         return jsonify({
-            "success": True, 
-            "message": f"Student profile {student_id} and all academic, attendance, homework, and interaction arrays cleanly cascade purged under DPDP Compliance."
+            "success": True,
+            "message": f"Student profile {student_id} and all related data purged under DPDP Compliance."
         }), 200
     except Exception as e:
         db.session.rollback()
-        return jsonify({"success": False, "message": f"Failed to execute compliance purge: {e}"}), 500
+        current_app.logger.error("DPDP compliance purge failed: %s", e, exc_info=True)
+        return jsonify({"success": False, "message": "Failed to execute compliance purge. Please try again."}), 500
 

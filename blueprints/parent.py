@@ -8,6 +8,8 @@ from flask import (
 from flask_login import login_required, current_user
 
 from app import Attendance, ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, ParentInteraction, db, gemini_client, genai_types, get_ai_service_config
+from app.helpers import safe_commit  # noqa: E402
+
 bp = Blueprint('parent', __name__)
 
 @bp.route('/parent/dashboard')
@@ -134,8 +136,7 @@ def unlock_insight(student_id):
     if not child:
         abort(404)
     child.has_deep_insight = True
-    db.session.commit()
-    flash("Successfully unlocked Deep AI Narrative insights for your child!", "success")
+    safe_commit("Successfully unlocked Deep AI Narrative insights for your child!")
     return redirect(url_for('parent.parent_dashboard'))
 
 
@@ -173,8 +174,7 @@ def parent_interact(student_id):
         is_resolved=False
     )
     db.session.add(interaction)
-    db.session.commit()
-    flash('Your message has been sent to the instructor successfully!', 'success')
+    safe_commit('Your message has been sent to the instructor successfully!')
     return redirect(url_for('parent.parent_dashboard'))
 
 @bp.route('/api/parent/radar-data')
@@ -224,6 +224,7 @@ def parent_update_child_avatar(student_id):
         return jsonify({"error": "avatar_emoji is required"}), 400
         
     child.avatar_emoji = avatar
-    db.session.commit()
+    if not safe_commit():
+        return jsonify({"error": "Failed to update avatar."}), 500
     return jsonify({"success": True, "avatar_emoji": child.avatar_emoji}), 200
 

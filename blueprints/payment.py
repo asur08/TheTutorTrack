@@ -7,6 +7,7 @@ import os
 bp = Blueprint('payment', __name__, url_prefix='/payment')
 
 from app import FeeLedger, StudentProfile, db  # noqa: E402
+from app.helpers import safe_commit  # noqa: E402
 import logging  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -59,7 +60,7 @@ def verify():
     """
     Verify payment signature and update database.
     """
-    data = request.json
+    data = request.json or {}
     order_id = data.get('razorpay_order_id')
     payment_id = data.get('razorpay_payment_id')
     signature = data.get('razorpay_signature')
@@ -80,14 +81,16 @@ def verify():
                 child = StudentProfile.query.get(item_id)
                 if child:
                     child.has_deep_insight = True
-                    db.session.commit()
+                    if not safe_commit():
+                        return jsonify({"status": "error", "message": "Failed to update insight status."}), 500
                     return jsonify({"status": "success", "redirect": url_for('parent.parent_dashboard')})
                     
             elif payment_type == "student_fee":
                 ledger = FeeLedger.query.get(item_id)
                 if ledger:
                     ledger.status = "confirmed"
-                    db.session.commit()
+                    if not safe_commit():
+                        return jsonify({"status": "error", "message": "Failed to confirm fee payment."}), 500
                     return jsonify({"status": "success", "redirect": url_for('parent.parent_dashboard')})
             
             elif payment_type == "subscription_upgrade":
@@ -95,14 +98,14 @@ def verify():
                 new_plan = notes.get('plan_type', 'pro')
                 from app.plan_limits import activate_plan
                 activate_plan(current_user, new_plan)
-                db.session.commit()
-                flash(f'Your plan has been upgraded to {new_plan.title()}!', 'success')
+                if not safe_commit(f'Your plan has been upgraded to {new_plan.title()}!'):
+                    return jsonify({"status": "error", "message": "Failed to upgrade plan."}), 500
                 return jsonify({"status": "success", "redirect": url_for('dashboard')})
 
             return jsonify({"status": "success", "message": "Payment verified but no action taken."})
             
         except Exception as e:
-            logger.error(f"Error updating DB after payment: {e}")
+            logger.error("Error updating DB after payment: %s", e, exc_info=True)
             return jsonify({"status": "error", "message": "Internal error updating records."}), 500
     else:
         return jsonify({"status": "failure", "message": "Signature verification failed!"}), 400
@@ -114,7 +117,7 @@ def create_subscription():
     Creates a Razorpay subscription for the logged-in user.
     Expected JSON: { "plan_type": "pro" | "center" }
     """
-    data = request.json
+    data = request.json or {}
     plan_type = data.get('plan_type')
     
     # Map internal plan types to Razorpay Plan IDs (should be in config/env)
@@ -172,7 +175,8 @@ def verify_subscription():
             from app.plan_limits import activate_plan
             activate_plan(current_user, plan_type)
             current_user.account_status = 'active'
-            db.session.commit()
+            if not safe_commit():
+                return jsonify({"status": "error", "message": "Failed to activate subscription."}), 500
 
             return jsonify({
                 "status": "success",
@@ -186,5 +190,5 @@ def verify_subscription():
             }), 400
 
     except Exception as e:
-        logger.error(f"Subscription verification failed: {e}")
+        logger.error("Subscription verification failed: %s", e, exc_info=True)
         return jsonify({"status": "error", "message": "Verification failed. Contact support."}), 500
