@@ -1,11 +1,11 @@
-import PyPDF2
+import pypdf
 
 def extract_text_from_pdf(file_stream):
     """
     Extracts text from a PDF file stream.
     """
     try:
-        reader = PyPDF2.PdfReader(file_stream)
+        reader = pypdf.PdfReader(file_stream)
         text = ""
         for page in reader.pages:
             content = page.extract_text()

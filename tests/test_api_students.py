@@ -68,7 +68,7 @@ def test_create_student_success_course(client, db):
     assert "id" in data
 
     # Verify database insertion
-    student = Student.query.get(data["id"])
+    student = db.session.get(Student, data["id"])
     assert student is not None
     assert student.name == "Arjun Sharma"
     assert student.roll_number == "Roll 12"
@@ -98,7 +98,7 @@ def test_create_student_success_batch(client, db):
     assert data["success"] is True
 
     # Verify StudentProfile insertion
-    sp = StudentProfile.query.get(data["id"])
+    sp = db.session.get(StudentProfile, data["id"])
     assert sp is not None
     assert sp.name == "Malavika Roy"
     assert sp.age == 15

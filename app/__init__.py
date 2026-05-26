@@ -682,7 +682,7 @@ def create_app(test_config=None):
     
     @login_manager.user_loader
     def load_user(user_id):
-        return User.query.get(int(user_id))
+        return db.session.get(User, int(user_id))
 
     # --- Blueprints ---
     from blueprints.auth import bp as auth_bp
@@ -752,8 +752,8 @@ def create_app(test_config=None):
                         student_profile_id = payload.get('student_profile_id')
                         student_user_id = payload.get('user_id')
                         
-                        sp = StudentProfile.query.get(student_profile_id)
-                        user = User.query.get(student_user_id)
+                        sp = db.session.get(StudentProfile, student_profile_id)
+                        user = db.session.get(User, student_user_id)
                         
                         if sp and user:
                             # Safely propagate to standard Flask session and log in the user

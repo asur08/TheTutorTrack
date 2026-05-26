@@ -36,6 +36,7 @@ def _user_may_access(category: str, filename: str) -> bool:
     if category == "homework":
         from app.models.assessment import Homework
         from app.models.course import Batch, CourseClass, Enrollment
+        from app.extensions import db
 
         hw = Homework.query.filter(
             Homework.resource_url.contains(filename)
@@ -43,11 +44,11 @@ def _user_may_access(category: str, filename: str) -> bool:
         if hw is None:
             return False
 
-        batch = Batch.query.get(hw.batch_id)
+        batch = db.session.get(Batch, hw.batch_id)
         if batch is None:
             return False
 
-        course = CourseClass.query.get(batch.course_class_id)
+        course = db.session.get(CourseClass, batch.course_class_id)
         if course is None:
             return False
 
@@ -64,6 +65,7 @@ def _user_may_access(category: str, filename: str) -> bool:
     elif category == "study_materials":
         from app.models.course import CourseClass, Enrollment
         from app.models.misc import StudyResource
+        from app.extensions import db
 
         res = StudyResource.query.filter(
             StudyResource.file_path.contains(filename)
@@ -71,7 +73,7 @@ def _user_may_access(category: str, filename: str) -> bool:
         if res is None:
             return False
 
-        course = CourseClass.query.get(res.course_id)
+        course = db.session.get(CourseClass, res.course_id)
         if course is None:
             return False
 

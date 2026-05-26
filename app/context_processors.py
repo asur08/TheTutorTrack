@@ -110,16 +110,17 @@ def inject_teacher_courses() -> dict:
     courses: list = []
     load_error: bool = False
 
-    if _is_teacher():
-        try:
+    try:
+        if _is_teacher():
             courses = _get_teacher_courses()
-        except Exception:
-            load_error = True
-            logger.exception(
-                "Failed to load courses for teacher %s — modal dropdown will "
-                "show error fallback",
-                current_user.id,
-            )
+    except Exception:
+        load_error = True
+        db.session.rollback()
+        logger.exception(
+            "Failed to load courses for teacher %s — modal dropdown will "
+            "show error fallback",
+            getattr(current_user, "id", "anonymous"),
+        )
 
     return {
         "all_teacher_courses": courses,
@@ -133,8 +134,8 @@ def inject_teacher_notifications() -> dict:
         "pending_fees_count": 0,
         "pending_posts_count": 0,
     }
-    if _is_teacher():
-        try:
+    try:
+        if _is_teacher():
             from app.models.course import Batch, CourseClass, Enrollment
             from app.models.finance import FeeLedger
             from app.models.student import StudentPost
@@ -162,53 +163,60 @@ def inject_teacher_notifications() -> dict:
                     )
                     .count()
                 )
-        except Exception:
-            db.session.rollback()
-            logger.exception(
-                "Failed to load notifications for teacher %s",
-                current_user.id,
-            )
+    except Exception:
+        db.session.rollback()
+        logger.exception(
+            "Failed to load notifications for teacher %s",
+            getattr(current_user, "id", "anonymous"),
+        )
     return counts
 
 
 def check_teacher_onboarding(user) -> None:
     """Auto-complete onboarding when teacher hits all three milestones."""
-    if user.has_completed_onboarding:
+    if getattr(user, "has_completed_onboarding", True):
         return
 
-    from app.models.assessment import Score
-    from app.models.course import CourseClass
-    from app.models.student import StudentProfile
+    try:
+        from app.models.assessment import Score
+        from app.models.course import CourseClass
+        from app.models.student import StudentProfile
 
-    courses = CourseClass.query.filter_by(user_id=user.id).all()
-    if not courses:
-        return
+        courses = CourseClass.query.filter_by(user_id=user.id).all()
+        if not courses:
+            return
 
-    has_batch = any(c.batches for c in courses)
-    if not has_batch:
-        return
+        has_batch = any(c.batches for c in courses)
+        if not has_batch:
+            return
 
-    batch_ids = [b.id for c in courses for b in c.batches]
-    has_student = (
-        StudentProfile.query.filter(
-            StudentProfile.batch_id.in_(batch_ids)
-        ).first()
-        is not None
-    )
-    if not has_student:
-        return
+        batch_ids = [b.id for c in courses for b in c.batches]
+        has_student = (
+            StudentProfile.query.filter(
+                StudentProfile.batch_id.in_(batch_ids)
+            ).first()
+            is not None
+        )
+        if not has_student:
+            return
 
-    all_exam_ids = [
-        e.id for c in courses for b in c.batches for e in b.exams
-    ]
-    has_score = (
-        Score.query.filter(Score.exam_id.in_(all_exam_ids)).first() is not None
-        if all_exam_ids
-        else False
-    )
-    if has_batch and has_student and has_score:
-        user.has_completed_onboarding = True
-        db.session.commit()
+        all_exam_ids = [
+            e.id for c in courses for b in c.batches for e in b.exams
+        ]
+        has_score = (
+            Score.query.filter(Score.exam_id.in_(all_exam_ids)).first() is not None
+            if all_exam_ids
+            else False
+        )
+        if has_batch and has_student and has_score:
+            user.has_completed_onboarding = True
+            db.session.commit()
+    except Exception:
+        db.session.rollback()
+        logger.exception(
+            "Failed to safely check onboarding for teacher %s",
+            getattr(user, "id", "unknown"),
+        )
 
 
 def register_context_processors(app) -> None:

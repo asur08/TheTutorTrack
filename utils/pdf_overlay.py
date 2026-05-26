@@ -6,7 +6,7 @@ onto static Canva background PDF templates in-memory.
 
 import io
 import os
-import PyPDF2
+import pypdf
 from reportlab.lib.pagesizes import letter, A4
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -56,7 +56,7 @@ class CanvaPDFOverlayUtility:
         """
         # 1. Read Canva template and retrieve its page dimensions
         template_bytes = self._read_source_bytes(self.template_source)
-        template_reader = PyPDF2.PdfReader(io.BytesIO(template_bytes))
+        template_reader = pypdf.PdfReader(io.BytesIO(template_bytes))
         
         if len(template_reader.pages) == 0:
             raise ValueError("Template PDF contains no pages.")
@@ -268,9 +268,9 @@ class CanvaPDFOverlayUtility:
 
     def _merge_layers(self, template_bytes, transparent_pdf_bytes, page_size):
         """Merge dynamic ReportLab transparent PDF bytes page-by-page on top of Canva PDF bytes."""
-        template_reader = PyPDF2.PdfReader(io.BytesIO(template_bytes))
-        layer_reader = PyPDF2.PdfReader(io.BytesIO(transparent_pdf_bytes))
-        writer = PyPDF2.PdfWriter()
+        template_reader = pypdf.PdfReader(io.BytesIO(template_bytes))
+        layer_reader = pypdf.PdfReader(io.BytesIO(transparent_pdf_bytes))
+        writer = pypdf.PdfWriter()
 
         num_template_pages = len(template_reader.pages)
         num_layer_pages = len(layer_reader.pages)
@@ -285,7 +285,7 @@ class CanvaPDFOverlayUtility:
                 bg_page = template_reader.pages[idx]
                 
                 # Copy properties to retain Canva design bytes completely unchanged
-                new_page = PyPDF2.PageObject.create_blank_page(
+                new_page = pypdf.PageObject.create_blank_page(
                     width=page_size[0],
                     height=page_size[1]
                 )
@@ -294,7 +294,7 @@ class CanvaPDFOverlayUtility:
                 writer.add_page(new_page)
             else:
                 # Handle overflow: Append transparent layer on top of a blank subsequent page
-                blank_page = PyPDF2.PageObject.create_blank_page(
+                blank_page = pypdf.PageObject.create_blank_page(
                     width=page_size[0],
                     height=page_size[1]
                 )
