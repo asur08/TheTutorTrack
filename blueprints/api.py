@@ -39,11 +39,11 @@ def create_student_api():
     from app import Batch, CourseClass, Student, StudentProfile, db
     from blueprints.teacher import _generate_family_code
 
-    batch = Batch.query.get(class_id)
+    batch = db.session.get(Batch, class_id)
     if batch:
         course = batch.course_class
     else:
-        course = CourseClass.query.get(class_id)
+        course = db.session.get(CourseClass, class_id)
 
     if not course:
         return jsonify({"error": "Bad Request", "message": "Class or batch not found"}), 400

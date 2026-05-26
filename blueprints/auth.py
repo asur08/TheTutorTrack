@@ -311,7 +311,7 @@ def signup():
     trial_started_at = None
     trial_ends_at = None
     if role == 'teacher':
-        trial_started_at = datetime.datetime.utcnow()
+        trial_started_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
         trial_ends_at = trial_started_at + datetime.timedelta(days=14)
 
     new_user = User(
@@ -560,7 +560,7 @@ def auth_google_callback():
             trial_started_at = None
             trial_ends_at = None
             if role == 'teacher':
-                trial_started_at = datetime.datetime.utcnow()
+                trial_started_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
                 trial_ends_at = trial_started_at + datetime.timedelta(days=14)
 
             user = User(
@@ -717,7 +717,7 @@ def api_student_login():
         'student_profile_id': selected_profile.id,
         'user_id': student_user.id,
         'role': 'student',
-        'exp': datetime.datetime.utcnow() + datetime.timedelta(hours=24)
+        'exp': datetime.datetime.now(datetime.UTC) + datetime.timedelta(hours=24)
     }
     token = jwt.encode(payload, secret_key, algorithm='HS256')
 
@@ -747,7 +747,7 @@ def parent_grant_consent():
         return jsonify({'error': 'Unauthorized'}), 403
     
     current_user.consent_granted = True
-    current_user.consent_timestamp = datetime.datetime.utcnow()
+    current_user.consent_timestamp = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
     
     # Log explicit consent audit trail (handling potential proxy headers)
     ip_addr = request.headers.get('X-Forwarded-For', request.remote_addr or '127.0.0.1').split(',')[0].strip()
