@@ -21,6 +21,7 @@ from app import Attendance, Batch, ClassSession, CourseClass, DashboardBatch, En
 
 
 from app.decorators import require_ai_credits as _require_ai_credits  # noqa: E402
+from app.helpers import safe_commit, safe_int  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Routes
@@ -55,7 +56,7 @@ def homework_and_assignments():
         HomeworkStatus.query.filter_by(homework_id=old.id).delete()
         db.session.delete(old)
     if old_hws:
-        db.session.commit()
+        safe_commit()  # cleanup old homework, non-blocking
 
     if request.method == 'POST':
         batch_id = request.form.get('batch_id')
@@ -148,8 +149,8 @@ def homework_and_assignments():
         for student in batch.students:
             db.session.add(HomeworkStatus(homework_id=hw.id, student_id=student.id))
 
-        db.session.commit()
-        flash(f'Homework "{title}" successfully assigned to {len(batch.students)} student(s)!', 'success')
+        if not safe_commit(f'Homework "{title}" successfully assigned to {len(batch.students)} student(s)!'):
+            return redirect(url_for('teacher_content.homework_and_assignments'))
         return redirect(url_for('teacher_content.homework_and_assignments'))
         
     all_homeworks = Homework.query.filter(Homework.batch_id.in_(batch_ids)).order_by(Homework.due_date.desc()).all()
@@ -201,11 +202,11 @@ def create_homework(batch_id):
             )
             notified_count += 1
             
-    db.session.commit()
     msg = f'Homework "{title}" assigned to {len(batch.students)} student(s).'
     if notify_parents:
         msg += f' {notified_count} parent(s) notified via email.'
-    flash(msg, 'success')
+    if not safe_commit(msg):
+        pass  # safe_commit flashes error
     return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
 
@@ -299,11 +300,12 @@ def api_create_homework():
     )
     db.session.add(hw)
     db.session.flush()
-    
+
     for student in batch.students:
         db.session.add(HomeworkStatus(homework_id=hw.id, student_id=student.id))
-        
-    db.session.commit()
+
+    if not safe_commit():
+        return jsonify({"error": "Failed to save homework"}), 500
     return jsonify({
         "success": True,
         "message": f'Homework "{title}" successfully assigned to {len(batch.students)} student(s)!',
@@ -333,7 +335,8 @@ def toggle_homework(status_id):
     if hs.student_id != student_profile_id:
         return {'error': 'Forbidden'}, 403
     hs.is_completed = not hs.is_completed
-    db.session.commit()
+    if not safe_commit():
+        return {'error': 'Failed to save'}, 500
     return {'is_completed': hs.is_completed}, 200
 
 
@@ -374,16 +377,19 @@ def toggle_homework_api(hw_id):
             account_status='active'
         )
         db.session.add(sp)
-        db.session.commit()
+        if not safe_commit():
+            return {"error": "Failed to create student profile"}, 500
 
     hs = HomeworkStatus.query.filter_by(homework_id=hw.id, student_id=sp.id).first()
     if not hs:
         hs = HomeworkStatus(homework_id=hw.id, student_id=sp.id, is_completed=False)
         db.session.add(hs)
-        db.session.commit()
+        if not safe_commit():
+            return {"error": "Failed to create homework status"}, 500
 
     hs.is_completed = not hs.is_completed
-    db.session.commit()
+    if not safe_commit():
+        return {"error": "Failed to toggle homework"}, 500
     return {"success": True, "is_completed": hs.is_completed}
 
 
@@ -410,8 +416,8 @@ def create_exam(batch_id):
     exam = Exam(batch_id=batch_id, name=name,
                 date=exam_date, total_marks=total_marks)
     db.session.add(exam)
-    db.session.commit()
-    flash(f'Exam "{name}" created. Now enter scores.', 'success')
+    if not safe_commit(f'Exam "{name}" created. Now enter scores.'):
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
     return redirect(url_for('teacher_content.grade_exam', batch_id=batch_id, exam_id=exam.id))
 
 
@@ -440,7 +446,9 @@ def grade_exam(batch_id, exam_id):
             else:
                 score = Score(exam_id=exam_id, student_id=student.id, marks_obtained=marks)
                 db.session.add(score)
-        db.session.commit()
+        if not safe_commit():
+            flash('Failed to save scores.', 'error')
+            return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
         # Check badges (Exam Ace, etc)
         try:
@@ -494,8 +502,8 @@ def draft_batch_analysis(batch_id, exam_id):
         )
         if msg:
             score_row.drafted_message = msg
-    db.session.commit()
-    flash('AI messages drafted. Review and send below.', 'success')
+    if not safe_commit('AI messages drafted. Review and send below.'):
+        pass  # safe_commit flashes error
     return redirect(url_for('teacher_content.grade_exam', batch_id=batch_id, exam_id=exam_id))
 
 
@@ -520,7 +528,9 @@ def create_session(batch_id):
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
     cs = ClassSession(batch_id=batch_id, date=session_date, label=label)
     db.session.add(cs)
-    db.session.commit()
+    if not safe_commit():
+        flash('Failed to create session.', 'error')
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
     return redirect(url_for('teacher_content.take_attendance', session_id=cs.id))
 
 
@@ -535,7 +545,9 @@ def take_attendance(session_id):
     students = StudentProfile.query.filter_by(
         batch_id=batch.id).order_by(StudentProfile.name).all()
     if request.method == 'POST':
-        present_ids = set(int(x) for x in request.form.getlist('present'))
+        present_ids = set(
+            v for v in (safe_int(x) for x in request.form.getlist('present')) if v is not None
+        )
         absent_student_names = []
         for student in students:
             existing = Attendance.query.filter_by(
@@ -548,8 +560,8 @@ def take_attendance(session_id):
             else:
                 db.session.add(Attendance(session_id=session_id,
                                student_id=student.id, is_present=is_present))
-        db.session.commit()
-        flash('Attendance saved.', 'success')
+        if not safe_commit('Attendance saved.'):
+            return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
         for name in absent_student_names:
             flash(f'Notification sent to {name}', 'info')
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
@@ -584,16 +596,15 @@ def save_attendance():
         cs.topic_id = topic_id
     cs.portion_notes = portion_notes
     cs.is_final_lesson = is_final_lesson
-    db.session.commit()
 
     # If is_final_lesson is True, mark the linked topic as completed
     if is_final_lesson and cs.topic_id:
         topic = db.session.get(Topic, cs.topic_id)
         if topic:
             topic.is_completed = True
-            db.session.commit()
 
-    flash('Attendance and lesson details saved.', 'success')
+    if not safe_commit('Attendance and lesson details saved.'):
+        pass  # safe_commit flashes error
     return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
 
@@ -693,8 +704,8 @@ def upload_resource(class_id):
             target_class = CourseClass.query.get(target_id)
             if target_class and target_class not in existing_resource.assigned_courses:
                 existing_resource.assigned_courses.append(target_class)
-        db.session.commit()
-        flash(f'Found existing file "{existing_resource.title}". Assigned to selected classes.', 'success')
+        if not safe_commit(f'Found existing file "{existing_resource.title}". Assigned to selected classes.'):
+            pass  # safe_commit flashes error
     else:
         # Create new resource
         filename = secure_filename(file.filename)
@@ -723,8 +734,8 @@ def upload_resource(class_id):
                 resource.assigned_courses.append(target_class)
                 
         db.session.add(resource)
-        db.session.commit()
-        flash(f'Uploaded {filename}. AI has processed the text for Study Lab across {len(target_class_ids)} classes.', 'success')
+        if not safe_commit(f'Uploaded {filename}. AI has processed the text for Study Lab across {len(target_class_ids)} classes.'):
+            pass  # safe_commit flashes error
         
     return redirect(url_for('teacher_content.study_lab', class_id=class_id))
 
@@ -742,8 +753,8 @@ def delete_resource(resource_id):
         os.remove(res.file_path)
         
     db.session.delete(res)
-    db.session.commit()
-    flash('Resource removed.', 'success')
+    if not safe_commit('Resource removed.'):
+        pass  # safe_commit flashes error
     return redirect(url_for('teacher_content.study_lab', class_id=res.course_id))
 
 
@@ -792,8 +803,9 @@ def generate_ai_quiz(topic_id):
                 content=quiz_data
             )
             db.session.add(quiz)
-            
-        db.session.commit()
+
+        if not safe_commit():
+            return jsonify({'error': 'Failed to save quiz'}), 500
         return jsonify({'success': True, 'quiz_id': quiz.id})
     except Exception:
         db.session.rollback()
@@ -878,7 +890,8 @@ def toggle_syllabus_topic(batch_id):
 
         # Toggle status
         topic.status = 'completed' if topic.status != 'completed' else 'pending'
-        db.session.commit()
+        if not safe_commit():
+            return jsonify({"error": "Failed to update topic status"}), 500
 
         return jsonify({
             "success": True,
@@ -1083,7 +1096,8 @@ def generate_ai_questions():
         if current_user.ai_credits is not None:
             current_user.ai_credits = max(0, current_user.ai_credits - count)
 
-        db.session.commit()
+        if not safe_commit():
+            return jsonify({'error': 'Failed to save generated questions'}), 500
 
         return jsonify({
             'success': True,
@@ -1096,7 +1110,7 @@ def generate_ai_questions():
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f"[AI GENERATE ERROR] {e}", exc_info=True)
-        return jsonify({'error': f'Failed to generate questions: {str(e)}'}), 500
+        return jsonify({'error': 'Failed to generate questions. Please try again.'}), 500
 
 
 @bp.route('/api/ai/questions/regenerate-single', methods=['POST'])
@@ -1203,7 +1217,8 @@ def regenerate_single_question():
         if current_user.ai_credits is not None:
             current_user.ai_credits = max(0, current_user.ai_credits - 1)
 
-        db.session.commit()
+        if not safe_commit():
+            return jsonify({'error': 'Failed to save regenerated question'}), 500
 
         return jsonify({
             'success': True,
@@ -1222,7 +1237,7 @@ def regenerate_single_question():
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f"[AI REGENERATE ERROR] {e}", exc_info=True)
-        return jsonify({'error': f'Failed to regenerate question: {str(e)}'}), 500
+        return jsonify({'error': 'Failed to regenerate question. Please try again.'}), 500
 
 
 @bp.route('/api/ai/questions/assign', methods=['POST'])
@@ -1274,7 +1289,8 @@ def assign_ai_questions():
                     if 'marks_weight' in eq:
                         q_rec.marks_weight = int(eq['marks_weight'])
 
-        db.session.commit()
+        if not safe_commit():
+            return jsonify({'error': 'Failed to save question edits'}), 500
 
         # 2. Build PDF structure
         total_marks = sum(q.marks_weight for q in ai_set.questions)
@@ -1469,7 +1485,7 @@ def assign_ai_questions():
                     
             except Exception as e:
                 logger.exception("Failed to compile or save PDF worksheet")
-                return jsonify({'error': f'PDF compilation failed: {str(e)}'}), 500
+                return jsonify({'error': 'PDF compilation failed. Please try again.'}), 500
 
         # 3. Create Homework Record
         real_batch = Batch.query.get_or_404(batch_id)
@@ -1490,7 +1506,8 @@ def assign_ai_questions():
         for student in real_batch.students:
             db.session.add(HomeworkStatus(homework_id=hw.id, student_id=student.id))
 
-        db.session.commit()
+        if not safe_commit():
+            return jsonify({'error': 'Failed to assign homework'}), 500
 
         return jsonify({
             'success': True,
@@ -1501,8 +1518,8 @@ def assign_ai_questions():
 
     except Exception as e:
         db.session.rollback()
-        current_app.logger.error(f"[AI ASSIGN ERROR] {e}", exc_info=True)
-        return jsonify({'error': f'Failed to assign homework: {str(e)}'}), 500
+        current_app.logger.error("[AI ASSIGN ERROR] %s", e, exc_info=True)
+        return jsonify({'error': 'Failed to assign homework. Please try again.'}), 500
 
 
 

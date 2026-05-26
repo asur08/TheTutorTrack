@@ -30,6 +30,8 @@ import os
 import secrets
 import string
 
+from app.helpers import safe_commit
+
 log = logging.getLogger(__name__)
 
 bp = Blueprint('auth', __name__)
@@ -77,8 +79,8 @@ def setup_master():
     current_user.is_superadmin = True
     current_user.role = 'admin'
     current_user.is_approved = True
-    db.session.commit()
-    flash('Superadmin privileges granted.', 'success')
+    if not safe_commit('Superadmin privileges granted.'):
+        return redirect(url_for('dashboard'))
     return redirect(url_for('dashboard'))
 
 
@@ -109,7 +111,8 @@ def auth_reconcile():
         return jsonify({'error': 'Forbidden: You can only reconcile your own account'}), 403
 
     current_user.uuid = uuid
-    db.session.commit()
+    if not safe_commit():
+        return jsonify({'error': 'Database error'}), 500
     return jsonify({'status': 'success', 'role': current_user.role})
 
 
@@ -205,8 +208,8 @@ def reset_password(token):
             return redirect(url_for('auth.login'))
         user.password_hash = generate_password_hash(
             new_password, method='pbkdf2:sha256')
-        db.session.commit()
-        flash('Password updated successfully. Please sign in.', 'success')
+        if not safe_commit('Password updated successfully. Please sign in.'):
+            return render_template('reset_password.html', token=token)
         return redirect(url_for('auth.login'))
 
     return render_template('reset_password.html', token=token)
@@ -326,7 +329,9 @@ def signup():
         age=age, display_name=display_name,
     )
     db.session.add(new_user)
-    db.session.commit()
+    if not safe_commit():
+        flash('Registration failed. Please try again.', 'error')
+        return redirect(url_for('auth.signup'))
 
     try:
         msg = Message("Your TutorTrack AI Verification Code",
@@ -359,7 +364,9 @@ def verify(user_id):
             user.is_verified = True
             user.otp_code = None
             user.otp_expiry = None
-            db.session.commit()
+            if not safe_commit():
+                flash('Verification failed. Please try again.', 'error')
+                return redirect(url_for('auth.verify', user_id=user_id))
 
             # Notify parent for self-registered students
             if user.role == 'student' and user.parent_guardian_email:
@@ -448,7 +455,9 @@ def login():
         otp = str(secrets.randbelow(900000) + 100000)
         user.otp_code = otp
         user.otp_expiry = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=10)
-        db.session.commit()
+        if not safe_commit():
+            flash('Server error. Please try again.', 'error')
+            return redirect(url_for('auth.login'))
         try:
             msg = Message(
                 "Your TutorTrack AI Verification Code", recipients=[username])
@@ -467,8 +476,10 @@ def login():
             user.is_superadmin = True
             user.role = 'admin'
             user.is_approved = True
-            db.session.commit()
-            
+            if not safe_commit():
+                flash('Server error during login. Please try again.', 'error')
+                return redirect(url_for('auth.login'))
+
         login_user(user)
     except Exception as e:
         log.error(f"Login session creation failed for user {user.id}: {e}")
@@ -581,21 +592,23 @@ def auth_google_callback():
             )
             user.app_metadata = {'provider': 'google'}
             db.session.add(user)
-            db.session.commit()
+            if not safe_commit():
+                flash('Failed to create account. Please try again.', 'error')
+                return redirect(url_for('auth.login'))
         else:
             session.pop('oauth_role', None)
             meta = user.app_metadata or {}
             if not meta.get('provider'):
                 meta['provider'] = 'google'
                 user.app_metadata = meta
-                db.session.commit()
+                safe_commit()  # non-critical metadata update
                 
             # Promotion for existing users via Google OAuth as well
             if is_admin_email(email):
                 user.is_superadmin = True
                 user.role = 'admin'
                 user.is_approved = True
-                db.session.commit()
+                safe_commit()  # admin promotion, non-blocking
 
         if bool(getattr(user, 'is_suspended', False)):
             flash('Your account has been suspended.', 'error')
@@ -701,15 +714,18 @@ def api_student_login():
                 student_code=selected_profile.family_access_code
             )
             db.session.add(student_user)
-            db.session.commit()
+            if not safe_commit():
+                return jsonify({'error': 'Failed to initialize student session. Please try again.'}), 500
         except Exception as e:
             db.session.rollback()
-            return jsonify({'error': f'Failed to initialize student session: {e}'}), 500
+            current_app.logger.error("Student session init failed: %s", e, exc_info=True)
+            return jsonify({'error': 'Failed to initialize student session. Please try again.'}), 500
 
     # Ensure profile is linked to this user for standard features
     if selected_profile.parent_id != student_user.id:
         selected_profile.parent_id = student_user.id
-        db.session.commit()
+        if not safe_commit():
+            return jsonify({'error': 'Database error linking student profile.'}), 500
 
     # Generate JWT Token (expires in 24 hours)
     secret_key = current_app.config.get('SECRET_KEY', 'dev-only-local-secret-key')
@@ -762,6 +778,7 @@ def parent_grant_consent():
         user_agent=u_agent
     )
     db.session.add(audit)
-    db.session.commit()
+    if not safe_commit():
+        return jsonify({'error': 'Failed to record consent.'}), 500
     return jsonify({'success': True, 'message': 'Verification and DPDP consent successfully logged.'}), 200
 

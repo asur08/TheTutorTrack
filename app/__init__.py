@@ -52,7 +52,7 @@ if _sentry_dsn:
 log = logging.getLogger('app')
 
 # Token serializer for password resets
-ts = URLSafeTimedSerializer(os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-secret-key'))
+ts = URLSafeTimedSerializer(os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-secret-key'))  # re-initialized in create_app with app.secret_key
 
 # --- S12: Gemini Prompt Cap Backward Compatibility ---
 GEMINI_PROMPT_MAX_CHARS = int(os.environ.get('GEMINI_PROMPT_MAX_CHARS', '20000'))
@@ -429,7 +429,13 @@ def create_app(test_config=None):
     
     # --- Configuration ---
     # Load basic config from environment
-    app.config['SECRET_KEY'] = os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-secret-key')
+    _secret = os.environ.get('FLASK_SECRET_KEY')
+    if not _secret and os.environ.get('RENDER') or os.environ.get('IS_PRODUCTION'):
+        raise RuntimeError(
+            "FLASK_SECRET_KEY env var is required in production. "
+            "Generate with: python -c \"import secrets; print(secrets.token_hex(32))\""
+        )
+    app.config['SECRET_KEY'] = _secret or 'dev-only-local-secret-key'
     app.config['WTF_CSRF_ENABLED'] = os.environ.get('WTF_CSRF_ENABLED', 'true').lower() in ['true', '1', 'yes']
     if os.environ.get('APP_ENV') == 'testing':
         app.config['TESTING'] = True
@@ -746,7 +752,7 @@ def create_app(test_config=None):
             
             if token:
                 try:
-                    secret_key = app.config.get('SECRET_KEY', 'dev-only-local-secret-key')
+                    secret_key = app.config['SECRET_KEY']
                     payload = jwt.decode(token, secret_key, algorithms=['HS256'])
                     if payload.get('role') == 'student':
                         student_profile_id = payload.get('student_profile_id')

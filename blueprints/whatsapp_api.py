@@ -8,7 +8,7 @@ import os
 
 from app import db, StudentProfile, User, CourseClass, Batch
 from app.models.student import WhatsAppOnboardingState
-from app.helpers import _generate_family_code
+from app.helpers import _generate_family_code, safe_commit
 
 # We try to import Twilio, if not installed yet, we'll log it
 try:
@@ -82,13 +82,15 @@ def invite_parent():
                 class_code=secrets.token_hex(4).upper()
             )
             db.session.add(course)
-            db.session.commit()
-        
+            if not safe_commit():
+                return jsonify({'success': False, 'message': 'Failed to create default class.'}), 500
+
         batch = Batch.query.filter_by(course_class_id=course.id).first()
         if not batch:
             batch = Batch(name="Main Batch", course_class_id=course.id)
             db.session.add(batch)
-            db.session.commit()
+            if not safe_commit():
+                return jsonify({'success': False, 'message': 'Failed to create default batch.'}), 500
         batch_id = batch.id
 
     # Ensure phone number has country code (rudimentary check)
@@ -110,8 +112,9 @@ def invite_parent():
             step='AWAITING_STUDENT_NAME'
         )
         db.session.add(state)
-    
-    db.session.commit()
+
+    if not safe_commit():
+        return jsonify({'success': False, 'message': 'Failed to save onboarding state.'}), 500
 
     teacher_name = current_user.display_name or "Your teacher"
     msg = (
@@ -180,13 +183,15 @@ def bulk_invite_parents():
                 class_code=secrets.token_hex(4).upper()
             )
             db.session.add(course)
-            db.session.commit()
-        
+            if not safe_commit():
+                return jsonify({'success': False, 'message': 'Failed to create default class.'}), 500
+
         batch = Batch.query.filter_by(course_class_id=course.id).first()
         if not batch:
             batch = Batch(name="Main Batch", course_class_id=course.id)
             db.session.add(batch)
-            db.session.commit()
+            if not safe_commit():
+                return jsonify({'success': False, 'message': 'Failed to create default batch.'}), 500
         batch_id = batch.id
 
     sent_count = 0
@@ -216,9 +221,10 @@ def bulk_invite_parents():
                 step='AWAITING_STUDENT_NAME'
             )
             db.session.add(state)
-        
-        db.session.commit()
-        
+
+        if not safe_commit():
+            continue  # skip this number, try next
+
         success = _send_whatsapp_message(phone_number, msg)
         if success:
             sent_count += 1
@@ -262,8 +268,8 @@ def whatsapp_webhook():
             
         state.student_name = incoming_msg
         state.step = 'AWAITING_PARENT_EMAIL'
-        db.session.commit()
-        
+        safe_commit()
+
         resp.message(
             f"Nice to meet you, {incoming_msg}'s parent! \n\n"
             f"To create your dashboard and send you monthly progress reports, please reply with your best email address."
@@ -302,7 +308,7 @@ def whatsapp_webhook():
         
         # 3. Mark state as completed
         state.step = 'COMPLETED'
-        db.session.commit()
+        safe_commit()
 
         resp.message(
             f"Perfect! You are all set. 🎉\n\n"

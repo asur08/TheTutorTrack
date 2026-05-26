@@ -12,6 +12,7 @@ import datetime
 import secrets
 
 from app import Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, Homework, HomeworkStatus, MasterSyllabus, Student, StudentPost, StudentProfile, StudentRoster, SyllabusTopic, TeacherCode, TestRecord, Topic, User, ParentInteraction, _generate_family_code, db, supabase_client, to_ist
+from app.helpers import safe_commit, safe_int
 bp = Blueprint('teacher', __name__)
 
 # ---------------------------------------------------------------------------
@@ -251,7 +252,8 @@ def student_records():
                 account_status='pending'
             )
             db.session.add(sp)
-            db.session.commit()
+            if not safe_commit():
+                return jsonify({"error": "Internal Server Error", "message": "Failed to enroll student."}), 500
 
             return jsonify({
                 "success": True,
@@ -261,7 +263,7 @@ def student_records():
 
         except Exception as e:
             db.session.rollback()
-            current_app.logger.error(f"Error in student-records POST: {str(e)}")
+            current_app.logger.error("Error in student-records POST: %s", e, exc_info=True)
             return jsonify({"error": "Internal Server Error", "message": "An unexpected error occurred while processing the request"}), 500
 
     courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
@@ -338,7 +340,8 @@ def create_course():
             new_topic = Topic(name=t.topic_name, course_id=new_course.id, is_custom=False)
             db.session.add(new_topic)
 
-    db.session.commit()
+    if not safe_commit():
+        return redirect(url_for('dashboard'))
     return redirect(url_for('dashboard'))
 
 
@@ -455,7 +458,10 @@ def add_student(course_id):
         flash(reason, 'error')
         return redirect(url_for('teacher.view_course', course_id=course_id))
 
-    name = request.form['student_name']
+    name = request.form.get('student_name', '').strip()
+    if not name:
+        flash('Student name is required.', 'error')
+        return redirect(url_for('teacher.view_course', course_id=course_id))
     roll_number = request.form.get('roll_number', '')
     parent_phone = request.form.get('parent_phone', '')
 
@@ -467,7 +473,7 @@ def add_student(course_id):
     new_student = Student(name=name, roll_number=roll_number,
                           parent_phone=parent_phone, course_id=course_id)
     db.session.add(new_student)
-    db.session.commit()
+    safe_commit()
     return redirect(url_for('teacher.view_course', course_id=course_id))
 
 
@@ -480,18 +486,21 @@ def add_topic(course_id):
     course = CourseClass.query.get_or_404(course_id)
     if current_user.role != 'teacher' or str(course.user_id) != str(current_user.id):
         return "Unauthorized", 403
-    name = request.form['topic_name']
+    name = request.form.get('topic_name', '').strip()
+    if not name:
+        flash('Topic name is required.', 'error')
+        return redirect(url_for('teacher.view_course', course_id=course_id))
 
     batch_id = request.args.get('batch_id', type=int) or request.form.get('batch_id', type=int)
     if batch_id:
         t = SyllabusTopic(topic_name=name, batch_id=batch_id, status='pending', order_index=99)
         db.session.add(t)
-        db.session.commit()
+        safe_commit()
         return redirect(url_for('teacher.view_course', course_id=course_id, batch_id=batch_id))
 
     t = Topic(name=name, course_id=course_id, is_custom=True)
     db.session.add(t)
-    db.session.commit()
+    safe_commit()
     return redirect(url_for('teacher.view_course', course_id=course_id))
 
 
@@ -504,18 +513,21 @@ def toggle_topic(topic_id):
         if str(topic.course.user_id) != str(current_user.id):
             return "Unauthorized", 403
         topic.is_completed = not topic.is_completed
-        db.session.commit()
+        safe_commit()
         return redirect(url_for('teacher.view_course', course_id=topic.course_id))
     else:
         syllabus_topic = SyllabusTopic.query.get_or_404(topic_id)
         batch = Batch.query.get(syllabus_topic.batch_id)
+        if not batch:
+            flash('Batch not found.', 'error')
+            return redirect(url_for('dashboard'))
         if str(batch.course_class.user_id) != str(current_user.id):
             return "Unauthorized", 403
         if syllabus_topic.status.lower() == 'completed':
             syllabus_topic.status = 'pending'
         else:
             syllabus_topic.status = 'completed'
-        db.session.commit()
+        safe_commit()
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
 
@@ -529,16 +541,19 @@ def delete_topic(topic_id):
             return "Unauthorized", 403
         course_id = topic.course_id
         db.session.delete(topic)
-        db.session.commit()
+        safe_commit()
         return redirect(url_for('teacher.view_course', course_id=course_id))
     else:
         syllabus_topic = SyllabusTopic.query.get_or_404(topic_id)
         batch = Batch.query.get(syllabus_topic.batch_id)
+        if not batch:
+            flash('Batch not found.', 'error')
+            return redirect(url_for('dashboard'))
         if str(batch.course_class.user_id) != str(current_user.id):
             return "Unauthorized", 403
         course_id = batch.course_class_id
         db.session.delete(syllabus_topic)
-        db.session.commit()
+        safe_commit()
         return redirect(url_for('teacher.view_course', course_id=course_id, batch_id=batch.id))
 
 
@@ -602,8 +617,8 @@ def create_batch(course_id):
             ))
         db.session.add_all(topics_to_insert)
 
-    db.session.commit()
-    flash('Batch created successfully. Official NCERT Syllabus imported.', 'success')
+    if not safe_commit('Batch created successfully. Official NCERT Syllabus imported.'):
+        return redirect(url_for('teacher.view_course', course_id=course_id))
     return redirect(url_for('teacher.view_course', course_id=course_id))
 
 
@@ -671,7 +686,11 @@ def api_create_batch():
             ))
         db.session.add_all(topics_to_insert)
 
-    db.session.commit()
+    if not safe_commit():
+        if request.is_json:
+            return jsonify({'error': 'Database error. Please try again.'}), 500
+        flash('An error occurred. Please try again.', 'error')
+        return redirect(request.referrer or url_for('dashboard'))
 
     if request.is_json:
         return jsonify({
@@ -697,8 +716,8 @@ def edit_batch(batch_id):
             flash('Batch name is required.', 'error')
             return redirect(url_for('teacher.edit_batch', batch_id=batch_id))
         batch.name = name
-        db.session.commit()
-        flash('Batch updated.', 'success')
+        if not safe_commit('Batch updated.'):
+            return redirect(url_for('teacher.edit_batch', batch_id=batch_id))
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
     return render_template('edit_batch.html', batch=batch)
 
@@ -715,8 +734,8 @@ def delete_batch(batch_id):
     for session in list(batch.sessions):
         db.session.delete(session)
     db.session.delete(batch)
-    db.session.commit()
-    flash('Batch and all its data deleted.', 'success')
+    if not safe_commit('Batch and all its data deleted.'):
+        return redirect(url_for('teacher.view_course', course_id=course_id))
     return redirect(url_for('teacher.view_course', course_id=course_id))
 
 
@@ -736,8 +755,8 @@ def reset_batch(batch_id):
     # Optional grade promotion
     if request.form.get('grade_bump') == '1':
         batch.course_class.grade_level += 1
-    db.session.commit()
-    flash('Batch reset for new year. Attendance cleared and syllabus reset.', 'success')
+    if not safe_commit('Batch reset for new year. Attendance cleared and syllabus reset.'):
+        return redirect(url_for('teacher.edit_batch', batch_id=batch_id))
     return redirect(url_for('teacher.edit_batch', batch_id=batch_id))
 
 
@@ -780,9 +799,8 @@ def add_student_to_batch(batch_id):
         account_status='pending'
     )
     db.session.add(sp)
-    db.session.commit()
-    flash(
-        f'Student "{name}" added. Share Family Code: {family_code}', 'success')
+    if not safe_commit(f'Student "{name}" added. Share Family Code: {family_code}'):
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
     return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
 
@@ -875,8 +893,10 @@ def bulk_onboard(batch_id):
             db.session.add(sp)
             success_count += 1
 
-        db.session.commit()
-        
+        if not safe_commit():
+            flash("Failed to save bulk onboarding data. Please try again.", 'error')
+            return redirect(request.referrer or url_for('teacher.teacher_dashboard'))
+
         if limit_reached:
             flash(f"Successfully onboarded {success_count} students. Limit reached: {reason}", 'warning')
         else:
@@ -887,7 +907,8 @@ def bulk_onboard(batch_id):
             
     except Exception as e:
         db.session.rollback()
-        flash(f"Error parsing CSV: {str(e)}", 'error')
+        current_app.logger.error("CSV parsing error: %s", e, exc_info=True)
+        flash("Error parsing CSV. Please check the file format and try again.", 'error')
         
     return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
@@ -904,8 +925,8 @@ def approve_request(enrollment_id):
         return "Unauthorized", 403
 
     enrollment.status = 'approved'
-    db.session.commit()
-    flash(f'Approved student {enrollment.student_user.username}.', 'success')
+    if not safe_commit(f'Approved student {enrollment.student_user.username}.'):
+        return redirect(url_for('dashboard'))
     return redirect(url_for('dashboard'))
 
 
@@ -921,8 +942,8 @@ def reject_request(enrollment_id):
         return "Unauthorized", 403
 
     db.session.delete(enrollment)
-    db.session.commit()
-    flash('Rejected student request.', 'success')
+    if not safe_commit('Rejected student request.'):
+        return redirect(url_for('dashboard'))
     return redirect(url_for('dashboard'))
 
 
@@ -942,27 +963,36 @@ def delete_student_from_roster(student_id):
         if b and b.course_class and str(b.course_class.user_id) == str(current_user.id):
             student_name = s.name
             db.session.delete(s)
-            db.session.commit()
+            if not safe_commit():
+                if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
+                    return jsonify({'success': False, 'message': 'Database error while removing student.'}), 500
+                return redirect(url_for('dashboard'))
             if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
                 return jsonify({'success': True, 'message': f'Student {student_name} removed successfully.'}), 200
             flash(f'Student {student_name} removed successfully.', 'success')
             return redirect(url_for('dashboard'))
-            
+
     std = Student.query.filter_by(id=student_id).first()
     if std:
         if std.course and str(std.course.user_id) == str(current_user.id):
             student_name = std.name
             db.session.delete(std)
-            db.session.commit()
+            if not safe_commit():
+                if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
+                    return jsonify({'success': False, 'message': 'Database error while removing student.'}), 500
+                return redirect(url_for('dashboard'))
             if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
                 return jsonify({'success': True, 'message': f'Student {student_name} removed successfully.'}), 200
             flash(f'Student {student_name} removed successfully.', 'success')
             return redirect(url_for('dashboard'))
-            
+
     sr = StudentRoster.query.filter_by(id=student_id, teacher_id=current_user.id).first()
     if sr:
         db.session.delete(sr)
-        db.session.commit()
+        if not safe_commit():
+            if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
+                return jsonify({'success': False, 'message': 'Database error while removing student.'}), 500
+            return redirect(url_for('dashboard'))
         if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
             return jsonify({'success': True, 'message': 'Student removed from roster successfully.'}), 200
         flash('Student removed from roster successfully.', 'success')
@@ -987,8 +1017,8 @@ def delete_class(class_id):
     ).first()
     if course:
         db.session.delete(course)
-        db.session.commit()
-        flash('Class removed successfully.', 'success')
+        if not safe_commit('Class removed successfully.'):
+            pass  # flash already shown by safe_commit
     else:
         flash('Class not found or access denied.', 'error')
         
@@ -1047,8 +1077,8 @@ def toggle_dormant(batch_id):
         batch.is_dormant = False
         batch.dormant_until = None
 
-    db.session.commit()
-    flash('Batch dormant mode settings saved successfully.', 'success')
+    if not safe_commit('Batch dormant mode settings saved successfully.'):
+        return redirect(url_for('teacher.edit_batch', batch_id=batch.id))
     return redirect(url_for('teacher.edit_batch', batch_id=batch.id))
 
 
@@ -1114,8 +1144,8 @@ def assign_roster_student():
             db.session.add(profile)
 
     entry.status = status
-    db.session.commit()
-    flash('Student roster entry updated successfully!', 'success')
+    if not safe_commit('Student roster entry updated successfully!'):
+        return redirect(url_for('dashboard'))
     return redirect(url_for('dashboard'))
 
 
@@ -1151,8 +1181,8 @@ def moderate_post():
     elif action == 'reject':
         post.status = 'Rejected'
 
-    db.session.commit()
-    flash(f'Post has been {post.status.lower()}ed.', 'success')
+    if not safe_commit(f'Post has been {post.status.lower()}ed.'):
+        return redirect(url_for('dashboard'))
     return redirect(url_for('dashboard'))
 
 
@@ -1166,12 +1196,20 @@ def add_marks(student_id):
     if current_user.role != 'teacher':
         return "Unauthorized", 403
 
-    topic_name = request.form['topic_name']
-    marks_obtained = int(request.form['marks_obtained'])
-    total_marks = int(request.form.get('total_marks', 100))
-    # Parse date from YYYY-MM-DD
-    test_date_str = request.form['test_date']
-    test_date = datetime.datetime.strptime(test_date_str, "%Y-%m-%d").date()
+    topic_name = request.form.get('topic_name', '').strip()
+    marks_obtained = safe_int(request.form.get('marks_obtained'))
+    total_marks = safe_int(request.form.get('total_marks', 100), default=100)
+    test_date_str = request.form.get('test_date', '').strip()
+
+    if not topic_name or marks_obtained is None or not test_date_str:
+        flash('Topic name, marks, and test date are required.', 'error')
+        return redirect(request.referrer or url_for('dashboard'))
+
+    try:
+        test_date = datetime.datetime.strptime(test_date_str, "%Y-%m-%d").date()
+    except ValueError:
+        flash('Invalid date format.', 'error')
+        return redirect(request.referrer or url_for('dashboard'))
 
     student = Student.query.get(student_id)
     if student:
@@ -1180,12 +1218,16 @@ def add_marks(student_id):
         record = TestRecord(student_id=student.id, topic_name=topic_name, marks_obtained=marks_obtained,
                             total_marks=total_marks, test_date=test_date)
         db.session.add(record)
-        db.session.commit()
+        if not safe_commit():
+            return redirect(request.referrer or url_for('dashboard'))
         return redirect(url_for('teacher.view_course', course_id=student.course_id))
     else:
         from app.models.assessment import Exam, Score
         student_profile = StudentProfile.query.get_or_404(student_id)
         batch = Batch.query.get(student_profile.batch_id)
+        if not batch:
+            flash('Batch not found.', 'error')
+            return redirect(url_for('dashboard'))
         if str(batch.course_class.user_id) != str(current_user.id):
             return "Unauthorized", 403
 
@@ -1202,7 +1244,8 @@ def add_marks(student_id):
         else:
             score.marks_obtained = marks_obtained
 
-        db.session.commit()
+        if not safe_commit():
+            return redirect(request.referrer or url_for('dashboard'))
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
 
@@ -1233,9 +1276,8 @@ def delete_homework(hw_id):
 
     HomeworkStatus.query.filter_by(homework_id=hw_id).delete()
     db.session.delete(hw)
-    db.session.commit()
-    
-    flash(f'Homework "{title}" deleted.', 'success')
+    if not safe_commit(f'Homework "{title}" deleted.'):
+        return redirect(url_for('teacher.view_course', course_id=course_id))
     return redirect(url_for('teacher.view_course', course_id=course_id))
 
 
@@ -1328,9 +1370,8 @@ def reply_to_interaction(interaction_id):
     interaction.reply = reply
     interaction.is_resolved = True
     interaction.resolved_at = datetime.datetime.now(datetime.UTC)
-    db.session.commit()
-    
-    flash('Response recorded and conversation marked resolved successfully!', 'success')
+    if not safe_commit('Response recorded and conversation marked resolved successfully!'):
+        return redirect(url_for('teacher.teacher_inbox'))
     return redirect(url_for('teacher.teacher_inbox'))
 
 
@@ -1397,11 +1438,9 @@ def link_student_by_code(batch_id):
             )
             db.session.add(sp)
 
-        db.session.commit()
-        flash(
-            f"Student '{student_user.display_name or student_user.username}' linked successfully.",
-            'success'
-        )
+        if not safe_commit(f"Student '{student_user.display_name or student_user.username}' linked successfully."):
+            flash("Failed to link student. Please try again.", 'error')
+            return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
     except Exception as exc:

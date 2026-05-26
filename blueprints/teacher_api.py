@@ -12,6 +12,7 @@ from sqlalchemy.orm import joinedload
 import datetime
 
 from app import Attendance, Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, QuizAttempt, StudentBadge, StudentProfile, StudentRoster, SyllabusTopic, TestScore, Topic, db, gemini_client, genai_types, get_ai_service_config, parse_ist, send_report_email, send_smart_email, to_ist, to_utc
+from app.helpers import safe_commit, safe_int
 from services.report_pdf import generate_monthly_report_pdf
 bp = Blueprint('teacher_api', __name__)
 
@@ -41,7 +42,7 @@ def schedule_create():
             if not b:
                 b = Batch(name="Default Batch", course_class_id=course_id)
                 db.session.add(b)
-                db.session.commit()
+                safe_commit()
             batch_id = b.id
         except Exception:
             return jsonify({'success': False, 'message': 'Error resolving batch'}), 400
@@ -87,7 +88,8 @@ def schedule_create():
         recurrence_pattern=recurrence_pattern
     )
     db.session.add(new_class)
-    db.session.commit()
+    if not safe_commit():
+        return jsonify({'success': False, 'message': 'Database error scheduling class.'}), 500
 
     return jsonify({
         'success': True,
@@ -325,12 +327,14 @@ def save_fee_settings():
     class_id = request.form.get('class_id')
     monthly_fee = request.form.get('monthly_fee', 0, type=int)
     if class_id:
-        course = db.session.get(CourseClass, int(class_id))
-        if course and str(course.user_id) == str(current_user.id):
-            course.monthly_fee = monthly_fee
-    
-    db.session.commit()
-    flash('Settings updated.', 'success')
+        cid = safe_int(class_id)
+        if cid:
+            course = db.session.get(CourseClass, cid)
+            if course and str(course.user_id) == str(current_user.id):
+                course.monthly_fee = monthly_fee
+
+    if not safe_commit('Settings updated.'):
+        pass  # flash already shown by safe_commit
     return redirect(url_for('teacher_api.teacher_ledger'))
 
 
@@ -375,7 +379,10 @@ def generate_dues():
 # Local import removed
     if current_user.role != 'teacher':
         return "Unauthorized", 403
-    class_id = int(request.form.get('class_id'))
+    class_id = safe_int(request.form.get('class_id'))
+    if not class_id:
+        flash('Invalid class selected.', 'error')
+        return redirect(url_for('teacher_api.teacher_ledger'))
     course = CourseClass.query.get_or_404(class_id)
     if str(course.user_id) != str(current_user.id):
         return "Unauthorized", 403
@@ -405,9 +412,8 @@ def generate_dues():
             db.session.add(record)
             created_count += 1
 
-    db.session.commit()
-    flash(
-        f'Generated dues for {created_count} student(s) for {current_month}.', 'success')
+    if not safe_commit(f'Generated dues for {created_count} student(s) for {current_month}.'):
+        pass  # safe_commit flashes error
     return redirect(url_for('teacher_api.teacher_ledger'))
 
 
@@ -427,8 +433,10 @@ def confirm_payment(ledger_id):
         flash('Payment can only be confirmed after the parent has claimed it.', 'error')
         return redirect(url_for('teacher_api.teacher_ledger'))
     record.status = 'confirmed'
-    db.session.commit()
-    
+    if not safe_commit():
+        flash('Failed to confirm payment.', 'error')
+        return redirect(url_for('teacher_api.teacher_ledger'))
+
     # Award Early Bird badge if applicable
     try:
         from utils.badge_logic import check_fee_badges
@@ -630,7 +638,7 @@ def dispatch_monthly_reports():
         })
 
     except (ValueError, TypeError) as e:
-        return jsonify({"success": False, "message": f"Invalid input data: {str(e)}"}), 400
+        return jsonify({"success": False, "message": "Invalid input data. Please check values and try again."}), 400
     except Exception as e:
         current_app.logger.exception("[dispatch_monthly_reports] Unhandled error")
         # Include the underlying error type so future "vague error" reports
@@ -684,13 +692,13 @@ def whatsapp_import():
                     class_code=secrets.token_hex(4).upper()
                 )
                 db.session.add(course)
-                db.session.commit()
+                safe_commit()
 
             batch = Batch.query.filter_by(course_class_id=course.id).first()
             if not batch:
                 batch = Batch(name="Morning Batch", course_class_id=course.id)
                 db.session.add(batch)
-                db.session.commit()
+                safe_commit()
             batch_id = batch.id
 
         # `_generate_family_code` is needed on main — StudentProfile requires a
@@ -706,7 +714,8 @@ def whatsapp_import():
                             account_status='active', family_access_code=_generate_family_code())
         db.session.add(s1)
         db.session.add(s2)
-        db.session.commit()
+        if not safe_commit():
+            return jsonify({'success': False, 'message': 'Failed to import students.'}), 500
 
         return jsonify({
             'success': True,
