@@ -8,7 +8,8 @@ import os
 
 from app import db, StudentProfile, User, CourseClass, Batch
 from app.models.student import WhatsAppOnboardingState
-from app.helpers import _generate_family_code, safe_commit
+from app.helpers import safe_commit
+from services.enrollment_service import create_whatsapp_student_profile
 
 # We try to import Twilio, if not installed yet, we'll log it
 try:
@@ -296,16 +297,12 @@ def whatsapp_webhook():
             db.session.flush() # get parent.id
         
         # 2. Create the student profile
-        family_code = _generate_family_code()
-        student = StudentProfile(
-            name=state.student_name,
+        student, family_code = create_whatsapp_student_profile(
             batch_id=state.batch_id,
+            student_name=state.student_name,
             parent_id=parent.id,
-            account_status='active',
-            family_access_code=family_code
         )
-        db.session.add(student)
-        
+
         # 3. Mark state as completed
         state.step = 'COMPLETED'
         safe_commit()
