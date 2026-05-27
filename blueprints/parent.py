@@ -7,8 +7,9 @@ from flask import (
 )
 from flask_login import login_required, current_user
 
-from app import Attendance, ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, ParentInteraction, db, gemini_client, genai_types, get_ai_service_config
+from app import Attendance, ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, ParentInteraction, db
 from app.helpers import safe_commit  # noqa: E402
+from services.ai_service import call_gemini, AIUnavailableError
 
 bp = Blueprint('parent', __name__)
 
@@ -87,16 +88,12 @@ def parent_dashboard():
         
         if cached:
             ai_narrative = cached
-        elif gemini_client:
+        else:
             try:
-                model_name, temp = get_ai_service_config(current_user)
-                response = gemini_client.models.generate_content(
-                    model=model_name or 'gemini-2.5-flash',
-                    contents=prompt,
-                    config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
-                )
-                ai_narrative = response.text.strip()
+                ai_narrative = call_gemini(current_user, prompt)
                 session[_cache_key] = ai_narrative
+            except AIUnavailableError:
+                pass
             except Exception as e:
                 current_app.logger.error(f"Gemini error in parent dashboard: {e}")
 

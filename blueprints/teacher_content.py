@@ -17,7 +17,8 @@ import uuid
 logger = logging.getLogger(__name__)
 
 bp = Blueprint('teacher_content', __name__)
-from app import Attendance, Batch, ClassSession, CourseClass, DashboardBatch, Enrollment, Exam, Homework, HomeworkStatus, Quiz, Score, StudentProfile, StudentRoster, StudyResource, SyllabusTopic, Topic, check_teacher_onboarding, db, gemini_client, genai_types, send_smart_email, supabase_client, AIGeneratedSet, GeneratedQuestion  # noqa: E402
+from app import Attendance, Batch, ClassSession, CourseClass, DashboardBatch, Enrollment, Exam, Homework, HomeworkStatus, Quiz, Score, StudentProfile, StudentRoster, StudyResource, SyllabusTopic, Topic, check_teacher_onboarding, db, send_smart_email, supabase_client, AIGeneratedSet, GeneratedQuestion  # noqa: E402
+from services.ai_service import call_gemini, AIUnavailableError, InsufficientCreditsError
 
 
 from app.decorators import require_ai_credits as _require_ai_credits  # noqa: E402
@@ -761,10 +762,6 @@ def delete_resource(resource_id):
 @bp.route('/ai/generate_quiz/<int:topic_id>', methods=['POST'])
 @login_required
 def generate_ai_quiz(topic_id):
-    # Local import removed
-    if not gemini_client:
-        return jsonify({'error': 'AI configuration missing (GEMINI_API_KEY).'}), 500
-
     topic = Topic.query.get_or_404(topic_id)
     
     prompt = f"""
@@ -782,16 +779,14 @@ def generate_ai_quiz(topic_id):
     """
 
     try:
-        response = gemini_client.models.generate_content(
-            model="gemini-3.0-flash",
-            contents=prompt,
-            config=genai_types.GenerateContentConfig(
-                response_mime_type="application/json"
-            )
+        import json
+        json_text = call_gemini(
+            current_user, prompt,
+            model_override="gemini-2.5-flash",
+            response_mime_type="application/json",
         )
-        
-        quiz_data = response.parsed
-        
+        quiz_data = json.loads(json_text)
+
         # Check if quiz already exists for this topic
         quiz = Quiz.query.filter_by(topic_id=topic_id).first()
         if quiz:
@@ -807,6 +802,8 @@ def generate_ai_quiz(topic_id):
         if not safe_commit():
             return jsonify({'error': 'Failed to save quiz'}), 500
         return jsonify({'success': True, 'quiz_id': quiz.id})
+    except AIUnavailableError:
+        return jsonify({'error': 'AI configuration missing (GEMINI_API_KEY).'}), 500
     except Exception:
         db.session.rollback()
         return jsonify({'error': 'Quiz generation failed'}), 500
@@ -963,9 +960,6 @@ def generate_ai_questions():
     if current_user.role != 'teacher':
         return jsonify({'error': 'Unauthorized'}), 403
 
-    if not gemini_client:
-        return jsonify({'error': 'AI configuration missing (GEMINI_API_KEY).'}), 500
-
     try:
         data = request.get_json() or {}
         batch_id = data.get('batch_id')
@@ -980,12 +974,6 @@ def generate_ai_questions():
 
         if count < 1 or count > 10:
             return jsonify({'error': 'Count must be between 1 and 10'}), 400
-
-        # Verify AI credits: 1 credit per question generated
-        if current_user.ai_credits is not None and current_user.ai_credits < count:
-            return jsonify({
-                'error': 'You have used all your AI credits. Upgrade to continue.'
-            }), 402
 
         # Verify batch ownership if batch_id is provided
         if batch_id:
@@ -1043,15 +1031,14 @@ def generate_ai_questions():
         Do not wrap the response in markdown blocks. Return raw JSON.
         """
 
-        response = gemini_client.models.generate_content(
-            model="gemini-3.0-flash",
-            contents=prompt,
-            config=genai_types.GenerateContentConfig(
-                response_mime_type="application/json"
-            )
-        )
         import json
-        result = json.loads(response.text.strip())
+        json_text = call_gemini(
+            current_user, prompt,
+            credits=count,
+            model_override="gemini-2.5-flash",
+            response_mime_type="application/json",
+        )
+        result = json.loads(json_text)
         questions_list = result.get('questions', [])
 
         if not questions_list:
@@ -1092,10 +1079,6 @@ def generate_ai_questions():
                 'marks_weight': gen_q.marks_weight
             })
 
-        # Deduct AI credits: 1 credit per question
-        if current_user.ai_credits is not None:
-            current_user.ai_credits = max(0, current_user.ai_credits - count)
-
         if not safe_commit():
             return jsonify({'error': 'Failed to save generated questions'}), 500
 
@@ -1107,6 +1090,10 @@ def generate_ai_questions():
             'questions': saved_questions
         }), 200
 
+    except InsufficientCreditsError as e:
+        return jsonify({'error': str(e)}), 402
+    except AIUnavailableError:
+        return jsonify({'error': 'AI configuration missing (GEMINI_API_KEY).'}), 500
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f"[AI GENERATE ERROR] {e}", exc_info=True)
@@ -1118,9 +1105,6 @@ def generate_ai_questions():
 def regenerate_single_question():
     if current_user.role != 'teacher':
         return jsonify({'error': 'Unauthorized'}), 403
-
-    if not gemini_client:
-        return jsonify({'error': 'AI configuration missing (GEMINI_API_KEY).'}), 500
 
     try:
         data = request.get_json() or {}
@@ -1140,12 +1124,6 @@ def regenerate_single_question():
         question = GeneratedQuestion.query.filter_by(id=question_id, set_id=set_id).first()
         if not question:
             return jsonify({'error': 'Question not found in the specified set'}), 404
-
-        # Verify AI credits: 1 credit per question regenerated
-        if current_user.ai_credits is not None and current_user.ai_credits < 1:
-            return jsonify({
-                'error': 'You have used all your AI credits. Upgrade to continue.'
-            }), 402
 
         # Build prompt for a single question regeneration
         prompt = f"""
@@ -1194,15 +1172,14 @@ def regenerate_single_question():
         Do not wrap the response in markdown blocks. Return raw JSON.
         """
 
-        response = gemini_client.models.generate_content(
-            model="gemini-3.0-flash",
-            contents=prompt,
-            config=genai_types.GenerateContentConfig(
-                response_mime_type="application/json"
-            )
-        )
         import json
-        q = json.loads(response.text.strip())
+        json_text = call_gemini(
+            current_user, prompt,
+            credits=1,
+            model_override="gemini-2.5-flash",
+            response_mime_type="application/json",
+        )
+        q = json.loads(json_text)
 
         # Update database record
         question.question_type = q.get('question_type', question.question_type)
@@ -1212,10 +1189,6 @@ def regenerate_single_question():
         question.step_by_step_solution = q.get('step_by_step_solution', '')
         question.sub_questions = q.get('sub_questions')
         question.marks_weight = int(q.get('marks_weight', 5 if question.question_type == 'case_study' else 3))
-
-        # Deduct AI credits: 1 credit
-        if current_user.ai_credits is not None:
-            current_user.ai_credits = max(0, current_user.ai_credits - 1)
 
         if not safe_commit():
             return jsonify({'error': 'Failed to save regenerated question'}), 500
@@ -1234,6 +1207,10 @@ def regenerate_single_question():
             }
         }), 200
 
+    except InsufficientCreditsError as e:
+        return jsonify({'error': str(e)}), 402
+    except AIUnavailableError:
+        return jsonify({'error': 'AI configuration missing (GEMINI_API_KEY).'}), 500
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f"[AI REGENERATE ERROR] {e}", exc_info=True)
