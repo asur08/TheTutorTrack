@@ -962,6 +962,9 @@ def create_app(test_config=None):
     from blueprints.payment import bp as payment_bp
     app.register_blueprint(payment_bp)
 
+    from blueprints.n8n_internal import n8n_internal_bp
+    app.register_blueprint(n8n_internal_bp)
+
     # --- Context Processors ---
     # Registers inject_teacher_courses (→ all_teacher_courses),
     # inject_teacher_notifications, inject_pending_approvals, and inject_globals

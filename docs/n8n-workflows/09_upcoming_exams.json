@@ -1,0 +1,210 @@
+{
+  "name": "09 — Upcoming Exam Reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 13 * * *"
+            }
+          ]
+        }
+      },
+      "id": "node-09-01",
+      "name": "Every day 7pm IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://thetutortrack.com/api/n8n/upcoming-exams?hours_ahead=24",
+        "options": {
+          "timeout": 15000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Internal-Token",
+              "value": "REPLACE_WITH_N8N_INTERNAL_SECRET"
+            }
+          ]
+        },
+        "onError": "continueErrorOutput"
+      },
+      "id": "node-09-02",
+      "name": "Poll upcoming exams",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false
+          },
+          "conditions": [
+            {
+              "id": "cond-09-01",
+              "leftValue": "={{ $json.count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        }
+      },
+      "id": "node-09-03",
+      "name": "Any exams tomorrow?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "exams",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "id": "node-09-04",
+      "name": "Split exam-student pairs",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [900, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {},
+          "conditions": [
+            {
+              "id": "cond-09-02",
+              "leftValue": "={{ $json.parent_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ]
+        }
+      },
+      "id": "node-09-05",
+      "name": "Has parent email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1120, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-09-01",
+              "name": "subject",
+              "value": "=Exam Tomorrow: {{ $json.exam_title }} — {{ $json.exam_date }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-09-02",
+              "name": "body",
+              "value": "=Dear Parent,\n\nThis is a reminder that {{ $json.student_name }} has an exam tomorrow:\n\n  Exam:    {{ $json.exam_title }}\n  Subject: {{ $json.class_name }}\n  Batch:   {{ $json.batch_name }}\n  Date:    {{ $json.exam_date }}\n\nPlease ensure {{ $json.student_name }} is well-prepared and well-rested.\n\nGood luck!\nTutorTrack",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-09-06",
+      "name": "Build email content",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [1340, 120]
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@thetutortrack.com",
+        "toEmail": "={{ $json.parent_email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "ccEmail": "={{ $json.teacher_email }}"
+        }
+      },
+      "id": "node-09-07",
+      "name": "Email parent",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1560, 120],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
+          "name": "TutorTrack SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "node-09-08",
+      "name": "No parent email — skip",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {},
+      "id": "node-09-09",
+      "name": "No exams tomorrow",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [900, 400]
+    }
+  ],
+  "connections": {
+    "Every day 7pm IST": {
+      "main": [
+        [{ "node": "Poll upcoming exams", "type": "main", "index": 0 }]
+      ]
+    },
+    "Poll upcoming exams": {
+      "main": [
+        [{ "node": "Any exams tomorrow?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Any exams tomorrow?": {
+      "main": [
+        [{ "node": "Split exam-student pairs", "type": "main", "index": 0 }],
+        [{ "node": "No exams tomorrow", "type": "main", "index": 0 }]
+      ]
+    },
+    "Split exam-student pairs": {
+      "main": [
+        [{ "node": "Has parent email?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Has parent email?": {
+      "main": [
+        [{ "node": "Build email content", "type": "main", "index": 0 }],
+        [{ "node": "No parent email — skip", "type": "main", "index": 0 }]
+      ]
+    },
+    "Build email content": {
+      "main": [
+        [{ "node": "Email parent", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "notes": "Runs at 7pm IST (1:30pm UTC) daily. Polls /api/n8n/upcoming-exams?hours_ahead=24 to get exams within the next 24 hours. The endpoint expands each exam into one row per enrolled student, so SplitOut yields individual student-exam pairs. Skips students with no parent email."
+  }
+}

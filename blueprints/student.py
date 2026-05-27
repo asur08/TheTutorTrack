@@ -168,6 +168,32 @@ def claim_paid(ledger_id):
     record.status = 'claimed_paid'
     if not safe_commit('Payment claim submitted. Your teacher will verify it shortly.'):
         pass  # safe_commit flashes error
+    else:
+        # Notify teacher via n8n that student has claimed offline payment
+        try:
+            from app.services.payment_service import payment_service
+            from app import CourseClass, User
+            course = CourseClass.query.get(record.class_id)
+            teacher = User.query.get(course.user_id) if course else None
+            student = StudentProfile.query.get(record.student_id)
+            payment_service.fire_n8n_fee_event({
+                "event": "fee_claimed",
+                "payment_id": None,
+                "ledger_id": record.id,
+                "student_name": student.name if student else f"Student #{record.student_id}",
+                "amount_inr": record.amount_due,
+                "month_year": record.month_year,
+                "class_name": (
+                    f"Grade {course.grade_level} — {course.subject}" if course else "Unknown"
+                ),
+                "teacher_email": teacher.username if teacher else None,
+                "teacher_name": (
+                    (teacher.display_name or teacher.username) if teacher else None
+                ),
+            })
+        except Exception as _exc:
+            import logging
+            logging.getLogger(__name__).warning("fee_claimed n8n trigger failed: %s", _exc)
     return redirect(url_for('student.student_fees'))
 
 @bp.route('/student/sample-quiz')
