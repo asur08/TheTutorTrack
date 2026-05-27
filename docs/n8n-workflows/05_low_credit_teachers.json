@@ -1,0 +1,171 @@
+{
+  "name": "05 — Low AI Credit Warning",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 3 * * *"
+            }
+          ]
+        }
+      },
+      "id": "node-05-01",
+      "name": "Every day 9am IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://thetutortrack.com/api/n8n/low-credit-teachers",
+        "options": {
+          "timeout": 15000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Internal-Token",
+              "value": "REPLACE_WITH_N8N_INTERNAL_SECRET"
+            }
+          ]
+        },
+        "onError": "continueErrorOutput"
+      },
+      "id": "node-05-02",
+      "name": "Poll low-credit teachers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false
+          },
+          "conditions": [
+            {
+              "id": "cond-05-01",
+              "leftValue": "={{ $json.count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        }
+      },
+      "id": "node-05-03",
+      "name": "Any low-credit?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "teachers",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "id": "node-05-04",
+      "name": "Split teachers",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [900, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-05-01",
+              "name": "subject",
+              "value": "=TutorTrack: You have only {{ $json.ai_credits }} AI credit(s) left",
+              "type": "string"
+            },
+            {
+              "id": "assign-05-02",
+              "name": "body",
+              "value": "=Hi {{ $json.teacher_name }},\n\nYour TutorTrack account currently has only {{ $json.ai_credits }} AI credit(s) remaining on your {{ $json.plan_type }} plan.\n\nAI credits are used for features like lesson plan generation, homework suggestions, and student performance summaries.\n\nTo continue using AI features without interruption, please top up your credits or upgrade your plan:\nhttps://thetutortrack.com/billing\n\nThe TutorTrack Team",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-05-05",
+      "name": "Build email content",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [1120, 200]
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@thetutortrack.com",
+        "toEmail": "={{ $json.teacher_email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {}
+      },
+      "id": "node-05-06",
+      "name": "Email teacher",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1340, 200],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
+          "name": "TutorTrack SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "node-05-07",
+      "name": "All credits OK",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [900, 400]
+    }
+  ],
+  "connections": {
+    "Every day 9am IST": {
+      "main": [
+        [{ "node": "Poll low-credit teachers", "type": "main", "index": 0 }]
+      ]
+    },
+    "Poll low-credit teachers": {
+      "main": [
+        [{ "node": "Any low-credit?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Any low-credit?": {
+      "main": [
+        [{ "node": "Split teachers", "type": "main", "index": 0 }],
+        [{ "node": "All credits OK", "type": "main", "index": 0 }]
+      ]
+    },
+    "Split teachers": {
+      "main": [
+        [{ "node": "Build email content", "type": "main", "index": 0 }]
+      ]
+    },
+    "Build email content": {
+      "main": [
+        [{ "node": "Email teacher", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "notes": "Polls /api/n8n/low-credit-teachers daily at 9am IST. Default threshold=3 credits. Teachers with ai_credits <= 3 receive a top-up nudge email. Adjust threshold via query param in HTTP Request URL."
+  }
+}

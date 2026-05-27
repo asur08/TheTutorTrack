@@ -1,0 +1,173 @@
+{
+  "name": "04 — Overdue Fee Reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 3 * * *"
+            }
+          ]
+        }
+      },
+      "id": "node-04-01",
+      "name": "Every day 9am IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://thetutortrack.com/api/n8n/overdue-fees",
+        "options": {
+          "timeout": 15000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Internal-Token",
+              "value": "REPLACE_WITH_N8N_INTERNAL_SECRET"
+            }
+          ]
+        },
+        "onError": "continueErrorOutput"
+      },
+      "id": "node-04-02",
+      "name": "Poll overdue fees",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false
+          },
+          "conditions": [
+            {
+              "id": "cond-04-01",
+              "leftValue": "={{ $json.count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        }
+      },
+      "id": "node-04-03",
+      "name": "Any overdue?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "fees",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "id": "node-04-04",
+      "name": "Split fees",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [900, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-04-01",
+              "name": "subject",
+              "value": "=Reminder: Fee overdue for {{ $json.student_name }} ({{ $json.days_overdue }} days)",
+              "type": "string"
+            },
+            {
+              "id": "assign-04-02",
+              "name": "body",
+              "value": "=Dear Parent,\n\nThis is a reminder that the tuition fee of ₹{{ $json.amount_inr }} for {{ $json.student_name }} ({{ $json.class_name }}) was due on {{ $json.due_date }} and is now {{ $json.days_overdue }} day(s) overdue.\n\nPlease log in to TutorTrack and complete the payment at your earliest convenience.\n\nThank you,\n{{ $json.teacher_name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-04-05",
+      "name": "Build email content",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [1120, 200]
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@thetutortrack.com",
+        "toEmail": "={{ $json.parent_email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "ccEmail": "={{ $json.teacher_email }}"
+        }
+      },
+      "id": "node-04-06",
+      "name": "Email parent",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1340, 200],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
+          "name": "TutorTrack SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "node-04-07",
+      "name": "No overdue fees",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [900, 400]
+    }
+  ],
+  "connections": {
+    "Every day 9am IST": {
+      "main": [
+        [{ "node": "Poll overdue fees", "type": "main", "index": 0 }]
+      ]
+    },
+    "Poll overdue fees": {
+      "main": [
+        [{ "node": "Any overdue?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Any overdue?": {
+      "main": [
+        [{ "node": "Split fees", "type": "main", "index": 0 }],
+        [{ "node": "No overdue fees", "type": "main", "index": 0 }]
+      ]
+    },
+    "Split fees": {
+      "main": [
+        [{ "node": "Build email content", "type": "main", "index": 0 }]
+      ]
+    },
+    "Build email content": {
+      "main": [
+        [{ "node": "Email parent", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "notes": "Polls /api/n8n/overdue-fees daily at 9am IST (3:30am UTC). Emails parent CC teacher for each overdue ledger row. Requires: N8N_INTERNAL_SECRET set on Flask server, SMTP credential configured in n8n."
+  }
+}

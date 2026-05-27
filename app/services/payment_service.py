@@ -1,7 +1,9 @@
 from __future__ import annotations
-import razorpay
+import hashlib
+import hmac
 import os
 import logging
+import razorpay
 from flask import current_app
 
 logger = logging.getLogger(__name__)
@@ -128,5 +130,46 @@ class RazorpayService:
         except Exception as e:
             logger.error(f"Razorpay subscription verification error: {e}")
             return False
+
+    def verify_webhook_signature(self, payload_body: bytes, signature: str) -> bool:
+        """
+        Verify Razorpay webhook signature using HMAC-SHA256.
+        Set RAZORPAY_WEBHOOK_SECRET in env to match your Razorpay dashboard webhook secret.
+        """
+        webhook_secret = os.environ.get("RAZORPAY_WEBHOOK_SECRET", "")
+        if not webhook_secret:
+            logger.warning(
+                "RAZORPAY_WEBHOOK_SECRET not configured — cannot verify webhook. "
+                "Set it in .env to match your Razorpay dashboard webhook secret."
+            )
+            return False
+        expected = hmac.new(
+            webhook_secret.encode("utf-8"), payload_body, hashlib.sha256
+        ).hexdigest()
+        return hmac.compare_digest(expected, signature)
+
+    def fire_n8n_fee_event(self, payload: dict) -> bool:
+        """
+        POST a fee lifecycle event to n8n webhook. Non-blocking best-effort — never raises.
+        Set N8N_FEE_WEBHOOK in env to the n8n Webhook Trigger node URL.
+
+        payload["event"] differentiates event types in n8n:
+          - "fee_paid"    — Razorpay payment confirmed (online)
+          - "fee_claimed" — Student claims offline payment; teacher must verify
+        """
+        webhook_url = os.environ.get("N8N_FEE_WEBHOOK")
+        if not webhook_url:
+            logger.debug("N8N_FEE_WEBHOOK not set — skipping n8n notification")
+            return False
+        try:
+            import requests
+            resp = requests.post(webhook_url, json=payload, timeout=5)
+            if not resp.ok:
+                logger.warning("n8n fee webhook returned HTTP %s", resp.status_code)
+            return resp.ok
+        except Exception as exc:
+            logger.warning("n8n fee webhook failed (non-fatal): %s", exc)
+            return False
+
 
 payment_service = RazorpayService()

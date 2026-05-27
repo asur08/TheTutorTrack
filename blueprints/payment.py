@@ -6,11 +6,39 @@ import os
 
 bp = Blueprint('payment', __name__, url_prefix='/payment')
 
-from app import FeeLedger, StudentProfile, db  # noqa: E402
+from app import CourseClass, FeeLedger, StudentProfile, User, db  # noqa: E402
 from app.helpers import safe_commit  # noqa: E402
 import logging  # noqa: E402
 
 logger = logging.getLogger(__name__)
+
+
+def _fire_fee_event_webhook(
+    ledger: "FeeLedger", payment_id: str, *, event: str = "fee_paid"
+) -> None:
+    """Build fee event payload and fire to n8n. Never raises — best-effort only."""
+    try:
+        student = StudentProfile.query.get(ledger.student_id)
+        course = CourseClass.query.get(ledger.class_id)
+        teacher = User.query.get(course.user_id) if course else None
+        payload = {
+            "event": event,
+            "payment_id": payment_id,
+            "ledger_id": ledger.id,
+            "student_name": student.name if student else f"Student #{ledger.student_id}",
+            "amount_inr": ledger.amount_due,
+            "month_year": ledger.month_year,
+            "class_name": (
+                f"Grade {course.grade_level} — {course.subject}" if course else "Unknown"
+            ),
+            "teacher_email": teacher.username if teacher else None,
+            "teacher_name": (
+                (teacher.display_name or teacher.username) if teacher else None
+            ),
+        }
+        payment_service.fire_n8n_fee_event(payload)
+    except Exception as exc:
+        logger.warning("_fire_fee_event_webhook: failed to build/send payload: %s", exc)
 
 @bp.route('/checkout/<string:payment_type>/<int:item_id>')
 @login_required
@@ -91,6 +119,8 @@ def verify():
                     ledger.status = "confirmed"
                     if not safe_commit():
                         return jsonify({"status": "error", "message": "Failed to confirm fee payment."}), 500
+                    # Notify teacher via n8n (non-blocking — never fails the response)
+                    _fire_fee_event_webhook(ledger, payment_id, event="fee_paid")
                     return jsonify({"status": "success", "redirect": url_for('parent.parent_dashboard')})
             
             elif payment_type == "subscription_upgrade":
@@ -192,3 +222,78 @@ def verify_subscription():
     except Exception as e:
         logger.error("Subscription verification failed: %s", e, exc_info=True)
         return jsonify({"status": "error", "message": "Verification failed. Contact support."}), 500
+
+
+@bp.route('/razorpay-webhook', methods=['POST'])
+def razorpay_webhook():
+    """
+    Server-side Razorpay webhook — called directly by Razorpay after payment capture.
+    More reliable than frontend-only verification: works even if user's browser crashes.
+
+    Configure in Razorpay Dashboard → Webhooks:
+      URL: https://thetutortrack.com/payment/razorpay-webhook
+      Events: payment.captured, order.paid
+      Secret: set RAZORPAY_WEBHOOK_SECRET in .env to the same value
+    """
+    payload_body = request.get_data()
+    signature = request.headers.get("X-Razorpay-Signature", "")
+
+    if not payment_service.verify_webhook_signature(payload_body, signature):
+        logger.warning("[SECURITY] Razorpay webhook signature verification failed")
+        return jsonify({"status": "ignored", "reason": "invalid signature"}), 400
+
+    try:
+        event = request.get_json(force=True) or {}
+        event_type = event.get("event")
+
+        if event_type not in ("payment.captured", "order.paid"):
+            # Accept but ignore events we don't handle
+            return jsonify({"status": "ok", "reason": f"event {event_type!r} not handled"}), 200
+
+        # payment.captured payload: event.payload.payment.entity
+        # order.paid payload:       event.payload.order.entity + payment.entity
+        if event_type == "payment.captured":
+            payment_entity = event.get("payload", {}).get("payment", {}).get("entity", {})
+            order_id = payment_entity.get("order_id")
+            payment_id = payment_entity.get("id")
+        else:  # order.paid
+            order_entity = event.get("payload", {}).get("order", {}).get("entity", {})
+            payment_entity = event.get("payload", {}).get("payment", {}).get("entity", {})
+            order_id = order_entity.get("id")
+            payment_id = payment_entity.get("id")
+
+        if not order_id or not payment_id:
+            logger.warning("Razorpay webhook missing order_id or payment_id")
+            return jsonify({"status": "ok"}), 200
+
+        # Fetch the order from Razorpay to get notes
+        order = payment_service.client.order.fetch(order_id)
+        notes = order.get("notes", {})
+        payment_type = notes.get("payment_type")
+        item_id = notes.get("item_id")
+
+        if payment_type == "student_fee" and item_id:
+            ledger = FeeLedger.query.get(int(item_id))
+            if ledger and ledger.status != "confirmed":
+                ledger.status = "confirmed"
+                if safe_commit():
+                    logger.info(
+                        "Razorpay webhook: fee ledger %s confirmed via %s",
+                        ledger.id, payment_id,
+                    )
+                    _fire_fee_event_webhook(ledger, payment_id, event="fee_paid")
+                else:
+                    logger.error("Razorpay webhook: DB commit failed for ledger %s", ledger.id)
+
+        elif payment_type == "premium_insight" and item_id:
+            child = StudentProfile.query.get(int(item_id))
+            if child and not child.has_deep_insight:
+                child.has_deep_insight = True
+                safe_commit()
+
+        return jsonify({"status": "ok"}), 200
+
+    except Exception as exc:
+        logger.error("Razorpay webhook processing error: %s", exc, exc_info=True)
+        # Always return 200 to Razorpay — retries on 4xx/5xx
+        return jsonify({"status": "ok", "note": "processing error logged"}), 200
