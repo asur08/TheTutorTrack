@@ -7,6 +7,12 @@ from flask import (
 from flask_login import login_required, current_user
 
 from app.helpers import safe_commit  # noqa: E402
+from services.ai_service import (
+    AIUnavailableError,
+    InsufficientCreditsError,
+    call_gemini,
+    stream_gemini,
+)
 
 bp = Blueprint('api', __name__)
 
@@ -38,8 +44,7 @@ def create_student_api():
         return jsonify({"error": "Bad Request", "message": "Missing required field: classId or student details"}), 400
 
     # Ensure context exists
-    from app import Batch, CourseClass, Student, StudentProfile, db
-    from blueprints.teacher import _generate_family_code
+    from app import Batch, CourseClass, Student, StudentProfile, db, _generate_family_code
 
     batch = db.session.get(Batch, class_id)
     if batch:
@@ -174,24 +179,10 @@ def _build_assistant_prompt(preferred_language: str) -> str:
     )
 
 
-def jls_extract_def():
-    return 'gemini-3-flash'
-
-
 @bp.route('/api/platform-assistant/query', methods=['POST'])
 @login_required
 def assistant_query():
-    from app import gemini_client, get_ai_service_config
-    import google.genai.types as genai_types
-    import google.genai as genai
     from flask import Response, stream_with_context
-    import os
-
-    gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-    client = gemini_client or (genai.Client(api_key=gemini_key) if gemini_key else None)
-
-    if not client:
-        return jsonify({"error": "AI not configured"}), 500
 
     data = request.get_json() or {}
     query = (data.get('query') or '').strip()
@@ -206,19 +197,13 @@ def assistant_query():
     try:
         def generate():
             try:
-                jls_extract_var = jls_extract_def()
-                response_stream = client.models.generate_content_stream(
-                    model=jls_extract_var,
-                    contents=query,
-                    config=genai_types.GenerateContentConfig(
-                        system_instruction=system_prompt,
-                        temperature=0.5,
-                        max_output_tokens=600
-                    )
-                )
-                for chunk in response_stream:
-                    if chunk.text:
-                        yield chunk.text
+                for chunk in stream_gemini(
+                    query,
+                    system_instruction=system_prompt,
+                    temperature=0.5,
+                    max_output_tokens=600,
+                ):
+                    yield chunk
             except Exception as e:
                 current_app.logger.error(f"AI Assistant Stream Generation Error: {e}")
                 yield "Cheruthayi onnu paali! Onnude noku."
@@ -272,35 +257,23 @@ def contact_submit():
 @bp.route('/ai_insight/<int:student_id>', methods=['GET'])
 @login_required
 def ai_insight(student_id):
-    from app import db, Student, TestRecord, gemini_client, genai_types, get_ai_service_config
-    
+    from app import db, Student, TestRecord
+
     if current_user.role != 'teacher':
         return jsonify({"error": "Unauthorized"}), 403
 
     student = Student.query.get_or_404(student_id)
-    # verify ownership: student's course user_id must match current_user.id
     if str(student.course.user_id) != str(current_user.id):
         return jsonify({"error": "Unauthorized"}), 403
 
-    # Check credit balance
-    if current_user.ai_credits is None or current_user.ai_credits <= 0:
-        return jsonify({
-            "error": "You have used all your AI credits. Please upgrade your plan to continue using AI student insights."
-        }), 402
-
-    # Fetch last 5 test scores for this student
     records = TestRecord.query.filter_by(student_id=student_id).order_by(TestRecord.test_date.desc()).limit(5).all()
-
     if not records:
         return jsonify({"error": f"No test records found for student {student.name}. Add a test record first."}), 404
 
-    # Format data for prompt
-    marks_summary = []
-    for r in reversed(records): # Reverse to be chronological for AI
-        marks_summary.append(f"- {r.test_date} ({r.topic_name}): {r.marks_obtained}/{r.total_marks}")
-    
-    marks_text = "\n".join(marks_summary)
-    
+    marks_text = "\n".join(
+        f"- {r.test_date} ({r.topic_name}): {r.marks_obtained}/{r.total_marks}"
+        for r in reversed(records)
+    )
     prompt = (
         f"Analyze these test marks for student {student.name}. "
         f"Identify the overall performance trend and give ONE concise, actionable teaching suggestion.\n\n"
@@ -308,19 +281,13 @@ def ai_insight(student_id):
     )
 
     try:
-        model_name, temp = get_ai_service_config(current_user)
-        response = gemini_client.models.generate_content(
-            model=model_name or 'gemini-3.0-flash',
-            contents=prompt,
-            config=genai_types.GenerateContentConfig(temperature=temp or 0.4)
-        )
-        insight_text = response.text.strip()
-        
-        # Deduct 1 credit on success
-        current_user.ai_credits = max(0, (current_user.ai_credits or 0) - 1)
-        safe_commit()  # best-effort credit deduction; don't block insight delivery
-        
+        insight_text = call_gemini(current_user, prompt, credits=1, default_model='gemini-2.5-flash')
+        safe_commit()
         return jsonify({"insight": insight_text})
+    except InsufficientCreditsError as e:
+        return jsonify({"error": str(e)}), 402
+    except AIUnavailableError:
+        return jsonify({"error": "AI not configured. Please contact support."}), 500
     except Exception as e:
         current_app.logger.error(f"Gemini error in ai_insight: {e}")
         return jsonify({"error": "Failed to generate insight. Please try again."}), 500

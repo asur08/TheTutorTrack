@@ -11,7 +11,8 @@ from flask_login import login_required, current_user
 from sqlalchemy.orm import joinedload
 import datetime
 
-from app import Attendance, Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, QuizAttempt, StudentBadge, StudentProfile, StudentRoster, SyllabusTopic, TestScore, Topic, db, gemini_client, genai_types, get_ai_service_config, parse_ist, send_report_email, send_smart_email, to_ist, to_utc
+from app import Attendance, Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, QuizAttempt, StudentBadge, StudentProfile, StudentRoster, SyllabusTopic, TestScore, Topic, db, parse_ist, send_report_email, send_smart_email, to_ist, to_utc
+from services.ai_service import call_gemini, AIUnavailableError
 from app.helpers import safe_commit, safe_int
 from services.report_pdf import generate_monthly_report_pdf
 bp = Blueprint('teacher_api', __name__)
@@ -566,19 +567,12 @@ def dispatch_monthly_reports():
                 f"Showing great progress. Focus on consistent practice "
                 f"in recent quiz topics.{remark_str}"
             )
-            if gemini_client:
-                try:
-                    model_name, temp = get_ai_service_config(current_user)
-                    response = gemini_client.models.generate_content(
-                        model=model_name or 'gemini-1.5-flash',
-                        contents=prompt,
-                        config=genai_types.GenerateContentConfig(
-                            temperature=temp or 0.4
-                        ),
-                    )
-                    ai_narrative = response.text.strip()
-                except Exception as e:
-                    current_app.logger.warning("Gemini error in dispatch: %s", e)
+            try:
+                ai_narrative = call_gemini(current_user, prompt, default_model='gemini-1.5-flash')
+            except AIUnavailableError:
+                pass
+            except Exception as e:
+                current_app.logger.warning("Gemini error in dispatch: %s", e)
 
             # Generate PDF
             try:
