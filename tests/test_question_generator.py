@@ -34,9 +34,7 @@ def test_ai_question_generator_flow(client, db, monkeypatch):
     mock_gemini.models.generate_content.return_value = mock_response_generate
     
     import app
-    import blueprints.teacher_content
     monkeypatch.setattr(app, "gemini_client", mock_gemini)
-    monkeypatch.setattr(blueprints.teacher_content, "gemini_client", mock_gemini)
 
     # 2. Setup mock data (teacher, course, batch)
     client.application.config['UPLOAD_FOLDER'] = 'uploads'

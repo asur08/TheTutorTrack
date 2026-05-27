@@ -114,6 +114,18 @@ def test_ai_insight_no_credits(client, db):
         course_id=course.id
     )
     db.session.add(student)
+    db.session.flush()
+    
+    # Add a test record to prevent 404 (no records) in the API
+    import datetime
+    record = TestRecord(
+        student_id=student.id,
+        topic_name="Vectors",
+        marks_obtained=85,
+        total_marks=100,
+        test_date=datetime.date(2026, 5, 20)
+    )
+    db.session.add(record)
     db.session.commit()
     
     _login_as(client, teacher)
