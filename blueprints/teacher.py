@@ -11,8 +11,17 @@ from flask_login import login_required, current_user
 import datetime
 import secrets
 
-from app import Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, Homework, HomeworkStatus, MasterSyllabus, Student, StudentPost, StudentProfile, StudentRoster, SyllabusTopic, TeacherCode, TestRecord, Topic, User, ParentInteraction, _generate_family_code, db, supabase_client, to_ist
+from app import Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, Homework, HomeworkStatus, MasterSyllabus, Student, StudentPost, StudentProfile, StudentRoster, SyllabusTopic, TeacherCode, TestRecord, Topic, User, ParentInteraction, db, supabase_client, to_ist
 from app.helpers import safe_commit, safe_int
+from services.enrollment_service import (
+    approve_enrollment,
+    bulk_enroll_from_csv,
+    enroll_student_to_batch,
+    enroll_student_to_course,
+    link_student_by_code as svc_link_student_by_code,
+    reject_enrollment,
+    remove_student,
+)
 bp = Blueprint('teacher', __name__)
 
 # ---------------------------------------------------------------------------
@@ -222,38 +231,18 @@ def student_records():
             if str(batch.course_class.user_id) != str(current_user.id):
                 return jsonify({"error": "Forbidden", "message": "You do not have permission to modify this batch"}), 403
 
-            # Plan limit enforcement
-            from app.plan_limits import can_add_student
-            allowed, reason = can_add_student(current_user)
-            if not allowed:
-                return jsonify({"error": "Forbidden", "message": reason}), 403
-
-            student_name = data.get('student_name')
-            roll_number = data.get('roll_number')
+            student_name = data.get('student_name', '')
             parent_contact = data.get('parent_contact') or data.get('parent_phone')
 
-            if not student_name or not student_name.strip():
-                return jsonify({"error": "Bad Request", "message": "Missing student_name"}), 400
-
-            student_name = student_name.strip()
-
-            # Enforce duplicate check in this batch
-            existing_student = StudentProfile.query.filter_by(batch_id=batch_id, name=student_name).first()
-            if existing_student:
-                return jsonify({"error": "Bad Request", "message": f"Student '{student_name}' is already enrolled in this batch."}), 400
-
-            family_code = _generate_family_code()
-            sp = StudentProfile(
-                name=student_name,
-                age=None,
-                batch_id=batch_id,
-                parent_phone=parent_contact if parent_contact else None,
-                family_access_code=family_code,
-                account_status='pending'
-            )
-            db.session.add(sp)
-            if not safe_commit():
-                return jsonify({"error": "Internal Server Error", "message": "Failed to enroll student."}), 500
+            try:
+                sp, family_code = enroll_student_to_batch(
+                    current_user, batch, student_name,
+                    parent_phone=parent_contact or None,
+                )
+            except ValueError as exc:
+                msg = str(exc)
+                status = 403 if "limit" in msg.lower() or "plan" in msg.lower() else 400
+                return jsonify({"error": "Bad Request", "message": msg}), status
 
             return jsonify({
                 "success": True,
@@ -451,29 +440,15 @@ def add_student(course_id):
     if current_user.role != 'teacher' or str(course.user_id) != str(current_user.id):
         return "Unauthorized", 403
 
-    # Plan limit enforcement
-    from app.plan_limits import can_add_student
-    allowed, reason = can_add_student(current_user)
-    if not allowed:
-        flash(reason, 'error')
-        return redirect(url_for('teacher.view_course', course_id=course_id))
-
     name = request.form.get('student_name', '').strip()
-    if not name:
-        flash('Student name is required.', 'error')
-        return redirect(url_for('teacher.view_course', course_id=course_id))
     roll_number = request.form.get('roll_number', '')
     parent_phone = request.form.get('parent_phone', '')
 
-    existing_student = Student.query.filter_by(course_id=course_id, name=name).first()
-    if existing_student:
-        flash(f'Student "{name}" is already enrolled in this class.', 'error')
-        return redirect(url_for('teacher.view_course', course_id=course_id))
-
-    new_student = Student(name=name, roll_number=roll_number,
-                          parent_phone=parent_phone, course_id=course_id)
-    db.session.add(new_student)
-    safe_commit()
+    try:
+        enroll_student_to_course(current_user, course, name,
+                                 roll_number=roll_number, parent_phone=parent_phone)
+    except ValueError as exc:
+        flash(str(exc), 'error')
     return redirect(url_for('teacher.view_course', course_id=course_id))
 
 
@@ -770,37 +745,16 @@ def add_student_to_batch(batch_id):
     if str(batch.course_class.user_id) != str(current_user.id):
         return "Unauthorized", 403
 
-    # Plan limit enforcement
-    from app.plan_limits import can_add_student
-    allowed, reason = can_add_student(current_user)
-    if not allowed:
-        flash(reason, 'error')
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
-
     name = request.form.get('student_name', '').strip()
     age_raw = request.form.get('age', '').strip()
     parent_phone = request.form.get('parent_phone', '').strip()
-    if not name:
-        flash('Student name is required.', 'error')
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+    age = int(age_raw) if age_raw.isdigit() else None
 
-    existing_student = StudentProfile.query.filter_by(batch_id=batch_id, name=name).first()
-    if existing_student:
-        flash(f'Student "{name}" is already enrolled in this batch.', 'error')
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
-
-    family_code = _generate_family_code()
-    sp = StudentProfile(
-        name=name,
-        age=int(age_raw) if age_raw.isdigit() else None,
-        batch_id=batch_id,
-        parent_phone=parent_phone if parent_phone else None,
-        family_access_code=family_code,
-        account_status='pending'
-    )
-    db.session.add(sp)
-    if not safe_commit(f'Student "{name}" added. Share Family Code: {family_code}'):
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+    try:
+        enroll_student_to_batch(current_user, batch, name,
+                                age=age, parent_phone=parent_phone or None)
+    except ValueError as exc:
+        flash(str(exc), 'error')
     return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
 
@@ -823,80 +777,10 @@ def bulk_onboard(batch_id):
         flash('Please upload a valid CSV file.', 'error')
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
-    import csv
-    import io
-    
     try:
-        # Read the file content
-        stream = io.StringIO(file.stream.read().decode("utf-8-sig"), newline=None)
-        csv_reader = csv.reader(stream)
-        
-        # Check headers
-        header = next(csv_reader, None)
-        if not header:
-            flash('The CSV file is empty.', 'error')
-            return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
-        
-        rows = []
-        # Basic normalization to see if header exists
-        h0 = str(header[0]).lower().strip()
-        if 'name' in h0 or 'roll' in h0 or 'student' in h0:
-            pass # Skip header row
-        else:
-            rows.append(header) # Treat it as actual data
-            
-        for r in csv_reader:
-            if r:
-                rows.append(r)
-                
-        if not rows:
-            flash('No student records found in the CSV.', 'error')
-            return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
-
-        from app.plan_limits import can_add_student
-        
-        success_count = 0
-        skipped_count = 0
-        limit_reached = False
-        reason = ""
-        
-        for row in rows:
-            if not row:
-                continue
-            name = str(row[0]).strip()
-            if not name:
-                skipped_count += 1
-                continue
-                
-            # Parse age
-            age = None
-            if len(row) > 1:
-                age_str = str(row[1]).strip()
-                if age_str.isdigit():
-                    age = int(age_str)
-                    
-            # Check tier limit
-            allowed, limit_reason = can_add_student(current_user)
-            if not allowed:
-                limit_reached = True
-                reason = limit_reason
-                break
-                
-            family_code = _generate_family_code()
-            sp = StudentProfile(
-                name=name,
-                age=age,
-                batch_id=batch_id,
-                family_access_code=family_code,
-                account_status='pending'
-            )
-            db.session.add(sp)
-            success_count += 1
-
-        if not safe_commit():
-            flash("Failed to save bulk onboarding data. Please try again.", 'error')
-            return redirect(request.referrer or url_for('teacher.teacher_dashboard'))
-
+        success_count, skipped_count, limit_reached, reason = bulk_enroll_from_csv(
+            current_user, batch, file.stream
+        )
         if limit_reached:
             flash(f"Successfully onboarded {success_count} students. Limit reached: {reason}", 'warning')
         else:
@@ -904,12 +788,10 @@ def bulk_onboard(batch_id):
             if skipped_count > 0:
                 msg += f" (Skipped {skipped_count} invalid records)"
             flash(msg, 'success')
-            
-    except Exception as e:
-        db.session.rollback()
-        current_app.logger.error("CSV parsing error: %s", e, exc_info=True)
-        flash("Error parsing CSV. Please check the file format and try again.", 'error')
-        
+    except (ValueError, RuntimeError) as exc:
+        current_app.logger.error("Bulk enroll error: %s", exc, exc_info=True)
+        flash(str(exc), 'error')
+
     return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
 
@@ -920,13 +802,11 @@ def approve_request(enrollment_id):
     if current_user.role != 'teacher':
         return "Unauthorized", 403
 
-    enrollment = Enrollment.query.get_or_404(enrollment_id)
-    if str(enrollment.course.user_id) != str(current_user.id):
-        return "Unauthorized", 403
-
-    enrollment.status = 'approved'
-    if not safe_commit(f'Approved student {enrollment.student_user.username}.'):
-        return redirect(url_for('dashboard'))
+    ok, msg = approve_enrollment(current_user, enrollment_id)
+    if not ok:
+        if msg == "Enrollment request not found.":
+            abort(404)
+        flash(msg, 'error')
     return redirect(url_for('dashboard'))
 
 
@@ -937,13 +817,11 @@ def reject_request(enrollment_id):
     if current_user.role != 'teacher':
         return "Unauthorized", 403
 
-    enrollment = Enrollment.query.get_or_404(enrollment_id)
-    if str(enrollment.course.user_id) != str(current_user.id):
-        return "Unauthorized", 403
-
-    db.session.delete(enrollment)
-    if not safe_commit('Rejected student request.'):
-        return redirect(url_for('dashboard'))
+    ok, msg = reject_enrollment(current_user, enrollment_id)
+    if not ok:
+        if msg == "Enrollment request not found.":
+            abort(404)
+        flash(msg, 'error')
     return redirect(url_for('dashboard'))
 
 
@@ -957,51 +835,20 @@ def delete_student_from_roster(student_id):
         flash('Permission denied.', 'error')
         return redirect(url_for('dashboard'))
         
-    s = StudentProfile.query.filter_by(id=student_id).first()
-    if s:
-        b = db.session.get(Batch, s.batch_id)
-        if b and b.course_class and str(b.course_class.user_id) == str(current_user.id):
-            student_name = s.name
-            db.session.delete(s)
-            if not safe_commit():
-                if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
-                    return jsonify({'success': False, 'message': 'Database error while removing student.'}), 500
-                return redirect(url_for('dashboard'))
-            if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
-                return jsonify({'success': True, 'message': f'Student {student_name} removed successfully.'}), 200
-            flash(f'Student {student_name} removed successfully.', 'success')
-            return redirect(url_for('dashboard'))
+    is_json = request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE'
+    ok, msg = remove_student(current_user, student_id)
 
-    std = Student.query.filter_by(id=student_id).first()
-    if std:
-        if std.course and str(std.course.user_id) == str(current_user.id):
-            student_name = std.name
-            db.session.delete(std)
-            if not safe_commit():
-                if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
-                    return jsonify({'success': False, 'message': 'Database error while removing student.'}), 500
-                return redirect(url_for('dashboard'))
-            if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
-                return jsonify({'success': True, 'message': f'Student {student_name} removed successfully.'}), 200
-            flash(f'Student {student_name} removed successfully.', 'success')
-            return redirect(url_for('dashboard'))
-
-    sr = StudentRoster.query.filter_by(id=student_id, teacher_id=current_user.id).first()
-    if sr:
-        db.session.delete(sr)
-        if not safe_commit():
-            if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
-                return jsonify({'success': False, 'message': 'Database error while removing student.'}), 500
-            return redirect(url_for('dashboard'))
-        if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
-            return jsonify({'success': True, 'message': 'Student removed from roster successfully.'}), 200
-        flash('Student removed from roster successfully.', 'success')
+    if ok:
+        if is_json:
+            return jsonify({'success': True, 'message': msg}), 200
+        flash(msg, 'success')
         return redirect(url_for('dashboard'))
-        
-    if request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE':
-        return jsonify({'success': False, 'message': 'Student not found or access denied.'}), 404
-    flash('Student not found or access denied.', 'error')
-    return redirect(url_for('dashboard'))
+    else:
+        status = 404 if "not found" in msg.lower() else (403 if "denied" in msg.lower() else 500)
+        if is_json:
+            return jsonify({'success': False, 'message': msg}), status
+        flash(msg, 'error')
+        return redirect(url_for('dashboard'))
 
 @bp.route('/teacher/class/delete/<int:class_id>', methods=['POST'])
 @login_required
@@ -1384,80 +1231,10 @@ def link_student_by_code(batch_id):
     if str(batch.course_class.user_id) != str(current_user.id):
         return "Unauthorized", 403
 
-    # --- 1. Input validation ---
     student_code = request.form.get('student_code', '').strip().upper()
-    if not student_code:
-        flash('Student code is required.', 'error')
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
-
-    # --- 2. Locate the student user ---
-    student_user = User.query.filter_by(student_code=student_code, role='student').first()
-    if not student_user:
-        flash(f"No student found with code '{student_code}'. Ask the student to share their code from the Student App.", 'error')
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
-
-    # --- 3. Duplicate-link guard: already linked to THIS batch ---
-    if student_user.linked_batch_id == batch_id:
-        flash(
-            f"'{student_user.display_name or student_user.username}' is already linked to this batch.",
-            'warning'
-        )
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
-
-    # --- 4. Duplicate-link guard: linked to a DIFFERENT batch ---
-    if student_user.linked_batch_id and student_user.linked_batch_id != batch_id:
-        flash(
-            f"'{student_user.display_name or student_user.username}' is already linked to another batch. "
-            "They must unlink from their current batch first.",
-            'warning'
-        )
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
-
-    # --- 5. Write to DB inside try/except ---
-    try:
-        # Link the student User
-        student_user.linked_teacher_id = current_user.id
-        student_user.linked_batch_id = batch.id
-        student_user.linked_at = datetime.datetime.now(datetime.UTC)
-
-        # Also create a StudentProfile for them if it doesn't exist
-        sp = StudentProfile.query.filter_by(parent_id=student_user.id, batch_id=batch.id).first()
-        if not sp:
-            family_code = _generate_family_code()
-            safe_name = (
-                student_user.display_name
-                or (student_user.username.split('@')[0] if student_user.username else 'Student')
-            )
-            sp = StudentProfile(
-                name=safe_name,
-                batch_id=batch.id,
-                parent_id=student_user.id,
-                family_access_code=family_code,
-                account_status='active',
-                age=student_user.age
-            )
-            db.session.add(sp)
-
-        if not safe_commit(f"Student '{student_user.display_name or student_user.username}' linked successfully."):
-            flash("Failed to link student. Please try again.", 'error')
-            return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
-
-    except Exception as exc:
-        db.session.rollback()
-        import sqlalchemy.exc
-        if isinstance(exc, sqlalchemy.exc.IntegrityError):
-            # Unique constraint on family_access_code or duplicate profile row
-            current_app.logger.error("Link Student Failure [IntegrityError]: %s", exc)
-            flash(
-                "This student record is already linked to the class, or a database conflict occurred. "
-                "Please try again.",
-                'error'
-            )
-        else:
-            current_app.logger.error("Link Student Failure: %s", exc)
-            flash("An unexpected error occurred while linking the student. Please try again.", 'error')
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
+    ok, msg = svc_link_student_by_code(current_user, batch, student_code)
+    flash(msg, 'success' if ok else 'error')
+    return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
 
 
