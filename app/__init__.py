@@ -767,6 +767,7 @@ def create_app(test_config=None):
                             session['student_profile_name'] = sp.name
                             login_user(user)
                 except Exception:
+                    db.session.rollback()
                     pass # Ignore invalid or expired tokens gracefully
 
     @app.before_request
