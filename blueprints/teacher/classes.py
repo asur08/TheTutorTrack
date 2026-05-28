@@ -328,8 +328,64 @@ def delete_topic(topic_id):
 @bp.route('/syllabus')
 @login_required
 def teacher_syllabus():
-    """Syllabus overview — redirects to My Classes where syllabus is managed per-batch."""
-    return redirect(url_for('teacher.my_classes'))
+    """Syllabus overview — displays global syllabus tracker metrics and batch breakdowns."""
+    if current_user.role != 'teacher' or not bool(current_user.is_approved):
+        return redirect(url_for('dashboard'))
+
+    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
+
+    course_data = []
+    total_topics_all = 0
+    total_completed_all = 0
+
+    for course in courses:
+        total_topics = len(course.topics)
+        completed_topics = sum(1 for t in course.topics if t.is_completed)
+
+        total_topics_all += total_topics
+        total_completed_all += completed_topics
+
+        syllabus_pct = round((completed_topics / total_topics) * 100) if total_topics > 0 else 0
+
+        # Retrieve batches and their syllabus progress details
+        batches_data = []
+        for batch in course.batches:
+            batch_topics = SyllabusTopic.query.filter_by(batch_id=batch.id).all()
+            b_total = len(batch_topics)
+            b_completed = sum(1 for t in batch_topics if t.status.lower() == 'completed')
+            b_pct = round((b_completed / b_total) * 100) if b_total > 0 else 0
+            batches_data.append({
+                'id': batch.id,
+                'name': batch.name,
+                'total_topics': b_total,
+                'completed_topics': b_completed,
+                'syllabus_pct': b_pct,
+                'topics': batch_topics
+            })
+
+        course_data.append({
+            'course': course,
+            'syllabus_pct': syllabus_pct,
+            'total_topics': total_topics,
+            'completed_topics': completed_topics,
+            'topics': course.topics,
+            'batches': batches_data
+        })
+
+    overall_pct = round((total_completed_all / total_topics_all) * 100) if total_topics_all > 0 else 0
+
+    current_date = datetime.datetime.now().strftime("%A, %B %d, %Y")
+
+    return render_template(
+        'syllabus.html',
+        courses=courses,
+        course_data=course_data,
+        overall_pct=overall_pct,
+        total_topics=total_topics_all,
+        total_completed=total_completed_all,
+        current_date=current_date
+    )
+
 
 
 @bp.route('/teacher/class/delete/<int:class_id>', methods=['POST'])
