@@ -14,7 +14,7 @@ Pings `/healthz` every 5 minutes. Emails you if the site is down.
 **Setup:**
 1. Import JSON
 2. Open the **Email Alert** node → swap in your SMTP credential
-3. Change `toEmail` if needed (currently `anandonit.92@gmail.com`)
+3. Change `toEmail` if needed (currently `tutortrackerai@gmail.com`)
 4. **Activate** the workflow
 
 No env vars needed — runs fully inside n8n.
@@ -176,7 +176,7 @@ Each teacher receives a weekly summary of confirmed payments collected in the pa
 **Schedule:** Daily 8am IST  
 **Endpoint:** `GET /api/n8n/daily-stats`
 
-Single email to `anandonit.92@gmail.com` with:
+Single email to `tutortrackerai@gmail.com` with:
 - Revenue confirmed today
 - Total pending + overdue fees
 - Active teacher and student counts

@@ -70,7 +70,7 @@
     {
       "parameters": {
         "fromEmail": "noreply@thetutortrack.com",
-        "toEmail": "anandonit.92@gmail.com",
+        "toEmail": "tutortrackerai@gmail.com",
         "subject": "={{ $json.subject }}",
         "emailType": "text",
         "message": "={{ $json.body }}",
@@ -110,6 +110,6 @@
     "executionOrder": "v1"
   },
   "meta": {
-    "notes": "Polls /api/n8n/daily-stats every day at 8am IST (2:30am UTC). Sends a single snapshot email to admin (anandonit.92@gmail.com) with revenue, pending fees, overdue count, user counts, and zero-credit teacher alert. No SplitOut needed — single-row payload."
+    "notes": "Polls /api/n8n/daily-stats every day at 8am IST (2:30am UTC). Sends a single snapshot email to admin (tutortrackerai@gmail.com) with revenue, pending fees, overdue count, user counts, and zero-credit teacher alert. No SplitOut needed — single-row payload."
   }
 }

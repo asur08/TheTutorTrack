@@ -89,7 +89,7 @@
     {
       "parameters": {
         "fromEmail": "alerts@thetutortrack.com",
-        "toEmail": "anandonit.92@gmail.com",
+        "toEmail": "tutortrackerai@gmail.com",
         "subject": "🚨 TutorTrack is DOWN — {{ $now.format('dd MMM HH:mm') }}",
         "emailType": "text",
         "message": "={{ $json.alertMessage }}",
