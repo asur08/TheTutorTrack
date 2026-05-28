@@ -110,38 +110,42 @@ def overdue_fees():
     limit = min(200, request.args.get("limit", 100, type=int))
     cutoff = date.today() - timedelta(days=days_overdue_min - 1)  # due < cutoff
 
+    # FeeLedger uses student_id (→ users.id) and class_id (→ course_classes.id).
+    # It has no due_date column; use created_at + days_overdue_min as proxy.
     rows = (
-        db.session.query(FeeLedger, StudentProfile, Batch, CourseClass)
-        .join(StudentProfile, StudentProfile.id == FeeLedger.student_profile_id)
-        .join(Batch, Batch.id == StudentProfile.batch_id)
-        .join(CourseClass, CourseClass.id == Batch.course_class_id)
+        db.session.query(FeeLedger, CourseClass)
+        .join(CourseClass, CourseClass.id == FeeLedger.class_id)
         .filter(
             FeeLedger.status == "unpaid",
-            FeeLedger.due_date.isnot(None),
-            FeeLedger.due_date < cutoff,
+            FeeLedger.created_at.isnot(None),
+            db.func.date(FeeLedger.created_at) < cutoff,
         )
         .limit(limit)
         .all()
     )
 
     results = []
-    for ledger, sp, batch, cc in rows:
-        days = (date.today() - ledger.due_date).days if ledger.due_date else 0
+    for ledger, cc in rows:
+        # Find StudentProfile linked to the same user
+        student_user = User.query.get(ledger.student_id)
+        sp = StudentProfile.query.filter_by(parent_id=ledger.student_id).first()
+        student_name = sp.name if sp else (student_user.display_name or student_user.username if student_user else "Unknown")
+        parent_email = _parent_email(sp) if sp else (student_user.username if student_user else "")
+        parent_phone = (sp.parent_phone or "") if sp else ""
+        days = (date.today() - ledger.created_at.date()).days if ledger.created_at else 0
         results.append(
             {
                 "ledger_id": ledger.id,
-                "student_name": sp.student_name,
-                "parent_email": _parent_email(sp),
-                "parent_phone": sp.parent_phone or "",
+                "student_name": student_name,
+                "parent_email": parent_email,
+                "parent_phone": parent_phone,
                 "teacher_email": _teacher_email(cc),
                 "teacher_name": _teacher_name(cc),
                 "amount_inr": ledger.amount_due / 100 if ledger.amount_due else 0,
-                "due_date": str(ledger.due_date),
+                "created_at": str(ledger.created_at),
                 "days_overdue": days,
                 "class_name": f"Grade {cc.grade_level} — {cc.subject}",
-                "month_year": (
-                    ledger.due_date.strftime("%B %Y") if ledger.due_date else ""
-                ),
+                "month_year": ledger.month_year or "",
             }
         )
 
@@ -207,22 +211,21 @@ def revenue_summary():
     days = request.args.get("days", 7, type=int)
     since = date.today() - timedelta(days=days)
 
+    # FeeLedger has no confirmed_at; use created_at as confirmation proxy
     rows = (
-        db.session.query(FeeLedger, StudentProfile, Batch, CourseClass)
-        .join(StudentProfile, StudentProfile.id == FeeLedger.student_profile_id)
-        .join(Batch, Batch.id == StudentProfile.batch_id)
-        .join(CourseClass, CourseClass.id == Batch.course_class_id)
+        db.session.query(FeeLedger, CourseClass)
+        .join(CourseClass, CourseClass.id == FeeLedger.class_id)
         .filter(
             FeeLedger.status == "confirmed",
-            FeeLedger.confirmed_at.isnot(None),
-            db.func.date(FeeLedger.confirmed_at) >= since,
+            FeeLedger.created_at.isnot(None),
+            db.func.date(FeeLedger.created_at) >= since,
         )
         .all()
     )
 
     # Aggregate by teacher
     teachers: dict = {}
-    for ledger, sp, batch, cc in rows:
+    for ledger, cc in rows:
         tid = cc.user_id
         if tid not in teachers:
             teachers[tid] = {
@@ -258,14 +261,13 @@ def daily_stats():
     today = date.today()
     yesterday = today - timedelta(days=1)
 
-    # Enrollments created today (Batch student count as proxy — or use a timestamp)
-    # FeeLedger confirmed today
+    # FeeLedger has no confirmed_at or due_date; use created_at as proxy
     confirmed_today = (
         db.session.query(db.func.sum(FeeLedger.amount_due))
         .filter(
             FeeLedger.status == "confirmed",
-            FeeLedger.confirmed_at.isnot(None),
-            db.func.date(FeeLedger.confirmed_at) == today,
+            FeeLedger.created_at.isnot(None),
+            db.func.date(FeeLedger.created_at) == today,
         )
         .scalar()
         or 0
@@ -281,8 +283,8 @@ def daily_stats():
     overdue_count = (
         FeeLedger.query.filter(
             FeeLedger.status == "unpaid",
-            FeeLedger.due_date.isnot(None),
-            FeeLedger.due_date < today,
+            FeeLedger.created_at.isnot(None),
+            db.func.date(FeeLedger.created_at) < today,
         ).count()
     )
 
@@ -359,7 +361,7 @@ def overdue_homework():
                 "homework_title": hw.title,
                 "due_date": str(hw.due_date),
                 "days_overdue": (date.today() - hw.due_date).days if not due_tomorrow else 0,
-                "student_name": sp.student_name,
+                "student_name": sp.name,
                 "parent_email": _parent_email(sp),
                 "parent_phone": sp.parent_phone or "",
                 "teacher_email": _teacher_email(cc),
@@ -400,9 +402,9 @@ def upcoming_exams():
         .join(Batch, Batch.id == Exam.batch_id)
         .join(CourseClass, CourseClass.id == Batch.course_class_id)
         .filter(
-            Exam.exam_date.isnot(None),
-            Exam.exam_date >= now.date(),
-            Exam.exam_date <= window_end.date(),
+            Exam.date.isnot(None),
+            Exam.date >= now.date(),
+            Exam.date <= window_end.date(),
         )
         .limit(limit)
         .all()
@@ -416,9 +418,9 @@ def upcoming_exams():
             results.append(
                 {
                     "exam_id": exam.id,
-                    "exam_title": exam.title if hasattr(exam, "title") else f"Exam — {cc.subject}",
-                    "exam_date": str(exam.exam_date),
-                    "student_name": sp.student_name,
+                    "exam_title": exam.name or f"Exam — {cc.subject}",
+                    "exam_date": str(exam.date),
+                    "student_name": sp.name,
                     "parent_email": _parent_email(sp),
                     "parent_phone": sp.parent_phone or "",
                     "teacher_email": _teacher_email(cc),
@@ -477,7 +479,7 @@ def inactive_students():
     for sp, batch, cc in inactive:
         results.append(
             {
-                "student_name": sp.student_name,
+                "student_name": sp.name,
                 "parent_email": _parent_email(sp),
                 "parent_phone": sp.parent_phone or "",
                 "teacher_email": _teacher_email(cc),
