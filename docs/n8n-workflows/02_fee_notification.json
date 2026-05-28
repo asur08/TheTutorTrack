@@ -124,7 +124,7 @@
     },
     {
       "parameters": {
-        "fromEmail": "noreply@thetutortrack.com",
+        "fromEmail": "updates@thetutortrack.com",
         "toEmail": "={{ $json.to }}",
         "subject": "={{ $json.subject }}",
         "emailType": "text",

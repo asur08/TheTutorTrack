@@ -88,7 +88,7 @@
     },
     {
       "parameters": {
-        "fromEmail": "alerts@thetutortrack.com",
+        "fromEmail": "updates@thetutortrack.com",
         "toEmail": "tutortrackerai@gmail.com",
         "subject": "🚨 TutorTrack is DOWN — {{ $now.format('dd MMM HH:mm') }}",
         "emailType": "text",
