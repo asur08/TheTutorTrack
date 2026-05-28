@@ -125,15 +125,19 @@
         <p class="text-sm text-slate-500">Sign in to manage your tutoring experience.</p>
       </div>
  
-      <!-- Tab switcher (Slimmed down) -->
+      <!-- Tab switcher -->
       <div class="flex mb-6 p-1 bg-slate-50 rounded-xl border border-slate-100">
         <button id="tab-teacher"
           class="flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg tab-active-refined">
-          TEACHER LOGIN
+          TEACHER
+        </button>
+        <button id="tab-parent"
+          class="flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg text-slate-400">
+          PARENT
         </button>
         <button id="tab-student"
           class="flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg text-slate-400">
-          STUDENT LOGIN
+          STUDENT
         </button>
       </div>
 
@@ -179,7 +183,42 @@
         </p>
       </div>
 
-      <!-- Form 2: Student (Hidden initially) -->
+      <!-- Form 2: Parent OTP Login (Hidden initially) -->
+      <div id="form-parent" class="hidden space-y-6">
+
+        <!-- Step 1: phone -->
+        <div id="parent-step-phone" class="space-y-4">
+          <p class="text-xs text-slate-500 leading-relaxed">Enter the mobile number provided when your child was enrolled. We'll send a one-time code via WhatsApp.</p>
+          <div>
+            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">WhatsApp Mobile Number</label>
+            <input type="tel" id="parent_phone" class="w-full input-refined" placeholder="+91 98765 43210"/>
+          </div>
+          <button type="button" id="btn-parent-send-otp" class="w-full btn-primary-refined mt-2">
+            Send OTP via WhatsApp
+          </button>
+          <p id="parent-phone-error" class="hidden text-xs text-red-500 text-center font-medium"></p>
+        </div>
+
+        <!-- Step 2: OTP (shown after send) -->
+        <div id="parent-step-otp" class="hidden space-y-4">
+          <p class="text-xs text-slate-500 leading-relaxed">A 6-digit code was sent to your WhatsApp. Enter it below.</p>
+          <div>
+            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">One-Time Code</label>
+            <input type="text" id="parent_otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+              class="w-full input-refined tracking-[0.4em] text-center text-xl font-bold" placeholder="· · · · · ·"/>
+          </div>
+          <button type="button" id="btn-parent-verify-otp" class="w-full btn-primary-refined mt-2">
+            Verify &amp; Sign In
+          </button>
+          <button type="button" id="btn-parent-resend-otp" class="w-full text-xs text-slate-400 hover:text-primary font-semibold py-1 transition-colors">
+            Resend code
+          </button>
+          <p id="parent-otp-error" class="hidden text-xs text-red-500 text-center font-medium"></p>
+        </div>
+
+      </div>
+
+      <!-- Form 3: Student (Hidden initially) -->
       <div id="form-student" class="hidden space-y-6">
         <form id="student-login-form" class="space-y-4">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -368,23 +407,24 @@ function startTimer() {
   if (firstImg) animate(firstImg, { scale: [1, 1.08] }, { duration: SLIDE_DURATION / 1000, easing: "linear" });
 }
 
+const TAB_BASE = 'flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg';
+const TAB_ACTIVE = TAB_BASE + ' tab-active-refined';
+const TAB_INACTIVE = TAB_BASE + ' text-slate-400';
+
 function switchTab(tab) {
-  const isTeacher = tab === 'teacher';
-  const formTeacher = document.getElementById('form-teacher');
-  const formStudent = document.getElementById('form-student');
-  const tabTeacher = document.getElementById('tab-teacher');
-  const tabStudent = document.getElementById('tab-student');
-  if (isTeacher) {
-    formTeacher.classList.remove('hidden');
-    formStudent.classList.add('hidden');
-    tabTeacher.className = 'flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg tab-active-refined';
-    tabStudent.className = 'flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg text-slate-400';
-  } else {
-    formTeacher.classList.add('hidden');
-    formStudent.classList.remove('hidden');
-    tabTeacher.className = 'flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg text-slate-400';
-    tabStudent.className = 'flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg tab-active-refined';
-  }
+  const forms = { teacher: 'form-teacher', parent: 'form-parent', student: 'form-student' };
+  const tabs  = { teacher: 'tab-teacher',  parent: 'tab-parent',  student: 'tab-student'  };
+  Object.keys(forms).forEach(key => {
+    const form = document.getElementById(forms[key]);
+    const btn  = document.getElementById(tabs[key]);
+    if (key === tab) {
+      form.classList.remove('hidden');
+      btn.className = TAB_ACTIVE;
+    } else {
+      form.classList.add('hidden');
+      btn.className = TAB_INACTIVE;
+    }
+  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -405,7 +445,108 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Tab switchers
   document.getElementById('tab-teacher').addEventListener('click', () => switchTab('teacher'));
+  document.getElementById('tab-parent').addEventListener('click',  () => switchTab('parent'));
   document.getElementById('tab-student').addEventListener('click', () => switchTab('student'));
+
+  // ── Parent OTP flow ──────────────────────────────────────────────────────
+  let parentPhoneForOtp = '';
+
+  function parentShowError(stepId, msg) {
+    const el = document.getElementById(stepId);
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+  function parentClearError(stepId) {
+    const el = document.getElementById(stepId);
+    if (el) { el.textContent = ''; el.classList.add('hidden'); }
+  }
+
+  async function parentRequestOtp(phone) {
+    const btn = document.getElementById('btn-parent-send-otp');
+    parentClearError('parent-phone-error');
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    try {
+      const csrf = document.querySelector('input[name="csrf_token"]').value;
+      const res  = await fetch('/api/auth/parent/request-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+        body: JSON.stringify({ phone }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        parentShowError('parent-phone-error', data.error || 'Failed to send OTP.');
+        btn.disabled = false;
+        btn.textContent = 'Send OTP via WhatsApp';
+        return;
+      }
+      // Show OTP step
+      parentPhoneForOtp = phone;
+      document.getElementById('parent-step-phone').classList.add('hidden');
+      document.getElementById('parent-step-otp').classList.remove('hidden');
+      document.getElementById('parent_otp').focus();
+    } catch (err) {
+      parentShowError('parent-phone-error', 'Network error. Please try again.');
+      btn.disabled = false;
+      btn.textContent = 'Send OTP via WhatsApp';
+    }
+  }
+
+  async function parentVerifyOtp() {
+    const otp = document.getElementById('parent_otp').value.trim();
+    const btn = document.getElementById('btn-parent-verify-otp');
+    parentClearError('parent-otp-error');
+    if (otp.length !== 6) {
+      parentShowError('parent-otp-error', 'Please enter the 6-digit code.');
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Verifying…';
+    try {
+      const csrf = document.querySelector('input[name="csrf_token"]').value;
+      const res  = await fetch('/api/auth/parent/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+        body: JSON.stringify({ phone: parentPhoneForOtp, otp }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        parentShowError('parent-otp-error', data.error || 'Verification failed.');
+        btn.disabled = false;
+        btn.textContent = 'Verify & Sign In';
+        return;
+      }
+      window.location.href = data.redirect || '/parent-dashboard';
+    } catch (err) {
+      parentShowError('parent-otp-error', 'Network error. Please try again.');
+      btn.disabled = false;
+      btn.textContent = 'Verify & Sign In';
+    }
+  }
+
+  document.getElementById('btn-parent-send-otp').addEventListener('click', () => {
+    const phone = document.getElementById('parent_phone').value.trim();
+    if (!phone) { parentShowError('parent-phone-error', 'Please enter your mobile number.'); return; }
+    parentRequestOtp(phone);
+  });
+
+  document.getElementById('btn-parent-verify-otp').addEventListener('click', parentVerifyOtp);
+
+  document.getElementById('btn-parent-resend-otp').addEventListener('click', () => {
+    document.getElementById('parent-step-otp').classList.add('hidden');
+    document.getElementById('parent-step-phone').classList.remove('hidden');
+    const btn = document.getElementById('btn-parent-send-otp');
+    btn.disabled = false;
+    btn.textContent = 'Send OTP via WhatsApp';
+    parentClearError('parent-phone-error');
+  });
+
+  // Allow Enter key on OTP input
+  document.getElementById('parent_otp').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') parentVerifyOtp();
+  });
+  // ── End parent OTP flow ──────────────────────────────────────────────────
 
   // Student login form submission interceptor
   const studentForm = document.getElementById('student-login-form');

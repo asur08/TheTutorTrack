@@ -946,6 +946,8 @@ def create_app(test_config=None):
     _attach_limit('auth.verify',          "10 per 10 minutes")
     _attach_limit('auth.login',           "10 per minute")
     _attach_limit('auth.api_student_login', "5 per minute; 20 per hour")
+    _attach_limit('auth.api_parent_request_otp', "3 per minute; 10 per hour")
+    _attach_limit('auth.api_parent_verify_otp',  "5 per minute; 15 per hour")
 
 
     # Per-family-code shared limit for student PIN

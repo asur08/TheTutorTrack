@@ -754,6 +754,138 @@ def api_student_login():
     }), 200
 
 
+# ---------------------------------------------------------------------------
+# Parent WhatsApp OTP Authentication
+# ---------------------------------------------------------------------------
+
+@bp.route('/api/auth/parent/request-otp', methods=['POST'])
+def api_parent_request_otp():
+    """Send a 6-digit OTP via WhatsApp to a registered parent phone."""
+    from app import db, StudentProfile, User
+    import re
+
+    data = request.get_json() or {}
+    phone_input = data.get('phone', '').strip()
+
+    if not phone_input:
+        return jsonify({'error': 'Phone number is required.'}), 400
+
+    # Normalise: strip non-digits and leading zeros for comparison
+    cleaned_input = re.sub(r'[^0-9]', '', phone_input).lstrip('0')
+    if len(cleaned_input) < 7:
+        return jsonify({'error': 'Invalid phone number.'}), 400
+
+    # Validate: phone must exist as a parent_phone in at least one student profile
+    all_profiles = StudentProfile.query.filter(
+        StudentProfile.parent_phone.isnot(None)
+    ).all()
+    matching_profiles = [
+        p for p in all_profiles
+        if re.sub(r'[^0-9]', '', p.parent_phone or '').lstrip('0') == cleaned_input
+    ]
+
+    if not matching_profiles:
+        return jsonify({'error': 'This number is not linked to any student account.'}), 404
+
+    # Find or create parent User record (keyed by normalised phone)
+    parent_username = f"parent_{cleaned_input}@tutortrack.local"
+    parent_user = User.query.filter_by(username=parent_username).first()
+    if not parent_user:
+        from werkzeug.security import generate_password_hash
+        parent_user = User(
+            username=parent_username,
+            password_hash=generate_password_hash(os.urandom(16).hex()),
+            role='parent',
+            is_verified=True,
+            is_approved=True,
+            display_name='Parent',
+        )
+        db.session.add(parent_user)
+
+    # Generate OTP
+    otp = str(secrets.randbelow(900000) + 100000)
+    parent_user.otp_code = otp
+    parent_user.otp_expiry = (
+        datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+        + datetime.timedelta(minutes=10)
+    )
+
+    if not safe_commit():
+        return jsonify({'error': 'Server error. Please try again.'}), 500
+
+    # Dispatch OTP via WhatsApp using the stored parent_phone (has country code)
+    try:
+        from blueprints.whatsapp_api import _send_whatsapp_message
+        send_to = matching_profiles[0].parent_phone
+        body = (
+            f"Your TutorTrack login code is: *{otp}*\n"
+            f"It is valid for 10 minutes. Do not share this code with anyone."
+        )
+        sent = _send_whatsapp_message(send_to, body)
+        if not sent:
+            log.warning("WhatsApp OTP delivery returned False for parent: %s", cleaned_input)
+    except Exception:
+        log.exception("WhatsApp OTP send failed for parent: %s", cleaned_input)
+        # OTP is saved — don't fail the request; user can still receive it
+
+    return jsonify({'success': True, 'message': 'OTP sent via WhatsApp.'}), 200
+
+
+@bp.route('/api/auth/parent/verify-otp', methods=['POST'])
+def api_parent_verify_otp():
+    """Verify OTP and log the parent in, linking any unlinked student profiles."""
+    from app import db, StudentProfile, User
+    import re
+
+    data = request.get_json() or {}
+    phone_input = data.get('phone', '').strip()
+    otp_input = data.get('otp', '').strip()
+
+    if not phone_input or not otp_input:
+        return jsonify({'error': 'Phone number and OTP are required.'}), 400
+
+    cleaned_input = re.sub(r'[^0-9]', '', phone_input).lstrip('0')
+    parent_username = f"parent_{cleaned_input}@tutortrack.local"
+    parent_user = User.query.filter_by(username=parent_username).first()
+
+    if not parent_user or not parent_user.otp_code:
+        return jsonify({'error': 'OTP not found. Please request a new one.'}), 400
+
+    # Timing-safe comparison + expiry check
+    now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+    otp_valid = (
+        hmac.compare_digest(parent_user.otp_code, otp_input)
+        and parent_user.otp_expiry is not None
+        and now <= parent_user.otp_expiry
+    )
+
+    if not otp_valid:
+        return jsonify({'error': 'Invalid or expired OTP. Please try again.'}), 401
+
+    # Consume OTP
+    parent_user.otp_code = None
+    parent_user.otp_expiry = None
+
+    # Link all student profiles with this parent_phone → this parent user
+    all_profiles = StudentProfile.query.filter(
+        StudentProfile.parent_phone.isnot(None)
+    ).all()
+    for profile in all_profiles:
+        if re.sub(r'[^0-9]', '', profile.parent_phone or '').lstrip('0') == cleaned_input:
+            profile.parent_id = parent_user.id
+
+    if not safe_commit():
+        return jsonify({'error': 'Server error. Please try again.'}), 500
+
+    session.clear()
+    login_user(parent_user)
+
+    return jsonify({
+        'success': True,
+        'redirect': url_for('parent.parent_dashboard'),
+    }), 200
+
+
 @bp.route('/api/parent/grant-consent', methods=['POST'])
 @login_required
 def parent_grant_consent():
