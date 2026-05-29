@@ -25,3 +25,4 @@ Claude Skills/
 .agent/
 skills-lock.json
 temp_skill_repo/
+.worktrees/
