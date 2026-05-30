@@ -23,6 +23,22 @@ log "Rebuilding and restarting docker containers..."
 docker compose up -d --build web_app
 
 log "Running migrations inside the container..."
+# If alembic_version table doesn't exist, the DB was created via
+# db.create_all() and all tables already exist. Stamp at head so
+# Alembic treats all migrations as already applied.
+docker compose exec -T web_app python -c "
+from app import create_app, db
+app = create_app()
+with app.app_context():
+    try:
+        db.session.execute(db.text('SELECT 1 FROM alembic_version LIMIT 1'))
+        print('alembic_version exists, running upgrade...')
+    except Exception:
+        db.session.rollback()
+        print('alembic_version missing — stamping at head...')
+        import subprocess
+        subprocess.run(['flask', 'db', 'stamp', 'head'], check=True)
+"
 docker compose exec -T web_app flask db upgrade
 
 log "Health check..."
