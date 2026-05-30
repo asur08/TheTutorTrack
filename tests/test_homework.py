@@ -1,4 +1,3 @@
-import pytest
 from app.models.user import User
 from app.models.assessment import Homework
 from app.models.course import CourseClass, Batch

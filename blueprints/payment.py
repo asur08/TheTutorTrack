@@ -6,7 +6,7 @@ import os
 
 bp = Blueprint('payment', __name__, url_prefix='/payment')
 
-from app import CourseClass, FeeLedger, StudentProfile, User, db  # noqa: E402
+from app import CourseClass, FeeLedger, StudentProfile, User  # noqa: E402
 from app.helpers import safe_commit  # noqa: E402
 import logging  # noqa: E402
 
@@ -201,7 +201,6 @@ def verify_subscription():
         subscription = payment_service.client.subscription.fetch(subscription_id)
         if subscription['status'] in ('authenticated', 'active'):
             plan_type = subscription.get('notes', {}).get('plan_type', 'pro')
-            from app import db
             from app.plan_limits import activate_plan
             activate_plan(current_user, plan_type)
             current_user.account_status = 'active'

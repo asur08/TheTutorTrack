@@ -259,7 +259,6 @@ def daily_stats():
     No query params needed.
     """
     today = date.today()
-    yesterday = today - timedelta(days=1)
 
     # FeeLedger has no confirmed_at or due_date; use created_at as proxy
     confirmed_today = (

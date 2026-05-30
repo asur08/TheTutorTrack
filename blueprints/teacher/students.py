@@ -11,7 +11,7 @@ from flask import request, redirect, url_for, flash, jsonify, abort, current_app
 from flask_login import login_required, current_user
 
 from app import (
-    Batch, CourseClass, Enrollment, Student, StudentProfile,
+    Batch, CourseClass, StudentProfile,
     StudentRoster, User, db,
 )
 from app.helpers import safe_commit

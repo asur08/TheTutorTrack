@@ -20,7 +20,6 @@ def settings():
 @bp.route('/settings/change-password', methods=['POST'])
 @login_required
 def change_password():
-    from app import db
     password = request.form.get('password')
     confirm = request.form.get('confirm_password')
     if not password or len(password) < 8:
@@ -36,7 +35,6 @@ def change_password():
 @bp.route('/settings/update_display_name', methods=['POST'])
 @login_required
 def update_display_name():
-    from app import db
     name = request.form.get('display_name', '').strip()
     if name:
         current_user.display_name = name
@@ -46,7 +44,6 @@ def update_display_name():
 @bp.route('/settings/upload_logo', methods=['POST'])
 @login_required
 def upload_logo():
-    from app import db
     import os
     from werkzeug.utils import secure_filename
     from flask_login import current_user
@@ -120,7 +117,6 @@ def upgrade_prompt():
 
 @bp.route('/topup', methods=['POST'])
 def topup_credits():
-    from app import db
     if not current_user.is_authenticated:
         return jsonify({"error": "Unauthenticated"}), 401
     
@@ -141,7 +137,6 @@ def topup_credits():
 @bp.route('/delete_my_account', methods=['POST'])
 @login_required
 def delete_my_account():
-    from app import db
     from flask_login import logout_user
     user = current_user
     if user.is_superadmin:

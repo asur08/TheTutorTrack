@@ -1,6 +1,4 @@
-import pytest
 import io
-import os
 import PyPDF2
 from reportlab.pdfgen import canvas
 from utils.pdf_overlay import CanvaPDFOverlayUtility

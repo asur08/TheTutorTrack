@@ -5,7 +5,7 @@ All routes require @login_required or student-profile session.
 """
 from flask import (
     Blueprint, render_template, request, redirect,
-    url_for, flash, jsonify, session, abort
+    url_for, flash, jsonify, session, abort, current_app
 )
 from flask_login import login_required, current_user
 
@@ -299,7 +299,7 @@ def pay_fee(ledger_id):
 
 @bp.route('/portal/p/<access_token>')
 def public_student_portal(access_token):
-    from app import StudentProfile, ClassSession, Attendance, FeeLedger, Exam, Score, db
+    from app import StudentProfile, ClassSession, Attendance, FeeLedger, Exam, Score
     
     if not access_token:
         abort(404)
@@ -374,7 +374,7 @@ def public_student_portal(access_token):
 
 @bp.route('/api/portal/parent/<access_token>')
 def api_portal_parent(access_token):
-    from app import StudentProfile, ClassSession, Attendance, FeeLedger, Exam, Score, db
+    from app import StudentProfile, ClassSession, Attendance, FeeLedger, Exam, Score
     
     if not access_token:
         abort(404)
@@ -457,7 +457,7 @@ def api_portal_parent(access_token):
 @bp.route('/api/compliance/purge-student', methods=['POST'])
 @login_required
 def purge_student_compliance():
-    from app import db, StudentProfile, Score, Attendance, HomeworkStatus, StudentBadge, ParentInteraction
+    from app import StudentProfile, Score, Attendance, HomeworkStatus, StudentBadge, ParentInteraction
     
     data = request.get_json() or {}
     student_id = data.get('student_id')

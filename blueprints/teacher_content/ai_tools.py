@@ -13,7 +13,7 @@ import datetime
 import os
 import uuid
 
-from flask import abort, current_app, jsonify, request
+from flask import current_app, jsonify, request
 from flask_login import current_user, login_required
 
 from app import (

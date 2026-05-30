@@ -1,4 +1,3 @@
-import pytest
 import uuid
 from app.models.user import User
 from app.models.course import CourseClass, Batch

@@ -631,7 +631,7 @@ def dispatch_monthly_reports():
             "message": f"Successfully dispatched monthly reports to {dispatched} students.",
         })
 
-    except (ValueError, TypeError) as e:
+    except (ValueError, TypeError):
         return jsonify({"success": False, "message": "Invalid input data. Please check values and try again."}), 400
     except Exception as e:
         current_app.logger.exception("[dispatch_monthly_reports] Unhandled error")
