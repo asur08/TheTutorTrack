@@ -4,30 +4,30 @@
 set -euo pipefail
 
 APP_DIR="/opt/tutortrack"
-LOG="/var/log/tutortrack-deploy.log"
+APP_SRC_DIR="/opt/tutortrack/app-src"
+LOG="/opt/tutortrack/deploy.log"
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG"; }
 
-log "=== Deploy started — $(git -C "$APP_DIR" rev-parse --short HEAD 2>/dev/null || echo 'unknown') ==="
+log "=== Deploy started — $(git -C "$APP_SRC_DIR" rev-parse --short HEAD 2>/dev/null || echo 'unknown') ==="
+
+cd "$APP_SRC_DIR"
+
+log "Fetching latest code and resetting local changes..."
+git fetch origin
+git reset --hard origin/main
 
 cd "$APP_DIR"
 
-log "Pulling latest code..."
-git pull origin main
+log "Rebuilding and restarting docker containers..."
+docker compose up -d --build web_app
 
-log "Installing dependencies..."
-source venv/bin/activate
-pip install -r requirements.txt --quiet
-
-log "Running migrations..."
-FLASK_APP=wsgi.py flask db upgrade
-
-log "Restarting service..."
-systemctl restart tutortrack
+log "Running migrations inside the container..."
+docker compose exec -T web_app flask db upgrade
 
 log "Health check..."
 for i in $(seq 1 15); do
-    if curl -sf http://localhost:8000/healthz >/dev/null 2>&1; then
+    if curl -sf http://localhost:8080/healthz >/dev/null 2>&1; then
         log "Health check passed (attempt $i)."
         log "=== Deploy complete ==="
         exit 0
