@@ -46,28 +46,42 @@
     },
     {
       "parameters": {
-        "operation": "sendMessage",
-        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_ID }}",
-        "recipientPhoneNumber": "={{ $env.WHATSAPP_NOTIFY_NUMBER }}",
-        "textBody": "=TutorTrack deployed successfully\n\nCommit: {{ $json.commit }}\nBranch: {{ $json.ref }}\nRepo: {{ $json.repo }}"
+        "method": "POST",
+        "url": "https://webhook.site/YOUR-UNIQUE-ID",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "message", "value": "SUCCESS" },
+            { "name": "commit", "value": "={{ $json.commit }}" },
+            { "name": "ref", "value": "={{ $json.ref }}" },
+            { "name": "repo", "value": "={{ $json.repo }}" }
+          ]
+        }
       },
-      "id": "whatsapp-success",
-      "name": "WhatsApp Success",
-      "type": "n8n-nodes-base.whatsApp",
-      "typeVersion": 1,
+      "id": "notify-success",
+      "name": "Notify Success",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
       "position": [860, 200]
     },
     {
       "parameters": {
-        "operation": "sendMessage",
-        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_ID }}",
-        "recipientPhoneNumber": "={{ $env.WHATSAPP_NOTIFY_NUMBER }}",
-        "textBody": "=TutorTrack deploy FAILED\n\nCommit: {{ $json.commit }}\nBranch: {{ $json.ref }}\nRepo: {{ $json.repo }}\n\nCheck: /var/log/tutortrack-deploy.log"
+        "method": "POST",
+        "url": "https://webhook.site/YOUR-UNIQUE-ID",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "message", "value": "FAILED" },
+            { "name": "commit", "value": "={{ $json.commit }}" },
+            { "name": "ref", "value": "={{ $json.ref }}" },
+            { "name": "repo", "value": "={{ $json.repo }}" }
+          ]
+        }
       },
-      "id": "whatsapp-failure",
-      "name": "WhatsApp Failure",
-      "type": "n8n-nodes-base.whatsApp",
-      "typeVersion": 1,
+      "id": "notify-failure",
+      "name": "Notify Failure",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
       "position": [860, 400]
     }
   ],
@@ -80,8 +94,8 @@
     },
     "Success?": {
       "main": [
-        [{ "node": "WhatsApp Success", "type": "main", "index": 0 }],
-        [{ "node": "WhatsApp Failure", "type": "main", "index": 0 }]
+        [{ "node": "Notify Success", "type": "main", "index": 0 }],
+        [{ "node": "Notify Failure", "type": "main", "index": 0 }]
       ]
     }
   },
