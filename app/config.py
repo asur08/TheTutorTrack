@@ -1,13 +1,13 @@
-from __future__ import annotations
 """Application configuration loaded from environment variables.
 
 ``create_app()`` instantiates the appropriate config class and passes it to
 ``app.config.from_object()``.  Secrets are **never** hard-coded — only
 development-friendly fallbacks exist for local dev convenience.
 """
+from __future__ import annotations
 
-import os
 import logging
+import os
 import sys
 
 from dotenv import load_dotenv
