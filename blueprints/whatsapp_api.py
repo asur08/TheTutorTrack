@@ -1,55 +1,59 @@
 """
 WhatsApp Onboarding API blueprint.
-Handles initial invites and Twilio webhooks for conversational parent onboarding.
+Handles initial invites and Gupshup webhooks for conversational parent onboarding.
 """
 from flask import Blueprint, request, jsonify, current_app
 from flask_login import login_required, current_user
+import hashlib
+import hmac
 import os
+import urllib.parse
+import urllib.request
 
 from app import db, StudentProfile, User, CourseClass, Batch
 from app.models.student import WhatsAppOnboardingState
 from app.helpers import safe_commit
 from services.enrollment_service import create_whatsapp_student_profile
 
-# We try to import Twilio, if not installed yet, we'll log it
-try:
-    from twilio.rest import Client
-    from twilio.twiml.messaging_response import MessagingResponse
-    from twilio.request_validator import RequestValidator
-    TWILIO_AVAILABLE = True
-except ImportError:
-    TWILIO_AVAILABLE = False
-
 bp = Blueprint('whatsapp_api', __name__)
 
-def _send_whatsapp_message(to_number, body):
-    """Helper to send a WhatsApp message using Twilio."""
-    if not TWILIO_AVAILABLE:
+GUPSHUP_SEND_URL = "https://api.gupshup.io/wa/api/v1/msg"
+
+
+def _send_whatsapp_message(to_number: str, body: str) -> bool:
+    """Send a WhatsApp message via Gupshup API."""
+    api_key = os.environ.get('GUPSHUP_API_KEY')
+    app_name = os.environ.get('GUPSHUP_APP_NAME')
+
+    if not api_key or not app_name:
+        current_app.logger.warning("Gupshup credentials not found. Mocking WhatsApp message.")
         current_app.logger.info(f"[MOCK WHATSAPP] To: {to_number} | Body: {body}")
         return True
 
-    account_sid = os.environ.get('TWILIO_ACCOUNT_SID')
-    auth_token = os.environ.get('TWILIO_AUTH_TOKEN')
-    from_number = os.environ.get('TWILIO_WHATSAPP_NUMBER') # e.g. 'whatsapp:+14155238886'
-    
-    if not account_sid or not auth_token or not from_number:
-        current_app.logger.warning("Twilio credentials not found. Mocking WhatsApp message.")
-        current_app.logger.info(f"[MOCK WHATSAPP] To: {to_number} | Body: {body}")
-        return True
+    # Strip whatsapp: prefix and + if present — Gupshup expects bare number with country code
+    clean_number = to_number.replace('whatsapp:', '').lstrip('+')
 
+    payload = urllib.parse.urlencode({
+        'channel': 'whatsapp',
+        'source': os.environ.get('GUPSHUP_SOURCE_NUMBER', ''),
+        'destination': clean_number,
+        'message': body,
+        'src.name': app_name,
+    }).encode('utf-8')
+
+    headers = {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'apikey': api_key,
+    }
+
+    req = urllib.request.Request(GUPSHUP_SEND_URL, data=payload, headers=headers, method='POST')
     try:
-        client = Client(account_sid, auth_token)
-        # Ensure the to_number starts with 'whatsapp:'
-        formatted_to = to_number if to_number.startswith('whatsapp:') else f'whatsapp:{to_number}'
-        message = client.messages.create(
-            from_=from_number,
-            body=body,
-            to=formatted_to
-        )
-        current_app.logger.info(f"Twilio message sent: {message.sid}")
-        return True
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            resp_body = resp.read().decode('utf-8')
+            current_app.logger.info(f"Gupshup message sent to {clean_number}: {resp_body}")
+            return True
     except Exception as e:
-        current_app.logger.error(f"Failed to send Twilio message: {e}")
+        current_app.logger.error(f"Failed to send Gupshup message: {e}")
         return False
 
 @bp.route('/api/whatsapp/invite', methods=['POST'])
@@ -232,70 +236,102 @@ def bulk_invite_parents():
 
     return jsonify({'success': True, 'message': f'Extracted and sent invites to {sent_count} unique valid phone numbers!'})
 
+def _verify_gupshup_signature(payload_bytes: bytes) -> bool:
+    """Verify Gupshup webhook signature using HMAC-SHA256."""
+    webhook_secret = os.environ.get('GUPSHUP_WEBHOOK_SECRET', '')
+    if not webhook_secret:
+        # No secret configured — skip validation (dev/mock mode)
+        return True
+
+    received_sig = request.headers.get('x-hub-signature-256', '')
+    if not received_sig:
+        return False
+
+    expected_sig = 'sha256=' + hmac.new(
+        webhook_secret.encode('utf-8'),
+        payload_bytes,
+        hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(received_sig, expected_sig)
+
+
+def _reply_whatsapp(to_number: str, text: str) -> None:
+    """Send a reply back to a parent via Gupshup (convenience wrapper)."""
+    formatted = to_number if to_number.startswith('+') else f'+{to_number}'
+    _send_whatsapp_message(formatted, text)
+
+
 @bp.route('/api/whatsapp/webhook', methods=['POST'])
 def whatsapp_webhook():
-    """Twilio hits this endpoint when a parent replies."""
-    if not TWILIO_AVAILABLE:
-        return "Twilio not installed", 500
+    """Gupshup hits this endpoint when a parent replies."""
+    raw_body = request.get_data()
 
-    # C-04 FIX: Validate Twilio request signature to prevent forgery
-    auth_token = os.environ.get('TWILIO_AUTH_TOKEN', '')
-    validator = RequestValidator(auth_token)
-    twilio_signature = request.headers.get('X-Twilio-Signature', '')
-    if not validator.validate(request.url, request.form, twilio_signature):
-        current_app.logger.warning("[SECURITY] Invalid Twilio signature on webhook")
+    if not _verify_gupshup_signature(raw_body):
+        current_app.logger.warning("[SECURITY] Invalid Gupshup webhook signature")
         return "Forbidden", 403
 
-    incoming_msg = request.values.get('Body', '').strip()
-    from_number = request.values.get('From', '') # e.g. whatsapp:+1234567890
+    data = request.get_json(silent=True) or {}
 
-    # Strip 'whatsapp:' prefix to match our db
-    db_phone_number = from_number.replace('whatsapp:', '')
+    # Gupshup sends payload wrapped in a 'payload' key for message events
+    payload = data.get('payload', {})
+    msg_payload = payload.get('payload', {})
+
+    event_type = data.get('type', '')
+
+    # Only process inbound message events
+    if event_type != 'message':
+        return jsonify({'status': 'ignored'}), 200
+
+    incoming_msg = msg_payload.get('text', '').strip()
+    # Gupshup sends sender number in payload.source (bare digits with country code)
+    from_number = payload.get('source', '')
+
+    # Normalize: our DB stores with + prefix
+    db_phone_number = from_number if from_number.startswith('+') else f'+{from_number}'
 
     state = WhatsAppOnboardingState.query.filter_by(phone_number=db_phone_number).first()
-    
-    resp = MessagingResponse()
 
     if not state:
-        # If we don't have an active onboarding state, they shouldn't be messaging us, 
-        # or it's an unrecognized number.
-        resp.message("Sorry, I don't have an active invitation for this number. Please ask your teacher to send a new invite.")
-        return str(resp)
+        _reply_whatsapp(
+            from_number,
+            "Sorry, I don't have an active invitation for this number. Please ask your teacher to send a new invite."
+        )
+        return jsonify({'status': 'ok'}), 200
 
     if state.step == 'AWAITING_STUDENT_NAME':
         if len(incoming_msg) < 2:
-            resp.message("That name looks a bit short. Could you try typing your child's full name again?")
-            return str(resp)
-            
+            _reply_whatsapp(from_number, "That name looks a bit short. Could you try typing your child's full name again?")
+            return jsonify({'status': 'ok'}), 200
+
         state.student_name = incoming_msg
         state.step = 'AWAITING_PARENT_EMAIL'
         safe_commit()
 
-        resp.message(
+        _reply_whatsapp(
+            from_number,
             f"Nice to meet you, {incoming_msg}'s parent! \n\n"
             f"To create your dashboard and send you monthly progress reports, please reply with your best email address."
         )
-        return str(resp)
+        return jsonify({'status': 'ok'}), 200
 
     elif state.step == 'AWAITING_PARENT_EMAIL':
         email = incoming_msg.lower()
         if '@' not in email or '.' not in email:
-            resp.message("Hmm, that doesn't look like an email address. Could you try typing it one more time?")
-            return str(resp)
+            _reply_whatsapp(from_number, "Hmm, that doesn't look like an email address. Could you try typing it one more time?")
+            return jsonify({'status': 'ok'}), 200
 
         # 1. Create or find the parent account
         parent = User.query.filter_by(username=email).first()
         if not parent:
             import secrets
-            # Create a placeholder parent account
             parent = User(
                 username=email,
                 role='parent',
-                password_hash=secrets.token_hex(16) # They'll need to use 'forgot password' or we send a reset link
+                password_hash=secrets.token_hex(16)
             )
             db.session.add(parent)
-            db.session.flush() # get parent.id
-        
+            db.session.flush()
+
         # 2. Create the student profile
         student, family_code = create_whatsapp_student_profile(
             batch_id=state.batch_id,
@@ -307,17 +343,18 @@ def whatsapp_webhook():
         state.step = 'COMPLETED'
         safe_commit()
 
-        resp.message(
+        _reply_whatsapp(
+            from_number,
             f"Perfect! You are all set. 🎉\n\n"
             f"Your parent account has been linked to {email}.\n\n"
             f"Here is {state.student_name}'s Family Access Code: *{family_code}*.\n"
             f"They can use this code to log in at tutortrack.ai/login.\n\n"
             f"If you ever have questions, you can just reply to this chat!"
         )
-        return str(resp)
-        
-    elif state.step == 'COMPLETED':
-        resp.message("You've already completed the setup! Log in at tutortrack.ai/login to see your dashboard.")
-        return str(resp)
+        return jsonify({'status': 'ok'}), 200
 
-    return str(resp)
+    elif state.step == 'COMPLETED':
+        _reply_whatsapp(from_number, "You've already completed the setup! Log in at tutortrack.ai/login to see your dashboard.")
+        return jsonify({'status': 'ok'}), 200
+
+    return jsonify({'status': 'ok'}), 200
