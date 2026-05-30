@@ -118,7 +118,6 @@ def stop_impersonating():
 @login_required
 @_admin_required
 def approve_teacher(teacher_id):
-    from app import db
     from app.models.user import User
 
     teacher = User.query.get_or_404(teacher_id)
@@ -137,7 +136,6 @@ def approve_teacher(teacher_id):
 @login_required
 @_admin_required
 def resolve_ticket(ticket_id):
-    from app import db
     from app.models.misc import SupportTicket
 
     ticket = SupportTicket.query.get_or_404(ticket_id)
@@ -155,7 +153,6 @@ def resolve_ticket(ticket_id):
 @login_required
 @_admin_required
 def suspend_user(user_id):
-    from app import db
     from app.models.user import User
 
     user = User.query.get_or_404(user_id)
@@ -172,7 +169,6 @@ def suspend_user(user_id):
 @login_required
 @_admin_required
 def unsuspend_user(user_id):
-    from app import db
     from app.models.user import User
 
     user = User.query.get_or_404(user_id)
@@ -236,7 +232,6 @@ def delete_user(user_id):
 @login_required
 @_admin_required
 def update_role(user_id):
-    from app import db
     from app.models.user import User
 
     user = User.query.get_or_404(user_id)

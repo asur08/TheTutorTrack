@@ -406,7 +406,7 @@ def _ensure_student_access_token(app):
             with app.app_context():
                 from app.models.student import StudentProfile
                 null_students = StudentProfile.query.filter(
-                    (StudentProfile.access_token == None) | (StudentProfile.access_token == '')
+                    (StudentProfile.access_token.is_(None)) | (StudentProfile.access_token == '')
                 ).all()
                 if null_students:
                     for s in null_students:
@@ -737,7 +737,6 @@ def create_app(test_config=None):
     @app.before_request
     def check_student_jwt_auth():
         from flask_login import current_user, login_user
-        from app.models.student import StudentProfile
         from app.models.user import User
         import jwt
         

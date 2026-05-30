@@ -35,7 +35,7 @@ def _get_teacher_courses() -> list:
     if hasattr(g, "teacher_courses"):
         return g.teacher_courses
 
-    from app.models.course import Batch, CourseClass
+    from app.models.course import CourseClass
 
     try:
         courses = (
