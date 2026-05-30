@@ -26,3 +26,8 @@ Claude Skills/
 skills-lock.json
 temp_skill_repo/
 .worktrees/
+
+# Local/generated files
+graphify-out/
+uploads/
+docs/superpowers/

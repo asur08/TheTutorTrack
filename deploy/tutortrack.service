@@ -1,0 +1,22 @@
+[Unit]
+Description=TutorTrack AI
+After=network.target
+Wants=network.target
+
+[Service]
+User=root
+Group=root
+WorkingDirectory=/opt/tutortrack
+EnvironmentFile=/opt/tutortrack/.env
+ExecStart=/opt/tutortrack/venv/bin/gunicorn -c gunicorn_config.py wsgi:app
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=mixed
+TimeoutStopSec=30
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tutortrack
+
+[Install]
+WantedBy=multi-user.target
