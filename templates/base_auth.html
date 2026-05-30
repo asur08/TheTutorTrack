@@ -163,7 +163,7 @@
 {% if messages %}
 <div class="fixed top-8 right-8 z-[60] flex flex-col gap-3 w-full max-w-sm">
     {% for category, message in messages %}
-    <div class="px-5 py-4 rounded-2xl text-sm font-semibold shadow-2xl shadow-slate-200/50 border flex items-center gap-3 motion-element
+    <div class="px-5 py-4 rounded-2xl text-sm font-semibold shadow-2xl shadow-slate-200/50 border flex items-center gap-3 motion-element transition-opacity duration-500 js-flash-msg
         {% if category in ('error', 'danger') %}bg-rose-50 text-rose-700 border-rose-100
         {% elif category == 'success' %}bg-emerald-50 text-emerald-800 border-emerald-100
         {% elif category == 'warning' %}bg-amber-50 text-amber-800 border-amber-100
@@ -199,6 +199,14 @@ document.addEventListener("DOMContentLoaded", () => {
             { duration: 0.5, delay: stagger(0.1), easing: [0.22, 1, 0.36, 1] }
         );
     }
+
+    // Auto-dismiss flash messages after 10s
+    document.querySelectorAll('.js-flash-msg').forEach(el => {
+        setTimeout(() => {
+            el.style.opacity = '0';
+            setTimeout(() => el.remove(), 500);
+        }, 10000);
+    });
 });
 </script>
 </body>
