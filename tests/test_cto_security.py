@@ -1,7 +1,6 @@
 import datetime
-import pytest
 from werkzeug.security import generate_password_hash
-from app import db, User, StudentProfile, ConsentAuditLog, CourseClass, Batch, FeeLedger
+from app import User, StudentProfile, ConsentAuditLog, CourseClass, Batch
 
 def _make_teacher(db, username="cto_teacher"):
     teacher = User(
@@ -90,7 +89,7 @@ def test_sibling_resolving_avatar_payload(client, db):
     
     # Create two students with identical DOB and parent phone (siblings/twins)
     s1 = _make_student_profile(db, "Tommy Twin", "2012-05-10", "9876543210", batch.id)
-    s2 = _make_student_profile(db, "Timmy Twin", "2012-05-10", "9876543210", batch.id)
+    _make_student_profile(db, "Timmy Twin", "2012-05-10", "9876543210", batch.id)
     s1.avatar_emoji = "🐯"
     db.session.commit()
     

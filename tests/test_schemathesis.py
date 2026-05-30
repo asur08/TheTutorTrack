@@ -22,9 +22,9 @@ import pytest
 # so the wider pytest suite doesn't break for contributors who haven't
 # installed the API-fuzz extras.
 schemathesis = pytest.importorskip('schemathesis')
-from hypothesis import settings, HealthCheck
-import yaml
-from flask import jsonify
+from hypothesis import settings, HealthCheck  # noqa: E402
+import yaml  # noqa: E402
+from flask import jsonify  # noqa: E402
 
 OPENAPI_PATH = os.path.join(os.path.dirname(__file__), '..', 'openapi.yaml')
 BASE_URL = os.environ.get('SCHEMATHESIS_BASE_URL')

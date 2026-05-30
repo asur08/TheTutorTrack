@@ -1,11 +1,8 @@
-import pytest
 from app.models.user import User
 from app.models.course import CourseClass, Batch
 from app.models.student import Student, StudentProfile
-from unittest.mock import MagicMock
 
 def _make_teacher(db, *, username="teacher_api_students@test.com", plan_type="enterprise"):
-    from app.models.user import User
     from werkzeug.security import generate_password_hash
     teacher = User(
         username=username,

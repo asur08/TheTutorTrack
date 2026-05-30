@@ -70,7 +70,6 @@ def logout():
 @bp.route('/admin/setup-master', methods=['POST'])
 @login_required
 def setup_master():
-    from app import db
 
     token = request.form.get('token', '')
     master_token = os.environ.get('MASTER_SETUP_TOKEN', '')
@@ -87,7 +86,6 @@ def setup_master():
 @bp.route('/api/auth/reconcile', methods=['POST'])
 def auth_reconcile():
     """Harden auth reconcile with manual auth check and strict validation."""
-    from app import db
     import re
 
     if not current_user.is_authenticated:
@@ -180,7 +178,7 @@ def forgot_password():
 
 @bp.route('/reset-password/<token>', methods=['GET', 'POST'])
 def reset_password(token):
-    from app import db, ts, User
+    from app import ts, User
 
     try:
         email = ts.loads(token, salt='password-reset-salt', max_age=3600)
@@ -349,7 +347,7 @@ def signup():
 @bp.route('/verify/<int:user_id>', methods=['GET', 'POST'])
 def verify(user_id):
     """OTP verification. Rate-limit attached at blueprint registration."""
-    from app import db, mail, User
+    from app import mail, User
 
     user = User.query.get_or_404(user_id)
     if user.is_verified:
@@ -398,7 +396,7 @@ def verify(user_id):
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
     """Email/password and student-PIN login. Rate-limits attached at registration."""
-    from app import db, mail, User, StudentProfile, is_safe_url
+    from app import mail, User, StudentProfile, is_safe_url
 
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
@@ -834,7 +832,7 @@ def api_parent_request_otp():
 @bp.route('/api/auth/parent/verify-otp', methods=['POST'])
 def api_parent_verify_otp():
     """Verify OTP and log the parent in, linking any unlinked student profiles."""
-    from app import db, StudentProfile, User
+    from app import StudentProfile, User
     import re
 
     data = request.get_json() or {}

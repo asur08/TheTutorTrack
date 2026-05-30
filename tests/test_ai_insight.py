@@ -1,4 +1,3 @@
-import pytest
 from app.models.user import User
 from app.models.course import CourseClass, Batch
 from app.models.student import Student
@@ -6,7 +5,6 @@ from app.models.assessment import TestRecord
 from unittest.mock import MagicMock
 
 def _make_teacher(db, *, username="teacher_ai_insight@test.com", ai_credits=10):
-    from app.models.user import User
     from werkzeug.security import generate_password_hash
     teacher = User(
         username=username,

@@ -10,7 +10,7 @@ import os
 import urllib.parse
 import urllib.request
 
-from app import db, StudentProfile, User, CourseClass, Batch
+from app import db, User, CourseClass, Batch
 from app.models.student import WhatsAppOnboardingState
 from app.helpers import safe_commit
 from services.enrollment_service import create_whatsapp_student_profile

@@ -257,7 +257,7 @@ def contact_submit():
 @bp.route('/ai_insight/<int:student_id>', methods=['GET'])
 @login_required
 def ai_insight(student_id):
-    from app import db, Student, TestRecord
+    from app import Student, TestRecord
 
     if current_user.role != 'teacher':
         return jsonify({"error": "Unauthorized"}), 403

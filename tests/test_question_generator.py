@@ -1,7 +1,5 @@
-import pytest
 from unittest.mock import MagicMock
-from app import db, User, CourseClass, Batch, AIGeneratedSet, GeneratedQuestion, Homework, HomeworkStatus, DashboardBatch
-import datetime
+from app import User, CourseClass, Batch, Homework, DashboardBatch
 import json
 
 def test_ai_question_generator_flow(client, db, monkeypatch):
