@@ -75,9 +75,11 @@ def upgrade():
     # the data first rather than silently dropping rows.
     if dialect == 'postgresql':
         op.execute(
-            "ALTER TABLE fee_ledger "
-            "ADD CONSTRAINT IF NOT EXISTS uq_student_class_month "
-            "UNIQUE (student_id, class_id, month_year)"
+            "DO $$ BEGIN "
+            "IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uq_student_class_month') THEN "
+            "ALTER TABLE fee_ledger ADD CONSTRAINT uq_student_class_month "
+            "UNIQUE (student_id, class_id, month_year); "
+            "END IF; END $$;"
         )
     else:
         # SQLite cannot ADD CONSTRAINT after table create. The unique
