@@ -256,10 +256,6 @@
           <span class="ml-auto w-5 h-5 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm nav-badge">{{ pending_fees_count }}</span>
           {% endif %}
         </a>
-        <a href="{{ url_for('teacher.teacher_syllabus') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher.teacher_syllabus' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">menu_book</span>
-          <span class="nav-label">Syllabus</span>
-        </a>
         <a href="{{ url_for('teacher.moderate_student_corner') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher.moderate_student_corner' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">forum</span>
           <span class="nav-label">Moderation</span>
@@ -429,7 +425,7 @@
   {% if messages %}
   <div class="px-6 pt-4 space-y-2">
     {% for category, message in messages %}
-    <div class="px-4 py-2.5 rounded-xl text-[13px] font-medium flex items-center gap-2
+    <div class="px-4 py-2.5 rounded-xl text-[13px] font-medium flex items-center gap-2 transition-opacity duration-500 js-flash-msg
       {% if category in ('error','danger') %}bg-red-50 text-red-700 border border-red-100
       {% elif category == 'success'         %}bg-cta-light text-primary-dark border border-cta-light
       {% elif category == 'warning'         %}bg-amber-50 text-amber-800 border border-amber-100
@@ -647,6 +643,16 @@
       alert('A network error occurred. Please try again later.');
     }
   }
+
+  // --- Auto-dismiss flash messages after 10s ---
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.js-flash-msg').forEach(el => {
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 500);
+      }, 10000);
+    });
+  });
 
   // --- Global Sidebar Logic (Expand-on-Hover) ---
   document.addEventListener('DOMContentLoaded', () => {
