@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/app/models/attendance.py
-# hypothesis_version: 6.141.1
-
-[200, 'Attendance', 'Batch', 'Topic', 'all, delete-orphan', 'attendance', 'batches.id', 'class_sessions', 'class_sessions.id', 'session', 'session_id', 'sessions', 'student_id', 'student_profiles.id', 'topics.id', 'uq_session_student']

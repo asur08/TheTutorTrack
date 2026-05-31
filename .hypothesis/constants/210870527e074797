@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/services/report_pdf.py
-# hypothesis_version: 6.141.1
-
-[100, '%B %Y', '%d %B %Y', '%d %b %Y', 'ai_narrative', 'attempted_at', 'attendance_pct', 'avg_score', 'badges', 'badges_earned', 'batch_name', 'date', 'generated_date', 'icon', 'images', 'logo_path', 'logo_v9_orange.png', 'name', 'obtained', 'phone', 'quiz_title', 'report_month', 'static', 'student_age', 'student_name', 'teacher_comment', 'teacher_name', 'teacher_phone', 'tests', 'total', '—']

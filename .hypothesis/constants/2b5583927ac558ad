@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/app/models/misc.py
-# hypothesis_version: 6.141.1
-
-[100, 200, 255, 512, 'CASCADE', 'CourseClass', 'StudentProfile', 'User', 'all, delete-orphan', 'course_class_id', 'course_classes.id', 'interactions', 'migration_log', 'open', 'parent_interactions', 'student_profiles.id', 'study_resource_id', 'study_resources', 'study_resources.id', 'support_tickets', 'users.id']

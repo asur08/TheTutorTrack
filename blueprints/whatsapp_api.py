@@ -261,9 +261,15 @@ def _reply_whatsapp(to_number: str, text: str) -> None:
     _send_whatsapp_message(formatted, text)
 
 
-@bp.route('/api/whatsapp/webhook', methods=['POST'])
+@bp.route('/api/whatsapp/webhook', methods=['GET', 'POST'])
 def whatsapp_webhook():
-    """Gupshup hits this endpoint when a parent replies."""
+    """Gupshup hits this endpoint when a parent replies.
+    GET — Gupshup URL verification ping (returns 200 OK).
+    POST — Inbound message processing.
+    """
+    if request.method == 'GET':
+        return "OK", 200
+
     raw_body = request.get_data()
 
     if not _verify_gupshup_signature(raw_body):

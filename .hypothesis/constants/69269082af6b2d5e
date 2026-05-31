@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/app/models/user.py
-# hypothesis_version: 6.141.1
-
-[100, 150, 200, 255, 'Active', 'CASCADE', 'CourseClass', 'Deleted', 'SupportTicket', 'Suspended', 'User', 'active', 'all, delete-orphan', 'batches.id', 'bg-error', 'bg-outline', 'bg-primary', 'codes', 'consent_audit_logs', 'consent_logs', 'deleted', 'idx_user_role', 'idx_user_username', 'plans', 'role', 'starter', 'student', 'suspended', 'teacher_codes', 'tutor', 'user', 'username', 'users', 'users.id', 'v2026.1']
