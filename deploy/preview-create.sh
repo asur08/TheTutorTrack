@@ -38,6 +38,24 @@ find_free_port() {
 
 log "Creating preview for branch '$BRANCH' (safe: '$SAFE')..."
 
+# ── Kill any existing gunicorn for this preview ──────────────────────────
+# Prevents port-conflict zombies when redeploying the same branch. Old
+# gunicorn would keep its port; new run would pick a different free port
+# but Caddy vhost gets rewritten to the new port, leaving old one orphaned
+# AND new port often unbound (502).
+if [ -f "$PREVIEW_DIR/gunicorn.pid" ]; then
+    old_pid=$(cat "$PREVIEW_DIR/gunicorn.pid" 2>/dev/null || true)
+    if [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null; then
+        log "Killing existing gunicorn (PID $old_pid)..."
+        kill -TERM "$old_pid" 2>/dev/null || true
+        sleep 2
+        kill -KILL "$old_pid" 2>/dev/null || true
+    fi
+fi
+# Belt-and-suspenders: kill any gunicorn referencing this preview path
+pkill -f "$PREVIEW_DIR" 2>/dev/null || true
+sleep 1
+
 # ── Checkout ───────────────────────────────────────────────────────────────
 if [ -d "$PREVIEW_DIR/.git" ]; then
     log "Updating existing checkout..."
