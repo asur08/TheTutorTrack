@@ -57,14 +57,14 @@ jobs:
           key: ${{ secrets.HETZNER_SSH_KEY }}
           port: 22
           script: |
-            echo "=== PATH ==="
-            echo "$PATH"
-            echo "=== WHEREIS NGINX ==="
-            whereis nginx
-            echo "=== WHICH NGINX ==="
-            which nginx || echo "not found in PATH"
-            echo "=== FIND NGINX ==="
-            find /usr /sbin /bin /opt -name nginx -type f 2>/dev/null || echo "find failed"
+            echo "=== WHEREIS CADDY ==="
+            whereis caddy
+            echo "=== WHICH CADDY ==="
+            which caddy || echo "caddy not in PATH"
+            echo "=== SYSTEMCTL STATUS CADDY ==="
+            systemctl status caddy || echo "caddy status check failed"
+            echo "=== SYSTEMCTL STATUS NGINX ==="
+            systemctl status nginx || echo "nginx status check failed"
 
       - name: Create preview instance
         if: steps.mode.outputs.action == 'create'
