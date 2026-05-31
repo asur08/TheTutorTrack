@@ -56,14 +56,29 @@ log "Setting up virtualenv..."
 # Pick first python with venv module available. python3.14 on Debian needs
 # python3.14-venv package which may not be installed; older minors usually work.
 PYTHON_BIN=""
-for candidate in python3.12 python3.11 python3.10 python3; do
-    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c "import venv" >/dev/null 2>&1; then
+# Probe BOTH venv and ensurepip — Debian splits ensurepip into separate apt
+# package (pythonX.Y-venv). Without it, `python -m venv` fails on ensurepip.
+for candidate in python3.12 python3.11 python3.10 python3.13 python3.14 python3; do
+    if command -v "$candidate" >/dev/null 2>&1 \
+       && "$candidate" -c "import venv, ensurepip" >/dev/null 2>&1; then
         PYTHON_BIN="$candidate"
         break
     fi
 done
 if [ -z "$PYTHON_BIN" ]; then
-    log "ERROR: No python3 with venv module found. Install python3-venv:"
+    # Auto-install venv for the default python3 as last-resort fallback.
+    default_ver=$(python3 -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>/dev/null || echo "")
+    if [ -n "$default_ver" ]; then
+        log "No python with ensurepip found. Attempting: apt install -y python${default_ver}-venv"
+        if apt-get install -y "python${default_ver}-venv" >/dev/null 2>&1; then
+            if python3 -c "import venv, ensurepip" >/dev/null 2>&1; then
+                PYTHON_BIN="python3"
+            fi
+        fi
+    fi
+fi
+if [ -z "$PYTHON_BIN" ]; then
+    log "ERROR: No python3 with venv+ensurepip found. Install manually:"
     log "  apt install python3.14-venv  # or matching minor version"
     exit 1
 fi
