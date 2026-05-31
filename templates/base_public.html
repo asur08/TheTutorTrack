@@ -5,8 +5,13 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>{% block title %}TutorTrack — Intelligent Tutoring Platform{% endblock %}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800;900&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+  <!-- Lucide loaded sync (not defer) so window.lucide is ready before any script that uses it.
+       Trade-off: ~100ms parser block vs broken icons. Icons win. -->
   <script src="https://unpkg.com/lucide@0.321.0/dist/umd/lucide.min.js"></script>
   <style nonce="{{ csp_nonce() }}">
     :root { scroll-behavior: smooth; }
@@ -20,6 +25,8 @@
     body {
       font-family: 'Open Sans', ui-sans-serif, system-ui;
       -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
     }
 
     h1, h2, h3, h4, h5, h6 {
@@ -28,7 +35,7 @@
 
     /* Logo inside header — prominent brand mark */
     .header-logo {
-      height: 6.75rem;          /* 108px mobile (+50%) */
+      height: 3.5rem;           /* 56px mobile — compact for phone screens */
       width: auto;
       object-fit: contain;
       flex-shrink: 0;
@@ -37,13 +44,13 @@
 
     @media (min-width: 768px) {
       .header-logo {
-        height: 9.75rem;        /* 156px desktop (+50%) */
+        height: 5.5rem;         /* 88px tablet */
       }
     }
 
     @media (min-width: 1024px) {
       .header-logo {
-        height: 11.25rem;       /* 180px large desktop (+50%) */
+        height: 7rem;           /* 112px desktop */
       }
     }
 
@@ -53,11 +60,11 @@
 
     /* Compact on scroll — still visible, not overwhelming */
     #site-header.is-scrolled .header-logo {
-      height: 4.5rem;           /* 72px scrolled mobile (+50%) */
+      height: 2.5rem;           /* 40px scrolled mobile */
     }
     @media (min-width: 768px) {
       #site-header.is-scrolled .header-logo {
-        height: 5.25rem;        /* 84px scrolled desktop (+50%) */
+        height: 3.5rem;         /* 56px scrolled desktop */
       }
     }
 
@@ -146,7 +153,7 @@
     </div>
   </nav>
 
-  <div id="top-spacer" style="height: 8rem;"></div>
+  <div id="top-spacer" style="height: 5rem;"></div>
 
   <main class="flex-1">
     {% block content %}{% endblock %}
@@ -219,7 +226,12 @@
   </footer>
 
   <script nonce="{{ csp_nonce() }}">
-    lucide.createIcons();
+    // Lucide loaded synchronously above, so window.lucide is guaranteed defined here.
+    if (window.lucide && window.lucide.createIcons) lucide.createIcons();
+    // Re-init after window load to catch any late-added icons
+    window.addEventListener('load', function () {
+      if (window.lucide && window.lucide.createIcons) lucide.createIcons();
+    });
   </script>
   {% block extra_scripts %}{% endblock %}
 

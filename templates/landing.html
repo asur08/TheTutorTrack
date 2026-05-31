@@ -42,6 +42,18 @@
   ]
 }
 </script>
+<!-- GSAP for landing page animations -->
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+<!-- Mark body as gsap-ready only after GSAP loaded successfully.
+     If CDN fails/blocked, class never added → hero content stays visible (no FOUC trap). -->
+<script nonce="{{ csp_nonce() }}" defer>
+  if (typeof window !== 'undefined') {
+    window.addEventListener('DOMContentLoaded', function () {
+      if (window.gsap) document.body.classList.add('gsap-ready');
+    });
+  }
+</script>
 <style nonce="{{ csp_nonce() }}">
   @keyframes fade-in-up {
     from { opacity: 0; transform: translateY(20px); }
@@ -49,6 +61,39 @@
   }
   .animate-fade-in-up {
     animation: fade-in-up 0.6s ease-out forwards;
+  }
+
+  /* GSAP pre-hide — only kicks in once GSAP is confirmed loaded.
+     If CDN blocked or JS off → hero stays visible (no trap). */
+  body.gsap-ready #hero p.text-xl,
+  body.gsap-ready #hero .preserve-3d {
+    opacity: 0;
+  }
+
+  /* Landing-page body bg — extend hero gradient up under header so top margin
+     shows the same warm tint instead of plain white.
+     !important needed because Tailwind's .bg-white class on body beats element selector. */
+  body.bg-white {
+    background-color: transparent !important;
+    background-image: linear-gradient(
+      to bottom right,
+      rgb(240, 249, 255),     /* sky-50 */
+      rgb(255, 255, 255) 40%,
+      rgba(255, 237, 213, 0.4) /* orange-50/40 */
+    ) !important;
+    background-attachment: fixed !important;
+  }
+  /* Scrolled header — give it the same warm tint instead of harsh white */
+  #site-header.is-scrolled {
+    background-color: rgba(255, 248, 240, 0.85) !important;
+  }
+  /* Reduced motion: skip hiding, show immediately */
+  @media (prefers-reduced-motion: reduce) {
+    body #hero h1,
+    body #hero p.text-xl,
+    body #hero .preserve-3d {
+      opacity: 1 !important;
+    }
   }
 
   .role-card {
@@ -133,6 +178,67 @@
   .carousel-image.active {
     opacity: 1;
   }
+
+  /* Animated mesh gradient blobs in hero */
+  @keyframes meshDrift1 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(40px, -30px) scale(1.1); }
+  }
+  @keyframes meshDrift2 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-50px, 40px) scale(1.15); }
+  }
+  @keyframes meshDrift3 {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-45%, -55%) scale(1.08); }
+  }
+  #hero .absolute.inset-0.-z-10 > div:nth-child(2) {
+    animation: meshDrift1 18s ease-in-out infinite;
+  }
+  #hero .absolute.inset-0.-z-10 > div:nth-child(3) {
+    animation: meshDrift2 22s ease-in-out infinite;
+  }
+  #hero .absolute.inset-0.-z-10 > div:nth-child(4) {
+    animation: meshDrift3 25s ease-in-out infinite;
+  }
+
+  /* Futuristic grid overlay on hero */
+  #hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(rgba(15, 76, 129, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15, 76, 129, 0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+    pointer-events: none;
+  }
+
+  /* Shimmer on the "Popular" / "AI Powered" badges */
+  @keyframes badgeShimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  #features [class*="rounded-full"][class*="uppercase"] {
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.4) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: badgeShimmer 3s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #hero .absolute.inset-0.-z-10 > div,
+    #features [class*="rounded-full"][class*="uppercase"] {
+      animation: none !important;
+    }
+  }
 </style>
 {% endblock %}
 
@@ -173,20 +279,20 @@
           </div>
 
           <!-- Stats Bar -->
-          <div class="flex items-center gap-8 pt-8 border-t border-slate-200/60">
+          <div class="flex items-center gap-4 sm:gap-8 pt-8 border-t border-slate-200/60">
             <div>
-              <p class="text-2xl font-black text-slate-900">500+</p>
-              <p class="text-sm text-slate-500 font-medium">Active Students</p>
+              <p class="text-xl sm:text-2xl font-black text-slate-900">500+</p>
+              <p class="text-xs sm:text-sm text-slate-500 font-medium">Active Students</p>
             </div>
-            <div class="w-px h-10 bg-slate-200"></div>
+            <div class="w-px h-8 sm:h-10 bg-slate-200"></div>
             <div>
-              <p class="text-2xl font-black text-slate-900">50+</p>
-              <p class="text-sm text-slate-500 font-medium">Tutors Onboarded</p>
+              <p class="text-xl sm:text-2xl font-black text-slate-900">50+</p>
+              <p class="text-xs sm:text-sm text-slate-500 font-medium">Tutors Onboarded</p>
             </div>
-            <div class="w-px h-10 bg-slate-200"></div>
+            <div class="w-px h-8 sm:h-10 bg-slate-200"></div>
             <div>
-              <p class="text-2xl font-black text-accent">4.9</p>
-              <p class="text-sm text-slate-500 font-medium">Parent Rating</p>
+              <p class="text-xl sm:text-2xl font-black text-accent">4.9</p>
+              <p class="text-xs sm:text-sm text-slate-500 font-medium">Parent Rating</p>
             </div>
           </div>
         </div>
@@ -204,7 +310,7 @@
                     alt="TutorTrack AI Platform - {{ image }}"
                     class="carousel-image {% if loop.first %}active{% endif %}"
                     width="1600" height="1000"
-                    {% if loop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}
+                    {% if loop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}
                   />
                   {% endfor %}
                 {% else %}
@@ -256,7 +362,7 @@
         <!-- Tutor Card (featured - slightly elevated) -->
         <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full md:-mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/feature_cards/Tutor.jpg') }}" alt="Tutor using TutorTrack AI for class management" width="600" height="400" loading="lazy" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Tutor.jpg') }}" alt="Tutor using TutorTrack AI for class management" width="800" height="533" loading="lazy" decoding="async" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-8 lg:p-10 flex flex-col flex-1">
@@ -267,7 +373,7 @@
             <p class="text-slate-600 mb-8 leading-relaxed flex-1">
               Manage classes, track attendance, grade exams, and get AI-drafted parent updates automatically.
             </p>
-            <a href="/signup?role=teacher" class="flex items-center gap-2 font-semibold text-primary hover:gap-3 transition-all no-underline group-hover:text-accent">
+            <a href="/signup?role=teacher" class="flex items-center gap-2 font-semibold text-primary hover:gap-3 transition-all no-underline group-hover:text-accent py-2">
               Start teaching <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </a>
           </div>
@@ -276,7 +382,7 @@
         <!-- Parent Card -->
         <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full md:mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/feature_cards/Parent.jpg') }}" alt="Parent monitoring student progress via TutorTrack AI" width="600" height="400" loading="lazy" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Parent.jpg') }}" alt="Parent monitoring student progress via TutorTrack AI" width="800" height="542" loading="lazy" decoding="async" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-8 lg:p-10 flex flex-col flex-1">
@@ -284,7 +390,7 @@
             <p class="text-slate-600 mb-8 leading-relaxed flex-1">
               Monitor your child's progress, fee payments, and receive real-time performance updates on your phone.
             </p>
-            <a href="/signup?role=parent" class="flex items-center gap-2 font-semibold text-primary hover:gap-3 transition-all no-underline group-hover:text-accent">
+            <a href="/signup?role=parent" class="flex items-center gap-2 font-semibold text-primary hover:gap-3 transition-all no-underline group-hover:text-accent py-2">
               View progress <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </a>
           </div>
@@ -293,7 +399,7 @@
         <!-- Student Card -->
         <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full md:-mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/feature_cards/Student.jpg') }}" alt="Student engaging with personalized learning quest on TutorTrack AI" width="600" height="400" loading="lazy" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Student.jpg') }}" alt="Student engaging with personalized learning quest on TutorTrack AI" width="800" height="533" loading="lazy" decoding="async" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-8 lg:p-10 flex flex-col flex-1">
@@ -301,7 +407,7 @@
             <p class="text-slate-600 mb-8 leading-relaxed flex-1">
               Create your account to track progress, take quizzes, and earn rewards on your personalized learning quest.
             </p>
-            <a href="/signup?role=student" class="flex items-center gap-2 font-semibold text-primary hover:gap-3 transition-all no-underline group-hover:text-accent">
+            <a href="/signup?role=student" class="flex items-center gap-2 font-semibold text-primary hover:gap-3 transition-all no-underline group-hover:text-accent py-2">
               Create account <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </a>
           </div>
@@ -885,8 +991,9 @@
 
 {% block extra_scripts %}
 <style nonce="{{ csp_nonce() }}">
-  .preserve-3d { transform-style: preserve-3d; }
+  .preserve-3d { transform-style: preserve-3d; perspective: 1200px; }
 </style>
+<script src="{{ url_for('static', filename='js/gsap-landing.js') }}" defer></script>
 <script nonce="{{ csp_nonce() }}">
 
   // Hero Carousel Logic
@@ -909,6 +1016,22 @@
     if (carousel) {
       carousel.addEventListener('mouseenter', () => { paused = true; });
       carousel.addEventListener('mouseleave', () => { paused = false; });
+
+      // Touch swipe support for mobile
+      let touchStartX = 0;
+      let touchEndX = 0;
+      carousel.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+        paused = true;
+      }, { passive: true });
+      carousel.addEventListener('touchend', (e) => {
+        touchEndX = e.changedTouches[0].screenX;
+        const diff = touchStartX - touchEndX;
+        if (Math.abs(diff) > 50) {
+          goTo(diff > 0 ? currentIndex + 1 : currentIndex - 1);
+        }
+        paused = false;
+      }, { passive: true });
 
       carousel.style.position = 'relative';
 
