@@ -142,6 +142,8 @@ done
 
 # ── Nginx vhost ───────────────────────────────────────────────────────────
 VHOST="/etc/nginx/sites-available/preview-${SAFE}.conf"
+mkdir -p "/etc/nginx/sites-available"
+mkdir -p "/etc/nginx/sites-enabled"
 cat > "$VHOST" <<NGINXEOF
 server {
     listen 80;
