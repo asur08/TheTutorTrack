@@ -49,23 +49,6 @@ jobs:
         env:
           BRANCH_REF: ${{ github.event.pull_request.head.ref }}
 
-      - name: Diagnostic Nginx search
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.HETZNER_HOST }}
-          username: root
-          key: ${{ secrets.HETZNER_SSH_KEY }}
-          port: 22
-          script: |
-            echo "=== WHEREIS CADDY ==="
-            whereis caddy
-            echo "=== WHICH CADDY ==="
-            which caddy || echo "caddy not in PATH"
-            echo "=== SYSTEMCTL STATUS CADDY ==="
-            systemctl status caddy || echo "caddy status check failed"
-            echo "=== SYSTEMCTL STATUS NGINX ==="
-            systemctl status nginx || echo "nginx status check failed"
-
       - name: Create preview instance
         if: steps.mode.outputs.action == 'create'
         uses: appleboy/ssh-action@v1.0.3
