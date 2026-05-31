@@ -106,7 +106,22 @@ FLASK_APP=wsgi.py flask db upgrade
 
 # ── Start Gunicorn ────────────────────────────────────────────────────────
 log "Starting gunicorn on port $PORT..."
-set -a; source "$PREVIEW_DIR/.env"; set +a
+# Load env vars from .env file robustly (avoiding direct 'source' which fails on invalid bash syntax)
+if [ -f "$PREVIEW_DIR/.env" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+        line=$(echo "$line" | tr -d '\r')
+        [[ "$line" =~ ^[[:space:]]*# ]] && continue
+        [[ "$line" =~ ^[[:space:]]*$ ]] && continue
+        if [[ "$line" =~ ^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=[[:space:]]*(.*)$ ]]; then
+            key="${BASH_REMATCH[1]}"
+            val="${BASH_REMATCH[2]}"
+            if [[ "$val" =~ ^\"(.*)\"$ ]] || [[ "$val" =~ ^\'(.*)\'$ ]]; then
+                val="${BASH_REMATCH[1]}"
+            fi
+            export "$key=$val"
+        fi
+    done < "$PREVIEW_DIR/.env"
+fi
 
 nohup venv/bin/gunicorn \
     --bind "0.0.0.0:$PORT" \
