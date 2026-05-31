@@ -40,7 +40,7 @@ fi
 # ── Remove Nginx vhost ────────────────────────────────────────────────────
 rm -f "/etc/nginx/sites-enabled/preview-${SAFE}.conf"
 rm -f "/etc/nginx/sites-available/preview-${SAFE}.conf"
-nginx -t && systemctl reload nginx
+/usr/sbin/nginx -t && systemctl reload nginx
 
 # ── Clean up files ────────────────────────────────────────────────────────
 rm -rf "$PREVIEW_DIR"

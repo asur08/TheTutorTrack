@@ -162,7 +162,7 @@ server {
 NGINXEOF
 
 ln -sf "$VHOST" "/etc/nginx/sites-enabled/preview-${SAFE}.conf"
-nginx -t
+/usr/sbin/nginx -t
 systemctl reload nginx
 
 PREVIEW_URL="http://${SAFE}.preview.thetutortrack.com"
