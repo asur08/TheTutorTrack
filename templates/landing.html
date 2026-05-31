@@ -71,15 +71,17 @@
   }
 
   /* Landing-page body bg — extend hero gradient up under header so top margin
-     shows the same warm tint instead of plain white. */
-  body {
-    background: linear-gradient(
+     shows the same warm tint instead of plain white.
+     !important needed because Tailwind's .bg-white class on body beats element selector. */
+  body.bg-white {
+    background-color: transparent !important;
+    background-image: linear-gradient(
       to bottom right,
       rgb(240, 249, 255),     /* sky-50 */
       rgb(255, 255, 255) 40%,
-      rgba(255, 237, 213, 0.3) /* orange-50/30 */
-    );
-    background-attachment: fixed;
+      rgba(255, 237, 213, 0.4) /* orange-50/40 */
+    ) !important;
+    background-attachment: fixed !important;
   }
   /* Scrolled header — give it the same warm tint instead of harsh white */
   #site-header.is-scrolled {

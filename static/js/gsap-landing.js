@@ -106,10 +106,10 @@
         opacity: 0,
         x: isMobile ? 0 : 80,
         y: isMobile ? 40 : 0,
-        rotateY: isMobile ? 0 : -8,
+        rotationY: isMobile ? 0 : -8,
       });
       tl.to(laptop, {
-        opacity: 1, x: 0, y: 0, rotateY: 0,
+        opacity: 1, x: 0, y: 0, rotationY: 0,
         duration: 1.1,
         ease: 'power4.out',
       }, 0.4);
@@ -133,8 +133,8 @@
 
     // Subtle 3D parallax on laptop tied to mouse (desktop only)
     if (laptop && !isMobile) {
-      var rotXTo = gsap.quickTo(laptop, 'rotateX', { duration: 0.6, ease: 'power2.out' });
-      var rotYTo = gsap.quickTo(laptop, 'rotateY', { duration: 0.6, ease: 'power2.out' });
+      var rotXTo = gsap.quickTo(laptop, 'rotationX', { duration: 0.6, ease: 'power2.out' });
+      var rotYTo = gsap.quickTo(laptop, 'rotationY', { duration: 0.6, ease: 'power2.out' });
       window.addEventListener('mousemove', function (e) {
         var dx = (e.clientX - window.innerWidth / 2) / window.innerWidth;
         var dy = (e.clientY - window.innerHeight / 2) / window.innerHeight;
@@ -247,8 +247,8 @@
     if (!isMobile) {
       cards.forEach(function (card) {
         card.style.transformStyle = 'preserve-3d';
-        var rotX = gsap.quickTo(card, 'rotateX', { duration: 0.5, ease: 'power2.out' });
-        var rotY = gsap.quickTo(card, 'rotateY', { duration: 0.5, ease: 'power2.out' });
+        var rotX = gsap.quickTo(card, 'rotationX', { duration: 0.5, ease: 'power2.out' });
+        var rotY = gsap.quickTo(card, 'rotationY', { duration: 0.5, ease: 'power2.out' });
         card.addEventListener('mousemove', function (e) {
           var rect = card.getBoundingClientRect();
           var x = (e.clientX - rect.left) / rect.width - 0.5;
@@ -309,9 +309,9 @@
 
     cards.forEach(function (card, i) {
       gsap.fromTo(card,
-        { y: 60, opacity: 0, rotateX: isMobile ? 0 : -15 },
+        { y: 60, opacity: 0, rotationX: isMobile ? 0 : -15 },
         {
-          y: 0, opacity: 1, rotateX: 0,
+          y: 0, opacity: 1, rotationX: 0,
           duration: 0.9,
           delay: i * 0.12,
           ease: 'power3.out',

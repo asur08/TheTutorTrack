@@ -7,9 +7,12 @@
   <title>{% block title %}TutorTrack — Intelligent Tutoring Platform{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800;900&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
-  <script src="https://unpkg.com/lucide@0.321.0/dist/umd/lucide.min.js" defer></script>
+  <!-- Lucide loaded sync (not defer) so window.lucide is ready before any script that uses it.
+       Trade-off: ~100ms parser block vs broken icons. Icons win. -->
+  <script src="https://unpkg.com/lucide@0.321.0/dist/umd/lucide.min.js"></script>
   <style nonce="{{ csp_nonce() }}">
     :root { scroll-behavior: smooth; }
 
@@ -223,28 +226,12 @@
   </footer>
 
   <script nonce="{{ csp_nonce() }}">
-    // Lucide icons: poll until library loaded, then convert all <i data-lucide>.
-    // Defer-loaded Lucide script may not be parsed by time DOMContentLoaded fires
-    // in some browser cache scenarios. Poll with bailout.
-    (function () {
-      var tries = 0;
-      function tryInit() {
-        if (window.lucide && window.lucide.createIcons) {
-          lucide.createIcons();
-          return;
-        }
-        if (tries++ < 50) setTimeout(tryInit, 50);
-      }
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', tryInit);
-      } else {
-        tryInit();
-      }
-      // Belt-and-suspenders: also re-init after window load
-      window.addEventListener('load', function () {
-        if (window.lucide && window.lucide.createIcons) lucide.createIcons();
-      });
-    })();
+    // Lucide loaded synchronously above, so window.lucide is guaranteed defined here.
+    if (window.lucide && window.lucide.createIcons) lucide.createIcons();
+    // Re-init after window load to catch any late-added icons
+    window.addEventListener('load', function () {
+      if (window.lucide && window.lucide.createIcons) lucide.createIcons();
+    });
   </script>
   {% block extra_scripts %}{% endblock %}
 
