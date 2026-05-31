@@ -53,7 +53,22 @@ fi
 
 # ── Python env ────────────────────────────────────────────────────────────
 log "Setting up virtualenv..."
-python3 -m venv venv
+# Pick first python with venv module available. python3.14 on Debian needs
+# python3.14-venv package which may not be installed; older minors usually work.
+PYTHON_BIN=""
+for candidate in python3.12 python3.11 python3.10 python3; do
+    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c "import venv" >/dev/null 2>&1; then
+        PYTHON_BIN="$candidate"
+        break
+    fi
+done
+if [ -z "$PYTHON_BIN" ]; then
+    log "ERROR: No python3 with venv module found. Install python3-venv:"
+    log "  apt install python3.14-venv  # or matching minor version"
+    exit 1
+fi
+log "Using $PYTHON_BIN ($($PYTHON_BIN --version))"
+"$PYTHON_BIN" -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt --quiet
 
