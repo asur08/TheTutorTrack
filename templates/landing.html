@@ -45,6 +45,15 @@
 <!-- GSAP for landing page animations -->
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+<!-- Mark body as gsap-ready only after GSAP loaded successfully.
+     If CDN fails/blocked, class never added → hero content stays visible (no FOUC trap). -->
+<script nonce="{{ csp_nonce() }}" defer>
+  if (typeof window !== 'undefined') {
+    window.addEventListener('DOMContentLoaded', function () {
+      if (window.gsap) document.body.classList.add('gsap-ready');
+    });
+  }
+</script>
 <style nonce="{{ csp_nonce() }}">
   @keyframes fade-in-up {
     from { opacity: 0; transform: translateY(20px); }
@@ -54,11 +63,27 @@
     animation: fade-in-up 0.6s ease-out forwards;
   }
 
-  /* GSAP pre-hide — prevents FOUC. Falls back to visible if JS off via .no-js body class */
-  body:not(.no-js) #hero h1,
-  body:not(.no-js) #hero p.text-xl,
-  body:not(.no-js) #hero .preserve-3d {
+  /* GSAP pre-hide — only kicks in once GSAP is confirmed loaded.
+     If CDN blocked or JS off → hero stays visible (no trap). */
+  body.gsap-ready #hero p.text-xl,
+  body.gsap-ready #hero .preserve-3d {
     opacity: 0;
+  }
+
+  /* Landing-page body bg — extend hero gradient up under header so top margin
+     shows the same warm tint instead of plain white. */
+  body {
+    background: linear-gradient(
+      to bottom right,
+      rgb(240, 249, 255),     /* sky-50 */
+      rgb(255, 255, 255) 40%,
+      rgba(255, 237, 213, 0.3) /* orange-50/30 */
+    );
+    background-attachment: fixed;
+  }
+  /* Scrolled header — give it the same warm tint instead of harsh white */
+  #site-header.is-scrolled {
+    background-color: rgba(255, 248, 240, 0.85) !important;
   }
   /* Reduced motion: skip hiding, show immediately */
   @media (prefers-reduced-motion: reduce) {

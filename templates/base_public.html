@@ -223,9 +223,28 @@
   </footer>
 
   <script nonce="{{ csp_nonce() }}">
-    document.addEventListener('DOMContentLoaded', function() {
-      if (window.lucide) lucide.createIcons();
-    });
+    // Lucide icons: poll until library loaded, then convert all <i data-lucide>.
+    // Defer-loaded Lucide script may not be parsed by time DOMContentLoaded fires
+    // in some browser cache scenarios. Poll with bailout.
+    (function () {
+      var tries = 0;
+      function tryInit() {
+        if (window.lucide && window.lucide.createIcons) {
+          lucide.createIcons();
+          return;
+        }
+        if (tries++ < 50) setTimeout(tryInit, 50);
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', tryInit);
+      } else {
+        tryInit();
+      }
+      // Belt-and-suspenders: also re-init after window load
+      window.addEventListener('load', function () {
+        if (window.lucide && window.lucide.createIcons) lucide.createIcons();
+      });
+    })();
   </script>
   {% block extra_scripts %}{% endblock %}
 
