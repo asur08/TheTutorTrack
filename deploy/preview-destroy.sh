@@ -37,9 +37,10 @@ if [ -f "$PREVIEW_DIR/.port" ]; then
     fuser -k "${PORT}/tcp" 2>/dev/null || true
 fi
 
-# ── Remove Caddy vhost ────────────────────────────────────────────────────
-rm -f "/etc/caddy/previews/preview-${SAFE}.caddy"
-systemctl reload caddy
+# ── Remove Nginx vhost ────────────────────────────────────────────────────
+rm -f "/etc/nginx/sites-enabled/preview-${SAFE}.conf"
+rm -f "/etc/nginx/sites-available/preview-${SAFE}.conf"
+nginx -t && systemctl reload nginx
 
 # ── Clean up files ────────────────────────────────────────────────────────
 rm -rf "$PREVIEW_DIR"

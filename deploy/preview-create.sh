@@ -125,15 +125,28 @@ for i in $(seq 1 15); do
     sleep 2
 done
 
-# ── Caddy vhost ───────────────────────────────────────────────────────────
-VHOST="/etc/caddy/previews/preview-${SAFE}.caddy"
-cat > "$VHOST" <<CADDYEOF
-${SAFE}.preview.thetutortrack.com {
-    reverse_proxy localhost:${PORT}
-}
-CADDYEOF
+# ── Nginx vhost ───────────────────────────────────────────────────────────
+VHOST="/etc/nginx/sites-available/preview-${SAFE}.conf"
+cat > "$VHOST" <<NGINXEOF
+server {
+    listen 80;
+    server_name ${SAFE}.preview.thetutortrack.com;
 
-systemctl reload caddy
+    location / {
+        proxy_pass             http://127.0.0.1:${PORT};
+        proxy_set_header       Host              \$host;
+        proxy_set_header       X-Real-IP         \$remote_addr;
+        proxy_set_header       X-Forwarded-For   \$proxy_add_x_forwarded_for;
+        proxy_set_header       X-Forwarded-Proto \$scheme;
+        proxy_read_timeout     120s;
+        proxy_connect_timeout  10s;
+    }
+}
+NGINXEOF
+
+ln -sf "$VHOST" "/etc/nginx/sites-enabled/preview-${SAFE}.conf"
+nginx -t
+systemctl reload nginx
 
 PREVIEW_URL="http://${SAFE}.preview.thetutortrack.com"
 log "Preview live: $PREVIEW_URL"
