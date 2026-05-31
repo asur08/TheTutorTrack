@@ -29,6 +29,23 @@ jobs:
           fi
 
       # ── CREATE PREVIEW ──────────────────────────────────────────
+      # Sync host deploy scripts to latest main before running preview-create.
+      # Otherwise host runs stale script from last main checkout.
+      - name: Sync deploy scripts on host
+        if: steps.mode.outputs.action == 'create'
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HETZNER_HOST }}
+          username: root
+          key: ${{ secrets.HETZNER_SSH_KEY }}
+          port: 22
+          command_timeout: 1m
+          script: |
+            cd /opt/tutortrack/app-src
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+
       - name: Create preview instance
         if: steps.mode.outputs.action == 'create'
         uses: appleboy/ssh-action@v1.0.3
