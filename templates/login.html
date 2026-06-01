@@ -1,0 +1,673 @@
+{% extends "base_auth.html" %}
+
+{% block title %}Login — TheTutorTrack{% endblock %}
+
+{% block extra_head %}
+<style nonce="{{ csp_nonce() }}">
+  .mesh-noise {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    opacity: 0.15;
+    mix-blend-mode: overlay;
+  }
+  .glass-icon-container {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+  }
+  .input-refined {
+    height: 42px;
+    font-size: 14px;
+    border-radius: 12px;
+    border: 1px solid #E2E8F0;
+    padding: 0 16px;
+    transition: all 0.3s ease;
+    background: #F8FAFC;
+  }
+  .input-refined:focus {
+    outline: none;
+    border-color: #F97316;
+    background: #FFFFFF;
+    box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.1);
+  }
+  .btn-primary-refined {
+    height: 40px;
+    background: #F97316;
+    color: white;
+    font-weight: 600;
+    font-size: 14px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25);
+  }
+  .btn-primary-refined:hover {
+    background: #EA580C;
+    box-shadow: 0 6px 16px rgba(249, 115, 22, 0.35);
+  }
+  .btn-google-refined {
+    height: 40px;
+    background: white;
+    border: 1px solid #E2E8F0;
+    color: #475569;
+    font-weight: 600;
+    font-size: 14px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all 0.3s ease;
+  }
+  .btn-google-refined:hover {
+    background: #F8FAFC;
+    border-color: #CBD5E1;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen">
+  
+  <!-- Left Side: Feature Showcase (60%) -->
+  <div id="showcase-side" class="hidden lg:flex w-3/5 relative overflow-hidden bg-slate-900">
+    <!-- Branding Overlay (Fixed to top-left of this side) -->
+    <div class="absolute top-8 left-12 z-50 pointer-events-none">
+        <div class="flex items-center gap-4">
+            <!-- Inline SVG mark — preserves transparency on dark BG (PNG logo has solid white BG and renders as a blank square under filter:invert). -->
+            <svg width="56" height="56" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0" aria-label="TutorTrack mark">
+                <path d="M14 50 L14 22 L26 22 L26 50 Z" fill="#FFFFFF" opacity="0.95"/>
+                <path d="M30 50 L30 14 L42 14 L42 50 Z" fill="#F97316"/>
+                <path d="M42 14 L52 24 L46 24 L46 30 L38 30 L38 24 L32 24 Z" fill="#F97316"/>
+            </svg>
+            <div class="flex flex-col">
+                <span class="text-2xl font-black text-white tracking-tighter leading-none">TheTutorTrack</span>
+                <span class="text-[11px] font-bold text-white/60 uppercase tracking-[0.2em] mt-2 leading-tight">
+                    Tracking Simplified.<br/>
+                    Insights Amplified.
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Carousel Container -->
+    <div id="carousel-container" class="absolute inset-0 z-0">
+      <!-- Slides will be rendered here via JS -->
+    </div>
+
+    <!-- Gradient Overlay for Legibility -->
+    <div class="absolute inset-0 z-10 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none"></div>
+
+    <!-- Narrative Overlay -->
+    <div class="absolute bottom-24 left-12 right-12 z-20 max-w-2xl pointer-events-none">
+        <div id="carousel-text-wrapper">
+          <h2 id="carousel-headline" class="text-4xl lg:text-5xl font-bold text-white mb-4 leading-tight"></h2>
+          <p id="carousel-subtext" class="text-lg lg:text-xl text-white/70 font-light max-w-lg"></p>
+        </div>
+    </div>
+
+    <!-- Pagination Indicators -->
+    <div id="carousel-pagination" class="absolute bottom-12 left-12 z-20 flex gap-3">
+      <!-- Generated via JS -->
+    </div>
+  </div>
+
+
+  <!-- Right Side: Login Form (40%) -->
+  <div id="form-side" class="w-full lg:w-2/5 flex flex-col items-center justify-center p-6 sm:p-8 lg:p-20 bg-white">
+    <div class="w-full max-w-sm motion-element" data-delay="0.1">
+      
+      <!-- Heading -->
+      <div class="mb-8">
+        <h2 class="text-2xl font-semibold text-slate-900 tracking-tight mb-2">Welcome back</h2>
+        <p class="text-sm text-slate-500">Sign in to manage your tutoring experience.</p>
+      </div>
+ 
+      <!-- Tab switcher -->
+      <div class="flex mb-6 p-1 bg-slate-50 rounded-xl border border-slate-100">
+        <button id="tab-teacher"
+          class="flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg tab-active-refined">
+          TEACHER
+        </button>
+        <button id="tab-parent"
+          class="flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg text-slate-400">
+          PARENT
+        </button>
+        <button id="tab-student"
+          class="flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg text-slate-400">
+          STUDENT
+        </button>
+      </div>
+
+      <!-- Form 1: Teacher Login -->
+      <div id="form-teacher" class="space-y-6">
+        <form action="{{ url_for('auth.login', next=next) }}" method="POST" class="space-y-4">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div>
+            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Email Address</label>
+            <input type="email" name="username" class="w-full input-refined" placeholder="you@example.com" required/>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5 ml-1">
+              <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Password</label>
+              <a href="{{ url_for('auth.forgot_password') }}" class="text-[10px] font-bold text-primary hover:text-primary-dark">Forgot?</a>
+            </div>
+            <input type="password" name="password" class="w-full input-refined" placeholder="••••••••" required/>
+          </div>
+          <button type="submit" id="btn-login-main" class="w-full btn-primary-refined mt-2">
+            Sign In
+          </button>
+        </form>
+
+        <div class="relative flex items-center py-2">
+          <div class="flex-grow border-t border-slate-100"></div>
+          <span class="flex-shrink mx-4 text-[10px] font-bold text-slate-300 uppercase tracking-widest">or</span>
+          <div class="flex-grow border-t border-slate-100"></div>
+        </div>
+
+        <a href="{{ url_for('auth.auth_google', role='teacher') }}" id="btn-google-main" class="btn-google-refined">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
+            <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.909-2.259c-.805.54-1.836.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/>
+            <path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/>
+            <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
+          </svg>
+          Continue with Google
+        </a>
+
+        <p class="text-center text-xs text-slate-500 mt-8">
+          Don't have an account? 
+          <a href="{{ url_for('auth.signup') }}" class="font-bold text-primary hover:underline">Create account</a>
+        </p>
+      </div>
+
+      <!-- Form 2: Parent OTP Login (Hidden initially) -->
+      <div id="form-parent" class="hidden space-y-6">
+
+        <!-- Step 1: phone -->
+        <div id="parent-step-phone" class="space-y-4">
+          <p class="text-xs text-slate-500 leading-relaxed">Enter the mobile number provided when your child was enrolled. We'll send a one-time code via WhatsApp.</p>
+          <div>
+            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">WhatsApp Mobile Number</label>
+            <input type="tel" id="parent_phone" class="w-full input-refined" placeholder="+91 98765 43210"/>
+          </div>
+          <button type="button" id="btn-parent-send-otp" class="w-full btn-primary-refined mt-2">
+            Send OTP via WhatsApp
+          </button>
+          <p id="parent-phone-error" class="hidden text-xs text-red-500 text-center font-medium"></p>
+        </div>
+
+        <!-- Step 2: OTP (shown after send) -->
+        <div id="parent-step-otp" class="hidden space-y-4">
+          <p class="text-xs text-slate-500 leading-relaxed">A 6-digit code was sent to your WhatsApp. Enter it below.</p>
+          <div>
+            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">One-Time Code</label>
+            <input type="text" id="parent_otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+              class="w-full input-refined tracking-[0.4em] text-center text-xl font-bold" placeholder="· · · · · ·"/>
+          </div>
+          <button type="button" id="btn-parent-verify-otp" class="w-full btn-primary-refined mt-2">
+            Verify &amp; Sign In
+          </button>
+          <button type="button" id="btn-parent-resend-otp" class="w-full text-xs text-slate-400 hover:text-primary font-semibold py-1 transition-colors">
+            Resend code
+          </button>
+          <p id="parent-otp-error" class="hidden text-xs text-red-500 text-center font-medium"></p>
+        </div>
+
+      </div>
+
+      <!-- Form 3: Student (Hidden initially) -->
+      <div id="form-student" class="hidden space-y-6">
+        <form id="student-login-form" class="space-y-4">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div>
+            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Parent's Mobile Number</label>
+            <input type="tel" id="student_parent_phone" class="w-full input-refined" placeholder="Enter Parent's Mobile" required/>
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Student's Date of Birth</label>
+            <input type="date" id="student_dob" class="w-full input-refined" required/>
+          </div>
+          <button type="submit" class="w-full btn-primary-refined mt-2">
+            Enter Classroom
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- Sibling Selection Modal (DPDP Sibling Edge Case) -->
+<div id="sibling-modal" class="fixed inset-0 z-[150] hidden items-center justify-center bg-slate-900/40 backdrop-blur-md">
+  <div class="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-2xl w-full max-w-sm mx-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <div class="text-center mb-6">
+      <div class="w-12 h-12 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <span class="material-symbols-outlined text-[24px]">group</span>
+      </div>
+      <h3 class="text-xl font-bold text-slate-900">Select Profile</h3>
+      <p class="text-xs text-slate-500 mt-2">Multiple students registered under this parent phone and DOB. Who is entering the classroom?</p>
+    </div>
+    <div id="sibling-list" class="space-y-3">
+      <!-- Sibling cards dynamically loaded here -->
+    </div>
+    <button id="sibling-cancel" class="w-full mt-6 py-2.5 bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold rounded-xl text-xs transition-all text-center">
+      Cancel
+    </button>
+  </div>
+</div>
+
+<style nonce="{{ csp_nonce() }}">
+  .tab-active-refined {
+    background: white;
+    color: #F97316 !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  }
+</style>
+
+<style nonce="{{ csp_nonce() }}">
+  /* Hide global branding from base_auth.html on this page */
+  body > div.fixed.top-8.left-8.z-50 { display: none !important; }
+  
+  .carousel-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.8s ease-in-out;
+  }
+  .carousel-slide.active {
+    opacity: 1;
+    z-index: 1;
+  }
+  .carousel-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .pagination-dash {
+    width: 32px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+  .pagination-dash.active {
+    background: white;
+    width: 48px;
+  }
+</style>
+
+<script type="module" nonce="{{ csp_nonce() }}">
+import { animate, spring, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
+
+// Carousel Data (Placeholders for now)
+const carouselData = [
+  { 
+    image: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=2070&auto=format&fit=crop', // Placeholder Image 1
+    headline: 'Simplified Tracking.', 
+    subtext: 'Automate attendance and fee management so you can focus on teaching.' 
+  },
+  { 
+    image: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=2071&auto=format&fit=crop', // Placeholder Image 2
+    headline: 'Amplified Insights.', 
+    subtext: 'AI-powered analytics that turn student data into actionable growth paths.' 
+  },
+  { 
+    image: 'https://images.unsplash.com/photo-1588072432836-e10032774350?q=80&w=2070&auto=format&fit=crop', // Parent and student together
+    headline: 'Seamless Connection.', 
+    subtext: 'Bridge the gap between tutors, students, and parents with real-time updates.' 
+  }
+];
+
+let currentIndex = 0;
+let carouselInterval;
+const SLIDE_DURATION = 5000;
+
+function initCarousel() {
+  const container = document.getElementById('carousel-container');
+  const pagination = document.getElementById('carousel-pagination');
+  
+  // Create slides and pagination
+  carouselData.forEach((item, index) => {
+    // Slide
+    const slide = document.createElement('div');
+    slide.className = `carousel-slide ${index === 0 ? 'active' : ''}`;
+    slide.innerHTML = `<img src="${item.image}" class="carousel-image" alt="Slide ${index + 1}">`;
+    container.appendChild(slide);
+    
+    // Dash
+    const dash = document.createElement('div');
+    dash.className = `pagination-dash ${index === 0 ? 'active' : ''}`;
+    dash.onclick = () => goToSlide(index);
+    pagination.appendChild(dash);
+  });
+  
+  updateText(0);
+  startTimer();
+  
+  // Hover Pause
+  const showcase = document.getElementById('showcase-side');
+  showcase.onmouseenter = () => clearInterval(carouselInterval);
+  showcase.onmouseleave = () => startTimer();
+}
+
+function updateText(index) {
+  const headline = document.getElementById('carousel-headline');
+  const subtext = document.getElementById('carousel-subtext');
+  const data = carouselData[index];
+  
+  // Animate text out
+  animate([headline, subtext], { opacity: 0, y: 10 }, { duration: 0.2 }).then(() => {
+    headline.textContent = data.headline;
+    subtext.textContent = data.subtext;
+    
+    // Animate text in (Staggered)
+    animate(headline, { opacity: 1, y: [20, 0] }, { duration: 0.6, easing: "easeOut" });
+    animate(subtext, { opacity: 1, y: [20, 0] }, { delay: 0.1, duration: 0.6, easing: "easeOut" });
+  });
+}
+
+function goToSlide(index) {
+  if (index === currentIndex) return;
+  
+  const slides = document.querySelectorAll('.carousel-slide');
+  const dashes = document.querySelectorAll('.pagination-dash');
+  
+  // Transition slides (Cross-dissolve handled by CSS opacity + JS z-index)
+  slides[currentIndex].classList.remove('active');
+  dashes[currentIndex].classList.remove('active');
+  
+  currentIndex = index;
+  
+  slides[currentIndex].classList.add('active');
+  dashes[currentIndex].classList.add('active');
+  
+  // Ken Burns Effect on active image
+  const activeImg = slides[currentIndex].querySelector('img');
+  animate(activeImg, { scale: [1, 1.08] }, { duration: SLIDE_DURATION / 1000, easing: "linear" });
+  
+  updateText(currentIndex);
+}
+
+function nextSlide() {
+  const next = (currentIndex + 1) % carouselData.length;
+  goToSlide(next);
+}
+
+function startTimer() {
+  clearInterval(carouselInterval);
+  carouselInterval = setInterval(nextSlide, SLIDE_DURATION);
+  
+  // Initial Ken Burns for first slide
+  const firstImg = document.querySelector('.carousel-slide.active img');
+  if (firstImg) animate(firstImg, { scale: [1, 1.08] }, { duration: SLIDE_DURATION / 1000, easing: "linear" });
+}
+
+const TAB_BASE = 'flex-1 py-2 text-[10px] sm:text-xs font-bold transition-all rounded-lg';
+const TAB_ACTIVE = TAB_BASE + ' tab-active-refined';
+const TAB_INACTIVE = TAB_BASE + ' text-slate-400';
+
+function switchTab(tab) {
+  const forms = { teacher: 'form-teacher', parent: 'form-parent', student: 'form-student' };
+  const tabs  = { teacher: 'tab-teacher',  parent: 'tab-parent',  student: 'tab-student'  };
+  Object.keys(forms).forEach(key => {
+    const form = document.getElementById(forms[key]);
+    const btn  = document.getElementById(tabs[key]);
+    if (key === tab) {
+      form.classList.remove('hidden');
+      btn.className = TAB_ACTIVE;
+    } else {
+      form.classList.add('hidden');
+      btn.className = TAB_INACTIVE;
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const formSide = document.getElementById('form-side');
+  const motionElements = document.querySelectorAll('.motion-element');
+  const loginBtn = document.getElementById('btn-login-main');
+  const googleBtn = document.getElementById('btn-google-main');
+
+  // --- Student token bypass on app boot ---
+  const existingToken = localStorage.getItem('tutortrack_student_token');
+  const queryParams = new URLSearchParams(window.location.search);
+  if (existingToken && queryParams.get('clear_cache') !== '1') {
+    window.location.href = "/student-dashboard";
+    return;
+  }
+
+  initCarousel();
+
+  // Tab switchers
+  document.getElementById('tab-teacher').addEventListener('click', () => switchTab('teacher'));
+  document.getElementById('tab-parent').addEventListener('click',  () => switchTab('parent'));
+  document.getElementById('tab-student').addEventListener('click', () => switchTab('student'));
+
+  // ── Parent OTP flow ──────────────────────────────────────────────────────
+  let parentPhoneForOtp = '';
+
+  function parentShowError(stepId, msg) {
+    const el = document.getElementById(stepId);
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+  function parentClearError(stepId) {
+    const el = document.getElementById(stepId);
+    if (el) { el.textContent = ''; el.classList.add('hidden'); }
+  }
+
+  async function parentRequestOtp(phone) {
+    const btn = document.getElementById('btn-parent-send-otp');
+    parentClearError('parent-phone-error');
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    try {
+      const csrf = document.querySelector('input[name="csrf_token"]').value;
+      const res  = await fetch('/api/auth/parent/request-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+        body: JSON.stringify({ phone }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        parentShowError('parent-phone-error', data.error || 'Failed to send OTP.');
+        btn.disabled = false;
+        btn.textContent = 'Send OTP via WhatsApp';
+        return;
+      }
+      // Show OTP step
+      parentPhoneForOtp = phone;
+      document.getElementById('parent-step-phone').classList.add('hidden');
+      document.getElementById('parent-step-otp').classList.remove('hidden');
+      document.getElementById('parent_otp').focus();
+    } catch (err) {
+      parentShowError('parent-phone-error', 'Network error. Please try again.');
+      btn.disabled = false;
+      btn.textContent = 'Send OTP via WhatsApp';
+    }
+  }
+
+  async function parentVerifyOtp() {
+    const otp = document.getElementById('parent_otp').value.trim();
+    const btn = document.getElementById('btn-parent-verify-otp');
+    parentClearError('parent-otp-error');
+    if (otp.length !== 6) {
+      parentShowError('parent-otp-error', 'Please enter the 6-digit code.');
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Verifying…';
+    try {
+      const csrf = document.querySelector('input[name="csrf_token"]').value;
+      const res  = await fetch('/api/auth/parent/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+        body: JSON.stringify({ phone: parentPhoneForOtp, otp }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        parentShowError('parent-otp-error', data.error || 'Verification failed.');
+        btn.disabled = false;
+        btn.textContent = 'Verify & Sign In';
+        return;
+      }
+      window.location.href = data.redirect || '/parent-dashboard';
+    } catch (err) {
+      parentShowError('parent-otp-error', 'Network error. Please try again.');
+      btn.disabled = false;
+      btn.textContent = 'Verify & Sign In';
+    }
+  }
+
+  document.getElementById('btn-parent-send-otp').addEventListener('click', () => {
+    const phone = document.getElementById('parent_phone').value.trim();
+    if (!phone) { parentShowError('parent-phone-error', 'Please enter your mobile number.'); return; }
+    parentRequestOtp(phone);
+  });
+
+  document.getElementById('btn-parent-verify-otp').addEventListener('click', parentVerifyOtp);
+
+  document.getElementById('btn-parent-resend-otp').addEventListener('click', () => {
+    document.getElementById('parent-step-otp').classList.add('hidden');
+    document.getElementById('parent-step-phone').classList.remove('hidden');
+    const btn = document.getElementById('btn-parent-send-otp');
+    btn.disabled = false;
+    btn.textContent = 'Send OTP via WhatsApp';
+    parentClearError('parent-phone-error');
+  });
+
+  // Allow Enter key on OTP input
+  document.getElementById('parent_otp').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') parentVerifyOtp();
+  });
+  // ── End parent OTP flow ──────────────────────────────────────────────────
+
+  // Student login form submission interceptor
+  const studentForm = document.getElementById('student-login-form');
+  if (studentForm) {
+    studentForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const phoneRaw = document.getElementById('student_parent_phone').value;
+      const dob = document.getElementById('student_dob').value;
+      // Strip accidental spaces and leading zeroes
+      const parent_phone = phoneRaw.replace(/[\s\-()]/g, '').replace(/^0+/, '');
+      await executeStudentLogin(parent_phone, dob);
+    });
+  }
+
+  // Sibling selection modal cancel action
+  const siblingCancel = document.getElementById('sibling-cancel');
+  if (siblingCancel) {
+    siblingCancel.addEventListener('click', () => {
+      const modal = document.getElementById('sibling-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+  }
+
+  async function executeStudentLogin(parent_phone, dob, student_id = null) {
+    try {
+      const csrf_token = document.querySelector('input[name="csrf_token"]').value;
+      const payload = { parent_phone, date_of_birth: dob };
+      if (student_id) {
+        payload.student_id = student_id;
+      }
+      
+      const response = await fetch('/api/auth/student/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrf_token
+        },
+        body: JSON.stringify(payload)
+      });
+      
+      const data = await response.json();
+      if (!response.ok) {
+        alert(data.error || 'Login failed.');
+        return;
+      }
+      
+      if (data.requires_name_selection) {
+        // Render Sibling split selection modal
+        const modal = document.getElementById('sibling-modal');
+        const list = document.getElementById('sibling-list');
+        list.innerHTML = '';
+        
+        data.students.forEach(student => {
+          const btn = document.createElement('button');
+          btn.className = "w-full p-4 border border-slate-100 hover:border-primary hover:bg-primary/5 rounded-2xl flex items-center justify-between text-left transition-all font-semibold text-slate-800 text-sm";
+          btn.innerHTML = `
+            <div class="flex items-center space-x-3">
+              <span class="text-xl">${student.avatar_emoji || '🎓'}</span>
+              <span>${student.name}</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-primary">arrow_forward</span>
+          `;
+          btn.onclick = async () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            await executeStudentLogin(parent_phone, dob, student.id);
+          };
+          list.appendChild(btn);
+        });
+        
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        return;
+      }
+      
+      if (data.success && data.token) {
+        localStorage.setItem('tutortrack_student_token', data.token);
+        document.cookie = "tutortrack_student_token=" + data.token + "; path=/; max-age=86400; Secure; SameSite=Strict";
+        window.location.href = "/student-dashboard";
+      }
+    } catch (err) {
+      console.error("Student login failed:", err);
+      alert("A network error occurred. Please try again later.");
+    }
+  }
+
+  // Entrance Animations for Form Side
+  animate(formSide, { x: [100, 0], opacity: [0, 1] }, { 
+    easing: spring({ stiffness: 100, damping: 20 }) 
+  });
+
+  motionElements.forEach(el => {
+    const delay = parseFloat(el.dataset.delay || 0.1);
+    animate(el, { opacity: [0, 1], y: [20, 0] }, { delay, duration: 0.6 });
+  });
+
+  if (loginBtn) {
+    loginBtn.onmouseenter = () => animate(loginBtn, { scale: 1.02 });
+    loginBtn.onmouseleave = () => animate(loginBtn, { scale: 1 });
+  }
+  if (googleBtn) {
+    googleBtn.onmouseenter = () => animate(googleBtn, { scale: 1.02 });
+    googleBtn.onmouseleave = () => animate(googleBtn, { scale: 1 });
+  }
+
+  // Operation Bulletproof: Session/Cache Invalidation
+  if (queryParams.get('clear_cache') === '1') {
+    console.log('🛡️ Bulletproof: Clearing local session cache...');
+    localStorage.clear();
+    sessionStorage.clear();
+    // Clear Supabase session specifically if stored under a standard key
+    const supabaseKeys = Object.keys(localStorage).filter(k => k.startsWith('sb-'));
+    supabaseKeys.forEach(k => localStorage.removeItem(k));
+    
+    // Clean URL
+    const newUrl = window.location.pathname;
+    window.history.replaceState({}, document.title, newUrl);
+  }
+});
+</script>
+
+
+{% endblock %}

@@ -1,0 +1,17 @@
+{# F3 partial: reusable loading indicator. Include with role="status".
+
+Usage:
+  {% include "_partials/loading.html" with context %}
+
+Optional context vars:
+  loading_label - default "Loading..."
+  loading_size  - "sm" | "md" | "lg" (default "md")
+#}
+{% set _label = loading_label|default("Loading…") %}
+{% set _size = loading_size|default("md") %}
+{% set _dim = {'sm':'h-4 w-4 border-2','md':'h-6 w-6 border-[3px]','lg':'h-10 w-10 border-4'}[_size] %}
+
+<div role="status" aria-live="polite" class="inline-flex items-center gap-2 text-slate-500">
+  <span class="{{ _dim }} rounded-full border-slate-200 border-t-cta animate-spin" aria-hidden="true"></span>
+  <span class="text-sm font-medium">{{ _label }}</span>
+</div>

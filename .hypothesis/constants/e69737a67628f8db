@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/whatsapp_api.py
+# hypothesis_version: 6.141.1
+
+[400, 403, 500, '+', '.', '/api/whatsapp/invite', '@', 'Body', 'COMPLETED', 'Forbidden', 'From', 'General Class', 'Main Batch', 'POST', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'Twilio not installed', 'Unauthorized', 'X-Twilio-Signature', 'Your teacher', '[^\\d+]', 'active', 'batch_id', 'message', 'parent', 'phone_number', 'raw_text', 'success', 'teacher', 'whatsapp:', 'whatsapp_api']

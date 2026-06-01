@@ -1,0 +1,47 @@
+# L6 SECURITY NOTE: This file is committed to version control.
+# Secret values (FLASK_SECRET_KEY, DATABASE_URL, etc.) use sync:false
+# and MUST be set via the Render dashboard — never hardcoded here.
+services:
+  - type: web
+    name: tutortrack-ai
+    env: python
+    previewsEnabled: true
+    buildCommand: "./build.sh"
+    # Use the gunicorn config so we get preload_app, recycling, and JSON
+    # access logs (see gunicorn_config.py).
+    startCommand: "gunicorn -c gunicorn_config.py wsgi:app"
+    healthCheckPath: /healthz
+    envVars:
+      - key: FLASK_APP
+        value: wsgi.py
+      - key: FLASK_ENV
+        value: production
+      # ENABLE_MOCK_OAUTH removed — was enabling mock OAuth in production.
+      # Only set this in PR preview environments via IS_PULL_REQUEST gating.
+      - key: PYTHON_VERSION
+        value: "3.11"
+      # Required env vars — set the actual values in the Render dashboard,
+      # never commit secrets. `sync: false` makes Render treat them as
+      # required and surfaces an error if missing on deploy.
+      - key: FLASK_SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      # M4 FIX: Recommended — provision a Render Redis instance and set
+      # REDIS_URL so rate limits are enforced cross-worker instead of per-worker.
+      # - key: REDIS_URL
+      #   sync: false

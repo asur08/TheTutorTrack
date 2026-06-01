@@ -1,0 +1,20 @@
+
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+    <h1 class="mb-4">Your Lessons</h1>
+    <div class="row">
+        {% for lesson in lessons %}
+        <div class="col-md-4 mb-3">
+            <div class="card" data-testid="lesson-card-{{ lesson.id }}">
+                <div class="card-body">
+                    <h5 class="card-title">{{ lesson.label or "Untitled Lesson" }}</h5>
+                    <p class="card-text text-muted">{{ lesson.date }}</p>
+                    <a href="{{ url_for('student.view_lesson', lesson_id=lesson.id) }}" class="btn btn-primary">Start Lesson</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

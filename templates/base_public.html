@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}TutorTrack — Intelligent Tutoring Platform{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800;900&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+  <!-- Lucide loaded sync (not defer) so window.lucide is ready before any script that uses it.
+       Trade-off: ~100ms parser block vs broken icons. Icons win. -->
+  <script src="https://unpkg.com/lucide@0.321.0/dist/umd/lucide.min.js"></script>
+  <style nonce="{{ csp_nonce() }}">
+    :root { scroll-behavior: smooth; }
+
+    html, body {
+      overflow-x: hidden;
+      width: 100%;
+      position: relative;
+    }
+
+    body {
+      font-family: 'Open Sans', ui-sans-serif, system-ui;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Poppins', ui-sans-serif, system-ui;
+    }
+
+    /* Logo inside header — prominent brand mark */
+    .header-logo {
+      height: 3.5rem;           /* 56px mobile — compact for phone screens */
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+      transition: height 300ms cubic-bezier(.2,1,.3,1), opacity 150ms ease;
+    }
+
+    @media (min-width: 768px) {
+      .header-logo {
+        height: 5.5rem;         /* 88px tablet */
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .header-logo {
+        height: 7rem;           /* 112px desktop */
+      }
+    }
+
+    .header-logo:hover {
+      opacity: 0.85;
+    }
+
+    /* Compact on scroll — still visible, not overwhelming */
+    #site-header.is-scrolled .header-logo {
+      height: 2.5rem;           /* 40px scrolled mobile */
+    }
+    @media (min-width: 768px) {
+      #site-header.is-scrolled .header-logo {
+        height: 3.5rem;         /* 56px scrolled desktop */
+      }
+    }
+
+    /* Site header — pin to viewport, force own compositor layer so iOS Safari
+   does not detach `position: fixed` during momentum scroll. */
+    #site-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      transform: translateZ(0);
+      will-change: backdrop-filter, background-color;
+      transition: background-color 250ms ease, backdrop-filter 250ms ease, box-shadow 250ms ease, padding 250ms ease;
+    }
+
+    #site-header.is-scrolled {
+      background-color: rgba(255, 255, 255, 0.85);
+      -webkit-backdrop-filter: saturate(180%) blur(14px);
+      backdrop-filter: saturate(180%) blur(14px);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06), 0 10px 30px -18px rgba(15, 23, 42, 0.18);
+      padding-top: 0.75rem;
+      padding-bottom: 0.75rem;
+    }
+  </style>
+  {% if config.get('POSTHOG_KEY') %}
+  <script nonce="{{ csp_nonce() }}">
+      !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]);t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+" (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys onSessionId setPersonProperties".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||(window.posthog=[]));
+      posthog.init('{{ config.get("POSTHOG_KEY") }}', {
+          api_host: 'https://us.i.posthog.com',
+          person_profiles: 'identified_only',
+          capture_pageview: true,
+          autocapture: true,
+      });
+  </script>
+  {% endif %}
+  {% block extra_head %}{% endblock %}
+</head>
+
+<body
+  class="bg-white min-h-screen text-slate-900 antialiased selection:bg-cta-light selection:text-primary-dark flex flex-col">
+
+
+
+  <!-- Navbar -->
+  <header id="site-header" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-transparent">
+    <div class="max-w-7xl mx-auto px-4 sm:px-12 py-3 md:py-4 flex justify-between items-center">
+      <!-- Logo — left-aligned inside header -->
+      <a href="/" class="flex items-center no-underline pointer-events-auto">
+        <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack AI" class="header-logo" data-testid="header-logo">
+      </a>
+
+      <!-- Desktop Nav Buttons -->
+      <div class="hidden md:flex items-center gap-6 pr-8">
+        <nav class="flex items-center gap-8 mr-8">
+          <a href="/#features" class="text-sm font-semibold text-slate-600 hover:text-primary transition-colors no-underline">Features</a>
+          <a href="/pricing" class="text-sm font-semibold text-slate-600 hover:text-primary transition-colors no-underline">Pricing</a>
+          <a href="/contact" class="text-sm font-semibold text-slate-600 hover:text-primary transition-colors no-underline">Contact</a>
+        </nav>
+        <div class="flex items-center gap-6 border-l border-slate-200 pl-8">
+          <a href="/login" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline" data-testid="signin-link">Sign In</a>
+          <a href="/signup" class="bg-accent text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-accent-dark hover:shadow-lg hover:shadow-orange-200 transition-all active:scale-95 no-underline" data-testid="get-started-link">
+            Get Started
+          </a>
+        </div>
+      </div>
+
+      <!-- Mobile menu trigger -->
+      <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" class="md:hidden p-2 text-slate-600 hover:text-primary transition">
+        <i data-lucide="menu" class="w-6 h-6"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-menu-overlay" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 hidden transition-opacity duration-300 opacity-0 md:hidden"></div>
+  <nav id="mobile-menu" aria-label="Mobile navigation" class="fixed top-0 left-0 right-0 z-50 bg-white shadow-2xl rounded-b-3xl translate-y-[-100%] transition-transform duration-300 ease-out md:hidden">
+    <div class="px-6 pt-20 pb-8 flex flex-col gap-4">
+      <a href="/#features" class="text-base font-semibold text-slate-700 hover:text-primary py-3 border-b border-slate-100 no-underline">Features</a>
+      <a href="/pricing" class="text-base font-semibold text-slate-700 hover:text-primary py-3 border-b border-slate-100 no-underline">Pricing</a>
+      <a href="/contact" class="text-base font-semibold text-slate-700 hover:text-primary py-3 border-b border-slate-100 no-underline">Contact</a>
+      <div class="flex flex-col gap-3 pt-4">
+        <a href="/login" class="text-center text-base font-bold text-primary py-3 rounded-xl border border-primary/20 no-underline">Sign In</a>
+        <a href="/signup" class="text-center text-base font-bold text-white bg-accent py-3 rounded-xl no-underline hover:bg-accent-dark">Get Started</a>
+      </div>
+    </div>
+  </nav>
+
+  <div id="top-spacer" style="height: 5rem;"></div>
+
+  <main class="flex-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Professional Footer (4-Column Bento Style) -->
+  <footer class="bg-slate-50 border-t border-slate-200 pt-24 pb-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-12">
+      <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-12 mb-20">
+
+        <!-- Col 1: Mission -->
+        <div class="space-y-6">
+          <div>
+            <span class="text-xl font-black text-slate-900 tracking-tighter">TheTutorTrack</span>
+            <p class="text-sm text-slate-500 font-bold uppercase tracking-widest mt-1">Kochi, Kerala</p>
+          </div>
+          <p class="text-slate-600 leading-relaxed text-sm">
+            Redefining the future of education in Kochi. We bridge the gap between traditional tuition and modern AI-driven intelligence.
+          </p>
+        </div>
+
+        <!-- Col 2: Portals -->
+        <div class="space-y-6">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Portals</h4>
+          <ul class="space-y-4">
+            <li><a href="/signup?role=teacher" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-2"><i data-lucide="graduation-cap" class="w-4 h-4"></i> Teacher Portal</a></li>
+            <li><a href="/signup?role=student" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-2"><i data-lucide="book-open" class="w-4 h-4"></i> Student Portal</a></li>
+            <li><a href="/signup?role=parent" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-2"><i data-lucide="users" class="w-4 h-4"></i> Parent Portal</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Product -->
+        <div class="space-y-6">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Product</h4>
+          <ul class="space-y-4">
+            <li><a href="/#features" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Features</a></li>
+            <li><a href="/pricing" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Pricing</a></li>
+            <li><a href="/#testimonials" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Testimonials</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 4: Legal -->
+        <div class="space-y-6">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Legal</h4>
+          <ul class="space-y-4">
+            <li><a href="/privacy" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Privacy Policy</a></li>
+            <li><a href="/terms" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Terms of Service</a></li>
+            <li><a href="/refund" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Refund & Cancellation</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 5: Connect -->
+        <div class="space-y-6">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Connect</h4>
+          <div class="flex gap-4">
+            <span title="Coming soon" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-300 cursor-default"><i data-lucide="linkedin" class="w-5 h-5"></i></span>
+            <span title="Coming soon" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-300 cursor-default"><i data-lucide="instagram" class="w-5 h-5"></i></span>
+            <a href="/contact" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-primary hover:border-primary-200 hover:shadow-md transition-all"><i data-lucide="mail" class="w-5 h-5"></i></a>
+          </div>
+          <p class="text-xs text-slate-400 font-medium">Join our Kochi Educator Network</p>
+        </div>
+      </div>
+
+
+      <div class="pt-8 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4">
+        <p class="text-[12px] text-slate-400 font-medium tracking-tight">© 2026 TheTutorTrack. All rights reserved.</p>
+        <p class="text-[12px] text-slate-400 font-medium tracking-tight flex items-center gap-1.5">Made with <i data-lucide="heart" class="w-3.5 h-3.5 text-pink-500 fill-pink-500"></i> from God's own country.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script nonce="{{ csp_nonce() }}">
+    // Lucide loaded synchronously above, so window.lucide is guaranteed defined here.
+    if (window.lucide && window.lucide.createIcons) lucide.createIcons();
+    // Re-init after window load to catch any late-added icons
+    window.addEventListener('load', function () {
+      if (window.lucide && window.lucide.createIcons) lucide.createIcons();
+    });
+  </script>
+  {% block extra_scripts %}{% endblock %}
+
+  <script nonce="{{ csp_nonce() }}">
+    // Premium Sticky Header Logic
+    (function () {
+      const header = document.getElementById('site-header');
+      if (!header) return;
+      
+      window.addEventListener('scroll', () => {
+        if (window.scrollY > 20) {
+          header.classList.add('is-scrolled', 'bg-white/80', 'backdrop-blur-xl', 'border-slate-200/50', 'shadow-sm', 'py-2');
+          header.classList.remove('border-transparent', 'py-4');
+        } else {
+          header.classList.remove('is-scrolled', 'bg-white/80', 'backdrop-blur-xl', 'border-slate-200/50', 'shadow-sm', 'py-2');
+          header.classList.add('border-transparent', 'py-4');
+        }
+      }, { passive: true });
+    })();
+
+    // Mobile menu drawer toggle
+    (function () {
+      var btn = document.getElementById('mobile-menu-btn');
+      var menu = document.getElementById('mobile-menu');
+      var overlay = document.getElementById('mobile-menu-overlay');
+      if (!btn || !menu || !overlay) return;
+      var isOpen = false;
+
+      function openMenu() {
+        isOpen = true;
+        btn.setAttribute('aria-expanded', 'true');
+        overlay.classList.remove('hidden');
+        requestAnimationFrame(function () {
+          overlay.classList.add('opacity-100');
+          menu.style.transform = 'translateY(0)';
+        });
+      }
+
+      function closeMenu() {
+        isOpen = false;
+        btn.setAttribute('aria-expanded', 'false');
+        overlay.classList.remove('opacity-100');
+        menu.style.transform = 'translateY(-100%)';
+        setTimeout(function () { overlay.classList.add('hidden'); }, 300);
+      }
+
+      btn.addEventListener('click', function () {
+        if (isOpen) { closeMenu(); } else { openMenu(); }
+      });
+      overlay.addEventListener('click', closeMenu);
+      menu.querySelectorAll('a').forEach(function (link) {
+        link.addEventListener('click', closeMenu);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && isOpen) closeMenu();
+      });
+    })();
+
+    // Form Double-Tap Protection
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            if (this.dataset.submitting === 'true') {
+                e.preventDefault();
+                return;
+            }
+            this.dataset.submitting = 'true';
+            const submitBtn = this.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                // Check if Lucide is being used inside the button
+                if (submitBtn.querySelector('[data-lucide]')) {
+                  submitBtn.innerHTML = '<i data-lucide="loader" class="w-5 h-5 animate-spin mx-auto"></i>';
+                  if (window.lucide) lucide.createIcons();
+                } else {
+                  // Fallback or just change text
+                  const originalText = submitBtn.innerText;
+                  submitBtn.innerText = 'Processing...';
+                }
+            }
+        });
+      });
+    });
+  </script>
+</body>
+
+</html>

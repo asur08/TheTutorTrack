@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}Billing - TutorTrack AI{% endblock %}
+
+{% block page_title %}Billing & Subscription{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl space-y-6">
+
+    <!-- Trial Status Banner -->
+    {% if current_user.is_trial_active %}
+    <div class="relative overflow-hidden bg-cta text-white rounded-2xl p-6 shadow-lg border border-cta/20">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="space-y-1">
+                <h2 class="text-h2">{{ current_user.trial_days_left }} days left to explore TutorTrack free</h2>
+                <p class="text-white/90 text-body-sm opacity-90">Enjoy unlimited access to all features during your trial period.</p>
+            </div>
+            <div class="w-full md:w-64 space-y-2">
+                <div class="flex justify-between text-label-sm">
+                    <span>Trial Progress</span>
+                    <span>{{ ((90 - current_user.trial_days_left) / 90 * 100) | round | int }}%</span>
+                </div>
+                {% set trial_progress = ((90 - current_user.trial_days_left) / 90 * 100) | round | int %}
+                <div class="h-2 bg-cta-dark/50 rounded-full overflow-hidden">
+                    <div id="trial-progress-bar" class="h-full bg-white rounded-full transition-all duration-700" data-width="{{ trial_progress }}%"></div>
+                    <script nonce="{{ csp_nonce() }}">
+                        (function() {
+                            var el = document.getElementById('trial-progress-bar');
+                            if (el) el.style.width = el.getAttribute('data-width');
+                            document.querySelectorAll('a[data-disabled="true"]').forEach(function(a) {
+                                a.addEventListener('click', function(e) { e.preventDefault(); });
+                            });
+                        })();
+                    </script>
+                </div>
+            </div>
+        </div>
+        <!-- Decorative bg -->
+        <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
+    </div>
+    {% else %}
+    <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-6 flex items-start gap-4">
+        <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
+            <span class="material-symbols-outlined text-amber-600">info</span>
+        </div>
+        <div class="space-y-1">
+            <h2 class="text-h3">Your free trial is complete</h2>
+            <p class="text-body-sm opacity-80">Here is your bill for {{ bill.billing_month }}. Please complete the payment to ensure uninterrupted service.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Billing Summary Card -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="md:col-span-2 bg-white border border-outline-variant rounded-2xl p-6 stripe-shadow flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-8">
+                <div>
+                    <h3 class="text-label-sm text-secondary uppercase tracking-widest">Current Billing Period</h3>
+                    <p class="text-h2">{{ bill.billing_month }}</p>
+                </div>
+                <div class="bg-primary/10 text-primary px-3 py-1 rounded-full text-label-sm font-bold">
+                    ₹75 / student
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-8">
+                <div>
+                    <p class="text-label-sm text-secondary mb-1">Active Students</p>
+                    <p class="text-display-sm">{{ bill.students_billed }}</p>
+                </div>
+                <div>
+                    <p class="text-label-sm text-secondary mb-1">Total Due</p>
+                    <div class="flex items-baseline gap-2">
+                        <p class="text-display-sm text-primary">₹{{ bill.total_due }}</p>
+                        {% if current_user.is_trial_active %}
+                        <span class="text-label-sm text-primary font-bold bg-cta-light px-2 py-0.5 rounded">Trial Active</span>
+                        {% endif %}
+                    </div>
+                    {% if current_user.is_trial_active %}
+                    <p class="text-body-xs text-secondary mt-1 italic">No charge during trial period.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white border border-outline-variant rounded-2xl p-6 stripe-shadow flex flex-col">
+            <h3 class="text-label-md mb-6">Quick Actions</h3>
+            <div class="space-y-3 flex-1">
+                <a href="{{ url_for('auth.billing_pay') }}" 
+                   class="w-full h-12 flex items-center justify-center gap-2 rounded-xl font-bold transition-all
+                   {% if current_user.is_trial_active %}
+                   bg-zinc-100 text-zinc-400 cursor-not-allowed
+                   {% else %}
+                   bg-primary text-white hover:bg-primary-dark shadow-lg shadow-primary/20 active:scale-95
+                   {% endif %}"
+                   {% if current_user.is_trial_active %}data-disabled="true"{% endif %}>
+                    <span class="material-symbols-outlined">payments</span>
+                    {% if current_user.is_trial_active %}
+                    Pay Now — Available after trial
+                    {% else %}
+                    Pay ₹{{ bill.total_due }} via UPI
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('auth.pricing') }}" class="w-full h-12 flex items-center justify-center gap-2 rounded-xl font-bold text-secondary border border-outline-variant hover:bg-zinc-50 transition-all">
+                    View Pricing Plans
+                </a>
+            </div>
+            <p class="text-body-xs text-secondary mt-6 text-center leading-relaxed">
+                Billing is calculated on the 7th of every month. Payments are non-refundable.
+            </p>
+        </div>
+    </div>
+
+    <!-- Student Breakdown Table -->
+    <div class="bg-white border border-outline-variant rounded-2xl overflow-hidden stripe-shadow">
+        <div class="p-6 border-b border-outline-variant flex items-center justify-between">
+            <h3 class="text-h3">Student Breakdown</h3>
+            <span class="text-label-sm text-secondary">{{ bill.student_breakdown | length }} Total Students</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-zinc-50 border-b border-outline-variant">
+                        <th class="px-6 py-4 text-label-sm text-secondary uppercase tracking-widest font-bold">Student Name</th>
+                        <th class="px-6 py-4 text-label-sm text-secondary uppercase tracking-widest font-bold">Class & Batch</th>
+                        <th class="px-6 py-4 text-label-sm text-secondary uppercase tracking-widest font-bold">Enrolled On</th>
+                        <th class="px-6 py-4 text-label-sm text-secondary uppercase tracking-widest font-bold">Billable</th>
+                        <th class="px-6 py-4 text-label-sm text-secondary uppercase tracking-widest font-bold">Reason</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant">
+                    {% for item in bill.student_breakdown %}
+                    <tr class="hover:bg-zinc-50/50 transition-colors">
+                        <td class="px-6 py-4">
+                            <p class="text-body-sm font-bold text-on-background">{{ item.name }}</p>
+                        </td>
+                        <td class="px-6 py-4">
+                            <p class="text-body-sm text-on-background">{{ item.class }}</p>
+                            <p class="text-body-xs text-secondary">{{ item.batch }}</p>
+                        </td>
+                        <td class="px-6 py-4">
+                            <p class="text-body-sm text-on-background">{{ item.enrolled_on if item.enrolled_on else '—' }}</p>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if item.billable %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cta-light text-primary-dark text-[11px] font-bold border border-cta-light">
+                                <span class="w-1.5 h-1.5 rounded-full bg-cta"></span>
+                                YES
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-500 text-[11px] font-bold border border-zinc-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+                                NO
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4">
+                            <p class="text-body-xs text-secondary">{{ item.reason }}</p>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="px-6 py-20 text-center">
+                            <div class="flex flex-col items-center gap-3">
+                                <span class="material-symbols-outlined text-zinc-300 text-4xl">group_off</span>
+                                <p class="text-body-md text-secondary">No active students found in your classes.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

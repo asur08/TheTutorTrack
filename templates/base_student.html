@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>{% block title %}TutorTrack AI{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+<style nonce="{{ csp_nonce() }}">
+body { font-family: 'Inter', sans-serif; background-color: #ffffff; }
+.stripe-shadow { box-shadow: 0 2px 5px -1px rgba(50,50,93,0.05), 0 1px 3px -1px rgba(0,0,0,0.03); }
+
+.navbar-logo {
+  height: 3.75rem; /* mobile ~60px (50% up from 2.5rem) */
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.1));
+  flex-shrink: 0;
+  transition: transform 0.3s ease;
+  transform: scale(1.875);
+  transform-origin: left center;
+}
+@media (min-width: 768px) {
+  .navbar-logo {
+    height: 6rem; /* md: ~96px (50% up from 4rem) */
+    transform: scale(2.25);
+  }
+}
+.navbar-logo:hover { transform: scale(2.4); }
+</style>
+{# PostHog behavior tracking disabled for student data privacy compliance under DPDP Act 2023 #}
+{% block extra_head %}{% endblock %}
+</head>
+
+<body class="bg-background text-on-surface">
+
+<!-- Topbar -->
+<header class="bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md flex justify-end items-center h-14 px-6 w-full sticky top-0 z-50 border-b border-zinc-200">
+  <div class="flex items-center gap-3">
+    {% block topbar_actions %}{% endblock %}
+    {% if current_user.is_authenticated and (current_user.role != 'student' or current_user.is_student_linked) %}
+    <a href="{{ url_for('pages.settings') }}" class="p-2 rounded-full hover:bg-zinc-50 transition-colors" title="Settings">
+      <span class="material-symbols-outlined text-zinc-500">settings</span>
+    </a>
+    {% endif %}
+    <a href="{{ url_for('auth.logout') }}" class="p-2 rounded-full hover:bg-zinc-50 transition-colors" title="Logout">
+      <span class="material-symbols-outlined text-zinc-500">logout</span>
+    </a>
+    {% if current_user.is_authenticated %}
+    <div class="h-8 w-8 rounded-full bg-primary-container flex items-center justify-center text-white text-sm font-bold">
+      {{ current_user.username[0]|upper }}
+    </div>
+    {% endif %}
+  </div>
+</header>
+
+<div class="h-[100px]"></div>
+
+<!-- Flash messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="max-w-[800px] mx-auto px-6 pt-4 space-y-2">
+  {% for category, message in messages %}
+  <div class="px-4 py-3 rounded-xl text-sm font-medium
+    {% if category == 'error' or category == 'danger' %}bg-error-container text-on-error-container
+    {% elif category == 'success' %}bg-green-50 text-green-800 border border-green-200
+    {% elif category == 'warning' %}bg-amber-50 text-amber-800 border border-amber-200
+    {% else %}bg-orange-50 text-orange-800 border border-orange-200{% endif %}">
+    {{ message }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- Content -->
+{% block content %}
+<div class="px-6 pt-6">
+  <a href="/">
+    <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack Logo" class="navbar-logo">
+  </a>
+</div>
+{% endblock %}
+
+{% block after_main %}{% endblock %}
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

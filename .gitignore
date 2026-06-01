@@ -1,0 +1,33 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+firebase-service-account.json
+*.DS_Store
+.claude/
+.mcp.json
+node_modules/
+playwright-report/
+test-results/
+instance/*.db
+package-lock.json
+instance/tutortrack.db
+frontend/node_modules
+frontend/dist
+frontend/coverage
+frontend/storybook-static
+logs_temp.txt
+
+# Claude Skills (installed plugins — local only, not committed)
+Claude Skills/
+.agents/
+.agent/
+skills-lock.json
+temp_skill_repo/
+.worktrees/
+
+# Local/generated files
+graphify-out/
+uploads/
+docs/superpowers/

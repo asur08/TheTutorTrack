@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Pay - TutorTrack AI{% endblock %}
+
+{% block page_title %}Complete Payment{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-6">
+    <div class="bg-white border border-outline-variant rounded-2xl p-8 stripe-shadow text-center space-y-8">
+        <div class="space-y-2">
+            <h2 class="text-h2 text-on-background">Payment Instructions</h2>
+            <p class="text-body-md text-secondary">
+                To complete your payment for <strong>{{ bill.billing_month }}</strong>, please use the following UPI details.
+            </p>
+        </div>
+
+        <div class="bg-zinc-50 rounded-2xl p-8 border border-zinc-200 inline-block mx-auto min-w-[320px] space-y-6">
+            <div>
+                <p class="text-label-sm text-secondary uppercase tracking-widest mb-2">Total Amount</p>
+                <p class="text-display-sm text-primary">₹{{ bill.total_due }}</p>
+            </div>
+            
+            <div class="pt-6 border-t border-zinc-200">
+                <p class="text-label-sm text-secondary uppercase tracking-widest mb-3">UPI ID</p>
+                <div class="bg-white border border-outline-variant px-4 py-3 rounded-xl flex items-center justify-between gap-4">
+                    <code class="text-body-sm font-bold text-on-background">{{ default_upi }}</code>
+                    <button id="btn-copy-upi" data-upi="{{ default_upi }}" class="text-primary hover:text-primary-dark transition-colors">
+                        <span class="material-symbols-outlined">content_copy</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 bg-amber-50 rounded-xl border border-amber-100 flex items-start gap-3 text-left">
+                <span class="material-symbols-outlined text-amber-600 mt-0.5">info</span>
+                <p class="text-body-xs text-amber-800 leading-relaxed">
+                    <strong>Payment gateway coming soon.</strong> For now, please send the amount to the UPI ID above and share the screenshot with our support team.
+                </p>
+            </div>
+        </div>
+
+        <div class="pt-8 border-t border-outline-variant flex flex-col sm:flex-row items-center justify-center gap-4">
+            <a href="{{ url_for('auth.billing') }}" class="w-full sm:w-auto px-8 py-3 rounded-xl font-bold text-secondary border border-outline-variant hover:bg-zinc-50 transition-all text-center">
+                Back to Billing
+            </a>
+            <a href="mailto:support@thetutortrack.com?subject=Payment%20Screenshot%20-%20{{ bill.billing_month }}" class="w-full sm:w-auto px-8 py-3 rounded-xl font-bold bg-primary text-white hover:bg-primary-dark transition-all shadow-lg shadow-primary/20 text-center">
+                Contact Support
+            </a>
+        </div>
+    </div>
+</div>
+
+<div id="copy-toast" role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">UPI ID copied</div>
+<script nonce="{{ csp_nonce() }}">
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        var t = document.getElementById("copy-toast");
+        if (!t) return;
+        t.classList.remove("opacity-0"); t.classList.add("opacity-100");
+        clearTimeout(window.__copyToastTimer);
+        window.__copyToastTimer = setTimeout(function(){ t.classList.remove("opacity-100"); t.classList.add("opacity-0"); }, 1800);
+    });
+}
+
+var btnCopyUpi = document.getElementById('btn-copy-upi');
+if (btnCopyUpi) btnCopyUpi.addEventListener('click', function() { copyToClipboard(btnCopyUpi.dataset.upi); });
+</script>
+{% endblock %}

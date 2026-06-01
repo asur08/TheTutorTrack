@@ -1,0 +1,210 @@
+{
+  "name": "08 — Overdue Homework Alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 3 * * *"
+            }
+          ]
+        }
+      },
+      "id": "node-08-01",
+      "name": "Every day 9am IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://thetutortrack.com/api/n8n/overdue-homework",
+        "options": {
+          "timeout": 15000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Internal-Token",
+              "value": "REPLACE_WITH_N8N_INTERNAL_SECRET"
+            }
+          ]
+        },
+        "onError": "continueErrorOutput"
+      },
+      "id": "node-08-02",
+      "name": "Poll overdue homework",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false
+          },
+          "conditions": [
+            {
+              "id": "cond-08-01",
+              "leftValue": "={{ $json.count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        }
+      },
+      "id": "node-08-03",
+      "name": "Any overdue?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "homeworks",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "id": "node-08-04",
+      "name": "Split homeworks",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [900, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {},
+          "conditions": [
+            {
+              "id": "cond-08-02",
+              "leftValue": "={{ $json.parent_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ]
+        }
+      },
+      "id": "node-08-05",
+      "name": "Has parent email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1120, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-08-01",
+              "name": "subject",
+              "value": "=Overdue Homework: {{ $json.homework_title }} ({{ $json.days_overdue }} days late)",
+              "type": "string"
+            },
+            {
+              "id": "assign-08-02",
+              "name": "body",
+              "value": "=Dear Parent,\n\n{{ $json.student_name }}'s homework \"{{ $json.homework_title }}\" for {{ $json.class_name }} was due on {{ $json.due_date }} and has not been submitted ({{ $json.days_overdue }} day(s) overdue).\n\nPlease encourage {{ $json.student_name }} to complete and submit it as soon as possible.\n\nThank you,\nTutorTrack",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-08-06",
+      "name": "Build email content",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [1340, 120]
+    },
+    {
+      "parameters": {
+        "fromEmail": "updates@thetutortrack.com",
+        "toEmail": "={{ $json.parent_email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "ccEmail": "={{ $json.teacher_email }}"
+        }
+      },
+      "id": "node-08-07",
+      "name": "Email parent",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1560, 120],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
+          "name": "TutorTrack SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "node-08-08",
+      "name": "No parent email — skip",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {},
+      "id": "node-08-09",
+      "name": "No overdue homework",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [900, 400]
+    }
+  ],
+  "connections": {
+    "Every day 9am IST": {
+      "main": [
+        [{ "node": "Poll overdue homework", "type": "main", "index": 0 }]
+      ]
+    },
+    "Poll overdue homework": {
+      "main": [
+        [{ "node": "Any overdue?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Any overdue?": {
+      "main": [
+        [{ "node": "Split homeworks", "type": "main", "index": 0 }],
+        [{ "node": "No overdue homework", "type": "main", "index": 0 }]
+      ]
+    },
+    "Split homeworks": {
+      "main": [
+        [{ "node": "Has parent email?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Has parent email?": {
+      "main": [
+        [{ "node": "Build email content", "type": "main", "index": 0 }],
+        [{ "node": "No parent email — skip", "type": "main", "index": 0 }]
+      ]
+    },
+    "Build email content": {
+      "main": [
+        [{ "node": "Email parent", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "notes": "Polls /api/n8n/overdue-homework daily at 9am IST. Skips rows with no parent email. CC's teacher on every notification. For day-before reminders instead, change URL to add ?due_tomorrow=true and rename accordingly (Workflow 12)."
+  }
+}

@@ -1,0 +1,1159 @@
+{% extends "base_public.html" %}
+
+{% block title %}The Tutor Track | AI-Powered Tutoring Platform in Kochi{% endblock %}
+
+{% block extra_head %}
+<meta name="description" content="Real-time progress tracking and AI-driven Quest Maps for Kochi's best tutors, parents, and students." />
+<script type="application/ld+json" nonce="{{ csp_nonce() }}">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "name": "TheTutorTrack",
+      "url": "https://www.thetutortrack.com",
+      "logo": "https://www.thetutortrack.com/static/images/logo_v9_orange.png",
+      "description": "AI-powered tutoring platform for teachers, parents, and students in Kochi, Kerala.",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Kochi",
+        "addressRegion": "Kerala",
+        "addressCountry": "IN"
+      },
+      "sameAs": []
+    },
+    {
+      "@type": "WebSite",
+      "name": "TheTutorTrack",
+      "url": "https://www.thetutortrack.com"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "TutorTrack AI",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Web",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "INR",
+        "description": "Free tier with 7-day trial of premium features"
+      }
+    }
+  ]
+}
+</script>
+<!-- GSAP for landing page animations -->
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+<!-- Mark body as gsap-ready only after GSAP loaded successfully.
+     If CDN fails/blocked, class never added → hero content stays visible (no FOUC trap). -->
+<script nonce="{{ csp_nonce() }}" defer>
+  if (typeof window !== 'undefined') {
+    window.addEventListener('DOMContentLoaded', function () {
+      if (window.gsap) document.body.classList.add('gsap-ready');
+    });
+  }
+</script>
+<style nonce="{{ csp_nonce() }}">
+  @keyframes fade-in-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-in-up {
+    animation: fade-in-up 0.6s ease-out forwards;
+  }
+
+  /* GSAP pre-hide — only kicks in once GSAP is confirmed loaded.
+     If CDN blocked or JS off → hero stays visible (no trap). */
+  body.gsap-ready #hero p.text-xl,
+  body.gsap-ready #hero .preserve-3d {
+    opacity: 0;
+  }
+
+  /* Landing-page body bg — extend hero gradient up under header so top margin
+     shows the same warm tint instead of plain white.
+     !important needed because Tailwind's .bg-white class on body beats element selector. */
+  body.bg-white {
+    background-color: transparent !important;
+    background-image: linear-gradient(
+      to bottom right,
+      rgb(240, 249, 255),     /* sky-50 */
+      rgb(255, 255, 255) 40%,
+      rgba(255, 237, 213, 0.4) /* orange-50/40 */
+    ) !important;
+    background-attachment: fixed !important;
+  }
+  /* Scrolled header — give it the same warm tint instead of harsh white */
+  #site-header.is-scrolled {
+    background-color: rgba(255, 248, 240, 0.85) !important;
+  }
+  /* Reduced motion: skip hiding, show immediately */
+  @media (prefers-reduced-motion: reduce) {
+    body #hero h1,
+    body #hero p.text-xl,
+    body #hero .preserve-3d {
+      opacity: 1 !important;
+    }
+  }
+
+  .role-card {
+    transition: box-shadow 0.3s ease, transform 0.3s ease;
+  }
+  
+  .role-card-image-wrapper {
+    height: 220px;
+    position: relative;
+    overflow: hidden;
+    border-top-left-radius: 1rem;
+    border-top-right-radius: 1rem;
+  }
+  
+  #hero-carousel {
+    aspect-ratio: 16 / 10;
+    width: 100%;
+    min-height: 300px;
+  }
+
+  @media (min-width: 1024px) {
+    #hero-carousel {
+      min-height: 480px;
+    }
+  }
+
+  .feature-card-interactive {
+    padding: 24px;
+    border-radius: 1rem;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+  }
+
+  .feature-card-interactive:hover {
+    background-color: #FFF7ED; /* orange-50 */
+  }
+
+  .feature-icon-wrapper {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: #FFEDD5; /* orange-100 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #EA580C; /* primary orange */
+  }
+
+  .feature-audience-header {
+    font-size: 0.875rem; /* text-sm */
+    font-weight: 600;
+    color: #EA580C;
+    text-transform: uppercase;
+    letter-spacing: 0.15em; /* tracking-widest */
+    margin-bottom: 24px;
+  }
+  
+  .role-card-image-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: -webkit-optimize-contrast;
+  }
+
+  .role-card-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.4) 0%, transparent 40%);
+    pointer-events: none;
+  }
+
+  .carousel-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 1s ease-in-out;
+  }
+
+  .carousel-image.active {
+    opacity: 1;
+  }
+
+  /* Animated mesh gradient blobs in hero */
+  @keyframes meshDrift1 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(40px, -30px) scale(1.1); }
+  }
+  @keyframes meshDrift2 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-50px, 40px) scale(1.15); }
+  }
+  @keyframes meshDrift3 {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-45%, -55%) scale(1.08); }
+  }
+  #hero .absolute.inset-0.-z-10 > div:nth-child(2) {
+    animation: meshDrift1 18s ease-in-out infinite;
+  }
+  #hero .absolute.inset-0.-z-10 > div:nth-child(3) {
+    animation: meshDrift2 22s ease-in-out infinite;
+  }
+  #hero .absolute.inset-0.-z-10 > div:nth-child(4) {
+    animation: meshDrift3 25s ease-in-out infinite;
+  }
+
+  /* Futuristic grid overlay on hero */
+  #hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(rgba(15, 76, 129, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15, 76, 129, 0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+    pointer-events: none;
+  }
+
+  /* Shimmer on the "Popular" / "AI Powered" badges */
+  @keyframes badgeShimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  #features [class*="rounded-full"][class*="uppercase"] {
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.4) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: badgeShimmer 3s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #hero .absolute.inset-0.-z-10 > div,
+    #features [class*="rounded-full"][class*="uppercase"] {
+      animation: none !important;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="overflow-hidden">
+  
+  <!-- Hero Section -->
+  <section id="hero" class="relative pt-28 lg:pt-40 pb-24 lg:pb-36 overflow-hidden">
+    <!-- Mesh gradient background -->
+    <div class="absolute inset-0 -z-10">
+      <div class="absolute inset-0 bg-gradient-to-br from-sky-50 via-white to-orange-50/30"></div>
+      <div class="absolute top-0 right-0 w-[600px] h-[600px] bg-sky-100/60 rounded-full blur-[120px] -mr-48 -mt-48"></div>
+      <div class="absolute bottom-0 left-0 w-[500px] h-[500px] bg-orange-100/40 rounded-full blur-[100px] -ml-32 -mb-32"></div>
+      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-sky-50/50 rounded-full blur-[80px]"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-12">
+      <div class="grid lg:grid-cols-2 gap-16 items-center">
+        <!-- Content Left -->
+        <div class="js-reveal-left">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/80 backdrop-blur border border-sky-200/60 text-primary text-xs font-bold uppercase tracking-wider mb-8 shadow-sm">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            Kochi's #1 AI Tutoring Platform
+          </div>
+          <h1 class="text-4xl sm:text-5xl lg:text-7xl font-black text-slate-900 leading-[1.08] mb-8 tracking-tighter">
+            The Future of Tutoring in Kochi, <span class="text-accent">Simplified.</span>
+          </h1>
+          <p class="text-xl text-slate-600 mb-10 max-w-xl leading-relaxed font-medium">
+            Empower your teaching with AI-driven Quest Maps, automated parent updates, and real-time performance insights.
+          </p>
+          <div class="flex flex-wrap gap-4 mb-12">
+            <a href="/signup" class="inline-flex items-center gap-3 bg-accent text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-accent-dark transition-all shadow-lg shadow-orange-200/50 no-underline hover:-translate-y-0.5">
+              Start Free Trial <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </a>
+            <a href="#features" class="inline-flex items-center gap-3 bg-white/80 backdrop-blur text-slate-700 px-8 py-4 rounded-2xl font-bold text-lg border border-slate-200 hover:border-primary/30 hover:text-primary transition-all no-underline hover:-translate-y-0.5">
+              <i data-lucide="layers" class="w-5 h-5"></i> Explore Features
+            </a>
+          </div>
+
+          <!-- Stats Bar -->
+          <div class="flex items-center gap-4 sm:gap-8 pt-8 border-t border-slate-200/60">
+            <div>
+              <p class="text-xl sm:text-2xl font-black text-slate-900">500+</p>
+              <p class="text-xs sm:text-sm text-slate-500 font-medium">Active Students</p>
+            </div>
+            <div class="w-px h-8 sm:h-10 bg-slate-200"></div>
+            <div>
+              <p class="text-xl sm:text-2xl font-black text-slate-900">50+</p>
+              <p class="text-xs sm:text-sm text-slate-500 font-medium">Tutors Onboarded</p>
+            </div>
+            <div class="w-px h-8 sm:h-10 bg-slate-200"></div>
+            <div>
+              <p class="text-xl sm:text-2xl font-black text-accent">4.9</p>
+              <p class="text-xs sm:text-sm text-slate-500 font-medium">Parent Rating</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Laptop Mockup Right -->
+        <div class="relative js-reveal-right">
+          <div class="relative z-10 transition-transform duration-500 ease-out preserve-3d">
+            <!-- Laptop Frame -->
+            <div class="relative bg-slate-800 p-1 lg:p-2 rounded-[2rem] shadow-[0_50px_100px_-20px_rgba(234,88,12,0.2)] border-[8px] border-slate-900">
+              <div class="aspect-[16/10] rounded-xl overflow-hidden bg-slate-100 relative" id="hero-carousel">
+                {% if carousel_images %}
+                  {% for image in carousel_images %}
+                  <img
+                    src="{{ url_for('static', filename='images/hero_carousel/' + image) }}"
+                    alt="TutorTrack AI Platform - {{ image }}"
+                    class="carousel-image {% if loop.first %}active{% endif %}"
+                    width="1600" height="1000"
+                    {% if loop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}
+                  />
+                  {% endfor %}
+                {% else %}
+                  <!-- Fallback if no images found -->
+                  <img
+                    src="{{ url_for('static', filename='screenshots/dashboard.png') }}"
+                    alt="Teacher Dashboard"
+                    class="carousel-image active"
+                    width="1600" height="1000"
+                    loading="eager" fetchpriority="high"
+                  />
+                {% endif %}
+              </div>
+            </div>
+            <!-- Laptop Base -->
+            <div class="h-4 w-[110%] -ml-[5%] bg-slate-700 rounded-b-xl shadow-xl mt-[-4px]"></div>
+          </div>
+
+          <!-- Floating feature badge -->
+          <div class="absolute -bottom-4 -left-6 bg-white rounded-2xl p-4 shadow-lg shadow-slate-200/50 border border-slate-100 z-20 js-reveal-up">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center">
+                <i data-lucide="trending-up" class="w-5 h-5 text-green-600"></i>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500 font-medium">Student Growth</p>
+                <p class="text-sm font-bold text-slate-900">+23% this month</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Roles Section -->
+  <section id="roles" class="py-28 bg-slate-50 relative overflow-hidden">
+    <!-- Subtle texture -->
+    <div class="absolute inset-0 opacity-[0.03]" style="background-image: url('data:image/svg+xml,%3Csvg width=&quot;60&quot; height=&quot;60&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;%3E%3Cpath d=&quot;M30 0L60 30L30 60L0 30Z&quot; fill=&quot;none&quot; stroke=&quot;%230F4C81&quot; stroke-width=&quot;0.5&quot;/%3E%3C/svg%3E');"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+      <div class="max-w-2xl mb-16 js-reveal-left">
+        <p class="text-primary font-bold text-sm uppercase tracking-widest mb-3">Built for everyone</p>
+        <h2 class="text-4xl lg:text-5xl font-black text-slate-900 mb-5 tracking-tight">Tailored for the Whole Ecosystem</h2>
+        <p class="text-lg text-slate-600 leading-relaxed">Whether you're teaching, learning, or supporting — TutorTrack provides the tools you need to succeed.</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-6 lg:gap-8">
+        <!-- Tutor Card (featured - slightly elevated) -->
+        <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full md:-mt-4 js-reveal-up">
+          <div class="role-card-image-wrapper">
+            <img src="{{ url_for('static', filename='images/feature_cards/Tutor.jpg') }}" alt="Tutor using TutorTrack AI for class management" width="800" height="533" loading="lazy" decoding="async" />
+            <div class="role-card-overlay"></div>
+          </div>
+          <div class="p-8 lg:p-10 flex flex-col flex-1">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/5 text-primary text-xs font-bold mb-4 w-fit">
+              <i data-lucide="crown" class="w-3.5 h-3.5"></i> Most Popular
+            </div>
+            <h3 class="text-2xl font-bold text-slate-900 mb-4">I'm a Tutor</h3>
+            <p class="text-slate-600 mb-8 leading-relaxed flex-1">
+              Manage classes, track attendance, grade exams, and get AI-drafted parent updates automatically.
+            </p>
+            <a href="/signup?role=teacher" class="flex items-center gap-2 font-semibold text-primary hover:gap-3 transition-all no-underline group-hover:text-accent py-2">
+              Start teaching <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Parent Card -->
+        <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full md:mt-4 js-reveal-up">
+          <div class="role-card-image-wrapper">
+            <img src="{{ url_for('static', filename='images/feature_cards/Parent.jpg') }}" alt="Parent monitoring student progress via TutorTrack AI" width="800" height="542" loading="lazy" decoding="async" />
+            <div class="role-card-overlay"></div>
+          </div>
+          <div class="p-8 lg:p-10 flex flex-col flex-1">
+            <h3 class="text-2xl font-bold text-slate-900 mb-4">I'm a Parent</h3>
+            <p class="text-slate-600 mb-8 leading-relaxed flex-1">
+              Monitor your child's progress, fee payments, and receive real-time performance updates on your phone.
+            </p>
+            <a href="/signup?role=parent" class="flex items-center gap-2 font-semibold text-primary hover:gap-3 transition-all no-underline group-hover:text-accent py-2">
+              View progress <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Student Card -->
+        <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full md:-mt-4 js-reveal-up">
+          <div class="role-card-image-wrapper">
+            <img src="{{ url_for('static', filename='images/feature_cards/Student.jpg') }}" alt="Student engaging with personalized learning quest on TutorTrack AI" width="800" height="533" loading="lazy" decoding="async" />
+            <div class="role-card-overlay"></div>
+          </div>
+          <div class="p-8 lg:p-10 flex flex-col flex-1">
+            <h3 class="text-2xl font-bold text-slate-900 mb-4">I'm a Student</h3>
+            <p class="text-slate-600 mb-8 leading-relaxed flex-1">
+              Create your account to track progress, take quizzes, and earn rewards on your personalized learning quest.
+            </p>
+            <a href="/signup?role=student" class="flex items-center gap-2 font-semibold text-primary hover:gap-3 transition-all no-underline group-hover:text-accent py-2">
+              Create account <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features — Bento Grid -->
+  <section id="features" class="py-28 lg:py-36 bg-white relative overflow-hidden">
+    <!-- Subtle grid texture -->
+    <div class="absolute inset-0 -z-10 opacity-[0.03]" style="background-image: url('data:image/svg+xml,%3Csvg width=&quot;60&quot; height=&quot;60&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;%3E%3Cpath d=&quot;M60 0H0v60&quot; fill=&quot;none&quot; stroke=&quot;%230F4C81&quot; stroke-width=&quot;0.5&quot;/%3E%3C/svg%3E');"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-12">
+      <!-- Section header — left-aligned, editorial -->
+      <div class="max-w-3xl mb-20 js-reveal-left">
+        <p class="text-sm font-bold tracking-[0.2em] uppercase text-accent mb-4">Platform Features</p>
+        <h2 class="text-4xl lg:text-5xl font-bold text-slate-900 mb-6 tracking-tight leading-[1.1]">
+          Everything you need to <span class="text-primary">scale your academy.</span>
+        </h2>
+        <p class="text-xl text-slate-600 leading-relaxed">
+          Powerful tools designed to eliminate administrative friction and let you focus on what you do best: teaching.
+        </p>
+      </div>
+
+      <!-- FOR TEACHERS — Bento Grid -->
+      <div class="mb-20">
+        <div class="flex items-center gap-3 mb-8 js-reveal-left">
+          <div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+            <i data-lucide="briefcase" class="w-4 h-4 text-primary"></i>
+          </div>
+          <h4 class="text-xs font-bold tracking-[0.2em] uppercase text-slate-400">For Teachers</h4>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+          <!-- Hero feature — WhatsApp — spans 7 cols -->
+          <div class="md:col-span-7 bg-gradient-to-br from-primary/[0.04] to-sky-50/80 rounded-3xl p-8 lg:p-10 border border-slate-100 group hover:border-primary/20 transition-all duration-300 js-reveal-left">
+            <div class="flex items-start justify-between mb-6">
+              <div class="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/15 transition-colors">
+                <i data-lucide="message-square" class="w-7 h-7 text-primary"></i>
+              </div>
+              <span class="text-[10px] font-bold tracking-widest uppercase text-primary/60 bg-primary/5 px-3 py-1 rounded-full">Popular</span>
+            </div>
+            <h3 class="text-2xl font-bold text-slate-900 mb-3">WhatsApp Automation</h3>
+            <p class="text-base text-slate-500 leading-relaxed max-w-md">
+              Keep parents in the loop effortlessly with instant updates on attendance and daily progress — delivered straight to their phone.
+            </p>
+          </div>
+
+          <!-- Fee Ledger — 5 cols -->
+          <div class="md:col-span-5 bg-white rounded-3xl p-8 border border-slate-100 group hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 js-reveal-right">
+            <div class="w-12 h-12 rounded-2xl bg-sky-50 flex items-center justify-center mb-5 group-hover:bg-sky-100 transition-colors">
+              <i data-lucide="wallet" class="w-6 h-6 text-primary"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Automated Fee Ledger</h3>
+            <p class="text-base text-slate-500 leading-relaxed">
+              Track dues without spreadsheets. Smart automated reminders ensure you never miss a payment.
+            </p>
+          </div>
+
+          <!-- Heatmaps — 5 cols -->
+          <div class="md:col-span-5 bg-white rounded-3xl p-8 border border-slate-100 group hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 js-reveal-left">
+            <div class="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center mb-5 group-hover:bg-orange-100 transition-colors">
+              <i data-lucide="bar-chart-3" class="w-6 h-6 text-accent"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Intelligent Heatmaps</h3>
+            <p class="text-base text-slate-500 leading-relaxed">
+              Visual analytics for your whole batch. Instantly identify which topics are mastered and who needs support.
+            </p>
+          </div>
+
+          <!-- AI Reports — 7 cols -->
+          <div class="md:col-span-7 bg-gradient-to-br from-slate-50 to-white rounded-3xl p-8 lg:p-10 border border-slate-100 group hover:border-primary/20 transition-all duration-300 js-reveal-right">
+            <div class="flex items-start justify-between mb-6">
+              <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+                <i data-lucide="file-text" class="w-7 h-7 text-slate-600 group-hover:text-primary transition-colors"></i>
+              </div>
+              <span class="text-[10px] font-bold tracking-widest uppercase text-accent/70 bg-accent/5 px-3 py-1 rounded-full">AI Powered</span>
+            </div>
+            <h3 class="text-2xl font-bold text-slate-900 mb-3">AI-Drafted Reports</h3>
+            <p class="text-base text-slate-500 leading-relaxed max-w-md">
+              Generate comprehensive, personalized progress reports for every student with a single click.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOR PARENTS — Bento Grid (mirrored asymmetry) -->
+      <div>
+        <div class="flex items-center gap-3 mb-8 js-reveal-right">
+          <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
+            <i data-lucide="heart" class="w-4 h-4 text-accent"></i>
+          </div>
+          <h4 class="text-xs font-bold tracking-[0.2em] uppercase text-slate-400">For Parents</h4>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+          <!-- Real-Time Progress — 5 cols -->
+          <div class="md:col-span-5 bg-white rounded-3xl p-8 border border-slate-100 group hover:border-accent/20 hover:shadow-lg hover:shadow-accent/5 transition-all duration-300 js-reveal-left">
+            <div class="w-12 h-12 rounded-2xl bg-green-50 flex items-center justify-center mb-5 group-hover:bg-green-100 transition-colors">
+              <i data-lucide="trending-up" class="w-6 h-6 text-green-600"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Real-Time Progress</h3>
+            <p class="text-base text-slate-500 leading-relaxed">
+              Monitor your child's grades, completed lessons, and skill proficiency the moment they happen.
+            </p>
+          </div>
+
+          <!-- Quest Maps — 7 cols hero -->
+          <div class="md:col-span-7 bg-gradient-to-br from-orange-50/60 to-white rounded-3xl p-8 lg:p-10 border border-slate-100 group hover:border-accent/20 transition-all duration-300 js-reveal-right">
+            <div class="flex items-start justify-between mb-6">
+              <div class="w-14 h-14 rounded-2xl bg-accent/10 flex items-center justify-center group-hover:bg-accent/15 transition-colors">
+                <i data-lucide="compass" class="w-7 h-7 text-accent"></i>
+              </div>
+              <span class="text-[10px] font-bold tracking-widest uppercase text-green-600/70 bg-green-50 px-3 py-1 rounded-full">Gamified</span>
+            </div>
+            <h3 class="text-2xl font-bold text-slate-900 mb-3">Learning Quest Maps</h3>
+            <p class="text-base text-slate-500 leading-relaxed max-w-md">
+              See exactly what your child is learning. Follow their personalized journey as they unlock new academic achievements.
+            </p>
+          </div>
+
+          <!-- Payments — 7 cols -->
+          <div class="md:col-span-7 bg-gradient-to-br from-sky-50/50 to-white rounded-3xl p-8 lg:p-10 border border-slate-100 group hover:border-accent/20 transition-all duration-300 js-reveal-left">
+            <div class="flex items-start justify-between mb-6">
+              <div class="w-14 h-14 rounded-2xl bg-sky-100 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+                <i data-lucide="credit-card" class="w-7 h-7 text-primary"></i>
+              </div>
+            </div>
+            <h3 class="text-2xl font-bold text-slate-900 mb-3">Frictionless Payments</h3>
+            <p class="text-base text-slate-500 leading-relaxed max-w-md">
+              Receive polite reminders and pay tuition fees securely through direct digital links with instant receipts.
+            </p>
+          </div>
+
+          <!-- Study Vault — 5 cols -->
+          <div class="md:col-span-5 bg-white rounded-3xl p-8 border border-slate-100 group hover:border-accent/20 hover:shadow-lg hover:shadow-accent/5 transition-all duration-300 js-reveal-right">
+            <div class="w-12 h-12 rounded-2xl bg-cta-light flex items-center justify-center mb-5 group-hover:bg-cta-light transition-colors">
+              <i data-lucide="cloud" class="w-6 h-6 text-cta"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Smart Study Vault</h3>
+            <p class="text-base text-slate-500 leading-relaxed">
+              Get direct access to a clean, organized hub of all your child's class notes, assignments, and video lectures.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing Section -->
+  <section id="pricing" class="py-28 lg:py-36 bg-sky-50/50 relative overflow-hidden">
+    <!-- Subtle radial glow -->
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/[0.03] rounded-full blur-3xl -z-10"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-12">
+      <!-- Section header — left-aligned editorial -->
+      <div class="max-w-3xl mb-16 js-reveal-left">
+        <p class="text-sm font-bold tracking-[0.2em] uppercase text-accent mb-4">Pricing</p>
+        <h2 class="text-4xl lg:text-5xl font-bold text-slate-900 mb-6 tracking-tight leading-[1.1]">
+          Simple plans that <span class="text-primary">grow with you.</span>
+        </h2>
+        <p class="text-xl text-slate-600 leading-relaxed">
+          Start free, upgrade when you're ready. No hidden fees, no lock-in contracts.
+        </p>
+      </div>
+
+      <!-- Billing Toggle -->
+      <div class="flex justify-start mb-14 js-reveal-up">
+        <div class="flex items-center gap-2 bg-white p-1.5 rounded-full border border-slate-200 shadow-sm">
+          <button id="toggle-monthly" class="px-6 py-2.5 rounded-full font-bold text-sm bg-primary text-white shadow-sm transition-all">Monthly</button>
+          <button id="toggle-yearly" class="px-6 py-2.5 rounded-full font-bold text-sm text-slate-500 hover:text-slate-900 transition-all">Yearly <span class="text-accent ml-1 font-extrabold">-20%</span></button>
+        </div>
+      </div>
+
+      <!-- Pricing Grid — 3 main cards + enterprise strip -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-5 max-w-6xl items-stretch mb-8">
+
+        <!-- Starter (Free) -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-8 flex flex-col h-full hover:border-slate-300 transition-all js-reveal-left">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center">
+              <i data-lucide="user" class="w-5 h-5 text-slate-500"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Starter</h3>
+          </div>
+          <div class="flex items-baseline gap-1 mb-1">
+            <span class="text-5xl font-extrabold text-slate-900">₹0</span>
+            <span class="text-slate-400 font-medium">/forever</span>
+          </div>
+          <p class="text-sm text-slate-500 font-medium mb-8">Up to 10 Students</p>
+          <ul class="space-y-4 mb-8 flex-1">
+            <li class="flex items-center gap-3 text-slate-700">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
+              <span class="text-sm font-medium">1 Class / Batch</span>
+            </li>
+            <li class="flex items-center gap-3 text-slate-700">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
+              <span class="text-sm font-medium">Attendance Tracking</span>
+            </li>
+            <li class="flex items-center gap-3 text-slate-700">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
+              <span class="text-sm font-medium">10 AI Credits / mo</span>
+            </li>
+            <li class="flex items-center gap-3 text-slate-400">
+              <i data-lucide="lock" class="w-5 h-5 text-slate-300 flex-shrink-0"></i>
+              <span class="text-sm font-medium line-through">AI Reports</span>
+            </li>
+          </ul>
+          <a href="/signup?plan=starter" class="w-full bg-slate-100 text-slate-900 py-4 rounded-xl font-bold hover:bg-slate-200 transition-all text-center block no-underline mt-auto">
+            Get Started Free
+          </a>
+        </div>
+
+        <!-- Pro Tutor — HERO card, visually dominant -->
+        <div class="bg-white rounded-3xl border-2 border-primary p-8 lg:p-10 shadow-2xl shadow-primary/10 relative overflow-hidden flex flex-col h-full lg:-my-4 z-10 js-reveal-up">
+          <!-- Glow accent -->
+          <div class="absolute -top-20 -right-20 w-40 h-40 bg-accent/10 rounded-full blur-2xl"></div>
+          <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-primary to-accent"></div>
+
+          <div class="relative">
+            <div class="flex items-center justify-between mb-6">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <i data-lucide="zap" class="w-5 h-5 text-primary"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Pro Tutor</h3>
+              </div>
+              <span class="text-[10px] font-bold tracking-widest uppercase text-white bg-primary px-3 py-1.5 rounded-full">Most Popular</span>
+            </div>
+            <div class="flex items-baseline gap-1 mb-1">
+              <span class="text-5xl font-extrabold text-slate-900 price-display" data-monthly="599" data-yearly="5999">₹599</span>
+              <span class="text-slate-400 font-medium billing-period">/mo</span>
+            </div>
+            <p class="text-sm text-primary font-bold mb-8">Up to 75 Students</p>
+            <ul class="space-y-4 mb-8 flex-1">
+              <li class="flex items-center gap-3 text-slate-700">
+                <i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i>
+                <span class="text-sm font-medium">3 Classes / Batches</span>
+              </li>
+              <li class="flex items-center gap-3 text-slate-700">
+                <i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i>
+                <span class="text-sm font-medium">WhatsApp Updates</span>
+              </li>
+              <li class="flex items-center gap-3 text-slate-700">
+                <i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i>
+                <span class="text-sm font-medium">AI Report Generation</span>
+              </li>
+              <li class="flex items-center gap-3 text-slate-700">
+                <i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i>
+                <span class="text-sm font-medium">150 AI Credits / mo</span>
+              </li>
+            </ul>
+            <a href="/signup?plan=pro" class="w-full bg-accent text-white py-4 rounded-xl font-bold hover:bg-accent-dark transition-all shadow-lg shadow-orange-200 text-center block no-underline mt-auto">
+              Start 14-Day Free Trial
+            </a>
+          </div>
+        </div>
+
+        <!-- Coaching Center -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-8 flex flex-col h-full hover:border-slate-300 transition-all js-reveal-right">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-xl bg-sky-50 flex items-center justify-center">
+              <i data-lucide="building-2" class="w-5 h-5 text-primary"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Center</h3>
+          </div>
+          <div class="flex items-baseline gap-1 mb-1">
+            <span class="text-5xl font-extrabold text-slate-900 price-display" data-monthly="1499" data-yearly="14999">₹1,499</span>
+            <span class="text-slate-400 font-medium billing-period">/mo</span>
+          </div>
+          <p class="text-sm text-slate-500 font-medium mb-8">Up to 300 Students</p>
+          <ul class="space-y-4 mb-8 flex-1">
+            <li class="flex items-center gap-3 text-slate-700">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
+              <span class="text-sm font-medium">Up to 8 Tutors</span>
+            </li>
+            <li class="flex items-center gap-3 text-slate-700">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
+              <span class="text-sm font-medium">Unlimited Classes</span>
+            </li>
+            <li class="flex items-center gap-3 text-slate-700">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
+              <span class="text-sm font-medium">AI Quizzes + Vision Grading</span>
+            </li>
+            <li class="flex items-center gap-3 text-slate-700">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
+              <span class="text-sm font-medium">800 AI Credits / mo</span>
+            </li>
+          </ul>
+          <a href="/signup?plan=center" class="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-200 text-center block no-underline mt-auto">
+            Start 14-Day Free Trial
+          </a>
+        </div>
+      </div>
+
+      <!-- Enterprise — Full-width dark strip -->
+      <div class="bg-slate-900 rounded-3xl p-8 lg:p-10 flex flex-col md:flex-row items-center justify-between gap-8 js-reveal-up">
+        <div class="flex items-center gap-5">
+          <div class="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center flex-shrink-0">
+            <i data-lucide="crown" class="w-7 h-7 text-accent"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold text-white mb-1">Enterprise</h3>
+            <p class="text-slate-400 text-sm">Unlimited Students & Tutors &middot; Custom Pricing</p>
+          </div>
+        </div>
+        <ul class="flex flex-wrap gap-x-6 gap-y-2">
+          <li class="flex items-center gap-2 text-slate-300">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-accent flex-shrink-0"></i>
+            <span class="text-sm font-medium">Multi-location Dashboard</span>
+          </li>
+          <li class="flex items-center gap-2 text-slate-300">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-accent flex-shrink-0"></i>
+            <span class="text-sm font-medium">Unlimited AI Credits</span>
+          </li>
+          <li class="flex items-center gap-2 text-slate-300">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-accent flex-shrink-0"></i>
+            <span class="text-sm font-medium">SSO + Bulk Onboarding</span>
+          </li>
+          <li class="flex items-center gap-2 text-slate-300">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-accent flex-shrink-0"></i>
+            <span class="text-sm font-medium">White-label Option</span>
+          </li>
+        </ul>
+        <a href="mailto:billing@thetutortrack.com?subject=Enterprise%20Plan%20Inquiry"
+           class="flex-shrink-0 bg-white text-slate-900 px-8 py-4 rounded-xl font-bold hover:bg-slate-100 transition-all text-center no-underline">
+          Talk to Sales
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials Section -->
+  <section id="testimonials" class="py-28 lg:py-36 bg-white relative overflow-hidden">
+    <!-- Subtle diagonal accent -->
+    <div class="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-sky-50/60 via-transparent to-transparent -z-10"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-12">
+      <!-- Editorial header — left-aligned -->
+      <div class="max-w-3xl mb-16 js-reveal-left">
+        <p class="text-sm font-bold tracking-[0.2em] uppercase text-accent mb-4">Testimonials</p>
+        <h2 class="text-4xl lg:text-5xl font-bold text-slate-900 mb-6 tracking-tight leading-[1.1]">
+          Trusted by educators <span class="text-primary">across Kerala.</span>
+        </h2>
+      </div>
+
+      <!-- Asymmetric layout: featured left + 2 stacked right -->
+      <div class="grid lg:grid-cols-5 gap-6 items-stretch">
+
+        <!-- Featured testimonial — spans 3 cols, large -->
+        <div class="lg:col-span-3 bg-slate-900 rounded-3xl p-10 lg:p-14 relative overflow-hidden flex flex-col justify-between js-reveal-left">
+          <!-- Decorative quote mark -->
+          <div class="absolute top-6 right-8 text-[8rem] leading-none font-serif text-white/[0.05] select-none">&ldquo;</div>
+          <!-- Glow -->
+          <div class="absolute -bottom-20 -left-20 w-60 h-60 bg-primary/20 rounded-full blur-3xl"></div>
+
+          <div class="relative z-10">
+            <div class="flex gap-1 mb-6 text-accent">
+              <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+              <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+              <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+              <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+              <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+            </div>
+            <p class="text-xl lg:text-2xl text-white/90 leading-relaxed mb-10 font-medium">
+              "The Quest Maps have completely changed how my students engage with difficult topics. They actually look forward to 'leveling up'."
+            </p>
+          </div>
+          <div class="relative z-10 flex items-center gap-4 pt-8 border-t border-white/10">
+            <div class="w-12 h-12 rounded-full bg-primary/30 flex items-center justify-center">
+              <span class="text-white font-bold text-lg">P</span>
+            </div>
+            <div>
+              <p class="font-bold text-white text-lg">Priya Nair</p>
+              <p class="text-sm text-sky-300">Senior Math Tutor, Kochi</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right column — 2 stacked cards -->
+        <div class="lg:col-span-2 flex flex-col gap-6">
+
+          <!-- Card 2 -->
+          <div class="bg-sky-50 rounded-3xl p-8 flex-1 border border-sky-100 relative overflow-hidden group hover:border-primary/20 transition-all js-reveal-right">
+            <div class="absolute top-4 right-6 text-[5rem] leading-none font-serif text-primary/[0.06] select-none">&ldquo;</div>
+            <div class="flex gap-1 mb-4 text-yellow-400">
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </div>
+            <p class="text-slate-700 leading-relaxed mb-6 font-medium">
+              "As a parent, being able to see real-time updates on my son's progress has given me so much peace of mind. Highly recommended."
+            </p>
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <span class="text-primary font-bold">R</span>
+              </div>
+              <div>
+                <p class="font-bold text-slate-900">Rajesh Kumar</p>
+                <p class="text-xs text-slate-500 font-medium">Parent</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="bg-white rounded-3xl p-8 flex-1 border border-slate-200 relative overflow-hidden group hover:border-primary/20 transition-all js-reveal-right">
+            <div class="absolute top-4 right-6 text-[5rem] leading-none font-serif text-primary/[0.06] select-none">&ldquo;</div>
+            <div class="flex gap-1 mb-4 text-yellow-400">
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </div>
+            <p class="text-slate-700 leading-relaxed mb-6 font-medium">
+              "Managing 5 different batches used to be a nightmare. TutorTrack's automated attendance and grading saved me hours every week."
+            </p>
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center">
+                <span class="text-accent font-bold">A</span>
+              </div>
+              <div>
+                <p class="font-bold text-slate-900">Anjali Menon</p>
+                <p class="text-xs text-slate-500 font-medium">Science Educator</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Trial Section -->
+  <section id="trial" class="py-28 lg:py-36 bg-slate-900 relative overflow-hidden">
+    <!-- Ambient glow elements -->
+    <div class="absolute top-1/2 left-1/4 -translate-y-1/2 w-[500px] h-[500px] bg-primary/15 rounded-full blur-[120px] -z-0"></div>
+    <div class="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-accent/10 rounded-full blur-[100px] -z-0"></div>
+
+    <div class="max-w-5xl mx-auto px-4 sm:px-12 relative z-10">
+      <div class="text-center js-reveal-up">
+        <!-- Badge -->
+        <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-5 py-2 rounded-full mb-8 border border-white/10">
+          <div class="w-2 h-2 bg-accent rounded-full animate-pulse"></div>
+          <span class="text-sm font-bold text-white/80 tracking-wide uppercase">Limited Time Offer</span>
+        </div>
+
+        <h2 class="text-4xl md:text-6xl font-extrabold text-white mb-6 tracking-tight leading-[1.05]">
+          Try it Risk-Free for<br><span class="text-accent">14 Days</span>
+        </h2>
+        <p class="text-xl text-slate-300 mb-12 max-w-2xl mx-auto leading-relaxed">
+          We're so confident TutorTrack will transform your teaching business that we're offering a full 14-day free trial. No credit card required.
+        </p>
+
+        <a href="/signup" class="inline-flex items-center gap-3 bg-accent text-white px-10 py-5 rounded-2xl font-bold text-lg hover:bg-accent-dark transition-all shadow-xl shadow-accent/20 no-underline group">
+          Claim Your 14-Day Free Trial
+          <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+        </a>
+        <p class="text-sm text-slate-400 font-medium mt-4">
+          *Full access to all AI features included
+        </p>
+
+        <!-- Trust indicators — horizontal pills -->
+        <div class="mt-16 flex flex-wrap justify-center gap-4">
+          <div class="flex items-center gap-2 bg-white/5 border border-white/10 px-5 py-3 rounded-full">
+            <i data-lucide="credit-card" class="w-4 h-4 text-accent"></i>
+            <span class="text-sm font-semibold text-white/80">No Credit Card</span>
+          </div>
+          <div class="flex items-center gap-2 bg-white/5 border border-white/10 px-5 py-3 rounded-full">
+            <i data-lucide="sparkles" class="w-4 h-4 text-accent"></i>
+            <span class="text-sm font-semibold text-white/80">Full AI Access</span>
+          </div>
+          <div class="flex items-center gap-2 bg-white/5 border border-white/10 px-5 py-3 rounded-full">
+            <i data-lucide="headphones" class="w-4 h-4 text-accent"></i>
+            <span class="text-sm font-semibold text-white/80">Kochi Support</span>
+          </div>
+          <div class="flex items-center gap-2 bg-white/5 border border-white/10 px-5 py-3 rounded-full">
+            <i data-lucide="x-circle" class="w-4 h-4 text-accent"></i>
+            <span class="text-sm font-semibold text-white/80">Cancel Anytime</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact Section -->
+  <section id="contact" class="py-28 lg:py-36 bg-sky-50/50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-12">
+      <!-- Editorial header -->
+      <div class="max-w-3xl mb-16 js-reveal-left">
+        <p class="text-sm font-bold tracking-[0.2em] uppercase text-accent mb-4">Contact</p>
+        <h2 class="text-4xl lg:text-5xl font-bold text-slate-900 mb-6 tracking-tight leading-[1.1]">
+          Get in touch with <span class="text-primary">the founders.</span>
+        </h2>
+        <p class="text-xl text-slate-600 leading-relaxed">
+          Founded in Kochi to bridge the gap between tuition and technology. Have questions about Quest Maps or AI Insights? We're here to help.
+        </p>
+      </div>
+
+      <div class="grid lg:grid-cols-5 gap-8 items-start">
+        <!-- Left info column — 2 cols -->
+        <div class="lg:col-span-2 space-y-8 js-reveal-left">
+          <!-- Email card -->
+          <div class="bg-white rounded-2xl p-6 border border-slate-200">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                <i data-lucide="mail" class="w-6 h-6 text-primary"></i>
+              </div>
+              <div>
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Direct Contact</p>
+                <p class="font-bold text-slate-900">support@thetutortrack.com</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Location card -->
+          <div class="bg-white rounded-2xl p-6 border border-slate-200">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 bg-accent/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                <i data-lucide="map-pin" class="w-6 h-6 text-accent"></i>
+              </div>
+              <div>
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Location</p>
+                <p class="font-bold text-slate-900">Kochi, Kerala</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Response time -->
+          <div class="bg-slate-900 rounded-2xl p-6 text-white">
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+              <p class="text-sm font-bold text-white/80">Typically replies within 2 hours</p>
+            </div>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              We personally respond to every message. Real founders, no bots.
+            </p>
+          </div>
+        </div>
+
+        <!-- Right form — 3 cols -->
+        <div class="lg:col-span-3 bg-white rounded-3xl p-8 lg:p-10 border border-slate-200 shadow-xl shadow-slate-100/50 js-reveal-right">
+          <h3 class="text-xl font-bold text-slate-900 mb-6">Send us a message</h3>
+          <form id="contact-form" class="space-y-5">
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div class="space-y-2">
+                <label class="text-sm font-semibold text-slate-700">Name</label>
+                <input type="text" id="contact-name" name="name" required class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-slate-50/50" placeholder="John Doe" />
+              </div>
+              <div class="space-y-2">
+                <label class="text-sm font-semibold text-slate-700">Email</label>
+                <input type="email" id="contact-email" name="email" required class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-slate-50/50" placeholder="john@example.com" />
+              </div>
+            </div>
+            <div class="space-y-2">
+              <label class="text-sm font-semibold text-slate-700">I am a</label>
+              <select id="contact-role" name="role" class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-slate-50/50">
+                <option value="Teacher">Teacher</option>
+                <option value="Parent">Parent</option>
+                <option value="Student">Student</option>
+              </select>
+            </div>
+            <div class="space-y-2">
+              <label class="text-sm font-semibold text-slate-700">Message</label>
+              <textarea id="contact-message" name="message" required class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-slate-50/50 h-32 resize-none" placeholder="How can we help you?"></textarea>
+            </div>
+            <button type="submit" id="contact-submit-btn" class="w-full bg-accent text-white py-4 rounded-xl font-bold hover:bg-accent-dark transition-all shadow-lg shadow-orange-200 flex items-center justify-center gap-2">
+              <span>Send Message</span>
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
+            <div id="contact-status" class="hidden mt-4 px-4 py-2 text-sm rounded-xl font-medium text-center"></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<style nonce="{{ csp_nonce() }}">
+  .preserve-3d { transform-style: preserve-3d; perspective: 1200px; }
+</style>
+<script src="{{ url_for('static', filename='js/gsap-landing.js') }}" defer></script>
+<script nonce="{{ csp_nonce() }}">
+
+  // Hero Carousel Logic
+  (function() {
+    const images = document.querySelectorAll('.carousel-image');
+    const carousel = document.getElementById('hero-carousel');
+    if (images.length < 2) return;
+
+    let currentIndex = 0;
+    let paused = false;
+
+    function goTo(idx) {
+      images[currentIndex].classList.remove('active');
+      currentIndex = ((idx % images.length) + images.length) % images.length;
+      images[currentIndex].classList.add('active');
+    }
+
+    setInterval(() => { if (!paused) goTo(currentIndex + 1); }, 5000);
+
+    if (carousel) {
+      carousel.addEventListener('mouseenter', () => { paused = true; });
+      carousel.addEventListener('mouseleave', () => { paused = false; });
+
+      // Touch swipe support for mobile
+      let touchStartX = 0;
+      let touchEndX = 0;
+      carousel.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+        paused = true;
+      }, { passive: true });
+      carousel.addEventListener('touchend', (e) => {
+        touchEndX = e.changedTouches[0].screenX;
+        const diff = touchStartX - touchEndX;
+        if (Math.abs(diff) > 50) {
+          goTo(diff > 0 ? currentIndex + 1 : currentIndex - 1);
+        }
+        paused = false;
+      }, { passive: true });
+
+      carousel.style.position = 'relative';
+
+      const btnClass = 'absolute top-1/2 -translate-y-1/2 z-20 bg-white/70 backdrop-blur rounded-full p-2 shadow hover:bg-white transition-all';
+
+      const prevBtn = document.createElement('button');
+      prevBtn.className = btnClass + ' left-3';
+      prevBtn.setAttribute('aria-label', 'Previous slide');
+      const prevSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      prevSvg.setAttribute('width', '20');
+      prevSvg.setAttribute('height', '20');
+      prevSvg.setAttribute('viewBox', '0 0 24 24');
+      prevSvg.setAttribute('fill', 'none');
+      prevSvg.setAttribute('stroke', 'currentColor');
+      prevSvg.setAttribute('stroke-width', '2');
+      prevSvg.setAttribute('stroke-linecap', 'round');
+      prevSvg.setAttribute('stroke-linejoin', 'round');
+      const prevPoly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      prevPoly.setAttribute('points', '15 18 9 12 15 6');
+      prevSvg.appendChild(prevPoly);
+      prevBtn.appendChild(prevSvg);
+      prevBtn.addEventListener('click', () => goTo(currentIndex - 1));
+
+      const nextBtn = document.createElement('button');
+      nextBtn.className = btnClass + ' right-3';
+      nextBtn.setAttribute('aria-label', 'Next slide');
+      const nextSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      nextSvg.setAttribute('width', '20');
+      nextSvg.setAttribute('height', '20');
+      nextSvg.setAttribute('viewBox', '0 0 24 24');
+      nextSvg.setAttribute('fill', 'none');
+      nextSvg.setAttribute('stroke', 'currentColor');
+      nextSvg.setAttribute('stroke-width', '2');
+      nextSvg.setAttribute('stroke-linecap', 'round');
+      nextSvg.setAttribute('stroke-linejoin', 'round');
+      const nextPoly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      nextPoly.setAttribute('points', '9 18 15 12 9 6');
+      nextSvg.appendChild(nextPoly);
+      nextBtn.appendChild(nextSvg);
+      nextBtn.addEventListener('click', () => goTo(currentIndex + 1));
+
+      carousel.appendChild(prevBtn);
+      carousel.appendChild(nextBtn);
+    }
+  })();
+
+
+  async function submitContactForm(event) {
+    event.preventDefault();
+    // ... existing contact form logic ...
+    const btn = document.getElementById('contact-submit-btn');
+    const statusBox = document.getElementById('contact-status');
+    btn.disabled = true;
+    btn.textContent = 'Sending...';
+    statusBox.classList.add('hidden');
+
+    const formData = {
+      name: document.getElementById('contact-name').value,
+      email: document.getElementById('contact-email').value,
+      role: document.getElementById('contact-role').value,
+      message: document.getElementById('contact-message').value
+    };
+
+    const statusClasses = ['bg-primary/10', 'text-primary', 'border-primary/20', 'bg-red-500/10', 'text-red-400', 'border-red-500/20', 'border'];
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify(formData)
+      });
+      const data = await response.json();
+      statusBox.classList.remove(...statusClasses, 'hidden');
+      if (data.success) {
+        statusBox.textContent = data.message || 'Message sent successfully!';
+        statusBox.classList.add('bg-primary/10', 'text-primary', 'border', 'border-primary/20');
+        document.getElementById('contact-form').reset();
+      } else {
+        statusBox.textContent = data.error || 'Something went wrong.';
+        statusBox.classList.add('bg-red-500/10', 'text-red-400', 'border', 'border-red-500/20');
+      }
+    } catch (err) {
+      statusBox.classList.remove(...statusClasses, 'hidden');
+      statusBox.textContent = 'Failed to send message.';
+      statusBox.classList.add('bg-red-500/10', 'text-red-400', 'border', 'border-red-500/20');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Send Message';
+    }
+  }
+  document.getElementById('toggle-monthly').addEventListener('click', () => setBilling('monthly'));
+  document.getElementById('toggle-yearly').addEventListener('click', () => setBilling('yearly'));
+
+  function setBilling(period) {
+    const monthlyBtn = document.getElementById('toggle-monthly');
+    const yearlyBtn = document.getElementById('toggle-yearly');
+    const prices = document.querySelectorAll('.price-display');
+    const periods = document.querySelectorAll('.billing-period');
+
+    if (period === 'monthly') {
+      monthlyBtn.classList.add('bg-primary', 'text-white', 'shadow-sm');
+      monthlyBtn.classList.remove('text-slate-500');
+      yearlyBtn.classList.remove('bg-primary', 'text-white', 'shadow-sm');
+      yearlyBtn.classList.add('text-slate-500');
+
+      prices.forEach(p => p.textContent = '₹' + parseInt(p.dataset.monthly).toLocaleString('en-IN'));
+      periods.forEach(p => p.textContent = '/mo');
+    } else {
+      yearlyBtn.classList.add('bg-primary', 'text-white', 'shadow-sm');
+      yearlyBtn.classList.remove('text-slate-500');
+      monthlyBtn.classList.remove('bg-primary', 'text-white', 'shadow-sm');
+      monthlyBtn.classList.add('text-slate-500');
+
+      prices.forEach(p => p.textContent = '₹' + parseInt(p.dataset.yearly).toLocaleString('en-IN'));
+      periods.forEach(p => p.textContent = '/yr');
+    }
+  }
+
+  var landingContactForm = document.getElementById('contact-form');
+  if (landingContactForm) landingContactForm.addEventListener('submit', submitContactForm);
+</script>
+{% endblock %}

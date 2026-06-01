@@ -1,0 +1,86 @@
+{% extends "base_student.html" %}
+
+{% block title %}My Fees - TutorTrack AI{% endblock %}
+
+{% block topbar_actions %}
+<span class="text-body-sm text-secondary font-medium">Fee Payments</span>
+{% endblock %}
+
+{% block content %}
+<main class="max-w-[800px] mx-auto px-6 py-8 pb-24">
+  <div class="mb-8">
+    <h1 class="text-h1 font-bold text-on-background">My Fees</h1>
+    <p class="text-body-sm text-secondary mt-1">Track your fee payments and submit UPI payment claims.</p>
+  </div>
+
+  {% if records %}
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    {% for record in records %}
+    <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
+      <div class="flex justify-between items-center px-5 py-4 border-b border-outline-variant">
+        <span class="text-body-sm font-semibold text-on-background">
+          Class {{ record.course.grade_level }} {{ record.course.subject }}
+        </span>
+        <span class="text-label-sm text-secondary">{{ record.month_year }}</span>
+      </div>
+      <div class="px-5 py-5">
+        <div class="text-display-sm font-bold text-on-background mb-3">₹{{ record.amount_due }}</div>
+
+        {% if record.status == 'unpaid' %}
+        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-error-container text-on-error-container text-label-sm">● Due</span>
+
+        {% if record.course.tutor.upi_id %}
+        <div class="mt-4 p-4 bg-cta-light border border-cta-light rounded-xl mb-4">
+          <p class="text-label-sm text-primary-dark uppercase tracking-wider mb-2 text-center">Fast Pay</p>
+          <a href="{{ url_for('student.pay_fee', ledger_id=record.id) }}" 
+             class="w-full py-3 bg-cta text-white rounded-xl text-body-sm font-semibold hover:bg-cta-dark transition-colors flex items-center justify-center gap-2">
+            <i class="ph ph-qr-code"></i> Pay with QR Code
+          </a>
+        </div>
+        {% endif %}
+
+        <form action="{{ url_for('student.claim_paid', ledger_id=record.id) }}" method="POST" class="js-claim-paid-form mt-4 pt-4 border-t border-outline-variant/30">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit"
+            class="w-full py-2.5 bg-secondary-container text-on-secondary-container rounded-xl text-label-md font-semibold hover:bg-outline-variant transition-colors">
+            Already Paid? Claim Now
+          </button>
+        </form>
+
+        {% elif record.status == 'claimed_paid' %}
+        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-label-sm">● Verifying</span>
+        <div class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl text-center">
+          <p class="text-body-sm font-medium text-amber-800">Pending Teacher Verification</p>
+        </div>
+
+        {% elif record.status == 'confirmed' %}
+        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-cta-light text-primary-dark text-label-sm">● Paid</span>
+        <div class="mt-4 p-4 bg-cta-light border border-cta-light rounded-xl text-center">
+          <p class="text-body-sm font-medium text-primary-dark">Payment Confirmed by Teacher</p>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="text-center py-20">
+    <div class="text-5xl mb-4">💳</div>
+    <h3 class="text-h3 font-semibold text-on-background mb-2">No fee records yet</h3>
+    <p class="text-body-sm text-secondary">Your teacher hasn't generated dues for your classes yet. Check back later.</p>
+  </div>
+  {% endif %}
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script nonce="{{ csp_nonce() }}">
+  document.querySelectorAll('.js-claim-paid-form').forEach(function(form) {
+    form.addEventListener('submit', function(e) {
+      if (!confirm('Confirm you have completed the UPI payment?')) e.preventDefault();
+    });
+  });
+</script>
+{% endblock %}

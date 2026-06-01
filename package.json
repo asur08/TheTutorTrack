@@ -1,0 +1,44 @@
+{
+  "name": "tutortrack-ai",
+  "version": "1.0.0",
+  "description": "A Flask web application for independent tutors to manage courses, students, attendance, fees, and AI-powered student insights.",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:sentinel": "playwright test tests/sentinel-",
+    "test:sentinel:ui": "playwright test tests/sentinel- --ui",
+    "test:visual": "playwright test tests/visual-regression.spec.ts",
+    "build:css": "npx tailwindcss -i ./static/css/input.css -o ./static/css/main.css --content './templates/**/*.html' --content './DesignArena/src/**/*.tsx'",
+    "watch:css": "npx tailwindcss -i ./static/css/input.css -o ./static/css/main.css --content './templates/**/*.html' --content './DesignArena/src/**/*.tsx' --watch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/asur08/tutortrack-ai.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/asur08/tutortrack-ai/issues"
+  },
+  "homepage": "https://github.com/asur08/tutortrack-ai#readme",
+  "devDependencies": {
+    "@argos-ci/playwright": "^4.0.0",
+    "@playwright/test": "^1.59.1",
+    "@types/node": "^25.6.0",
+    "dotenv": "^17.4.2",
+    "typescript": "^6.0.3"
+  },
+  "dependencies": {
+    "@sentry/react": "^10.53.1",
+    "@supabase/supabase-js": "^2.105.4",
+    "@tailwindcss/cli": "^4.2.4",
+    "@tailwindcss/vite": "^4.2.4",
+    "framer-motion": "^12.38.0",
+    "tailwindcss": "^4.2.4"
+  }
+}

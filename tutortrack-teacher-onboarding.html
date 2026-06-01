@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TutorTrack — Teacher Onboarding</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/black.min.css" id="theme">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&family=Cormorant+Garamond:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --r-heading-font: 'Nunito', sans-serif;
+      --r-body-font: 'Nunito', sans-serif;
+      --r-main-color: #e8e8f0;
+      --r-heading-color: #ffffff;
+      --r-background-color: #0d0d1a;
+      --r-link-color: #7C6EF5;
+      --accent: #7C6EF5;
+      --accent2: #F59E6E;
+      --accent3: #6EE7B7;
+    }
+
+    .reveal { font-family: 'Nunito', sans-serif; }
+    .reveal h1 { font-size: 2.3em; line-height: 1.1; font-weight: 900; }
+    .reveal h2 { font-size: 1.55em; font-weight: 800; }
+    .reveal h3 { font-size: 1.1em; font-weight: 700; }
+    .reveal p, .reveal li { font-size: 0.82em; line-height: 1.7; }
+
+    .tag {
+      display: inline-block;
+      background: var(--accent);
+      color: white;
+      padding: 0.25em 0.8em;
+      border-radius: 20px;
+      font-size: 0.65em;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; }
+
+    .card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 1.4rem 1.6rem;
+    }
+
+    .card-accent {
+      border-top: 3px solid var(--accent);
+    }
+
+    .card-green {
+      border-top: 3px solid var(--accent3);
+    }
+
+    .card-orange {
+      border-top: 3px solid var(--accent2);
+    }
+
+    .icon-row {
+      display: flex;
+      gap: 1.5rem;
+      justify-content: center;
+      align-items: flex-start;
+      text-align: center;
+      flex-wrap: wrap;
+    }
+
+    .icon-card {
+      flex: 1;
+      min-width: 140px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 14px;
+      padding: 1.2rem 0.8rem;
+    }
+
+    .icon-card .icon { font-size: 2.2em; margin-bottom: 0.4rem; }
+
+    .stat-box { text-align: center; padding: 1rem; }
+    .stat-box .number {
+      font-size: 2.8em;
+      font-weight: 900;
+      color: var(--accent);
+      line-height: 1;
+    }
+    .stat-box .label { font-size: 0.75em; opacity: 0.75; margin-top: 0.3rem; }
+
+    .highlight-box {
+      background: rgba(124,110,245,0.15);
+      border-left: 4px solid var(--accent);
+      padding: 1rem 1.5rem;
+      border-radius: 0 10px 10px 0;
+      text-align: left;
+    }
+
+    .step-row {
+      display: flex;
+      gap: 0.8rem;
+      align-items: center;
+      text-align: left;
+      margin-bottom: 0.7rem;
+    }
+
+    .step-num {
+      background: var(--accent);
+      color: white;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.85em;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(110,231,183,0.18);
+      border: 1px solid var(--accent3);
+      color: var(--accent3);
+      padding: 0.2em 0.7em;
+      border-radius: 20px;
+      font-size: 0.65em;
+      font-weight: 700;
+      margin-left: 0.5em;
+    }
+
+    .section-pill {
+      background: var(--accent2);
+      color: #1a1a1a;
+      padding: 0.2em 0.8em;
+      border-radius: 20px;
+      font-size: 0.65em;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .reveal .progress { color: var(--accent); height: 4px; }
+    .reveal .controls { color: var(--accent); }
+
+    ul { list-style: none; padding: 0; }
+    ul li::before { content: "→  "; color: var(--accent); font-weight: 700; }
+  </style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+  <!-- SLIDE 1: TITLE -->
+  <section data-background-gradient="linear-gradient(135deg, #0d0d1a 0%, #1a1040 50%, #0d1a2e 100%)">
+    <div style="text-align: left; padding: 0 0.5rem;">
+      <p class="tag">👋 Welcome to TutorTrack</p>
+      <h1 style="margin-top: 1rem; font-size: 2.6em;">
+        Teach More.<br>
+        <span style="color: var(--accent);">Manage Less.</span>
+      </h1>
+      <p style="opacity: 0.7; font-size: 1em; max-width: 65%; margin-top: 1rem;">
+        Your personal AI-powered command center — built to handle everything that isn't teaching, so you can focus on what is.
+      </p>
+      <hr style="border-color: rgba(255,255,255,0.15); margin: 2rem 0;">
+      <p style="opacity: 0.45; font-size: 0.75em;">Teacher Onboarding · TutorTrack</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: THE PROBLEM -->
+  <section>
+    <p class="tag">The Problem</p>
+    <h2 style="margin-top: 0.5rem;">You became a teacher to <span style="color: var(--accent);">teach</span> — not to do paperwork.</h2>
+    <div class="three-col" style="margin-top: 2rem;">
+      <div class="card card-orange fragment">
+        <div style="font-size: 2em; margin-bottom: 0.5rem;">📋</div>
+        <h3>Attendance</h3>
+        <p>Manually noting who's present, every single day</p>
+      </div>
+      <div class="card card-orange fragment">
+        <div style="font-size: 2em; margin-bottom: 0.5rem;">📞</div>
+        <h3>Parent Updates</h3>
+        <p>Writing individual messages to every parent after exams</p>
+      </div>
+      <div class="card card-orange fragment">
+        <div style="font-size: 2em; margin-bottom: 0.5rem;">💸</div>
+        <h3>Fee Follow-ups</h3>
+        <p>Chasing parents for payments and keeping records straight</p>
+      </div>
+    </div>
+    <div class="highlight-box fragment" style="margin-top: 1.5rem;">
+      <p style="margin: 0;">TutorTrack handles all of this — automatically — so you get your time back.</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: WHAT IS TUTORTRACK -->
+  <section>
+    <p class="tag">What is TutorTrack?</p>
+    <h2 style="margin-top: 0.5rem;">One app. Everything you need.</h2>
+    <div class="icon-row" style="margin-top: 2rem;">
+      <div class="icon-card fragment">
+        <div class="icon">🧑‍🏫</div>
+        <h3>For You</h3>
+        <p>Grade, track, and communicate — all in one place</p>
+      </div>
+      <div class="icon-card fragment">
+        <div class="icon">🎓</div>
+        <h3>For Students</h3>
+        <p>A dedicated portal to access notes, quizzes & progress</p>
+      </div>
+      <div class="icon-card fragment">
+        <div class="icon">👨‍👩‍👧</div>
+        <h3>For Parents</h3>
+        <p>Live visibility into attendance, fees, and performance</p>
+      </div>
+    </div>
+    <p class="fragment" style="margin-top: 1.5rem; opacity: 0.65; font-size: 0.8em;">
+      Think of it as your tutoring center running on autopilot — while you stay in full control.
+    </p>
+  </section>
+
+  <!-- SLIDE 4: YOUR 5 SUPERPOWERS -->
+  <section>
+    <p class="tag">Your Toolkit</p>
+    <h2 style="margin-top: 0.5rem;">Your 5 teacher superpowers 🦸</h2>
+    <div style="margin-top: 1.5rem; text-align: left;">
+      <div class="step-row fragment">
+        <div class="step-num">1</div>
+        <p><strong>📸 Photo Grading</strong> — Snap a photo of any answer sheet. AI reads the score and saves it instantly.</p>
+      </div>
+      <div class="step-row fragment">
+        <div class="step-num">2</div>
+        <p><strong>✅ 3-Second Attendance</strong> — Everyone's marked Present by default. Just tap the absentees.</p>
+      </div>
+      <div class="step-row fragment">
+        <div class="step-num">3</div>
+        <p><strong>📊 Class Analytics</strong> — See how your students and batches are performing with visual charts.</p>
+      </div>
+      <div class="step-row fragment">
+        <div class="step-num">4</div>
+        <p><strong>💬 AI Parent Messages</strong> — One tap generates a personalized parent update for every student.</p>
+      </div>
+      <div class="step-row fragment">
+        <div class="step-num">5</div>
+        <p><strong>📚 Syllabus Tracker</strong> — Mark chapters as done. Students and parents see progress in real time.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: PHOTO GRADING DEEP DIVE -->
+  <section>
+    <p class="tag">Superpower #1</p>
+    <h2 style="margin-top: 0.5rem;">📸 Grade with a photo</h2>
+    <div class="two-col" style="margin-top: 1.5rem;">
+      <div>
+        <div class="highlight-box" style="background: rgba(110,231,183,0.08); border-color: var(--accent3);">
+          <p style="margin: 0; font-weight: 700; color: var(--accent3);">How it works</p>
+        </div>
+        <br>
+        <div class="step-row fragment">
+          <div class="step-num" style="background: var(--accent3); color: #000;">1</div>
+          <p>Take / upload a photo of the answer sheet</p>
+        </div>
+        <div class="step-row fragment">
+          <div class="step-num" style="background: var(--accent3); color: #000;">2</div>
+          <p>AI reads the score automatically</p>
+        </div>
+        <div class="step-row fragment">
+          <div class="step-num" style="background: var(--accent3); color: #000;">3</div>
+          <p>Score is saved to the student's record instantly</p>
+        </div>
+      </div>
+      <div class="card card-green fragment">
+        <div style="font-size: 2.5em; text-align: center; margin-bottom: 1rem;">⏱️</div>
+        <p style="text-align: center; font-size: 0.9em;"><strong>From 20 minutes</strong> of manual data entry...</p>
+        <p style="text-align: center; font-size: 1.3em; color: var(--accent3); font-weight: 900; margin-top: 0.5rem;">...to under 30 seconds.</p>
+        <p style="text-align: center; font-size: 0.75em; opacity: 0.6; margin-top: 0.5rem;">Per batch of answer sheets</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: ATTENDANCE -->
+  <section>
+    <p class="tag">Superpower #2</p>
+    <h2 style="margin-top: 0.5rem;">✅ Attendance in 3 seconds</h2>
+    <div class="highlight-box" style="margin: 1.5rem 0; text-align: left;">
+      <p style="font-size: 1.1em; font-style: italic; margin: 0;">
+        "Everyone is marked Present by default. You only tap who's absent."
+      </p>
+    </div>
+    <div class="three-col" style="margin-top: 1.5rem;">
+      <div class="card fragment" style="text-align: center;">
+        <div style="font-size: 2em;">🟢</div>
+        <h3>Open App</h3>
+        <p>All students shown as Present</p>
+      </div>
+      <div class="card fragment" style="text-align: center;">
+        <div style="font-size: 2em;">🔴</div>
+        <h3>Tap Absentees</h3>
+        <p>Just the ones who didn't show up</p>
+      </div>
+      <div class="card fragment" style="text-align: center;">
+        <div style="font-size: 2em;">✅</div>
+        <h3>Done!</h3>
+        <p>Parents notified, records updated</p>
+      </div>
+    </div>
+    <p class="fragment" style="margin-top: 1.5rem; font-size: 0.8em; opacity: 0.65;">Parents can see their child's attendance live — fewer "did they attend?" calls to you.</p>
+  </section>
+
+  <!-- SLIDE 7: PARENT ENGAGEMENT -->
+  <section>
+    <p class="tag">Superpower #4</p>
+    <h2 style="margin-top: 0.5rem;">💬 Let AI write parent updates for you</h2>
+    <div class="two-col" style="margin-top: 1.5rem; align-items: start;">
+      <div>
+        <p style="font-size: 0.85em; opacity: 0.7; margin-bottom: 1rem;">Typical approach (without TutorTrack):</p>
+        <div class="card card-orange" style="font-size: 0.8em; opacity: 0.75;">
+          <p>✍️ Write a message for Riya's parent...</p>
+          <p>✍️ Write a message for Arjun's parent...</p>
+          <p>✍️ Write a message for Priya's parent...</p>
+          <p style="color: var(--accent2);">× 30 students = 1-2 hours of work</p>
+        </div>
+      </div>
+      <div>
+        <p style="font-size: 0.85em; opacity: 0.7; margin-bottom: 1rem;">With TutorTrack:</p>
+        <div class="card card-green fragment">
+          <div class="step-row">
+            <div class="step-num" style="background: var(--accent3); color: #000;">1</div>
+            <p>Tap "Generate Update" for any student</p>
+          </div>
+          <div class="step-row">
+            <div class="step-num" style="background: var(--accent3); color: #000;">2</div>
+            <p>AI writes a personalised message based on their real scores</p>
+          </div>
+          <div class="step-row">
+            <div class="step-num" style="background: var(--accent3); color: #000;">3</div>
+            <p>Review → Send ✅</p>
+          </div>
+          <p style="color: var(--accent3); font-weight: 700; margin-top: 0.5rem;">30 students done in minutes.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: ANALYTICS -->
+  <section>
+    <p class="tag">Superpower #3</p>
+    <h2 style="margin-top: 0.5rem;">📊 Know exactly how your class is doing</h2>
+    <div class="icon-row" style="margin-top: 2rem;">
+      <div class="icon-card fragment">
+        <div class="icon">📈</div>
+        <h3>Score Trends</h3>
+        <p>See if a student is improving or struggling over time</p>
+      </div>
+      <div class="icon-card fragment">
+        <div class="icon">🎯</div>
+        <h3>Batch Comparison</h3>
+        <p>Compare how different batches are performing side by side</p>
+      </div>
+      <div class="icon-card fragment">
+        <div class="icon">🧠</div>
+        <h3>AI Quizzes</h3>
+        <p>Students take auto-generated quizzes — you see results instantly</p>
+      </div>
+    </div>
+    <div class="highlight-box fragment" style="margin-top: 1.5rem;">
+      <p style="margin: 0; font-size: 0.85em;">No spreadsheets. No calculators. Just clear, visual answers to "Who needs extra help?"</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: FEE MANAGEMENT -->
+  <section>
+    <p class="tag">Bonus: Zero Fee Headaches</p>
+    <h2 style="margin-top: 0.5rem;">💸 Fees manage themselves</h2>
+    <div class="three-col" style="margin-top: 1.5rem;">
+      <div class="card fragment">
+        <div style="font-size: 2em; text-align: center;">📅</div>
+        <h3 style="text-align:center;">Auto Dues</h3>
+        <p>Monthly fees are calculated automatically based on the amount you set</p>
+      </div>
+      <div class="card fragment">
+        <div style="font-size: 2em; text-align: center;">📲</div>
+        <h3 style="text-align:center;">Parent Claims</h3>
+        <p>Parents log their own payment (UPI ID, amount) directly in the app</p>
+      </div>
+      <div class="card fragment">
+        <div style="font-size: 2em; text-align: center;">✅</div>
+        <h3 style="text-align:center;">You Approve</h3>
+        <p>You see a notification → verify → one tap to confirm. Done.</p>
+      </div>
+    </div>
+    <p class="fragment" style="margin-top: 1.5rem; font-size: 0.8em; opacity: 0.65;">No more awkward "Did you pay yet?" conversations. The app handles the follow-up.</p>
+  </section>
+
+  <!-- SLIDE 10: STUDENT EXPERIENCE (BRIEF) -->
+  <section>
+    <p class="tag">What students see</p>
+    <h2 style="margin-top: 0.5rem;">🎓 Students stay engaged — automatically</h2>
+    <div class="two-col" style="margin-top: 1.5rem;">
+      <div>
+        <div class="card card-accent">
+          <div style="font-size: 1.8em; margin-bottom: 0.5rem;">🗺️</div>
+          <h3>Quest Maps</h3>
+          <p>The NCERT syllabus shown as an interactive visual path — students can see exactly what's been covered and what's coming next</p>
+        </div>
+      </div>
+      <div>
+        <div class="card card-accent fragment">
+          <div style="font-size: 1.8em; margin-bottom: 0.5rem;">🎯</div>
+          <h3>AI Quizzes</h3>
+          <p>Students tap "Take Quiz" on any topic — the app generates 5 fresh questions automatically and explains wrong answers</p>
+        </div>
+      </div>
+    </div>
+    <div class="highlight-box fragment" style="margin-top: 1.5rem;">
+      <p style="margin: 0; font-size: 0.85em;">💡 You don't need to create quizzes — the AI does it based on the syllabus. You just mark chapters as done.</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 10.5: PLATFORM HARDENING (NEW PHASE 4) -->
+  <section>
+    <p class="tag">Stability & Reliability</p>
+    <h2 style="margin-top: 0.5rem;">🛡️ Built for flawless uptime & onboarding</h2>
+    <div class="two-col" style="margin-top: 1.5rem; text-align: left;">
+      <div>
+        <div class="card card-accent" style="height: 100%;">
+          <h3 style="color: var(--accent3);">✨ Smooth User Journeys</h3>
+          <div class="step-row" style="margin-top: 0.8rem;">
+            <div class="step-num">1</div>
+            <p><strong>Zero-Blank-Screen Guarantee</strong> — Dynamic onboarding flows and empty states instead of blank interfaces.</p>
+          </div>
+          <div class="step-row">
+            <div class="step-num">2</div>
+            <p><strong>Teacher Command Center</strong> — A quick-action bar for one-tap batch, schedule, and fee ledger management.</p>
+          </div>
+          <div class="step-row">
+            <div class="step-num">3</div>
+            <p><strong>3-Step Family Wizard</strong> — Frictionless parent connection using standard Family Access Codes.</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card card-accent fragment" style="height: 100%;">
+          <h3 style="color: var(--accent2);">⚙️ Hardened Portals</h3>
+          <div class="step-row" style="margin-top: 0.8rem;">
+            <p><strong>🤖 Rigorous Audits</strong> — Automated testing bots continuously simulate student, teacher, and parent journeys daily to catch bugs early.</p>
+          </div>
+          <div class="step-row">
+            <p><strong>🚀 Modern PWA Engine</strong> — Works offline, loads instantly via Service Workers, and launches directly from your mobile home screen.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: GETTING STARTED -->
+  <section>
+    <p class="tag">Getting Started</p>
+    <h2 style="margin-top: 0.5rem;">You're up and running in 4 steps 🚀</h2>
+    <div style="margin-top: 1.5rem; max-width: 700px; margin-left: auto; margin-right: auto;">
+      <div class="step-row fragment">
+        <div class="step-num">1</div>
+        <p><strong>Create your profile</strong> — Add your name, subject, and batches</p>
+      </div>
+      <div class="step-row fragment">
+        <div class="step-num">2</div>
+        <p><strong>Add your students</strong> — They get their own login to the student portal</p>
+      </div>
+      <div class="step-row fragment">
+        <div class="step-num">3</div>
+        <p><strong>Set your fee amount</strong> — One-time setup, auto-calculates every month</p>
+      </div>
+      <div class="step-row fragment">
+        <div class="step-num">4</div>
+        <p><strong>Start your first class</strong> — Take attendance, upload a photo grade, done ✅</p>
+      </div>
+    </div>
+    <div class="highlight-box fragment" style="margin-top: 1.5rem;">
+      <p style="margin: 0; font-size: 0.85em;">Most teachers are fully set up in under 15 minutes.</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: PRICING -->
+  <section>
+    <p class="tag">Pricing</p>
+    <h2 style="margin-top: 0.5rem;">Simple, honest pricing</h2>
+    <div style="margin-top: 2rem; text-align: center;">
+      <div class="card" style="max-width: 480px; margin: 0 auto; background: rgba(124,110,245,0.12); border: 1px solid var(--accent); padding: 2rem;">
+        <div class="stat-box" style="padding: 0 0 0.5rem;">
+          <span class="badge" style="margin-left: 0; margin-bottom: 0.8rem; font-size: 0.7em;">90-DAY UNLIMITED TRIAL</span>
+          <div class="number">₹75</div>
+          <div class="label" style="font-size: 0.9em; margin-top: 0.3rem;">per student / per month</div>
+        </div>
+        <hr style="border-color: rgba(255,255,255,0.1); margin: 1rem 0;">
+        <ul style="text-align: left;">
+          <li class="fragment" style="margin-bottom: 0.5rem;">Full student portal for every student</li>
+          <li class="fragment" style="margin-bottom: 0.5rem;">Parent portal access included</li>
+          <li class="fragment" style="margin-bottom: 0.5rem;">Unlimited AI-generated quizzes</li>
+          <li class="fragment" style="margin-bottom: 0.5rem;">Automated fee tracking & syllabus maps</li>
+          <li class="fragment">Photo grading with AI OCR</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: CLOSING -->
+  <section data-background-gradient="linear-gradient(135deg, #1a0d40 0%, #0d1a2e 50%, #0d0d1a 100%)">
+    <h1 style="font-size: 2.4em; line-height: 1.2;">
+      More teaching.<br>
+      <span style="color: var(--accent);">Less everything else.</span>
+    </h1>
+    <p style="font-size: 1em; opacity: 0.75; margin: 1.5rem 0; max-width: 60%; margin-left: auto; margin-right: auto;">
+      TutorTrack was built by people who've seen how much time great teachers waste on admin. It's time to take that time back.
+    </p>
+    <hr style="border-color: rgba(255,255,255,0.1); margin: 2rem auto; max-width: 400px;">
+    <p style="font-size: 0.85em; opacity: 0.5;">Questions? Your onboarding team is here to help. 👋</p>
+  </section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/plugin/notes/notes.min.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: 'c/t',
+    transition: 'slide',
+    transitionSpeed: 'default',
+    backgroundTransition: 'fade',
+    center: true,
+    width: 1280,
+    height: 720,
+    margin: 0.04,
+    minScale: 0.2,
+    maxScale: 2.0,
+    controls: true,
+    progress: true,
+    history: true,
+    keyboard: true,
+    overview: true,
+    touch: true,
+    plugins: [RevealNotes]
+  });
+</script>
+</body>
+</html>

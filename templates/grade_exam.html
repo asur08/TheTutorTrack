@@ -1,0 +1,364 @@
+{% extends "base.html" %}
+
+{% block title %}Grade — {{ exam.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto py-8 px-4">
+
+  <div class="mb-6">
+    <a href="{{ url_for('teacher.view_course', course_id=batch.course_class.id) }}"
+      class="text-sm text-secondary hover:text-primary transition-colors flex items-center gap-1 mb-4">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+      </svg>
+      Back to class
+    </a>
+    <h1 class="text-title-lg font-bold text-on-background">{{ exam.name }}</h1>
+    <p class="text-body-sm text-secondary mt-1">
+      {{ batch.name }} &middot; {{ exam.date.strftime('%d %b %Y') }} &middot; Total: {{ exam.total_marks }} marks
+    </p>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  {% for category, message in messages %}
+  <div class="mb-4 px-4 py-3 rounded-xl text-sm font-medium
+          {% if category in ('danger','error') %}bg-red-50 text-red-700 border border-red-100
+          {% else %}bg-cta-light text-primary-dark border border-cta-light{% endif %}">
+    {{ message }}
+  </div>
+  {% endfor %}
+  {% endif %}
+  {% endwith %}
+
+  <!-- Vision Grading Panel -->
+  <div class="bg-surface-container rounded-2xl border border-outline-variant p-5 mb-6">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <h2 class="text-title-sm font-semibold text-on-background flex items-center gap-2">
+          <span class="material-symbols-outlined text-[20px] text-primary"
+            style="font-variation-settings:'FILL' 1;">photo_camera</span>
+          Scan Answer Sheet
+        </h2>
+        <p class="text-body-xs text-secondary mt-0.5">Use AI to read marks from a photo of the answer sheet.</p>
+      </div>
+      <button id="btn-open-camera"
+        class="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-xl text-body-sm font-semibold transition-all active:scale-95">
+        <span class="material-symbols-outlined text-[18px]">camera_alt</span>
+        Open Camera
+      </button>
+    </div>
+
+    <!-- Camera UI (hidden by default) -->
+    <div id="camera-panel" class="hidden">
+      <div class="relative rounded-xl overflow-hidden bg-black aspect-video mb-3">
+        <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
+        <canvas id="camera-canvas" class="hidden"></canvas>
+      </div>
+      <div class="flex items-center gap-3">
+        <button type="button" id="btn-capture-frame"
+          class="flex-1 py-2.5 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary/90 transition-all active:scale-95">
+          Capture &amp; Scan
+        </button>
+        <button type="button" id="btn-close-camera"
+          class="px-4 py-2.5 border border-outline-variant rounded-xl text-body-sm text-secondary hover:text-on-background transition-all">
+          Cancel
+        </button>
+      </div>
+    </div>
+
+    <!-- Vision result -->
+    <div id="vision-result"
+      class="hidden mt-3 px-4 py-3 rounded-xl bg-cta-light border border-cta-light text-body-sm text-primary-dark"></div>
+    <div id="vision-error"
+      class="hidden mt-3 px-4 py-3 rounded-xl bg-red-50 border border-red-100 text-body-sm text-red-700"></div>
+  </div>
+
+  <form action="{{ url_for('teacher_content.grade_exam', batch_id=batch.id, exam_id=exam.id) }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="bg-surface-container rounded-2xl border border-outline-variant overflow-hidden mb-6">
+      <div class="px-6 py-3 bg-surface-variant border-b border-outline-variant grid grid-cols-[1fr_auto] gap-4">
+        <span class="text-label-sm font-semibold text-secondary uppercase tracking-wider">Student</span>
+        <span class="text-label-sm font-semibold text-secondary uppercase tracking-wider text-right w-32">Marks / {{
+          exam.total_marks }}</span>
+      </div>
+
+      {% if batch.students %}
+      <ul class="divide-y divide-outline-variant">
+        {% for student in batch.students %}
+        <li class="px-6 py-3 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div
+              class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary">
+              {{ student.name[0].upper() }}
+  </div>
+            <span class="text-body-sm font-medium text-on-background">{{ student.name }}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="number" name="marks_{{ student.id }}" id="marks_{{ student.id }}" value="{{ existing_scores.get(student.id, '') }}" min="0"
+              max="{{ exam.total_marks }}" step="0.5" placeholder="—"
+              class="w-24 px-3 py-1.5 rounded-lg border border-outline-variant text-body-sm text-right bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+            <button type="button" class="js-draft-ai w-8 h-8 flex items-center justify-center rounded-lg border border-outline-variant hover:border-primary hover:text-primary transition-all active:scale-90 group"
+              data-student-id="{{ student.id }}" data-student-name="{{ student.name }}"
+              title="AI Ghostwriter">
+              <span class="material-symbols-outlined text-[18px] group-hover:fill-1">auto_awesome</span>
+            </button>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="px-6 py-8 text-center text-secondary text-body-sm">No students in this batch.</div>
+      {% endif %}
+    </div>
+
+    <div class="flex justify-end">
+      <button type="submit"
+        class="px-6 py-2.5 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary/90 transition-all">
+        Save Scores
+      </button>
+    </div>
+  </form>
+
+  {% if has_scores %}
+  <div class="mt-8">
+    {% if not drafted_scores %}
+    <form action="{{ url_for('teacher_content.draft_batch_analysis', batch_id=batch.id, exam_id=exam.id) }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-title-sm font-semibold text-on-background">AI Parent Updates</h2>
+          <p class="text-body-xs text-secondary mt-0.5">Generate a personalised message for each parent (uses 1 AI
+            credit).</p>
+        </div>
+        <button type="submit"
+          class="inline-flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-body-sm font-semibold transition-all active:scale-95">
+          <span class="material-symbols-outlined text-[18px]"
+            style="font-variation-settings:'FILL' 1">auto_awesome</span>
+          Generate AI Analysis
+        </button>
+      </div>
+    </form>
+    {% else %}
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="text-title-sm font-semibold text-on-background">Review AI Insights</h2>
+        <p class="text-body-xs text-secondary mt-0.5">Edit if needed, then send via WhatsApp.</p>
+      </div>
+      <form action="{{ url_for('teacher_content.draft_batch_analysis', batch_id=batch.id, exam_id=exam.id) }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit"
+          class="inline-flex items-center gap-2 px-3 py-1.5 border border-outline-variant rounded-xl text-body-xs text-secondary hover:text-primary hover:border-primary transition-all">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
+          Regenerate
+        </button>
+      </form>
+    </div>
+
+    <div class="space-y-3">
+      {% for student in batch.students %}
+      {% set msg = drafted_scores.get(student.id) %}
+      {% if msg %}
+      <div class="bg-surface-container rounded-2xl border border-outline-variant p-4">
+        <div class="flex items-center gap-3 mb-3">
+          <div
+            class="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
+            {{ student.name[0].upper() }}
+          </div>
+          <span class="text-body-sm font-medium text-on-background">{{ student.name }}</span>
+          <span class="ml-auto text-label-xs text-secondary">
+            {{ existing_scores.get(student.id, '—') }} / {{ exam.total_marks }}
+          </span>
+        </div>
+        <textarea id="msg_{{ student.id }}" rows="3"
+          class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm text-on-background bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none">{{ msg }}</textarea>
+        <div class="flex justify-end mt-2">
+          <button type="button" class="js-copy-wa inline-flex items-center gap-2 px-3 py-1.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white rounded-lg text-body-xs font-semibold transition-all active:scale-95"
+            data-msg-id="msg_{{ student.id }}">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+              <path
+                d="M12 0C5.373 0 0 5.373 0 12c0 2.104.548 4.078 1.504 5.793L0 24l6.418-1.483A11.952 11.952 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 01-5.006-1.366l-.36-.214-3.71.857.88-3.609-.235-.372A9.818 9.818 0 1112 21.818z" />
+            </svg>
+            Copy to WhatsApp
+          </button>
+        </div>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+
+<script nonce="{{ csp_nonce() }}">
+  function copyWA(id) {
+    const text = document.getElementById(id).value;
+    const url = 'https://wa.me/?text=' + encodeURIComponent(text);
+    window.open(url, '_blank');
+  }
+
+  let cameraStream = null;
+
+  async function openCamera() {
+    document.getElementById('camera-panel').classList.remove('hidden');
+    document.getElementById('btn-open-camera').classList.add('hidden');
+    document.getElementById('vision-result').classList.add('hidden');
+    document.getElementById('vision-error').classList.add('hidden');
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      document.getElementById('camera-video').srcObject = cameraStream;
+    } catch (e) {
+      showVisionError('Camera access denied. Please allow camera permissions.');
+      closeCamera();
+    }
+  }
+
+  function closeCamera() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(t => t.stop());
+      cameraStream = null;
+    }
+    document.getElementById('camera-panel').classList.add('hidden');
+    document.getElementById('btn-open-camera').classList.remove('hidden');
+  }
+
+  async function captureFrame() {
+    const video = document.getElementById('camera-video');
+    const canvas = document.getElementById('camera-canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    const b64 = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+    closeCamera();
+
+    const result = document.getElementById('vision-result');
+    const errBox = document.getElementById('vision-error');
+    result.classList.add('hidden');
+    errBox.classList.add('hidden');
+    result.textContent = 'Scanning…';
+    result.classList.remove('hidden');
+
+    const examId = Number("{{ exam.id }}");
+
+    try {
+      const resp = await fetch('/api/ai/vision-grade', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ image_b64: b64, exam_id: examId })
+      });
+
+      let data;
+      try {
+        data = await resp.json();
+      } catch (err) {
+        showVisionError('Failed to parse response from server.');
+        return;
+      }
+
+      if (!resp.ok || data.error) {
+        showVisionError(data.error || data.details || 'Vision grading failed.');
+        return;
+      }
+
+      // Fill mark inputs from detected scores: {student_id: marks}
+      let filled = 0;
+      for (const [sid, marks] of Object.entries(data.scores || {})) {
+        const inp = document.querySelector(`input[name="marks_${sid}"]`);
+        if (inp) { inp.value = marks; filled++; }
+      }
+      result.textContent = data.summary || `Filled ${filled} student score(s). Review and save.`;
+      if (data.raw_text) {
+        result.textContent += ` | Raw: ${data.raw_text}`;
+      }
+    } catch (e) {
+      showVisionError('Network error during vision grading.');
+    }
+  }
+
+  function showVisionError(msg) {
+    const result = document.getElementById('vision-result');
+    const errBox = document.getElementById('vision-error');
+    result.classList.add('hidden');
+    errBox.textContent = msg;
+    errBox.classList.remove('hidden');
+  }
+
+  async function draftSingleAI(studentId, studentName, btn) {
+    const marks = document.getElementById(`marks_${studentId}`).value;
+    const total = "{{ exam.total_marks }}";
+    const examName = "{{ exam.name }}";
+
+    if (!marks) {
+      alert("Please enter marks first.");
+      return;
+    }
+    const icon = btn.querySelector('.material-symbols-outlined');
+    const originalIcon = icon.textContent;
+    icon.textContent = 'hourglass_empty';
+    btn.disabled = true;
+
+    try {
+      const resp = await fetch('/api/ai/draft-single-comment', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({
+          marks: marks,
+          total: total,
+          student_name: studentName,
+          exam_name: examName
+        })
+      });
+
+      const data = await resp.json();
+      if (data.success) {
+        // Find if this student already has a review card
+        let textArea = document.getElementById(`msg_${studentId}`);
+        if (textArea) {
+          textArea.value = data.comment;
+          textArea.scrollIntoView({ behavior: 'smooth' });
+          textArea.classList.add('ring-2', 'ring-primary');
+          setTimeout(() => textArea.classList.remove('ring-2', 'ring-primary'), 2000);
+        } else {
+          // If no card exists, alert or dynamically create (for now alert)
+          alert("AI Draft: " + data.comment + "\n\nSave scores to see the review card.");
+        }
+      } else {
+        alert("Error: " + (data.error || "Failed to draft comment"));
+      }
+    } catch (e) {
+      alert("Network error.");
+    } finally {
+      icon.textContent = originalIcon;
+      btn.disabled = false;
+    }
+  }
+
+  var btnOpenCamera = document.getElementById('btn-open-camera');
+  if (btnOpenCamera) btnOpenCamera.addEventListener('click', openCamera);
+  var btnCaptureFrame = document.getElementById('btn-capture-frame');
+  if (btnCaptureFrame) btnCaptureFrame.addEventListener('click', captureFrame);
+  var btnCloseCamera = document.getElementById('btn-close-camera');
+  if (btnCloseCamera) btnCloseCamera.addEventListener('click', closeCamera);
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.js-draft-ai');
+    if (btn) draftSingleAI(btn.dataset.studentId, btn.dataset.studentName, btn);
+  });
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.js-copy-wa');
+    if (btn) copyWA(btn.dataset.msgId);
+  });
+</script>
+{% endblock %}

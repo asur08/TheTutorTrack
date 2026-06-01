@@ -1,0 +1,468 @@
+{% extends "base_student.html" %}
+
+{% block title %}Dashboard - TutorTrack AI{% endblock %}
+
+{% block topbar_actions %}
+<span class="font-body-sm text-body-sm text-secondary">{{ current_date }}</span>
+{% endblock %}
+
+{% block content %}
+
+{% if notification_alert %}
+<div id="notificationAlertOverlay" class="fixed top-5 right-5 z-[200] max-w-sm bg-zinc-900 border border-zinc-800 text-white rounded-xl p-4 shadow-2xl flex items-start gap-3 animate-bounce-short">
+  <div class="p-1.5 bg-primary/20 rounded-lg text-primary flex-shrink-0">
+    <span class="material-symbols-outlined text-[20px]">notifications_active</span>
+  </div>
+  <div class="flex-1 min-w-0">
+    <p class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-0.5">TutorTrack AI</p>
+    <p class="text-sm font-medium leading-relaxed text-zinc-100">{{ notification_alert }}</p>
+  </div>
+  <button id="btn-close-notification" class="text-zinc-400 hover:text-white transition-colors">
+    <span class="material-symbols-outlined text-[18px]">close</span>
+  </button>
+</div>
+<script nonce="{{ csp_nonce() }}">
+  setTimeout(() => {
+    const el = document.getElementById('notificationAlertOverlay');
+    if (el) el.remove();
+  }, 8000);
+  var btnCloseNotif = document.getElementById('btn-close-notification');
+  if (btnCloseNotif) btnCloseNotif.addEventListener('click', function() {
+    document.getElementById('notificationAlertOverlay').remove();
+  });
+</script>
+{% endif %}
+
+<main class="max-w-[800px] mx-auto px-6 pb-24">
+
+  <!-- Hero / Welcome -->
+  <div class="pt-12 pb-10 flex flex-col items-center text-center">
+    <div class="mb-8">
+      <h1 class="font-h1 text-h1 text-on-background mb-2">Welcome back, {{ current_user.username.split('@')[0]|title }}</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Ready to continue your learning journey today?</p>
+    </div>
+
+    <!-- Join Class Card -->
+    <div class="w-full bg-white rounded-xl p-8 stripe-shadow mb-6">
+      <form action="{{ url_for('join_class') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="flex flex-col gap-4">
+          <div class="flex flex-col gap-2 text-left">
+            <label class="font-label-sm text-label-sm text-secondary uppercase tracking-widest">Classroom Access</label>
+            <div class="relative flex items-center">
+              <input type="text" name="class_code" maxlength="6" required
+                class="w-full h-14 pl-4 pr-36 rounded-xl border border-zinc-200 focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-body-md text-body-md outline-none uppercase tracking-widest"
+                placeholder="Enter 6-Digit Classroom Key"/>
+              <button type="submit"
+                class="absolute right-2 bg-primary hover:bg-primary/90 text-white font-label-md text-label-md py-2.5 px-5 rounded-lg transition-all active:scale-95">
+                Join Class
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 text-secondary">
+            <span class="material-symbols-outlined text-[16px]">info</span>
+            <span class="font-label-sm text-label-sm">Key provided by your instructor or center manager</span>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- ── 6-Digit Magic Handshake Onboarding ───────────────────────────── -->
+    {% if not is_rostered %}
+    <div class="w-full bg-amber-50 border border-amber-200 rounded-xl p-6 mb-6 text-left stripe-shadow animate-pulse">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="bg-amber-100 p-2.5 rounded-xl flex items-center justify-center flex-shrink-0 text-amber-600">
+          <span class="material-symbols-outlined" style="font-size:24px;">lock_open</span>
+        </div>
+        <div>
+          <h3 class="font-h3 text-h3 text-amber-900">Get Added to an Instructor's Roster</h3>
+          <p class="font-body-sm text-body-sm text-amber-700">Enter your instructor's 6-digit code below to unlock their classes.</p>
+        </div>
+      </div>
+      <form id="form-onboard-code" class="flex flex-col sm:flex-row gap-3 items-stretch">
+        <input type="text" id="instructor_code" maxlength="6" required
+          class="flex-1 h-12 px-4 rounded-xl border border-amber-200 bg-white focus:border-amber-500 font-mono text-body-md uppercase tracking-wider outline-none"
+          placeholder="E.G. A1B2C3" />
+        <button type="submit" class="h-12 px-6 bg-amber-600 hover:bg-amber-700 text-white font-label-md text-label-md font-bold rounded-xl transition-all shadow-md">
+          Verify and Onboard
+        </button>
+      </form>
+    </div>
+    <script nonce="{{ csp_nonce() }}">
+      async function handleOnboardWithCode(e) {
+        e.preventDefault();
+        const code = document.getElementById('instructor_code').value;
+        try {
+          const response = await fetch('/api/student/join', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ code })
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            alert(data.error || data.message || 'Verification failed.');
+            return;
+          }
+          if (data.success) {
+            alert(data.message);
+            window.location.reload();
+          } else {
+            alert(data.message || 'Verification failed');
+          }
+        } catch (err) {
+          console.error('Error validating code:', err);
+          alert('A network error occurred. Please try again later.');
+        }
+      }
+      var onboardForm = document.getElementById('form-onboard-code');
+      if (onboardForm) onboardForm.addEventListener('submit', handleOnboardWithCode);
+    </script>
+    {% endif %}
+
+    <!-- ── High Visibility Next Class Widget ───────────────────────────── -->
+    <div id="nextClassWidget" class="w-full bg-gradient-to-r from-cta to-cta-dark text-white rounded-xl p-6 mb-6 text-left stripe-shadow hidden">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="material-symbols-outlined animate-bounce" style="font-size:28px;">alarm</span>
+        <h3 class="font-h3 text-h3 text-white">Your Next Class Is Coming Up!</h3>
+      </div>
+      <div class="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
+        <p id="nextClassTitle" class="font-h2 text-h2 text-white mb-1">...</p>
+        <p id="nextClassTime" class="font-body-md text-body-md text-white/90">...</p>
+      </div>
+    </div>
+    <script nonce="{{ csp_nonce() }}">
+      document.addEventListener("DOMContentLoaded", async () => {
+        try {
+          const response = await fetch('/api/schedule/upcoming');
+          if (!response.ok) {
+            console.error('Failed to fetch upcoming schedule:', response.status);
+            return;
+          }
+          const data = await response.json();
+          if (data.success && data.upcoming_classes && data.upcoming_classes.length > 0) {
+            const widget = document.getElementById('nextClassWidget');
+            const next = data.upcoming_classes[0];
+            document.getElementById('nextClassTitle').textContent = next.title;
+            document.getElementById('nextClassTime').textContent = next.formatted_time;
+            widget.classList.remove('hidden');
+          }
+        } catch (err) {
+          console.error('Network error fetching upcoming schedule:', err);
+        }
+      });
+    </script>
+  </div>
+
+  <!-- My Classes / Progress -->
+  {% if enrollments %}
+  <section class="mt-4">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="font-h2 text-h2 text-on-background">My Progress</h2>
+      <span class="font-label-sm text-label-sm text-secondary uppercase tracking-widest">{{ current_date }}</span>
+    </div>
+
+    {% for enrollment in enrollments %}
+    {% if enrollment.status == 'approved' %}
+    {% set course = enrollment.course %}
+    {% set total_topics = course.topics|length %}
+    {% set covered = course.topics|selectattr("is_completed", "equalto", true)|list|length %}
+    {% set progress = (covered / total_topics * 100)|round(0)|int if total_topics > 0 else 0 %}
+
+    <div class="bg-white rounded-xl stripe-shadow overflow-hidden mb-6">
+      <!-- Syllabus Progress -->
+      <div class="p-8 border-b border-zinc-100">
+        <div class="flex justify-between items-end mb-6">
+          <div>
+            <span class="font-label-sm text-label-sm text-secondary block mb-1 uppercase tracking-widest">Current Syllabus</span>
+            <h3 class="font-h3 text-h3 text-on-background">Class {{ course.grade_level }} — {{ course.subject }}</h3>
+          </div>
+          <div class="text-right">
+            <span class="font-display-sm text-display-sm text-primary">{{ progress }}%</span>
+            <span class="font-label-sm text-label-sm text-secondary block uppercase tracking-wider">Completed</span>
+          </div>
+        </div>
+        <div class="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+          <div class="h-full bg-primary-container rounded-full transition-all"></div>
+          <script nonce="{{ csp_nonce() }}">document.currentScript.previousElementSibling.style.width = "{{ progress }}%";</script>
+        </div>
+        <div class="mt-4 flex justify-between">
+          <span class="font-body-sm text-body-sm text-secondary">{{ covered }} of {{ total_topics }} topics finished</span>
+          <span class="font-label-sm text-label-sm text-secondary font-mono tracking-widest">{{ course.class_code }}</span>
+        </div>
+      </div>
+
+      <!-- Latest Test Marks -->
+      {% set student_record = course.students|selectattr("name", "equalto", current_user.username)|first %}
+      {% if student_record and student_record.test_records %}
+      {% set latest_test = student_record.test_records|sort(attribute='test_date')|last %}
+      {% set score_pct = ((latest_test.marks_obtained / latest_test.total_marks) * 100)|round(0)|int %}
+      <div class="p-8 bg-surface-container-lowest">
+        <div class="flex items-start gap-6">
+          <div class="h-16 w-16 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+            <span class="material-symbols-outlined text-primary text-[32px]">workspace_premium</span>
+          </div>
+          <div class="flex-1">
+            <span class="font-label-sm text-label-sm text-secondary block mb-1 uppercase tracking-widest">Latest Test Result</span>
+            <div class="flex items-baseline gap-3 mb-3 flex-wrap">
+              <h4 class="font-h3 text-h3 text-on-background">{{ latest_test.topic_name or 'Class Test' }}</h4>
+              <span class="font-h3 text-h3 text-primary">{{ latest_test.marks_obtained }}/{{ latest_test.total_marks }}</span>
+            </div>
+            <div class="bg-primary/5 border border-primary/10 rounded-lg p-3 inline-flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary text-[16px]" style="font-variation-settings: 'FILL' 1">stars</span>
+              <p class="font-body-sm text-body-sm text-primary">
+                {% if score_pct >= 90 %}Outstanding work! You're in the top tier.
+                {% elif score_pct >= 75 %}Good effort — keep pushing for excellence.
+                {% elif score_pct >= 60 %}Decent score. Review the missed topics to improve.
+                {% else %}Focus on your weak areas and try again — you've got this!
+                {% endif %}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="p-8 bg-surface-container-lowest">
+        <div class="flex items-center gap-3 text-secondary">
+          <span class="material-symbols-outlined text-[20px]">pending_actions</span>
+          <p class="font-body-sm text-body-sm">No test records yet for this class.</p>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    {% elif enrollment.status == 'pending' %}
+    <div class="bg-white rounded-xl p-6 stripe-shadow mb-4 flex items-center gap-4">
+      <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center flex-shrink-0">
+        <span class="material-symbols-outlined text-amber-500 text-[20px]">hourglass_top</span>
+      </div>
+      <div>
+        <p class="font-label-md text-label-md text-on-background">Join request pending approval</p>
+        <p class="font-body-sm text-body-sm text-secondary mt-0.5">Class {{ enrollment.course.grade_level }} {{ enrollment.course.subject }} — waiting for teacher to approve</p>
+      </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </section>
+
+  <!-- Homework Checklist -->
+  <!-- ── System 5: Homework Checklist ────────────────── -->
+  {% if pending_homework %}
+  <section class="mt-8">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-h2 text-h2 text-on-background">Upcoming Homework</h2>
+      <span class="bg-amber-50 text-amber-600 text-xs font-bold px-2.5 py-1 rounded-full border border-amber-100">
+        {{ pending_homework | length }} pending
+      </span>
+    </div>
+    <div class="bg-white rounded-xl stripe-shadow overflow-hidden">
+      <ul class="divide-y divide-zinc-100">
+        {% for task in pending_homework %}
+        <li class="flex items-start gap-4 px-6 py-4 group hover:bg-zinc-50/50 transition-colors" data-task-id="{{ task.id }}">
+          <!-- Checkbox / Toggle Status -->
+          <button data-hw-id="{{ task.id }}" class="js-toggle-hw-status mt-0.5 w-5 h-5 rounded border-2 border-zinc-200 flex-shrink-0 flex items-center justify-center group-hover:border-primary/40 transition-colors bg-white">
+            <svg class="w-3 h-3 text-transparent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+            </svg>
+          </button>
+          <!-- Content -->
+          <div class="flex-1 min-w-0">
+            <p class="font-label-md text-label-md text-on-background">{{ task.title }}</p>
+            {% if task.description %}
+            <p class="font-body-sm text-body-sm text-secondary mt-0.5 truncate">{{ task.description }}</p>
+            {% endif %}
+            <p class="font-label-sm text-label-sm text-secondary mt-1">Due {{ task.due_date.strftime('%d %b %Y') }}</p>
+          </div>
+          <!-- Due badge -->
+          <span class="text-xs font-mono text-secondary bg-zinc-50 px-2 py-1 rounded-lg whitespace-nowrap self-center border border-zinc-100">
+            {{ task.due_date.strftime('%d %b') }}
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <script nonce="{{ csp_nonce() }}">
+  async function toggleHomeworkStatus(hwId, btn) {
+    const svg = btn.querySelector('svg');
+    try {
+      const response = await fetch('/api/homework/' + hwId + '/toggle', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': '{{ csrf_token() }}'
+        }
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok) {
+        alert(data.error || data.details || 'An error occurred while toggling homework status.');
+        return;
+      }
+      
+      if (data.success && data.is_completed) {
+        svg.classList.remove('text-transparent');
+        svg.classList.add('text-primary');
+        btn.classList.add('bg-primary/10', 'border-primary');
+      } else {
+        svg.classList.add('text-transparent');
+        svg.classList.remove('text-primary');
+        btn.classList.remove('bg-primary/10', 'border-primary');
+      }
+    } catch (err) {
+      console.error('Error toggling homework:', err);
+      alert('A network error occurred. Please try again later.');
+    }
+  }
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.js-toggle-hw-status');
+    if (btn) toggleHomeworkStatus(btn.dataset.hwId, btn);
+  });
+  </script>
+  {% endif %}
+
+  <!-- ── System 4: Student Corner Feed & Submission ────────────────────── -->
+  <section class="mt-8 bg-white rounded-xl p-6 stripe-shadow">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary" style="font-size:24px;">forum</span>
+        <h2 class="font-h2 text-h2 text-on-background">Student Corner Feed</h2>
+      </div>
+      <span class="text-body-xs text-secondary font-mono">Approved community posts</span>
+    </div>
+
+    <!-- Create Post Form -->
+    <div class="mb-6 bg-surface-container-low p-4 rounded-xl border border-outline-variant">
+      <form action="{{ url_for('submit_post') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="flex flex-col gap-3">
+          <label class="text-label-sm font-semibold text-secondary uppercase tracking-widest">Share with your batchmates</label>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <select name="batch_id" required class="text-body-sm h-10 px-3 rounded-xl border border-zinc-200 bg-white outline-none focus:border-primary">
+              <option value="" disabled selected>Select Batch</option>
+              {% for enrollment in enrollments if enrollment.status == 'approved' %}
+                {% for batch in enrollment.course.batches %}
+                  <option value="{{ batch.id }}">Class {{ enrollment.course.grade_level }} {{ enrollment.course.subject }} — {{ batch.name }}</option>
+                {% endfor %}
+              {% endfor %}
+            </select>
+            <input type="text" name="content" required placeholder="What's on your mind? Keep it friendly."
+              class="flex-1 h-10 px-4 rounded-xl border border-zinc-200 bg-white outline-none focus:border-primary text-body-sm"/>
+            <button type="submit" class="h-10 px-5 bg-primary hover:bg-primary-dark text-white text-label-md font-semibold rounded-xl transition-all flex items-center gap-2 justify-center">
+              <span class="material-symbols-outlined text-[16px]">send</span> Submit
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Approved Feed -->
+    {% if student_posts %}
+    <div class="space-y-4 max-h-[350px] overflow-y-auto pr-1">
+      {% for p in student_posts %}
+      <div class="p-4 bg-surface-container border border-outline-variant rounded-xl flex items-start gap-3">
+        <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-label-sm font-bold flex-shrink-0">
+          {{ p.student_user.username[0].upper() }}
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex justify-between items-baseline flex-wrap">
+            <p class="text-body-sm font-bold text-on-background">{{ p.student_user.username }}</p>
+            <span class="text-xs font-mono text-secondary">Batch: {{ p.batch.name }}</span>
+          </div>
+          <p class="text-body-md text-on-background mt-1">{{ p.content }}</p>
+          <p class="text-[10px] text-zinc-400 font-mono mt-1">Posted on {{ p.created_at.strftime('%b %d, %Y at %I:%M %p') if p.created_at else 'Today' }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-6 border border-dashed border-outline-variant rounded-xl">
+      <p class="text-body-sm text-secondary">No approved community posts yet.</p>
+    </div>
+    {% endif %}
+  </section>
+
+
+  <!-- Bento Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-8">
+    <!-- Rewards / Certificates -->
+    <a href="#"
+      class="bg-gradient-to-br from-amber-50 to-orange-50 p-6 rounded-xl stripe-shadow border border-amber-100 hover:border-amber-300 transition-all group block relative overflow-hidden">
+      <div class="absolute -right-6 -top-6 w-24 h-24 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all"></div>
+      <div class="flex justify-between items-start mb-4 relative z-10">
+        <div class="p-2 bg-amber-100 rounded-lg text-amber-600">
+          <span class="material-symbols-outlined">emoji_events</span>
+        </div>
+        <span class="bg-amber-500 text-white text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full">New</span>
+      </div>
+      <h4 class="font-label-md text-label-md text-amber-700 mb-1 uppercase tracking-widest relative z-10">Official Credentials</h4>
+      <p class="font-h3 text-h3 text-amber-900 mb-2 relative z-10">Rewards & Certs</p>
+      <p class="font-body-sm text-body-sm text-amber-800/80 relative z-10">Claim badges and print official certificates.</p>
+    </a>
+
+    <!-- Revision Center -->
+    <a href="#"
+      class="bg-gradient-to-br from-cta-light to-orange-50 p-6 rounded-xl stripe-shadow border border-cta-light hover:border-cta transition-all group block relative overflow-hidden">
+      <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-cta/10 rounded-full blur-2xl group-hover:bg-cta/20 transition-all"></div>
+      <div class="flex justify-between items-start mb-4 relative z-10">
+        <div class="p-2 bg-cta-light rounded-lg text-primary">
+          <span class="material-symbols-outlined">psychology</span>
+        </div>
+        <span class="bg-cta text-white text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full shadow-sm shadow-cta/20">AI Beta</span>
+      </div>
+      <h4 class="font-label-md text-label-md text-primary-dark mb-1 uppercase tracking-widest relative z-10">Master Weak Topics</h4>
+      <p class="font-h3 text-h3 text-primary-dark mb-2 relative z-10">Revision Center</p>
+      <p class="font-body-sm text-body-sm text-primary-dark/80 relative z-10">Practice with personalized AI-generated quizzes.</p>
+    </a>
+
+    <!-- Fee Status shortcut -->
+    <a href="{{ url_for('student.student_fees') }}"
+      class="bg-white p-6 rounded-xl stripe-shadow border border-transparent hover:border-primary/20 transition-all group block">
+      <div class="flex justify-between items-start mb-4">
+        <div class="p-2 bg-surface-container-low rounded-lg text-secondary">
+          <span class="material-symbols-outlined">receipt_long</span>
+        </div>
+      </div>
+      <h4 class="font-label-md text-label-md text-secondary mb-1 uppercase tracking-widest">Fee Status</h4>
+      <p class="font-h3 text-h3 text-on-background mb-2">View Payments</p>
+      <p class="font-body-sm text-body-sm text-secondary">Check dues and payment history</p>
+    </a>
+
+    <!-- Settings shortcut -->
+    <a href="{{ url_for('pages.settings') }}"
+      class="bg-white p-6 rounded-xl stripe-shadow border border-transparent hover:border-primary/20 transition-all group block">
+      <div class="flex justify-between items-start mb-4">
+        <div class="p-2 bg-surface-container-low rounded-lg text-secondary">
+          <span class="material-symbols-outlined">manage_accounts</span>
+        </div>
+      </div>
+      <h4 class="font-label-md text-label-md text-secondary mb-1 uppercase tracking-widest">Account</h4>
+      <p class="font-h3 text-h3 text-on-background mb-2">Settings</p>
+      <p class="font-body-sm text-body-sm text-secondary">Update your profile and preferences</p>
+    </a>
+  </div>
+
+  {% else %}
+  <!-- No enrollments state -->
+  <div class="mt-4 bg-white rounded-xl p-12 stripe-shadow text-center">
+    <span class="material-symbols-outlined text-zinc-300 text-[48px] block mb-4">school</span>
+    <p class="font-h3 text-h3 text-on-background mb-2">No classes yet</p>
+    <p class="font-body-md text-body-md text-secondary">Enter a classroom key above to join your first class.</p>
+  </div>
+  {% endif %}
+
+  <!-- Footer -->
+  <footer class="mt-20 pt-10 border-t border-zinc-100 flex flex-col items-center gap-4">
+    <div class="flex gap-8">
+      <a href="#" class="font-label-md text-label-md text-zinc-400 hover:text-primary transition-colors">Help Center</a>
+      <a href="#" class="font-label-md text-label-md text-zinc-400 hover:text-primary transition-colors">Privacy Policy</a>
+    </div>
+    <p class="font-label-sm text-label-sm text-zinc-400">© 2026 TutorTrack AI Academic Management. All rights reserved.</p>
+  </footer>
+
+</main>
+{% endblock %}

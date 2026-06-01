@@ -1,0 +1,493 @@
+"""
+Internal polling endpoints for n8n scheduled workflows.
+
+These routes are NOT meant for browser use.  They are called by n8n cron
+workflows via HTTP Request nodes and protected by a shared secret header:
+
+    X-N8N-Internal-Token: <N8N_INTERNAL_SECRET env var>
+
+All routes return JSON.  Failed auth returns 401.  No session required.
+
+Endpoints
+---------
+GET  /api/n8n/overdue-fees           Workflow 04 — overdue fee reminders
+GET  /api/n8n/low-credit-teachers    Workflow 05 — AI credit warnings
+GET  /api/n8n/revenue-summary        Workflow 06 — weekly revenue report
+GET  /api/n8n/daily-stats            Workflow 07 — admin daily digest
+GET  /api/n8n/overdue-homework       Workflow 08 — homework overdue alerts
+GET  /api/n8n/upcoming-exams         Workflow 09 — exam day-before reminders
+GET  /api/n8n/inactive-students      Workflow 14 — students absent 7+ days
+"""
+
+import os
+import logging
+from datetime import date, timedelta, datetime
+from functools import wraps
+
+from flask import Blueprint, jsonify, request
+
+from app.extensions import db
+from app.models.finance import FeeLedger
+from app.models.user import User
+from app.models.student import StudentProfile
+from app.models.course import CourseClass, Batch
+from app.models.assessment import Homework, HomeworkStatus, Exam
+from app.models.attendance import Attendance, ClassSession
+
+logger = logging.getLogger(__name__)
+
+n8n_internal_bp = Blueprint("n8n_internal", __name__, url_prefix="/api/n8n")
+
+
+# ---------------------------------------------------------------------------
+# Auth guard
+# ---------------------------------------------------------------------------
+
+def _require_internal_token(f):
+    """Decorator: reject requests without a valid X-N8N-Internal-Token header."""
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        secret = os.environ.get("N8N_INTERNAL_SECRET", "")
+        if not secret:
+            # If env var not set, block all calls to prevent accidental exposure.
+            logger.error("N8N_INTERNAL_SECRET not configured — blocking internal n8n endpoint")
+            return jsonify({"error": "internal endpoints not configured"}), 503
+        token = request.headers.get("X-N8N-Internal-Token", "")
+        if not token or token != secret:
+            logger.warning(
+                "Unauthorized n8n internal request from %s — bad or missing token",
+                request.remote_addr,
+            )
+            return jsonify({"error": "unauthorized"}), 401
+        return f(*args, **kwargs)
+    return decorated
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _teacher_email(course_class: CourseClass) -> str:
+    """Return the teacher's email for a CourseClass."""
+    teacher = User.query.get(course_class.user_id)
+    return teacher.username if teacher else ""
+
+
+def _teacher_name(course_class: CourseClass) -> str:
+    user = User.query.get(course_class.user_id)
+    return user.display_name if (user and hasattr(user, "display_name")) else (
+        user.username if user else "Teacher"
+    )
+
+
+def _parent_email(sp: StudentProfile) -> str:
+    """Return the parent's email (username) for a StudentProfile, or empty string."""
+    if sp.parent_id:
+        parent = User.query.get(sp.parent_id)
+        if parent:
+            return parent.username
+    return ""
+
+
+# ---------------------------------------------------------------------------
+# Workflow 04 — Overdue Fee Reminders
+# ---------------------------------------------------------------------------
+
+@n8n_internal_bp.get("/overdue-fees")
+@_require_internal_token
+def overdue_fees():
+    """
+    Returns fee ledger rows that are still 'unpaid' and have a due_date in the
+    past.  n8n iterates the list and sends a WhatsApp / email reminder to the
+    parent for each entry.
+
+    Query params
+    ------------
+    days_overdue : int  (default 1)  — only return fees overdue by >= N days
+    limit        : int  (default 100) — cap result set
+    """
+    days_overdue_min = max(1, request.args.get("days_overdue", 1, type=int))
+    limit = min(200, request.args.get("limit", 100, type=int))
+    cutoff = date.today() - timedelta(days=days_overdue_min - 1)  # due < cutoff
+
+    # FeeLedger uses student_id (→ users.id) and class_id (→ course_classes.id).
+    # It has no due_date column; use created_at + days_overdue_min as proxy.
+    rows = (
+        db.session.query(FeeLedger, CourseClass)
+        .join(CourseClass, CourseClass.id == FeeLedger.class_id)
+        .filter(
+            FeeLedger.status == "unpaid",
+            FeeLedger.created_at.isnot(None),
+            db.func.date(FeeLedger.created_at) < cutoff,
+        )
+        .limit(limit)
+        .all()
+    )
+
+    results = []
+    for ledger, cc in rows:
+        # Find StudentProfile linked to the same user
+        student_user = User.query.get(ledger.student_id)
+        sp = StudentProfile.query.filter_by(parent_id=ledger.student_id).first()
+        student_name = sp.name if sp else (student_user.display_name or student_user.username if student_user else "Unknown")
+        parent_email = _parent_email(sp) if sp else (student_user.username if student_user else "")
+        parent_phone = (sp.parent_phone or "") if sp else ""
+        days = (date.today() - ledger.created_at.date()).days if ledger.created_at else 0
+        results.append(
+            {
+                "ledger_id": ledger.id,
+                "student_name": student_name,
+                "parent_email": parent_email,
+                "parent_phone": parent_phone,
+                "teacher_email": _teacher_email(cc),
+                "teacher_name": _teacher_name(cc),
+                "amount_inr": ledger.amount_due / 100 if ledger.amount_due else 0,
+                "created_at": str(ledger.created_at),
+                "days_overdue": days,
+                "class_name": f"Grade {cc.grade_level} — {cc.subject}",
+                "month_year": ledger.month_year or "",
+            }
+        )
+
+    logger.info("n8n /overdue-fees returned %d rows", len(results))
+    return jsonify({"fees": results, "count": len(results)})
+
+
+# ---------------------------------------------------------------------------
+# Workflow 05 — Low AI Credits Warning
+# ---------------------------------------------------------------------------
+
+@n8n_internal_bp.get("/low-credit-teachers")
+@_require_internal_token
+def low_credit_teachers():
+    """
+    Returns teachers whose ai_credits are below the warning threshold.
+    n8n sends each an email nudge to top up or upgrade their plan.
+
+    Query params
+    ------------
+    threshold : int  (default 3)
+    """
+    threshold = request.args.get("threshold", 3, type=int)
+
+    teachers = (
+        User.query.filter(
+            User.role == "teacher",
+            User.ai_credits <= threshold,
+            User.is_suspended.is_(False),
+        )
+        .all()
+    )
+
+    results = [
+        {
+            "teacher_email": t.username,
+            "teacher_name": getattr(t, "display_name", t.username) or t.username,
+            "ai_credits": t.ai_credits,
+            "plan_type": t.plan_type,
+        }
+        for t in teachers
+    ]
+
+    logger.info("n8n /low-credit-teachers: %d teachers below threshold %d", len(results), threshold)
+    return jsonify({"teachers": results, "count": len(results), "threshold": threshold})
+
+
+# ---------------------------------------------------------------------------
+# Workflow 06 — Weekly Revenue Report
+# ---------------------------------------------------------------------------
+
+@n8n_internal_bp.get("/revenue-summary")
+@_require_internal_token
+def revenue_summary():
+    """
+    Returns confirmed fee totals for the past N days, per teacher.
+    n8n sends each teacher a weekly revenue email every Monday.
+
+    Query params
+    ------------
+    days : int  (default 7)
+    """
+    days = request.args.get("days", 7, type=int)
+    since = date.today() - timedelta(days=days)
+
+    # FeeLedger has no confirmed_at; use created_at as confirmation proxy
+    rows = (
+        db.session.query(FeeLedger, CourseClass)
+        .join(CourseClass, CourseClass.id == FeeLedger.class_id)
+        .filter(
+            FeeLedger.status == "confirmed",
+            FeeLedger.created_at.isnot(None),
+            db.func.date(FeeLedger.created_at) >= since,
+        )
+        .all()
+    )
+
+    # Aggregate by teacher
+    teachers: dict = {}
+    for ledger, cc in rows:
+        tid = cc.user_id
+        if tid not in teachers:
+            teachers[tid] = {
+                "teacher_email": _teacher_email(cc),
+                "teacher_name": _teacher_name(cc),
+                "total_inr": 0,
+                "confirmed_count": 0,
+                "period_days": days,
+                "since": str(since),
+            }
+        teachers[tid]["total_inr"] += (ledger.amount_due or 0) / 100
+        teachers[tid]["confirmed_count"] += 1
+
+    results = list(teachers.values())
+    logger.info("n8n /revenue-summary: %d teachers, last %d days", len(results), days)
+    return jsonify({"teachers": results, "count": len(results)})
+
+
+# ---------------------------------------------------------------------------
+# Workflow 07 — Admin Daily Digest
+# ---------------------------------------------------------------------------
+
+@n8n_internal_bp.get("/daily-stats")
+@_require_internal_token
+def daily_stats():
+    """
+    Returns a snapshot for the admin daily digest:
+    new enrollments today, confirmed revenue today, total pending fees,
+    and teachers with very low credits.
+
+    No query params needed.
+    """
+    today = date.today()
+
+    # FeeLedger has no confirmed_at or due_date; use created_at as proxy
+    confirmed_today = (
+        db.session.query(db.func.sum(FeeLedger.amount_due))
+        .filter(
+            FeeLedger.status == "confirmed",
+            FeeLedger.created_at.isnot(None),
+            db.func.date(FeeLedger.created_at) == today,
+        )
+        .scalar()
+        or 0
+    )
+
+    pending_fees_total = (
+        db.session.query(db.func.sum(FeeLedger.amount_due))
+        .filter(FeeLedger.status == "unpaid")
+        .scalar()
+        or 0
+    )
+
+    overdue_count = (
+        FeeLedger.query.filter(
+            FeeLedger.status == "unpaid",
+            FeeLedger.created_at.isnot(None),
+            db.func.date(FeeLedger.created_at) < today,
+        ).count()
+    )
+
+    total_teachers = User.query.filter_by(role="teacher", is_suspended=False).count()
+    total_students = StudentProfile.query.count()
+
+    critical_credit_teachers = User.query.filter(
+        User.role == "teacher",
+        User.ai_credits == 0,
+    ).count()
+
+    payload = {
+        "date": str(today),
+        "revenue_confirmed_today_inr": confirmed_today / 100,
+        "pending_fees_total_inr": pending_fees_total / 100,
+        "overdue_fee_count": overdue_count,
+        "total_active_teachers": total_teachers,
+        "total_students": total_students,
+        "teachers_with_zero_credits": critical_credit_teachers,
+    }
+
+    logger.info("n8n /daily-stats served for %s", today)
+    return jsonify(payload)
+
+
+# ---------------------------------------------------------------------------
+# Workflow 08 — Homework Overdue Alert
+# ---------------------------------------------------------------------------
+
+@n8n_internal_bp.get("/overdue-homework")
+@_require_internal_token
+def overdue_homework():
+    """
+    Returns homework that:
+    - has a due_date in the past
+    - is NOT completed by the student
+
+    n8n sends a WhatsApp or email reminder to the parent.
+
+    Query params
+    ------------
+    due_tomorrow : bool  (default false) — if true, return due TOMORROW instead
+                                           (for day-before reminders, Workflow 12)
+    limit        : int   (default 100)
+    """
+    due_tomorrow = request.args.get("due_tomorrow", "false").lower() == "true"
+    limit = min(200, request.args.get("limit", 100, type=int))
+
+    if due_tomorrow:
+        target_date = date.today() + timedelta(days=1)
+        filter_cond = (Homework.due_date == target_date)
+    else:
+        filter_cond = (Homework.due_date < date.today())
+
+    rows = (
+        db.session.query(Homework, HomeworkStatus, StudentProfile, Batch, CourseClass)
+        .join(HomeworkStatus, HomeworkStatus.homework_id == Homework.id)
+        .join(StudentProfile, StudentProfile.id == HomeworkStatus.student_id)
+        .join(Batch, Batch.id == StudentProfile.batch_id)
+        .join(CourseClass, CourseClass.id == Batch.course_class_id)
+        .filter(
+            filter_cond,
+            HomeworkStatus.is_completed.is_(False),
+        )
+        .limit(limit)
+        .all()
+    )
+
+    results = []
+    for hw, hs, sp, batch, cc in rows:
+        results.append(
+            {
+                "homework_id": hw.id,
+                "homework_title": hw.title,
+                "due_date": str(hw.due_date),
+                "days_overdue": (date.today() - hw.due_date).days if not due_tomorrow else 0,
+                "student_name": sp.name,
+                "parent_email": _parent_email(sp),
+                "parent_phone": sp.parent_phone or "",
+                "teacher_email": _teacher_email(cc),
+                "class_name": f"Grade {cc.grade_level} — {cc.subject}",
+                "is_due_tomorrow": due_tomorrow,
+            }
+        )
+
+    label = "due tomorrow" if due_tomorrow else "overdue"
+    logger.info("n8n /overdue-homework (%s): %d rows", label, len(results))
+    return jsonify({"homeworks": results, "count": len(results)})
+
+
+# ---------------------------------------------------------------------------
+# Workflow 09 — Upcoming Exam Reminders
+# ---------------------------------------------------------------------------
+
+@n8n_internal_bp.get("/upcoming-exams")
+@_require_internal_token
+def upcoming_exams():
+    """
+    Returns exams scheduled in the next N hours.
+    n8n sends parent a reminder the day before.
+
+    Query params
+    ------------
+    hours_ahead : int  (default 24)
+    limit       : int  (default 100)
+    """
+    hours_ahead = request.args.get("hours_ahead", 24, type=int)
+    limit = min(200, request.args.get("limit", 100, type=int))
+
+    now = datetime.utcnow()
+    window_end = now + timedelta(hours=hours_ahead)
+
+    rows = (
+        db.session.query(Exam, Batch, CourseClass)
+        .join(Batch, Batch.id == Exam.batch_id)
+        .join(CourseClass, CourseClass.id == Batch.course_class_id)
+        .filter(
+            Exam.date.isnot(None),
+            Exam.date >= now.date(),
+            Exam.date <= window_end.date(),
+        )
+        .limit(limit)
+        .all()
+    )
+
+    results = []
+    for exam, batch, cc in rows:
+        # Get all enrolled students for this batch
+        students = StudentProfile.query.filter_by(batch_id=batch.id).all()
+        for sp in students:
+            results.append(
+                {
+                    "exam_id": exam.id,
+                    "exam_title": exam.name or f"Exam — {cc.subject}",
+                    "exam_date": str(exam.date),
+                    "student_name": sp.name,
+                    "parent_email": _parent_email(sp),
+                    "parent_phone": sp.parent_phone or "",
+                    "teacher_email": _teacher_email(cc),
+                    "class_name": f"Grade {cc.grade_level} — {cc.subject}",
+                    "batch_name": batch.name,
+                }
+            )
+
+    logger.info("n8n /upcoming-exams: %d student-exam pairs in next %dh", len(results), hours_ahead)
+    return jsonify({"exams": results, "count": len(results)})
+
+
+# ---------------------------------------------------------------------------
+# Workflow 14 — Inactive Students Alert
+# ---------------------------------------------------------------------------
+
+@n8n_internal_bp.get("/inactive-students")
+@_require_internal_token
+def inactive_students():
+    """
+    Returns students with no attendance records (present or absent) in the
+    past N days — i.e., teacher hasn't logged a session for them.
+
+    n8n sends teacher an alert: "These students haven't had class in 7+ days."
+
+    Query params
+    ------------
+    days         : int  (default 7)
+    limit        : int  (default 100)
+    """
+    days = request.args.get("days", 7, type=int)
+    limit = min(200, request.args.get("limit", 100, type=int))
+    cutoff = date.today() - timedelta(days=days)
+
+    # Students who have NO attendance record in sessions after cutoff
+    active_student_ids = (
+        db.session.query(Attendance.student_id)
+        .join(ClassSession, ClassSession.id == Attendance.session_id)
+        .filter(ClassSession.date >= cutoff)
+        .subquery()
+    )
+
+    inactive = (
+        db.session.query(StudentProfile, Batch, CourseClass)
+        .join(Batch, Batch.id == StudentProfile.batch_id)
+        .join(CourseClass, CourseClass.id == Batch.course_class_id)
+        .filter(
+            StudentProfile.id.notin_(active_student_ids),
+            Batch.is_dormant.is_(False),
+        )
+        .limit(limit)
+        .all()
+    )
+
+    results = []
+    for sp, batch, cc in inactive:
+        results.append(
+            {
+                "student_name": sp.name,
+                "parent_email": _parent_email(sp),
+                "parent_phone": sp.parent_phone or "",
+                "teacher_email": _teacher_email(cc),
+                "teacher_name": _teacher_name(cc),
+                "class_name": f"Grade {cc.grade_level} — {cc.subject}",
+                "batch_name": batch.name,
+                "inactive_days": days,
+            }
+        )
+
+    logger.info("n8n /inactive-students: %d inactive for %d+ days", len(results), days)
+    return jsonify({"students": results, "count": len(results), "inactive_days": days})

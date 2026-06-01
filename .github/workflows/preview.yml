@@ -1,0 +1,134 @@
+# .github/workflows/preview.yml
+name: Pull Request Previews
+
+on:
+  pull_request:
+    types: [opened, synchronize, closed]
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  preview:
+    name: Manage Preview Environment
+    runs-on: ubuntu-latest
+    # Skip forks — they cannot access repository secrets.
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - name: Determine action
+        id: mode
+        env:
+          PR_ACTION: ${{ github.event.action }}
+        run: |
+          if [ "$PR_ACTION" == "closed" ]; then
+            echo "action=destroy" >> "$GITHUB_OUTPUT"
+          else
+            echo "action=create" >> "$GITHUB_OUTPUT"
+          fi
+
+      # ── CREATE PREVIEW ──────────────────────────────────────────
+      # Sync host deploy scripts to latest PR branch before running preview-create/destroy.
+      # Otherwise host runs stale script from main checkout.
+      - name: Sync deploy scripts on host
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HETZNER_HOST }}
+          username: root
+          key: ${{ secrets.HETZNER_SSH_KEY }}
+          port: 22
+          command_timeout: 1m
+          envs: BRANCH_REF
+          script: |
+            cd /opt/tutortrack/app-src
+            git fetch origin
+            git checkout "$BRANCH_REF" 2>/dev/null || git checkout main
+            git reset --hard "origin/$BRANCH_REF" 2>/dev/null || git reset --hard origin/main
+        env:
+          BRANCH_REF: ${{ github.event.pull_request.head.ref }}
+
+      - name: Create preview instance
+        if: steps.mode.outputs.action == 'create'
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HETZNER_HOST }}
+          username: root
+          key: ${{ secrets.HETZNER_SSH_KEY }}
+          port: 22
+          command_timeout: 5m
+          envs: BRANCH_REF
+          script: bash /opt/tutortrack/app-src/deploy/preview-create.sh "$BRANCH_REF"
+        env:
+          BRANCH_REF: ${{ github.event.pull_request.head.ref }}
+
+      - name: Compute safe branch name
+        if: steps.mode.outputs.action == 'create'
+        id: slug
+        env:
+          BRANCH_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          SAFE=$(echo "$BRANCH_REF" \
+            | tr '[:upper:]' '[:lower:]' \
+            | tr '/' '-' \
+            | tr '_' '-' \
+            | sed 's/[^a-z0-9-]//g' \
+            | cut -c1-40 \
+            | sed 's/-*$//')
+          echo "safe_name=$SAFE" >> "$GITHUB_OUTPUT"
+
+      - name: Post preview URL on PR
+        if: steps.mode.outputs.action == 'create'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const url = `http://${{ steps.slug.outputs.safe_name }}.preview.thetutortrack.com`;
+            const body = [
+              `**Preview deployed**`,
+              ``,
+              `${url}`,
+              ``,
+              `_Destroyed automatically when this PR is closed._`
+            ].join('\n');
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+
+            const existing = comments.find(c =>
+              c.user.type === 'Bot' && c.body.includes('Preview deployed')
+            );
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+      # ── DESTROY PREVIEW ─────────────────────────────────────────
+      - name: Destroy preview instance
+        if: steps.mode.outputs.action == 'destroy'
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HETZNER_HOST }}
+          username: root
+          key: ${{ secrets.HETZNER_SSH_KEY }}
+          port: 22
+          command_timeout: 2m
+          envs: BRANCH_REF
+          script: bash /opt/tutortrack/app-src/deploy/preview-destroy.sh "$BRANCH_REF"
+        env:
+          BRANCH_REF: ${{ github.event.pull_request.head.ref }}

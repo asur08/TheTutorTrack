@@ -1,0 +1,171 @@
+{
+  "name": "14 — Inactive Students Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 3 * * 5"
+            }
+          ]
+        }
+      },
+      "id": "node-14-01",
+      "name": "Every Friday 9am IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://thetutortrack.com/api/n8n/inactive-students?days=7",
+        "options": {
+          "timeout": 15000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Internal-Token",
+              "value": "REPLACE_WITH_N8N_INTERNAL_SECRET"
+            }
+          ]
+        },
+        "onError": "continueErrorOutput"
+      },
+      "id": "node-14-02",
+      "name": "Poll inactive students",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false
+          },
+          "conditions": [
+            {
+              "id": "cond-14-01",
+              "leftValue": "={{ $json.count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        }
+      },
+      "id": "node-14-03",
+      "name": "Any inactive?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "students",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "id": "node-14-04",
+      "name": "Split students",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [900, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-14-01",
+              "name": "subject",
+              "value": "=Inactive Student Alert: {{ $json.student_name }} hasn't had class in {{ $json.inactive_days }}+ days",
+              "type": "string"
+            },
+            {
+              "id": "assign-14-02",
+              "name": "body",
+              "value": "=Hi {{ $json.teacher_name }},\n\nThis is an automated alert from TutorTrack.\n\n{{ $json.student_name }} ({{ $json.class_name }}, batch: {{ $json.batch_name }}) has had no attendance recorded in the past {{ $json.inactive_days }} days.\n\nThis could mean:\n  - The student has been absent\n  - Sessions haven't been logged in TutorTrack\n  - The student may have dropped off\n\nPlease check in with the student or their parent and log any recent sessions.\n\nView student: https://thetutortrack.com/dashboard\n\nTutorTrack",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-14-05",
+      "name": "Build email content",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [1120, 200]
+    },
+    {
+      "parameters": {
+        "fromEmail": "updates@thetutortrack.com",
+        "toEmail": "={{ $json.teacher_email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {}
+      },
+      "id": "node-14-06",
+      "name": "Email teacher",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1340, 200],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
+          "name": "TutorTrack SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "node-14-07",
+      "name": "All students active",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [900, 400]
+    }
+  ],
+  "connections": {
+    "Every Friday 9am IST": {
+      "main": [
+        [{ "node": "Poll inactive students", "type": "main", "index": 0 }]
+      ]
+    },
+    "Poll inactive students": {
+      "main": [
+        [{ "node": "Any inactive?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Any inactive?": {
+      "main": [
+        [{ "node": "Split students", "type": "main", "index": 0 }],
+        [{ "node": "All students active", "type": "main", "index": 0 }]
+      ]
+    },
+    "Split students": {
+      "main": [
+        [{ "node": "Build email content", "type": "main", "index": 0 }]
+      ]
+    },
+    "Build email content": {
+      "main": [
+        [{ "node": "Email teacher", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "notes": "Polls /api/n8n/inactive-students?days=7 every Friday at 9am IST (3:30am UTC). Students with no attendance records in any ClassSession within the past 7 days (and whose batch is not dormant) trigger an alert to their teacher. Adjust ?days= to change the inactivity window."
+  }
+}

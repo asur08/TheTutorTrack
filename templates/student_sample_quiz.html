@@ -1,0 +1,87 @@
+{% extends "base_student.html" %}
+
+{% block title %}Sample Quiz - TutorTrack AI{% endblock %}
+
+{% block content %}
+<main class="max-w-[700px] mx-auto px-6 pt-16 pb-24">
+    <div class="mb-10">
+        <a href="{{ url_for('student.student_dashboard') }}" class="inline-flex items-center gap-2 text-zinc-500 hover:text-on-background transition-colors mb-6">
+            <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+            Back to Dashboard
+        </a>
+        <h1 class="font-h1 text-h1 text-on-background mb-2">Sample Knowledge Check</h1>
+        <p class="font-body-md text-body-md text-secondary">A quick preview of how quizzes look on TutorTrack.</p>
+    </div>
+
+    <div class="space-y-6">
+        <!-- Question 1 -->
+        <div class="bg-white p-8 rounded-3xl stripe-shadow border border-zinc-100">
+            <div class="flex justify-between items-start mb-4">
+                <span class="font-label-sm text-label-sm text-primary uppercase tracking-widest">Question 1</span>
+                <span class="bg-zinc-100 px-2 py-1 rounded text-[10px] font-bold text-zinc-500">CONCEPT: PHYSICS</span>
+            </div>
+            <h3 class="font-h3 text-h3 text-on-background mb-6">Which of these best describes Newton's Third Law of Motion?</h3>
+            <div class="space-y-3">
+                <label class="flex items-center gap-4 p-4 rounded-xl border border-zinc-200 hover:border-primary/50 cursor-pointer transition-all">
+                    <input type="radio" name="q1" class="w-4 h-4 text-primary">
+                    <span class="font-body-md text-body-md text-on-surface">An object at rest stays at rest.</span>
+                </label>
+                <label class="flex items-center gap-4 p-4 rounded-xl border border-zinc-200 hover:border-primary/50 cursor-pointer transition-all">
+                    <input type="radio" name="q1" class="w-4 h-4 text-primary">
+                    <span class="font-body-md text-body-md text-on-surface">Force equals mass times acceleration.</span>
+                </label>
+                <label class="flex items-center gap-4 p-4 rounded-xl border border-primary bg-primary/5 cursor-pointer transition-all">
+                    <input type="radio" name="q1" checked class="w-4 h-4 text-primary">
+                    <span class="font-body-md text-body-md text-on-surface">For every action, there is an equal and opposite reaction.</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Question 2 -->
+        <div class="bg-white p-8 rounded-3xl stripe-shadow border border-zinc-100">
+            <div class="flex justify-between items-start mb-4">
+                <span class="font-label-sm text-label-sm text-primary uppercase tracking-widest">Question 2</span>
+                <span class="bg-zinc-100 px-2 py-1 rounded text-[10px] font-bold text-zinc-500">CONCEPT: BIOLOGY</span>
+            </div>
+            <h3 class="font-h3 text-h3 text-on-background mb-6">What is the primary function of mitochondria in a cell?</h3>
+            <div class="space-y-3">
+                <label class="flex items-center gap-4 p-4 rounded-xl border border-zinc-200 hover:border-primary/50 cursor-pointer transition-all">
+                    <input type="radio" name="q2" class="w-4 h-4 text-primary">
+                    <span class="font-body-md text-body-md text-on-surface">Storing genetic information.</span>
+                </label>
+                <label class="flex items-center gap-4 p-4 rounded-xl border border-zinc-200 hover:border-primary/50 cursor-pointer transition-all">
+                    <input type="radio" name="q2" class="w-4 h-4 text-primary">
+                    <span class="font-body-md text-body-md text-on-surface">Producing energy (ATP).</span>
+                </label>
+            </div>
+        </div>
+
+        <button id="sample-quiz-submit"
+                type="button"
+                class="w-full btn-teal py-4 rounded-2xl shadow-xl shadow-primary/20">
+          Submit Quiz
+        </button>
+
+        <div id="sample-quiz-feedback"
+             role="status"
+             aria-live="polite"
+             class="hidden mt-4 rounded-xl border border-cta-light bg-cta-light px-4 py-3 text-sm text-primary-dark">
+          This is a sample. Real quizzes save your progress and show AI feedback after submission.
+        </div>
+    </div>
+</main>
+
+<script nonce="{{ csp_nonce() }}">
+  (function () {
+    var btn = document.getElementById('sample-quiz-submit');
+    var msg = document.getElementById('sample-quiz-feedback');
+    if (!btn || !msg) return;
+    btn.addEventListener('click', function () {
+      msg.classList.remove('hidden');
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-not-allowed');
+      msg.focus && msg.focus();
+    });
+  })();
+</script>
+{% endblock %}

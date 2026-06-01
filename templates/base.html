@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>{% block title %}TutorTrack — Intelligent Tutoring Platform{% endblock %}</title>
+<meta property="og:title" content="TutorTrack" />
+<meta property="og:description" content="Empowering Kochi's best tutors with real-time AI insights and Quest Maps." />
+<meta property="og:url" content="https://www.thetutortrack.com" />
+<meta property="og:image" content="/static/images/icon-512x512.webp" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="TutorTrack" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..700,0..1,-50..200" />
+<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css"/>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+<link rel="manifest" href="/static/manifest.json">
+
+<script src="https://browser.sentry-cdn.com/8.54.0/bundle.tracing.replay.min.js" crossorigin="anonymous"></script>
+<script nonce="{{ csp_nonce() }}">
+  // Sentry — "Eye in the Sky" error monitoring
+  // DSN is injected from Flask config (SENTRY_DSN env var).
+  // If not set, Sentry is disabled silently (no error thrown).
+  var _sentryDsn = "{{ config.get('SENTRY_DSN', '') }}";
+  if (_sentryDsn) {
+    Sentry.init({
+      dsn: _sentryDsn,
+      integrations: [
+        Sentry.browserTracingIntegration(),
+        Sentry.replayIntegration(),
+      ],
+      // Performance Monitoring — sample 100% in dev, tune down in prod
+      tracesSampleRate: 1.0,
+      // Session Replay: record 10% of sessions, 100% on error
+      replaysSessionSampleRate: 0.1,
+      replaysOnErrorSampleRate: 1.0,
+    });
+  }
+
+  // Fallback global error handler (catches errors before Sentry loads)
+  window.onerror = function(message, source, lineno, colno, error) {
+    console.error('Global Error Captured:', { message, source, lineno, colno, error });
+  };
+  window.addEventListener('unhandledrejection', function(event) {
+    console.error('Unhandled Promise Rejection:', event.reason);
+  });
+</script>
+{% if config.get('POSTHOG_KEY') %}
+<script nonce="{{ csp_nonce() }}">
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]);t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+" (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys onSessionId setPersonProperties".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||(window.posthog=[]));
+    posthog.init('{{ config.get("POSTHOG_KEY") }}', {
+        api_host: 'https://us.i.posthog.com',
+        person_profiles: 'identified_only',
+        capture_pageview: true,
+        autocapture: true,
+    });
+</script>
+{% if current_user and current_user.is_authenticated %}
+<script nonce="{{ csp_nonce() }}">
+    posthog.identify('{{ current_user.id }}', {
+        email: '{{ current_user.email }}',
+        role: '{{ current_user.role }}',
+    });
+</script>
+{% endif %}
+{% endif %}
+<script src="https://cdn.tailwindcss.com"></script>
+<script nonce="{{ csp_nonce() }}">
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          primary: {
+            DEFAULT: '#ea580c',
+            dark: '#c2410c',
+            light: '#fff7ed',
+          },
+          zinc: {
+            950: '#09090b',
+          }
+        },
+        fontFamily: {
+          sans: ['"Inter"', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', '"Noto Sans"', 'sans-serif'],
+        },
+        borderRadius: {
+          '2xl': '1rem',
+          '3xl': '1.5rem',
+          '4xl': '2rem',
+        },
+        gridTemplateColumns: {
+          'bento': 'repeat(auto-fit, minmax(240px, 1fr))',
+        },
+        animation: {
+          'float': 'float 6s ease-in-out infinite',
+          'glow': 'glow 2s ease-in-out infinite',
+        },
+        keyframes: {
+          float: {
+            '0%, 100%': { transform: 'translateY(0)' },
+            '50%': { transform: 'translateY(-10px)' },
+          },
+          glow: {
+            '0%, 100%': { opacity: '0.8', transform: 'scale(1)' },
+            '50%': { opacity: '1', transform: 'scale(1.05)' },
+          }
+        }
+      }
+    }
+  }
+</script>
+<style nonce="{{ csp_nonce() }}">
+  :root {
+    --grid-unit: 8px;
+    --sidebar-width: 260px;
+  }
+  
+  body {
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+    display: flex;
+    flex-direction: row;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .sidebar-collapsed-hidden {
+    display: none !important;
+  }
+
+  #sidebar-overlay {
+    transition: opacity 0.3s ease;
+  }
+
+  .dark .glass-sidebar {
+    background: rgba(9, 9, 11, 0.8);
+    backdrop-filter: blur(16px);
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .nav-pill {
+    position: relative;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .nav-pill.active {
+    background: rgba(234, 88, 12, 0.08);
+    color: #ea580c;
+  }
+
+  .nav-pill.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 60%;
+    width: 4px;
+    background: #ea580c;
+    border-radius: 0 4px 4px 0;
+    box-shadow: 0 0 12px rgba(234, 88, 12, 0.5);
+  }
+
+  .bento-card {
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-radius: 1.25rem;
+    padding: 1.5rem;
+    transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .bento-card:hover {
+    transform: translateY(-2px) scale(1.02);
+    border-color: rgba(234, 88, 12, 0.2);
+    box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.08);
+  }
+
+  /* Global Typography Scale */
+  h1, .text-h1 { font-size: 28px !important; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+  h2, .text-h2 { font-size: 18px !important; font-weight: 700; letter-spacing: -0.01em; }
+  h3, .text-h3 { font-size: 16px !important; font-weight: 700; }
+  p, .text-body { font-size: 14px !important; line-height: 1.6; }
+  .text-metadata { font-size: 12px !important; font-weight: 600; color: #71717a; }
+
+  .text-muted {
+    color: #71717a;
+    font-weight: 500;
+    font-size: 14px;
+  }
+
+  .tagline {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 800;
+    color: #a1a1aa;
+  }
+
+  .nav-label {
+    white-space: nowrap;
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: #d4d4d8; }
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+
+<body class="bg-[#FAFAFA] text-zinc-900 antialiased h-screen overflow-hidden flex">
+
+  <!-- Sidebar Overlay (Mobile) -->
+  <div id="sidebar-overlay" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-[90] hidden lg:hidden"></div>
+
+  <!-- ── Sidebar ────────────────────────────────────────────────────────── -->
+  <aside id="main-sidebar" class="relative h-screen w-[80px] bg-white border-r border-zinc-100 z-[100] hidden lg:flex flex-col flex-shrink-0 overflow-hidden">
+    <!-- Branding -->
+    <div class="px-6 py-10 flex items-center h-24 overflow-hidden">
+      <div class="flex items-center gap-4 brand-container min-w-[220px]">
+        <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 flex-shrink-0">
+          <span class="material-symbols-outlined text-white text-[20px]">auto_graph</span>
+        </div>
+        <div class="flex flex-col brand-details">
+          <span class="brand-text text-xl font-extrabold text-zinc-900 tracking-tight leading-none">TheTutorTrack</span>
+          <span class="brand-tagline tagline mt-1.5 leading-tight opacity-0">
+            Tracking Simplified.<br/>
+            Insights Amplified.
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="flex-1 px-4 space-y-1.5 overflow-y-auto overflow-x-hidden">
+      {% if current_user.role == 'teacher' %}
+        <a href="{{ url_for('dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">grid_view</span>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a href="{{ url_for('teacher.my_classes') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher.my_classes' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">school</span>
+          <span class="nav-label">My Classes</span>
+        </a>
+        <a href="{{ url_for('teacher_api.teacher_ledger') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher_api.teacher_ledger' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">account_balance_wallet</span>
+          <span class="nav-label">Ledger</span>
+          {% if pending_fees_count and pending_fees_count > 0 %}
+          <span class="ml-auto w-5 h-5 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm nav-badge">{{ pending_fees_count }}</span>
+          {% endif %}
+        </a>
+        <a href="{{ url_for('teacher.moderate_student_corner') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher.moderate_student_corner' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">forum</span>
+          <span class="nav-label">Moderation</span>
+          {% if pending_posts_count and pending_posts_count > 0 %}
+          <span class="ml-auto w-5 h-5 bg-primary text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm nav-badge">{{ pending_posts_count }}</span>
+          {% endif %}
+        </a>
+        <a href="{{ url_for('teacher.teacher_inbox') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher.teacher_inbox' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">mail</span>
+          <span class="nav-label">Inbox</span>
+        </a>
+      {% elif current_user.role == 'student' %}
+        <a href="{{ url_for('dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">home</span>
+          <span class="nav-label">Overview</span>
+        </a>
+        <a href="#" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold text-zinc-400 cursor-not-allowed">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">map</span>
+          <span class="nav-label">Quest Map</span>
+          <span class="ml-auto text-[9px] bg-zinc-100 text-zinc-400 px-1.5 py-0.5 rounded uppercase tracking-widest font-black nav-badge">Soon</span>
+        </a>
+      {% elif current_user.role == 'parent' %}
+        <a href="{{ url_for('parent.parent_dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'parent_dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">family_restroom</span>
+          <span class="nav-label">Parent Portal</span>
+        </a>
+        <a href="{{ url_for('student.claim_student') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'student.claim_student' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">person_add</span>
+          <span class="nav-label">Add Child</span>
+        </a>
+      {% elif current_user.role == 'admin' %}
+        <a href="{{ url_for('admin.admin_dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'admin.admin_dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">admin_panel_settings</span>
+          <span class="nav-label">Super Admin</span>
+          {% set total_admin_alerts = (pending_approvals_count or 0) + (open_tickets_count or 0) %}
+          {% if total_admin_alerts > 0 %}
+          <span class="ml-auto w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm nav-badge">{{ total_admin_alerts }}</span>
+          {% endif %}
+        </a>
+      {% endif %}
+      
+      <a href="{{ url_for('pages.support_center') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'pages.support_center' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+        <span class="material-symbols-outlined text-[20px] flex-shrink-0">support_agent</span>
+        <span class="nav-label">Support Center</span>
+      </a>
+
+      <a href="{{ url_for('auth.logout') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900 transition-all mt-4">
+        <span class="material-symbols-outlined text-[20px] flex-shrink-0">logout</span>
+        <span class="nav-label">Logout</span>
+      </a>
+    </nav>
+
+    <!-- Footer Stats / AI Credits -->
+    <div id="sidebar-footer" class="px-4 py-4 pb-6 mt-auto border-t border-zinc-100/50">
+      <div id="ai-credits-block" class="bg-zinc-900 rounded-2xl p-4 shadow-xl shadow-zinc-950/20 relative overflow-hidden group cursor-pointer"
+           {% if current_user.ai_credits is defined %}data-credits="{{ current_user.ai_credits }}"{% else %}data-credits="50"{% endif %} 
+           data-max="50">
+        
+        <!-- Expanded View (Horizontal Bar) — hidden by default (sidebar starts collapsed) -->
+        <div id="ai-expanded-view" class="relative z-10 block-content" style="display:none; opacity:0;">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[10px] font-bold text-zinc-300 uppercase tracking-widest label">AI Credits</span>
+            <span class="text-[10px] font-bold text-primary">{{ current_user.ai_credits or 0 }}/50</span>
+          </div>
+          <div class="h-1.5 w-full bg-white/5 rounded-full overflow-hidden mb-4">
+            <div class="h-full bg-gradient-to-r from-primary to-cta js-progress-bar" 
+                 data-pct="{{ ((current_user.ai_credits or 0) / 50 * 100) | round }}"></div>
+          </div>
+          <button class="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-[9px] font-black text-white uppercase tracking-[0.2em] transition-all upgrade-btn">
+            Upgrade Plan
+          </button>
+        </div>
+
+        <!-- Collapsed View (Circular Ring) — visible by default (sidebar starts collapsed) -->
+        <div id="ai-collapsed-view" class="absolute inset-0 flex items-center justify-center">
+          <div class="relative w-12 h-12 flex items-center justify-center group/ring">
+            <svg class="w-full h-full transform -rotate-90">
+              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent" class="text-white/5" />
+              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent" 
+                      stroke-dasharray="125.6" 
+                      stroke-dashoffset="{{ 125.6 * (1 - (current_user.ai_credits or 0) / 50) }}" 
+                      class="text-primary" />
+            </svg>
+            <span class="absolute text-[11px] font-bold text-white">{{ current_user.ai_credits or 0 }}</span>
+            
+            <!-- Tooltip -->
+            <div class="absolute left-full ml-4 px-2.5 py-1.5 bg-zinc-900 border border-white/10 rounded-lg text-[10px] font-bold text-white whitespace-nowrap opacity-0 group-hover/ring:opacity-100 pointer-events-none transition-all duration-200 translate-x-[-10px] group-hover/ring:translate-x-0 z-[110] shadow-2xl">
+              AI Energy: {{ current_user.ai_credits or 0 }}/50
+              <div class="absolute right-full top-1/2 -translate-y-1/2 w-2 h-2 bg-zinc-900 border-l border-t border-white/10 rotate-[-45deg] -mr-1"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+
+<!-- Main area -->
+<main id="main-content" class="flex-1 h-screen overflow-y-auto flex flex-col bg-[#FAFAFA] relative">
+
+  <!-- Topbar -->
+  <header class="sticky top-0 z-40 flex justify-center h-16 w-full bg-white/60 backdrop-blur-xl border-b border-zinc-100">
+    <div class="flex justify-between items-center w-full max-w-[1600px] px-6 lg:px-10">
+      <div class="flex items-center gap-4 flex-1">
+        <button id="btn-open-sidebar" class="lg:hidden p-2 text-zinc-500 hover:bg-zinc-50 rounded-lg transition-colors">
+          <span class="material-symbols-outlined">menu</span>
+        </button>
+        <div class="flex lg:hidden items-center gap-2">
+          <div class="w-7 h-7 bg-primary rounded-lg flex items-center justify-center shadow-md shadow-primary/20">
+            <span class="material-symbols-outlined text-white text-[14px]">auto_graph</span>
+          </div>
+          <span class="text-sm font-extrabold text-zinc-900 tracking-tight leading-none">TheTutorTrack</span>
+        </div>
+      </div>
+  
+      <div class="flex items-center gap-4">
+        <button id="btn-calendar-header" class="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-white hover:bg-zinc-50 rounded-lg border border-zinc-100 shadow-sm transition-all duration-200 cursor-pointer">
+          <span class="material-symbols-outlined text-zinc-400 text-[16px]">calendar_today</span>
+          <span class="text-xs font-bold text-zinc-600">{{ current_date }}</span>
+        </button>
+        
+        <div class="h-8 w-px bg-zinc-100 mx-1"></div>
+  
+        <div class="flex items-center gap-3 pl-2">
+          <div class="flex flex-col items-end hidden sm:flex">
+            {% if current_user.is_authenticated %}
+            <span class="text-sm font-bold text-zinc-900 leading-none">{{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</span>
+            <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">{{ current_user.role | title }}</span>
+            {% else %}
+            <span class="text-sm font-bold text-zinc-900 leading-none">Guest</span>
+            <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">Visitor</span>
+            {% endif %}
+          </div>
+          <div class="relative group">
+            {% if current_user.is_authenticated %}
+            <img src="https://ui-avatars.com/api/?name={{ current_user.username | urlencode }}&background=eef2ff&color=4f46e5&rounded=true&size=128&bold=true"
+                 alt="Profile" class="w-9 h-9 rounded-lg object-cover ring-2 ring-white shadow-md group-hover:scale-105 transition-transform cursor-pointer"/>
+            <div class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
+            {% else %}
+            <img src="https://ui-avatars.com/api/?name=Guest&background=f4f4f5&color=71717a&rounded=true&size=128&bold=true"
+                 alt="Profile" class="w-9 h-9 rounded-lg object-cover ring-2 ring-white shadow-md group-hover:scale-105 transition-transform cursor-pointer"/>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+
+  <!-- Impersonation Banner -->
+  {% if session.get('impersonator_id') %}
+  <div class="px-6 pt-4">
+    <div class="bg-amber-500 text-white font-semibold text-[13px] px-5 py-3 rounded-lg flex items-center justify-between shadow-stripe">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]">visibility</span>
+        <span>Admin Mode: Viewing as <strong>{{ current_user.username }}</strong></span>
+      </div>
+      <a href="{{ url_for('admin.stop_impersonating') }}" class="bg-white/20 hover:bg-white/35 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded transition-all">
+        Stop Impersonating
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="px-6 pt-4 space-y-2">
+    {% for category, message in messages %}
+    <div class="px-4 py-2.5 rounded-xl text-[13px] font-medium flex items-center gap-2 transition-opacity duration-500 js-flash-msg
+      {% if category in ('error','danger') %}bg-red-50 text-red-700 border border-red-100
+      {% elif category == 'success'         %}bg-cta-light text-primary-dark border border-cta-light
+      {% elif category == 'warning'         %}bg-amber-50 text-amber-800 border border-amber-100
+      {% else                               %}bg-orange-50 text-orange-800 border border-orange-100
+      {% endif %}">
+      <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">
+        {% if category in ('error','danger') %}error
+        {% elif category == 'success'        %}check_circle
+        {% elif category == 'warning'        %}warning
+        {% else                              %}info{% endif %}
+      </span>
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+  <!-- Page content -->
+  <main class="flex-1 px-4 md:px-6 lg:px-10 py-5 md:py-6 page-content">
+    {% block content %}{% endblock %}
+  </main>
+
+</div>
+
+<!-- ═══ Mobile Bottom Nav ════════════════════════════════════════════════ -->
+<nav class="md:hidden fixed bottom-0 inset-x-0 z-30 flex items-center justify-around h-14 px-2"
+     style="background: rgba(11, 14, 20, 0.97); border-top: 0.5px solid rgba(255, 255, 255, 0.08); backdrop-filter: blur(16px);">
+  {% if current_user.is_authenticated %}
+  <a href="{{ url_for('dashboard') }}"
+     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
+            {% if request.endpoint == 'dashboard' %}text-cta-glow{% else %}text-white/40{% endif %}
+            transition-colors">
+    <span class="material-symbols-outlined" style="font-size: 22px;">home</span>
+    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Home</span>
+  </a>
+  {% if current_user.role == 'teacher' %}
+  <a href="{{ url_for('teacher_api.teacher_ledger') }}"
+     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
+            {% if request.endpoint == 'teacher_ledger' %}text-cta-glow{% else %}text-white/40{% endif %}
+            transition-colors">
+    <span class="material-symbols-outlined" style="font-size: 22px;">account_balance_wallet</span>
+    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Fees</span>
+  </a>
+  {% elif current_user.role == 'parent' %}
+  <a href="{{ url_for('student.student_fees') }}"
+     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
+            {% if request.endpoint == 'student_fees' %}text-cta-glow{% else %}text-white/40{% endif %}
+            transition-colors">
+    <span class="material-symbols-outlined" style="font-size: 22px;">payments</span>
+    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Fees</span>
+  </a>
+  {% endif %}
+  <a href="{{ url_for('pages.settings') }}"
+     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
+            {% if request.endpoint == 'settings' %}text-cta-glow{% else %}text-white/40{% endif %}
+            transition-colors">
+    <span class="material-symbols-outlined" style="font-size: 22px;">settings</span>
+    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Settings</span>
+  </a>
+  <a href="{{ url_for('auth.logout') }}"
+     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl text-white/40 transition-colors">
+    <span class="material-symbols-outlined" style="font-size: 22px;">logout</span>
+    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Logout</span>
+  </a>
+  {% endif %}
+</nav>
+
+{% block after_main %}{% endblock %}
+{% block extra_scripts %}{% endblock %}
+
+{% if current_user.is_authenticated and current_user.role == 'teacher' %}
+<!-- Modal for creating a class / scheduling session -->
+<div id="scheduleClassModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
+  style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
+  <div class="bg-white rounded-2xl p-7 w-full max-w-md shadow-2xl border border-zinc-200">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h3 class="text-h2 text-zinc-900">Schedule New Class</h3>
+        <p class="text-body-sm text-zinc-500">Conflicts will be checked automatically.</p>
+      </div>
+      <button id="btn-close-schedule-modal"
+        class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
+        <span class="material-symbols-outlined text-zinc-400">close</span>
+      </button>
+    </div>
+    <form id="scheduleClassFormGlobal" class="space-y-5">
+      <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Select Class / Batch</label>
+        <select id="schedule_batch_id_global" required
+          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm">
+          {% if teacher_courses_load_error %}
+            {# A DB or network error occurred while fetching — surface it clearly #}
+            <option value="" disabled selected>⚠ Could not load classes. Please refresh.</option>
+          {% elif all_teacher_courses is undefined %}
+            {# Context processor failed to inject (should not normally reach here) #}
+            <option value="" disabled selected>Loading classes...</option>
+          {% elif all_teacher_courses | length == 0 %}
+            {# Teacher has no active classes yet #}
+            <option value="" disabled selected>No active classes found. Create a class first.</option>
+          {% else %}
+            <option value="" disabled selected>Choose a Class / Batch…</option>
+            {% for course in all_teacher_courses %}
+              {% if course.batches %}
+                <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
+                  {% for b in course.batches %}
+                    <option value="{{ b.id }}">{{ b.name }}</option>
+                  {% endfor %}
+                </optgroup>
+              {% else %}
+                <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
+                  <option value="course_{{ course.id }}">Class {{ course.grade_level }} – {{ course.subject }} (Default Batch)</option>
+                </optgroup>
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Class Title</label>
+        <input type="text" id="schedule_title_global" placeholder="e.g. Weekly Math Session" required
+          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Date</label>
+        <input type="date" id="schedule_date_global" required
+          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Start Time</label>
+          <input type="time" id="schedule_start_time_global" required
+            class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">End Time</label>
+          <input type="time" id="schedule_end_time_global" required
+            class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
+        </div>
+      </div>
+      <div class="flex items-center gap-3 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
+        <input type="checkbox" id="schedule_is_recurring_global"
+          class="w-4 h-4 rounded border-zinc-300 text-primary focus:ring-primary" />
+        <label for="schedule_is_recurring_global" class="text-sm font-medium text-zinc-700">Recurring Weekly</label>
+      </div>
+      <button type="submit"
+        class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
+        CREATE CLASS
+      </button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<script nonce="{{ csp_nonce() }}">
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('/static/sw.js')
+        .then(function(reg) { console.log('Service Worker registered:', reg.scope); })
+        .catch(function(err) { console.error('Service Worker registration failed:', err); });
+    });
+  }
+
+  document.querySelectorAll('.js-progress-bar[data-pct]').forEach(function(el) {
+
+    el.style.width = el.dataset.pct + '%';
+  });
+
+  function openSidebar() {
+    document.getElementById('main-sidebar').classList.remove('-translate-x-full');
+    document.getElementById('sidebar-overlay').classList.remove('hidden');
+  }
+  function closeSidebar() {
+    document.getElementById('main-sidebar').classList.add('-translate-x-full');
+    document.getElementById('sidebar-overlay').classList.add('hidden');
+  }
+
+  async function handleScheduleClassGlobal(event) {
+    event.preventDefault();
+    const batch_id = document.getElementById('schedule_batch_id_global').value;
+    const title = document.getElementById('schedule_title_global').value;
+    const date = document.getElementById('schedule_date_global').value;
+    const start_time = document.getElementById('schedule_start_time_global').value;
+    const end_time = document.getElementById('schedule_end_time_global').value;
+    const is_recurring = document.getElementById('schedule_is_recurring_global').checked;
+
+    // Combine date and times for start_time and end_time
+    const combined_start = date + 'T' + start_time;
+    const combined_end = date + 'T' + end_time;
+
+    try {
+      const response = await fetch('/api/schedule/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ batch_id, title, start_time: combined_start, end_time: combined_end, is_recurring })
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        alert(data.error || data.message || 'Error scheduling class.');
+        return;
+      }
+      if (data.success) {
+        alert(data.message);
+        document.getElementById('scheduleClassModal').classList.add('hidden');
+        document.getElementById('scheduleClassFormGlobal').reset();
+        window.location.reload(); 
+      } else {
+        alert(data.message || 'Error scheduling class');
+      }
+    } catch (err) {
+      console.error('Network error scheduling class:', err);
+      alert('A network error occurred. Please try again later.');
+    }
+  }
+
+  // --- Auto-dismiss flash messages after 10s ---
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.js-flash-msg').forEach(el => {
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 500);
+      }, 10000);
+    });
+  });
+
+  // --- Global Sidebar Logic (Expand-on-Hover) ---
+  document.addEventListener('DOMContentLoaded', () => {
+    const sidebar = document.getElementById('main-sidebar');
+    if (!sidebar) return;
+
+    const brandText = sidebar.querySelector('.brand-text');
+    const brandTagline = sidebar.querySelector('.brand-tagline');
+    const navLabels = sidebar.querySelectorAll('.nav-label');
+    const navBadges = sidebar.querySelectorAll('.nav-badge');
+    const aiExpanded = sidebar.querySelector('#ai-expanded-view');
+    const aiCollapsed = sidebar.querySelector('#ai-collapsed-view');
+
+    // Initial State: Hidden labels
+    [brandText, brandTagline, ...navLabels, ...navBadges].forEach(el => {
+        if (el) el.style.opacity = '0';
+    });
+
+    import("https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm").then(({ animate, stagger, spring }) => {
+        const sidebarSpring = { type: "spring", stiffness: 400, damping: 30 };
+
+        const expand = () => {
+            animate(sidebar, { width: 260 }, sidebarSpring);
+            animate([brandText, brandTagline, ...navLabels, ...navBadges], 
+                { opacity: 1 }, 
+                { delay: stagger(0.04), duration: 0.3 }
+            );
+            
+            // Cross-fade AI Credits
+            if (aiCollapsed) {
+                animate(aiCollapsed, { opacity: 0, scale: 0.8 }, { duration: 0.2 }).then(() => {
+                    aiCollapsed.style.display = 'none';
+                });
+            }
+            if (aiExpanded) {
+                aiExpanded.style.display = 'block';
+                animate(aiExpanded, { opacity: 1, scale: 1 }, { duration: 0.3 });
+            }
+        };
+
+        const collapse = () => {
+            animate(sidebar, { width: 80 }, sidebarSpring);
+            animate([brandText, brandTagline, ...navLabels, ...navBadges], 
+                { opacity: 0 }, 
+                { duration: 0.2 }
+            );
+            
+            // Cross-fade AI Credits
+            if (aiExpanded) {
+                animate(aiExpanded, { opacity: 0, scale: 0.8 }, { duration: 0.2 }).then(() => {
+                    aiExpanded.style.display = 'none';
+                });
+            }
+            if (aiCollapsed) {
+                aiCollapsed.style.display = 'flex';
+                animate(aiCollapsed, { opacity: 1, scale: 1 }, { duration: 0.3 });
+            }
+        };
+
+        sidebar.addEventListener('mouseenter', expand);
+        sidebar.addEventListener('mouseleave', collapse);
+    });
+  });
+
+  window.showToast = function(message, type = 'success') {
+    Toastify({
+      text: message,
+      duration: 3000,
+      close: true,
+      gravity: "top",
+      position: "right",
+      stopOnFocus: true,
+      style: {
+        background: type === 'success' ? "#10b981" : "#ef4444",
+        borderRadius: "12px",
+        boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1)"
+      }
+    }).showToast();
+  }
+  // Calendar Button Event Listener
+  var btnCalendarHeader = document.getElementById('btn-calendar-header');
+  if (btnCalendarHeader) {
+    btnCalendarHeader.addEventListener('click', function() {
+      var timelineWidget = document.getElementById('timeline-widget');
+      if (timelineWidget) {
+        timelineWidget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        var scheduleModal = document.getElementById('scheduleClassModal');
+        if (scheduleModal) {
+          scheduleModal.classList.remove('hidden');
+        }
+      }
+    });
+  }
+
+  // Sidebar open/close
+  var btnOpenSidebar = document.getElementById('btn-open-sidebar');
+  if (btnOpenSidebar) btnOpenSidebar.addEventListener('click', openSidebar);
+  var sidebarOverlay = document.getElementById('sidebar-overlay');
+  if (sidebarOverlay) sidebarOverlay.addEventListener('click', closeSidebar);
+
+  // Schedule class modal close
+  var btnCloseScheduleModal = document.getElementById('btn-close-schedule-modal');
+  if (btnCloseScheduleModal) {
+    btnCloseScheduleModal.addEventListener('click', function() {
+      document.getElementById('scheduleClassModal').classList.add('hidden');
+    });
+  }
+
+  // Schedule class form submit
+  var scheduleForm = document.getElementById('scheduleClassFormGlobal');
+  if (scheduleForm) scheduleForm.addEventListener('submit', handleScheduleClassGlobal);
+</script>
+
+
+{% if current_user.role == 'teacher' %}
+  {% include "_partials/create_class_modal.html" %}
+{% endif %}
+
+<script type="module" nonce="{{ csp_nonce() }}">
+  // Failsafe: if Motion library fails to load or animation takes too long, force visibility
+  setTimeout(() => {
+    document.querySelectorAll('.motion-element').forEach(el => {
+      if (window.getComputedStyle(el).opacity === '0') {
+        el.style.opacity = '1';
+        el.style.transform = 'none';
+        el.classList.remove('opacity-0');
+      }
+    });
+  }, 2000);
+
+  try {
+    const { animate, stagger } = await import("https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm");
+
+document.addEventListener("DOMContentLoaded", () => {
+    // ── Staggered entry animations ──
+    const elements = document.querySelectorAll('.motion-element');
+    elements.forEach((el) => {
+        const delay = parseFloat(el.getAttribute('data-delay') || '0');
+        animate(
+            el,
+            { opacity: [0, 1], y: [10, 0] },
+            { duration: 0.5, delay: delay, easing: [0.22, 1, 0.36, 1] }
+        );
+    });
+
+        // ── Dashboard Animation Orchestration ─────────────────────────
+        const dashCards = document.querySelectorAll('.page-content .bento-card, .page-content .motion-element');
+        if (dashCards.length > 0) {
+            animate(
+                dashCards,
+                { opacity: [0, 1], y: [10, 0], scale: [0.98, 1] },
+                { 
+                    delay: stagger(0.04), 
+                    duration: 0.4, 
+                    easing: [0.22, 1, 0.36, 1] 
+                }
+            );
+        }
+
+        // ── Global Event Handlers ─────────────────────────────────────
+        // 1. Data-Href redirection
+        document.addEventListener('click', (e) => {
+            const clickable = e.target.closest('[data-href]');
+            if (clickable && !e.target.closest('a, button')) {
+                window.location.href = clickable.dataset.href;
+            }
+        });
+
+        // 2. Automated Progress Bars
+        const initProgressBars = () => {
+            document.querySelectorAll('.js-progress-bar').forEach(bar => {
+                const pct = bar.dataset.pct || 0;
+                bar.style.width = pct + '%';
+            });
+        };
+        setTimeout(initProgressBars, 500);
+
+        // ── Sidebar Management (Mobile) ───────────────────────────────
+        window.openSidebar = () => {
+            const sidebar = document.getElementById('main-sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            sidebar.classList.remove('hidden');
+            sidebar.classList.add('fixed', 'inset-y-0', 'left-0', 'z-[100]', 'w-[280px]', 'shadow-2xl');
+            overlay.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.closeSidebar = () => {
+            const sidebar = document.getElementById('main-sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            sidebar.classList.add('hidden');
+            sidebar.classList.remove('fixed', 'inset-y-0', 'left-0', 'z-[100]', 'w-[280px]', 'shadow-2xl');
+            overlay.classList.add('hidden');
+            document.body.style.overflow = '';
+        };
+
+        // 3. Form Double-Tap Protection
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', function(e) {
+                if (this.dataset.submitting === 'true') {
+                    e.preventDefault();
+                    return;
+                }
+                this.dataset.submitting = 'true';
+                const submitBtn = this.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    submitBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[20px] inline-block align-middle">progress_activity</span>';
+                }
+            });
+        });
+    });
+  } catch (e) {
+    console.warn("Motion library failed to load, using fallback visibility.");
+  }
+</script>
+  {% if current_user.is_authenticated %}
+    {% include '_partials/ai_assistant.html' %}
+  {% endif %}
+</body>
+</html>

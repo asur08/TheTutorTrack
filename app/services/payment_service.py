@@ -1,0 +1,175 @@
+from __future__ import annotations
+import hashlib
+import hmac
+import os
+import logging
+import razorpay
+from flask import current_app
+
+logger = logging.getLogger(__name__)
+
+class RazorpayService:
+    def __init__(self):
+        # Prefer config from current_app if within request context, else fallback to env
+        try:
+            self.key_id = current_app.config.get('RAZORPAY_KEY_ID') or os.environ.get('RAZORPAY_KEY_ID')
+            self.key_secret = current_app.config.get('RAZORPAY_KEY_SECRET') or os.environ.get('RAZORPAY_KEY_SECRET')
+        except RuntimeError:
+            # Outside of application context
+            self.key_id = os.environ.get('RAZORPAY_KEY_ID')
+            self.key_secret = os.environ.get('RAZORPAY_KEY_SECRET')
+
+        self.client = None
+        if not self.key_id or not self.key_secret:
+            logger.error(
+                "Razorpay keys not configured. Set RAZORPAY_KEY_ID and "
+                "RAZORPAY_KEY_SECRET in environment or app config. "
+                "Payment features will be disabled."
+            )
+            return
+
+        try:
+            self.client = razorpay.Client(auth=(self.key_id, self.key_secret))
+        except Exception as e:
+            logger.error("Failed to initialize Razorpay client: %s", e)
+
+    def create_subscription(self, plan_id: str, notes: dict | None = None, trial_days: int = 60):
+        """
+        Creates a Razorpay Subscription with a trial period.
+        :param plan_id: The ID of the plan from Razorpay Dashboard
+        :param notes: Metadata for the subscription
+        :param trial_days: Number of days for the trial (billing starts after this)
+        """
+        if not self.client:
+            logger.error("Razorpay client not initialized.")
+            return None
+
+        import time
+        # Billing starts after trial_days
+        start_at = int(time.time()) + (trial_days * 24 * 60 * 60)
+        
+        data = {
+            "plan_id": plan_id,
+            "total_count": 12,  # 1 year for now, or could be unlimited
+            "quantity": 1,
+            "customer_notify": 1,
+            "start_at": start_at,
+            "notes": notes or {}
+        }
+        
+        try:
+            subscription = self.client.subscription.create(data=data)
+            return subscription
+        except Exception as e:
+            logger.error("Razorpay Subscription Error: %s", e)
+            return None
+
+
+    def create_order(self, amount: int, currency: str = "INR", receipt: str | None = None, notes: dict | None = None):
+        """
+        Creates a Razorpay Order.
+        :param amount: Amount in paisa (e.g., 500 INR = 50000)
+        :param currency: Currency code (default: INR)
+        :param receipt: Receipt ID for tracking
+        :param notes: Key-value pairs for additional metadata
+        :return: Order object or None
+        """
+        if not self.client:
+            return None
+            
+        data = {
+            "amount": amount,
+            "currency": currency,
+            "receipt": receipt,
+            "notes": notes or {}
+        }
+        try:
+            order = self.client.order.create(data=data)
+            return order
+        except Exception as e:
+            logger.error("Razorpay order creation error: %s", e)
+            return None
+
+    def verify_payment_signature(self, order_id: str, payment_id: str, signature: str) -> bool:
+        """
+        Verifies the payment signature sent by the frontend.
+        """
+        if not self.client:
+            return False
+
+        params_dict = {
+            'razorpay_order_id': order_id,
+            'razorpay_payment_id': payment_id,
+            'razorpay_signature': signature
+        }
+        try:
+            self.client.utility.verify_payment_signature(params_dict)
+            return True
+        except Exception as e:
+            logger.error(f"Razorpay payment verification error: {e}")
+            return False
+
+    def verify_subscription_signature(
+        self, payment_id: str, subscription_id: str, signature: str
+    ) -> bool:
+        """
+        Verifies a Razorpay subscription payment signature.
+        Uses payment_id + '|' + subscription_id as the expected payload.
+        """
+        if not self.client:
+            return False
+
+        params_dict = {
+            'razorpay_payment_id': payment_id,
+            'razorpay_subscription_id': subscription_id,
+            'razorpay_signature': signature,
+        }
+        try:
+            self.client.utility.verify_subscription_payment_signature(params_dict)
+            return True
+        except Exception as e:
+            logger.error(f"Razorpay subscription verification error: {e}")
+            return False
+
+    def verify_webhook_signature(self, payload_body: bytes, signature: str) -> bool:
+        """
+        Verify Razorpay webhook signature using HMAC-SHA256.
+        Set RAZORPAY_WEBHOOK_SECRET in env to match your Razorpay dashboard webhook secret.
+        """
+        webhook_secret = os.environ.get("RAZORPAY_WEBHOOK_SECRET", "")
+        if not webhook_secret:
+            logger.warning(
+                "RAZORPAY_WEBHOOK_SECRET not configured — cannot verify webhook. "
+                "Set it in .env to match your Razorpay dashboard webhook secret."
+            )
+            return False
+        expected = hmac.new(
+            webhook_secret.encode("utf-8"), payload_body, hashlib.sha256
+        ).hexdigest()
+        return hmac.compare_digest(expected, signature)
+
+    def fire_n8n_fee_event(self, payload: dict) -> bool:
+        """
+        POST a fee lifecycle event to n8n webhook. Non-blocking best-effort — never raises.
+        Set N8N_FEE_WEBHOOK in env to the n8n Webhook Trigger node URL.
+
+        payload["event"] differentiates event types in n8n:
+          - "fee_paid"    — Razorpay payment confirmed (online)
+          - "fee_claimed" — Student claims offline payment; teacher must verify
+        """
+        webhook_url = os.environ.get("N8N_FEE_WEBHOOK")
+        if not webhook_url:
+            logger.debug("N8N_FEE_WEBHOOK not set — skipping n8n notification")
+            return False
+        try:
+            import requests
+            resp = requests.post(webhook_url, json=payload, timeout=5)
+            if not resp.ok:
+                logger.warning("n8n fee webhook returned HTTP %s", resp.status_code)
+            return resp.ok
+        except Exception as exc:
+            logger.warning("n8n fee webhook failed (non-fatal): %s", exc)
+            return False
+
+
+payment_service = RazorpayService()

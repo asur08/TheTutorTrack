@@ -1,0 +1,105 @@
+{
+  "name": "TutorTrack Deploy Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tutortrack-deploy",
+        "responseMode": "onReceived",
+        "responseCode": 200
+      },
+      "id": "webhook-trigger",
+      "name": "Deploy Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const secret = $input.first().json.headers['x-deploy-secret'];\nconst expected = $env.N8N_DEPLOY_SECRET;\n\nif (!expected) {\n  throw new Error('N8N_DEPLOY_SECRET environment variable not set in n8n');\n}\n\nif (secret !== expected) {\n  throw new Error('Invalid deploy secret — request rejected');\n}\n\nreturn [{\n  json: {\n    status: $input.first().json.body.status,\n    commit: $input.first().json.body.commit,\n    ref: $input.first().json.body.ref,\n    repo: $input.first().json.body.repo\n  }\n}];"
+      },
+      "id": "validate-secret",
+      "name": "Validate Secret",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "success",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ]
+        }
+      },
+      "id": "check-status",
+      "name": "Success?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [640, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://webhook.site/YOUR-UNIQUE-ID",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "message", "value": "SUCCESS" },
+            { "name": "commit", "value": "={{ $json.commit }}" },
+            { "name": "ref", "value": "={{ $json.ref }}" },
+            { "name": "repo", "value": "={{ $json.repo }}" }
+          ]
+        }
+      },
+      "id": "notify-success",
+      "name": "Notify Success",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [860, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://webhook.site/YOUR-UNIQUE-ID",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "message", "value": "FAILED" },
+            { "name": "commit", "value": "={{ $json.commit }}" },
+            { "name": "ref", "value": "={{ $json.ref }}" },
+            { "name": "repo", "value": "={{ $json.repo }}" }
+          ]
+        }
+      },
+      "id": "notify-failure",
+      "name": "Notify Failure",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [860, 400]
+    }
+  ],
+  "connections": {
+    "Deploy Webhook": {
+      "main": [[{ "node": "Validate Secret", "type": "main", "index": 0 }]]
+    },
+    "Validate Secret": {
+      "main": [[{ "node": "Success?", "type": "main", "index": 0 }]]
+    },
+    "Success?": {
+      "main": [
+        [{ "node": "Notify Success", "type": "main", "index": 0 }],
+        [{ "node": "Notify Failure", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

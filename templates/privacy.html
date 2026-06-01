@@ -1,0 +1,79 @@
+{% extends "base_public.html" %}
+
+{% block title %}Privacy Policy — TutorTrack AI{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-32 md:py-48 px-6">
+  <div class="mb-16">
+    <h1 class="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-4">Privacy Policy</h1>
+    <p class="text-slate-500 font-medium">Last updated: May 6, 2026</p>
+  </div>
+
+  <div class="prose prose-slate max-w-none space-y-12 text-slate-600 leading-relaxed">
+    <section class="space-y-4">
+      <h2 class="text-2xl font-bold text-slate-900">1. Introduction</h2>
+      <p>
+        TutorTrack AI ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and safeguard your information when you use our platform.
+      </p>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-2xl font-bold text-slate-900">2. Information We Collect</h2>
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100">
+          <h3 class="font-bold text-slate-900 mb-2 flex items-center gap-2">
+            <i data-lucide="user" class="w-4 h-4 text-primary"></i>
+            Personal Data
+          </h3>
+          <p class="text-sm">Name, email address, phone number, and profile information for tutors, parents, and students.</p>
+        </div>
+        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100">
+          <h3 class="font-bold text-slate-900 mb-2 flex items-center gap-2">
+            <i data-lucide="book-open" class="w-4 h-4 text-primary"></i>
+            Academic Data
+          </h3>
+          <p class="text-sm">Attendance records, exam scores, homework submissions, and AI-generated progress insights.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-2xl font-bold text-slate-900">3. How We Use Your Information</h2>
+      <ul class="list-disc pl-6 space-y-2">
+        <li>To provide and maintain our Service, including tracking student progress and automating updates.</li>
+        <li><strong>AI Processing:</strong> We utilize advanced AI models (including those provided by Google Gemini and Anthropic) to generate student insights and quiz materials. Academic data is processed by these models in a secure, non-training capacity to ensure your intellectual property remains yours.</li>
+        <li>To notify you about changes to our Service.</li>
+        <li>To provide customer support and founder-level assistance.</li>
+        <li>To gather analysis or valuable information so that we can improve our AI models and user experience.</li>
+      </ul>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-2xl font-bold text-slate-900">4. Data Storage & Third Parties</h2>
+      <p>
+        Your data is securely stored in <strong>Supabase (PostgreSQL)</strong> and file assets are managed via Supabase Storage. We do not sell your personal data to third parties. We only share information with service providers (like payment processors and AI providers) necessary to deliver the service.
+      </p>
+    </section>
+
+
+    <section class="space-y-4">
+      <h2 class="text-2xl font-bold text-slate-900">4. Data Security</h2>
+      <p>
+        We value your trust in providing us your Personal Information, thus we are striving to use commercially acceptable means of protecting it. We use PostgreSQL with strict access controls and encrypted connections to ensure your data is safe.
+      </p>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-2xl font-bold text-slate-900">6. Contact Us</h2>
+      <p>
+        If you have any questions or suggestions about our Privacy Policy, do not hesitate to contact us at:
+        <br><br>
+        <strong>Email:</strong> <a href="mailto:support@thetutortrack.com" class="text-primary font-bold hover:underline">support@thetutortrack.com</a>
+        <br>
+        <strong>Address:</strong> TutorTrack AI, Infopark Phase 2, Kochi, Kerala, 682030
+      </p>
+    </section>
+
+  </div>
+</div>
+{% endblock %}
