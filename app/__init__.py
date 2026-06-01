@@ -724,6 +724,7 @@ def create_app(test_config=None):
     
     from blueprints.whatsapp_api import bp as whatsapp_api_bp
     app.register_blueprint(whatsapp_api_bp)
+    csrf.exempt(whatsapp_api_bp)  # Gupshup webhook POSTs have no CSRF token
 
     from blueprints.uploads import bp as uploads_bp
     app.register_blueprint(uploads_bp)
