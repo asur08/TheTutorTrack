@@ -39,7 +39,38 @@ jobs:
           key: ${{ secrets.HETZNER_SSH_KEY }}
           port: 22
           command_timeout: 5m
-          script: bash /opt/tutortrack/app-src/deploy/deploy.sh
+          script: |
+            set -euo pipefail
+            APP_DIR="/opt/tutortrack"
+            APP_SRC_DIR="/opt/tutortrack/app-src"
+            cd "$APP_SRC_DIR"
+            git fetch origin
+            git reset --hard origin/main
+            cd "$APP_DIR"
+            docker compose up -d --build web_app
+            docker compose exec -T web_app python -c "
+            from app import create_app, db
+            app = create_app()
+            with app.app_context():
+                try:
+                    db.session.execute(db.text('SELECT 1 FROM alembic_version LIMIT 1'))
+                    print('alembic_version exists, running upgrade...')
+                except Exception:
+                    db.session.rollback()
+                    print('alembic_version missing — stamping at head...')
+                    import subprocess
+                    subprocess.run(['flask', 'db', 'stamp', 'head'], check=True)
+            "
+            docker compose exec -T web_app flask db upgrade
+            for i in $(seq 1 15); do
+              if curl -sf http://localhost:8080/healthz >/dev/null 2>&1; then
+                echo "Health check passed (attempt $i)."
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "ERROR: Health check failed after 30s."
+            exit 1
 
   notify:
     name: Notify via n8n
