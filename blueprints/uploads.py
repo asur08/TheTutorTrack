@@ -104,13 +104,24 @@ def serve_upload(category: str, filename: str) -> object:
     if category not in _ALLOWED_CATEGORIES:
         abort(404)
 
+    # Path traversal protection
+    import urllib.parse
+    decoded_filename = urllib.parse.unquote(filename)
+    if '/' in decoded_filename or '\\' in decoded_filename or '..' in decoded_filename:
+        abort(400, "Invalid filename")
+
     upload_root = current_app.config.get(
         "UPLOAD_FOLDER",
         os.path.join(current_app.instance_path, "uploads"),
     )
-    directory = os.path.join(upload_root, category)
+    directory = os.path.abspath(os.path.join(upload_root, category))
+    target_path = os.path.abspath(os.path.join(directory, filename))
 
-    if not os.path.isfile(os.path.join(directory, filename)):
+    # Verify target_path is within directory
+    if not target_path.startswith(directory + os.path.sep):
+        abort(400, "Invalid path")
+
+    if not os.path.isfile(target_path):
         abort(404)
 
     if not _user_may_access(category, filename):

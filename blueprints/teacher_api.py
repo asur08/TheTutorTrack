@@ -39,6 +39,12 @@ def schedule_create():
     if isinstance(batch_id, str) and batch_id.startswith('course_'):
         try:
             course_id = int(batch_id.replace('course_', ''))
+            
+            # Verify ownership of the course class
+            course = CourseClass.query.filter_by(id=course_id, user_id=current_user.id).first()
+            if not course:
+                return jsonify({'success': False, 'message': 'Unauthorized. You do not own this course.'}), 403
+                
             b = Batch.query.filter_by(course_class_id=course_id).first()
             if not b:
                 b = Batch(name="Default Batch", course_class_id=course_id)
@@ -51,7 +57,16 @@ def schedule_create():
         try:
             batch_id = int(batch_id)
         except (ValueError, TypeError):
-            pass
+            return jsonify({'success': False, 'message': 'Invalid batch_id format'}), 400
+
+        # Verify ownership of the batch class
+        batch = Batch.query.get(batch_id)
+        if not batch:
+            return jsonify({'success': False, 'message': 'Batch not found'}), 404
+
+        course = CourseClass.query.filter_by(id=batch.course_class_id, user_id=current_user.id).first()
+        if not course:
+            return jsonify({'success': False, 'message': 'Unauthorized. You do not own this batch.'}), 403
 
     if not batch_id or not title or not start_str or not end_str:
         return jsonify({'success': False, 'message': 'Missing required fields'}), 400

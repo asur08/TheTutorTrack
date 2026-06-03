@@ -5,6 +5,7 @@ from flask import (
     Blueprint, request, jsonify, current_app
 )
 from flask_login import login_required, current_user
+from app.extensions import limiter
 
 from app.helpers import safe_commit  # noqa: E402
 from services.ai_service import (
@@ -181,12 +182,15 @@ def _build_assistant_prompt(preferred_language: str) -> str:
 
 @bp.route('/api/platform-assistant/query', methods=['POST'])
 @login_required
+@limiter.limit("10 per minute; 60 per hour")
 def assistant_query():
     from flask import Response, stream_with_context
 
     data = request.get_json() or {}
     query = (data.get('query') or '').strip()
     preferred_language = data.get('preferred_language', 'en')
+    if preferred_language not in ['en', 'ml']:
+        return jsonify({"error": "Invalid preferred language"}), 400
     if not query:
         return jsonify({"error": "Missing query"}), 400
     if len(query) > 1000:
@@ -228,10 +232,13 @@ def ai_health():
     return jsonify(results)
 
 @bp.route('/api/contact', methods=['POST'])
+@limiter.limit("10 per hour")
 def contact_submit():
     from flask import current_app
     from flask_mail import Message
     from app import mail
+    import re
+
     data = request.get_json() or {}
     name = data.get('name', '').strip()
     email = data.get('email', '').strip()
@@ -240,6 +247,12 @@ def contact_submit():
 
     if not name or not email or not message:
         return jsonify({"success": False, "error": "Name, email, and message are required."}), 400
+
+    if not re.match(r"[^@]+@[^@]+\.[^@]+", email):
+        return jsonify({"success": False, "error": "Invalid email address format."}), 400
+
+    if len(message) > 5000:
+        return jsonify({"success": False, "error": "Message too long (max 5000 characters)."}), 400
 
     try:
         subject = f"Contact Form Submission from {name} ({role})"

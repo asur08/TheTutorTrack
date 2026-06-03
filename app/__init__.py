@@ -13,7 +13,7 @@ from app.extensions import (  # noqa: E402
     oauth, google_oauth  # noqa: F401
 )
 from app.models import (  # noqa: E402
-    User, TeacherCode, Plan, ConsentAuditLog, CourseClass, Enrollment, Batch,  # noqa: F401
+    User, TeacherCode, Plan, ConsentAuditLog, AuditLog, CourseClass, Enrollment, Batch,  # noqa: F401
     ClassSchedule, DashboardBatch, Student, StudentProfile,  # noqa: F401
     StudentRoster, StudentPost, Badge, StudentBadge,  # noqa: F401
     MasterSyllabus, Topic, SyllabusTopic, CurriculumMaster,  # noqa: F401
@@ -782,6 +782,22 @@ def create_app(test_config=None):
             with open("auth_flow.log", "a") as f:
                 f.write(f"[request] Error in logger: {e}\n")
 
+    @app.after_request
+    def add_security_headers(response):
+        if not app.config.get('TESTING'):
+            if 'X-Frame-Options' not in response.headers:
+                response.headers['X-Frame-Options'] = 'DENY'
+            if 'X-Content-Type-Options' not in response.headers:
+                response.headers['X-Content-Type-Options'] = 'nosniff'
+            if 'X-XSS-Protection' not in response.headers:
+                response.headers['X-XSS-Protection'] = '1; mode=block'
+            if 'Referrer-Policy' not in response.headers:
+                response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+            if os.environ.get('FLASK_ENV') == 'production' or bool(os.environ.get('RENDER')):
+                if 'Strict-Transport-Security' not in response.headers:
+                    response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
+        return response
+
     # --- Global Routes (Optional, or moved to a core blueprint) ---
     @app.route('/')
     def index():
@@ -941,10 +957,6 @@ def create_app(test_config=None):
         if view:
             app.view_functions[endpoint] = limiter.limit(rule)(view)
 
-    _attach_limit('auth.forgot_password', "5 per hour")
-    _attach_limit('auth.signup',          "5 per hour")
-    _attach_limit('auth.verify',          "10 per 10 minutes")
-    _attach_limit('auth.login',           "10 per minute")
     _attach_limit('auth.api_student_login', "5 per minute; 20 per hour")
     _attach_limit('auth.api_parent_request_otp', "3 per minute; 10 per hour")
     _attach_limit('auth.api_parent_verify_otp',  "5 per minute; 15 per hour")

@@ -3,7 +3,7 @@ Pages blueprint: static content, settings, support center, and generic legal pag
 """
 from flask import (
     Blueprint, render_template, request, redirect,
-    url_for, flash, jsonify, session
+    url_for, flash, jsonify, session, current_app
 )
 from flask_login import login_required, current_user
 from werkzeug.security import generate_password_hash
@@ -48,8 +48,8 @@ def upload_logo():
     from werkzeug.utils import secure_filename
     from flask_login import current_user
 
-    print("DEBUG UPLOAD_LOGO: SESSION =", dict(session))
-    print("DEBUG UPLOAD_LOGO: USER =", current_user, "AUTH =", current_user.is_authenticated, "PLAN =", getattr(current_user, 'plan_type', None))
+    current_app.logger.debug("DEBUG UPLOAD_LOGO: SESSION = %s", dict(session))
+    current_app.logger.debug("DEBUG UPLOAD_LOGO: USER = %s AUTH = %s PLAN = %s", current_user, current_user.is_authenticated, getattr(current_user, 'plan_type', None))
 
     # Tier guard: only 'center' and 'enterprise' can upload custom logo.
     if current_user.plan_type not in ['center', 'enterprise']:

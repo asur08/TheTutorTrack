@@ -98,9 +98,10 @@ def invite_parent():
                 return jsonify({'success': False, 'message': 'Failed to create default batch.'}), 500
         batch_id = batch.id
 
-    # Ensure phone number has country code (rudimentary check)
-    if not phone_number.startswith('+'):
-        return jsonify({'success': False, 'message': 'Please include the country code (e.g. +1...)'}), 400
+    # Ensure phone number is in E.164 format
+    import re
+    if not re.match(r'^\+[1-9]\d{1,14}$', phone_number):
+        return jsonify({'success': False, 'message': 'Invalid phone number format. Please include country code and use E.164 format (e.g. +1234567890)'}), 400
 
     # Check if a state already exists and reset it, or create a new one
     state = WhatsAppOnboardingState.query.filter_by(phone_number=phone_number).first()
@@ -153,28 +154,41 @@ def bulk_invite_parents():
         return jsonify({'success': False, 'message': 'Please provide the raw pasted text containing phone numbers'}), 400
 
     import re
-    # Regex to find potential phone numbers in a block of messy text
-    # Matches optional +, followed by digits, spaces, dashes, parentheses
-    phone_pattern = r'\+?\d[\d\-\s\(\)]{7,}\d'
-    matches = re.findall(phone_pattern, raw_text)
-
-    phone_numbers = []
-    for match in matches:
-        # Clean the matched number: keep only digits and leading plus
-        cleaned = re.sub(r'[^\d+]', '', match.strip())
-        # Ensure it has a reasonable length for a phone number (e.g., 7 to 15 digits)
-        if 7 <= len(cleaned.replace('+', '')) <= 15:
-            # If no country code, we might want to default to something, but for now we'll take it as is
-            if not cleaned.startswith('+'):
-                # In a real app, you might prepend a default country code here based on teacher's region
-                pass
-            phone_numbers.append(cleaned)
+    # Split text by newlines, commas, or semicolons to identify individual inputs
+    raw_entries = re.split(r'[\n,;]+', raw_text)
     
-    # Remove duplicates
-    phone_numbers = list(set(phone_numbers))
+    phone_numbers = []
+    invalid_entries = []
+    
+    for entry in raw_entries:
+        entry = entry.strip()
+        if not entry:
+            continue
+            
+        # Try to extract a potential phone sequence
+        match = re.search(r'\+?\d[\d\-\s\(\)]{7,}\d', entry)
+        if match:
+            potential_num = match.group(0)
+            cleaned = re.sub(r'[\s\-()]+', '', potential_num)
+            if re.match(r'^\+[1-9]\d{1,14}$', cleaned):
+                phone_numbers.append(cleaned)
+            else:
+                invalid_entries.append(entry)
+        else:
+            invalid_entries.append(entry)
+            
+    if invalid_entries:
+        return jsonify({
+            'success': False,
+            'message': f"Invalid or malformed phone number entries found: {', '.join(invalid_entries)}. All entries must be in valid E.164 format (e.g. +1234567890)."
+        }), 400
 
-    if not phone_numbers:
-        return jsonify({'success': False, 'message': 'No valid phone numbers found in the pasted text'}), 400
+    # Remove duplicates preserving order
+    unique_phone_numbers = []
+    for num in phone_numbers:
+        if num not in unique_phone_numbers:
+            unique_phone_numbers.append(num)
+    phone_numbers = unique_phone_numbers
 
     if not batch_id:
         # Create a default class and batch for the teacher if none provided
@@ -240,8 +254,7 @@ def _verify_gupshup_signature(payload_bytes: bytes) -> bool:
     """Verify Gupshup webhook signature using HMAC-SHA256."""
     webhook_secret = os.environ.get('GUPSHUP_WEBHOOK_SECRET', '')
     if not webhook_secret:
-        # No secret configured — skip validation (dev/mock mode)
-        return True
+        raise ValueError("GUPSHUP_WEBHOOK_SECRET is not configured in the environment.")
 
     received_sig = request.headers.get('x-hub-signature-256', '')
     if not received_sig:

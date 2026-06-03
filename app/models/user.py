@@ -164,3 +164,19 @@ class ConsentAuditLog(db.Model):
     
     parent = db.relationship("User", backref="consent_logs", lazy=True)
 
+
+class AuditLog(db.Model):
+    __tablename__ = "audit_logs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
+    action = db.Column(db.String(100), nullable=False)
+    ip_address = db.Column(db.String(45), nullable=True)
+    user_agent = db.Column(db.Text, nullable=True)
+    status = db.Column(db.String(20), nullable=False)
+    details = db.Column(db.Text, nullable=True)
+    timestamp = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
+
+    user = db.relationship("User", backref="audit_logs", lazy=True)
+
+

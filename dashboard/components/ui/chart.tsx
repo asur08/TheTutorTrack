@@ -78,27 +78,45 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
     return null
   }
 
-  return (
-    <style
-      dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
-          .map(
-            ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
+  // Sanitize the chart container ID
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '')
+
+  // Strict regex for safe CSS color values (Hex, RGB, RGBA, HSL, HSLA, or basic color keywords)
+  const safeColorRegex = /^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$|^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(?:,\s*(?:[01]?(?:\.\d+)?))\s*\)$|^hsla?\(\s*\d+\s*,\s*\d+%\s*,\s*\d+%\s*(?:,\s*(?:[01]?(?:\.\d+)?))\s*\)$|^[a-zA-Z]+$/;
+
+  const sanitizeKey = (key: string) => {
+    return key.replace(/[^a-zA-Z0-9_-]/g, '')
+  }
+
+  const sanitizeColor = (color: string) => {
+    if (safeColorRegex.test(color)) {
+      return color
+    }
+    return 'transparent'
+  }
+
+  const cssString = Object.entries(THEMES)
+    .map(
+      ([theme, prefix]) => `
+${prefix} [data-chart=${safeId}] {
 ${colorConfig
   .map(([key, itemConfig]) => {
     const color =
       itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
       itemConfig.color
-    return color ? `  --color-${key}: ${color};` : null
+    return color ? `  --color-${sanitizeKey(key)}: ${sanitizeColor(color)};` : null
   })
+  .filter(Boolean)
   .join('\n')}
 }
 `,
-          )
-          .join('\n'),
-      }}
-    />
+    )
+    .join('\n')
+
+  return (
+    <style>
+      {cssString}
+    </style>
   )
 }
 

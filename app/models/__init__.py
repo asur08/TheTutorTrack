@@ -26,7 +26,7 @@ from .curriculum import CurriculumMaster, MasterSyllabus, SyllabusTopic, Topic
 from .finance import FeeLedger
 from .misc import MigrationLog, StudyResource, SupportTicket, study_resource_assignments, ParentInteraction
 from .student import Badge, Student, StudentBadge, StudentPost, StudentProfile, StudentRoster
-from .user import ConsentAuditLog, Plan, TeacherCode, User
+from .user import AuditLog, ConsentAuditLog, Plan, TeacherCode, User
 
 __all__ = [
     "db",
@@ -76,4 +76,5 @@ __all__ = [
     "StudyResource",
     "study_resource_assignments",
     "ParentInteraction",
+    "AuditLog",
 ]

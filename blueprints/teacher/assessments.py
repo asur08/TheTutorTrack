@@ -98,7 +98,7 @@ def delete_homework(hw_id):
                     supa_path = match.group(1)
                     supabase_client.storage.from_(current_app.config['SUPABASE_HOMEWORK_BUCKET']).remove([supa_path])
             except Exception as e:
-                print(f"[SUPABASE] Cleanup on delete failed: {e}")
+                current_app.logger.warning(f"[SUPABASE] Cleanup on delete failed: {e}")
 
     HomeworkStatus.query.filter_by(homework_id=hw_id).delete()
     db.session.delete(hw)

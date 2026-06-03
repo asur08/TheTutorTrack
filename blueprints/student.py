@@ -45,16 +45,16 @@ def claim_student():
             return render_template('claim_student.html')
             
         profile = StudentProfile.query.filter_by(family_access_code=fac).first()
-        print(f"DEBUG CLAIM: fac={fac}, pin={pin}, c_pin={c_pin}, profile={profile}")
+        current_app.logger.debug("DEBUG CLAIM: fac=%s, pin=%s, c_pin=%s, profile=%s", fac, pin, c_pin, profile)
         if not profile:
-            print("DEBUG CLAIM: profile not found!")
+            current_app.logger.debug("DEBUG CLAIM: profile not found!")
             flash('Invalid Family Access Code.', 'error')
             return render_template('claim_student.html')
             
         from werkzeug.security import check_password_hash
         if profile.student_pin:
             is_match = check_password_hash(profile.student_pin, pin)
-            print(f"DEBUG CLAIM: profile.student_pin is set. check_password_hash={is_match}")
+            current_app.logger.debug("DEBUG CLAIM: profile.student_pin is set. check_password_hash=%s", is_match)
             if not is_match:
                 flash('Incorrect Student PIN.', 'error')
                 return render_template('claim_student.html')

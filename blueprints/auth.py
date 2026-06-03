@@ -31,6 +31,7 @@ import secrets
 import string
 
 from app.helpers import safe_commit
+from app.extensions import limiter
 
 log = logging.getLogger(__name__)
 
@@ -69,15 +70,46 @@ def logout():
 
 @bp.route('/admin/setup-master', methods=['POST'])
 @login_required
+@limiter.limit("5 per hour")
 def setup_master():
+    from app import db
+    from app.models import AuditLog
 
     token = request.form.get('token', '')
     master_token = os.environ.get('MASTER_SETUP_TOKEN', '')
+
+    ip_addr = request.headers.get('X-Forwarded-For', request.remote_addr)
+    if ip_addr and ',' in ip_addr:
+        ip_addr = ip_addr.split(',')[0].strip()
+    user_agent = request.headers.get('User-Agent', '')
+
     if not master_token or token != master_token:
+        log_entry = AuditLog(
+            user_id=current_user.id if current_user.is_authenticated else None,
+            action="superadmin_privilege_escalation",
+            ip_address=ip_addr,
+            user_agent=user_agent,
+            status="failed",
+            details="Invalid master setup token supplied."
+        )
+        db.session.add(log_entry)
+        safe_commit()
         abort(403)
+
     current_user.is_superadmin = True
     current_user.role = 'admin'
     current_user.is_approved = True
+
+    log_entry = AuditLog(
+        user_id=current_user.id,
+        action="superadmin_privilege_escalation",
+        ip_address=ip_addr,
+        user_agent=user_agent,
+        status="success",
+        details="Superadmin privileges granted via setup-master endpoint."
+    )
+    db.session.add(log_entry)
+
     if not safe_commit('Superadmin privileges granted.'):
         return redirect(url_for('dashboard'))
     return redirect(url_for('dashboard'))
@@ -152,6 +184,7 @@ def billing_pay():
 
 
 @bp.route('/forgot-password', methods=['GET', 'POST'])
+@limiter.limit("3 per hour")
 def forgot_password():
     """Send password reset email. Rate-limited at registration time."""
     from app import User, send_reset_email, supabase_client
@@ -169,7 +202,7 @@ def forgot_password():
                 try:
                     supabase_client.auth.reset_password_for_email(user.username)
                 except Exception as e:
-                    print(f"Supabase recovery email failed: {e}")
+                    log.warning(f"Supabase recovery email failed: {e}")
 
         flash('If an account exists with that email, a reset link has been sent.', 'info')
         return redirect(url_for('auth.forgot_password'))
@@ -237,6 +270,7 @@ def _generate_unique_teacher_id():
 
 
 @bp.route('/signup', methods=['GET', 'POST'])
+@limiter.limit("5 per hour")
 def signup():
     """User registration. Rate-limit attached at blueprint registration."""
     from app import db, mail, User, _generate_student_code
@@ -345,6 +379,7 @@ def signup():
 
 
 @bp.route('/verify/<int:user_id>', methods=['GET', 'POST'])
+@limiter.limit("10 per 10 minutes")
 def verify(user_id):
     """OTP verification. Rate-limit attached at blueprint registration."""
     from app import mail, User
@@ -394,6 +429,7 @@ def verify(user_id):
 
 
 @bp.route('/login', methods=['GET', 'POST'])
+@limiter.limit("10 per minute")
 def login():
     """Email/password and student-PIN login. Rate-limits attached at registration."""
     from app import mail, User, StudentProfile, is_safe_url
