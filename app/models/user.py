@@ -55,7 +55,27 @@ class User(UserMixin, db.Model):
     consent_granted = db.Column(db.Boolean, default=False)
     consent_timestamp = db.Column(db.DateTime, nullable=True)
 
+    # Multi-Tenancy Columns
+    primary_institute_id = db.Column(
+        db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL"), nullable=True
+    )
+    institute_admin_of = db.Column(
+        db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL"), nullable=True
+    )
+
     # Relationships
+    primary_institute = db.relationship(
+        "Institute",
+        foreign_keys=[primary_institute_id],
+        backref="primary_members",
+        lazy=True,
+    )
+    admin_institute = db.relationship(
+        "Institute",
+        foreign_keys=[institute_admin_of],
+        backref="admin_users",
+        lazy=True,
+    )
     courses = db.relationship(
         "CourseClass", backref="tutor", lazy=True, cascade="all, delete-orphan"
     )

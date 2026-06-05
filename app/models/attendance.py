@@ -32,6 +32,11 @@ class Attendance(db.Model):
         db.Integer, db.ForeignKey("student_profiles.id"), nullable=False
     )
     is_present = db.Column(db.Boolean, default=True, nullable=False)
+    institute_id = db.Column(
+        db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL"), nullable=True
+    )
+
+    institute = db.relationship("Institute", backref="attendance_records", lazy=True)
 
     __table_args__ = (
         db.UniqueConstraint(

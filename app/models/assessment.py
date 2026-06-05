@@ -42,7 +42,11 @@ class Exam(db.Model):
     name = db.Column(db.String(200), nullable=False)
     date = db.Column(db.Date, nullable=False)
     total_marks = db.Column(db.Integer, nullable=False)
+    institute_id = db.Column(
+        db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL"), nullable=True
+    )
 
+    institute = db.relationship("Institute", backref="exams", lazy=True)
     scores = db.relationship(
         "Score", backref="exam", lazy=True, cascade="all, delete-orphan"
     )
@@ -73,6 +77,11 @@ class Score(db.Model):
     )
     marks_obtained = db.Column(db.Float, nullable=False)
     drafted_message = db.Column(db.Text, nullable=True)
+    institute_id = db.Column(
+        db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL"), nullable=True
+    )
+
+    institute = db.relationship("Institute", backref="scores", lazy=True)
 
     __table_args__ = (
         db.UniqueConstraint("exam_id", "student_id", name="uq_exam_student"),
@@ -123,6 +132,11 @@ class Homework(db.Model):
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
     )
+    institute_id = db.Column(
+        db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL"), nullable=True
+    )
+
+    institute = db.relationship("Institute", backref="homeworks", lazy=True)
 
     statuses = db.relationship(
         "HomeworkStatus",

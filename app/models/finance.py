@@ -19,6 +19,9 @@ class FeeLedger(db.Model):
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
     )
+    institute_id = db.Column(
+        db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL"), nullable=True
+    )
 
     __table_args__ = (
         db.UniqueConstraint(
@@ -33,6 +36,7 @@ class FeeLedger(db.Model):
         "CourseClass",
         backref=db.backref("fee_records", cascade="all, delete-orphan"),
     )
+    institute = db.relationship("Institute", backref="fee_records", lazy=True)
 
     @property
     def is_paid(self) -> bool:

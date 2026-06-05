@@ -514,12 +514,13 @@ def create_app(test_config=None):
     #   2. _ensure_file_hash_columns → add file_hash column where it's missing
     #      on already-existing study_resources / homeworks tables
     # Both are idempotent and safe to run on every boot.
-    with app.app_context():
-        _ensure_model_tables(app)
-        _ensure_file_hash_columns(app)
-        _ensure_plan_columns(app)
-        _ensure_consent_columns(app)
-        _ensure_student_access_token(app)
+    if os.environ.get('FLASK_SKIP_SCHEMA_GUARD') != 'true':
+        with app.app_context():
+            _ensure_model_tables(app)
+            _ensure_file_hash_columns(app)
+            _ensure_plan_columns(app)
+            _ensure_consent_columns(app)
+            _ensure_student_access_token(app)
     csrf.init_app(app)
     limiter.init_app(app)
     mail.init_app(app)

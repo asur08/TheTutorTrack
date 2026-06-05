@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/dashboard.py
+# hypothesis_version: 6.152.9
+
+[100, '/teacher/dashboard', 'N/A', 'batch', 'course', 'dashboard', 'index.html', 'is_today', 'overall_syllabus', 'session', 'start_time_ist', 'student_count', 'syllabus_pct', 'teacher', 'unpaid', 'unpaid_dues']

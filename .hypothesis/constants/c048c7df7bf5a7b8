@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher_content/homework.py
+# hypothesis_version: 6.152.9
+
+[200, 201, 400, 401, 403, 500, 31536000, '%Y-%m-%d', '/api/homework/create', '/homework', '@', 'Failed to save', 'Forbidden', 'GET', 'Invalid date format.', 'POST', 'UPLOAD_FOLDER', 'Unauthorized', 'X-CSRFToken', 'active', 'additional_material', 'approved', 'batch_id', 'content-type', 'csrf_token', 'danger', 'description', 'due_date', 'error', 'homework', 'homework.html', 'homework_assigned', 'homework_id', 'id', 'is_completed', 'message', 'notify_parents', 'on', 'pending_homework', 'publicURL', 'resource_url', 'signedURL', 'student', 'student_profile_id', 'subject', 'success', 'teacher', 'teacher.view_course', 'title', 'topic_name']

@@ -13,7 +13,11 @@ class CourseClass(db.Model):
     class_code = db.Column(db.String(6), unique=True, nullable=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     monthly_fee = db.Column(db.Integer, default=0)
+    institute_id = db.Column(
+        db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL"), nullable=True
+    )
 
+    institute = db.relationship("Institute", backref="course_classes", lazy=True)
     students = db.relationship(
         "Student", backref="course", lazy=True, cascade="all, delete-orphan"
     )
@@ -56,7 +60,11 @@ class Batch(db.Model):
     is_dormant = db.Column(db.Boolean, default=False, nullable=False)
     dormant_until = db.Column(db.Date, nullable=True)
     dormant_allowance_used = db.Column(db.Integer, default=0, nullable=False)
+    institute_id = db.Column(
+        db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL"), nullable=True
+    )
 
+    institute = db.relationship("Institute", backref="batches", lazy=True)
     students = db.relationship(
         "StudentProfile", backref="batch", lazy=True, cascade="all, delete-orphan"
     )

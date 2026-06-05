@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/students.py
+# hypothesis_version: 6.152.9
+
+[200, 400, 403, 404, 500, '.csv', '/export/students.csv', '/student-records', '@', 'Accept', 'Active', 'Bad Request', 'Class Name', 'Content-Disposition', 'DELETE', 'Forbidden', 'GET', 'Grade', 'POST', 'Parent Phone', 'Permission denied.', 'Roll Number', 'Student Name', 'Subject', 'Unauthorized', 'active', 'age', 'application/json', 'batchId', 'batch_id', 'center', 'csv_file', 'dashboard', 'denied', 'details', 'display_name', 'enterprise', 'error', 'limit', 'max_courses', 'message', 'not found', 'parent_contact', 'parent_phone', 'plan', 'roll_number', 'roster_id', 'status', 'student_code', 'student_id', 'student_name', 'student_records.html', 'success', 'teacher', 'teacher.view_course', 'text/csv', 'warning']

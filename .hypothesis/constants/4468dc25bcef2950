@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/communications.py
+# hypothesis_version: 6.152.9
+
+[403, '/api/posts/moderate', '/moderation', '/teacher/inbox', 'POST', 'Pending', 'Published', 'Rejected', 'Unauthorized', 'action', 'approve', 'dashboard', 'error', 'moderation.html', 'post_id', 'reject', 'reply', 'teacher', 'teacher_inbox.html']

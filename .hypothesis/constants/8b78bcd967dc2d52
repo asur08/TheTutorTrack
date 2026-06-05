@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/pages.py
+# hypothesis_version: 6.152.9
+
+[200, 401, 403, 500, '.gif', '.jpeg', '.jpg', '.png', '.svg', '.webp', '/contact', '/delete_my_account', '/privacy', '/refund', '/settings', '/support', '/terms', '/topup', '/upgrade', 'Accept', 'No file part', 'No file selected', 'POST', 'Unauthenticated', 'application/json', 'auth.signup', 'center', 'confirm_password', 'contact.html', 'credits', 'deleted', 'display_name', 'enterprise', 'error', 'logo', 'logo_url', 'logos', 'pages', 'pages.settings', 'pages.upgrade_prompt', 'password', 'pbkdf2:sha256', 'plan_type', 'privacy.html', 'refund.html', 'settings.html', 'static', 'success', 'support_center.html', 'teacher', 'terms.html', 'upgrade_prompt.html', 'uploads']

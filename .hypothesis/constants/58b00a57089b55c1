@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/batches.py
+# hypothesis_version: 6.152.9
+
+[201, 400, 403, 500, '%Y-%m-%d', '/api/batches/create', '1', 'Batch updated.', 'GET', 'Invalid date format.', 'Not Started', 'POST', 'Unauthorized', 'Unauthorized access.', 'batch_id', 'batch_name', 'dashboard', 'dormant_until', 'edit_batch.html', 'error', 'grade', 'grade_bump', 'grade_level', 'info', 'is_completed', 'is_dormant', 'message', 'subject', 'success', 'teacher', 'teacher.edit_batch', 'teacher.view_course']

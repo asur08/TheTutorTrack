@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/whatsapp_api.py
+# hypothesis_version: 6.152.9
+
+[200, 400, 403, 500, '+', '.', '/api/whatsapp/invite', '@', 'COMPLETED', 'Content-Type', 'Forbidden', 'GET', 'GUPSHUP_API_KEY', 'GUPSHUP_APP_NAME', 'General Class', 'Main Batch', 'OK', 'POST', 'Unauthorized', 'Your teacher', '[\\n,;]+', '[\\s\\-()]+', '^\\+[1-9]\\d{1,14}$', 'apikey', 'batch_id', 'channel', 'destination', 'ignored', 'message', 'ok', 'parent', 'payload', 'phone_number', 'raw_text', 'sha256=', 'source', 'src.name', 'status', 'success', 'teacher', 'text', 'type', 'utf-8', 'whatsapp', 'whatsapp:', 'whatsapp_api', 'x-hub-signature-256']

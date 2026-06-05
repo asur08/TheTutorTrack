@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/uploads.py
+# hypothesis_version: 6.152.9
+
+[400, 403, 404, '..', '/', 'Invalid filename', 'Invalid path', 'UPLOAD_FOLDER', '\\', 'homework', 'is_superadmin', 'role', 'student', 'study_materials', 'teacher', 'uploads']

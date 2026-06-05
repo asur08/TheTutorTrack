@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher_content/exams.py
+# hypothesis_version: 6.152.9
+
+[100, 403, '%Y-%m-%d', 'GET', 'POST', 'Scores saved.', 'Unauthorized', 'danger', 'date', 'error', 'grade_exam.html', 'labels', 'name', 'scores', 'success', 'teacher', 'teacher.view_course', 'total_marks']

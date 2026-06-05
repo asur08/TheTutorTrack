@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/assessments.py
+# hypothesis_version: 6.152.9
+
+[100, 403, '%Y-%m-%d', 'Batch not found.', 'Invalid date format.', 'POST', 'Unauthorized', 'dashboard', 'error', 'marks_obtained', 'teacher', 'teacher.view_course', 'test_date', 'topic_name', 'total_marks']

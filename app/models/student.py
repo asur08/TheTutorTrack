@@ -70,8 +70,12 @@ class StudentProfile(db.Model):
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
     )
+    institute_id = db.Column(
+        db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL"), nullable=True
+    )
 
     parent = db.relationship("User", backref="student_profiles", lazy=True)
+    institute = db.relationship("Institute", backref="student_profiles", lazy=True)
 
     __table_args__ = (
         db.Index("idx_student_batch", "batch_id"),

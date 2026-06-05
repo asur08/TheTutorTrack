@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher_content/attendance.py
+# hypothesis_version: 6.152.9
+
+[400, 403, '/save_attendance', 'Attendance saved.', 'GET', 'Invalid date format.', 'POST', 'Session ID required', 'error', 'info', 'is_final_lesson', 'label', 'portion_notes', 'present', 'session_date', 'session_id', 'take_attendance.html', 'teacher.view_course', 'topic_id', 'true']

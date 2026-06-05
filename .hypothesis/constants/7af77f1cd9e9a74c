@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/app/models/finance.py
+# hypothesis_version: 6.152.9
+
+['CASCADE', 'CourseClass', 'Institute', 'Paid', 'SET NULL', 'Unknown', 'Unpaid', 'User', 'all, delete-orphan', 'claimed_paid', 'class_id', 'confirmed', 'course_classes.id', 'fee_ledger', 'fee_records', 'idx_fee_status', 'idx_fee_student', 'institutes.id', 'month_year', 'status', 'student_id', 'unpaid', 'users.id']
