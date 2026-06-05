@@ -8,7 +8,7 @@ from flask import (
 from flask_login import login_required, current_user
 from werkzeug.security import generate_password_hash
 
-from app.helpers import safe_commit  # noqa: E402
+from app.helpers import safe_commit, validate_password_strength  # noqa: E402
 
 bp = Blueprint('pages', __name__)
 
@@ -22,8 +22,9 @@ def settings():
 def change_password():
     password = request.form.get('password')
     confirm = request.form.get('confirm_password')
-    if not password or len(password) < 8:
-        flash('Password must be at least 8 characters.', 'error')
+    is_strong, pw_error = validate_password_strength(password)
+    if not is_strong:
+        flash(pw_error, 'error')
         return redirect(url_for('pages.settings'))
     if password != confirm:
         flash('Passwords do not match.', 'error')

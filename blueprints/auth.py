@@ -30,7 +30,7 @@ import os
 import secrets
 import string
 
-from app.helpers import safe_commit
+from app.helpers import safe_commit, validate_password_strength
 from app.extensions import limiter
 
 log = logging.getLogger(__name__)
@@ -225,10 +225,10 @@ def reset_password(token):
     if request.method == 'POST':
         new_password = request.form.get('password', '')
         confirm_password = request.form.get('confirm_password', '')
-        # VULN-08 FIX: enforce minimum length at reset as well, so the rule
-        # cannot be bypassed by skipping normal signup.
-        if not new_password or len(new_password) < 8:
-            flash('Password must be at least 8 characters.', 'error')
+        # VULN-08 FIX: enforce strength at reset as well.
+        is_strong, pw_error = validate_password_strength(new_password)
+        if not is_strong:
+            flash(pw_error, 'error')
             return render_template('reset_password.html', token=token)
         if new_password != confirm_password:
             flash('Passwords do not match.', 'error')
@@ -284,9 +284,10 @@ def signup():
     username = request.form.get('username')
     password = request.form.get('password')
 
-    # VULN-08 FIX: enforce minimum password length at registration.
-    if not password or len(password) < 8:
-        flash('Password must be at least 8 characters.', 'error')
+    # VULN-08 FIX: enforce password strength at registration.
+    is_strong, pw_error = validate_password_strength(password)
+    if not is_strong:
+        flash(pw_error, 'error')
         return redirect(url_for('auth.signup'))
 
     if User.query.filter_by(username=username).first():

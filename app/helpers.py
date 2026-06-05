@@ -28,6 +28,39 @@ def is_safe_url(target: Optional[str]) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Password strength
+# ---------------------------------------------------------------------------
+
+import re as _re
+
+_COMMON_PASSWORDS = frozenset({
+    "password", "12345678", "123456789", "1234567890", "qwerty123",
+    "abcdefgh", "iloveyou", "sunshine", "princess", "football",
+    "letmein1", "welcome1", "monkey123", "master12", "dragon12",
+})
+
+MIN_PASSWORD_LENGTH = 10
+
+
+def validate_password_strength(password: str) -> tuple[bool, str]:
+    """Check password meets minimum strength requirements.
+
+    Returns (is_valid, error_message). error_message is empty when valid.
+    """
+    if not password or len(password) < MIN_PASSWORD_LENGTH:
+        return False, f"Password must be at least {MIN_PASSWORD_LENGTH} characters."
+    if not _re.search(r"[A-Z]", password):
+        return False, "Password must contain at least one uppercase letter."
+    if not _re.search(r"[a-z]", password):
+        return False, "Password must contain at least one lowercase letter."
+    if not _re.search(r"\d", password):
+        return False, "Password must contain at least one digit."
+    if password.lower() in _COMMON_PASSWORDS:
+        return False, "This password is too common. Please choose a stronger one."
+    return True, ""
+
+
+# ---------------------------------------------------------------------------
 # IST date helper
 # ---------------------------------------------------------------------------
 
