@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Teachers — TutorTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 md:px-8 py-12">
+  
+  <!-- ── Header ────────────────────────────────────────────────────────── -->
+  <header class="mb-12 motion-element opacity-0" data-delay="0.1">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-8">
+        <div>
+            <h1 class="text-4xl md:text-5xl font-extrabold text-zinc-900 tracking-tight leading-[1.1]">
+                {{ institute.name }} <span class="text-primary">Staff</span>
+            </h1>
+            <p class="text-lg text-zinc-500 font-medium mt-3">Onboard, coordinate, and manage your tutoring team.</p>
+        </div>
+        
+        <!-- Premium Segmented Control -->
+        <div class="inline-flex p-1.5 bg-zinc-100 rounded-2xl border border-zinc-200/50 shadow-sm">
+            <a href="{{ url_for('institute.dashboard') }}"
+                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
+                <span class="material-symbols-outlined text-[18px]">dashboard</span>
+                Overview
+            </a>
+            <a href="{{ url_for('institute.teachers') }}"
+                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 bg-white text-zinc-900 shadow-md shadow-zinc-900/5">
+                <span class="material-symbols-outlined text-[18px]">group</span>
+                Teachers
+            </a>
+            <a href="{{ url_for('institute.analytics') }}"
+                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
+                <span class="material-symbols-outlined text-[18px]">analytics</span>
+                Analytics
+            </a>
+            <a href="{{ url_for('institute.billing') }}"
+                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
+                <span class="material-symbols-outlined text-[18px]">payments</span>
+                Billing
+            </a>
+            <a href="{{ url_for('institute.settings') }}"
+                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
+                <span class="material-symbols-outlined text-[18px]">settings</span>
+                Settings
+            </a>
+        </div>
+    </div>
+  </header>
+
+  <!-- ── Actions ───────────────────────────────────────────────────────── -->
+  <div class="flex justify-end mb-8 motion-element opacity-0" data-delay="0.2">
+    <button id="btn-open-invite-modal"
+        class="h-12 px-6 bg-primary text-white text-xs font-black uppercase tracking-[0.2em] rounded-xl shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all active:scale-[0.98] flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]">person_add</span>
+        Invite Teacher
+    </button>
+  </div>
+
+  <!-- ── Active Teachers Section ──────────────────────────────────────── -->
+  <section class="mb-12 motion-element opacity-0" data-delay="0.3">
+    <div class="flex items-center gap-3 mb-6 px-2">
+        <h2 class="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Active Teachers</h2>
+        <span class="bg-primary/10 text-primary text-[10px] font-black px-2 py-0.5 rounded-full border border-primary/20">{{ members|length }}</span>
+        <div class="h-px bg-zinc-100 flex-1 ml-6"></div>
+    </div>
+
+    <div class="bento-card !p-0 overflow-hidden">
+        <table class="w-full text-left">
+            <thead>
+                <tr class="bg-zinc-50 border-b border-zinc-100">
+                    <th class="py-5 px-8 tagline">Teacher</th>
+                    <th class="py-5 px-8 tagline">Role</th>
+                    <th class="py-5 px-8 tagline">Joined</th>
+                    <th class="py-5 px-8 text-right tagline">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-50">
+                {% for m in members %}
+                <tr class="group hover:bg-zinc-50/50 transition-colors">
+                    <td class="py-6 px-8">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-xl bg-zinc-100 border border-zinc-200/55 flex items-center justify-center text-sm font-black text-zinc-400 group-hover:bg-primary group-hover:text-white transition-all shadow-sm">
+                                {{ m.user.username[0]|upper }}
+                            </div>
+                            <div>
+                                <span class="text-sm font-bold text-zinc-900 block leading-tight">{{ m.user.username }}</span>
+                                <span class="text-[10px] text-zinc-400 font-semibold">{{ m.user.display_name or '' }}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-6 px-8">
+                        <span class="text-xs font-bold uppercase tracking-wider {% if m.role == 'coordinator' %}text-primary{% else %}text-zinc-500{% endif %}">
+                            {{ m.role | title }}
+                        </span>
+                    </td>
+                    <td class="py-6 px-8 text-xs font-bold text-zinc-400 uppercase tracking-widest">
+                        {{ m.joined_at.strftime('%b %d, %Y') }}
+                    </td>
+                    <td class="py-6 px-8 text-right">
+                        {% if m.user_id != institute.admin_user_id %}
+                        <form action="{{ url_for('institute.remove', user_id=m.user_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to remove this teacher from the institute?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="h-10 px-4 bg-white border border-zinc-200 text-zinc-400 hover:text-red-500 hover:border-red-100 text-[10px] font-black uppercase tracking-[0.15em] rounded-xl transition-all">
+                                Remove
+                            </button>
+                        </form>
+                        {% else %}
+                        <span class="text-xs font-semibold text-zinc-300 italic">Primary Admin</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+  </section>
+
+  <!-- ── Pending Invitations Section ───────────────────────────────────── -->
+  {% if invitations %}
+  <section class="motion-element opacity-0" data-delay="0.4">
+    <div class="flex items-center gap-3 mb-6 px-2">
+        <h2 class="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Pending Invitations</h2>
+        <span class="bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-200">{{ invitations|length }}</span>
+        <div class="h-px bg-zinc-100 flex-1 ml-6"></div>
+    </div>
+
+    <div class="bento-card !p-0 overflow-hidden">
+        <table class="w-full text-left">
+            <thead>
+                <tr class="bg-zinc-50 border-b border-zinc-100">
+                    <th class="py-5 px-8 tagline">Email</th>
+                    <th class="py-5 px-8 tagline">Invited Role</th>
+                    <th class="py-5 px-8 tagline">Expires</th>
+                    <th class="py-5 px-8 tagline">Invite Link</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-50">
+                {% for inv in invitations %}
+                <tr class="group hover:bg-zinc-50/50 transition-colors">
+                    <td class="py-6 px-8 text-sm font-bold text-zinc-950">{{ inv.email }}</td>
+                    <td class="py-6 px-8 text-xs font-bold text-zinc-500 uppercase tracking-wider">{{ inv.role | title }}</td>
+                    <td class="py-6 px-8 text-xs font-semibold text-amber-600">
+                        {{ inv.expires_at.strftime('%b %d, %Y') }}
+                    </td>
+                    <td class="py-6 px-8">
+                        <div class="flex items-center gap-2">
+                            <input type="text" readonly value="{{ url_for('institute.join', token=inv.token, _external=True) }}" 
+                                class="bg-zinc-50 border border-zinc-100 rounded-lg text-xs font-mono px-3 py-1.5 w-64 text-zinc-500 outline-none" />
+                            <button onclick="navigator.clipboard.writeText(this.previousElementSibling.value); alert('Invite link copied!');"
+                                class="p-2 bg-zinc-100 hover:bg-zinc-200 rounded-lg text-zinc-500 transition-colors" title="Copy link">
+                                <span class="material-symbols-outlined text-[16px]">content_copy</span>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+
+<!-- ── Invite Teacher Modal ────────────────────────────────────────────── -->
+<div id="inviteTeacherModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
+  style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
+  <div class="bg-white rounded-2xl p-7 w-full max-w-md shadow-2xl border border-zinc-200">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h3 class="text-h2 text-zinc-900">Invite New Teacher</h3>
+        <p class="text-body-sm text-zinc-500">Teachers will receive an onboarding invitation.</p>
+      </div>
+      <button id="btn-close-invite-modal"
+        class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
+        <span class="material-symbols-outlined text-zinc-400">close</span>
+      </button>
+    </div>
+    
+    <form action="{{ url_for('institute.invite') }}" method="POST" class="space-y-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Email Address</label>
+        <input type="email" name="email" required placeholder="teacher@example.com"
+          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Role Type</label>
+        <select name="role" required
+          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm">
+          <option value="instructor" selected>Instructor (Standard access)</option>
+          <option value="coordinator">Coordinator (Full admin access)</option>
+        </select>
+      </div>
+      <button type="submit"
+        class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
+        SEND INVITATION
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script type="module" nonce="{{ csp_nonce() }}">
+import { animate } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
+
+document.addEventListener("DOMContentLoaded", () => {
+    const elements = document.querySelectorAll('.motion-element');
+    elements.forEach((el) => {
+        const delay = parseFloat(el.getAttribute('data-delay') || '0');
+        animate(
+            el,
+            { opacity: [0, 1], y: [20, 0] },
+            { duration: 0.6, delay: delay, easing: [0.22, 1, 0.36, 1] }
+        );
+    });
+
+    const modal = document.getElementById('inviteTeacherModal');
+    const openBtn = document.getElementById('btn-open-invite-modal');
+    const closeBtn = document.getElementById('btn-close-invite-modal');
+
+    if (openBtn && modal) {
+        openBtn.addEventListener('click', () => {
+            modal.classList.remove('hidden');
+        });
+    }
+    if (closeBtn && modal) {
+        closeBtn.addEventListener('click', () => {
+            modal.classList.add('hidden');
+        });
+    }
+});
+</script>
+{% endblock %}

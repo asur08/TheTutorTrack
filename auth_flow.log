@@ -29798,3 +29798,1019 @@ WHERE users.id = ?]
 [request] GET /uploads/study_materials/notes_other.pdf | authenticated | user=t_intruder_sm, role=teacher
 [request] GET /uploads/study_materials/notes_enrolled.pdf | authenticated | user=s_sm_enr, role=student
 [request] GET /uploads/study_materials/notes_unenrolled.pdf | authenticated | user=s_sm_uen, role=student
+[request] GET /test-inst-admin | authenticated | user=dec_teacher, role=teacher
+[request] GET /test-inst-admin | authenticated | user=dec_admin_allowed, role=teacher
+[request] GET /test-inst-scope/1 | authenticated | user=admin2, role=teacher
+[request] GET /test-inst-scope/1 | authenticated | user=admin1_ok, role=teacher
+[request] GET /test-inst-admin | authenticated | user=dec_teacher, role=teacher
+[request] GET /api/test-inst-admin | authenticated | user=dec_teacher, role=teacher
+[request] GET /test-inst-admin | authenticated | user=dec_admin_allowed, role=teacher
+[request] GET /test-inst-scope/1 | authenticated | user=admin2, role=teacher
+[request] GET /api/test-inst-scope/1 | authenticated | user=admin2, role=teacher
+[request] GET /test-inst-scope/1 | authenticated | user=admin1_ok, role=teacher
+[request] GET /openapi.json | anonymous | 
+[request] GET /ai_insight/1 | anonymous | 
+[request] GET /ai_insight/1 | authenticated | user=teacher_ai_1@test.com, role=teacher
+[request] GET /ai_insight/1 | authenticated | user=teacher_ai_2@test.com, role=teacher
+[request] POST /api/students | anonymous | 
+[request] POST /api/students | authenticated | user=teacher_api_missing@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_missing@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_success@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_batch@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_conflict@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_u2@test.com, role=teacher
+[request] POST /api/platform-assistant/query | authenticated | user=teacher_assistant_stream@test.com, role=teacher
+[request] POST /admin/setup-master | authenticated | user=setup_teacher@example.com, role=teacher
+[request] POST /admin/setup-master | authenticated | user=setup_teacher@example.com, role=teacher
+[request] POST /api/schedule/create | authenticated | user=t2@example.com, role=teacher
+[request] GET /uploads/homework/..etcpasswd | authenticated | user=uploader@example.com, role=teacher
+[request] POST /api/whatsapp/bulk_invite | authenticated | user=inviter@example.com, role=teacher
+[request] GET /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /verify/99999 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /pricing | anonymous | 
+[request] GET /forgot-password | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /billing | anonymous | 
+[request] GET /billing/pay | anonymous | 
+[request] GET /settings | anonymous | 
+[request] POST /signup | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /student/fees | authenticated | user=cto_teacher, role=teacher
+[request] POST /api/parent/grant-consent | authenticated | user=cto_parent, role=parent
+[request] POST /api/auth/student/login | anonymous | 
+[request] POST /api/parent/student/1/avatar | authenticated | user=cto_parent, role=parent
+[request] GET /test-admin-only | anonymous | 
+[request] GET /test-admin-only | authenticated | user=teacher1, role=teacher
+[request] GET /test-admin-only | authenticated | user=admin1, role=teacher
+[request] GET /test-ai-credits | authenticated | user=zero_credits, role=teacher
+[request] GET /test-ai-credits | authenticated | user=null_credits, role=teacher
+[request] GET /test-ai-credits | authenticated | user=has_credits, role=teacher
+[request] GET /test-ai-credits-error | authenticated | user=error_user, role=teacher
+[request] GET /test-ai-credits-cost3 | authenticated | user=cost3_user, role=teacher
+[request] GET /test-ai-credits | authenticated | user=bare_user, role=teacher
+[request] POST /settings/upload_logo | authenticated | user=starter_teacher@test.com, role=teacher
+[request] GET /settings | authenticated | user=starter_teacher@test.com, role=teacher
+[request] POST /settings/upload_logo | authenticated | user=enterprise_teacher@test.com, role=teacher
+[request] GET /settings | authenticated | user=enterprise_teacher@test.com, role=teacher
+[request] POST /batch/1/bulk_onboard | authenticated | user=bulk_teacher@test.com, role=teacher
+[request] GET /course/1 | authenticated | user=bulk_teacher@test.com, role=teacher
+[request] POST /parent/student/1/interact | authenticated | user=parent@test.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent@test.com, role=parent
+[request] GET /teacher/inbox | authenticated | user=interact_teacher@test.com, role=teacher
+[request] POST /teacher/interaction/1/reply | authenticated | user=interact_teacher@test.com, role=teacher
+[request] GET /teacher/inbox | authenticated | user=interact_teacher@test.com, role=teacher
+[request] GET /parent/dashboard | authenticated | user=parent@test.com, role=parent
+[request] GET /homework | authenticated | user=teacher@test.com, role=teacher
+[request] POST /homework | authenticated | user=teacher@test.com, role=teacher
+[request] GET /homework | authenticated | user=teacher@test.com, role=teacher
+[request] POST /api/homework/create | authenticated | user=teacher@test.com, role=teacher
+[request] POST /api/homework/create | authenticated | user=teacher@test.com, role=teacher
+[request] GET /test-inst-admin | authenticated | user=dec_teacher, role=teacher
+[request] GET /api/test-inst-admin | authenticated | user=dec_teacher, role=teacher
+[request] GET /test-inst-admin | authenticated | user=dec_admin_allowed, role=teacher
+[request] GET /test-inst-scope/1 | authenticated | user=admin2, role=teacher
+[request] GET /api/test-inst-scope/1 | authenticated | user=admin2, role=teacher
+[request] GET /test-inst-scope/1 | authenticated | user=admin1_ok, role=teacher
+[request] GET /portal/p/22dfa96b-93fb-42eb-9c4c-aa262ff447a6 | anonymous | 
+[request] GET /portal/p/invalid-token-123 | anonymous | 
+[request] GET /api/portal/parent/22dfa96b-93fb-42eb-9c4c-aa262ff447a6 | anonymous | 
+[request] GET /api/portal/parent/invalid-token-xyz | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /batches/1/buy-extension | anonymous | 
+[request] GET /payment/999999 | anonymous | 
+[request] POST /api/ai/questions/generate | authenticated | user=teacher_ai_gen@test.com, role=teacher
+[request] POST /api/ai/questions/regenerate-single | authenticated | user=teacher_ai_gen@test.com, role=teacher
+[request] POST /api/ai/questions/assign | authenticated | user=teacher_ai_gen@test.com, role=teacher
+[request] POST /api/auth/reconcile | anonymous | 
+[request] TRACE /api/auth/reconcile | anonymous | 
+[request] QUERY /api/auth/reconcile | anonymous | 
+[request] PUT /api/auth/reconcile | anonymous | 
+[request] PATCH /api/auth/reconcile | anonymous | 
+[request] OPTIONS /api/auth/reconcile | anonymous | 
+[request] GET /api/auth/reconcile | anonymous | 
+[request] DELETE /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] TRACE /healthz | anonymous | 
+[request] QUERY /healthz | anonymous | 
+[request] PUT /healthz | anonymous | 
+[request] POST /healthz | anonymous | 
+[request] PATCH /healthz | anonymous | 
+[request] OPTIONS /healthz | anonymous | 
+[request] DELETE /healthz | anonymous | 
+[request] GET /healthz | anonymous | 
+[request] GET /healthz | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] TRACE /payment/1 | anonymous | 
+[request] QUERY /payment/1 | anonymous | 
+[request] PUT /payment/1 | anonymous | 
+[request] POST /payment/1 | anonymous | 
+[request] PATCH /payment/1 | anonymous | 
+[request] OPTIONS /payment/1 | anonymous | 
+[request] DELETE /payment/1 | anonymous | 
+[request] GET /payment/null,null | anonymous | 
+[request] GET /payment/AAA | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/2.5890419884777833e-42 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/2 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/2259292 | anonymous | 
+[request] GET /payment/2259292 | anonymous | 
+[request] GET /payment/5719042 | anonymous | 
+[request] GET /payment/5719042 | anonymous | 
+[request] GET /payment/2259399431054540800 | anonymous | 
+[request] GET /payment/2259399431054540800 | anonymous | 
+[request] GET /payment/864065 | anonymous | 
+[request] GET /payment/864065 | anonymous | 
+[request] GET /payment/7530 | anonymous | 
+[request] GET /payment/7530 | anonymous | 
+[request] GET /payment/178960 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/18446744073709551617 | anonymous | 
+[request] GET /payment/305 | anonymous | 
+[request] GET /payment/45830 | anonymous | 
+[request] GET /payment/45830 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/4556 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/302670 | anonymous | 
+[request] GET /payment/343 | anonymous | 
+[request] GET /payment/343 | anonymous | 
+[request] GET /payment/594 | anonymous | 
+[request] GET /payment/5503242984556 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/20582790157766 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/65688376 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/364989 | anonymous | 
+[request] GET /payment/364989 | anonymous | 
+[request] GET /payment/1028 | anonymous | 
+[request] GET /payment/1028 | anonymous | 
+[request] GET /payment/36274288413 | anonymous | 
+[request] GET /payment/36274288413 | anonymous | 
+[request] GET /payment/𚙺Ï | anonymous | 
+[request] GET /payment/𚙺Ï | anonymous | 
+[request] GET /payment/𚙺Ï | anonymous | 
+[request] GET /payment/-49476 | anonymous | 
+[request] GET /payment/-49476 | anonymous | 
+[request] GET /payment/-49476 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/-2135 | anonymous | 
+[request] GET /payment/301255893752 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/259994 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/-94532 | anonymous | 
+[request] GET /payment/=ùþÀ󿕸üJ¶ | anonymous | 
+[request] GET /payment/=ùþÀ󿕸üJ¶ | anonymous | 
+[request] GET /payment/=ùþÀ󿕸üJ¶ | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/147108 | anonymous | 
+[request] GET /payment/147108 | anonymous | 
+[request] GET /payment/186 | anonymous | 
+[request] GET /payment/186 | anonymous | 
+[request] GET /payment/1192999 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/3000192948662029711798762995712 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/-678 | anonymous | 
+[request] GET /payment/-678 | anonymous | 
+[request] GET /payment/556 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/75662344 | anonymous | 
+[request] GET /payment/75662344 | anonymous | 
+[request] GET /payment/747 | anonymous | 
+[request] GET /payment/747 | anonymous | 
+[request] GET /payment/-1583 | anonymous | 
+[request] GET /payment/194916 | anonymous | 
+[request] GET /payment/194916 | anonymous | 
+[request] GET /payment/¾ | anonymous | 
+[request] GET /payment/1612 | anonymous | 
+[request] GET /payment/1612 | anonymous | 
+[request] GET /payment/10298 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/121479274 | anonymous | 
+[request] GET /payment/121479274 | anonymous | 
+[request] GET /payment/info | anonymous | 
+[request] GET /payment/7182 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/¾񇒽f | anonymous | 
+[request] GET /payment/¾񇒽f | anonymous | 
+[request] GET /payment/¾񇒽f | anonymous | 
+[request] GET /payment/3555012682880752948346880 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/-1063 | anonymous | 
+[request] GET /payment/89856 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/15291149 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/-4208 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/-758333 | anonymous | 
+[request] GET /payment/-252 | anonymous | 
+[request] POST /topup | anonymous | 
+[request] TRACE /topup | anonymous | 
+[request] QUERY /topup | anonymous | 
+[request] PUT /topup | anonymous | 
+[request] PATCH /topup | anonymous | 
+[request] OPTIONS /topup | anonymous | 
+[request] GET /topup | anonymous | 
+[request] DELETE /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /student/claim_paid/1 | anonymous | 
+[request] POST /student/claim_paid/1 | authenticated | user=teacher_fees, role=teacher
+[request] POST /student/claim_paid/1 | authenticated | user=intruder_student, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/999999 | authenticated | user=student_fees, role=student
+[request] GET /uploads/homework/somefile.pdf | anonymous | 
+[request] GET /uploads/exams/somefile.pdf | authenticated | user=t_cat, role=teacher
+[request] GET /uploads/homework/nonexistent.pdf | authenticated | user=t_nofile, role=teacher
+[request] GET /uploads/homework/admin_test.pdf | authenticated | user=admin1, role=teacher
+[request] GET /uploads/homework/hw_own.pdf | authenticated | user=t_own_hw, role=teacher
+[request] GET /uploads/homework/hw_other.pdf | authenticated | user=t_intruder_hw, role=teacher
+[request] GET /uploads/homework/hw_enrolled.pdf | authenticated | user=s_hw_enr, role=student
+[request] GET /uploads/homework/hw_unenrolled.pdf | authenticated | user=s_hw_uen, role=student
+[request] GET /uploads/study_materials/notes_own.pdf | authenticated | user=t_own_sm, role=teacher
+[request] GET /uploads/study_materials/notes_other.pdf | authenticated | user=t_intruder_sm, role=teacher
+[request] GET /uploads/study_materials/notes_enrolled.pdf | authenticated | user=s_sm_enr, role=student
+[request] GET /uploads/study_materials/notes_unenrolled.pdf | authenticated | user=s_sm_uen, role=student
+[request] GET /institute/dashboard | anonymous | 
+[request] GET /institute/dashboard | authenticated | user=non_admin_user, role=teacher
+[request] GET /institute/dashboard | authenticated | user=dashboard_admin, role=teacher
+[request] GET /institute/teachers | authenticated | user=invite_admin, role=teacher
+[request] POST /institute/remove/2 | authenticated | user=remove_admin, role=teacher
+[request] GET /institute/join/jjsiKiGyUTnfGQv0o269ayCnmI4Q2JujtPqquh_sQCM | anonymous | 
+[request] GET /institute/settings | authenticated | user=settings_admin, role=teacher
+[request] GET /institute/billing | authenticated | user=billing_admin, role=teacher
+[request] GET /institute/dashboard | anonymous | 
+[request] GET /institute/dashboard | authenticated | user=non_admin_user, role=teacher
+[request] GET /institute/dashboard | authenticated | user=dashboard_admin, role=teacher
+[request] GET /institute/teachers | authenticated | user=invite_admin, role=teacher
+[request] POST /institute/invite | authenticated | user=invite_admin, role=teacher
+[request] POST /institute/remove/2 | authenticated | user=remove_admin, role=teacher
+[request] GET /institute/join/gltKu_U-qXC4Y5HD0LeT27ZFdEce7YB9mcyfUYAjDFU | anonymous | 
+[request] GET /institute/join/gltKu_U-qXC4Y5HD0LeT27ZFdEce7YB9mcyfUYAjDFU | anonymous | 
+[request] GET /institute/settings | authenticated | user=settings_admin, role=teacher
+[request] POST /institute/settings | authenticated | user=settings_admin, role=teacher
+[request] GET /institute/billing | authenticated | user=billing_admin, role=teacher
+[request] GET /institute/analytics | authenticated | user=billing_admin, role=teacher
+[request] GET /institute/dashboard | anonymous | 
+[request] GET /institute/dashboard | authenticated | user=non_admin_user, role=teacher
+[request] GET /institute/dashboard | authenticated | user=dashboard_admin, role=teacher
+[request] GET /institute/teachers | authenticated | user=invite_admin, role=teacher
+[request] POST /institute/invite | authenticated | user=invite_admin, role=teacher
+[request] POST /institute/remove/2 | authenticated | user=remove_admin, role=teacher
+[request] GET /institute/join/qFrfjk7WaYaldeA1dTXiFZIsltBM6pbJ2Dj5Qy0TuNg | anonymous | 
+[request] GET /institute/join/JQGCmK7_nPAzbVhb-M3l6_nMn_pQkfSu48dchmw_jtE | authenticated | user=joiner_auth@test.com, role=teacher
+[request] GET /institute/settings | authenticated | user=settings_admin, role=teacher
+[request] POST /institute/settings | authenticated | user=settings_admin, role=teacher
+[request] GET /institute/billing | authenticated | user=billing_admin, role=teacher
+[request] GET /institute/analytics | authenticated | user=billing_admin, role=teacher
+[request] GET /openapi.json | anonymous | 
+[request] GET /ai_insight/1 | anonymous | 
+[request] GET /ai_insight/1 | authenticated | user=teacher_ai_1@test.com, role=teacher
+[request] GET /ai_insight/1 | authenticated | user=teacher_ai_2@test.com, role=teacher
+[request] POST /api/students | anonymous | 
+[request] POST /api/students | authenticated | user=teacher_api_missing@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_missing@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_success@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_batch@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_conflict@test.com, role=teacher
+[request] POST /api/students | authenticated | user=teacher_api_u2@test.com, role=teacher
+[request] POST /api/platform-assistant/query | authenticated | user=teacher_assistant_stream@test.com, role=teacher
+[request] POST /admin/setup-master | authenticated | user=setup_teacher@example.com, role=teacher
+[request] POST /admin/setup-master | authenticated | user=setup_teacher@example.com, role=teacher
+[request] POST /api/schedule/create | authenticated | user=t2@example.com, role=teacher
+[request] GET /uploads/homework/..etcpasswd | authenticated | user=uploader@example.com, role=teacher
+[request] POST /api/whatsapp/bulk_invite | authenticated | user=inviter@example.com, role=teacher
+[request] GET /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /verify/1 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /verify/99999 | anonymous | 
+[request] POST /verify/1 | anonymous | 
+[request] GET /pricing | anonymous | 
+[request] GET /forgot-password | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /billing | anonymous | 
+[request] GET /billing/pay | anonymous | 
+[request] GET /settings | anonymous | 
+[request] POST /signup | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /student/fees | authenticated | user=cto_teacher, role=teacher
+[request] POST /api/parent/grant-consent | authenticated | user=cto_parent, role=parent
+[request] POST /api/auth/student/login | anonymous | 
+[request] POST /api/parent/student/1/avatar | authenticated | user=cto_parent, role=parent
+[request] GET /test-admin-only | anonymous | 
+[request] GET /test-admin-only | authenticated | user=teacher1, role=teacher
+[request] GET /test-admin-only | authenticated | user=admin1, role=teacher
+[request] GET /test-ai-credits | authenticated | user=zero_credits, role=teacher
+[request] GET /test-ai-credits | authenticated | user=null_credits, role=teacher
+[request] GET /test-ai-credits | authenticated | user=has_credits, role=teacher
+[request] GET /test-ai-credits-error | authenticated | user=error_user, role=teacher
+[request] GET /test-ai-credits-cost3 | authenticated | user=cost3_user, role=teacher
+[request] GET /test-ai-credits | authenticated | user=bare_user, role=teacher
+[request] POST /settings/upload_logo | authenticated | user=starter_teacher@test.com, role=teacher
+[request] GET /settings | authenticated | user=starter_teacher@test.com, role=teacher
+[request] POST /settings/upload_logo | authenticated | user=enterprise_teacher@test.com, role=teacher
+[request] GET /settings | authenticated | user=enterprise_teacher@test.com, role=teacher
+[request] POST /batch/1/bulk_onboard | authenticated | user=bulk_teacher@test.com, role=teacher
+[request] GET /course/1 | authenticated | user=bulk_teacher@test.com, role=teacher
+[request] POST /parent/student/1/interact | authenticated | user=parent@test.com, role=parent
+[request] GET /parent/dashboard | authenticated | user=parent@test.com, role=parent
+[request] GET /teacher/inbox | authenticated | user=interact_teacher@test.com, role=teacher
+[request] POST /teacher/interaction/1/reply | authenticated | user=interact_teacher@test.com, role=teacher
+[request] GET /teacher/inbox | authenticated | user=interact_teacher@test.com, role=teacher
+[request] GET /parent/dashboard | authenticated | user=parent@test.com, role=parent
+[request] GET /homework | authenticated | user=teacher@test.com, role=teacher
+[request] POST /homework | authenticated | user=teacher@test.com, role=teacher
+[request] GET /homework | authenticated | user=teacher@test.com, role=teacher
+[request] POST /api/homework/create | authenticated | user=teacher@test.com, role=teacher
+[request] POST /api/homework/create | authenticated | user=teacher@test.com, role=teacher
+[request] GET /institute/dashboard | anonymous | 
+[request] GET /institute/dashboard | authenticated | user=non_admin_user, role=teacher
+[request] GET /institute/dashboard | authenticated | user=dashboard_admin, role=teacher
+[request] GET /institute/teachers | authenticated | user=invite_admin, role=teacher
+[request] POST /institute/invite | authenticated | user=invite_admin, role=teacher
+[request] POST /institute/remove/2 | authenticated | user=remove_admin, role=teacher
+[request] GET /institute/join/uuXqWswvsqfl5lQCckLNJB1QSuxScZjQQkH7IHGa7hc | anonymous | 
+[request] GET /institute/join/p7gdRc-0ydXKb-g1J5wAcWeFjOlYCaiHoln1B--52kI | authenticated | user=joiner_auth@test.com, role=teacher
+[request] GET /institute/settings | authenticated | user=settings_admin, role=teacher
+[request] POST /institute/settings | authenticated | user=settings_admin, role=teacher
+[request] GET /institute/billing | authenticated | user=billing_admin, role=teacher
+[request] GET /institute/analytics | authenticated | user=billing_admin, role=teacher
+[request] GET /test-inst-admin | authenticated | user=dec_teacher, role=teacher
+[request] GET /api/test-inst-admin | authenticated | user=dec_teacher, role=teacher
+[request] GET /test-inst-admin | authenticated | user=dec_admin_allowed, role=teacher
+[request] GET /test-inst-scope/1 | authenticated | user=admin2, role=teacher
+[request] GET /api/test-inst-scope/1 | authenticated | user=admin2, role=teacher
+[request] GET /test-inst-scope/1 | authenticated | user=admin1_ok, role=teacher
+[request] GET /portal/p/59fdbe10-7179-4d7b-94e8-a66bd4a8362b | anonymous | 
+[request] GET /portal/p/invalid-token-123 | anonymous | 
+[request] GET /api/portal/parent/59fdbe10-7179-4d7b-94e8-a66bd4a8362b | anonymous | 
+[request] GET /api/portal/parent/invalid-token-xyz | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /batches/1/buy-extension | anonymous | 
+[request] GET /payment/999999 | anonymous | 
+[request] POST /api/ai/questions/generate | authenticated | user=teacher_ai_gen@test.com, role=teacher
+[request] POST /api/ai/questions/regenerate-single | authenticated | user=teacher_ai_gen@test.com, role=teacher
+[request] POST /api/ai/questions/assign | authenticated | user=teacher_ai_gen@test.com, role=teacher
+[request] POST /api/auth/reconcile | anonymous | 
+[request] TRACE /api/auth/reconcile | anonymous | 
+[request] QUERY /api/auth/reconcile | anonymous | 
+[request] PUT /api/auth/reconcile | anonymous | 
+[request] PATCH /api/auth/reconcile | anonymous | 
+[request] OPTIONS /api/auth/reconcile | anonymous | 
+[request] GET /api/auth/reconcile | anonymous | 
+[request] DELETE /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] TRACE /healthz | anonymous | 
+[request] QUERY /healthz | anonymous | 
+[request] PUT /healthz | anonymous | 
+[request] POST /healthz | anonymous | 
+[request] PATCH /healthz | anonymous | 
+[request] OPTIONS /healthz | anonymous | 
+[request] DELETE /healthz | anonymous | 
+[request] GET /healthz | anonymous | 
+[request] GET /healthz | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] TRACE /payment/1 | anonymous | 
+[request] QUERY /payment/1 | anonymous | 
+[request] PUT /payment/1 | anonymous | 
+[request] POST /payment/1 | anonymous | 
+[request] PATCH /payment/1 | anonymous | 
+[request] OPTIONS /payment/1 | anonymous | 
+[request] DELETE /payment/1 | anonymous | 
+[request] GET /payment/null,null | anonymous | 
+[request] GET /payment/AAA | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/2.5890419884777833e-42 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/2 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/1533711 | anonymous | 
+[request] GET /payment/1533711 | anonymous | 
+[request] GET /payment/1385 | anonymous | 
+[request] GET /payment/425451551561 | anonymous | 
+[request] GET /payment/425451551561 | anonymous | 
+[request] GET /payment/41964512 | anonymous | 
+[request] GET /payment/41964512 | anonymous | 
+[request] GET /payment/5476 | anonymous | 
+[request] GET /payment/5476 | anonymous | 
+[request] GET /payment/2271256007360435453952 | anonymous | 
+[request] GET /payment/3344232508843 | anonymous | 
+[request] GET /payment/3344232508843 | anonymous | 
+[request] GET /payment/-8883730832033954 | anonymous | 
+[request] GET /payment/32969369 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/true | anonymous | 
+[request] GET /payment/false | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/130 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/29541 | anonymous | 
+[request] GET /payment/񬊵Ö | anonymous | 
+[request] GET /payment/100 | anonymous | 
+[request] GET /payment/100 | anonymous | 
+[request] GET /payment/53956407391600248 | anonymous | 
+[request] GET /payment/53956407391600248 | anonymous | 
+[request] GET /payment/25013588038 | anonymous | 
+[request] GET /payment/25013588038 | anonymous | 
+[request] GET /payment/41573452 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/2004 | anonymous | 
+[request] GET /payment/2004 | anonymous | 
+[request] GET /payment/-6146000684902531549102080 | anonymous | 
+[request] GET /payment/-6146000684902531549102080 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/9713449 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/-386554 | anonymous | 
+[request] GET /payment/-386554 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/524825830589236087095296 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/11602 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/252 | anonymous | 
+[request] GET /payment/125844 | anonymous | 
+[request] GET /payment/125844 | anonymous | 
+[request] GET /payment/L
+¬TÖ#Í®󈻦򨄩 | anonymous | 
+[request] GET /payment/L
+¬TÖ#Í®󈻦򨄩 | anonymous | 
+[request] GET /payment/L
+¬TÖ#Í®󈻦򨄩 | anonymous | 
+[request] GET /payment/L
+¬TÖ#Í®󈻦򨄩 | anonymous | 
+[request] GET /payment/183435951 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/2801673650 | anonymous | 
+[request] GET /payment/2581181760 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/-999 | anonymous | 
+[request] GET /payment/-999 | anonymous | 
+[request] GET /payment/-999 | anonymous | 
+[request] GET /payment/-999 | anonymous | 
+[request] GET /payment/1831262603315545785526910976 | anonymous | 
+[request] GET /payment/1831262603315545785526910976 | anonymous | 
+[request] GET /payment/null | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/0 | anonymous | 
+[request] GET /payment/79091 | anonymous | 
+[request] GET /payment/79091 | anonymous | 
+[request] GET /payment/34844465090 | anonymous | 
+[request] GET /payment/2280 | anonymous | 
+[request] GET /payment/2280 | anonymous | 
+[request] GET /payment/-228 | anonymous | 
+[request] GET /payment/22324 | anonymous | 
+[request] GET /payment/22324 | anonymous | 
+[request] GET /payment/1960 | anonymous | 
+[request] GET /payment/294 | anonymous | 
+[request] GET /payment/294 | anonymous | 
+[request] GET /payment/47489 | anonymous | 
+[request] GET /payment/47489 | anonymous | 
+[request] GET /payment/񵽪塑^ã𢹝 | anonymous | 
+[request] GET /payment/񵽪塑^ã𢹝 | anonymous | 
+[request] GET /payment/a | anonymous | 
+[request] GET /payment/a | anonymous | 
+[request] GET /payment/a | anonymous | 
+[request] GET /payment/2212 | anonymous | 
+[request] GET /payment/1 | anonymous | 
+[request] GET /payment/8297 | anonymous | 
+[request] GET /payment/8297 | anonymous | 
+[request] GET /payment/3235 | anonymous | 
+[request] GET /payment/1755 | anonymous | 
+[request] GET /payment/1755 | anonymous | 
+[request] GET /payment/-1476 | anonymous | 
+[request] GET /payment/󜸝à+ü􀔭ýÕ | anonymous | 
+[request] GET /payment/󜸝à+ü􀔭ýÕ | anonymous | 
+[request] GET /payment/󜸝à+ü􀔭ýÕ | anonymous | 
+[request] POST /topup | anonymous | 
+[request] TRACE /topup | anonymous | 
+[request] QUERY /topup | anonymous | 
+[request] PUT /topup | anonymous | 
+[request] PATCH /topup | anonymous | 
+[request] OPTIONS /topup | anonymous | 
+[request] GET /topup | anonymous | 
+[request] DELETE /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /topup | anonymous | 
+[request] POST /student/claim_paid/1 | anonymous | 
+[request] POST /student/claim_paid/1 | authenticated | user=teacher_fees, role=teacher
+[request] POST /student/claim_paid/1 | authenticated | user=intruder_student, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/1 | authenticated | user=student_fees, role=student
+[request] GET /student/fees | authenticated | user=student_fees, role=student
+[request] POST /student/claim_paid/999999 | authenticated | user=student_fees, role=student
+[request] GET /uploads/homework/somefile.pdf | anonymous | 
+[request] GET /uploads/exams/somefile.pdf | authenticated | user=t_cat, role=teacher
+[request] GET /uploads/homework/nonexistent.pdf | authenticated | user=t_nofile, role=teacher
+[request] GET /uploads/homework/admin_test.pdf | authenticated | user=admin1, role=teacher
+[request] GET /uploads/homework/hw_own.pdf | authenticated | user=t_own_hw, role=teacher
+[request] GET /uploads/homework/hw_other.pdf | authenticated | user=t_intruder_hw, role=teacher
+[request] GET /uploads/homework/hw_enrolled.pdf | authenticated | user=s_hw_enr, role=student
+[request] GET /uploads/homework/hw_unenrolled.pdf | authenticated | user=s_hw_uen, role=student
+[request] GET /uploads/study_materials/notes_own.pdf | authenticated | user=t_own_sm, role=teacher
+[request] GET /uploads/study_materials/notes_other.pdf | authenticated | user=t_intruder_sm, role=teacher
+[request] GET /uploads/study_materials/notes_enrolled.pdf | authenticated | user=s_sm_enr, role=student
+[request] GET /uploads/study_materials/notes_unenrolled.pdf | authenticated | user=s_sm_uen, role=student
+[request] GET /institute/dashboard | anonymous | 
+[request] GET /institute/dashboard | authenticated | user=non_admin_user, role=teacher
+[request] GET /institute/dashboard | authenticated | user=dashboard_admin, role=teacher
+[request] GET /institute/teachers | authenticated | user=invite_admin, role=teacher
+[request] POST /institute/invite | authenticated | user=invite_admin, role=teacher
+[request] POST /institute/remove/2 | authenticated | user=remove_admin, role=teacher
+[request] GET /institute/join/wFz8XEN_-qMy1KRwqQC7hq6yHAIU0KVDPlq1hFlbmq0 | anonymous | 
+[request] GET /institute/join/_gl3oSxGIfXlufDdKwT3tXmL9zW-wbOvJ9THoiPx-n0 | authenticated | user=joiner_auth@test.com, role=teacher
+[request] GET /institute/settings | authenticated | user=settings_admin, role=teacher
+[request] POST /institute/settings | authenticated | user=settings_admin, role=teacher
+[request] GET /institute/billing | authenticated | user=billing_admin, role=teacher
+[request] GET /institute/analytics | authenticated | user=billing_admin, role=teacher

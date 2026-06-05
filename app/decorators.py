@@ -3,7 +3,7 @@
 import logging
 from functools import wraps
 
-from flask import Response, flash, make_response, redirect, url_for
+from flask import Response, flash, make_response, redirect, url_for, request, abort
 from flask_login import current_user
 
 from app.extensions import db
@@ -67,3 +67,69 @@ def admin_required(f):
         return f(*args, **kwargs)
 
     return decorated_function
+
+
+def institute_admin_required(f):
+    """Restrict route to institute administrators/coordinators."""
+
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not current_user.is_authenticated:
+            if request.path.startswith("/api/") or request.blueprint == "api":
+                return {"error": "Unauthorized", "details": "Authentication required"}, 401
+            flash("Please log in to access this page.", "error")
+            return redirect(url_for("auth.login"))
+
+        is_admin = False
+        if current_user.institute_admin_of:
+            is_admin = True
+        else:
+            from app.models import InstituteTeacher
+            membership = InstituteTeacher.query.filter_by(
+                institute_id=current_user.primary_institute_id,
+                user_id=current_user.id,
+                is_active=True
+            ).first()
+            if membership and membership.role == "coordinator":
+                is_admin = True
+
+        if not is_admin:
+            if request.path.startswith("/api/") or request.blueprint == "api":
+                return {"error": "Forbidden", "details": "Institute admin privileges required"}, 403
+            flash("You do not have permission to access this page.", "error")
+            return redirect(url_for("teacher.teacher_dashboard"))
+
+        return f(*args, **kwargs)
+
+    return decorated_function
+
+
+def institute_scope_required(model_class, id_param="id"):
+    """Verify that the requested resource is scoped to the user's primary institute or owned by them."""
+
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            resource_id = kwargs.get(id_param)
+            if not resource_id:
+                if request.path.startswith("/api/") or request.blueprint == "api":
+                    return {"error": "Bad Request", "details": f"Missing {id_param} parameter"}, 400
+                abort(400, description=f"Missing {id_param} parameter")
+
+            if not current_user.is_authenticated:
+                if request.path.startswith("/api/") or request.blueprint == "api":
+                    return {"error": "Unauthorized", "details": "Authentication required"}, 401
+                return redirect(url_for("auth.login"))
+
+            from app.services import DataScopingService
+            if not DataScopingService.has_resource_access(current_user, model_class, resource_id):
+                if request.path.startswith("/api/") or request.blueprint == "api":
+                    return {"error": "Forbidden", "details": "Resource access denied"}, 403
+                flash("You do not have access to this resource.", "error")
+                return redirect(url_for("teacher.teacher_dashboard"))
+
+            return f(*args, **kwargs)
+
+        return decorated_function
+
+    return decorator

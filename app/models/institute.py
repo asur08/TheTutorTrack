@@ -72,6 +72,7 @@ class InstituteInvitation(db.Model):
     )
     email = db.Column(db.String(255), nullable=False)
     token = db.Column(db.String(100), unique=True, nullable=False)
+    role = db.Column(db.String(50), default="instructor", nullable=False)
     expires_at = db.Column(db.DateTime, nullable=False)
     created_by = db.Column(
         db.Integer, db.ForeignKey("users.id"), nullable=False

@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/app/decorators.py
+# hypothesis_version: 6.152.9
+
+[200, 300, 400, 401, 403, '/api/', 'Bad Request', 'Forbidden', 'Unauthorized', 'api', 'auth.login', 'coordinator', 'dashboard', 'details', 'error', 'id', 'pages.upgrade_prompt']

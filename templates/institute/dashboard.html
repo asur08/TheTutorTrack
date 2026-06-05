@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Institute Dashboard — TutorTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 md:px-8 py-12">
+  
+  <!-- ── Dashboard Header ────────────────────────────────────────────────── -->
+  <header class="mb-12 motion-element opacity-0" data-delay="0.1">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-8">
+        <div>
+            <h1 class="text-4xl md:text-5xl font-extrabold text-zinc-900 tracking-tight leading-[1.1]">
+                {{ institute.name }} <span class="text-primary">Admin</span>
+            </h1>
+            <p class="text-lg text-zinc-500 font-medium mt-3">Centralized organization dashboard and oversight.</p>
+        </div>
+        
+        <!-- Premium Segmented Control -->
+        <div class="inline-flex p-1.5 bg-zinc-100 rounded-2xl border border-zinc-200/50 shadow-sm">
+            <a href="{{ url_for('institute.dashboard') }}"
+                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 bg-white text-zinc-900 shadow-md shadow-zinc-900/5">
+                <span class="material-symbols-outlined text-[18px]">dashboard</span>
+                Overview
+            </a>
+            <a href="{{ url_for('institute.teachers') }}"
+                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
+                <span class="material-symbols-outlined text-[18px]">group</span>
+                Teachers
+            </a>
+            <a href="{{ url_for('institute.analytics') }}"
+                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
+                <span class="material-symbols-outlined text-[18px]">analytics</span>
+                Analytics
+            </a>
+            <a href="{{ url_for('institute.billing') }}"
+                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
+                <span class="material-symbols-outlined text-[18px]">payments</span>
+                Billing
+            </a>
+            <a href="{{ url_for('institute.settings') }}"
+                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
+                <span class="material-symbols-outlined text-[18px]">settings</span>
+                Settings
+            </a>
+        </div>
+    </div>
+  </header>
+
+  <!-- ── KPI Metrics Grid ───────────────────────────────────────────────── -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12 motion-element opacity-0" data-delay="0.2">
+    <!-- Teachers Card -->
+    <div class="bento-card !p-6 flex flex-col justify-between group hover:border-primary/30 transition-all">
+        <div class="flex items-center justify-between mb-4">
+            <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                <span class="material-symbols-outlined text-[20px]">group</span>
+            </div>
+            <span class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Active Staff</span>
+        </div>
+        <div>
+            <h3 class="text-4xl font-black text-zinc-900 tracking-tight mb-1">{{ metrics.teacher_count }}</h3>
+            <p class="text-xs font-medium text-zinc-400">Total onboarded tutors</p>
+        </div>
+    </div>
+
+    <!-- Students Card -->
+    <div class="bento-card !p-6 flex flex-col justify-between group hover:border-cta transition-all">
+        <div class="flex items-center justify-between mb-4">
+            <div class="w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                <span class="material-symbols-outlined text-[20px]">school</span>
+            </div>
+            <span class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Enrollments</span>
+        </div>
+        <div>
+            <h3 class="text-4xl font-black text-zinc-900 tracking-tight mb-1">{{ metrics.student_count }}</h3>
+            <p class="text-xs font-medium text-zinc-400">Active students profiles</p>
+        </div>
+    </div>
+
+    <!-- Attendance Card -->
+    <div class="bento-card !p-6 flex flex-col justify-between group hover:border-emerald-300 transition-all">
+        <div class="flex items-center justify-between mb-4">
+            <div class="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
+                <span class="material-symbols-outlined text-[20px]">check_circle</span>
+            </div>
+            <span class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Attendance</span>
+        </div>
+        <div>
+            <h3 class="text-4xl font-black text-zinc-900 tracking-tight mb-1">{{ metrics.attendance_pct }}%</h3>
+            <p class="text-xs font-medium text-zinc-400">Average institute presence</p>
+        </div>
+    </div>
+
+    <!-- Dues Card -->
+    <div class="bento-card !p-6 flex flex-col justify-between group hover:border-amber-300 transition-all">
+        <div class="flex items-center justify-between mb-4">
+            <div class="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600 group-hover:scale-110 transition-transform">
+                <span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+            </div>
+            <span class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Fees Ratio</span>
+        </div>
+        <div>
+            <h3 class="text-4xl font-black text-zinc-900 tracking-tight mb-1">{{ metrics.collection_pct }}%</h3>
+            <p class="text-xs font-medium text-zinc-400">Paid: {{ metrics.paid_fees }} / Dues: {{ metrics.unpaid_fees }}</p>
+        </div>
+    </div>
+  </div>
+
+  <!-- ── Main Grid ────────────────────────────────────────────────────── -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 motion-element opacity-0" data-delay="0.3">
+    <!-- Course distribution -->
+    <div class="lg:col-span-2 space-y-6">
+        <div class="flex items-center gap-3 px-2">
+            <h2 class="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Course Offerings</h2>
+            <div class="h-px bg-zinc-100 flex-1 ml-6"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for c in course_stats %}
+            <div class="bento-card !p-5 flex items-center gap-5 group hover:border-primary/30 transition-all">
+                <div class="w-12 h-12 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-lg font-black text-zinc-400 group-hover:bg-primary group-hover:text-white transition-all shadow-sm">
+                    {{ c.course.subject[0]|upper }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-bold text-zinc-900 truncate">Class {{ c.course.grade_level }} · {{ c.course.subject }}</p>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span class="bg-zinc-100 text-zinc-600 text-[9px] font-black uppercase px-2 py-0.5 rounded">{{ c.batches_count }} Batches</span>
+                        <span class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">{{ c.student_count }} Students</span>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-span-2 bento-card !p-12 text-center border-dashed">
+                <span class="material-symbols-outlined text-[32px] text-zinc-300 mb-4">school</span>
+                <h3 class="text-base font-bold text-zinc-900">No active classes yet</h3>
+                <p class="text-xs text-zinc-400 mt-1">Tutors can create classes from their dashboard once linked.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Sidebar actions / Activity feed -->
+    <div class="space-y-6">
+        <div class="flex items-center gap-3 px-2">
+            <h2 class="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Quick Actions</h2>
+            <div class="h-px bg-zinc-100 flex-1 ml-6"></div>
+        </div>
+
+        <div class="bento-card flex flex-col gap-4">
+            <a href="{{ url_for('institute.teachers') }}" class="flex items-center justify-between p-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-100 rounded-xl transition-all font-semibold text-sm text-zinc-700">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-primary text-[20px]">person_add</span>
+                    Manage & Invite Tutors
+                </div>
+                <span class="material-symbols-outlined text-zinc-400 text-[18px]">chevron_right</span>
+            </a>
+            <a href="{{ url_for('institute.analytics') }}" class="flex items-center justify-between p-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-100 rounded-xl transition-all font-semibold text-sm text-zinc-700">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-primary text-[20px]">analytics</span>
+                    Detailed Reports
+                </div>
+                <span class="material-symbols-outlined text-zinc-400 text-[18px]">chevron_right</span>
+            </a>
+            <a href="{{ url_for('institute.settings') }}" class="flex items-center justify-between p-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-100 rounded-xl transition-all font-semibold text-sm text-zinc-700">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-primary text-[20px]">settings</span>
+                    Update Organization Profile
+                </div>
+                <span class="material-symbols-outlined text-zinc-400 text-[18px]">chevron_right</span>
+            </a>
+        </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script type="module" nonce="{{ csp_nonce() }}">
+import { animate } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
+
+document.addEventListener("DOMContentLoaded", () => {
+    const elements = document.querySelectorAll('.motion-element');
+    elements.forEach((el) => {
+        const delay = parseFloat(el.getAttribute('data-delay') || '0');
+        animate(
+            el,
+            { opacity: [0, 1], y: [20, 0] },
+            { duration: 0.6, delay: delay, easing: [0.22, 1, 0.36, 1] }
+        );
+    });
+});
+</script>
+{% endblock %}

@@ -267,6 +267,12 @@
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">mail</span>
           <span class="nav-label">Inbox</span>
         </a>
+        {% if current_user.institute_admin_of %}
+        <a href="{{ url_for('institute.dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.blueprint == 'institute' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">corporate_fare</span>
+          <span class="nav-label">Institute Admin</span>
+        </a>
+        {% endif %}
       {% elif current_user.role == 'student' %}
         <a href="{{ url_for('dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">home</span>

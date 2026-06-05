@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/billing.py
+# hypothesis_version: 6.152.9
+
+['/billing', 'Center Plan', 'Custom Pricing', 'Enterprise Plan', 'Free', 'GET', 'N/A', 'Pro Plan', 'Starter Plan', 'Unknown', 'center', 'enterprise', 'limit_desc', 'name', 'price', 'pro', 'starter', '₹2,499/mo', '₹499/mo']

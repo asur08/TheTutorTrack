@@ -47,6 +47,17 @@ _DEFAULT_PLAN = 'starter'
 def get_plan_config(user=None):
     """Return the plan config dict for a user (or the current_user)."""
     u = user or current_user
+    if not u or u.is_anonymous:
+        return PLAN_CONFIG[_DEFAULT_PLAN]
+
+    # If user belongs to an institute, use institute plan limits
+    if getattr(u, 'primary_institute_id', None):
+        from app.extensions import db
+        from app.models.institute import Institute
+        inst = db.session.get(Institute, u.primary_institute_id)
+        if inst and inst.subscription_plan:
+            return PLAN_CONFIG.get(inst.subscription_plan, PLAN_CONFIG[_DEFAULT_PLAN])
+
     plan = getattr(u, 'plan_type', None) or _DEFAULT_PLAN
     return PLAN_CONFIG.get(plan, PLAN_CONFIG[_DEFAULT_PLAN])
 
@@ -67,6 +78,12 @@ def _count_teacher_courses(user):
     return CourseClass.query.filter(
         db.cast(CourseClass.user_id, db.String) == str(user.id)
     ).count()
+
+
+def _count_institute_courses(institute_id):
+    """Total CourseClass rows in this institute."""
+    from app.models import CourseClass
+    return CourseClass.query.filter_by(institute_id=institute_id).count()
 
 
 def _count_teacher_students(user):
@@ -92,6 +109,12 @@ def _count_teacher_students(user):
     ).count()
 
 
+def _count_institute_students(institute_id):
+    """Total distinct StudentProfile rows in this institute."""
+    from app.models import StudentProfile
+    return StudentProfile.query.filter_by(institute_id=institute_id).count()
+
+
 def can_create_course(user=None) -> tuple[bool, str]:
     """
     Returns (allowed: bool, reason: str).
@@ -102,7 +125,12 @@ def can_create_course(user=None) -> tuple[bool, str]:
     limit = cfg['max_courses']
     if limit is None:
         return True, ''
-    current_count = _count_teacher_courses(u)
+    
+    if getattr(u, 'primary_institute_id', None):
+        current_count = _count_institute_courses(u.primary_institute_id)
+    else:
+        current_count = _count_teacher_courses(u)
+
     if current_count >= limit:
         plan_name = cfg['display_name']
         return False, (
@@ -122,7 +150,12 @@ def can_add_student(user=None) -> tuple[bool, str]:
     limit = cfg['max_students']
     if limit is None:
         return True, ''
-    current_count = _count_teacher_students(u)
+
+    if getattr(u, 'primary_institute_id', None):
+        current_count = _count_institute_students(u.primary_institute_id)
+    else:
+        current_count = _count_teacher_students(u)
+
     if current_count >= limit:
         plan_name = cfg['display_name']
         return False, (

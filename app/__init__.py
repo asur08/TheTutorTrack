@@ -719,6 +719,9 @@ def create_app(test_config=None):
     from blueprints.api import bp as api_bp
     app.register_blueprint(api_bp)
 
+    from blueprints.institute import bp as institute_bp
+    app.register_blueprint(institute_bp)
+
     if app.config.get('TESTING') or os.environ.get('APP_ENV') == 'development':
         from blueprints.testing import bp as testing_bp
         app.register_blueprint(testing_bp)

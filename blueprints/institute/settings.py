@@ -1,0 +1,40 @@
+"""Institute settings management routes."""
+
+from flask import render_template, redirect, url_for, flash, request
+from flask_login import login_required, current_user
+
+from app.extensions import db
+from app.models import Institute
+from app.decorators import institute_admin_required
+from . import bp
+
+
+@bp.route('/settings', methods=['GET', 'POST'])
+@login_required
+@institute_admin_required
+def settings():
+    inst_id = current_user.primary_institute_id
+    institute = db.session.get(Institute, inst_id)
+
+    if request.method == 'POST':
+        name = request.form.get('name', '').strip()
+        address = request.form.get('address', '').strip()
+        logo_url = request.form.get('logo_url', '').strip()
+
+        if not name:
+            flash('Institute name is required.', 'error')
+            return redirect(url_for('institute.settings'))
+
+        try:
+            institute.name = name
+            institute.address = address or None
+            institute.logo_url = logo_url or None
+            db.session.commit()
+            flash('Institute settings updated successfully.', 'success')
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error updating settings: {str(e)}', 'error')
+
+        return redirect(url_for('institute.settings'))
+
+    return render_template('institute/settings.html', institute=institute)

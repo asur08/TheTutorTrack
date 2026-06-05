@@ -1,0 +1,4 @@
+# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/dashboard.py
+# hypothesis_version: 6.152.9
+
+[100, '/dashboard', 'attendance_pct', 'batches_count', 'claimed_paid', 'collection_pct', 'confirmed', 'course', 'paid_fees', 'student_count', 'teacher_count', 'unpaid', 'unpaid_fees']

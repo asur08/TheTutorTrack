@@ -56,6 +56,7 @@ def upgrade():
         sa.Column('institute_id', sa.Integer(), nullable=False),
         sa.Column('email', sa.String(length=255), nullable=False),
         sa.Column('token', sa.String(length=100), nullable=False),
+        sa.Column('role', sa.String(length=50), nullable=False, server_default='instructor'),
         sa.Column('expires_at', sa.DateTime(), nullable=False),
         sa.Column('created_by', sa.Integer(), nullable=False),
         sa.Column('created_at', sa.DateTime(), nullable=True),
