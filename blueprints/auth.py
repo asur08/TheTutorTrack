@@ -279,7 +279,9 @@ def signup():
         return redirect(url_for('dashboard'))
 
     if request.method != 'POST':
-        return render_template('signup.html')
+        return render_template('signup.html',
+                               invite_token=request.args.get('invite_token'),
+                               prefill_email=request.args.get('email'))
 
     username = request.form.get('username')
     password = request.form.get('password')
@@ -376,7 +378,10 @@ def signup():
         log.warning(f"signup email failed for {username}: {e}")
         flash('Failed to send verification email. Please contact support.', 'error')
 
-    return redirect(url_for('auth.verify', user_id=new_user.id))
+    invite_token = request.form.get('invite_token') or request.args.get('invite_token')
+    return redirect(url_for('auth.verify', user_id=new_user.id,
+                            invite_token=invite_token) if invite_token
+                    else url_for('auth.verify', user_id=new_user.id))
 
 
 @bp.route('/verify/<int:user_id>', methods=['GET', 'POST'])
@@ -421,6 +426,17 @@ def verify(user_id):
                     mail.send(msg)
                 except Exception as e:
                     log.warning(f"parent notification email failed: {e}")
+
+            # Auto-accept institute invitation if token was passed through signup
+            invite_token = request.args.get('invite_token')
+            if invite_token:
+                from app.services import InstituteService
+                accepted, inv_msg = InstituteService.accept_invitation(invite_token, user.id)
+                if accepted:
+                    flash(f'Account verified and institute invitation accepted! {inv_msg}', 'success')
+                else:
+                    flash(f'Account verified! Note: {inv_msg}', 'info')
+                return redirect(url_for('auth.login'))
 
             flash('Account verified successfully! You can now log in.', 'success')
             return redirect(url_for('auth.login'))

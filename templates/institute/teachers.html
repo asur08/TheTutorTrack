@@ -131,6 +131,7 @@
                     <th class="py-5 px-8 tagline">Invited Role</th>
                     <th class="py-5 px-8 tagline">Expires</th>
                     <th class="py-5 px-8 tagline">Invite Link</th>
+                    <th class="py-5 px-8 tagline">Actions</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-zinc-50">
@@ -143,12 +144,29 @@
                     </td>
                     <td class="py-6 px-8">
                         <div class="flex items-center gap-2">
-                            <input type="text" readonly value="{{ url_for('institute.join', token=inv.token, _external=True) }}" 
+                            <input type="text" readonly value="{{ url_for('institute.join', token=inv.token, _external=True) }}"
                                 class="bg-zinc-50 border border-zinc-100 rounded-lg text-xs font-mono px-3 py-1.5 w-64 text-zinc-500 outline-none" />
                             <button onclick="navigator.clipboard.writeText(this.previousElementSibling.value); alert('Invite link copied!');"
                                 class="p-2 bg-zinc-100 hover:bg-zinc-200 rounded-lg text-zinc-500 transition-colors" title="Copy link">
                                 <span class="material-symbols-outlined text-[16px]">content_copy</span>
                             </button>
+                        </div>
+                    </td>
+                    <td class="py-6 px-8">
+                        <div class="flex items-center gap-2">
+                            <form action="{{ url_for('institute.resend', invitation_id=inv.id) }}" method="POST" class="inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="p-2 bg-blue-50 hover:bg-blue-100 rounded-lg text-blue-600 transition-colors" title="Resend email">
+                                    <span class="material-symbols-outlined text-[16px]">forward_to_inbox</span>
+                                </button>
+                            </form>
+                            <form action="{{ url_for('institute.revoke', invitation_id=inv.id) }}" method="POST" class="inline"
+                                  onsubmit="return confirm('Revoke invitation to {{ inv.email }}?')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="p-2 bg-red-50 hover:bg-red-100 rounded-lg text-red-600 transition-colors" title="Revoke invitation">
+                                    <span class="material-symbols-outlined text-[16px]">close</span>
+                                </button>
+                            </form>
                         </div>
                     </td>
                 </tr>

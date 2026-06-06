@@ -1,13 +1,18 @@
 """Institute teachers management routes."""
 
+import logging
+
 from flask import render_template, redirect, url_for, flash, request, abort
 from flask_login import login_required, current_user
+from flask_mail import Message
 
-from app.extensions import db
+from app.extensions import db, mail
 from app.models import Institute, InstituteTeacher, InstituteInvitation, User
 from app.services import InstituteService
 from app.decorators import institute_admin_required
 from . import bp
+
+log = logging.getLogger(__name__)
 
 
 @bp.route('/teachers', methods=['GET'])
@@ -56,13 +61,15 @@ def invite():
             return redirect(url_for('institute.teachers'))
 
     try:
-        InstituteService.invite_teacher(
+        inv = InstituteService.invite_teacher(
             institute_id=inst_id,
             email=email,
             role=role,
             inviter_id=current_user.id
         )
-        flash(f'Invitation successfully sent to {email}.', 'success')
+        institute = db.session.get(Institute, inst_id)
+        _send_invitation_email(inv, institute)
+        flash(f'Invitation sent to {email}.', 'success')
     except Exception as e:
         flash(f'Error inviting teacher: {str(e)}', 'error')
 
@@ -92,7 +99,7 @@ def remove(user_id):
 
 @bp.route('/join/<token>', methods=['GET'])
 def join(token):
-    # Retrieve invitation context
+    """Accept an institute invitation via token link."""
     inv = InstituteInvitation.query.filter_by(token=token).first()
     if not inv:
         flash('Invitation token is invalid or has expired.', 'error')
@@ -101,7 +108,7 @@ def join(token):
     # If unauthenticated, redirect to signup/login passing token as query param
     if not current_user.is_authenticated:
         flash('Please create an account or log in to accept the invitation.', 'info')
-        return redirect(url_for('auth.signup', token=token, email=inv.email))
+        return redirect(url_for('auth.signup', invite_token=token, email=inv.email))
 
     # Accept the invitation
     success, msg = InstituteService.accept_invitation(token, current_user.id)
@@ -111,3 +118,65 @@ def join(token):
     else:
         flash(msg, 'error')
         return redirect(url_for('teacher.teacher_dashboard'))
+
+
+@bp.route('/revoke/<int:invitation_id>', methods=['POST'])
+@login_required
+@institute_admin_required
+def revoke(invitation_id):
+    """Cancel a pending invitation."""
+    inst_id = current_user.primary_institute_id
+    inv = InstituteInvitation.query.filter_by(
+        id=invitation_id, institute_id=inst_id
+    ).first()
+    if not inv:
+        flash('Invitation not found.', 'error')
+        return redirect(url_for('institute.teachers'))
+
+    email = inv.email
+    db.session.delete(inv)
+    db.session.commit()
+    flash(f'Invitation to {email} revoked.', 'success')
+    return redirect(url_for('institute.teachers'))
+
+
+@bp.route('/resend/<int:invitation_id>', methods=['POST'])
+@login_required
+@institute_admin_required
+def resend(invitation_id):
+    """Resend an invitation email."""
+    inst_id = current_user.primary_institute_id
+    inv = InstituteInvitation.query.filter_by(
+        id=invitation_id, institute_id=inst_id
+    ).first()
+    if not inv:
+        flash('Invitation not found.', 'error')
+        return redirect(url_for('institute.teachers'))
+
+    institute = db.session.get(Institute, inst_id)
+    _send_invitation_email(inv, institute)
+    flash(f'Invitation resent to {inv.email}.', 'success')
+    return redirect(url_for('institute.teachers'))
+
+
+def _send_invitation_email(invitation, institute):
+    """Send the invitation email with the join link. Logs failure but does not raise."""
+    join_url = url_for('institute.join', token=invitation.token, _external=True)
+    try:
+        msg = Message(
+            subject=f"You're invited to join {institute.name} on TutorTrack",
+            recipients=[invitation.email],
+        )
+        msg.body = (
+            f"Hi,\n\n"
+            f"You've been invited to join {institute.name} as a {invitation.role} "
+            f"on TutorTrack AI.\n\n"
+            f"Click the link below to accept:\n"
+            f"{join_url}\n\n"
+            f"This invitation expires in 7 days.\n\n"
+            f"If you don't have an account yet, you'll be prompted to create one.\n\n"
+            f"— TutorTrack AI"
+        )
+        mail.send(msg)
+    except Exception as e:
+        log.warning("Failed to send invitation email to %s: %s", invitation.email, e)
