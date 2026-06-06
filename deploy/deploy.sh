@@ -25,6 +25,7 @@ log "Syncing files to active application directory..."
 # Sync files while protecting active session database, venv, .env, and logs.
 # Exclude .git/ from running folder and ignore exit status 24 (vanished files warning).
 rsync -a --delete \
+  --exclude 'app-src/' \
   --exclude '.git/' \
   --exclude 'venv/' \
   --exclude '.env' \
