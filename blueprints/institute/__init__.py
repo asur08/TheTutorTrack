@@ -7,4 +7,4 @@ from flask import Blueprint
 
 bp = Blueprint('institute', __name__, url_prefix='/institute')
 
-from . import dashboard, teachers, settings, billing, analytics, onboarding  # noqa: E402,F401
+from . import dashboard, teachers, settings, billing, analytics, onboarding, join_requests, fees  # noqa: E402,F401

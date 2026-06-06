@@ -26,7 +26,7 @@ from .curriculum import CurriculumMaster, MasterSyllabus, SyllabusTopic, Topic
 from .finance import FeeLedger
 from .misc import MigrationLog, StudyResource, SupportTicket, study_resource_assignments, ParentInteraction
 from .student import Badge, Student, StudentBadge, StudentPost, StudentProfile, StudentRoster
-from .institute import Institute, InstituteTeacher, InstituteInvitation
+from .institute import Institute, InstituteTeacher, InstituteInvitation, InstituteJoinRequest
 from .user import AuditLog, ConsentAuditLog, Plan, TeacherCode, User
 
 __all__ = [
@@ -35,6 +35,7 @@ __all__ = [
     "Institute",
     "InstituteTeacher",
     "InstituteInvitation",
+    "InstituteJoinRequest",
     # user
     "User",
     "TeacherCode",

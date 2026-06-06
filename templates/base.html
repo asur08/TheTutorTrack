@@ -272,10 +272,18 @@
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">corporate_fare</span>
           <span class="nav-label">Institute Admin</span>
         </a>
+        <a href="{{ url_for('institute.requests_list') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'institute.requests_list' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">person_add</span>
+          <span class="nav-label">Join Requests</span>
+        </a>
         {% elif current_user.role == 'teacher' and not current_user.primary_institute_id %}
         <a href="{{ url_for('institute.create') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">add_business</span>
           <span class="nav-label">Create Institute</span>
+        </a>
+        <a href="{{ url_for('institute.join_by_code') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0">login</span>
+          <span class="nav-label">Join Institute</span>
         </a>
         {% endif %}
       {% elif current_user.role == 'student' %}

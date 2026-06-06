@@ -20,6 +20,7 @@ def settings():
         name = request.form.get('name', '').strip()
         address = request.form.get('address', '').strip()
         logo_url = request.form.get('logo_url', '').strip()
+        upi_id = request.form.get('upi_id', '').strip()
 
         if not name:
             flash('Institute name is required.', 'error')
@@ -29,6 +30,7 @@ def settings():
             institute.name = name
             institute.address = address or None
             institute.logo_url = logo_url or None
+            institute.upi_id = upi_id or None
             db.session.commit()
             flash('Institute settings updated successfully.', 'success')
         except Exception as e:

@@ -70,6 +70,13 @@
                     class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-mono text-zinc-600" />
             </div>
 
+            <div>
+                <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Institute UPI ID</label>
+                <input type="text" name="upi_id" value="{{ institute.upi_id or '' }}" placeholder="e.g. anglecenter@okaxis"
+                    class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-mono text-zinc-600" />
+                <p class="text-xs text-zinc-400 mt-1.5">Shared with parents as the single payment destination for all fees.</p>
+            </div>
+
             <div class="pt-4">
                 <button type="submit"
                     class="h-12 px-8 bg-primary hover:bg-primary-dark text-white text-xs font-black uppercase tracking-[0.2em] rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
@@ -77,6 +84,30 @@
                 </button>
             </div>
         </form>
+    </div>
+  </div>
+
+  <!-- ── Join Code Card ─────────────────────────────────────────────────── -->
+  <div class="max-w-2xl mt-8 motion-element opacity-0" data-delay="0.3">
+    <div class="bento-card">
+      <div class="flex items-start justify-between gap-6">
+        <div>
+          <h2 class="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Institute Join Code</h2>
+          <p class="font-mono text-3xl font-black text-zinc-900 tracking-[0.2em]">
+            {{ institute.join_code or '—' }}
+          </p>
+          <p class="text-sm text-zinc-500 mt-2">Share this code with teachers so they can request to join your institute. Requests need your approval.</p>
+        </div>
+        <form action="{{ url_for('institute.regenerate_code') }}" method="POST"
+              onsubmit="return confirm('Regenerate code? The old code will stop working immediately.')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit"
+                  class="flex-shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-200 text-sm font-semibold text-zinc-600 hover:bg-zinc-50 hover:border-zinc-300 transition-all">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+            Regenerate
+          </button>
+        </form>
+      </div>
     </div>
   </div>
 
