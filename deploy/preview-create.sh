@@ -54,7 +54,7 @@ if [ -f "$PREVIEW_DIR/gunicorn.pid" ]; then
     fi
 fi
 # Belt-and-suspenders: kill any gunicorn referencing this preview path
-pkill -f "$PREVIEW_DIR" 2>/dev/null || true
+pkill -f "gunicorn.*$PREVIEW_DIR" 2>/dev/null || true
 sleep 1
 
 # ── Checkout ───────────────────────────────────────────────────────────────
