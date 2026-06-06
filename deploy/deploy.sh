@@ -18,14 +18,16 @@ git fetch origin
 git reset --hard origin/main
 
 log "Syncing files to active application directory..."
-# Sync files while protecting active session database, venv, .env, and logs
+# Sync files while protecting active session database, venv, .env, and logs.
+# Exclude .git/ from running folder and ignore exit status 24 (vanished files warning).
 rsync -a --delete \
+  --exclude '.git/' \
   --exclude 'venv/' \
   --exclude '.env' \
   --exclude 'instance/' \
   --exclude '*.db' \
   --exclude '*.log' \
-  "$APP_SRC_DIR/" "$APP_DIR/"
+  "$APP_SRC_DIR/" "$APP_DIR/" || [ $? -eq 24 ]
 
 cd "$APP_DIR"
 
