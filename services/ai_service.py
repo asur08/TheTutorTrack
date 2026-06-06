@@ -145,8 +145,8 @@ def call_gemini(
     """
     import google.genai.types as genai_types
 
-    client = _get_client()
     _check_credits(user, credits)
+    client = _get_client()
 
     model, temp = _resolve_model_and_temp(
         user, model_override, temperature,
