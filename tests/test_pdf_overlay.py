@@ -1,5 +1,5 @@
 import io
-import PyPDF2
+import pypdf
 from reportlab.pdfgen import canvas
 from utils.pdf_overlay import CanvaPDFOverlayUtility
 from utils.rag_engine import extract_text_from_pdf
@@ -137,7 +137,7 @@ def test_canva_pdf_overlay_engine(db):
     assert len(merged_bytes) > 0
     
     # 5. Verify the structural merge results page-by-page
-    reader = PyPDF2.PdfReader(io.BytesIO(merged_bytes))
+    reader = pypdf.PdfReader(io.BytesIO(merged_bytes))
     
     # Since the story has a PageBreak, the output must contain exactly 2 pages
     assert len(reader.pages) == 2
