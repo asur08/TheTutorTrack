@@ -31,6 +31,26 @@ jobs:
     needs: lint
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository code
+        uses: actions/checkout@v4
+
+      - name: Sync codebase to Hetzner VPS
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.HETZNER_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p 22 "${{ secrets.HETZNER_HOST }}" >> ~/.ssh/known_hosts
+          rsync -avz -e "ssh -i ~/.ssh/id_ed25519" \
+            --delete \
+            --exclude '.git/' \
+            --exclude 'venv/' \
+            --exclude 'node_modules/' \
+            --exclude '.env' \
+            --exclude 'instance/' \
+            --exclude '*.db' \
+            --exclude '*.log' \
+            ./ root@${{ secrets.HETZNER_HOST }}:/opt/tutortrack/app-src/
+
       - name: Execute remote deployment
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -39,21 +59,7 @@ jobs:
           key: ${{ secrets.HETZNER_SSH_KEY }}
           port: 22
           command_timeout: 5m
-          envs: BRANCH_NAME
-          script: |
-            if [ ! -d "/opt/tutortrack/app-src/.git" ]; then
-              echo "Re-initializing /opt/tutortrack/app-src as a git clone..."
-              rm -rf /opt/tutortrack/app-src
-              REPO_URL=$(git -C /opt/tutortrack remote get-url origin)
-              git clone "$REPO_URL" /opt/tutortrack/app-src
-            fi
-            cd /opt/tutortrack/app-src
-            git fetch origin
-            git checkout "$BRANCH_NAME" 2>/dev/null || git checkout main
-            git reset --hard "origin/$BRANCH_NAME" 2>/dev/null || git reset --hard origin/main
-            bash /opt/tutortrack/app-src/deploy/deploy.sh
-        env:
-          BRANCH_NAME: ${{ github.ref_name }}
+          script: bash /opt/tutortrack/app-src/deploy/deploy.sh
 
   notify:
     name: Notify via n8n

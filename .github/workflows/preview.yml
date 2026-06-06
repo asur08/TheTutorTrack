@@ -32,28 +32,29 @@ jobs:
       # ── CREATE PREVIEW ──────────────────────────────────────────
       # Sync host deploy scripts to latest PR branch before running preview-create/destroy.
       # Otherwise host runs stale script from main checkout.
-      - name: Sync deploy scripts on host
-        uses: appleboy/ssh-action@v1.0.3
+      - name: Checkout repository code
+        if: steps.mode.outputs.action == 'create'
+        uses: actions/checkout@v4
         with:
-          host: ${{ secrets.HETZNER_HOST }}
-          username: root
-          key: ${{ secrets.HETZNER_SSH_KEY }}
-          port: 22
-          command_timeout: 1m
-          envs: BRANCH_REF
-          script: |
-            if [ ! -d "/opt/tutortrack/app-src/.git" ]; then
-              echo "Re-initializing /opt/tutortrack/app-src as a git clone..."
-              rm -rf /opt/tutortrack/app-src
-              REPO_URL=$(git -C /opt/tutortrack remote get-url origin)
-              git clone "$REPO_URL" /opt/tutortrack/app-src
-            fi
-            cd /opt/tutortrack/app-src
-            git fetch origin
-            git checkout "$BRANCH_REF" 2>/dev/null || git checkout main
-            git reset --hard "origin/$BRANCH_REF" 2>/dev/null || git reset --hard origin/main
-        env:
-          BRANCH_REF: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ github.event.pull_request.head.ref }}
+
+      - name: Sync codebase to Hetzner VPS
+        if: steps.mode.outputs.action == 'create'
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.HETZNER_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p 22 "${{ secrets.HETZNER_HOST }}" >> ~/.ssh/known_hosts
+          rsync -avz -e "ssh -i ~/.ssh/id_ed25519" \
+            --delete \
+            --exclude '.git/' \
+            --exclude 'venv/' \
+            --exclude 'node_modules/' \
+            --exclude '.env' \
+            --exclude 'instance/' \
+            --exclude '*.db' \
+            --exclude '*.log' \
+            ./ root@${{ secrets.HETZNER_HOST }}:/opt/tutortrack/app-src/
 
       - name: Create preview instance
         if: steps.mode.outputs.action == 'create'
