@@ -421,6 +421,98 @@ def _ensure_student_access_token(app):
         app.logger.error("[schema-guard] Student token check skipped: %s", e)
 
 
+def _ensure_institute_and_missing_columns(app):
+    """Idempotent runtime guard: ensure all new multi-tenancy/institute columns 
+    and other missing columns exist on existing tables.
+    """
+    try:
+        from sqlalchemy import inspect, text
+        insp = inspect(db.engine)
+        existing_tables = set(insp.get_table_names())
+        dialect = db.engine.dialect.name
+
+        targets = [
+            # users table
+            ('users', 'uuid', 'VARCHAR(36)', 'VARCHAR(36)'),
+            ('users', 'display_name', 'VARCHAR(150)', 'VARCHAR(150)'),
+            ('users', 'app_metadata_json', 'TEXT', 'TEXT'),
+            ('users', 'trial_started_at', 'TIMESTAMP', 'TIMESTAMP'),
+            ('users', 'created_at', 'TIMESTAMP', 'TIMESTAMP'),
+            ('users', 'student_code', 'VARCHAR(12)', 'VARCHAR(12)'),
+            ('users', 'linked_teacher_id', 'INTEGER REFERENCES users(id)', 'INTEGER'),
+            ('users', 'linked_batch_id', 'INTEGER REFERENCES batches(id)', 'INTEGER'),
+            ('users', 'linked_at', 'TIMESTAMP', 'TIMESTAMP'),
+            ('users', 'parent_guardian_email', 'VARCHAR(255)', 'VARCHAR(255)'),
+            ('users', 'age', 'INTEGER', 'INTEGER'),
+            ('users', 'primary_institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
+            ('users', 'institute_admin_of', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
+
+            # course_classes table
+            ('course_classes', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
+
+            # batches table
+            ('batches', 'is_dormant', 'BOOLEAN NOT NULL DEFAULT FALSE', 'BOOLEAN NOT NULL DEFAULT 0'),
+            ('batches', 'dormant_until', 'DATE', 'DATE'),
+            ('batches', 'dormant_allowance_used', 'INTEGER NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'),
+            ('batches', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
+
+            # student_profiles table
+            ('student_profiles', 'has_deep_insight', 'BOOLEAN NOT NULL DEFAULT FALSE', 'BOOLEAN NOT NULL DEFAULT 0'),
+            ('student_profiles', 'date_of_birth', 'DATE', 'DATE'),
+            ('student_profiles', 'created_at', 'TIMESTAMP', 'TIMESTAMP'),
+            ('student_profiles', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
+
+            # fee_ledger table
+            ('fee_ledger', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
+
+            # attendance table
+            ('attendance', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
+
+            # exams table
+            ('exams', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
+
+            # scores table
+            ('scores', 'exam_section_id', 'INTEGER REFERENCES exam_sections(id) ON DELETE SET NULL', 'INTEGER'),
+            ('scores', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
+
+            # homeworks table
+            ('homeworks', 'resource_url', 'VARCHAR(500)', 'VARCHAR(500)'),
+            ('homeworks', 'topic_name', 'VARCHAR(200)', 'VARCHAR(200)'),
+            ('homeworks', 'created_at', 'TIMESTAMP', 'TIMESTAMP'),
+            ('homeworks', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
+
+            # class_sessions table
+            ('class_sessions', 'topic_id', 'INTEGER REFERENCES topics(id) ON DELETE SET NULL', 'INTEGER'),
+            ('class_sessions', 'portion_notes', 'TEXT', 'TEXT'),
+            ('class_sessions', 'is_final_lesson', 'BOOLEAN NOT NULL DEFAULT FALSE', 'BOOLEAN NOT NULL DEFAULT 0'),
+        ]
+
+        for table, column, pg_type, sqlite_type in targets:
+            if table not in existing_tables:
+                continue
+            cols = {c['name'] for c in insp.get_columns(table)}
+            if column in cols:
+                continue
+            try:
+                coltype = pg_type if dialect == 'postgresql' else sqlite_type
+                with db.engine.begin() as conn:
+                    if dialect == 'postgresql':
+                        conn.execute(text(
+                            f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {coltype}"
+                        ))
+                    else:
+                        conn.execute(text(
+                            f"ALTER TABLE {table} ADD COLUMN {column} {coltype}"
+                        ))
+                app.logger.warning(
+                    "[schema-guard] Added missing column %s.%s (%s).", table, column, coltype
+                )
+            except Exception as ddl_err:
+                app.logger.error("[schema-guard] Failed to add column %s.%s: %s", table, column, ddl_err)
+    except Exception as e:
+        app.logger.error("[schema-guard] Skipped institute columns check: %s", e)
+
+
 def create_app(test_config=None):
     root_path = os.path.dirname(os.path.abspath(__file__))
     app = Flask(__name__, 
@@ -521,6 +613,7 @@ def create_app(test_config=None):
             _ensure_plan_columns(app)
             _ensure_consent_columns(app)
             _ensure_student_access_token(app)
+            _ensure_institute_and_missing_columns(app)
     csrf.init_app(app)
     limiter.init_app(app)
     mail.init_app(app)
