@@ -39,7 +39,7 @@ jobs:
           key: ${{ secrets.HETZNER_SSH_KEY }}
           port: 22
           command_timeout: 5m
-          script: bash /opt/tutortrack/app-src/deploy/deploy.sh
+          script: bash /opt/tutortrack/deploy/deploy.sh
 
   notify:
     name: Notify via n8n

@@ -1,0 +1,63 @@
+# .github/workflows/ci-checks.yml
+name: CI Safety Checks
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  ci-checks:
+    name: Safety and Testing Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip' # Speeds up consecutive builds by caching installed packages
+
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+
+      - name: Install dependencies
+        run: |
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          else
+            echo "requirements.txt not found, skipping dependency installation."
+          fi
+
+      - name: Install flake8
+        run: pip install flake8
+
+      - name: Run flake8 (critical checks)
+        run: |
+          # E9 checks for syntax errors
+          # F63 checks for bad comparison operations
+          # F7 checks for control statements (like break/continue outside loops)
+          # F82 checks for undefined names (which crash the server at runtime)
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+
+      - name: Run flake8 (style and syntax warnings)
+        run: |
+          # General warnings and styles. We treat them as non-blocking warnings (exit-zero) for now.
+          flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+      - name: Run automated test suite (pytest)
+        # We run the tests if pytest is present in the environment.
+        # This acts as both a placeholder and an active test runner.
+        run: |
+          if command -v pytest &> /dev/null; then
+            pytest
+          else
+            echo "pytest command not found. Skipping tests."
+          fi
