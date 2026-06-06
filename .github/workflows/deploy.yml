@@ -68,6 +68,7 @@ jobs:
     if: always()
     steps:
       - name: Send deployment notification
+        continue-on-error: true
         env:
           N8N_URL: ${{ secrets.N8N_DEPLOY_WEBHOOK_URL }}
           N8N_SECRET: ${{ secrets.N8N_DEPLOY_SECRET }}

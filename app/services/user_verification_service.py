@@ -20,7 +20,6 @@ class UserVerificationService:
         user_id = payload.get("user_id")
         email = payload.get("email", "").strip().lower()
         email_verified = bool(payload.get("email_verified", False))
-        phone_number = payload.get("phone_number", "").strip()
         name = payload.get("name", "").strip()
         payload.get("coaching_name", "").strip()
         signup_source = payload.get("signup_source", "Email/Password")
