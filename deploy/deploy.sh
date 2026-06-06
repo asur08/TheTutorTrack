@@ -4,17 +4,30 @@
 set -euo pipefail
 
 APP_DIR="/opt/tutortrack"
+APP_SRC_DIR="/opt/tutortrack/app-src"
 LOG="/opt/tutortrack/deploy.log"
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG"; }
 
-log "=== Deploy started — $(git -C "$APP_DIR" rev-parse --short HEAD 2>/dev/null || echo 'unknown') ==="
+log "=== Deploy started — $(git -C "$APP_SRC_DIR" rev-parse --short HEAD 2>/dev/null || echo 'unknown') ==="
 
-cd "$APP_DIR"
+cd "$APP_SRC_DIR"
 
-log "Fetching latest code and resetting local changes..."
+log "Fetching latest code and resetting local changes in source directory..."
 git fetch origin
 git reset --hard origin/main
+
+log "Syncing files to active application directory..."
+# Sync files while protecting active session database, venv, .env, and logs
+rsync -a --delete \
+  --exclude 'venv/' \
+  --exclude '.env' \
+  --exclude 'instance/' \
+  --exclude '*.db' \
+  --exclude '*.log' \
+  "$APP_SRC_DIR/" "$APP_DIR/"
+
+cd "$APP_DIR"
 
 log "Activating virtualenv and upgrading dependencies..."
 source venv/bin/activate
@@ -55,4 +68,5 @@ done
 
 log "ERROR: Health check failed after 30s."
 exit 1
+
 
