@@ -5,6 +5,7 @@ import os
 import secrets
 import urllib.parse
 from typing import Optional
+import re as _re
 
 import pytz
 from flask import current_app, render_template, request
@@ -31,7 +32,6 @@ def is_safe_url(target: Optional[str]) -> bool:
 # Password strength
 # ---------------------------------------------------------------------------
 
-import re as _re
 
 _COMMON_PASSWORDS = frozenset({
     "password", "12345678", "123456789", "1234567890", "qwerty123",

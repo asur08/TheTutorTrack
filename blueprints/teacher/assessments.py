@@ -9,7 +9,7 @@ from flask import request, redirect, url_for, flash, abort, current_app
 from flask_login import login_required, current_user
 
 from app import (
-    Batch, Homework, HomeworkStatus, Student, StudentProfile,
+    Batch, CourseClass, Homework, HomeworkStatus, Student, StudentProfile,
     TestRecord, db, supabase_client,
 )
 from app.services import DataScopingService

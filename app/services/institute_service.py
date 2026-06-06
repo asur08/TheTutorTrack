@@ -235,7 +235,7 @@ class InstituteService:
                 other_membership = InstituteTeacher.query.filter(
                     InstituteTeacher.institute_id != institute_id,
                     InstituteTeacher.user_id == user_id,
-                    InstituteTeacher.is_active == True
+                    InstituteTeacher.is_active
                 ).first()
                 user.primary_institute_id = other_membership.institute_id if other_membership else None
 

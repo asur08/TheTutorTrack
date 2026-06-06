@@ -1,11 +1,10 @@
 """Institute dashboard route."""
 
-import datetime
-from flask import render_template, redirect, url_for
+from flask import render_template
 from flask_login import login_required, current_user
 
 from app.extensions import db
-from app.models import Institute, InstituteTeacher, StudentProfile, Attendance, FeeLedger, CourseClass, Batch
+from app.models import Institute, InstituteTeacher, StudentProfile, Attendance, FeeLedger, CourseClass
 from app.decorators import institute_admin_required
 from . import bp
 

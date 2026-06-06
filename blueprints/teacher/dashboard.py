@@ -4,7 +4,7 @@ import datetime
 from flask import render_template, redirect, url_for
 from flask_login import login_required, current_user
 
-from app import ClassSchedule, CourseClass, FeeLedger, TeacherCode, db, to_ist
+from app import ClassSchedule, FeeLedger, TeacherCode, db, to_ist
 from app.services import DataScopingService
 from . import bp
 

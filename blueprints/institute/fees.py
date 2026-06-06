@@ -4,7 +4,7 @@ from flask import render_template
 from flask_login import login_required, current_user
 
 from app.extensions import db
-from app.models import Institute, FeeLedger, InstituteTeacher
+from app.models import Institute, FeeLedger
 from app.decorators import institute_admin_required
 from . import bp
 

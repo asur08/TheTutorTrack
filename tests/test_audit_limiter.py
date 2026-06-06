@@ -1,6 +1,5 @@
 import pytest
-import datetime
-from app import User, CourseClass, Batch, AuditLog, ClassSchedule, db
+from app import User, CourseClass, Batch, AuditLog, ClassSchedule
 from werkzeug.security import generate_password_hash
 
 def _make_teacher(db, username):

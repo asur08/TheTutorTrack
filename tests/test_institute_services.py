@@ -2,12 +2,11 @@
 
 import datetime
 import pytest
-from flask import Response, make_response
 from werkzeug.security import generate_password_hash
 
-from app.models import Institute, InstituteTeacher, InstituteInvitation, User, CourseClass
-from app.services import InstituteService, DataScopingService, SubscriptionService
-from app.plan_limits import can_create_course, can_add_student, get_plan_config
+from app.models import InstituteTeacher, User, CourseClass
+from app.services import InstituteService, SubscriptionService
+from app.plan_limits import can_create_course, get_plan_config
 
 
 @pytest.fixture()
@@ -215,7 +214,7 @@ class TestInstituteDecorators:
     def test_institute_admin_required_allows_admin(self, app_with_institute_routes, db):
         client = app_with_institute_routes.test_client()
         admin = _make_user(db, "dec_admin_allowed")
-        inst = InstituteService.create_institute("Dec Allowed Inst", admin.id)
+        InstituteService.create_institute("Dec Allowed Inst", admin.id)
         
         _login(client, admin)
         resp = client.get("/test-inst-admin")
@@ -228,7 +227,7 @@ class TestInstituteDecorators:
         inst1 = InstituteService.create_institute("Inst 1", admin1.id)
         
         admin2 = _make_user(db, "admin2")
-        inst2 = InstituteService.create_institute("Inst 2", admin2.id)
+        InstituteService.create_institute("Inst 2", admin2.id)
         
         # Class owned by Inst 1
         course = CourseClass(grade_level=10, subject="Math", user_id=admin1.id, institute_id=inst1.id)

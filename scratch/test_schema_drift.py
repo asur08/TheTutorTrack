@@ -80,8 +80,8 @@ setup_drifted_db()
 # Now run the Flask app and test querying User / dashboard
 os.environ['DATABASE_URL'] = f'sqlite:///{os.path.abspath(DB_PATH)}'
 
-from app import create_app, db
-from app.models import User
+from app import create_app  # noqa: E402
+from app.models import User  # noqa: E402
 
 app = create_app()
 
@@ -90,7 +90,7 @@ with app.app_context():
     try:
         user = User.query.filter_by(username="matharcade2025@gmail.com").first()
         print("Successfully queried User:", user)
-    except Exception as e:
+    except Exception:
         print("Querying User failed:")
         import traceback
         traceback.print_exc()
@@ -105,6 +105,6 @@ with app.app_context():
         print(f"Status Code: {resp.status_code}")
         if resp.status_code == 500:
             print(resp.text[:1000])
-    except Exception as e:
+    except Exception:
         import traceback
         traceback.print_exc()

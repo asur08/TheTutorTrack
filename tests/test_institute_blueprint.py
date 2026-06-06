@@ -1,10 +1,8 @@
 """Tests for Phase 3: Institute blueprint and routing views."""
 
-import pytest
-from flask import url_for
 from werkzeug.security import generate_password_hash
 
-from app.models import Institute, InstituteTeacher, InstituteInvitation, User
+from app.models import InstituteTeacher, InstituteInvitation, User
 from app.services import InstituteService
 
 
@@ -52,7 +50,7 @@ def test_non_admin_forbidden(client, db):
 def test_dashboard_success(client, db):
     """Verify that institute admin can access the dashboard."""
     admin = _make_user(db, "dashboard_admin")
-    inst = InstituteService.create_institute("Super Institute", admin.id)
+    InstituteService.create_institute("Super Institute", admin.id)
     
     _login(client, admin)
     resp = client.get("/institute/dashboard")
@@ -174,7 +172,7 @@ def test_settings_update(client, db):
 def test_billing_and_analytics_views(client, db):
     """Verify billing and analytics views load correctly."""
     admin = _make_user(db, "billing_admin")
-    inst = InstituteService.create_institute("Billing Inst", admin.id)
+    InstituteService.create_institute("Billing Inst", admin.id)
     
     _login(client, admin)
     

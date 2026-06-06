@@ -4,8 +4,7 @@ import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from app import create_app, db
-from app.models import User, CourseClass, TeacherCode
-from flask import url_for
+from app.models import User, CourseClass
 
 def run_debug():
     app = create_app({'TESTING': True, 'WTF_CSRF_ENABLED': False, 'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:'})
@@ -55,7 +54,7 @@ def run_debug():
             if resp.status_code == 500:
                 print("--- Error Page Output ---")
                 print(resp.text[:1000])
-        except Exception as e:
+        except Exception:
             import traceback
             print("Exception raised:")
             traceback.print_exc()

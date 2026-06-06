@@ -1,10 +1,8 @@
 """Tests for Phase 4 & 5: Multi-tenant data scoping and authorization checks."""
 
-import pytest
-from flask import url_for
 from werkzeug.security import generate_password_hash
 
-from app.models import Institute, InstituteTeacher, CourseClass, Batch, StudentProfile, User
+from app.models import InstituteTeacher, CourseClass, Batch, StudentProfile, User
 from app.services import InstituteService, DataScopingService
 
 

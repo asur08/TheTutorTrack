@@ -35,7 +35,7 @@ def analytics():
     ).count()
     completed_hw = db.session.query(HomeworkStatus).join(Homework).filter(
         Homework.institute_id == inst_id,
-        HomeworkStatus.is_completed == True
+        HomeworkStatus.is_completed
     ).count()
     hw_completion_pct = round((completed_hw / total_hw) * 100) if total_hw > 0 else 0
 

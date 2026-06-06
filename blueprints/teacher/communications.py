@@ -8,7 +8,7 @@ import datetime
 from flask import render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 
-from app import CourseClass, ParentInteraction, StudentPost, StudentProfile, db
+from app import CourseClass, ParentInteraction, StudentPost, StudentProfile
 from app.services import DataScopingService
 from app.helpers import safe_commit
 from . import bp
