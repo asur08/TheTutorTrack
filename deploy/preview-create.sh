@@ -18,7 +18,6 @@ SAFE=$(echo "$BRANCH" \
 PREVIEW_DIR="/opt/previews/$SAFE"
 PORT_MIN=8100
 PORT_MAX=8199
-REPO_URL=$(git -C /opt/tutortrack/app-src remote get-url origin)
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 
