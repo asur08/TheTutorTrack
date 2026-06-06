@@ -709,7 +709,6 @@ def create_app(test_config=None):
         app.logger.warning("[security] flask-talisman not installed; security headers OFF")
 
     # --- Clients ---
-    global gemini_client, supabase_client
     
     gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if gemini_key:
