@@ -11,11 +11,15 @@ log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG"; }
 
 log "=== Deploy started — $(git -C "$APP_SRC_DIR" rev-parse --short HEAD 2>/dev/null || echo 'unknown') ==="
 
-cd "$APP_SRC_DIR"
-
-log "Fetching latest code and resetting local changes in source directory..."
-git fetch origin
-git reset --hard origin/main
+if git -C "$APP_SRC_DIR" rev-parse --is-inside-work-tree &>/dev/null; then
+  cd "$APP_SRC_DIR"
+  log "Fetching latest code and resetting local changes in source directory..."
+  git fetch origin
+  git reset --hard origin/main
+else
+  log "Source directory is not a valid git repository (synced directly). Cleaning up any stale .git and skipping git commands."
+  rm -rf "$APP_SRC_DIR/.git"
+fi
 
 log "Syncing files to active application directory..."
 # Sync files while protecting active session database, venv, .env, and logs.

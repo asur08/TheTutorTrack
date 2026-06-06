@@ -38,7 +38,22 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref }}
 
-      - name: Sync codebase to Hetzner VPS
+      - name: Compute safe branch name
+        if: steps.mode.outputs.action == 'create'
+        id: slug
+        env:
+          BRANCH_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          SAFE=$(echo "$BRANCH_REF" \
+            | tr '[:upper:]' '[:lower:]' \
+            | tr '/' '-' \
+            | tr '_' '-' \
+            | sed 's/[^a-z0-9-]//g' \
+            | cut -c1-40 \
+            | sed 's/-*$//')
+          echo "safe_name=$SAFE" >> "$GITHUB_OUTPUT"
+
+      - name: Sync codebase to Hetzner VPS preview directory
         if: steps.mode.outputs.action == 'create'
         run: |
           mkdir -p ~/.ssh
@@ -54,7 +69,7 @@ jobs:
             --exclude 'instance/' \
             --exclude '*.db' \
             --exclude '*.log' \
-            ./ root@${{ secrets.HETZNER_HOST }}:/opt/tutortrack/app-src/
+            ./ root@${{ secrets.HETZNER_HOST }}:/opt/previews/${{ steps.slug.outputs.safe_name }}/
 
       - name: Create preview instance
         if: steps.mode.outputs.action == 'create'
@@ -66,24 +81,9 @@ jobs:
           port: 22
           command_timeout: 5m
           envs: BRANCH_REF
-          script: bash /opt/tutortrack/app-src/deploy/preview-create.sh "$BRANCH_REF"
+          script: bash /opt/previews/${{ steps.slug.outputs.safe_name }}/deploy/preview-create.sh "$BRANCH_REF"
         env:
           BRANCH_REF: ${{ github.event.pull_request.head.ref }}
-
-      - name: Compute safe branch name
-        if: steps.mode.outputs.action == 'create'
-        id: slug
-        env:
-          BRANCH_REF: ${{ github.event.pull_request.head.ref }}
-        run: |
-          SAFE=$(echo "$BRANCH_REF" \
-            | tr '[:upper:]' '[:lower:]' \
-            | tr '/' '-' \
-            | tr '_' '-' \
-            | sed 's/[^a-z0-9-]//g' \
-            | cut -c1-40 \
-            | sed 's/-*$//')
-          echo "safe_name=$SAFE" >> "$GITHUB_OUTPUT"
 
       - name: Post preview URL on PR
         if: steps.mode.outputs.action == 'create'

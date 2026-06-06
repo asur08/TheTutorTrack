@@ -36,6 +36,8 @@ find_free_port() {
     exit 1
 }
 
+# REPO_URL is no longer needed since the codebase is directly synced via rsync
+
 log "Creating preview for branch '$BRANCH' (safe: '$SAFE')..."
 
 # ── Kill any existing gunicorn for this preview ──────────────────────────
@@ -57,17 +59,10 @@ pkill -f "$PREVIEW_DIR" 2>/dev/null || true
 sleep 1
 
 # ── Checkout ───────────────────────────────────────────────────────────────
-if [ -d "$PREVIEW_DIR/.git" ]; then
-    log "Updating existing checkout..."
-    cd "$PREVIEW_DIR"
-    git fetch origin
-    git checkout "$BRANCH" 2>/dev/null || git checkout -b "$BRANCH" "origin/$BRANCH"
-    git reset --hard "origin/$BRANCH"
-else
-    log "Cloning branch '$BRANCH'..."
-    git clone --branch "$BRANCH" --depth 1 "$REPO_URL" "$PREVIEW_DIR"
-    cd "$PREVIEW_DIR"
-fi
+# The codebase is already synced directly to $PREVIEW_DIR via rsync in GitHub Actions
+log "Navigating to synced codebase at $PREVIEW_DIR..."
+mkdir -p "$PREVIEW_DIR"
+cd "$PREVIEW_DIR"
 
 # ── Python env ────────────────────────────────────────────────────────────
 log "Setting up virtualenv..."
