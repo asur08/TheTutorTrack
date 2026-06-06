@@ -45,7 +45,8 @@ jobs:
             if [ ! -d "/opt/tutortrack/app-src/.git" ]; then
               echo "Re-initializing /opt/tutortrack/app-src as a git clone..."
               rm -rf /opt/tutortrack/app-src
-              git clone https://github.com/asur08/TutorTrack-AI.git /opt/tutortrack/app-src
+              REPO_URL=$(git -C /opt/tutortrack remote get-url origin)
+              git clone "$REPO_URL" /opt/tutortrack/app-src
             fi
             cd /opt/tutortrack/app-src
             git fetch origin
