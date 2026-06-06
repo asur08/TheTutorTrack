@@ -509,6 +509,35 @@ def _ensure_institute_and_missing_columns(app):
                 )
             except Exception as ddl_err:
                 app.logger.error("[schema-guard] Failed to add column %s.%s: %s", table, column, ddl_err)
+
+        # Create indexes for multi-tenancy columns if the table exists
+        index_queries = [
+            ('users', 'idx_users_primary_institute_id', 'users(primary_institute_id)'),
+            ('users', 'idx_users_institute_admin_of', 'users(institute_admin_of)'),
+            ('course_classes', 'idx_course_classes_institute_id', 'course_classes(institute_id)'),
+            ('batches', 'idx_batches_institute_id', 'batches(institute_id)'),
+            ('student_profiles', 'idx_student_profiles_institute_id', 'student_profiles(institute_id)'),
+            ('fee_ledger', 'idx_fee_ledger_institute_id', 'fee_ledger(institute_id)'),
+            ('attendance', 'idx_attendance_institute_id', 'attendance(institute_id)'),
+            ('exams', 'idx_exams_institute_id', 'exams(institute_id)'),
+            ('scores', 'idx_scores_institute_id', 'scores(institute_id)'),
+            ('homeworks', 'idx_homeworks_institute_id', 'homeworks(institute_id)'),
+            ('institute_invitations', 'idx_institute_invitations_institute_id', 'institute_invitations(institute_id)'),
+        ]
+
+        for table, index_name, target_expr in index_queries:
+            if table not in existing_tables:
+                continue
+            try:
+                with db.engine.begin() as conn:
+                    conn.execute(text(
+                        f"CREATE INDEX IF NOT EXISTS {index_name} ON {target_expr}"
+                    ))
+                app.logger.warning(
+                    "[schema-guard] Ensured index %s ON %s.", index_name, target_expr
+                )
+            except Exception as idx_err:
+                app.logger.error("[schema-guard] Failed to create index %s: %s", index_name, idx_err)
     except Exception as e:
         app.logger.error("[schema-guard] Skipped institute columns check: %s", e)
 

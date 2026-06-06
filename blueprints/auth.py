@@ -407,6 +407,36 @@ def verify(user_id):
                 flash('Verification failed. Please try again.', 'error')
                 return redirect(url_for('auth.verify', user_id=user_id))
 
+            # Run risk-based verification for teacher signups
+            if user.role == 'teacher':
+                try:
+                    from app.services.user_verification_service import UserVerificationService
+                    vr = UserVerificationService.evaluate_registration({
+                        'user_id': user.id,
+                        'email': user.username,
+                        'email_verified': True,
+                        'phone_number': '',
+                        'name': user.display_name or user.username,
+                        'coaching_name': user.institute_name or '',
+                        'signup_source': 'Email/Password',
+                    })
+                    meta = dict(user.app_metadata or {})
+                    meta['verification_status'] = vr['assigned_status']
+                    meta['risk_assessment'] = vr['risk_assessment']
+                    meta['verification_reasoning'] = vr['reasoning']
+                    user.app_metadata = meta
+                    user.account_status = vr['assigned_status'].lower()
+                    # Auto-approve only Verified teachers; Sandbox stays pending
+                    if vr['assigned_status'] == 'Verified':
+                        user.is_approved = True
+                    safe_commit()
+                    log.info(
+                        "UserVerification[email/otp]: user=%s status=%s risk=%s",
+                        user.username, vr['assigned_status'], vr['risk_assessment']
+                    )
+                except Exception as _vr_err:
+                    log.warning("UserVerification skipped for %s: %s", user.username, _vr_err)
+
             # Notify parent for self-registered students
             if user.role == 'student' and user.parent_guardian_email:
                 try:
@@ -646,6 +676,36 @@ def auth_google_callback():
             if not safe_commit():
                 flash('Failed to create account. Please try again.', 'error')
                 return redirect(url_for('auth.login'))
+
+            # Run risk-based verification for new teacher OAuth signups
+            if role == 'teacher':
+                try:
+                    from app.services.user_verification_service import UserVerificationService
+                    vr = UserVerificationService.evaluate_registration({
+                        'user_id': user.id,
+                        'email': email,
+                        'email_verified': True,
+                        'phone_number': '',
+                        'name': user_info.get('name', email),
+                        'coaching_name': '',
+                        'signup_source': 'Google OAuth',
+                    })
+                    meta = dict(user.app_metadata or {})
+                    meta['verification_status'] = vr['assigned_status']
+                    meta['risk_assessment'] = vr['risk_assessment']
+                    meta['verification_reasoning'] = vr['reasoning']
+                    user.app_metadata = meta
+                    user.account_status = vr['assigned_status'].lower()
+                    # Auto-approve Verified teachers (custom/trusted domain via OAuth)
+                    if vr['assigned_status'] == 'Verified':
+                        user.is_approved = True
+                    safe_commit()
+                    log.info(
+                        "UserVerification[google-oauth]: user=%s status=%s risk=%s",
+                        email, vr['assigned_status'], vr['risk_assessment']
+                    )
+                except Exception as _vr_err:
+                    log.warning("UserVerification skipped for %s: %s", email, _vr_err)
         else:
             session.pop('oauth_role', None)
             meta = user.app_metadata or {}

@@ -146,23 +146,52 @@
             <thead>
                 <tr class="bg-zinc-50 border-b border-zinc-100">
                     <th class="py-5 px-8 tagline">Teacher Identity</th>
-                    <th class="py-5 px-8 tagline">Referral Context</th>
-                    <th class="py-5 px-8 text-right tagline">Operation</th>
+                    <th class="py-5 px-8 tagline">Risk Level</th>
+                    <th class="py-5 px-8 tagline">Verification Reasoning</th>
+                    <th class="py-5 px-8 tagline">Referral</th>
+                    <th class="py-5 px-8 text-right tagline">Action</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-zinc-50">
                 {% for teacher in pending_teachers %}
+                {% set risk = teacher.app_metadata.get('risk_assessment', '') %}
+                {% set reasoning = teacher.app_metadata.get('verification_reasoning', '—') %}
                 <tr class="group hover:bg-zinc-50/50 transition-colors">
                     <td class="py-6 px-8">
                         <div class="flex items-center gap-4">
                             <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-sm font-black text-amber-600">
                                 {{ teacher.username[0]|upper }}
                             </div>
-                            <span class="text-sm font-bold text-zinc-900">{{ teacher.username }}</span>
+                            <div>
+                                <span class="text-sm font-bold text-zinc-900">{{ teacher.username }}</span>
+                                {% if teacher.display_name %}
+                                <p class="text-xs text-zinc-400 mt-0.5">{{ teacher.display_name }}</p>
+                                {% endif %}
+                            </div>
                         </div>
                     </td>
+                    <td class="py-6 px-8">
+                        {% if risk == 'High' %}
+                        <span class="inline-flex items-center gap-1.5 bg-red-50 text-red-600 text-[10px] font-black uppercase px-3 py-1 rounded-lg border border-red-100">
+                            <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>High
+                        </span>
+                        {% elif risk == 'Medium' %}
+                        <span class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-600 text-[10px] font-black uppercase px-3 py-1 rounded-lg border border-amber-100">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Medium
+                        </span>
+                        {% elif risk == 'Low' %}
+                        <span class="inline-flex items-center gap-1.5 bg-green-50 text-green-600 text-[10px] font-black uppercase px-3 py-1 rounded-lg border border-green-100">
+                            <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>Low
+                        </span>
+                        {% else %}
+                        <span class="text-[10px] font-bold text-zinc-400 uppercase">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="py-6 px-8 max-w-xs">
+                        <p class="text-xs text-zinc-500 font-medium leading-relaxed">{{ reasoning }}</p>
+                    </td>
                     <td class="py-6 px-8 text-xs font-bold text-zinc-500 uppercase tracking-widest">
-                        {{ teacher.referred_by or 'None' }}
+                        {{ teacher.referred_by or '—' }}
                     </td>
                     <td class="py-6 px-8 text-right">
                         <form action="{{ url_for('admin.approve_teacher', teacher_id=teacher.id) }}" method="POST">
