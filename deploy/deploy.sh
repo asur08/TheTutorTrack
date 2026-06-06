@@ -36,6 +36,10 @@ rsync -a --delete \
 cd "$APP_DIR"
 
 log "Activating virtualenv and upgrading dependencies..."
+if [ ! -d "venv" ] || [ ! -f "venv/bin/activate" ]; then
+  log "Virtualenv not found or broken in $APP_DIR. Recreating virtualenv..."
+  python3 -m venv venv
+fi
 source venv/bin/activate
 pip install -r requirements.txt --quiet
 
