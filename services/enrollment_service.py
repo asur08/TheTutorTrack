@@ -79,6 +79,7 @@ def enroll_student_to_batch(
         parent_phone=parent_phone or None,
         family_access_code=family_code,
         account_status="pending",
+        institute_id=teacher.primary_institute_id,
     )
     db.session.add(sp)
 
@@ -209,6 +210,7 @@ def bulk_enroll_from_csv(
             batch_id=batch.id,
             family_access_code=family_code,
             account_status="pending",
+            institute_id=teacher.primary_institute_id,
         )
         db.session.add(sp)
         success_count += 1
@@ -288,6 +290,7 @@ def link_student_by_code(
                 family_access_code=family_code,
                 account_status="active",
                 age=student_user.age,
+                institute_id=teacher.primary_institute_id,
             )
             db.session.add(sp)
 
@@ -321,7 +324,8 @@ def approve_enrollment(teacher: User, enrollment_id: int) -> tuple[bool, str]:
     if not enrollment:
         return False, "Enrollment request not found."
 
-    if str(enrollment.course.user_id) != str(teacher.id):
+    from app.services import DataScopingService
+    if not DataScopingService.has_resource_access(teacher, CourseClass, enrollment.course.id):
         return False, "Access denied."
 
     enrollment.status = "approved"
@@ -347,7 +351,8 @@ def reject_enrollment(teacher: User, enrollment_id: int) -> tuple[bool, str]:
     if not enrollment:
         return False, "Enrollment request not found."
 
-    if str(enrollment.course.user_id) != str(teacher.id):
+    from app.services import DataScopingService
+    if not DataScopingService.has_resource_access(teacher, CourseClass, enrollment.course.id):
         return False, "Access denied."
 
     db.session.delete(enrollment)
@@ -374,7 +379,8 @@ def remove_student(teacher: User, student_id: int) -> tuple[bool, str]:
     sp = StudentProfile.query.filter_by(id=student_id).first()
     if sp:
         batch = db.session.get(Batch, sp.batch_id)
-        if batch and batch.course_class and str(batch.course_class.user_id) == str(teacher.id):
+        from app.services import DataScopingService
+        if batch and batch.course_class and DataScopingService.has_resource_access(teacher, CourseClass, batch.course_class_id):
             name = sp.name
             db.session.delete(sp)
             if not safe_commit():
@@ -385,7 +391,8 @@ def remove_student(teacher: User, student_id: int) -> tuple[bool, str]:
     # 2. Legacy course-based student
     std = Student.query.filter_by(id=student_id).first()
     if std:
-        if std.course and str(std.course.user_id) == str(teacher.id):
+        from app.services import DataScopingService
+        if std.course and DataScopingService.has_resource_access(teacher, CourseClass, std.course_id):
             name = std.name
             db.session.delete(std)
             if not safe_commit():

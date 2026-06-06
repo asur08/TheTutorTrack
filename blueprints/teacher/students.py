@@ -14,6 +14,7 @@ from app import (
     Batch, CourseClass, StudentProfile,
     StudentRoster, User, db,
 )
+from app.services import DataScopingService
 from app.helpers import safe_commit
 from services.enrollment_service import (
     approve_enrollment,
@@ -55,7 +56,7 @@ def student_records():
             if not batch:
                 return jsonify({"error": "Bad Request", "message": f"Batch with ID {batch_id} not found"}), 400
 
-            if str(batch.course_class.user_id) != str(current_user.id):
+            if not DataScopingService.has_resource_access(current_user, Batch, batch_id):
                 return jsonify({"error": "Forbidden", "message": "You do not have permission to modify this batch"}), 403
 
             student_name = data.get('student_name', '')
@@ -82,7 +83,7 @@ def student_records():
             current_app.logger.error("Error in student-records POST: %s", e, exc_info=True)
             return jsonify({"error": "Internal Server Error", "message": "An unexpected error occurred while processing the request"}), 500
 
-    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
+    courses = DataScopingService.scope_courses(current_user).all()
     all_students = []
     for c in courses:
         all_students.extend(c.students)
@@ -95,7 +96,7 @@ def student_records():
 def add_student(course_id):
     # VULN-01 FIX: explicit role + ownership check prevents IDOR.
     course = CourseClass.query.get_or_404(course_id)
-    if current_user.role != 'teacher' or str(course.user_id) != str(current_user.id):
+    if current_user.role != 'teacher' or not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
         return "Unauthorized", 403
 
     name = request.form.get('student_name', '').strip()
@@ -116,7 +117,7 @@ def add_student_to_batch(batch_id):
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     batch = Batch.query.get_or_404(batch_id)
-    if str(batch.course_class.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
         return "Unauthorized", 403
 
     name = request.form.get('student_name', '').strip()
@@ -138,7 +139,7 @@ def bulk_onboard(batch_id):
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     batch = Batch.query.get_or_404(batch_id)
-    if str(batch.course_class.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
         return "Unauthorized", 403
 
     if current_user.plan_type not in ['center', 'enterprise']:
@@ -234,8 +235,20 @@ def assign_roster_student():
         return jsonify({"error": "Bad Request", "details": "Missing roster_id in payload"}), 400
 
     entry = StudentRoster.query.get_or_404(roster_id)
+    
+    same_inst = False
     if str(entry.teacher_id) != str(current_user.id):
-        return "Unauthorized", 403
+        from app.models import InstituteTeacher
+        if current_user.primary_institute_id:
+            other_teacher_membership = InstituteTeacher.query.filter_by(
+                institute_id=current_user.primary_institute_id,
+                user_id=entry.teacher_id,
+                is_active=True
+            ).first()
+            if other_teacher_membership:
+                same_inst = True
+        if not same_inst:
+            return "Unauthorized", 403
 
     profile = StudentProfile.query.filter_by(parent_id=entry.student_id, batch_id=batch_id).first()
     if not profile and batch_id:
@@ -249,7 +262,8 @@ def assign_roster_student():
                 batch_id=batch_id,
                 parent_id=entry.student_id,
                 family_access_code=code,
-                account_status='active'
+                account_status='active',
+                institute_id=current_user.primary_institute_id
             )
             db.session.add(profile)
 
@@ -265,7 +279,7 @@ def link_student_by_code(batch_id):
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     batch = Batch.query.get_or_404(batch_id)
-    if str(batch.course_class.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
         return "Unauthorized", 403
 
     student_code = request.form.get('student_code', '').strip().upper()
@@ -296,9 +310,7 @@ def export_students_csv():
         )
         return redirect(url_for('teacher.teacher_dashboard'))
 
-    courses = CourseClass.query.filter(
-        db.cast(CourseClass.user_id, db.String) == str(current_user.id)
-    ).all()
+    courses = DataScopingService.scope_courses(current_user).all()
 
     output = io.StringIO()
     writer = csv.writer(output)

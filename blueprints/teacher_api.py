@@ -12,6 +12,7 @@ from sqlalchemy.orm import joinedload
 import datetime
 
 from app import Attendance, Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, QuizAttempt, StudentBadge, StudentProfile, StudentRoster, SyllabusTopic, TestScore, Topic, db, parse_ist, send_report_email, send_smart_email, to_ist, to_utc
+from app.services import DataScopingService
 from services.ai_service import call_gemini, AIUnavailableError
 from app.helpers import safe_commit, safe_int
 from services.report_pdf import generate_monthly_report_pdf
@@ -41,13 +42,13 @@ def schedule_create():
             course_id = int(batch_id.replace('course_', ''))
             
             # Verify ownership of the course class
-            course = CourseClass.query.filter_by(id=course_id, user_id=current_user.id).first()
-            if not course:
+            course = CourseClass.query.filter_by(id=course_id).first()
+            if not course or not DataScopingService.has_resource_access(current_user, CourseClass, course_id):
                 return jsonify({'success': False, 'message': 'Unauthorized. You do not own this course.'}), 403
                 
             b = Batch.query.filter_by(course_class_id=course_id).first()
             if not b:
-                b = Batch(name="Default Batch", course_class_id=course_id)
+                b = Batch(name="Default Batch", course_class_id=course_id, institute_id=current_user.primary_institute_id)
                 db.session.add(b)
                 safe_commit()
             batch_id = b.id
@@ -64,7 +65,10 @@ def schedule_create():
         if not batch:
             return jsonify({'success': False, 'message': 'Batch not found'}), 404
 
-        course = CourseClass.query.filter_by(id=batch.course_class_id, user_id=current_user.id).first()
+        if not DataScopingService.has_resource_access(current_user, Batch, batch_id):
+            return jsonify({'success': False, 'message': 'Unauthorized. You do not own this batch.'}), 403
+
+        course = CourseClass.query.filter_by(id=batch.course_class_id).first()
         if not course:
             return jsonify({'success': False, 'message': 'Unauthorized. You do not own this batch.'}), 403
 
@@ -281,7 +285,7 @@ def active_batches():
         return jsonify({'error': 'Unauthorized'}), 403
     
 # Local import removed
-    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
+    courses = DataScopingService.scope_courses(current_user).all()
     batches_data = []
     
     for c in courses:
@@ -308,7 +312,7 @@ def teacher_ledger():
     if current_user.role != 'teacher':
         return "Unauthorized", 403
 # Local import removed
-    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
+    courses = DataScopingService.scope_courses(current_user).all()
     current_month = datetime.datetime.now().strftime("%B %Y")
 
     # Verification queue: all claimed_paid records across teacher's classes
@@ -346,7 +350,7 @@ def save_fee_settings():
         cid = safe_int(class_id)
         if cid:
             course = db.session.get(CourseClass, cid)
-            if course and str(course.user_id) == str(current_user.id):
+            if course and DataScopingService.has_resource_access(current_user, CourseClass, course.id):
                 course.monthly_fee = monthly_fee
 
     if not safe_commit('Settings updated.'):
@@ -363,7 +367,7 @@ def remind_fee(ledger_id):
     
     record = FeeLedger.query.get_or_404(ledger_id)
     # Security check: Does this course belong to this teacher?
-    if str(record.course.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, CourseClass, record.class_id):
         return "Unauthorized", 403
         
     # Get the parent email
@@ -400,7 +404,7 @@ def generate_dues():
         flash('Invalid class selected.', 'error')
         return redirect(url_for('teacher_api.teacher_ledger'))
     course = CourseClass.query.get_or_404(class_id)
-    if str(course.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
         return "Unauthorized", 403
 
     current_month = datetime.datetime.now().strftime("%B %Y")
@@ -423,7 +427,8 @@ def generate_dues():
                 class_id=class_id,
                 month_year=current_month,
                 amount_due=course.monthly_fee or 0,
-                status='unpaid'
+                status='unpaid',
+                institute_id=current_user.primary_institute_id
             )
             db.session.add(record)
             created_count += 1
@@ -440,7 +445,7 @@ def confirm_payment(ledger_id):
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     record = FeeLedger.query.get_or_404(ledger_id)
-    if str(record.course.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, CourseClass, record.class_id):
         return "Unauthorized", 403
     # VULN-04 FIX: enforce state machine. Without this guard, a teacher could
     # call this endpoint directly on any 'unpaid' record, silently confirming
@@ -474,7 +479,7 @@ def api_remind_fee(fee_id):
     
     fee = FeeLedger.query.get_or_404(fee_id)
     # C4 FIX: verify teacher owns this course before sending reminders
-    if str(fee.course.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, CourseClass, fee.class_id):
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
     parent_email = fee.student_user.username
     payment_url = url_for('student.pay_fee', ledger_id=fee.id, _external=True)
@@ -503,9 +508,7 @@ def dispatch_monthly_reports():
         # CourseClass.user_id is VARCHAR(36); User.id is INTEGER. Without
         # the cast Postgres throws: operator does not exist: character
         # varying = integer.
-        courses = CourseClass.query.filter(
-            db.cast(CourseClass.user_id, db.String) == str(current_user.id)
-        ).all()
+        courses = DataScopingService.scope_courses(current_user).all()
         
         students = []
         student_remarks = {}
@@ -686,11 +689,8 @@ def whatsapp_import():
             # If no batch_id, create a default class and batch for the teacher
             import secrets
             course = (
-                CourseClass.query
-                .filter(
-                    db.cast(CourseClass.user_id, db.String) == teacher_uid,
-                    CourseClass.subject == "Stability Test Batch"
-                )
+                DataScopingService.scope_courses(current_user)
+                .filter(CourseClass.subject == "Stability Test Batch")
                 .first()
             )
             if not course:
@@ -698,14 +698,15 @@ def whatsapp_import():
                     user_id=teacher_uid,
                     subject="Stability Test Batch",
                     grade_level=10,
-                    class_code=secrets.token_hex(4).upper()
+                    class_code=secrets.token_hex(4).upper(),
+                    institute_id=current_user.primary_institute_id
                 )
                 db.session.add(course)
                 safe_commit()
 
             batch = Batch.query.filter_by(course_class_id=course.id).first()
             if not batch:
-                batch = Batch(name="Morning Batch", course_class_id=course.id)
+                batch = Batch(name="Morning Batch", course_class_id=course.id, institute_id=current_user.primary_institute_id)
                 db.session.add(batch)
                 safe_commit()
             batch_id = batch.id
@@ -718,9 +719,11 @@ def whatsapp_import():
 
         # Simulate importing 2 students
         s1 = StudentProfile(name="John Doe",  batch_id=batch.id, parent_id=current_user.id,
-                            account_status='active', family_access_code=_generate_family_code())
+                            account_status='active', family_access_code=_generate_family_code(),
+                            institute_id=current_user.primary_institute_id)
         s2 = StudentProfile(name="Jane Smith", batch_id=batch.id, parent_id=current_user.id,
-                            account_status='active', family_access_code=_generate_family_code())
+                            account_status='active', family_access_code=_generate_family_code(),
+                            institute_id=current_user.primary_institute_id)
         db.session.add(s1)
         db.session.add(s2)
         if not safe_commit():

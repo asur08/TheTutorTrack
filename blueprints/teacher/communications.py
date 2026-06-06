@@ -8,7 +8,8 @@ import datetime
 from flask import render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 
-from app import CourseClass, ParentInteraction, StudentPost, db
+from app import CourseClass, ParentInteraction, StudentPost, StudentProfile, db
+from app.services import DataScopingService
 from app.helpers import safe_commit
 from . import bp
 
@@ -16,7 +17,7 @@ from . import bp
 @bp.route('/moderation')
 @login_required
 def moderate_student_corner():
-    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
+    courses = DataScopingService.scope_courses(current_user).all()
     batch_ids = [b.id for c in courses for b in c.batches]
     pending_posts = StudentPost.query.filter(
         StudentPost.batch_id.in_(batch_ids),
@@ -36,7 +37,7 @@ def moderate_post():
 
     # Check that this post belongs to a batch the teacher owns
     course = CourseClass.query.get_or_404(post.batch.course_class_id)
-    if str(course.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
         return "Unauthorized", 403
 
     if action == 'approve':
@@ -70,7 +71,8 @@ def reply_to_interaction(interaction_id):
         return "Unauthorized", 403
 
     interaction = ParentInteraction.query.get_or_404(interaction_id)
-    if str(interaction.teacher_id) != str(current_user.id):
+    if not (str(interaction.teacher_id) == str(current_user.id) or 
+            DataScopingService.has_resource_access(current_user, StudentProfile, interaction.student_id)):
         return "Unauthorized", 403
 
     reply = request.form.get('reply', '').strip()

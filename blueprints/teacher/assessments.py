@@ -12,6 +12,7 @@ from app import (
     Batch, Homework, HomeworkStatus, Student, StudentProfile,
     TestRecord, db, supabase_client,
 )
+from app.services import DataScopingService
 from app.helpers import safe_commit, safe_int
 from . import bp
 
@@ -40,7 +41,7 @@ def add_marks(student_id):
 
     student = Student.query.get(student_id)
     if student:
-        if str(student.course.user_id) != str(current_user.id):
+        if not DataScopingService.has_resource_access(current_user, CourseClass, student.course_id):
             return "Unauthorized", 403
         record = TestRecord(student_id=student.id, topic_name=topic_name, marks_obtained=marks_obtained,
                             total_marks=total_marks, test_date=test_date)
@@ -55,18 +56,18 @@ def add_marks(student_id):
         if not batch:
             flash('Batch not found.', 'error')
             return redirect(url_for('dashboard'))
-        if str(batch.course_class.user_id) != str(current_user.id):
+        if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
             return "Unauthorized", 403
 
         exam = Exam.query.filter_by(batch_id=batch.id, name=topic_name).first()
         if not exam:
-            exam = Exam(batch_id=batch.id, name=topic_name, date=test_date, total_marks=total_marks)
+            exam = Exam(batch_id=batch.id, name=topic_name, date=test_date, total_marks=total_marks, institute_id=current_user.primary_institute_id)
             db.session.add(exam)
             db.session.flush()
 
         score = Score.query.filter_by(exam_id=exam.id, student_id=student_profile.id).first()
         if not score:
-            score = Score(exam_id=exam.id, student_id=student_profile.id, marks_obtained=marks_obtained)
+            score = Score(exam_id=exam.id, student_id=student_profile.id, marks_obtained=marks_obtained, institute_id=current_user.primary_institute_id)
             db.session.add(score)
         else:
             score.marks_obtained = marks_obtained
@@ -81,7 +82,7 @@ def add_marks(student_id):
 def delete_homework(hw_id):
     hw = Homework.query.get_or_404(hw_id)
     batch = Batch.query.get_or_404(hw.batch_id)
-    if str(batch.course_class.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
         abort(403)
 
     course_id = batch.course_class_id

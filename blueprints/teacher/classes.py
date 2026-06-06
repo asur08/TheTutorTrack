@@ -14,6 +14,7 @@ from app import (
     Batch, CourseClass, Enrollment, MasterSyllabus,
     Student, StudentProfile, SyllabusTopic, Topic, db,
 )
+from app.services import DataScopingService
 from app.helpers import safe_commit
 from . import bp
 
@@ -24,7 +25,7 @@ def my_classes():
     if current_user.role != 'teacher' or not bool(current_user.is_approved):
         return redirect(url_for('dashboard'))
 
-    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
+    courses = DataScopingService.scope_courses(current_user).all()
 
     from collections import defaultdict
     grouped_classes = defaultdict(list)
@@ -116,9 +117,8 @@ def create_course():
         return jsonify({"error": "Bad Request", "details": "grade_level must be an integer"}), 400
 
     # Enforce unique class constraint per teacher
-    existing = CourseClass.query.filter(
-        CourseClass.grade_level == grade_level,
-        CourseClass.user_id == current_user.id
+    existing = DataScopingService.scope_courses(current_user).filter(
+        CourseClass.grade_level == grade_level
     ).first()
     if existing:
         flash(f"Class {grade_level} already exists.", "warning")
@@ -131,7 +131,8 @@ def create_course():
             break
 
     new_course = CourseClass(
-        grade_level=grade_level, subject=subject, class_code=code, user_id=current_user.id)
+        grade_level=grade_level, subject=subject, class_code=code, user_id=current_user.id,
+        institute_id=current_user.primary_institute_id)
     db.session.add(new_course)
     db.session.flush()
 
@@ -173,7 +174,7 @@ def view_course(course_id):
     )
 
     if current_user.role == 'teacher':
-        if str(course.user_id) != str(current_user.id):
+        if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
             return "Unauthorized", 403
     elif current_user.role == 'student':
         enrollment = Enrollment.query.filter_by(
@@ -196,6 +197,8 @@ def view_course(course_id):
 
     if batch_id:
         active_batch = Batch.query.get_or_404(batch_id)
+        if current_user.role == 'teacher' and not DataScopingService.has_resource_access(current_user, Batch, active_batch.id):
+            abort(403)
         if active_batch.course_class_id != course.id:
             abort(403)
         rendered_batches = [active_batch]
@@ -254,7 +257,7 @@ def add_topic(course_id):
     # VULN-02 FIX: previously had NO role check AND no ownership check.
     # A student could POST /course/999/add_topic and inject topics into any class.
     course = CourseClass.query.get_or_404(course_id)
-    if current_user.role != 'teacher' or str(course.user_id) != str(current_user.id):
+    if current_user.role != 'teacher' or not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
         return "Unauthorized", 403
     name = request.form.get('topic_name', '').strip()
     if not name:
@@ -279,7 +282,7 @@ def add_topic(course_id):
 def toggle_topic(topic_id):
     topic = Topic.query.get(topic_id)
     if topic:
-        if str(topic.course.user_id) != str(current_user.id):
+        if not DataScopingService.has_resource_access(current_user, CourseClass, topic.course_id):
             return "Unauthorized", 403
         topic.is_completed = not topic.is_completed
         safe_commit()
@@ -290,7 +293,7 @@ def toggle_topic(topic_id):
         if not batch:
             flash('Batch not found.', 'error')
             return redirect(url_for('dashboard'))
-        if str(batch.course_class.user_id) != str(current_user.id):
+        if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
             return "Unauthorized", 403
         if syllabus_topic.status.lower() == 'completed':
             syllabus_topic.status = 'pending'
@@ -305,7 +308,7 @@ def toggle_topic(topic_id):
 def delete_topic(topic_id):
     topic = Topic.query.get(topic_id)
     if topic:
-        if str(topic.course.user_id) != str(current_user.id):
+        if not DataScopingService.has_resource_access(current_user, CourseClass, topic.course_id):
             return "Unauthorized", 403
         course_id = topic.course_id
         db.session.delete(topic)
@@ -317,7 +320,7 @@ def delete_topic(topic_id):
         if not batch:
             flash('Batch not found.', 'error')
             return redirect(url_for('dashboard'))
-        if str(batch.course_class.user_id) != str(current_user.id):
+        if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
             return "Unauthorized", 403
         course_id = batch.course_class_id
         db.session.delete(syllabus_topic)
@@ -332,7 +335,7 @@ def teacher_syllabus():
     if current_user.role != 'teacher' or not bool(current_user.is_approved):
         return redirect(url_for('dashboard'))
 
-    courses = CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()
+    courses = DataScopingService.scope_courses(current_user).all()
 
     course_data = []
     total_topics_all = 0
@@ -395,11 +398,8 @@ def delete_class(class_id):
         flash('Permission denied.', 'error')
         return redirect(url_for('dashboard'))
 
-    course = CourseClass.query.filter(
-        CourseClass.id == class_id,
-        db.cast(CourseClass.user_id, db.String) == str(current_user.id)
-    ).first()
-    if course:
+    course = CourseClass.query.get_or_404(class_id)
+    if DataScopingService.has_resource_access(current_user, CourseClass, class_id):
         db.session.delete(course)
         if not safe_commit('Class removed successfully.'):
             pass  # flash already shown by safe_commit

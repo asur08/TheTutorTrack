@@ -84,8 +84,7 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: [
-    {
-      command: 'python wsgi.py',
+      command: process.env.CI ? 'python wsgi.py' : './venv/bin/python wsgi.py',
       url: 'http://127.0.0.1:5005',
       timeout: 120000,
       reuseExistingServer: !process.env.CI,

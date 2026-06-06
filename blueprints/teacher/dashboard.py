@@ -5,6 +5,7 @@ from flask import render_template, redirect, url_for
 from flask_login import login_required, current_user
 
 from app import ClassSchedule, CourseClass, FeeLedger, TeacherCode, db, to_ist
+from app.services import DataScopingService
 from . import bp
 
 
@@ -18,9 +19,7 @@ def teacher_dashboard():
     if not bool(current_user.is_approved):
         return render_template('index.html', unapproved_teacher=True)
 
-    courses = CourseClass.query.filter(
-        db.cast(CourseClass.user_id, db.String) == str(current_user.id)
-    ).all()
+    courses = DataScopingService.scope_courses(current_user).all()
 
     # KPIs and stats
     course_stats = {}

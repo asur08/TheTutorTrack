@@ -10,6 +10,7 @@ from flask import render_template, request, redirect, url_for, flash, jsonify, a
 from flask_login import login_required, current_user
 
 from app import Batch, CourseClass, DashboardBatch, SyllabusTopic, Topic, db
+from app.services import DataScopingService
 from app.helpers import safe_commit
 from . import bp
 
@@ -18,7 +19,7 @@ from . import bp
 @login_required
 def view_batch(batch_id):
     batch = Batch.query.get_or_404(batch_id)
-    if str(batch.course_class.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
         abort(403)
     return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
@@ -29,7 +30,7 @@ def create_batch(course_id):
     if current_user.role != 'teacher':
         return "Unauthorized", 403
     course = CourseClass.query.get_or_404(course_id)
-    if str(course.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
         return "Unauthorized", 403
 
     from app.plan_limits import can_create_course
@@ -48,7 +49,7 @@ def create_batch(course_id):
 
     # A5 FIX: dual-write Batch + DashboardBatch atomically.
     try:
-        new_batch = Batch(name=batch_name, course_class_id=course_id)
+        new_batch = Batch(name=batch_name, course_class_id=course_id, institute_id=current_user.primary_institute_id)
         db.session.add(new_batch)
         db.session.flush()
 
@@ -102,19 +103,18 @@ def api_create_batch():
             flash('Batch name is required.', 'error')
             return redirect(request.referrer or url_for('dashboard'))
 
-    course = CourseClass.query.filter(
-        db.cast(CourseClass.user_id, db.String) == str(current_user.id),
+    course = DataScopingService.scope_courses(current_user).filter(
         CourseClass.grade_level == (int(grade) if grade.isdigit() else 11),
         CourseClass.subject == subject
     ).first()
     if not course:
-        course = CourseClass(user_id=current_user.id, grade_level=int(grade) if grade.isdigit() else 11, subject=subject)
+        course = CourseClass(user_id=current_user.id, grade_level=int(grade) if grade.isdigit() else 11, subject=subject, institute_id=current_user.primary_institute_id)
         db.session.add(course)
         db.session.flush()
 
     # A5 FIX: same atomic dual-write pattern as the form-based handler.
     try:
-        new_batch = Batch(name=batch_name, course_class_id=course.id)
+        new_batch = Batch(name=batch_name, course_class_id=course.id, institute_id=current_user.primary_institute_id)
         db.session.add(new_batch)
         db.session.flush()
 
@@ -164,7 +164,7 @@ def api_create_batch():
 @login_required
 def edit_batch(batch_id):
     batch = Batch.query.get_or_404(batch_id)
-    if str(batch.course_class.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
         abort(403)
     if request.method == 'POST':
         name = request.form.get('batch_name', '').strip()
@@ -183,7 +183,7 @@ def edit_batch(batch_id):
 def delete_batch(batch_id):
     batch = Batch.query.get_or_404(batch_id)
     course_id = batch.course_class_id
-    if str(batch.course_class.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
         abort(403)
     # Cascade-delete sessions (attendance cascades from ClassSession)
     for session in list(batch.sessions):
@@ -198,7 +198,7 @@ def delete_batch(batch_id):
 @login_required
 def reset_batch(batch_id):
     batch = Batch.query.get_or_404(batch_id)
-    if str(batch.course_class.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
         abort(403)
     # Wipe all sessions + attendance (attendance cascades from ClassSession)
     for session in list(batch.sessions):
@@ -221,7 +221,7 @@ def toggle_dormant(batch_id):
         flash('Unauthorized access.', 'error')
         return redirect(url_for('dashboard'))
     batch = Batch.query.get_or_404(batch_id)
-    if str(batch.course_class.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
         abort(403)
 
     is_dormant = request.form.get('is_dormant') == '1'
@@ -268,7 +268,7 @@ def buy_extension(batch_id):
         flash('Unauthorized access.', 'error')
         return redirect(url_for('dashboard'))
     batch = Batch.query.get_or_404(batch_id)
-    if str(batch.course_class.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
         abort(403)
 
     # H7 FIX: Until payment gateway integrated, block and inform.
