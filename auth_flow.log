@@ -38534,3 +38534,35 @@ WHERE users.id = ?]
 [request] POST /api/ai/questions/generate | authenticated | user=teacher_ai_gen@test.com, role=teacher
 [request] POST /api/ai/questions/regenerate-single | authenticated | user=teacher_ai_gen@test.com, role=teacher
 [request] POST /api/ai/questions/assign | authenticated | user=teacher_ai_gen@test.com, role=teacher
+[request] GET /institute/dashboard | anonymous | 
+[request] GET /institute/dashboard | authenticated | user=non_admin_user, role=teacher
+[request] GET /institute/dashboard | authenticated | user=dashboard_admin, role=teacher
+[request] GET /institute/teachers | authenticated | user=invite_admin, role=teacher
+[request] POST /institute/invite | authenticated | user=invite_admin, role=teacher
+[request] POST /institute/remove/2 | authenticated | user=remove_admin, role=teacher
+[request] GET /institute/join/acF-ZHmKRQpS18Hk0nxQsHhPqgkeJbC2RyAJWdbKzzY | anonymous | 
+[request] GET /institute/join/APLetwA0V5Q0gsjEovyecaqUHkkFCb5g0BI7oDuzTuA | authenticated | user=joiner_auth@test.com, role=teacher
+[request] GET /institute/settings | authenticated | user=settings_admin, role=teacher
+[request] POST /institute/settings | authenticated | user=settings_admin, role=teacher
+[request] GET /institute/billing | authenticated | user=billing_admin, role=teacher
+[request] GET /institute/analytics | authenticated | user=billing_admin, role=teacher
+[request] GET /course/2 | authenticated | user=solo_teacher_1, role=teacher
+[request] GET /course/1 | authenticated | user=inst_instructor, role=teacher
+[request] GET /course/2 | authenticated | user=inst1_admin, role=teacher
+[request] GET /course/1 | authenticated | user=inst2_admin, role=teacher
+[request] GET /batch/2 | authenticated | user=inst1_admin_batch, role=teacher
+[request] GET /teacher/dashboard | authenticated | user=matharcade2025@gmail.com, role=teacher
+[request] GET /openapi.json | anonymous | 
+[request] GET /pricing | anonymous | 
+[request] GET /forgot-password | anonymous | 
+[request] GET /login | anonymous | 
+[request] GET /signup | anonymous | 
+[request] GET /billing | anonymous | 
+[request] GET /billing/pay | anonymous | 
+[request] GET /settings | anonymous | 
+[request] POST /signup | anonymous | 
+[request] POST /api/auth/reconcile | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] POST /login | anonymous | 
+[request] GET /login | anonymous | 
