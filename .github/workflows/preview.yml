@@ -42,6 +42,11 @@ jobs:
           command_timeout: 1m
           envs: BRANCH_REF
           script: |
+            if [ ! -d "/opt/tutortrack/app-src/.git" ]; then
+              echo "Re-initializing /opt/tutortrack/app-src as a git clone..."
+              rm -rf /opt/tutortrack/app-src
+              git clone https://github.com/asur08/TutorTrack-AI.git /opt/tutortrack/app-src
+            fi
             cd /opt/tutortrack/app-src
             git fetch origin
             git checkout "$BRANCH_REF" 2>/dev/null || git checkout main
