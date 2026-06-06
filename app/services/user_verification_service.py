@@ -48,11 +48,11 @@ class UserVerificationService:
             risk_assessment = "High"
             reasoning = "Invalid or malicious email format."
             admin_action_required = True
-        elif not name or not phone_number:
+        elif not name:
             # Incomplete profile data
             assigned_status = "Sandbox"
             risk_assessment = "Medium"
-            reasoning = "Incomplete profile data (missing name or phone number)."
+            reasoning = "Incomplete profile data (missing name)."
             admin_action_required = False
         elif not email_verified:
             # Email not verified

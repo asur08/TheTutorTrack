@@ -48,8 +48,8 @@ def test_incomplete_profile_sandbox():
         "user_id": "email_111",
         "email": "teacher@k12school.edu",
         "email_verified": True,
-        "phone_number": "",
-        "name": "Tardy Teacher",
+        "phone_number": "+919876543211",
+        "name": "",
         "signup_source": "Email/Password"
     }
     result = UserVerificationService.evaluate_registration(payload)
