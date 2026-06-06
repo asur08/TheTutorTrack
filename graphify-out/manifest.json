@@ -28,8 +28,8 @@
     "hash": "7a2d6bb4c033c59c14a414016bf486b0"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/playwright.config.ts": {
-    "mtime": 1780412960.4791052,
-    "hash": "20986e459b21c58d1254ea2554b9fdef"
+    "mtime": 1780761371.4971218,
+    "hash": "a772bd71e748fb7355bb4c1b4250e8ae"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/patch_url_for.py": {
     "mtime": 1778847377.8681211,
@@ -55,6 +55,10 @@
     "mtime": 1777695978.7662966,
     "hash": "15180e499199dd34c1b3573b18233e4d"
   },
+  "/Users/anandsuresh/Documents/tutortrack-ai/migrations/versions/0018_add_join_code_and_requests.py": {
+    "mtime": 1780761371.4968317,
+    "hash": "83bd11d7638eb2e3d94061bbd03e17af"
+  },
   "/Users/anandsuresh/Documents/tutortrack-ai/migrations/versions/0009_audit_columns_and_cascades.py": {
     "mtime": 1778159948.3070376,
     "hash": "616fc1443e292a43be22624806ee9857"
@@ -78,6 +82,10 @@
   "/Users/anandsuresh/Documents/tutortrack-ai/migrations/versions/0001_add_class_code_to_course_classes.py": {
     "mtime": 1777695978.7662065,
     "hash": "76fd0fef0dc74d2f421fbeabe886e539"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/migrations/versions/8dbd2392ea99_add_multi_tenancy_indexes.py": {
+    "mtime": 1780761371.4969573,
+    "hash": "39668831da20dec0bc950810169438b6"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/migrations/versions/0008_indexes_and_fee_uniqueness.py": {
     "mtime": 1780412960.478084,
@@ -116,12 +124,12 @@
     "hash": "d3f4a15fc84a96a2be56d7b878c69744"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher_api.py": {
-    "mtime": 1780676066.938114,
-    "hash": "8e2c7355c7aa4d396d451db2ac40f2d6"
+    "mtime": 1780761371.4891856,
+    "hash": "05408da66e5f6631e5a6da53c4f97768"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/auth.py": {
-    "mtime": 1780676066.9370294,
-    "hash": "451f623c939a2a5e04d6fe07e44ed0b6"
+    "mtime": 1780761371.4862719,
+    "hash": "ef251faa96a0be6c0504ada6d000ab81"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/parent.py": {
     "mtime": 1780412960.452623,
@@ -167,57 +175,69 @@
     "mtime": 1780412960.4521744,
     "hash": "269551e2b1d82c4b3b3251279e27e939"
   },
+  "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/fees.py": {
+    "mtime": 1780761371.4867778,
+    "hash": "eb74fc485b3d77a8c4851b78edc21f9a"
+  },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/billing.py": {
-    "mtime": 1780677662.7116783,
+    "mtime": 1780678443.7250419,
     "hash": "f475c606c958d002b5d639e2d50293f6"
   },
+  "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/onboarding.py": {
+    "mtime": 1780761371.4869993,
+    "hash": "425348ade502ed33dec1ccc23e0c6800"
+  },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/teachers.py": {
-    "mtime": 1780677654.0619326,
-    "hash": "7a299c5d46a96238df8d9d694fe20895"
+    "mtime": 1780761371.4873166,
+    "hash": "cb917bcb4e14d1774c9e0b67ba084f7f"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/__init__.py": {
-    "mtime": 1780677768.4530454,
-    "hash": "1deaf6564720ff18c422c4fa045f0c99"
+    "mtime": 1780761371.486451,
+    "hash": "8df294cbb6052f9b79a98a0dcd696a58"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/dashboard.py": {
-    "mtime": 1780677643.9932914,
-    "hash": "1f67dd4450bd6da4d214e324ee497d82"
+    "mtime": 1780761371.486689,
+    "hash": "6a353d3c5ef955218b6343ad09f44d8a"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/join_requests.py": {
+    "mtime": 1780761371.4869235,
+    "hash": "2f30ccf1cf3c2c7cf857be694418d275"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/settings.py": {
-    "mtime": 1780677656.778247,
-    "hash": "e569c6a72ba2bf078917d3e710066f45"
+    "mtime": 1780761371.4871109,
+    "hash": "562409b2fb69e90fd76a1d6e96c428d4"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/analytics.py": {
-    "mtime": 1780677672.131073,
-    "hash": "d11f605e158aa9e8b4443afc8878ee6d"
+    "mtime": 1780761371.4865732,
+    "hash": "a467bf6c188d659fea5aa9abb6792997"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/__init__.py": {
     "mtime": 1780412960.4533846,
     "hash": "cb9315e1e96db844316fb4439224349e"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/dashboard.py": {
-    "mtime": 1780412960.4540317,
-    "hash": "5f6b0e1d7e638e47f0cf331b68ef07b8"
+    "mtime": 1780761371.4888296,
+    "hash": "9b1c95146c9b04c2123f6d53e8549131"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/classes.py": {
-    "mtime": 1780412960.4537852,
-    "hash": "758414a7ccbc7795140b086b70be91a6"
+    "mtime": 1780761371.4885728,
+    "hash": "141d37482fdc90600ec52de92289fb6e"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/batches.py": {
-    "mtime": 1780412960.4536715,
-    "hash": "1da9c68e2b1c7fec28428ff8f86b6100"
+    "mtime": 1780761371.4883623,
+    "hash": "c1b7fa1097efd3b39baa03cc43c6e6c3"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/assessments.py": {
-    "mtime": 1780676066.9379294,
-    "hash": "307722c58c1d3e8390c0043f6dff2f2c"
+    "mtime": 1780761371.4881737,
+    "hash": "c47c8442b542818377d5dfa39054ecda"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/students.py": {
-    "mtime": 1780412960.4541395,
-    "hash": "020b2f7a4265559a5c02caafa3b217b0"
+    "mtime": 1780761371.489014,
+    "hash": "6d3ff2b32e6fdbeab824c158f4249968"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/communications.py": {
-    "mtime": 1780412960.4538808,
-    "hash": "cc39576b1c4bb6ca8fa0ecfccfe79aeb"
+    "mtime": 1780761371.4887,
+    "hash": "d4f7834229b5aee4dd237f0a3c427b5b"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher_content/homework.py": {
     "mtime": 1780412960.4551227,
@@ -300,12 +320,12 @@
     "hash": "dc835365821eadc3a2a2b9fba43d7fb8"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/plan_limits.py": {
-    "mtime": 1780677402.8763335,
+    "mtime": 1780678443.721494,
     "hash": "e06e9f6cdc450fe86c82411b484661fc"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/__init__.py": {
-    "mtime": 1780677680.0364892,
-    "hash": "e6cb616c855f377b7c2d04f403a39ab3"
+    "mtime": 1780761371.480596,
+    "hash": "2b233c12c9bbdfe577d20d771d237ef3"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/extensions.py": {
     "mtime": 1778847377.8426518,
@@ -320,8 +340,8 @@
     "hash": "2e7532f5004d1d6adc5b5e2893b04c3d"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/helpers.py": {
-    "mtime": 1780676066.935799,
-    "hash": "dccd31dc8f02f81a2d471b12a9627d3a"
+    "mtime": 1780761371.4808245,
+    "hash": "dd945e4c3cebc003b7f5db93f002221b"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/decorators.py": {
     "mtime": 1780677508.5930433,
@@ -356,16 +376,16 @@
     "hash": "ce61eafe11a4c8cfd331e2dfcf265c7d"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/models/__init__.py": {
-    "mtime": 1780676338.6858451,
-    "hash": "6f577f1fa8b9e71820b382db8744cb35"
+    "mtime": 1780761371.480988,
+    "hash": "20a145f86056560d5a3d2f8a3b1903f0"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/models/student.py": {
     "mtime": 1780676354.222013,
     "hash": "686a6149e72933aa8d56cf1dea66f7c2"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/models/institute.py": {
-    "mtime": 1780677439.8360062,
-    "hash": "a6c0265f813ac8e568dc3329f7ffd028"
+    "mtime": 1780761371.4812782,
+    "hash": "b4b3b7e65f1c511df09b0df25590784e"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/services/ai_service.py": {
     "mtime": 1779677370.540655,
@@ -380,8 +400,12 @@
     "hash": "33c71076369d5ca78e6366d4f967ee46"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/services/institute_service.py": {
-    "mtime": 1780677445.1074708,
-    "hash": "0a63f4a067af1ccede5d89ce0788e2fc"
+    "mtime": 1780761371.481455,
+    "hash": "d8bb41904708df3a462c226f10405971"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/app/services/user_verification_service.py": {
+    "mtime": 1780761516.3423839,
+    "hash": "ddcb61eae6a66b7f5c9f46ac095e58ac"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/services/payment_service.py": {
     "mtime": 1780412960.4466047,
@@ -496,8 +520,8 @@
     "hash": "a255cb5f86f1b939eda4d65f6228e42f"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_institute_services.py": {
-    "mtime": 1780677424.9659138,
-    "hash": "5f2e9833c8a53c9bc27a6f5dce23f996"
+    "mtime": 1780761371.5015025,
+    "hash": "d6791d25034ff0c1a5b5dfdf2d389f5d"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_ai_insight.py": {
     "mtime": 1780412960.4924536,
@@ -536,8 +560,8 @@
     "hash": "b45429cb0c153ec60b28cdef277a2255"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_audit_limiter.py": {
-    "mtime": 1780676066.939737,
-    "hash": "cd46012ce05f85a5f7b6fe88e7dd247f"
+    "mtime": 1780761371.5008416,
+    "hash": "6b4d703d6bdc02bfa4cb64c2d0907633"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_question_generator.py": {
     "mtime": 1780412960.49383,
@@ -546,6 +570,10 @@
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/sentinel-mobile.spec.ts": {
     "mtime": 1778847377.8804746,
     "hash": "f41990c530fbc0b0156f73e2a71dc73a"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_user_verification.py": {
+    "mtime": 1780761520.789818,
+    "hash": "b50d7ac7af24ccb83354b45d2341742d"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_schemathesis.py": {
     "mtime": 1780412960.4940622,
@@ -556,8 +584,8 @@
     "hash": "45aa142bc797d293b9a0a6a76d01efde"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_institute_blueprint.py": {
-    "mtime": 1780677786.8941333,
-    "hash": "d5c1cf96637ddefcc5efeb9a711ee5f1"
+    "mtime": 1780761371.5011482,
+    "hash": "5c3c8b62c45bd7b92d6a8f485d12d825"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/journey-core.spec.ts": {
     "mtime": 1778847377.8800876,
@@ -590,6 +618,10 @@
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_uploads.py": {
     "mtime": 1779677370.6614974,
     "hash": "8c8fc704b918e3be729a45ad3505aba1"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_institute_scoping.py": {
+    "mtime": 1780761371.5013092,
+    "hash": "54df575c071f372ac5f400910c5b6b3d"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_api_students.py": {
     "mtime": 1780412960.4926298,
@@ -1063,9 +1095,21 @@
     "mtime": 1778159948.295456,
     "hash": "c84074db231211daead5239e501a0e70"
   },
+  "/Users/anandsuresh/Documents/tutortrack-ai/scratch/find_missing_columns_in_backup.py": {
+    "mtime": 1780761371.4983,
+    "hash": "63235a223b7fe0694b4788e3160d74ee"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/scratch/debug_matharcade.py": {
+    "mtime": 1780761371.4978764,
+    "hash": "c5726dff04e2661c8105288f6571867f"
+  },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/mass_replace_teacher_api.py": {
     "mtime": 1779677370.637828,
     "hash": "83fc35ad5c3d970a1c3c5c16ecca8ece"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/scratch/test_schema_drift.py": {
+    "mtime": 1780761371.4985652,
+    "hash": "db3fb70a9a521b01f9d8c5d54df36826"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/list_styles.py": {
     "mtime": 1778391534.560187,
@@ -1082,6 +1126,10 @@
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/read_docx.py": {
     "mtime": 1779677370.6382046,
     "hash": "03cd98ea63cedd765c0d0c85955b4847"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/scratch/test_real_db.py": {
+    "mtime": 1780761371.49843,
+    "hash": "b4353ae0a6ca0dfb3ae66767891e0ad4"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/raw_db_inspect.py": {
     "mtime": 1779677370.6380825,
@@ -1114,6 +1162,10 @@
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/test_rag.py": {
     "mtime": 1779677370.63873,
     "hash": "3d5e1da6e4eefcc1295d767127059345"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/scratch/compare_schemas.py": {
+    "mtime": 1780761371.497783,
+    "hash": "6a8cb6fc961efeba4f5d605a1f51a5d8"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/move_imports.py": {
     "mtime": 1779677370.637956,
@@ -1192,8 +1244,8 @@
     "hash": "7a4863c8ea7e8797e505f8e9bafe9577"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/services/enrollment_service.py": {
-    "mtime": 1780412960.4813104,
-    "hash": "ead203a901aa84c74e1975a193de141e"
+    "mtime": 1780761371.4987779,
+    "hash": "938375d59d8637af74af6ac748828b22"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/services/report_pdf.py": {
     "mtime": 1779677370.640006,
@@ -1264,8 +1316,8 @@
     "hash": "cf51900787fe4ea6e4d3c4600bf23828"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/artifacts/workspace_page.html": {
-    "mtime": 1779731280.3450556,
-    "hash": "a903f28eb00912c1d257bc32a941c780"
+    "mtime": 1780761371.4819398,
+    "hash": "9749016271c28f92b4b1e738df48ee5a"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/fastapi-archive/README.md": {
     "mtime": 1777695978.7560837,
@@ -1348,8 +1400,8 @@
     "hash": "8c477327114b286b235a416403d8d308"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/base.html": {
-    "mtime": 1780677690.6579113,
-    "hash": "342c19901eb7d5e1234ede93436ddade"
+    "mtime": 1780761371.4996164,
+    "hash": "1ba304ecae563354373f23c88fe228a7"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/base_auth.html": {
     "mtime": 1780412960.4903815,
@@ -1504,8 +1556,8 @@
     "hash": "cf5b4c4765ef3924e2746546e162c124"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/admin_dashboard.html": {
-    "mtime": 1779677370.6446807,
-    "hash": "2a059cf885e074382399b690d202f05b"
+    "mtime": 1780761371.4993846,
+    "hash": "2059d293de21e96e997587f0b831c0e3"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/signup.html": {
     "mtime": 1779677370.6535223,
@@ -1523,25 +1575,41 @@
     "mtime": 1779677370.6544623,
     "hash": "e857e8471077b16f50e0ec64c6694d49"
   },
+  "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/join_code.html": {
+    "mtime": 1780761371.4999528,
+    "hash": "52bc10ecf1737da3b6270788a96040d4"
+  },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/billing.html": {
     "mtime": 1780677733.2308564,
     "hash": "d300b75d38cb0884a4bc051bc395d4e7"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/requests.html": {
+    "mtime": 1780761371.500089,
+    "hash": "fb38862d692f77c1d7ff43897adefd2e"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/create.html": {
+    "mtime": 1780761371.4997203,
+    "hash": "175676a372a576289cbbf5525211507d"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/dashboard.html": {
     "mtime": 1780677700.6916432,
     "hash": "1b03d6fa3752027e09986bb50c29add6"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/teachers.html": {
-    "mtime": 1780678168.4734108,
-    "hash": "5930a381790a0e625447c7d6fb86cc61"
+    "mtime": 1780761371.5004833,
+    "hash": "2b0da310458f9215c11999718b35da0c"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/analytics.html": {
     "mtime": 1780677745.0717852,
     "hash": "21eefd541d7df44209deb24b3f074ed0"
   },
+  "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/fees.html": {
+    "mtime": 1780761371.499861,
+    "hash": "a877b580d534ab5b724d9483b3a93bee"
+  },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/settings.html": {
-    "mtime": 1780677722.3878496,
-    "hash": "b0178221ee259d7a5a60a149b9ed8fb8"
+    "mtime": 1780761371.500295,
+    "hash": "daeeb41574e72847af9fd3b8e9ccf69a"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/payment/checkout.html": {
     "mtime": 1779677370.6518004,
@@ -1623,8 +1691,16 @@
     "mtime": 1779677370.6639695,
     "hash": "ad48d7728d4e6cc014290acbd838bcfa"
   },
+  "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_42865b3196b1.pdf": {
+    "mtime": 1780761401.5266109,
+    "hash": "44aa4bec551bf48f10179c18bedc8189"
+  },
   "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_94802c3ee2d5.pdf": {
     "mtime": 1780677543.6908777,
+    "hash": "44aa4bec551bf48f10179c18bedc8189"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_d35d10328d92.pdf": {
+    "mtime": 1780761551.914723,
     "hash": "44aa4bec551bf48f10179c18bedc8189"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_56df970109ba.pdf": {
@@ -1658,6 +1734,10 @@
   "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_92aa349edf6a.pdf": {
     "mtime": 1779677370.6637905,
     "hash": "0170a377e4596e5f795f02b1c3e4cf3f"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_191744769f06.pdf": {
+    "mtime": 1780761365.140758,
+    "hash": "44aa4bec551bf48f10179c18bedc8189"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_3a5ba8926d3b.pdf": {
     "mtime": 1779727883.3388424,
@@ -1732,7 +1812,7 @@
     "hash": "7e4076bc58b4f28dcc5bc5ba499e9709"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/instance/uploads/homework/testfile.pdf": {
-    "mtime": 1780677818.154276,
+    "mtime": 1780761546.9224324,
     "hash": "7e4076bc58b4f28dcc5bc5ba499e9709"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/screenshots/dashboard.png": {
@@ -2068,7 +2148,7 @@
     "hash": "d078cd17221f942afa25ba491221891b"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/static/uploads/logos/logo_1.png": {
-    "mtime": 1780677806.3952613,
+    "mtime": 1780761535.559618,
     "hash": "b4203034d7f8c7a06a1aab2a9d1e468e"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/static/uploads/logos/logo_2.png": {
