@@ -24,7 +24,7 @@ export default defineConfig({
   reporter: [
     ['list'],
     ['@argos-ci/playwright/reporter', { 
-      uploadToArgos: !!process.env.CI || !!process.env.ARGOS_TOKEN 
+      uploadToArgos: !!process.env.CI || (!!process.env.ARGOS_TOKEN && !process.env.ARGOS_TOKEN.includes('placeholder')) 
     }],
     ['html']
   ],
@@ -84,6 +84,7 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: [
+    {
       command: process.env.CI ? 'python wsgi.py' : './venv/bin/python wsgi.py',
       url: 'http://127.0.0.1:5005',
       timeout: 120000,
