@@ -63,6 +63,11 @@ with app.app_context():
 "
 flask db upgrade
 
+log "Installing/updating tutortrack systemd service..."
+cp "$APP_DIR/deploy/tutortrack.service" /etc/systemd/system/tutortrack.service
+systemctl daemon-reload
+systemctl enable tutortrack
+
 log "Restarting tutortrack systemd service..."
 systemctl restart tutortrack
 
