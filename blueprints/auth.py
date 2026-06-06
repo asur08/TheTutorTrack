@@ -490,8 +490,10 @@ def login():
         return render_template('login.html', next=next_url)
 
 
+    login_type = request.form.get('login_type')
+
     # Student PIN login (family code + PIN)
-    if request.form.get('login_type') == 'student':
+    if login_type == 'student':
         family_code = request.form.get('family_access_code', '').strip().upper()
         pin = request.form.get('student_pin', '').strip()
         sp = StudentProfile.query.filter_by(family_access_code=family_code).first()
@@ -575,6 +577,19 @@ def login():
         return redirect(url_for('student.student_dashboard'))
     if user.role == 'parent':
         return redirect(url_for('parent.parent_dashboard'))
+
+    # Redirect to institute dashboard if login type is institute or user administers an institute
+    if login_type == 'institute' or user.institute_admin_of is not None:
+        if user.role not in ('teacher', 'admin'):
+            flash('Only teachers or administrators can manage an institute.', 'error')
+            return redirect(url_for('auth.login', tab='institute'))
+        
+        if user.institute_admin_of is not None:
+            return redirect(url_for('institute.dashboard'))
+        else:
+            flash("Welcome! Let's get started by setting up your Institute.", 'success')
+            return redirect(url_for('institute.create'))
+
     return redirect(url_for('dashboard'))
 
 

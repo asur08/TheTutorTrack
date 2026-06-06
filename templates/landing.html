@@ -358,9 +358,9 @@
         <p class="text-lg text-slate-600 leading-relaxed">Whether you're teaching, learning, or supporting — TutorTrack provides the tools you need to succeed.</p>
       </div>
 
-      <div class="grid md:grid-cols-3 gap-6 lg:gap-8">
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
         <!-- Tutor Card (featured - slightly elevated) -->
-        <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full md:-mt-4 js-reveal-up">
+        <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full lg:-mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
             <img src="{{ url_for('static', filename='images/feature_cards/Tutor.jpg') }}" alt="Tutor using TutorTrack AI for class management" width="800" height="533" loading="lazy" decoding="async" />
             <div class="role-card-overlay"></div>
@@ -380,7 +380,7 @@
         </div>
 
         <!-- Parent Card -->
-        <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full md:mt-4 js-reveal-up">
+        <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full lg:mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
             <img src="{{ url_for('static', filename='images/feature_cards/Parent.jpg') }}" alt="Parent monitoring student progress via TutorTrack AI" width="800" height="542" loading="lazy" decoding="async" />
             <div class="role-card-overlay"></div>
@@ -397,7 +397,7 @@
         </div>
 
         <!-- Student Card -->
-        <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full md:-mt-4 js-reveal-up">
+        <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full lg:-mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
             <img src="{{ url_for('static', filename='images/feature_cards/Student.jpg') }}" alt="Student engaging with personalized learning quest on TutorTrack AI" width="800" height="533" loading="lazy" decoding="async" />
             <div class="role-card-overlay"></div>
@@ -409,6 +409,23 @@
             </p>
             <a href="/signup?role=student" class="flex items-center gap-2 font-semibold text-primary hover:gap-3 transition-all no-underline group-hover:text-accent py-2">
               Create account <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Institute Card -->
+        <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full lg:mt-4 js-reveal-up">
+          <div class="role-card-image-wrapper">
+            <img src="{{ url_for('static', filename='images/feature_cards/Institute.png') }}" alt="Institute owner administering tutor team via TutorTrack AI" width="800" height="533" loading="lazy" decoding="async" />
+            <div class="role-card-overlay"></div>
+          </div>
+          <div class="p-8 lg:p-10 flex flex-col flex-1">
+            <h3 class="text-2xl font-bold text-slate-900 mb-4">I'm an Institute</h3>
+            <p class="text-slate-600 mb-8 leading-relaxed flex-1">
+              Manage multiple tutors, aggregate fee collections, oversee student admissions, and control data access across your team.
+            </p>
+            <a href="/signup?role=teacher&type=institute" class="flex items-center gap-2 font-semibold text-primary hover:gap-3 transition-all no-underline group-hover:text-accent py-2">
+              Onboard center <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </a>
           </div>
         </div>
