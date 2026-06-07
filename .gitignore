@@ -32,3 +32,12 @@ graphify-out/
 uploads/
 docs/superpowers/
 .hypothesis/
+
+# Logs directory
+logs/
+*.log
+
+# Local databases
+tutortrack.db
+:memory:
+scratch/*.db
