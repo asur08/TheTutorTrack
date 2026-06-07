@@ -1,0 +1,131 @@
+{% extends "base_auth.html" %}
+
+{% block title %}Complete Profile — TheTutorTrack{% endblock %}
+
+{% block extra_head %}
+<style nonce="{{ csp_nonce() }}">
+  .glass-card {
+    background: #FFFFFF;
+    border: 1px solid #F1F5F9;
+    box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.05);
+  }
+  .avatar-upload-container:hover .upload-overlay {
+    opacity: 1;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50 flex items-center justify-center p-6 sm:p-8">
+  
+  <div class="w-full max-w-md glass-card rounded-[2rem] p-8 sm:p-10 motion-element" data-delay="0.1">
+    
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <h2 class="text-2xl font-black text-slate-900 tracking-tight mb-2">Set Up Your Profile</h2>
+      <p class="text-xs text-slate-500 font-medium">Just a few quick details to personalize your classroom.</p>
+    </div>
+
+    <!-- Form -->
+    <form action="{{ url_for('auth.onboarding') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <!-- Avatar Upload -->
+      <div class="flex flex-col items-center justify-center gap-3">
+        <label class="label-dim text-center">Profile Picture</label>
+        
+        <div class="relative group cursor-pointer avatar-upload-container">
+          <div class="w-24 h-24 rounded-full overflow-hidden border-2 border-slate-200 group-hover:border-orange-500 transition-all flex items-center justify-center bg-slate-100 relative">
+            
+            <img id="avatar-preview" 
+                 src="{% if current_user.avatar_url %}{{ current_user.avatar_url }}{% else %}/static/images/default_avatar.png{% endif %}" 
+                 class="w-full h-full object-cover {% if not current_user.avatar_url %}hidden{% endif %}" 
+                 alt="Profile Preview">
+            
+            <div id="avatar-placeholder" class="flex flex-col items-center justify-center text-slate-400 group-hover:text-orange-500 transition-colors {% if current_user.avatar_url %}hidden{% endif %}">
+              <span class="material-symbols-outlined text-[32px]">add_a_photo</span>
+              <span class="text-[9px] font-black mt-1 uppercase tracking-wider">Upload</span>
+            </div>
+
+            <!-- Overlay on hover for existing avatar -->
+            <div class="absolute inset-0 bg-black/40 flex flex-col items-center justify-center text-white opacity-0 transition-opacity duration-200 upload-overlay">
+              <span class="material-symbols-outlined text-[20px]">photo_camera</span>
+              <span class="text-[8px] font-bold mt-0.5 uppercase tracking-wider">Change</span>
+            </div>
+            
+          </div>
+          <input type="file" id="avatar-input" name="avatar" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full">
+        </div>
+        
+        <p class="text-[10px] text-slate-400 text-center font-medium">Supports PNG, JPG, JPEG, or WEBP (Max 2MB)</p>
+      </div>
+
+      <!-- Display Name -->
+      <div>
+        <label class="label-dim">Display Name <span class="text-rose-500">*</span></label>
+        <input type="text" name="display_name" class="input-dark font-medium" placeholder="e.g. Dr. Anand Suresh" required 
+               value="{% if current_user.display_name %}{{ current_user.display_name }}{% endif %}"/>
+        <p class="text-[10px] text-slate-400 mt-1.5 font-medium ml-1">This is how your students and parents will see your name.</p>
+      </div>
+
+      <!-- Institute Name -->
+      <div>
+        <label class="label-dim">Coaching Center / Institute (Optional)</label>
+        <input type="text" name="institute_name" class="input-dark font-medium" placeholder="e.g. Angle Tuition Center" 
+               value="{% if current_user.institute_name %}{{ current_user.institute_name }}{% endif %}"/>
+        <p class="text-[10px] text-slate-400 mt-1.5 font-medium ml-1">Centralize your classrooms and invite coordinators.</p>
+      </div>
+
+      <!-- UPI ID -->
+      <div>
+        <label class="label-dim">UPI ID for Fee Collection (Optional)</label>
+        <input type="text" name="upi_id" class="input-dark font-medium" placeholder="e.g. name@upi" 
+               value="{% if current_user.upi_id %}{{ current_user.upi_id }}{% endif %}"/>
+        <p class="text-[10px] text-slate-400 mt-1.5 font-medium ml-1">Enables parents to claim fees by paying to your UPI ID directly.</p>
+      </div>
+
+      <!-- Submit -->
+      <button type="submit" class="btn-indigo w-full mt-4 py-3 text-sm font-bold tracking-wider">
+        Complete Registration
+      </button>
+      
+    </form>
+
+    <div class="text-center mt-6">
+      <a href="{{ url_for('auth.logout') }}" class="text-xs text-slate-400 hover:text-slate-600 font-bold transition-colors">
+        Log Out
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script nonce="{{ csp_nonce() }}">
+  document.addEventListener('DOMContentLoaded', () => {
+    const avatarInput = document.getElementById('avatar-input');
+    const avatarPreview = document.getElementById('avatar-preview');
+    const avatarPlaceholder = document.getElementById('avatar-placeholder');
+    
+    avatarInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        if (file.size > 2 * 1024 * 1024) {
+          alert("Profile image size exceeds 2MB limit.");
+          avatarInput.value = "";
+          return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          avatarPreview.src = e.target.result;
+          avatarPreview.classList.remove('hidden');
+          avatarPlaceholder.classList.add('hidden');
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  });
+</script>
+{% endblock %}

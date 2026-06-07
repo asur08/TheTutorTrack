@@ -48,3 +48,13 @@ def client(app):
 def db(app):
     import app as application
     return application.db
+
+
+# Set default profile onboarding to True for all test-created users to bypass redirects
+from sqlalchemy import event
+from app.models.user import User
+
+@event.listens_for(User, 'init')
+def set_default_profile_onboarding(target, args, kwargs):
+    kwargs.setdefault('has_completed_profile_onboarding', True)
+

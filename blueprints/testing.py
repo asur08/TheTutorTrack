@@ -21,6 +21,7 @@ def _ensure_default_teacher_and_batch():
                 is_approved=True,
                 ai_credits=100,
                 has_completed_onboarding=True,
+                has_completed_profile_onboarding=True,
                 plan_type='enterprise'
             )
             db.session.add(teacher)
@@ -34,6 +35,7 @@ def _ensure_default_teacher_and_batch():
         teacher.role = 'teacher'
         teacher.is_verified = True
         teacher.is_approved = True
+        teacher.has_completed_profile_onboarding = True
         teacher.plan_type = 'enterprise'
         db.session.commit()
 

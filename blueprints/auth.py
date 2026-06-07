@@ -1070,6 +1070,8 @@ def parent_grant_consent():
     if not safe_commit():
         return jsonify({'error': 'Failed to record consent.'}), 500
 
+    return jsonify({'success': True, 'message': 'Consent granted successfully.'}), 200
+
 
 @bp.route('/teacher/onboarding', methods=['GET', 'POST'])
 @login_required

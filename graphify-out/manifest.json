@@ -1,39 +1,11 @@
 {
-  "/Users/anandsuresh/Documents/tutortrack-ai/add_api_endpoint.py": {
-    "mtime": 1777695978.7420158,
-    "hash": "9dfe9276db3071d5d033c2393b78a94d"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/seed_dashboard_data.py": {
-    "mtime": 1779677370.6397092,
-    "hash": "972e84c95225f63ec7d376e109f8145c"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/ncert_data.py": {
-    "mtime": 1777695978.766907,
-    "hash": "f3f1ae837416950d05f3066a85df6d06"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/supabase_schema.sql": {
-    "mtime": 1779677370.6423888,
-    "hash": "823e67b833ac15bc1bc83a8054ee0479"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/orchestrator.py": {
-    "mtime": 1779727885.8708136,
-    "hash": "758f95d7e51536d94575fe4a726ff97b"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/patch_teacher_blueprints.py": {
-    "mtime": 1778847377.8680274,
-    "hash": "76045e27535a4032c59194d769de81b4"
-  },
   "/Users/anandsuresh/Documents/tutortrack-ai/gunicorn_config.py": {
     "mtime": 1778847377.866985,
     "hash": "7a2d6bb4c033c59c14a414016bf486b0"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/playwright.config.ts": {
-    "mtime": 1780761371.4971218,
+    "mtime": 1780844843.4508812,
     "hash": "a772bd71e748fb7355bb4c1b4250e8ae"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/patch_url_for.py": {
-    "mtime": 1778847377.8681211,
-    "hash": "06e96417fb67c46dd6dfb959f339acc4"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/wsgi.py": {
     "mtime": 1779677370.6647015,
@@ -56,7 +28,7 @@
     "hash": "15180e499199dd34c1b3573b18233e4d"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/migrations/versions/0018_add_join_code_and_requests.py": {
-    "mtime": 1780761371.4968317,
+    "mtime": 1780844843.4504235,
     "hash": "83bd11d7638eb2e3d94061bbd03e17af"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/migrations/versions/0009_audit_columns_and_cascades.py": {
@@ -84,8 +56,8 @@
     "hash": "76fd0fef0dc74d2f421fbeabe886e539"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/migrations/versions/8dbd2392ea99_add_multi_tenancy_indexes.py": {
-    "mtime": 1780761371.4969573,
-    "hash": "39668831da20dec0bc950810169438b6"
+    "mtime": 1780844843.4507349,
+    "hash": "87e0f8ff5f83203edf05f986db724cfe"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/migrations/versions/0008_indexes_and_fee_uniqueness.py": {
     "mtime": 1780412960.478084,
@@ -112,7 +84,7 @@
     "hash": "0a84ee254e0ebb70536c63750972334e"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/migrations/versions/6474db4dc848_add_multi_tenancy_schema.py": {
-    "mtime": 1780677450.2604094,
+    "mtime": 1780844843.450601,
     "hash": "cc87a5af11e08006189bcecc7799c303"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/migrations/versions/ea1ba50779c3_add_date_of_birth_to_student_profiles.py": {
@@ -124,12 +96,12 @@
     "hash": "d3f4a15fc84a96a2be56d7b878c69744"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher_api.py": {
-    "mtime": 1780761371.4891856,
+    "mtime": 1780844843.4207249,
     "hash": "05408da66e5f6631e5a6da53c4f97768"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/auth.py": {
-    "mtime": 1780761371.4862719,
-    "hash": "ef251faa96a0be6c0504ada6d000ab81"
+    "mtime": 1780850476.5178041,
+    "hash": "d9bdeb3aedd1a32656727cc37dbbf162"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/parent.py": {
     "mtime": 1780412960.452623,
@@ -152,20 +124,20 @@
     "hash": "acb27ae4b2764198dfc9a9d936437db9"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/whatsapp_api.py": {
-    "mtime": 1780676066.9385853,
-    "hash": "1fe5fea80ec439f58d4ad18cb4cb6481"
+    "mtime": 1780844843.4213111,
+    "hash": "adb44c225aea36e71373cc0d40b068a7"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/uploads.py": {
     "mtime": 1780676066.9383976,
     "hash": "b440cd115e1ca9755d2f0a57b9903d35"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/student.py": {
-    "mtime": 1780676066.937652,
-    "hash": "b5b48b674206cb4ed848e00d3a2d4e5c"
+    "mtime": 1780844843.4193711,
+    "hash": "fb6a5a9aaa9aaacdbb70373e5ac31079"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/testing.py": {
-    "mtime": 1779677370.5478244,
-    "hash": "e6a4d3cee7ddc9d409c59c7070fc96bc"
+    "mtime": 1780850422.7622185,
+    "hash": "12e0ed03dc10bc0e9a91cff082ca0188"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/payment.py": {
     "mtime": 1780412960.4528043,
@@ -176,39 +148,39 @@
     "hash": "269551e2b1d82c4b3b3251279e27e939"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/fees.py": {
-    "mtime": 1780761371.4867778,
+    "mtime": 1780844843.4186783,
     "hash": "eb74fc485b3d77a8c4851b78edc21f9a"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/billing.py": {
-    "mtime": 1780678443.7250419,
+    "mtime": 1780844843.4184947,
     "hash": "f475c606c958d002b5d639e2d50293f6"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/onboarding.py": {
-    "mtime": 1780761371.4869993,
+    "mtime": 1780844843.4188879,
     "hash": "425348ade502ed33dec1ccc23e0c6800"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/teachers.py": {
-    "mtime": 1780761371.4873166,
+    "mtime": 1780844843.4190867,
     "hash": "cb917bcb4e14d1774c9e0b67ba084f7f"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/__init__.py": {
-    "mtime": 1780761371.486451,
+    "mtime": 1780844843.4182727,
     "hash": "8df294cbb6052f9b79a98a0dcd696a58"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/dashboard.py": {
-    "mtime": 1780761371.486689,
+    "mtime": 1780844843.4185853,
     "hash": "6a353d3c5ef955218b6343ad09f44d8a"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/join_requests.py": {
-    "mtime": 1780761371.4869235,
-    "hash": "2f30ccf1cf3c2c7cf857be694418d275"
+    "mtime": 1780844843.4188046,
+    "hash": "9c15acaa032ae95b2f22bbf7a823a1e0"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/settings.py": {
-    "mtime": 1780761371.4871109,
+    "mtime": 1780844843.4189696,
     "hash": "562409b2fb69e90fd76a1d6e96c428d4"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/analytics.py": {
-    "mtime": 1780761371.4865732,
+    "mtime": 1780844843.4183564,
     "hash": "a467bf6c188d659fea5aa9abb6792997"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/__init__.py": {
@@ -216,27 +188,27 @@
     "hash": "cb9315e1e96db844316fb4439224349e"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/dashboard.py": {
-    "mtime": 1780761371.4888296,
-    "hash": "9b1c95146c9b04c2123f6d53e8549131"
+    "mtime": 1780844843.4202886,
+    "hash": "6fa01acff85e88b3825431676d5216cd"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/classes.py": {
-    "mtime": 1780761371.4885728,
-    "hash": "141d37482fdc90600ec52de92289fb6e"
+    "mtime": 1780844843.4199808,
+    "hash": "8f6f33745383d2c779d9cd7703b67714"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/batches.py": {
-    "mtime": 1780761371.4883623,
+    "mtime": 1780844843.41978,
     "hash": "c1b7fa1097efd3b39baa03cc43c6e6c3"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/assessments.py": {
-    "mtime": 1780761371.4881737,
+    "mtime": 1780844843.4196079,
     "hash": "c47c8442b542818377d5dfa39054ecda"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/students.py": {
-    "mtime": 1780761371.489014,
+    "mtime": 1780844843.4204855,
     "hash": "6d3ff2b32e6fdbeab824c158f4249968"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/communications.py": {
-    "mtime": 1780761371.4887,
+    "mtime": 1780844843.420142,
     "hash": "d4f7834229b5aee4dd237f0a3c427b5b"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher_content/homework.py": {
@@ -320,12 +292,12 @@
     "hash": "dc835365821eadc3a2a2b9fba43d7fb8"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/plan_limits.py": {
-    "mtime": 1780678443.721494,
+    "mtime": 1780844843.4166975,
     "hash": "e06e9f6cdc450fe86c82411b484661fc"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/__init__.py": {
-    "mtime": 1780761371.480596,
-    "hash": "2b233c12c9bbdfe577d20d771d237ef3"
+    "mtime": 1780848997.3269064,
+    "hash": "5463b8337aa80cb85d94674b163dc56e"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/extensions.py": {
     "mtime": 1778847377.8426518,
@@ -340,15 +312,15 @@
     "hash": "2e7532f5004d1d6adc5b5e2893b04c3d"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/helpers.py": {
-    "mtime": 1780761371.4808245,
+    "mtime": 1780844843.4148772,
     "hash": "dd945e4c3cebc003b7f5db93f002221b"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/decorators.py": {
-    "mtime": 1780677508.5930433,
+    "mtime": 1780844843.4146876,
     "hash": "34f22d4f688f169979bd77449fd4c592"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/models/assessment.py": {
-    "mtime": 1780676370.2031612,
+    "mtime": 1780844843.415256,
     "hash": "6f432a250ac08ba7e9ea9d5b476a78df"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/models/misc.py": {
@@ -356,11 +328,11 @@
     "hash": "a6fb717408de825ea6155462bf9760bc"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/models/user.py": {
-    "mtime": 1780676345.421523,
-    "hash": "e4eae8d9d3780cbc6b2f9d0e02f6314c"
+    "mtime": 1780848997.327466,
+    "hash": "f053c8a9f10fce804b5ada4980f596d3"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/models/finance.py": {
-    "mtime": 1780676360.2838748,
+    "mtime": 1780844843.4158444,
     "hash": "6ee4f188c9bafb9f57de0adef0defb18"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/models/curriculum.py": {
@@ -368,23 +340,23 @@
     "hash": "2ea36cb995b9e96be045ebd64f7c1dd2"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/models/course.py": {
-    "mtime": 1780676349.9266064,
+    "mtime": 1780844843.4156444,
     "hash": "d2ac51eab539175471ea1ec0641e71c3"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/models/attendance.py": {
-    "mtime": 1780676365.3611016,
+    "mtime": 1780844843.4154532,
     "hash": "ce61eafe11a4c8cfd331e2dfcf265c7d"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/models/__init__.py": {
-    "mtime": 1780761371.480988,
+    "mtime": 1780844843.4150372,
     "hash": "20a145f86056560d5a3d2f8a3b1903f0"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/models/student.py": {
-    "mtime": 1780676354.222013,
+    "mtime": 1780844843.41619,
     "hash": "686a6149e72933aa8d56cf1dea66f7c2"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/models/institute.py": {
-    "mtime": 1780761371.4812782,
+    "mtime": 1780844843.4159749,
     "hash": "b4b3b7e65f1c511df09b0df25590784e"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/services/ai_service.py": {
@@ -392,7 +364,7 @@
     "hash": "394090edab716093715a6cfb14f5e806"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/services/subscription_service.py": {
-    "mtime": 1780677389.2621944,
+    "mtime": 1780844843.417535,
     "hash": "7b3ce87a8f673c50e76eae3e7fe3d1ed"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/services/file_service.py": {
@@ -400,23 +372,23 @@
     "hash": "33c71076369d5ca78e6366d4f967ee46"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/services/institute_service.py": {
-    "mtime": 1780761371.481455,
-    "hash": "d8bb41904708df3a462c226f10405971"
+    "mtime": 1780844843.4174008,
+    "hash": "7d35e12cef45d5b0235fdb8b3e514109"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/services/user_verification_service.py": {
-    "mtime": 1780761516.3423839,
-    "hash": "ddcb61eae6a66b7f5c9f46ac095e58ac"
+    "mtime": 1780844843.4176586,
+    "hash": "6cbd18cfd8e00c859eb1288cea020f66"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/services/payment_service.py": {
     "mtime": 1780412960.4466047,
     "hash": "f91580e79f1fdcadd42fe4f11656f1b1"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/services/__init__.py": {
-    "mtime": 1780677394.653347,
+    "mtime": 1780844843.4169884,
     "hash": "2fb7b8479244b4354836c2bc9631c18e"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/app/services/data_scoping_service.py": {
-    "mtime": 1780677381.494623,
+    "mtime": 1780844843.4172769,
     "hash": "cefe52f967e718b46dce08118bb05fea"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/frontend/vite.config.ts": {
@@ -496,8 +468,8 @@
     "hash": "7e24c926696b3020a582cf63d44e202f"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/conftest.py": {
-    "mtime": 1780677483.788325,
-    "hash": "f04b13774e9c1113555ceddfc0d66165"
+    "mtime": 1780850417.3876624,
+    "hash": "a332efea0845fe92f546614989c365d3"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_decorators.py": {
     "mtime": 1779677370.660085,
@@ -520,7 +492,7 @@
     "hash": "a255cb5f86f1b939eda4d65f6228e42f"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_institute_services.py": {
-    "mtime": 1780761371.5015025,
+    "mtime": 1780844843.4597626,
     "hash": "d6791d25034ff0c1a5b5dfdf2d389f5d"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_ai_insight.py": {
@@ -548,19 +520,23 @@
     "hash": "f8ad8c6faa2d6603fafe59c8ab73dfbd"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_pdf_overlay.py": {
-    "mtime": 1780412960.4936485,
-    "hash": "9550efe61e26efb2999a04266a0308dd"
+    "mtime": 1780844843.4599476,
+    "hash": "efe525d2c22bbd04e4aaf282496ccab0"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/sentinel-visual.spec.ts": {
     "mtime": 1779677370.6587913,
     "hash": "1a06c242acd43446cadde2ef64ed36eb"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_student_exit_class.py": {
+    "mtime": 1780844843.4604514,
+    "hash": "7dbbb567fc0fb94392c4dd93fd4b681e"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_homework.py": {
     "mtime": 1780412960.493222,
     "hash": "b45429cb0c153ec60b28cdef277a2255"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_audit_limiter.py": {
-    "mtime": 1780761371.5008416,
+    "mtime": 1780844843.4594617,
     "hash": "6b4d703d6bdc02bfa4cb64c2d0907633"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_question_generator.py": {
@@ -572,19 +548,19 @@
     "hash": "f41990c530fbc0b0156f73e2a71dc73a"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_user_verification.py": {
-    "mtime": 1780761520.789818,
+    "mtime": 1780844843.4605904,
     "hash": "b50d7ac7af24ccb83354b45d2341742d"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_schemathesis.py": {
-    "mtime": 1780412960.4940622,
-    "hash": "6718e79954791a0eab3f4179501da7ff"
+    "mtime": 1780844843.4603443,
+    "hash": "0e8127bca003d65b389b0804814d2f78"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/landing-page.spec.ts": {
-    "mtime": 1779677370.6586595,
-    "hash": "45aa142bc797d293b9a0a6a76d01efde"
+    "mtime": 1780844843.459314,
+    "hash": "915bbd8839ab485283742f31649346de"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_institute_blueprint.py": {
-    "mtime": 1780761371.5011482,
+    "mtime": 1780844843.4595668,
     "hash": "5c3c8b62c45bd7b92d6a8f485d12d825"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/journey-core.spec.ts": {
@@ -620,7 +596,7 @@
     "hash": "8c8fc704b918e3be729a45ad3505aba1"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_institute_scoping.py": {
-    "mtime": 1780761371.5013092,
+    "mtime": 1780844843.4596715,
     "hash": "54df575c071f372ac5f400910c5b6b3d"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/test_api_students.py": {
@@ -656,8 +632,8 @@
     "hash": "4bd0a86ff51a6616164b03c56f955a27"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/e2e/lifecycle.spec.js": {
-    "mtime": 1779731039.2639716,
-    "hash": "d388e1625587790946c6d7e2dfa8d1ef"
+    "mtime": 1780844843.4591844,
+    "hash": "a33626c5e5e002154ead363d2a80f55e"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/utils/ai_agent.py": {
     "mtime": 1778159948.3468268,
@@ -682,6 +658,10 @@
   "/Users/anandsuresh/Documents/tutortrack-ai/utils/curriculum_data.py": {
     "mtime": 1777695978.7830362,
     "hash": "de8b47cf42c628e04d6e0b9d6a938fa3"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/docs/supabase_schema.sql": {
+    "mtime": 1780844843.4229136,
+    "hash": "823e67b833ac15bc1bc83a8054ee0479"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/dashboard/postcss.config.mjs": {
     "mtime": 1777778609.482057,
@@ -1096,11 +1076,11 @@
     "hash": "c84074db231211daead5239e501a0e70"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/find_missing_columns_in_backup.py": {
-    "mtime": 1780761371.4983,
+    "mtime": 1780844843.4516234,
     "hash": "63235a223b7fe0694b4788e3160d74ee"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/debug_matharcade.py": {
-    "mtime": 1780761371.4978764,
+    "mtime": 1780844843.4511948,
     "hash": "c5726dff04e2661c8105288f6571867f"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/mass_replace_teacher_api.py": {
@@ -1108,7 +1088,7 @@
     "hash": "83fc35ad5c3d970a1c3c5c16ecca8ece"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/test_schema_drift.py": {
-    "mtime": 1780761371.4985652,
+    "mtime": 1780844843.452409,
     "hash": "db3fb70a9a521b01f9d8c5d54df36826"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/list_styles.py": {
@@ -1120,15 +1100,15 @@
     "hash": "3dfd5bd7b7b729785e0e3d9973a7834e"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/seed_lesson.py": {
-    "mtime": 1779677370.6384597,
-    "hash": "09a23afa154c9e2c26bb4e33308ccae8"
+    "mtime": 1780844843.4522617,
+    "hash": "11b5ff2bb9eff6381671a6773accbbc1"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/read_docx.py": {
     "mtime": 1779677370.6382046,
     "hash": "03cd98ea63cedd765c0d0c85955b4847"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/test_real_db.py": {
-    "mtime": 1780761371.49843,
+    "mtime": 1780844843.452334,
     "hash": "b4353ae0a6ca0dfb3ae66767891e0ad4"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/raw_db_inspect.py": {
@@ -1164,7 +1144,7 @@
     "hash": "3d5e1da6e4eefcc1295d767127059345"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/compare_schemas.py": {
-    "mtime": 1780761371.497783,
+    "mtime": 1780844843.451108,
     "hash": "6a8cb6fc961efeba4f5d605a1f51a5d8"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scratch/move_imports.py": {
@@ -1187,9 +1167,21 @@
     "mtime": 1778901552.641939,
     "hash": "7a9ac250abc86df8e39978bacac935b6"
   },
+  "/Users/anandsuresh/Documents/tutortrack-ai/scripts/add_api_endpoint.py": {
+    "mtime": 1780844843.4525406,
+    "hash": "9dfe9276db3071d5d033c2393b78a94d"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/scripts/seed_dashboard_data.py": {
+    "mtime": 1780844843.453065,
+    "hash": "9b2d7f2715d4c61f2be87d70678917ae"
+  },
   "/Users/anandsuresh/Documents/tutortrack-ai/scripts/design_bot.py": {
     "mtime": 1778465946.6598198,
     "hash": "b98118cf368cce4d36fb9370aaaaaf59"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/scripts/ncert_data.py": {
+    "mtime": 1780844843.452652,
+    "hash": "f3f1ae837416950d05f3066a85df6d06"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/scripts/purge_test_users.py": {
     "mtime": 1778391534.627183,
@@ -1214,6 +1206,18 @@
   "/Users/anandsuresh/Documents/tutortrack-ai/scripts/verify-rls.js": {
     "mtime": 1778901552.6420512,
     "hash": "442c87e115797cc831bfd57d3b189ae2"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/scripts/orchestrator.py": {
+    "mtime": 1780844843.4528167,
+    "hash": "758f95d7e51536d94575fe4a726ff97b"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/scripts/patch_teacher_blueprints.py": {
+    "mtime": 1780844843.4529114,
+    "hash": "76045e27535a4032c59194d769de81b4"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/scripts/patch_url_for.py": {
+    "mtime": 1780844843.452987,
+    "hash": "06e96417fb67c46dd6dfb959f339acc4"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/Backup/tutortrack_backup.sql": {
     "mtime": 1779677370.5336108,
@@ -1240,11 +1244,11 @@
     "hash": "787e5a07efeb2bf6209d5937195f2f68"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/services/ai_service.py": {
-    "mtime": 1780412960.4812028,
-    "hash": "7a4863c8ea7e8797e505f8e9bafe9577"
+    "mtime": 1780844843.4532707,
+    "hash": "84345281e8a214c002ad7e5c7c5347a4"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/services/enrollment_service.py": {
-    "mtime": 1780761371.4987779,
+    "mtime": 1780844843.4534454,
     "hash": "938375d59d8637af74af6ac748828b22"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/services/report_pdf.py": {
@@ -1259,17 +1263,9 @@
     "mtime": 1778847377.868775,
     "hash": "123819a488d197ef5108da17bd690f4a"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/Presentation.md": {
-    "mtime": 1779677370.5348806,
-    "hash": "192ee0703f03996a6f3ed6604dc5fb94"
-  },
   "/Users/anandsuresh/Documents/tutortrack-ai/requirements.txt": {
     "mtime": 1780412960.4810333,
     "hash": "e4a8f285f26f842069b92546bfcb4073"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/models.txt": {
-    "mtime": 1778464771.8681407,
-    "hash": "f47fd61818e3948fcfde87c2097ec363"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/TODO.md": {
     "mtime": 1777695978.7419012,
@@ -1279,45 +1275,13 @@
     "mtime": 1779677370.5351932,
     "hash": "e0bc583065382cc124a3ec456ef34fb4"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/BACKDOOR_TESTING.md": {
-    "mtime": 1778391534.5558786,
-    "hash": "1a7beaadb19673282d32487a8c2c1bd5"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/tutortrack_constitution.md": {
-    "mtime": 1779677370.662452,
-    "hash": "ee520a3a7fa74e28e84608d9fc18ebf5"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/logs_temp.txt": {
-    "mtime": 1778159948.306772,
-    "hash": "5d4bf14c2e3cdabed6768db40fed4eb2"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/Features.md": {
-    "mtime": 1779677370.5344992,
-    "hash": "6962a77f25391008920f34f744c130bf"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/openapi.yaml": {
-    "mtime": 1778847377.8677807,
-    "hash": "c767634af5761fc809a9cd794acf12f6"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/Architecture_Update.md": {
-    "mtime": 1778430466.0686955,
-    "hash": "496b560146ce4f05df9402ddd4c55c26"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/tutortrack-teacher-onboarding.html": {
-    "mtime": 1779677370.6618016,
-    "hash": "476552ddfda0d17c8d08137bf1b89b70"
-  },
   "/Users/anandsuresh/Documents/tutortrack-ai/CLAUDE.md": {
-    "mtime": 1780676207.4204636,
+    "mtime": 1780844843.41376,
     "hash": "fd74291c04c985597306cc9cc2e34229"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/thetutortrack-features.html": {
-    "mtime": 1778847377.8809211,
-    "hash": "cf51900787fe4ea6e4d3c4600bf23828"
-  },
   "/Users/anandsuresh/Documents/tutortrack-ai/artifacts/workspace_page.html": {
-    "mtime": 1780761371.4819398,
-    "hash": "9749016271c28f92b4b1e738df48ee5a"
+    "mtime": 1780848997.327908,
+    "hash": "ba18a627d21406c8f20b3969cdb64df9"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/fastapi-archive/README.md": {
     "mtime": 1777695978.7560837,
@@ -1343,6 +1307,10 @@
     "mtime": 1780412960.45722,
     "hash": "4a90589667f49120e1b479f0627a73d7"
   },
+  "/Users/anandsuresh/Documents/tutortrack-ai/docs/Presentation.md": {
+    "mtime": 1780844843.422243,
+    "hash": "192ee0703f03996a6f3ed6604dc5fb94"
+  },
   "/Users/anandsuresh/Documents/tutortrack-ai/docs/E2E_TESTING.md": {
     "mtime": 1778159948.3034327,
     "hash": "ae7e508978c547f3f525085c95ac02b8"
@@ -1351,13 +1319,45 @@
     "mtime": 1778847377.8499362,
     "hash": "24453abd4f4df6251746c2dcd1b2a64e"
   },
+  "/Users/anandsuresh/Documents/tutortrack-ai/docs/models.txt": {
+    "mtime": 1780844843.4226615,
+    "hash": "f47fd61818e3948fcfde87c2097ec363"
+  },
   "/Users/anandsuresh/Documents/tutortrack-ai/docs/regression-prevention-strategy.md": {
     "mtime": 1779727883.3281431,
     "hash": "1a6da6c5edcc610b05f294cbb465bc17"
   },
+  "/Users/anandsuresh/Documents/tutortrack-ai/docs/BACKDOOR_TESTING.md": {
+    "mtime": 1780844843.4219692,
+    "hash": "1a7beaadb19673282d32487a8c2c1bd5"
+  },
   "/Users/anandsuresh/Documents/tutortrack-ai/docs/BACKUPS.md": {
     "mtime": 1778159948.303332,
     "hash": "6fdf41aeaeda5af98b6b375bd953c13d"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/docs/tutortrack_constitution.md": {
+    "mtime": 1780844843.4233186,
+    "hash": "ee520a3a7fa74e28e84608d9fc18ebf5"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/docs/Features.md": {
+    "mtime": 1780844843.422091,
+    "hash": "6962a77f25391008920f34f744c130bf"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/docs/openapi.yaml": {
+    "mtime": 1780844843.422779,
+    "hash": "c767634af5761fc809a9cd794acf12f6"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/docs/Architecture_Update.md": {
+    "mtime": 1780844843.4218836,
+    "hash": "496b560146ce4f05df9402ddd4c55c26"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/docs/tutortrack-teacher-onboarding.html": {
+    "mtime": 1780844843.4232016,
+    "hash": "476552ddfda0d17c8d08137bf1b89b70"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/docs/thetutortrack-features.html": {
+    "mtime": 1780844843.4230626,
+    "hash": "cf51900787fe4ea6e4d3c4600bf23828"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/docs/n8n-workflows/README.md": {
     "mtime": 1780412960.4590325,
@@ -1392,16 +1392,16 @@
     "hash": "c4c50ad6b44e6ce318799776cd1b493f"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/index.html": {
-    "mtime": 1779677370.6502569,
-    "hash": "405da0d2b59eeb86f061be8819098380"
+    "mtime": 1780844843.456066,
+    "hash": "d8f826ad4e01789f906d9c82aa2ed39f"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/student_fees.html": {
     "mtime": 1779677370.6538885,
     "hash": "8c477327114b286b235a416403d8d308"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/base.html": {
-    "mtime": 1780761371.4996164,
-    "hash": "1ba304ecae563354373f23c88fe228a7"
+    "mtime": 1780848997.3298626,
+    "hash": "a1ffe0a4360ef240e27f26f0115f45be"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/base_auth.html": {
     "mtime": 1780412960.4903815,
@@ -1416,8 +1416,8 @@
     "hash": "8d7e17878a5f42c1c92957adbd1ccf71"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/pricing.html": {
-    "mtime": 1780676066.9394352,
-    "hash": "01f72e0b5e7bc227ce5790ce4e902ece"
+    "mtime": 1780844843.45793,
+    "hash": "4d6f7566361b1933de808369963193df"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/billing.html": {
     "mtime": 1779677370.64753,
@@ -1444,8 +1444,8 @@
     "hash": "e64174cb631e4adbf974e29efd2128c5"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/app_pricing.html": {
-    "mtime": 1779677370.6448205,
-    "hash": "cf5b5400300a29dd404d2aa0020f8356"
+    "mtime": 1780844843.4551175,
+    "hash": "f4c88e6543c71a96d40d9f59031d1af5"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/upgrade_prompt.html": {
     "mtime": 1779677370.6563804,
@@ -1472,8 +1472,8 @@
     "hash": "3b95402f3f85a8010c554cc412dbccdc"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/login.html": {
-    "mtime": 1780412960.4913454,
-    "hash": "ba88800fec57c807e1d0d8c4e6f827b5"
+    "mtime": 1780844843.4577265,
+    "hash": "29cc980a0722d6eb904fd69b6d7a53f9"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/support_center.html": {
     "mtime": 1779677370.6554148,
@@ -1484,8 +1484,8 @@
     "hash": "a2566ce9783b5a72a678a0327fbbc4ea"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/base_public.html": {
-    "mtime": 1780412960.4907112,
-    "hash": "dc96a40be31a8d8df7d281541ba655f4"
+    "mtime": 1780844843.455484,
+    "hash": "4f9e27aba2c06d03f71e40d2df97c101"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/teacher_ledger.html": {
     "mtime": 1779677370.6560135,
@@ -1504,16 +1504,16 @@
     "hash": "f5a49f18829acc1f324984e2332c02f4"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/course.html": {
-    "mtime": 1779727883.3369079,
-    "hash": "e51c152a395646dd8232ef6d7308f03a"
+    "mtime": 1780848997.3305173,
+    "hash": "d06f1e4a152978f4d136ae98d8cb7d62"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/homework.html": {
     "mtime": 1779677370.6500924,
     "hash": "9426b406212424972fb15f65974e5d3c"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/student_home.html": {
-    "mtime": 1779677370.6540873,
-    "hash": "39af5eed10831d23f3f3ab89f8b7683a"
+    "mtime": 1780844843.4584258,
+    "hash": "291345dfee407526a9006d1110833793"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/my_classes.html": {
     "mtime": 1779677370.65116,
@@ -1532,8 +1532,8 @@
     "hash": "516a3f9fe23542a14d883a6f6bcaf3b7"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/landing.html": {
-    "mtime": 1780676066.9392464,
-    "hash": "c6b9a5f57ada7eaa0827e4ad9a9a75fe"
+    "mtime": 1780844843.4575324,
+    "hash": "8c1b3a5e422abee8f69921480ade5ae0"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/student_dashboard.html": {
     "mtime": 1779677370.6537333,
@@ -1556,16 +1556,20 @@
     "hash": "cf5b4c4765ef3924e2746546e162c124"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/admin_dashboard.html": {
-    "mtime": 1780761371.4993846,
+    "mtime": 1780844843.4546933,
     "hash": "2059d293de21e96e997587f0b831c0e3"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/signup.html": {
-    "mtime": 1779677370.6535223,
-    "hash": "af750b0b3f53128793abba7248292d22"
+    "mtime": 1780844843.4581091,
+    "hash": "190cc8fd12c80bf8d224d28410fb68fe"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/privacy.html": {
     "mtime": 1779677370.652231,
     "hash": "3b1b9f04b61b315ff0d46261a536b6d1"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/templates/onboarding.html": {
+    "mtime": 1780850429.86725,
+    "hash": "b5f9e2198f70a77af42c315ce1aff081"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/parent_dashboard.html": {
     "mtime": 1779677686.4803553,
@@ -1576,39 +1580,39 @@
     "hash": "e857e8471077b16f50e0ec64c6694d49"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/join_code.html": {
-    "mtime": 1780761371.4999528,
-    "hash": "52bc10ecf1737da3b6270788a96040d4"
+    "mtime": 1780844843.4568489,
+    "hash": "f3b0972786804d59b5b6c156ff334a86"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/billing.html": {
-    "mtime": 1780677733.2308564,
+    "mtime": 1780844843.456431,
     "hash": "d300b75d38cb0884a4bc051bc395d4e7"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/requests.html": {
-    "mtime": 1780761371.500089,
+    "mtime": 1780844843.456957,
     "hash": "fb38862d692f77c1d7ff43897adefd2e"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/create.html": {
-    "mtime": 1780761371.4997203,
+    "mtime": 1780844843.4565146,
     "hash": "175676a372a576289cbbf5525211507d"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/dashboard.html": {
-    "mtime": 1780677700.6916432,
+    "mtime": 1780844843.4566631,
     "hash": "1b03d6fa3752027e09986bb50c29add6"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/teachers.html": {
-    "mtime": 1780761371.5004833,
+    "mtime": 1780844843.4571986,
     "hash": "2b0da310458f9215c11999718b35da0c"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/analytics.html": {
-    "mtime": 1780677745.0717852,
+    "mtime": 1780844843.45628,
     "hash": "21eefd541d7df44209deb24b3f074ed0"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/fees.html": {
-    "mtime": 1780761371.499861,
+    "mtime": 1780844843.4567654,
     "hash": "a877b580d534ab5b724d9483b3a93bee"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/institute/settings.html": {
-    "mtime": 1780761371.500295,
+    "mtime": 1780844843.4570825,
     "hash": "daeeb41574e72847af9fd3b8e9ccf69a"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/templates/payment/checkout.html": {
@@ -1652,16 +1656,8 @@
     "hash": "8a808fc1be8cd345a4ce3622465a4d18"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/index.html": {
-    "mtime": 1779731288.6670265,
-    "hash": "1013222e74a62988191061ff35b72361"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/07bb29bb7121e8e2939f9312b896ad0f5508d0d3.md": {
-    "mtime": 1779731288.5731897,
-    "hash": "6105c41911164226423e4ff9a29092ae"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/architecture-updates-Tutor-330ca-th-batches-drawer-accordion-chromium/error-context.md": {
-    "mtime": 1779731108.4105964,
-    "hash": "6105c41911164226423e4ff9a29092ae"
+    "mtime": 1780850564.6934183,
+    "hash": "04cc2877b6f650dfee2c4edc4ead1d61"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/DesignArena/index.html": {
     "mtime": 1778159948.2742307,
@@ -1679,6 +1675,10 @@
     "mtime": 1780412960.494915,
     "hash": "44aa4bec551bf48f10179c18bedc8189"
   },
+  "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_7b77c4076126.pdf": {
+    "mtime": 1780850464.1882563,
+    "hash": "44aa4bec551bf48f10179c18bedc8189"
+  },
   "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_30f9c9b040df.pdf": {
     "mtime": 1779677370.6629348,
     "hash": "15c9365fdfc99ea1f2b77d7bf0a0c396"
@@ -1691,8 +1691,16 @@
     "mtime": 1779677370.6639695,
     "hash": "ad48d7728d4e6cc014290acbd838bcfa"
   },
+  "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_eb338de677bc.pdf": {
+    "mtime": 1780845142.7650776,
+    "hash": "44aa4bec551bf48f10179c18bedc8189"
+  },
   "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_42865b3196b1.pdf": {
     "mtime": 1780761401.5266109,
+    "hash": "44aa4bec551bf48f10179c18bedc8189"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_0697e9420e2d.pdf": {
+    "mtime": 1780850315.9340312,
     "hash": "44aa4bec551bf48f10179c18bedc8189"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_94802c3ee2d5.pdf": {
@@ -1750,6 +1758,10 @@
   "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_170d971fecb3.pdf": {
     "mtime": 1780412960.4947634,
     "hash": "bcb49ba7f424eb1bcc0ebbb6a348c801"
+  },
+  "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_f430a0433395.pdf": {
+    "mtime": 1780850505.762317,
+    "hash": "44aa4bec551bf48f10179c18bedc8189"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/uploads/homework/worksheet_76b1dc39007d.pdf": {
     "mtime": 1779677370.6636133,
@@ -1812,7 +1824,7 @@
     "hash": "7e4076bc58b4f28dcc5bc5ba499e9709"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/instance/uploads/homework/testfile.pdf": {
-    "mtime": 1780761546.9224324,
+    "mtime": 1780850500.663362,
     "hash": "7e4076bc58b4f28dcc5bc5ba499e9709"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/screenshots/dashboard.png": {
@@ -1928,12 +1940,12 @@
     "hash": "7bdb67c1509656bd724f5a05a710decc"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/screenshots/mobile_last.png": {
-    "mtime": 1779728372.539036,
-    "hash": "347c62ef4ac55117577e572cb7bfe7e6"
+    "mtime": 1780850704.919254,
+    "hash": "3d6f36ca4a4e6bbc08625b7bf6f4c03c"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/tests/screenshots/desktop_last.png": {
-    "mtime": 1779728371.9491606,
-    "hash": "9a38eb1c99932e3e8649a82c817d7cff"
+    "mtime": 1780850704.3305802,
+    "hash": "cc61aed7234b9a4c98134efc812c8227"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/dashboard/public/apple-icon.webp": {
     "mtime": 1778159948.2958097,
@@ -2107,6 +2119,10 @@
     "mtime": 1778901552.6424778,
     "hash": "2eb5c94b24cd353bddf5a604869f22b7"
   },
+  "/Users/anandsuresh/Documents/tutortrack-ai/static/images/feature_cards/Institute.png": {
+    "mtime": 1780844843.4545012,
+    "hash": "efd858b06e16bff75d4ff683a22cc99a"
+  },
   "/Users/anandsuresh/Documents/tutortrack-ai/static/images/feature_cards/Student.jpg": {
     "mtime": 1780412960.4834704,
     "hash": "686b4a22dcedf94053ae23decd30e0b2"
@@ -2148,7 +2164,7 @@
     "hash": "d078cd17221f942afa25ba491221891b"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/static/uploads/logos/logo_1.png": {
-    "mtime": 1780761535.559618,
+    "mtime": 1780850490.9435802,
     "hash": "b4203034d7f8c7a06a1aab2a9d1e468e"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/static/uploads/logos/logo_2.png": {
@@ -2159,689 +2175,85 @@
     "mtime": 1777695978.7697055,
     "hash": "17f14890637dd8f86e3b525c6b2ab8e9"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/5402221ac7df61e2b361b6a0866fa1edf9dbb1ed.png": {
-    "mtime": 1779731288.5790758,
-    "hash": "df1fa6a00896dca5255025dacb13bcec"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/b15a86d14035c467d68fb4b8f677374e26a9b6dc.png": {
+    "mtime": 1780850564.6762102,
+    "hash": "d0833725cbb2645aea7c2d65d4e5d503"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/cf0d2bf895e56d60b442b6ba7d13b784767eb141.png": {
-    "mtime": 1779731288.6340063,
-    "hash": "b256126803fe34a13ededd27c54afdf9"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/370f86fa1c257809fb286a64d2554a6fb8840b9d.png": {
+    "mtime": 1780850564.6767979,
+    "hash": "c065b21fc1f887a29d000f1d3c61b86b"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/ccf3d2b27522594b2959e5fa955e3472a89b4e3d.png": {
-    "mtime": 1779731288.5840352,
-    "hash": "4c0262b7685d49b33e6eea8d992306dd"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/5378efcc461050113f30a4c03408cf852ef5b665.png": {
-    "mtime": 1779731288.5931158,
-    "hash": "d1c4544ef5f810df1a50f5dd3399af03"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/15b63330be550ad7baf04dd750a4db2e42026a87.png": {
-    "mtime": 1779731288.5772965,
-    "hash": "54b54d90085ba0bec2c8d3ad59cf4bc3"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/74dc49eaa2524fed4fcdb4df131d19f1cb5ff81b.png": {
-    "mtime": 1779731288.5949252,
-    "hash": "413c122b9b2143f975cf6597fa959443"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/2851408a9ddfec1cca904f53dbfd9ef8da401bd8.png": {
-    "mtime": 1779731288.6107538,
-    "hash": "cf880477bab11e548b4d9b835f9bfee4"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/8e64897df3915d645ad2437cdc4aef5f9bea31eb.png": {
-    "mtime": 1779731288.5779126,
-    "hash": "5f4141fb90a603db83147beb5493680d"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/74d7713aa63200fe5fd9f0ffc9ac9facec88a076.png": {
-    "mtime": 1779731288.6076899,
-    "hash": "7a725bb7b977e1d079c3eb4df5c14312"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/7e2491ecf08f9909ef60ce419f43dddd92b3126f.png": {
-    "mtime": 1779731288.6392667,
-    "hash": "bca7b7d1f6b3903cef9296dac1c19c7c"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/92025d88f20ddddabbd9d73d06280284a34f31fe.png": {
+    "mtime": 1780850564.6721787,
+    "hash": "38fd520731f48f9c31a192b96520226c"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/6fdc60ad2e7dffdfd079135aaab459e1108a482f.png": {
-    "mtime": 1779731288.6203253,
+    "mtime": 1780850564.6790648,
     "hash": "0d9581790ef942033babd8164094d14b"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/020c44cc381312b75fa6615a3506e29761f0b6b4.png": {
-    "mtime": 1779731288.5761955,
-    "hash": "7c633d41aae0aeb85d40d90d727a4ce7"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/596a5e0e6abd3f01603c1623b4588e0d9c8f1c22.png": {
+    "mtime": 1780850564.6823683,
+    "hash": "9ee51a6ccfa9f015e6e9a112561c6f3e"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/5f39c36f1ab067d32ef8e031075406438d52e691.png": {
-    "mtime": 1779731288.6049006,
-    "hash": "9a19ff7371872734976c2dae9eb3696d"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/8b816db1107a016e7961cf1237f7ad532a8ea7d8.png": {
-    "mtime": 1779731288.598847,
-    "hash": "989087e6c360772cd469ac1a558d1577"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/08b8ebfce2397d3426292e5da5001557a6c70fdb.png": {
-    "mtime": 1779731288.6182477,
-    "hash": "3a593c8a5a1664da76c6425b9021f454"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/96e2706ca8fe25883ac03b53a89998a12e84a465.png": {
-    "mtime": 1779731288.637045,
-    "hash": "6adb61fb41499f4f71e2e5349431532e"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/1053cb9f507cb62c5a8b9aad4eae1e346109fc38.png": {
-    "mtime": 1779731288.639003,
-    "hash": "a7e1e59d481b96cc645a303f3b13de53"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/ea7ca9160ba61184565d97541ce989ffa1b2288f.png": {
-    "mtime": 1779731288.6116972,
-    "hash": "ec2a9117a653e3f9bccd0ac477261309"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/c6ca7f09db8c9f2c4ecc7907be585b31bd449018.png": {
+    "mtime": 1780850564.6738374,
+    "hash": "26b1a13a438cbde61b71bc66caf4bcd9"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/8d8bdd039ab52cf1462cebe61fde464821629e18.png": {
-    "mtime": 1779731288.621018,
+    "mtime": 1780850564.6804323,
     "hash": "7eda870428884897d0c28966b58a55c9"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/de4f09e14bdc7acb336ea7c2750676372921dda5.png": {
-    "mtime": 1779731288.6343353,
-    "hash": "dacc5449e15c2ebefbfea34f774089a8"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/073effa0ce12caaaccfaf48699939113a2d03a12.png": {
+    "mtime": 1780850564.6798143,
+    "hash": "f8a83eacfb92cb54e2892eb46723fb1e"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/d977f6385d48e0b392f98b0d1468ff1d653c965f.png": {
-    "mtime": 1779731288.6395977,
-    "hash": "3a33fa81179530846387e62bf496ee33"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/87ec1026bfac39b9965cb06a78e60c735e135e9d.png": {
+    "mtime": 1780850564.6772645,
+    "hash": "3ea67731a9994ce9a78e6da0f36ee1fa"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/010b44dbbd3a75a4c60bc396d1a32db426f79b04.png": {
-    "mtime": 1779731288.5858126,
-    "hash": "8f7b7117964efc18c1816ccf36869d7b"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/bbde525d2f3a6bd96fb7d33259acadb7e5312cde.png": {
+    "mtime": 1780850564.6820242,
+    "hash": "3cac18f7793deb23a307b4127e530eb1"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/431a107c0bc4c8118c63c76a05c03d67e9c7d20a.png": {
-    "mtime": 1779731288.6349664,
-    "hash": "9e83f4c07f5d0fa9a736c3f17f6e5dbd"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/2e9c325635d1fa656f074a1ef174e03a69b41255.png": {
+    "mtime": 1780850564.6812315,
+    "hash": "c045d9acf8c3af0853da7ba963f01582"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/c64e1f77927d1bd097a23f21abbe12f015151b98.png": {
-    "mtime": 1779731288.5883744,
-    "hash": "2329ecb18b69143ccdb1a892aab39127"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/feb7e74e1a38fd59d0e99138f051da2432c97c5e.png": {
+    "mtime": 1780850564.6727846,
+    "hash": "597402f101f5bc9bc2e431a2ca2cbe70"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/25fa3d7aeeffddb647c68319e0c6171afe95c48c.png": {
-    "mtime": 1779731288.5814016,
-    "hash": "ffe66b516350b6fad8b1975f00c09c44"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/f3e29e3efc20046ba444405f77d892e77c77d6cc.png": {
+    "mtime": 1780850564.6743984,
+    "hash": "34baa2151a7820877d21f9ae3991070d"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/8c616ab591d62d803af7440ab192c8f50598d78b.png": {
-    "mtime": 1779731288.636291,
-    "hash": "19a5c43f521f3e80e8f18537c1d3f8c7"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/1470dfe0fc5dc5dcda880c5bbe3714631dedd740.png": {
+    "mtime": 1780850564.682688,
+    "hash": "1b2132cdb3dd22c6e8f89d5626093357"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/bdb2cd863b1d8a1d0365014d8d03390b004a92fe.png": {
-    "mtime": 1779731288.5828018,
-    "hash": "7f2b93693187a7f1a9a1e548e12c699d"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/b26af43c9d665fc056bc1a773b2d658ffc608ca7.png": {
+    "mtime": 1780850564.6815884,
+    "hash": "c8238066ec46d6b3e77d7371a73a5c1c"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/70331fb7c722fe958b903b3608f5c817afca277a.png": {
-    "mtime": 1779731288.6297638,
-    "hash": "d59b70b39aa06ef0a0af2be873c1ab8a"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/9410daa9297ea79b6309d6d857d0a111d5adbd21.png": {
+    "mtime": 1780850564.6794343,
+    "hash": "a0fcf7eba61222382dafa27550ab80a1"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/054ce91f1c94f3d1c104c40cefc1ec4f9f1ea8a0.png": {
-    "mtime": 1779731288.59642,
-    "hash": "cdf99777c4010b89b95c27597b851540"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/c979f13949466d833f6a4bad9171247b211ac7bc.png": {
+    "mtime": 1780850564.6829019,
+    "hash": "3324554e4cc3e0509bc1c34cd6088481"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/e71f290a753aca4a64a2b2fb786f03e22ae64d10.png": {
-    "mtime": 1779731288.5895681,
-    "hash": "d7abf2d2361de032030e3d154b39c9b7"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/401efd96a9366a64ceab23e5fee6d487580709be.png": {
-    "mtime": 1779731288.580485,
-    "hash": "4233aa92d12aecea19016a5afc220539"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/5fde9fe72d128a3f7c7125fa7170243b0d9566e9.png": {
-    "mtime": 1779731288.5889125,
-    "hash": "f6a08e75e427ca440b867fbf8d938a21"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/5634dfc10752ab2f18d1e2352531a137240858fc.png": {
-    "mtime": 1779731288.630181,
-    "hash": "e9bea4dfde558b552dcc7b83c8b05d62"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/5cb9824d2f93f62e9d871f6f4292a8b4a90c431c.png": {
-    "mtime": 1779731288.5998683,
-    "hash": "936406a5a35a2a5427539451eb0325f6"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/66502bc116c20d17e261113a78aa5e5b8f0a31ee.png": {
-    "mtime": 1779731288.6387286,
-    "hash": "cb39b10c387a4261c60881365128f924"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/fdd40431948f60925f38ab48eb69582e1fe1d38c.png": {
-    "mtime": 1779731288.6019948,
-    "hash": "cee7263c0748d4323b5446162e4b5f0e"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/e8de1e5ff0ee308604a19e21dd248b64629ef5cb.png": {
-    "mtime": 1779731288.6090515,
-    "hash": "4bf8a6c458a04d946eec76a9ae710300"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/46c915bf56a82f44fe08e4e438bc24a125082afc.png": {
-    "mtime": 1779731288.6267302,
-    "hash": "2df3b63840582eef6ba69e07cd4fd7a0"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/a824fd35b20a2d25d7d8c422d23cab9e71d1629e.png": {
-    "mtime": 1779731288.6307108,
-    "hash": "e30ad5bb72b54864b1868da9516c1d71"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/2926b20913b5169276a6196c73f2fad53db151ad.png": {
-    "mtime": 1779731288.5969977,
-    "hash": "2407133fd0576014fdeccf7ea670759e"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/b436080b36fcff1953d21e388c620f09693dd8ad.png": {
-    "mtime": 1779731288.622445,
-    "hash": "1d68fa2c222de8081ff167d2d21af4b0"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/12621f4da649c0b20d594a90f5326023008c0681.png": {
+    "mtime": 1780850564.6733057,
+    "hash": "185a5e19bf9785f33a4fabaf79b1cd41"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/580498cc9185cf13b38c5113a4d5fbcee85e1cc8.png": {
-    "mtime": 1779731288.5974512,
+    "mtime": 1780850564.677831,
     "hash": "5f0bedb6eb82e20e35c51e36c709b274"
   },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/64f77a7e795233693101b699ce9440a67515e99b.png": {
-    "mtime": 1779731288.634644,
-    "hash": "f28b28906c1d32b5c8d3dfbb0d1a3b6d"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/1abd8167b8fd00630b91602d82b98eb2c2d17efa.png": {
-    "mtime": 1779731288.6289916,
-    "hash": "9c70a6b4fe06139018db4e7bed9ffa9a"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/d9bcb9be0c6ca94b8dfb6dd8e412e3e5c1aa8199.png": {
-    "mtime": 1779731288.6333468,
-    "hash": "f5e2b2f2526343f0c6a0a073a316d732"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/5e6d360d65b1500e84316e5195a0ea289ea7c6d7.png": {
-    "mtime": 1779731288.6336696,
-    "hash": "7d493af3a46d59083b4f6754d8abfecd"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/2b061fd38c7afcbe33a7fabf947cc6e33247a605.png": {
-    "mtime": 1779731288.6245205,
-    "hash": "4c9d356237ef9d2abfa048d81329289b"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/3d9bfd71631e0598cdfd37830a3446dcc691d5d5.png": {
-    "mtime": 1779731288.6378593,
-    "hash": "d12ebfe8a08fa3a84c109d9812bc72b1"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/4940c442d4bf5175ff39600c798c64ef63766ae5.png": {
-    "mtime": 1779731288.5875537,
-    "hash": "3417dfa0b6293e70f85a3899c9a22344"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/12b8a451ae705e410049e72013aada48b91bce5d.png": {
-    "mtime": 1779731288.6199014,
-    "hash": "1a1d1ce5e7603d8179a9699f8a321260"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/235812f26ff0fcc8f6605b0d5344aeea28e763ae.png": {
-    "mtime": 1779731288.5784879,
-    "hash": "ae33e7c7d212d6b0981a922e48ea1d32"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-eea1a-pture-screenshot-of-support-firefox/argos/firefox/sentinel-support.png": {
-    "mtime": 1779731279.2908907,
-    "hash": "9e83f4c07f5d0fa9a736c3f17f6e5dbd"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-eea1a-pture-screenshot-of-support-firefox/attachments/argos-screenshot-firefox-sentinel-support-b27113591d2a51c1b30fb0db39b8c08a622b1bbf.png": {
-    "mtime": 1779731279.2918434,
-    "hash": "9e83f4c07f5d0fa9a736c3f17f6e5dbd"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-70e64-pture-screenshot-of-classes-Mobile-Chrome/argos/Mobile Chrome/sentinel-classes.png": {
-    "mtime": 1779731175.0833077,
-    "hash": "cdf99777c4010b89b95c27597b851540"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-70e64-pture-screenshot-of-classes-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-sentinel-classes-e9331a555d623e5704c70d0a94821adce6625777.png": {
-    "mtime": 1779731175.0844586,
-    "hash": "cdf99777c4010b89b95c27597b851540"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-desktop-Mobile-Safari/argos/Mobile Safari/landing-desktop.png": {
-    "mtime": 1779731229.7527425,
-    "hash": "1d68fa2c222de8081ff167d2d21af4b0"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-desktop-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-landing-desktop-d8534cd53d7e43189c077d1f29c7531591785eeb.png": {
-    "mtime": 1779731229.755368,
-    "hash": "1d68fa2c222de8081ff167d2d21af4b0"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-tablet-Mobile-Safari/argos/Mobile Safari/landing-tablet.png": {
-    "mtime": 1779731229.1503725,
-    "hash": "e9bea4dfde558b552dcc7b83c8b05d62"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-tablet-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-landing-tablet-693945c10d664b85fb6258eeb3a0dfd9a6ca8ab7.png": {
-    "mtime": 1779731229.151525,
-    "hash": "e9bea4dfde558b552dcc7b83c8b05d62"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c33ca-ture-screenshot-of-syllabus-Mobile-Chrome/argos/Mobile Chrome/sentinel-syllabus.png": {
-    "mtime": 1779731180.3162332,
-    "hash": "cdf99777c4010b89b95c27597b851540"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c33ca-ture-screenshot-of-syllabus-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-sentinel-syllabus-07a86fb655cf8fc59965ac9e2a022e47c8393e22.png": {
-    "mtime": 1779731180.3173687,
-    "hash": "cdf99777c4010b89b95c27597b851540"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c5d28-ure-screenshot-of-dashboard-Mobile-Safari/argos/Mobile Safari/sentinel-dashboard.png": {
-    "mtime": 1779731224.739716,
-    "hash": "3a593c8a5a1664da76c6425b9021f454"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c5d28-ure-screenshot-of-dashboard-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-sentinel-dashboard-9315d448481a2036d1dfcfa21eada6b00245f475.png": {
-    "mtime": 1779731224.7407794,
-    "hash": "3a593c8a5a1664da76c6425b9021f454"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-desktop-Mobile-Chrome/argos/Mobile Chrome/landing-desktop.png": {
-    "mtime": 1779731182.3863986,
-    "hash": "936406a5a35a2a5427539451eb0325f6"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-desktop-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-landing-desktop-522d060f2d77722aa12d091d420bea91dd20bb4e.png": {
-    "mtime": 1779731182.3874536,
-    "hash": "936406a5a35a2a5427539451eb0325f6"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-tablet-Mobile-Chrome/argos/Mobile Chrome/landing-tablet.png": {
-    "mtime": 1779731181.235688,
-    "hash": "989087e6c360772cd469ac1a558d1577"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-tablet-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-landing-tablet-1aaa3f96ae4d3dec9b648ab8719b2b9d371e99dd.png": {
-    "mtime": 1779731181.2364802,
-    "hash": "989087e6c360772cd469ac1a558d1577"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-mobile-chromium/argos/chromium/landing-mobile.png": {
-    "mtime": 1779731128.788658,
-    "hash": "ffe66b516350b6fad8b1975f00c09c44"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-mobile-chromium/attachments/argos-screenshot-chromium-landing-mobile-8059190b233088e7ca0c23a28299867c01b02bcb.png": {
-    "mtime": 1779731128.7895834,
-    "hash": "ffe66b516350b6fad8b1975f00c09c44"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c5d28-ure-screenshot-of-dashboard-Mobile-Chrome/argos/Mobile Chrome/sentinel-dashboard.png": {
-    "mtime": 1779731174.5852897,
-    "hash": "d1c4544ef5f810df1a50f5dd3399af03"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c5d28-ure-screenshot-of-dashboard-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-sentinel-dashboard-0fa01ac953748aa78ff045bc195703a79c507e73.png": {
-    "mtime": 1779731174.5872285,
-    "hash": "d1c4544ef5f810df1a50f5dd3399af03"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c33ca-ture-screenshot-of-syllabus-Mobile-Safari/argos/Mobile Safari/sentinel-syllabus.png": {
-    "mtime": 1779731225.747752,
-    "hash": "0d9581790ef942033babd8164094d14b"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c33ca-ture-screenshot-of-syllabus-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-sentinel-syllabus-2b7c8c21744969b68e49be48d5df3bc124eb3574.png": {
-    "mtime": 1779731225.7518249,
-    "hash": "0d9581790ef942033babd8164094d14b"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-2ddaf-re-screenshot-of-moderation-firefox/argos/firefox/sentinel-moderation.png": {
-    "mtime": 1779731278.308084,
-    "hash": "f28b28906c1d32b5c8d3dfbb0d1a3b6d"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-2ddaf-re-screenshot-of-moderation-firefox/attachments/argos-screenshot-firefox-sentinel-moderation-f91458bc35a4e660a3e0f591c5237c90823b9993.png": {
-    "mtime": 1779731278.3089666,
-    "hash": "f28b28906c1d32b5c8d3dfbb0d1a3b6d"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c33ca-ture-screenshot-of-syllabus-firefox/argos/firefox/sentinel-syllabus.png": {
-    "mtime": 1779731277.3592284,
-    "hash": "dacc5449e15c2ebefbfea34f774089a8"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c33ca-ture-screenshot-of-syllabus-firefox/attachments/argos-screenshot-firefox-sentinel-syllabus-4cc84818ef7f04f6ed46cc59a2f140242da63c1f.png": {
-    "mtime": 1779731277.360271,
-    "hash": "dacc5449e15c2ebefbfea34f774089a8"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c5d28-ure-screenshot-of-dashboard-chromium/argos/chromium/sentinel-dashboard.png": {
-    "mtime": 1779731118.8875296,
-    "hash": "7c633d41aae0aeb85d40d90d727a4ce7"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c5d28-ure-screenshot-of-dashboard-chromium/attachments/argos-screenshot-chromium-sentinel-dashboard-973f2566d899ac13d4604b4fc188ea5438777213.png": {
-    "mtime": 1779731118.8885682,
-    "hash": "7c633d41aae0aeb85d40d90d727a4ce7"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-70e64-pture-screenshot-of-classes-Mobile-Safari/argos/Mobile Safari/sentinel-classes.png": {
-    "mtime": 1779731224.266689,
-    "hash": "0d9581790ef942033babd8164094d14b"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-70e64-pture-screenshot-of-classes-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-sentinel-classes-737efbb2d72a4010df665577cc9c169d24d39468.png": {
-    "mtime": 1779731224.267789,
-    "hash": "0d9581790ef942033babd8164094d14b"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-tablet-firefox/argos/firefox/login-tablet.png": {
-    "mtime": 1779731285.0863674,
-    "hash": "bca7b7d1f6b3903cef9296dac1c19c7c"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-tablet-firefox/attachments/argos-screenshot-firefox-login-tablet-2adb2e955e827decc28cbd30cbb9abfe344a0e79.png": {
-    "mtime": 1779731285.0873296,
-    "hash": "bca7b7d1f6b3903cef9296dac1c19c7c"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-70e64-pture-screenshot-of-classes-chromium/argos/chromium/sentinel-classes.png": {
-    "mtime": 1779731118.856287,
-    "hash": "54b54d90085ba0bec2c8d3ad59cf4bc3"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-70e64-pture-screenshot-of-classes-chromium/attachments/argos-screenshot-chromium-sentinel-classes-487c1d813391539d200ebab0cf99d293868f7a47.png": {
-    "mtime": 1779731118.857138,
-    "hash": "54b54d90085ba0bec2c8d3ad59cf4bc3"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-desktop-Mobile-Chrome/argos/Mobile Chrome/pricing-desktop.png": {
-    "mtime": 1779731183.6232584,
-    "hash": "7a725bb7b977e1d079c3eb4df5c14312"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-desktop-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-pricing-desktop-a7a419d8a14cdd7689066256d5415fb3efd2a5fe.png": {
-    "mtime": 1779731183.6272836,
-    "hash": "7a725bb7b977e1d079c3eb4df5c14312"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-tablet-chromium/argos/chromium/landing-tablet.png": {
-    "mtime": 1779731127.8339434,
-    "hash": "f6a08e75e427ca440b867fbf8d938a21"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-tablet-chromium/attachments/argos-screenshot-chromium-landing-tablet-6d288c212143775108bd5fb30f929257868cd807.png": {
-    "mtime": 1779731127.8346624,
-    "hash": "f6a08e75e427ca440b867fbf8d938a21"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-mobile-Mobile-Safari/argos/Mobile Safari/landing-mobile.png": {
-    "mtime": 1779731229.1472023,
-    "hash": "d59b70b39aa06ef0a0af2be873c1ab8a"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-mobile-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-landing-mobile-ba37ae44b4981636a1c01cd1e7d7d6822ab76c13.png": {
-    "mtime": 1779731229.1485753,
-    "hash": "d59b70b39aa06ef0a0af2be873c1ab8a"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-mobile-firefox/argos/firefox/login-mobile.png": {
-    "mtime": 1779731285.3382976,
-    "hash": "a7e1e59d481b96cc645a303f3b13de53"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-mobile-firefox/attachments/argos-screenshot-firefox-login-mobile-bbbf757a0f7958b17c16e821c405a8e5149dfbe6.png": {
-    "mtime": 1779731285.3389812,
-    "hash": "a7e1e59d481b96cc645a303f3b13de53"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-desktop-firefox/argos/firefox/landing-desktop.png": {
-    "mtime": 1779731283.275091,
-    "hash": "19a5c43f521f3e80e8f18537c1d3f8c7"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-desktop-firefox/attachments/argos-screenshot-firefox-landing-desktop-c0f853a396c9b911e560d5e08382647a0ea16a91.png": {
-    "mtime": 1779731283.276194,
-    "hash": "19a5c43f521f3e80e8f18537c1d3f8c7"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-mobile-Mobile-Chrome/argos/Mobile Chrome/landing-mobile.png": {
-    "mtime": 1779731180.159835,
-    "hash": "4bf8a6c458a04d946eec76a9ae710300"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-mobile-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-landing-mobile-743a54cd138cfdc547b1dad0c2b45fa463a4e43c.png": {
-    "mtime": 1779731180.1618211,
-    "hash": "4bf8a6c458a04d946eec76a9ae710300"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-2ddaf-re-screenshot-of-moderation-chromium/argos/chromium/sentinel-moderation.png": {
-    "mtime": 1779731124.5581405,
-    "hash": "df1fa6a00896dca5255025dacb13bcec"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-2ddaf-re-screenshot-of-moderation-chromium/attachments/argos-screenshot-chromium-sentinel-moderation-55d2cc64c0ce6298ab2d4fd22191bd013110c26f.png": {
-    "mtime": 1779731124.5588784,
-    "hash": "df1fa6a00896dca5255025dacb13bcec"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-desktop-Mobile-Safari/argos/Mobile Safari/pricing-desktop.png": {
-    "mtime": 1779731231.4019701,
-    "hash": "9c70a6b4fe06139018db4e7bed9ffa9a"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-desktop-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-pricing-desktop-03704662fc60be01f30ab011368cf8ce0f5fb01f.png": {
-    "mtime": 1779731231.406233,
-    "hash": "9c70a6b4fe06139018db4e7bed9ffa9a"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-mobile-Mobile-Safari/argos/Mobile Safari/pricing-mobile.png": {
-    "mtime": 1779731229.9601378,
-    "hash": "4c9d356237ef9d2abfa048d81329289b"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-mobile-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-pricing-mobile-c7f722c1da3c6476da00452f492f8247418c6b4c.png": {
-    "mtime": 1779731229.9634254,
-    "hash": "4c9d356237ef9d2abfa048d81329289b"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-tablet-Mobile-Chrome/argos/Mobile Chrome/login-tablet.png": {
-    "mtime": 1779731185.854549,
-    "hash": "cf880477bab11e548b4d9b835f9bfee4"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-tablet-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-login-tablet-32bc028c297b841b82a95312d46bdfbc0a786f62.png": {
-    "mtime": 1779731185.8574317,
-    "hash": "cf880477bab11e548b4d9b835f9bfee4"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-2ddaf-re-screenshot-of-moderation-Mobile-Safari/argos/Mobile Safari/sentinel-moderation.png": {
-    "mtime": 1779731227.3640542,
-    "hash": "7eda870428884897d0c28966b58a55c9"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-2ddaf-re-screenshot-of-moderation-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-sentinel-moderation-6a37da27ba00f7d82d9bd03822daa907fc2d5bc0.png": {
-    "mtime": 1779731227.3659666,
-    "hash": "7eda870428884897d0c28966b58a55c9"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-desktop-firefox/argos/firefox/pricing-desktop.png": {
-    "mtime": 1779731284.0687654,
-    "hash": "cb39b10c387a4261c60881365128f924"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-desktop-firefox/attachments/argos-screenshot-firefox-pricing-desktop-8987ea4ac5c65166efef7d0b3e74a98085ae6fc2.png": {
-    "mtime": 1779731284.0702019,
-    "hash": "cb39b10c387a4261c60881365128f924"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-desktop-chromium/argos/chromium/pricing-desktop.png": {
-    "mtime": 1779731128.7998314,
-    "hash": "3417dfa0b6293e70f85a3899c9a22344"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-desktop-chromium/attachments/argos-screenshot-chromium-pricing-desktop-3400bef038de5e6d79f3649d03316eadff48bed3.png": {
-    "mtime": 1779731128.8012557,
-    "hash": "3417dfa0b6293e70f85a3899c9a22344"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-eea1a-pture-screenshot-of-support-chromium/argos/chromium/sentinel-support.png": {
-    "mtime": 1779731123.4159331,
-    "hash": "4233aa92d12aecea19016a5afc220539"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-eea1a-pture-screenshot-of-support-chromium/attachments/argos-screenshot-chromium-sentinel-support-cc7b534b8f0e3e018ef507d6f962655109c47901.png": {
-    "mtime": 1779731123.4176443,
-    "hash": "4233aa92d12aecea19016a5afc220539"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-tablet-firefox/argos/firefox/landing-tablet.png": {
-    "mtime": 1779731282.8058684,
-    "hash": "bca7b7d1f6b3903cef9296dac1c19c7c"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-tablet-firefox/attachments/argos-screenshot-firefox-landing-tablet-1bf918d82a96d697d072ae60302497a28802df4f.png": {
-    "mtime": 1779731282.806602,
-    "hash": "bca7b7d1f6b3903cef9296dac1c19c7c"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c33ca-ture-screenshot-of-syllabus-chromium/argos/chromium/sentinel-syllabus.png": {
-    "mtime": 1779731120.517654,
-    "hash": "ae33e7c7d212d6b0981a922e48ea1d32"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c33ca-ture-screenshot-of-syllabus-chromium/attachments/argos-screenshot-chromium-sentinel-syllabus-7905e53c3b4e46d292ce067a22cec6319dd64d3b.png": {
-    "mtime": 1779731120.5186143,
-    "hash": "ae33e7c7d212d6b0981a922e48ea1d32"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-mobile-chromium/argos/chromium/login-mobile.png": {
-    "mtime": 1779731131.907377,
-    "hash": "2329ecb18b69143ccdb1a892aab39127"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-mobile-chromium/attachments/argos-screenshot-chromium-login-mobile-713c0dde384a5ca81411214c7530c085618f9dec.png": {
-    "mtime": 1779731131.9080212,
-    "hash": "2329ecb18b69143ccdb1a892aab39127"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-tablet-chromium/argos/chromium/pricing-tablet.png": {
-    "mtime": 1779731128.194247,
-    "hash": "8f7b7117964efc18c1816ccf36869d7b"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-tablet-chromium/attachments/argos-screenshot-chromium-pricing-tablet-845a07be584091c0217bf8d557f61daea8e17078.png": {
-    "mtime": 1779731128.196888,
-    "hash": "8f7b7117964efc18c1816ccf36869d7b"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-248e3-apture-screenshot-of-ledger-chromium/argos/chromium/sentinel-ledger.png": {
-    "mtime": 1779731122.0459292,
-    "hash": "5f4141fb90a603db83147beb5493680d"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-248e3-apture-screenshot-of-ledger-chromium/attachments/argos-screenshot-chromium-sentinel-ledger-2d1e92150bc4402a535181195fef2246f43a22ec.png": {
-    "mtime": 1779731122.0469658,
-    "hash": "5f4141fb90a603db83147beb5493680d"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-tablet-Mobile-Safari/argos/Mobile Safari/login-tablet.png": {
-    "mtime": 1779731232.673752,
-    "hash": "e9bea4dfde558b552dcc7b83c8b05d62"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-tablet-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-login-tablet-9982ad869ecfa5bbb8b67a2cbc1d7c7312849cba.png": {
-    "mtime": 1779731232.6749632,
-    "hash": "e9bea4dfde558b552dcc7b83c8b05d62"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-mobile-firefox/argos/firefox/pricing-mobile.png": {
-    "mtime": 1779731282.0700922,
-    "hash": "6adb61fb41499f4f71e2e5349431532e"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-mobile-firefox/attachments/argos-screenshot-firefox-pricing-mobile-77c013ceb61ba136defc7500a84b168a6b0d7c9f.png": {
-    "mtime": 1779731282.071389,
-    "hash": "6adb61fb41499f4f71e2e5349431532e"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-mobile-Mobile-Chrome/argos/Mobile Chrome/pricing-mobile.png": {
-    "mtime": 1779731182.3529074,
-    "hash": "cee7263c0748d4323b5446162e4b5f0e"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-mobile-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-pricing-mobile-3c8679e71946e1e0f3267cb7bb54d098a3964814.png": {
-    "mtime": 1779731182.3554277,
-    "hash": "cee7263c0748d4323b5446162e4b5f0e"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-2ddaf-re-screenshot-of-moderation-Mobile-Chrome/argos/Mobile Chrome/sentinel-moderation.png": {
-    "mtime": 1779731177.5832858,
-    "hash": "2407133fd0576014fdeccf7ea670759e"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-2ddaf-re-screenshot-of-moderation-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-sentinel-moderation-a62b4ac3cc87e8b31b759d85f69eeb27b72b5922.png": {
-    "mtime": 1779731177.5842738,
-    "hash": "2407133fd0576014fdeccf7ea670759e"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-eea1a-pture-screenshot-of-support-Mobile-Chrome/argos/Mobile Chrome/sentinel-support.png": {
-    "mtime": 1779731177.5447364,
-    "hash": "5f0bedb6eb82e20e35c51e36c709b274"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-eea1a-pture-screenshot-of-support-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-sentinel-support-e97a060068f3d2155f411bd4fbd601394963249c.png": {
-    "mtime": 1779731177.545654,
-    "hash": "5f0bedb6eb82e20e35c51e36c709b274"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-tablet-Mobile-Safari/argos/Mobile Safari/pricing-tablet.png": {
-    "mtime": 1779731231.1199257,
-    "hash": "2df3b63840582eef6ba69e07cd4fd7a0"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-tablet-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-pricing-tablet-aa9058e662d2bede084316fed6a78fac871148c3.png": {
-    "mtime": 1779731231.1238925,
-    "hash": "2df3b63840582eef6ba69e07cd4fd7a0"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-desktop-chromium/argos/chromium/login-desktop.png": {
-    "mtime": 1779731142.5319717,
-    "hash": "d7abf2d2361de032030e3d154b39c9b7"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-desktop-chromium/attachments/argos-screenshot-chromium-login-desktop-810b900bf3dbe399cd7cf0e7f0eb82f730d7c89e.png": {
-    "mtime": 1779731142.5329092,
-    "hash": "d7abf2d2361de032030e3d154b39c9b7"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-mobile-Mobile-Chrome/argos/Mobile Chrome/login-mobile.png": {
-    "mtime": 1779731185.0154386,
-    "hash": "4bf8a6c458a04d946eec76a9ae710300"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-mobile-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-login-mobile-d26b2f905b309abd19024b2a14331a29529804da.png": {
-    "mtime": 1779731185.0162313,
-    "hash": "4bf8a6c458a04d946eec76a9ae710300"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-248e3-apture-screenshot-of-ledger-Mobile-Chrome/argos/Mobile Chrome/sentinel-ledger.png": {
-    "mtime": 1779731175.9389637,
-    "hash": "413c122b9b2143f975cf6597fa959443"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-248e3-apture-screenshot-of-ledger-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-sentinel-ledger-a8c9c951ebb963e70103ee78f6aae42ebd83bbe7.png": {
-    "mtime": 1779731175.9400783,
-    "hash": "413c122b9b2143f975cf6597fa959443"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-mobile-chromium/argos/chromium/pricing-mobile.png": {
-    "mtime": 1779731126.0465894,
-    "hash": "4c0262b7685d49b33e6eea8d992306dd"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-mobile-chromium/attachments/argos-screenshot-chromium-pricing-mobile-b26ca40a1b8ca3e11fa9e31114ce6624c3e03693.png": {
-    "mtime": 1779731126.0478895,
-    "hash": "4c0262b7685d49b33e6eea8d992306dd"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-desktop-chromium/argos/chromium/landing-desktop.png": {
-    "mtime": 1779731127.1876485,
-    "hash": "7f2b93693187a7f1a9a1e548e12c699d"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-desktop-chromium/attachments/argos-screenshot-chromium-landing-desktop-8da8a4c05f5078c96c3f0b71da5422326a702479.png": {
-    "mtime": 1779731127.1884487,
-    "hash": "7f2b93693187a7f1a9a1e548e12c699d"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-70e64-pture-screenshot-of-classes-firefox/argos/firefox/sentinel-classes.png": {
-    "mtime": 1779731276.697769,
-    "hash": "7d493af3a46d59083b4f6754d8abfecd"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-70e64-pture-screenshot-of-classes-firefox/attachments/argos-screenshot-firefox-sentinel-classes-0f1d1420222df66095b270d0a56370bbbcb16043.png": {
-    "mtime": 1779731276.7001178,
-    "hash": "7d493af3a46d59083b4f6754d8abfecd"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-tablet-chromium/argos/chromium/login-tablet.png": {
-    "mtime": 1779731130.8133662,
-    "hash": "f6a08e75e427ca440b867fbf8d938a21"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-tablet-chromium/attachments/argos-screenshot-chromium-login-tablet-ceea62ab9b728fb0c8775f42e74ae9b606af977a.png": {
-    "mtime": 1779731130.814158,
-    "hash": "f6a08e75e427ca440b867fbf8d938a21"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-desktop-Mobile-Chrome/argos/Mobile Chrome/login-desktop.png": {
-    "mtime": 1779731186.6463883,
-    "hash": "ec2a9117a653e3f9bccd0ac477261309"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-desktop-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-login-desktop-38f4ff68cb2b00da0ecd7e0854be84a0a60bd6a1.png": {
-    "mtime": 1779731186.647567,
-    "hash": "ec2a9117a653e3f9bccd0ac477261309"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c5d28-ure-screenshot-of-dashboard-firefox/argos/firefox/sentinel-dashboard.png": {
-    "mtime": 1779731275.6071055,
-    "hash": "f5e2b2f2526343f0c6a0a073a316d732"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-c5d28-ure-screenshot-of-dashboard-firefox/attachments/argos-screenshot-firefox-sentinel-dashboard-814460357ff3d961173fc8d6b4d878e88b3477c3.png": {
-    "mtime": 1779731275.607988,
-    "hash": "f5e2b2f2526343f0c6a0a073a316d732"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-tablet-firefox/argos/firefox/pricing-tablet.png": {
-    "mtime": 1779731282.6062155,
-    "hash": "d12ebfe8a08fa3a84c109d9812bc72b1"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-tablet-firefox/attachments/argos-screenshot-firefox-pricing-tablet-d5bbf3e965e9d7dcb9ba31ef67e522df39aea599.png": {
-    "mtime": 1779731282.6074805,
-    "hash": "d12ebfe8a08fa3a84c109d9812bc72b1"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-248e3-apture-screenshot-of-ledger-Mobile-Safari/argos/Mobile Safari/sentinel-ledger.png": {
-    "mtime": 1779731225.2661045,
-    "hash": "1a1d1ce5e7603d8179a9699f8a321260"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-248e3-apture-screenshot-of-ledger-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-sentinel-ledger-50a991f00a530ab04386d7143517e7379d0dd8d3.png": {
-    "mtime": 1779731225.269175,
-    "hash": "1a1d1ce5e7603d8179a9699f8a321260"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-desktop-firefox/argos/firefox/login-desktop.png": {
-    "mtime": 1779731286.4730177,
-    "hash": "3a33fa81179530846387e62bf496ee33"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-desktop-firefox/attachments/argos-screenshot-firefox-login-desktop-f63834fb9099c349539e30a7a30ee2bf0405d199.png": {
-    "mtime": 1779731286.4768112,
-    "hash": "3a33fa81179530846387e62bf496ee33"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-desktop-Mobile-Safari/argos/Mobile Safari/login-desktop.png": {
-    "mtime": 1779731233.7449043,
-    "hash": "e30ad5bb72b54864b1868da9516c1d71"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-desktop-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-login-desktop-b4fcf17a88062c7bec2b7c7fd546dce57d0991ec.png": {
-    "mtime": 1779731233.746371,
-    "hash": "e30ad5bb72b54864b1868da9516c1d71"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-248e3-apture-screenshot-of-ledger-firefox/argos/firefox/sentinel-ledger.png": {
-    "mtime": 1779731277.2953045,
-    "hash": "b256126803fe34a13ededd27c54afdf9"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-248e3-apture-screenshot-of-ledger-firefox/attachments/argos-screenshot-firefox-sentinel-ledger-d49d8a875f1bdeb805bc259aa8cf88c97d8ec04c.png": {
-    "mtime": 1779731277.296433,
-    "hash": "b256126803fe34a13ededd27c54afdf9"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-eea1a-pture-screenshot-of-support-Mobile-Safari/argos/Mobile Safari/sentinel-support.png": {
-    "mtime": 1779731226.773447,
-    "hash": "7eda870428884897d0c28966b58a55c9"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/sentinel-visual-Sentinel-V-eea1a-pture-screenshot-of-support-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-sentinel-support-fea1a6cc5eaec20b328791faa713c792f6bf0692.png": {
-    "mtime": 1779731226.7742097,
-    "hash": "7eda870428884897d0c28966b58a55c9"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-mobile-firefox/argos/firefox/landing-mobile.png": {
-    "mtime": 1779731280.7824485,
-    "hash": "a7e1e59d481b96cc645a303f3b13de53"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-landing-mobile-firefox/attachments/argos-screenshot-firefox-landing-mobile-358ed35121eb45677c96f451ab3de72307b2b510.png": {
-    "mtime": 1779731280.7832816,
-    "hash": "a7e1e59d481b96cc645a303f3b13de53"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-mobile-Mobile-Safari/argos/Mobile Safari/login-mobile.png": {
-    "mtime": 1779731232.1037085,
-    "hash": "d59b70b39aa06ef0a0af2be873c1ab8a"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-login-mobile-Mobile-Safari/attachments/argos-screenshot-Mobile-Safari-login-mobile-80f1d6ff0b171574dfb049d86c9549ea8253b994.png": {
-    "mtime": 1779731232.1075463,
-    "hash": "d59b70b39aa06ef0a0af2be873c1ab8a"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-tablet-Mobile-Chrome/argos/Mobile Chrome/pricing-tablet.png": {
-    "mtime": 1779731183.5602474,
-    "hash": "9a19ff7371872734976c2dae9eb3696d"
-  },
-  "/Users/anandsuresh/Documents/tutortrack-ai/test-results/visual-regression-pricing-tablet-Mobile-Chrome/attachments/argos-screenshot-Mobile-Chrome-pricing-tablet-f64c3ef4b531cd1b332aff7605933cc5cd02206e.png": {
-    "mtime": 1779731183.5626576,
-    "hash": "9a19ff7371872734976c2dae9eb3696d"
+  "/Users/anandsuresh/Documents/tutortrack-ai/playwright-report/data/6ff7b03dbb0843a91ac255e6faaf55b22c57838f.png": {
+    "mtime": 1780850564.6716285,
+    "hash": "3f749a782d87d5258eabec4407f87392"
   },
   "/Users/anandsuresh/Documents/tutortrack-ai/DesignArena/public/logo_v3.png": {
     "mtime": 1778159948.2824323,
