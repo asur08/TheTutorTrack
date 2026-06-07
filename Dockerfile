@@ -53,6 +53,11 @@ COPY . .
 # Create a non-root user for security
 RUN addgroup --system tutortrack && adduser --system --ingroup tutortrack tutortrack
 RUN chown -R tutortrack:tutortrack /app
+
+# Allow WeasyPrint/Fontconfig to write its font cache
+ENV XDG_CACHE_HOME=/app/.cache
+RUN mkdir -p /app/.cache && chown -R tutortrack:tutortrack /app/.cache
+
 USER tutortrack
 
 # Expose the port Render / Cloud Run uses

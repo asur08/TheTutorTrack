@@ -30,21 +30,43 @@ build/
 *.log
 logs/
 
-# --- Tests & QA ---
-tests/
+# --- Frontend / Node.js apps (NOT part of the Flask backend image) ---
+dashboard/
+frontend/
+DesignArena/
+node_modules/
+
+# --- Screenshots & browser test reports ---
+screenshots/
+playwright-report/
 playwright/
 .playwright/
 
-# --- Dev tooling ---
-graphify-out/
-scratch/
-artifacts/
+# --- Tests & QA ---
+tests/
 .hypothesis/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# --- Dev tooling & caches ---
+graphify-out/
+scratch/
+artifacts/
+__pycache__/
 .mypy_cache/
 .ruff_cache/
+.agent/
+fastapi-archive/
+
+# --- Flask instance folder (local secrets / session files) ---
+instance/
+
+# --- Uploaded user files (served from object storage in prod) ---
+uploads/
+
+# --- DB migrations (run separately, not baked into image) ---
+migrations/
 
 # --- IDE / Editor ---
 .vscode/
