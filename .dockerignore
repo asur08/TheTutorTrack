@@ -1,0 +1,91 @@
+# =============================================================================
+# TutorTrack AI — .dockerignore
+# Prevents bloating the Docker build context.
+# Without this, venv/ (582MB) and other dev artifacts are sent unnecessarily.
+# =============================================================================
+
+# --- Python virtual environment (NEVER copy into image) ---
+venv/
+.venv/
+env/
+ENV/
+
+# --- Python cache ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# --- Local databases (use env-var DATABASE_URL for prod DB) ---
+*.db
+*.sqlite
+*.sqlite3
+
+# --- Logs ---
+*.log
+logs/
+
+# --- Tests & QA ---
+tests/
+playwright/
+.playwright/
+
+# --- Dev tooling ---
+graphify-out/
+scratch/
+artifacts/
+.hypothesis/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# --- IDE / Editor ---
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- macOS ---
+.DS_Store
+**/.DS_Store
+
+# --- Git ---
+.git/
+.gitignore
+.gitattributes
+
+# --- Docker itself ---
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# --- CI/CD & deployment config ---
+.github/
+render.yaml
+
+# --- Environment files (secrets should be injected via env vars) ---
+.env
+.env.*
+!.env.example
+
+# --- Node (Playwright, etc.) ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# --- Documentation ---
+README.md
+CHANGELOG.md
+docs/
+*.md
+
+# --- Agents and knowledge graph metadata ---
+.agents/

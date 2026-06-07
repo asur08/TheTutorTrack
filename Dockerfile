@@ -1,21 +1,75 @@
-FROM python:3.11-slim
+# =============================================================================
+# TutorTrack AI — Dockerfile
+# Multi-stage build for lean production images.
+# =============================================================================
 
-# Install system dependencies needed for Python packages or Playwright if used
-RUN apt-get update && apt-get install -y \
+# ── Stage 1: Builder ──────────────────────────────────────────────────────────
+# Install Python dependencies into a dedicated prefix so we can copy only
+# the installed packages into the final image (keeps image small).
+FROM python:3.12-slim AS builder
+
+# System deps required at build time (compilers, headers)
+RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
+    libpq-dev \
+    libffi-dev \
+    libssl-dev \
+    libjpeg-dev \
+    libpango1.0-dev \
+    libcairo2-dev \
+    libgdk-pixbuf-2.0-dev \
     && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /install
+
+COPY requirements.txt .
+
+# Install into an isolated prefix — not system-wide
+RUN pip install --no-cache-dir --prefix=/install/packages -r requirements.txt
+
+
+# ── Stage 2: Runtime ──────────────────────────────────────────────────────────
+FROM python:3.12-slim AS runtime
+
+# Only runtime system libs (no compilers)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    libffi8 \
+    libjpeg62-turbo \
+    libpango-1.0-0 \
+    libpangocairo-1.0-0 \
+    libcairo2 \
+    libgdk-pixbuf-xlib-2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy installed packages from builder stage
+COPY --from=builder /install/packages /usr/local
 
 WORKDIR /app
 
-# Copy dependency list and install them
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Copy the rest of the application files
+# Copy only the application source (see .dockerignore for exclusions)
 COPY . .
 
-# Expose the port your app typically runs on (Render defaults to 10000 or 8080)
+# Create a non-root user for security
+RUN addgroup --system tutortrack && adduser --system --ingroup tutortrack tutortrack
+RUN chown -R tutortrack:tutortrack /app
+USER tutortrack
+
+# Expose the port Render / Cloud Run uses
 EXPOSE 8080
 
-# Command to run your app via Gunicorn (WSGI)
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "4", "--threads", "2", "--timeout", "120", "wsgi:app"]
+# Healthcheck so orchestrators know when the app is ready
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/')" || exit 1
+
+# Gunicorn with sensible production settings
+CMD ["gunicorn", \
+     "--bind", "0.0.0.0:8080", \
+     "--workers", "4", \
+     "--threads", "2", \
+     "--timeout", "120", \
+     "--keep-alive", "5", \
+     "--log-level", "info", \
+     "--access-logfile", "-", \
+     "--error-logfile", "-", \
+     "wsgi:app"]
