@@ -3,8 +3,8 @@ import os
 import sys
 from datetime import date
 
-# Add the project root to sys.path
-sys.path.append(os.getcwd())
+# Ensure the app context is loaded correctly
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from app import create_app, db
 from app.models import User, CourseClass, Batch, StudentProfile, ClassSession
