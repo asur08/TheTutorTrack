@@ -51,8 +51,8 @@ def db(app):
 
 
 # Set default profile onboarding to True for all test-created users to bypass redirects
-from sqlalchemy import event
-from app.models.user import User
+from sqlalchemy import event  # noqa: E402
+from app.models.user import User  # noqa: E402
 
 @event.listens_for(User, 'init')
 def set_default_profile_onboarding(target, args, kwargs):
