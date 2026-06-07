@@ -72,9 +72,18 @@ log "Restarting tutortrack systemd service..."
 systemctl restart tutortrack
 
 log "Health check..."
-# Port 8000 is used by gunicorn in tutortrack.service/nginx proxy
+# Read port from .env if present, fallback to 8000
+PORT=8000
+if [ -f ".env" ]; then
+  PORT=$(grep -E "^PORT=" .env | cut -d= -f2 | tr -d '"'\'' ' || echo "8000")
+  if [ -z "$PORT" ]; then
+    PORT=8000
+  fi
+fi
+
+log "Health checking on http://localhost:$PORT/healthz..."
 for i in $(seq 1 15); do
-    if curl -sf http://localhost:8000/healthz >/dev/null 2>&1; then
+    if curl -sf "http://localhost:$PORT/healthz" >/dev/null 2>&1; then
         log "Health check passed (attempt $i)."
         log "=== Deploy complete ==="
         exit 0
@@ -83,6 +92,8 @@ for i in $(seq 1 15); do
 done
 
 log "ERROR: Health check failed after 30s."
+log "=== Systemd Service Logs ==="
+journalctl -u tutortrack -n 50 --no-pager
 exit 1
 
 
