@@ -35,6 +35,8 @@ class User(UserMixin, db.Model):
     credits_reset_at = db.Column(db.DateTime, nullable=True)
     has_completed_onboarding = db.Column(db.Boolean, default=False)
     display_name = db.Column(db.String(150), nullable=True)
+    avatar_url = db.Column(db.String(500), nullable=True)
+    has_completed_profile_onboarding = db.Column(db.Boolean, default=False, nullable=False)
     app_metadata_json = db.Column(db.String, nullable=True)
     trial_started_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(

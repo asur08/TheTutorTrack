@@ -464,7 +464,7 @@
   {% endwith %}
 
   <!-- Page content -->
-  <main class="flex-1 px-4 md:px-6 lg:px-10 py-5 md:py-6 page-content">
+  <main class="flex-1 px-4 md:px-6 lg:px-10 pt-5 pb-20 md:py-6 page-content">
     {% block content %}{% endblock %}
   </main>
 
@@ -614,12 +614,52 @@
   });
 
   function openSidebar() {
-    document.getElementById('main-sidebar').classList.remove('-translate-x-full');
-    document.getElementById('sidebar-overlay').classList.remove('hidden');
+    const sidebar = document.getElementById('main-sidebar');
+    const overlay = document.getElementById('sidebar-overlay');
+    if (!sidebar) return;
+    
+    if (window.innerWidth < 1024) {
+      sidebar.classList.remove('hidden');
+      sidebar.classList.add('fixed', 'inset-y-0', 'left-0', 'z-[100]', 'shadow-2xl');
+      sidebar.style.width = '260px';
+      
+      const brandText = sidebar.querySelector('.brand-text');
+      const brandTagline = sidebar.querySelector('.brand-tagline');
+      const navLabels = sidebar.querySelectorAll('.nav-label');
+      const navBadges = sidebar.querySelectorAll('.nav-badge');
+      const aiExpanded = sidebar.querySelector('#ai-expanded-view');
+      const aiCollapsed = sidebar.querySelector('#ai-collapsed-view');
+      
+      [brandText, brandTagline, ...navLabels, ...navBadges].forEach(el => {
+        if (el) el.style.opacity = '1';
+      });
+      if (aiCollapsed) aiCollapsed.style.display = 'none';
+      if (aiExpanded) {
+        aiExpanded.style.display = 'block';
+        aiExpanded.style.opacity = '1';
+        aiExpanded.style.transform = 'none';
+      }
+    } else {
+      sidebar.classList.remove('-translate-x-full');
+    }
+    if (overlay) overlay.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
   }
+
   function closeSidebar() {
-    document.getElementById('main-sidebar').classList.add('-translate-x-full');
-    document.getElementById('sidebar-overlay').classList.add('hidden');
+    const sidebar = document.getElementById('main-sidebar');
+    const overlay = document.getElementById('sidebar-overlay');
+    if (!sidebar) return;
+    
+    if (window.innerWidth < 1024) {
+      sidebar.classList.add('hidden');
+      sidebar.classList.remove('fixed', 'inset-y-0', 'left-0', 'z-[100]', 'shadow-2xl');
+      sidebar.style.width = '';
+    } else {
+      sidebar.classList.add('-translate-x-full');
+    }
+    if (overlay) overlay.classList.add('hidden');
+    document.body.style.overflow = '';
   }
 
   async function handleScheduleClassGlobal(event) {
@@ -685,15 +725,28 @@
     const aiExpanded = sidebar.querySelector('#ai-expanded-view');
     const aiCollapsed = sidebar.querySelector('#ai-collapsed-view');
 
-    // Initial State: Hidden labels
-    [brandText, brandTagline, ...navLabels, ...navBadges].forEach(el => {
-        if (el) el.style.opacity = '0';
-    });
+    // Initial State: Hidden labels on desktop, visible on mobile
+    if (window.innerWidth >= 1024) {
+        [brandText, brandTagline, ...navLabels, ...navBadges].forEach(el => {
+            if (el) el.style.opacity = '0';
+        });
+    } else {
+        [brandText, brandTagline, ...navLabels, ...navBadges].forEach(el => {
+            if (el) el.style.opacity = '1';
+        });
+        if (aiCollapsed) aiCollapsed.style.display = 'none';
+        if (aiExpanded) {
+            aiExpanded.style.display = 'block';
+            aiExpanded.style.opacity = '1';
+            aiExpanded.style.transform = 'none';
+        }
+    }
 
     import("https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm").then(({ animate, stagger, spring }) => {
         const sidebarSpring = { type: "spring", stiffness: 400, damping: 30 };
 
         const expand = () => {
+            if (window.innerWidth < 1024) return; // Skip on mobile
             animate(sidebar, { width: 260 }, sidebarSpring);
             animate([brandText, brandTagline, ...navLabels, ...navBadges], 
                 { opacity: 1 }, 
@@ -713,6 +766,7 @@
         };
 
         const collapse = () => {
+            if (window.innerWidth < 1024) return; // Skip on mobile
             animate(sidebar, { width: 80 }, sidebarSpring);
             animate([brandText, brandTagline, ...navLabels, ...navBadges], 
                 { opacity: 0 }, 
@@ -849,25 +903,6 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         };
         setTimeout(initProgressBars, 500);
-
-        // ── Sidebar Management (Mobile) ───────────────────────────────
-        window.openSidebar = () => {
-            const sidebar = document.getElementById('main-sidebar');
-            const overlay = document.getElementById('sidebar-overlay');
-            sidebar.classList.remove('hidden');
-            sidebar.classList.add('fixed', 'inset-y-0', 'left-0', 'z-[100]', 'w-[280px]', 'shadow-2xl');
-            overlay.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-        };
-
-        window.closeSidebar = () => {
-            const sidebar = document.getElementById('main-sidebar');
-            const overlay = document.getElementById('sidebar-overlay');
-            sidebar.classList.add('hidden');
-            sidebar.classList.remove('fixed', 'inset-y-0', 'left-0', 'z-[100]', 'w-[280px]', 'shadow-2xl');
-            overlay.classList.add('hidden');
-            document.body.style.overflow = '';
-        };
 
         // 3. Form Double-Tap Protection
         document.querySelectorAll('form').forEach(form => {

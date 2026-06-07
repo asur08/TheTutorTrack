@@ -704,6 +704,9 @@ def auth_google_callback():
                 plan_type=initial_plan,
                 trial_started_at=trial_started_at,
                 trial_ends_at=trial_ends_at,
+                display_name=user_info.get('name'),
+                avatar_url=user_info.get('picture'),
+                has_completed_profile_onboarding=False,
             )
             user.app_metadata = {'provider': 'google'}
             db.session.add(user)
@@ -1066,5 +1069,89 @@ def parent_grant_consent():
     db.session.add(audit)
     if not safe_commit():
         return jsonify({'error': 'Failed to record consent.'}), 500
-    return jsonify({'success': True, 'message': 'Verification and DPDP consent successfully logged.'}), 200
+
+
+@bp.route('/teacher/onboarding', methods=['GET', 'POST'])
+@login_required
+def onboarding():
+    from app import db
+    from app.helpers import send_smart_email
+    import os
+    from werkzeug.utils import secure_filename
+
+    if current_user.role != 'teacher':
+        return redirect(url_for('dashboard'))
+
+    if current_user.has_completed_profile_onboarding:
+        return redirect(url_for('dashboard'))
+
+    if request.method == 'POST':
+        display_name = request.form.get('display_name', '').strip()
+        institute_name = request.form.get('institute_name', '').strip()
+        upi_id = request.form.get('upi_id', '').strip()
+
+        if not display_name:
+            flash('Display name is required.', 'error')
+            return render_template('onboarding.html')
+
+        current_user.display_name = display_name
+        current_user.institute_name = institute_name
+        current_user.upi_id = upi_id
+
+        # Profile image upload
+        if 'avatar' in request.files:
+            file = request.files['avatar']
+            if file and file.filename != '':
+                filename = secure_filename(file.filename)
+                ext = os.path.splitext(filename)[1].lower()
+                if ext in ['.png', '.jpg', '.jpeg', '.webp']:
+                    upload_dir = os.path.join('static', 'uploads', 'avatars')
+                    os.makedirs(upload_dir, exist_ok=True)
+                    new_filename = f"avatar_{current_user.id}{ext}"
+                    save_path = os.path.join(upload_dir, new_filename)
+                    file.save(save_path)
+                    
+                    # Try to resize/crop manually if pillow is installed (optional fallback)
+                    try:
+                        from PIL import Image
+                        im = Image.open(save_path)
+                        im.thumbnail((256, 256))
+                        im.save(save_path)
+                    except Exception:
+                        pass
+                        
+                    current_user.avatar_url = f"/static/uploads/avatars/{new_filename}"
+
+        current_user.has_completed_profile_onboarding = True
+        
+        if safe_commit('Profile onboarding completed successfully!'):
+            # Send welcome email from founder@thetutortrack.com
+            send_smart_email(
+                current_user.username,
+                "Welcome to TutorTrack AI!",
+                "welcome",
+                sender="founder@thetutortrack.com",
+                teacher_name=current_user.display_name or current_user.username
+            )
+            # Log action
+            try:
+                from app.models.user import AuditLog
+                ip_addr = request.headers.get('X-Forwarded-For', request.remote_addr or '127.0.0.1').split(',')[0].strip()
+                u_agent = request.headers.get('User-Agent', 'Unknown')
+                audit_log = AuditLog(
+                    user_id=current_user.id,
+                    action="completed_profile_onboarding",
+                    ip_address=ip_addr,
+                    user_agent=u_agent,
+                    status="success",
+                    details=f"Onboarded display name: {display_name}"
+                )
+                db.session.add(audit_log)
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+
+            return redirect(url_for('dashboard'))
+
+    return render_template('onboarding.html')
 

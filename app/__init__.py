@@ -330,6 +330,44 @@ def _ensure_consent_columns(app):
         app.logger.error("[schema-guard] Skipped consent columns check: %s", e)
 
 
+def _ensure_profile_onboarding_columns(app):
+    """Idempotent runtime guard: add `avatar_url` and `has_completed_profile_onboarding` columns to `users` if missing."""
+    try:
+        from sqlalchemy import inspect, text
+        insp = inspect(db.engine)
+        existing_tables = set(insp.get_table_names())
+        if 'users' not in existing_tables:
+            return
+        dialect = db.engine.dialect.name
+        cols = {c['name'] for c in insp.get_columns('users')}
+
+        targets = [
+            ('avatar_url', "VARCHAR(500)"),
+            ('has_completed_profile_onboarding', "BOOLEAN NOT NULL DEFAULT FALSE"),
+        ]
+        for column, coltype in targets:
+            if column in cols:
+                continue
+            try:
+                with db.engine.begin() as conn:
+                    if dialect == 'postgresql':
+                        conn.execute(text(
+                            f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {column} {coltype}"
+                        ))
+                    else:
+                        conn.execute(text(
+                            f"ALTER TABLE users ADD COLUMN {column} {coltype}"
+                        ))
+                app.logger.warning(
+                    "[schema-guard] Added missing column users.%s.",
+                    column,
+                )
+            except Exception as ddl_err:  # noqa: BLE001
+                app.logger.error("[schema-guard] Failed to add users.%s: %s", column, ddl_err)
+    except Exception as e:  # noqa: BLE001
+        app.logger.error("[schema-guard] Skipped profile onboarding columns check: %s", e)
+
+
 def _ensure_student_access_token(app):
     """Idempotent runtime guard: add `access_token` and `parent_phone` columns to `student_profiles` if missing."""
     try:
@@ -643,6 +681,7 @@ def create_app(test_config=None):
             _ensure_consent_columns(app)
             _ensure_student_access_token(app)
             _ensure_institute_and_missing_columns(app)
+            _ensure_profile_onboarding_columns(app)
     csrf.init_app(app)
     limiter.init_app(app)
     mail.init_app(app)
@@ -896,6 +935,23 @@ def create_app(test_config=None):
                     pass # Ignore invalid or expired tokens gracefully
 
     @app.before_request
+    def force_teacher_profile_onboarding():
+        from flask import redirect, url_for, request
+        from flask_login import current_user
+        if (
+            current_user.is_authenticated
+            and current_user.role == 'teacher'
+            and not getattr(current_user, 'has_completed_profile_onboarding', False)
+        ):
+            exempt_endpoints = [
+                'auth.onboarding',
+                'auth.logout',
+                'static',
+            ]
+            if request.endpoint and request.endpoint not in exempt_endpoints and not request.path.startswith('/api/') and not request.path.startswith('/static/'):
+                return redirect(url_for('auth.onboarding'))
+
+    @app.before_request
     def log_request_info():
         from flask_login import current_user
         try:
@@ -922,6 +978,13 @@ def create_app(test_config=None):
                 if 'Strict-Transport-Security' not in response.headers:
                     response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
         return response
+
+    @app.after_request
+    def add_no_cache_headers(response):
+        if response.content_type and response.content_type.startswith('text/html'):
+            response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return response
+
 
     # --- Global Routes (Optional, or moved to a core blueprint) ---
     @app.route('/')
