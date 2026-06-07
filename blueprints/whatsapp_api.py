@@ -25,8 +25,8 @@ def _send_whatsapp_message(to_number: str, body: str) -> bool:
     api_key = os.environ.get('GUPSHUP_API_KEY')
     app_name = os.environ.get('GUPSHUP_APP_NAME')
 
-    if not api_key or not app_name:
-        current_app.logger.warning("Gupshup credentials not found. Mocking WhatsApp message.")
+    if not api_key or not app_name or api_key == 'sk_rotated_gupshup_api_key':
+        current_app.logger.warning("Gupshup credentials not found or placeholder key used. Mocking WhatsApp message.")
         current_app.logger.info(f"[MOCK WHATSAPP] To: {to_number} | Body: {body}")
         return True
 
@@ -100,7 +100,10 @@ def invite_parent():
 
     # Ensure phone number is in E.164 format
     import re
-    if not re.match(r'^\+[1-9]\d{1,14}$', phone_number):
+    # If 10-digit number without country code, assume +91 (same as frontend)
+    if re.match(r'^[6-9]\d{9}$', phone_number):
+        phone_number = '+91' + phone_number
+    elif not re.match(r'^\+[1-9]\d{1,14}$', phone_number):
         return jsonify({'success': False, 'message': 'Invalid phone number format. Please include country code and use E.164 format (e.g. +1234567890)'}), 400
 
     # Check if a state already exists and reset it, or create a new one
@@ -170,6 +173,9 @@ def bulk_invite_parents():
         if match:
             potential_num = match.group(0)
             cleaned = re.sub(r'[\s\-()]+', '', potential_num)
+            # If 10-digit number without country code, assume +91 (same as frontend)
+            if re.match(r'^[6-9]\d{9}$', cleaned):
+                cleaned = '+91' + cleaned
             if re.match(r'^\+[1-9]\d{1,14}$', cleaned):
                 phone_numbers.append(cleaned)
             else:

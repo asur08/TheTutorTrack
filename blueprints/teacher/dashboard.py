@@ -81,10 +81,25 @@ def teacher_dashboard():
         FeeLedger.status == 'unpaid'
     ).count()
 
+    # Attendance calculation
+    total_present = 0
+    total_possible = 0
+    for c in courses:
+        for batch in c.batches:
+            batch_size = len(batch.students)
+            for sess in batch.sessions:
+                if batch_size > 0 and len(sess.attendance) > 0:
+                    total_present += sum(1 for a in sess.attendance if a.is_present)
+                    total_possible += batch_size
+
+    overall_attendance = round((total_present / total_possible) * 100) if total_possible > 0 else None
+
     summary_metrics = {
         'overall_syllabus': overall_syllabus,
-        'unpaid_dues': f"₹{unpaid_dues:,}"
+        'unpaid_dues': f"₹{unpaid_dues:,}",
+        'overall_attendance': f"{overall_attendance}%" if overall_attendance is not None else "0%"
     }
+
 
     # Teacher Code
     t_code_obj = TeacherCode.query.filter(

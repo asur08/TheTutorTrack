@@ -77,11 +77,6 @@
         Dispatch
       </button>
 
-      <button id="whatsappImportBtn" class="h-10 px-4 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-[#25D366]/10">
-        <span class="material-symbols-outlined text-[16px]">forum</span>
-        WhatsApp Import
-      </button>
-
       <button id="btn-new-class" class="h-10 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-primary/20">
         <span class="material-symbols-outlined text-[16px]">add_circle</span>
         New Class
@@ -123,7 +118,7 @@
     </div>
     <div>
       <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Daily Attendance</p>
-      <p class="text-xl font-black text-zinc-900">0%</p>
+      <p class="text-xl font-black text-zinc-900">{{ summary_metrics.overall_attendance if summary_metrics.overall_attendance else '0%' }}</p>
     </div>
   </div>
   <div class="p-4 bg-white border border-zinc-100 rounded-2xl shadow-sm flex items-center gap-4">

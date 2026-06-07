@@ -149,10 +149,21 @@
         <div class="px-5 py-4 border-b border-outline-variant flex justify-between items-center bg-zinc-50/50">
           <h2 class="text-h3 font-semibold text-on-background">Students & Marks</h2>
           {% if current_user.role == 'teacher' %}
-          <button id="btn-toggle-enroll" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:bg-primary-dark text-white text-xs font-semibold rounded-lg transition-all focus:outline-none shadow-sm cursor-pointer">
-            <span class="material-symbols-outlined text-[16px]">add</span>
-            Enroll Student
-          </button>
+          <div class="flex items-center gap-2">
+            <button id="btn-dispatch-class-reports" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-zinc-900 hover:bg-black text-white text-xs font-semibold rounded-lg transition-all focus:outline-none shadow-sm cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]">send</span>
+              Dispatch Reports
+            </button>
+            <button id="classWhatsappImportBtn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-semibold rounded-lg transition-all focus:outline-none shadow-sm cursor-pointer"
+              {% if active_batch %}data-batch-id="{{ active_batch.id }}"{% endif %}>
+              <span class="material-symbols-outlined text-[16px]">forum</span>
+              WhatsApp Import
+            </button>
+            <button id="btn-toggle-enroll" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:bg-primary-dark text-white text-xs font-semibold rounded-lg transition-all focus:outline-none shadow-sm cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]">add</span>
+              Enroll Student
+            </button>
+          </div>
           {% endif %}
         </div>
 
@@ -197,6 +208,9 @@
             <div class="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-surface-container-low transition-colors js-student-toggle"
               data-student-id="{{ student.id }}">
               <div class="flex items-center gap-3">
+                {% if current_user.role == 'teacher' %}
+                <input type="checkbox" name="select_student_report" value="{{ student.id }}" class="js-student-report-checkbox js-stop-prop w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary/20 cursor-pointer">
+                {% endif %}
                 <div class="h-9 w-9 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant text-label-md font-bold flex-shrink-0">
                   {{ student.name[0]|upper }}
                 </div>
@@ -305,7 +319,10 @@
             <span class="material-symbols-outlined text-primary text-[20px]">link</span>
             Link Student
           </h2>
-          <span class="bg-primary/10 text-primary text-[10px] font-bold px-2 py-0.5 rounded">NEW</span>
+          <div class="flex items-center gap-2 bg-zinc-100 border border-zinc-200/50 rounded-lg px-2.5 py-1">
+            <span class="text-[9px] font-bold text-zinc-500 uppercase tracking-wider">Invite Code:</span>
+            <span class="text-xs font-mono font-bold text-zinc-900 select-all">{{ teacher_code }}</span>
+          </div>
         </div>
         <div class="p-5">
           {% if rendered_batches %}
@@ -1088,6 +1105,119 @@ document.addEventListener('click', function(e) {
   var btn = e.target.closest('[id^="quiz-btn-"]');
   if (btn) generateQuiz(btn.id.replace('quiz-btn-', ''));
 });
+
+async function handleClassWhatsAppImport() {
+  const rawText = window.prompt("Paste the raw text from WhatsApp here (e.g. participant list). We will automatically extract the phone numbers:");
+  if (!rawText) return;
+
+  const btn = document.getElementById('classWhatsappImportBtn');
+  const originalText = btn.innerHTML;
+  const batchId = btn.dataset.batchId ? parseInt(btn.dataset.batchId, 10) : null;
+
+  btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[16px] inline-block align-middle mr-1">progress_activity</span> Sending Invites...';
+  btn.style.opacity = '0.7';
+  btn.style.pointerEvents = 'none';
+
+  try {
+    const response = await fetch('/api/whatsapp/bulk_invite', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token() }}'
+      },
+      body: JSON.stringify({
+        raw_text: rawText,
+        batch_id: batchId 
+      })
+    });
+    const data = await response.json();
+    if (data.success) {
+      alert(data.message);
+      window.location.reload();
+    } else {
+      alert(data.message || 'Invites failed');
+      btn.innerHTML = originalText;
+      btn.style.opacity = '1';
+      btn.style.pointerEvents = 'auto';
+    }
+  } catch (err) {
+    console.error(err);
+    alert('Network error during import');
+    btn.innerHTML = originalText;
+    btn.style.opacity = '1';
+    btn.style.pointerEvents = 'auto';
+  }
+}
+
+var btnClassWhatsappImport = document.getElementById('classWhatsappImportBtn');
+if (btnClassWhatsappImport) btnClassWhatsappImport.addEventListener('click', handleClassWhatsAppImport);
+
+async function handleClassReportsDispatch() {
+  const btn = document.getElementById('btn-dispatch-class-reports');
+  const checkedCheckboxes = document.querySelectorAll('.js-student-report-checkbox:checked');
+  let studentPayload = [];
+
+  if (checkedCheckboxes.length > 0) {
+    studentPayload = Array.from(checkedCheckboxes).map(cb => ({ id: parseInt(cb.value, 10) }));
+    if (!confirm(`Are you sure you want to dispatch reports to the ${checkedCheckboxes.length} selected student(s)?`)) {
+      return;
+    }
+  } else {
+    const allCheckboxes = document.querySelectorAll('.js-student-report-checkbox');
+    if (allCheckboxes.length === 0) {
+      alert('No students enrolled in this class to dispatch reports to.');
+      return;
+    }
+    if (!confirm(`No specific students selected. Do you want to dispatch reports to ALL ${allCheckboxes.length} students in this class?`)) {
+      return;
+    }
+    studentPayload = Array.from(allCheckboxes).map(cb => ({ id: parseInt(cb.value, 10) }));
+  }
+
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[16px] inline-block align-middle mr-1">progress_activity</span> Dispatching...';
+  btn.style.opacity = '0.7';
+  btn.style.pointerEvents = 'none';
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60000);
+
+    const response = await fetch('/api/v1/reports/dispatch-monthly', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token() }}'
+      },
+      body: JSON.stringify({ students: studentPayload }),
+      signal: controller.signal
+    });
+    clearTimeout(timeout);
+
+    const data = await response.json();
+    if (data.success) {
+      alert(data.message);
+      // Uncheck all boxes after success
+      checkedCheckboxes.forEach(cb => { cb.checked = false; });
+    } else {
+      alert(data.message || 'Dispatch failed');
+    }
+  } catch (err) {
+    console.error(err);
+    if (err.name === 'AbortError') {
+      alert('Request timed out. The server may still be processing — check back shortly.');
+    } else {
+      alert('Network error during dispatch');
+    }
+  } finally {
+    btn.innerHTML = originalText;
+    btn.style.opacity = '1';
+    btn.style.pointerEvents = 'auto';
+  }
+}
+
+var btnDispatchClass = document.getElementById('btn-dispatch-class-reports');
+if (btnDispatchClass) btnDispatchClass.addEventListener('click', handleClassReportsDispatch);
 
 var btnUpgrade = document.getElementById('btn-upgrade-plan');
 if (btnUpgrade) btnUpgrade.addEventListener('click', function() { alert('Razorpay integration coming soon!'); });
