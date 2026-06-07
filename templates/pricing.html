@@ -47,12 +47,21 @@
           <strong class="text-slate-900">14-day free trial</strong> with full access to all features.
         </p>
 
-        <!-- Billing toggle -->
-        <div class="flex items-center gap-2 bg-white p-1.5 rounded-full border border-slate-200 shadow-sm w-fit">
-          <button id="toggle-monthly" class="px-6 py-2.5 rounded-full font-bold text-sm bg-primary text-white shadow-sm transition-all">Monthly</button>
-          <button id="toggle-annual" class="px-6 py-2.5 rounded-full font-bold text-sm text-slate-500 hover:text-slate-900 transition-all">
-            Annual <span class="text-accent ml-1 font-extrabold">-20%</span>
-          </button>
+        <!-- Billing toggle and Tab switcher -->
+        <div class="flex flex-col md:flex-row gap-4 mt-8 items-start md:items-center">
+          <!-- Billing toggle -->
+          <div class="flex items-center gap-2 bg-white p-1.5 rounded-full border border-slate-200 shadow-sm w-fit">
+            <button id="toggle-monthly" class="px-6 py-2.5 rounded-full font-bold text-sm bg-primary text-white shadow-sm transition-all">Monthly</button>
+            <button id="toggle-annual" class="px-6 py-2.5 rounded-full font-bold text-sm text-slate-500 hover:text-slate-900 transition-all">
+              Annual <span class="text-accent ml-1 font-extrabold">-20%</span>
+            </button>
+          </div>
+
+          <!-- Customer Type Tab Switcher -->
+          <div class="flex items-center gap-2 bg-white p-1.5 rounded-full border border-slate-200 shadow-sm w-fit">
+            <button id="tab-individual" class="px-6 py-2.5 rounded-full font-bold text-sm bg-slate-900 text-white shadow-sm transition-all">Individual Tutors</button>
+            <button id="tab-institution" class="px-6 py-2.5 rounded-full font-bold text-sm text-slate-500 hover:text-slate-900 transition-all">Institutions</button>
+          </div>
         </div>
       </div>
     </div>
@@ -61,9 +70,11 @@
   <!-- ══ Pricing Tiers Grid ═══════════════════════════════════════ -->
   <section class="pb-24 lg:pb-32">
     <div class="max-w-7xl mx-auto px-4 sm:px-12">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
 
-        <!-- 1. Starter (Free) -->
+      <!-- 1. Individual Tutors Grid -->
+      <div id="grid-individual" class="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
+        
+        <!-- Starter (Free) -->
         <div class="bg-white rounded-3xl border border-slate-200 p-8 flex flex-col h-full hover:border-slate-300 hover:shadow-lg hover:shadow-slate-200/40 transition-all">
           <div class="flex items-center gap-3 mb-6">
             <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center">
@@ -95,13 +106,12 @@
           <p class="text-center text-xs mt-3 font-medium text-slate-500">No credit card required</p>
         </div>
 
-        <!-- 2. Pro Tutor — Hero card -->
+        <!-- Pro Tutor -->
         <div class="bg-white rounded-3xl border-2 border-primary p-8 shadow-2xl shadow-primary/10 relative overflow-hidden flex flex-col h-full lg:-my-4 z-10">
-          <!-- Glow accent -->
           <div class="absolute -top-20 -right-20 w-40 h-40 bg-accent/10 rounded-full blur-2xl"></div>
           <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-primary to-accent"></div>
 
-          <div class="relative">
+          <div class="relative flex flex-col h-full">
             <div class="flex items-center justify-between mb-6">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
@@ -130,7 +140,6 @@
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Basic Fee Tracking</span></li>
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">150 AI Credits / mo</span></li>
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">NCERT Syllabus Maps</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">CSV Data Export</span></li>
             </ul>
 
             <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-4">
@@ -145,7 +154,7 @@
           </div>
         </div>
 
-        <!-- 3. Center -->
+        <!-- Center (Solo Growth Plan) -->
         <div class="bg-white rounded-3xl border border-slate-200 p-8 flex flex-col h-full hover:border-slate-300 hover:shadow-lg hover:shadow-slate-200/40 transition-all">
           <div class="flex items-center gap-3 mb-6">
             <div class="w-10 h-10 rounded-xl bg-sky-50 flex items-center justify-center">
@@ -157,7 +166,7 @@
             <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="1499" data-annual="14999">₹1,499</span>
             <span class="text-slate-400 font-medium period-display">/mo</span>
           </div>
-          <p class="text-sm text-slate-500 font-medium mb-6 h-10">For coaching academies with multiple tutors.</p>
+          <p class="text-sm text-slate-500 font-medium mb-6 h-10">For larger independent tutors with high student volumes.</p>
 
           <ul class="space-y-3 mb-8 flex-1">
             <li class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100">
@@ -166,14 +175,8 @@
             </li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 300 Students</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Unlimited Classes / Batches</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 8 Tutors</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Interactive Parent Portal</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Full Fee Ledger + Payment Tracking</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
-              <span class="text-sm font-medium text-slate-700">AI Quizzes + Vision Grading
-                <span class="ml-1 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-800">Soon</span>
-              </span>
-            </li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">WhatsApp Bulk Broadcasts</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Branded Reports (your logo)</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">800 AI Credits / mo</span></li>
@@ -190,8 +193,60 @@
             Start 14-Day Free Trial
           </a>
         </div>
+      </div>
 
-        <!-- 4. Enterprise -->
+      <!-- 2. TutorTrack Institutions Grid (Hidden by default) -->
+      <div id="grid-institution" class="hidden grid-cols-1 md:grid-cols-2 gap-8 items-stretch max-w-4xl mx-auto">
+        
+        <!-- TutorTrack Institutions Plan -->
+        <div class="bg-white rounded-3xl border-2 border-slate-900 p-8 shadow-xl relative overflow-hidden flex flex-col h-full">
+          <div class="absolute -top-20 -right-20 w-40 h-40 bg-primary/5 rounded-full blur-2xl"></div>
+          <div class="absolute top-0 left-0 right-0 h-1.5 bg-slate-900"></div>
+
+          <div class="relative flex flex-col h-full">
+            <div class="flex items-center justify-between mb-6">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-slate-900/10 flex items-center justify-center">
+                  <i data-lucide="building" class="w-5 h-5 text-slate-900"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Institutions</h3>
+              </div>
+              <span class="text-[10px] font-bold tracking-widest uppercase text-white bg-slate-900 px-3 py-1.5 rounded-full">Seat-Based</span>
+            </div>
+            <div class="flex items-baseline gap-1 mb-1">
+              <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="2000" data-annual="19999">₹2,000</span>
+              <span class="text-slate-400 font-medium period-display">/tutor/mo</span>
+            </div>
+            <p class="text-sm text-slate-600 font-bold mb-6 h-10">Centralized payment and governance for tutoring centers.</p>
+
+            <ul class="space-y-3 mb-8 flex-1">
+              <li class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100">
+                <i data-lucide="users" class="w-4 h-4 text-slate-900"></i>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-900">Dedicated Org Features:</span>
+              </li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-slate-900 flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Centralized Admin Dashboard</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-slate-900 flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Consolidated timetables & schedules</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-slate-900 flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 8 Tutors / Teachers</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-slate-900 flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Shared parent/student portal across classes</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-slate-900 flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Centralized billing (owner pays for all seats)</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-slate-900 flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Role-Based Access (Admin vs Instructor)</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-slate-900 flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">1,000 AI Credits per tutor / mo</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-slate-900 flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Standard SLA & Onboarding call</span></li>
+            </ul>
+
+            <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-4">
+              <i data-lucide="shield-check" class="w-4 h-4 text-slate-900"></i>
+              Consolidated single invoice billing
+            </div>
+
+            <a href="/signup?role=teacher&type=institute"
+               class="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-all text-center block no-underline mt-auto">
+              Onboard Your Institute
+            </a>
+          </div>
+        </div>
+
+        <!-- Enterprise -->
         <div class="bg-white rounded-3xl border border-slate-200 p-8 flex flex-col h-full hover:border-slate-300 hover:shadow-lg hover:shadow-slate-200/40 transition-all">
           <div class="flex items-center gap-3 mb-6">
             <div class="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center">
@@ -208,22 +263,21 @@
           <ul class="space-y-3 mb-8 flex-1">
             <li class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100">
               <i data-lucide="layers" class="w-4 h-4 text-primary"></i>
-              <span class="text-xs font-bold uppercase tracking-wider text-primary">Everything in Center, plus:</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-primary">Everything in Institutions, plus:</span>
             </li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Unlimited Students</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Unlimited Tutors</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Unlimited AI Credits</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Multi-location Dashboard</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Custom API Access</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Unlimited Tutors / Instructors</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Multi-location / Franchise Panel</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">White-label Option (custom domain)</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Custom API Access & Integrations</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">SSO + Bulk Onboarding</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">White-label Option</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Dedicated Account Manager</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">High Availability (best-effort)</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Guaranteed High Availability SLA</span></li>
           </ul>
 
           <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-4">
             <i data-lucide="shield-check" class="w-4 h-4 text-primary"></i>
-            Custom onboarding + annual contracts
+            Dedicated server deployment options
           </div>
 
           <a href="mailto:enterprise@thetutortrack.com?subject=Enterprise%20Plan%20Inquiry"
@@ -407,13 +461,14 @@
 
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
-  // Billing toggle (monthly/annual)
   (function () {
+    // Billing toggle (monthly/annual)
     var monthlyBtn = document.getElementById('toggle-monthly');
     var annualBtn = document.getElementById('toggle-annual');
-    if (!monthlyBtn || !annualBtn) return;
+    var currentPeriod = 'monthly';
 
     function setBilling(period) {
+      currentPeriod = period;
       var prices = document.querySelectorAll('.price-display');
       var periods = document.querySelectorAll('.period-display');
 
@@ -422,20 +477,73 @@
         monthlyBtn.classList.remove('text-slate-500');
         annualBtn.classList.remove('bg-primary', 'text-white', 'shadow-sm');
         annualBtn.classList.add('text-slate-500');
-        prices.forEach(function (p) { p.textContent = '₹' + parseInt(p.dataset.monthly).toLocaleString('en-IN'); });
-        periods.forEach(function (p) { p.textContent = '/mo'; });
+        prices.forEach(function (p) { 
+          p.textContent = '₹' + parseInt(p.dataset.monthly).toLocaleString('en-IN'); 
+        });
+        periods.forEach(function (p) { 
+          if (p.textContent.includes('tutor')) {
+            p.textContent = '/tutor/mo';
+          } else {
+            p.textContent = '/mo'; 
+          }
+        });
       } else {
         annualBtn.classList.add('bg-primary', 'text-white', 'shadow-sm');
         annualBtn.classList.remove('text-slate-500');
         monthlyBtn.classList.remove('bg-primary', 'text-white', 'shadow-sm');
         monthlyBtn.classList.add('text-slate-500');
-        prices.forEach(function (p) { p.textContent = '₹' + parseInt(p.dataset.annual).toLocaleString('en-IN'); });
-        periods.forEach(function (p) { p.textContent = '/yr'; });
+        prices.forEach(function (p) { 
+          p.textContent = '₹' + parseInt(p.dataset.annual).toLocaleString('en-IN'); 
+        });
+        periods.forEach(function (p) { 
+          if (p.textContent.includes('tutor')) {
+            p.textContent = '/tutor/yr';
+          } else {
+            p.textContent = '/yr'; 
+          }
+        });
       }
     }
 
-    monthlyBtn.addEventListener('click', function () { setBilling('monthly'); });
-    annualBtn.addEventListener('click', function () { setBilling('annual'); });
+    if (monthlyBtn && annualBtn) {
+      monthlyBtn.addEventListener('click', function () { setBilling('monthly'); });
+      annualBtn.addEventListener('click', function () { setBilling('annual'); });
+    }
+
+    // Tab switcher (Individual vs. Institution)
+    var tabIndividual = document.getElementById('tab-individual');
+    var tabInstitution = document.getElementById('tab-institution');
+    var gridIndividual = document.getElementById('grid-individual');
+    var gridInstitution = document.getElementById('grid-institution');
+
+    function switchTab(type) {
+      if (type === 'individual') {
+        tabIndividual.classList.add('bg-slate-900', 'text-white', 'shadow-sm');
+        tabIndividual.classList.remove('text-slate-500');
+        tabInstitution.classList.remove('bg-slate-900', 'text-white', 'shadow-sm');
+        tabInstitution.classList.add('text-slate-500');
+
+        gridIndividual.classList.remove('hidden');
+        gridIndividual.classList.add('grid');
+        gridInstitution.classList.add('hidden');
+        gridInstitution.classList.remove('grid');
+      } else {
+        tabInstitution.classList.add('bg-slate-900', 'text-white', 'shadow-sm');
+        tabInstitution.classList.remove('text-slate-500');
+        tabIndividual.classList.remove('bg-slate-900', 'text-white', 'shadow-sm');
+        tabIndividual.classList.add('text-slate-500');
+
+        gridInstitution.classList.remove('hidden');
+        gridInstitution.classList.add('grid');
+        gridIndividual.classList.add('hidden');
+        gridIndividual.classList.remove('grid');
+      }
+    }
+
+    if (tabIndividual && tabInstitution) {
+      tabIndividual.addEventListener('click', function () { switchTab('individual'); });
+      tabInstitution.addEventListener('click', function () { switchTab('institution'); });
+    }
   })();
 </script>
 {% endblock %}

@@ -508,3 +508,70 @@ def purge_student_compliance():
         current_app.logger.error("DPDP compliance purge failed: %s", e, exc_info=True)
         return jsonify({"success": False, "message": "Failed to execute compliance purge. Please try again."}), 500
 
+
+@bp.route('/student/exit-class', methods=['POST'])
+@login_required
+def exit_class():
+    from app import StudentProfile, Score, Attendance, HomeworkStatus, StudentBadge, ParentInteraction, User
+    from flask_login import logout_user
+
+    if current_user.role != 'student':
+        abort(403)
+
+    sp_id = session.get('student_profile_id')
+    if not sp_id:
+        sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
+    else:
+        sp = StudentProfile.query.get(sp_id)
+
+    if not sp:
+        flash('No class enrollment or student profile found to exit.', 'error')
+        return redirect(url_for('student.student_dashboard'))
+
+    if sp.parent_id != current_user.id:
+        abort(403)
+
+    try:
+        # Cascade delete child records
+        Score.query.filter_by(student_id=sp.id).delete()
+        Attendance.query.filter_by(student_id=sp.id).delete()
+        HomeworkStatus.query.filter_by(student_id=sp.id).delete()
+        StudentBadge.query.filter_by(student_profile_id=sp.id).delete()
+        ParentInteraction.query.filter_by(student_id=sp.id).delete()
+
+        is_pin_login = current_user.username == f"student_{sp.id}@tutortrack.ai"
+
+        # Delete the StudentProfile
+        db.session.delete(sp)
+
+        if is_pin_login:
+            # Delete the dynamic User
+            db.session.delete(current_user)
+            db.session.commit()
+            
+            logout_user()
+            session.clear()
+            flash('Successfully exited class. Your profile and records have been deleted.', 'success')
+            return redirect(url_for('auth.login'))
+        else:
+            # Self-registered student user
+            current_user.linked_batch_id = None
+            current_user.linked_teacher_id = None
+            current_user.linked_at = None
+            db.session.commit()
+
+            session.pop('student_profile_id', None)
+            session.pop('student_profile_name', None)
+            flash('Successfully exited class.', 'success')
+            return redirect(url_for('student.student_dashboard'))
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error("Failed to exit class: %s", e, exc_info=True)
+        flash('An error occurred while exiting the class. Please try again.', 'error')
+        if sp_id:
+            return redirect(url_for('student.student_home'))
+        else:
+            return redirect(url_for('student.student_dashboard'))
+
+

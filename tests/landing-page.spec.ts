@@ -45,7 +45,11 @@ test.describe('Landing Page', () => {
   test('should display pricing section', async ({ page }) => {
     const pricingSection = page.locator('#pricing');
     await expect(pricingSection).toBeVisible();
-    await expect(pricingSection).toContainText('Pro Tutor');
+    await expect(pricingSection).toContainText('Predictable Pricing');
+
+    const viewPricingBtn = pricingSection.locator('a:has-text("View All Pricing Plans")');
+    await expect(viewPricingBtn).toBeVisible();
+    await expect(viewPricingBtn).toHaveAttribute('href', '/pricing');
   });
 
   test('should display contact form', async ({ page }) => {

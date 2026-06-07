@@ -592,168 +592,35 @@
         </p>
       </div>
 
-      <!-- Billing Toggle -->
-      <div class="flex justify-start mb-14 js-reveal-up">
-        <div class="flex items-center gap-2 bg-white p-1.5 rounded-full border border-slate-200 shadow-sm">
-          <button id="toggle-monthly" class="px-6 py-2.5 rounded-full font-bold text-sm bg-primary text-white shadow-sm transition-all">Monthly</button>
-          <button id="toggle-yearly" class="px-6 py-2.5 rounded-full font-bold text-sm text-slate-500 hover:text-slate-900 transition-all">Yearly <span class="text-accent ml-1 font-extrabold">-20%</span></button>
-        </div>
-      </div>
+      <!-- Pricing CTA Banner -->
+      <div class="bg-gradient-to-br from-slate-900 to-slate-950 rounded-3xl p-8 lg:p-16 relative overflow-hidden shadow-xl shadow-slate-900/10 js-reveal-up">
+        <!-- Glow accents -->
+        <div class="absolute -top-40 -right-40 w-96 h-96 bg-primary/20 rounded-full blur-[100px] pointer-events-none"></div>
+        <div class="absolute -bottom-40 -left-40 w-96 h-96 bg-accent/10 rounded-full blur-[100px] pointer-events-none"></div>
 
-      <!-- Pricing Grid — 3 main cards + enterprise strip -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-5 max-w-6xl items-stretch mb-8">
-
-        <!-- Starter (Free) -->
-        <div class="bg-white rounded-3xl border border-slate-200 p-8 flex flex-col h-full hover:border-slate-300 transition-all js-reveal-left">
-          <div class="flex items-center gap-3 mb-6">
-            <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center">
-              <i data-lucide="user" class="w-5 h-5 text-slate-500"></i>
-            </div>
-            <h3 class="text-lg font-bold text-slate-900">Starter</h3>
+        <div class="relative z-10 max-w-4xl mx-auto text-center">
+          <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-1.5 rounded-full mb-8 border border-white/10">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-accent"></i>
+            <span class="text-xs font-bold text-white/90 tracking-wide uppercase">Flat-Rate SaaS Billing</span>
           </div>
-          <div class="flex items-baseline gap-1 mb-1">
-            <span class="text-5xl font-extrabold text-slate-900">₹0</span>
-            <span class="text-slate-400 font-medium">/forever</span>
-          </div>
-          <p class="text-sm text-slate-500 font-medium mb-8">Up to 10 Students</p>
-          <ul class="space-y-4 mb-8 flex-1">
-            <li class="flex items-center gap-3 text-slate-700">
-              <i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
-              <span class="text-sm font-medium">1 Class / Batch</span>
-            </li>
-            <li class="flex items-center gap-3 text-slate-700">
-              <i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
-              <span class="text-sm font-medium">Attendance Tracking</span>
-            </li>
-            <li class="flex items-center gap-3 text-slate-700">
-              <i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
-              <span class="text-sm font-medium">10 AI Credits / mo</span>
-            </li>
-            <li class="flex items-center gap-3 text-slate-400">
-              <i data-lucide="lock" class="w-5 h-5 text-slate-300 flex-shrink-0"></i>
-              <span class="text-sm font-medium line-through">AI Reports</span>
-            </li>
-          </ul>
-          <a href="/signup?plan=starter" class="w-full bg-slate-100 text-slate-900 py-4 rounded-xl font-bold hover:bg-slate-200 transition-all text-center block no-underline mt-auto">
-            Get Started Free
-          </a>
-        </div>
 
-        <!-- Pro Tutor — HERO card, visually dominant -->
-        <div class="bg-white rounded-3xl border-2 border-primary p-8 lg:p-10 shadow-2xl shadow-primary/10 relative overflow-hidden flex flex-col h-full lg:-my-4 z-10 js-reveal-up">
-          <!-- Glow accent -->
-          <div class="absolute -top-20 -right-20 w-40 h-40 bg-accent/10 rounded-full blur-2xl"></div>
-          <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-primary to-accent"></div>
+          <h3 class="text-3xl md:text-5xl font-extrabold text-white mb-6 tracking-tight leading-[1.1]">
+            Predictable Pricing for <span class="text-accent">Any Size.</span>
+          </h3>
+          <p class="text-lg text-slate-300 mb-10 max-w-2xl mx-auto leading-relaxed">
+            Whether you are an independent tutor managing a single batch or an institution with dozens of instructors, we have flat-rate monthly and annual plans that scale with you. Starter plan is free forever.
+          </p>
 
-          <div class="relative">
-            <div class="flex items-center justify-between mb-6">
-              <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <i data-lucide="zap" class="w-5 h-5 text-primary"></i>
-                </div>
-                <h3 class="text-lg font-bold text-slate-900">Pro Tutor</h3>
-              </div>
-              <span class="text-[10px] font-bold tracking-widest uppercase text-white bg-primary px-3 py-1.5 rounded-full">Most Popular</span>
-            </div>
-            <div class="flex items-baseline gap-1 mb-1">
-              <span class="text-5xl font-extrabold text-slate-900 price-display" data-monthly="599" data-yearly="5999">₹599</span>
-              <span class="text-slate-400 font-medium billing-period">/mo</span>
-            </div>
-            <p class="text-sm text-primary font-bold mb-8">Up to 75 Students</p>
-            <ul class="space-y-4 mb-8 flex-1">
-              <li class="flex items-center gap-3 text-slate-700">
-                <i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i>
-                <span class="text-sm font-medium">3 Classes / Batches</span>
-              </li>
-              <li class="flex items-center gap-3 text-slate-700">
-                <i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i>
-                <span class="text-sm font-medium">WhatsApp Updates</span>
-              </li>
-              <li class="flex items-center gap-3 text-slate-700">
-                <i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i>
-                <span class="text-sm font-medium">AI Report Generation</span>
-              </li>
-              <li class="flex items-center gap-3 text-slate-700">
-                <i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i>
-                <span class="text-sm font-medium">150 AI Credits / mo</span>
-              </li>
-            </ul>
-            <a href="/signup?plan=pro" class="w-full bg-accent text-white py-4 rounded-xl font-bold hover:bg-accent-dark transition-all shadow-lg shadow-orange-200 text-center block no-underline mt-auto">
-              Start 14-Day Free Trial
+          <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <a href="/pricing" class="inline-flex items-center gap-3 bg-primary text-white px-8 py-4 rounded-xl font-bold text-base hover:bg-primary-dark transition-all shadow-lg shadow-primary/20 no-underline group">
+              View All Pricing Plans
+              <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+            </a>
+            <a href="/signup?plan=starter" class="inline-flex items-center gap-3 bg-white/10 backdrop-blur text-white px-8 py-4 rounded-xl font-bold text-base border border-white/20 hover:bg-white/20 transition-all no-underline">
+              Get Started Free
             </a>
           </div>
         </div>
-
-        <!-- Coaching Center -->
-        <div class="bg-white rounded-3xl border border-slate-200 p-8 flex flex-col h-full hover:border-slate-300 transition-all js-reveal-right">
-          <div class="flex items-center gap-3 mb-6">
-            <div class="w-10 h-10 rounded-xl bg-sky-50 flex items-center justify-center">
-              <i data-lucide="building-2" class="w-5 h-5 text-primary"></i>
-            </div>
-            <h3 class="text-lg font-bold text-slate-900">Center</h3>
-          </div>
-          <div class="flex items-baseline gap-1 mb-1">
-            <span class="text-5xl font-extrabold text-slate-900 price-display" data-monthly="1499" data-yearly="14999">₹1,499</span>
-            <span class="text-slate-400 font-medium billing-period">/mo</span>
-          </div>
-          <p class="text-sm text-slate-500 font-medium mb-8">Up to 300 Students</p>
-          <ul class="space-y-4 mb-8 flex-1">
-            <li class="flex items-center gap-3 text-slate-700">
-              <i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
-              <span class="text-sm font-medium">Unlimited Classes / Batches</span>
-            </li>
-            <li class="flex items-center gap-3 text-slate-700">
-              <i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
-              <span class="text-sm font-medium">Up to 8 Tutors</span>
-            </li>
-            <li class="flex items-center gap-3 text-slate-700">
-              <i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
-              <span class="text-sm font-medium">AI Quizzes + Vision Grading</span>
-            </li>
-            <li class="flex items-center gap-3 text-slate-700">
-              <i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i>
-              <span class="text-sm font-medium">800 AI Credits / mo</span>
-            </li>
-          </ul>
-          <a href="/signup?plan=center" class="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-200 text-center block no-underline mt-auto">
-            Start 14-Day Free Trial
-          </a>
-        </div>
-      </div>
-
-      <!-- Enterprise — Full-width dark strip -->
-      <div class="bg-slate-900 rounded-3xl p-8 lg:p-10 flex flex-col md:flex-row items-center justify-between gap-8 js-reveal-up">
-        <div class="flex items-center gap-5">
-          <div class="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center flex-shrink-0">
-            <i data-lucide="crown" class="w-7 h-7 text-accent"></i>
-          </div>
-          <div>
-            <h3 class="text-xl font-bold text-white mb-1">Enterprise</h3>
-            <p class="text-slate-400 text-sm">Unlimited Students & Tutors &middot; Custom Pricing</p>
-          </div>
-        </div>
-        <ul class="flex flex-wrap gap-x-6 gap-y-2">
-          <li class="flex items-center gap-2 text-slate-300">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-accent flex-shrink-0"></i>
-            <span class="text-sm font-medium">Multi-location Dashboard</span>
-          </li>
-          <li class="flex items-center gap-2 text-slate-300">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-accent flex-shrink-0"></i>
-            <span class="text-sm font-medium">Unlimited AI Credits</span>
-          </li>
-          <li class="flex items-center gap-2 text-slate-300">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-accent flex-shrink-0"></i>
-            <span class="text-sm font-medium">SSO + Bulk Onboarding</span>
-          </li>
-          <li class="flex items-center gap-2 text-slate-300">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-accent flex-shrink-0"></i>
-            <span class="text-sm font-medium">White-label Option</span>
-          </li>
-        </ul>
-        <a href="mailto:billing@thetutortrack.com?subject=Enterprise%20Plan%20Inquiry"
-           class="flex-shrink-0 bg-white text-slate-900 px-8 py-4 rounded-xl font-bold hover:bg-slate-100 transition-all text-center no-underline">
-          Talk to Sales
-        </a>
       </div>
     </div>
   </section>
@@ -1142,34 +1009,6 @@
       btn.textContent = 'Send Message';
     }
   }
-  document.getElementById('toggle-monthly').addEventListener('click', () => setBilling('monthly'));
-  document.getElementById('toggle-yearly').addEventListener('click', () => setBilling('yearly'));
-
-  function setBilling(period) {
-    const monthlyBtn = document.getElementById('toggle-monthly');
-    const yearlyBtn = document.getElementById('toggle-yearly');
-    const prices = document.querySelectorAll('.price-display');
-    const periods = document.querySelectorAll('.billing-period');
-
-    if (period === 'monthly') {
-      monthlyBtn.classList.add('bg-primary', 'text-white', 'shadow-sm');
-      monthlyBtn.classList.remove('text-slate-500');
-      yearlyBtn.classList.remove('bg-primary', 'text-white', 'shadow-sm');
-      yearlyBtn.classList.add('text-slate-500');
-
-      prices.forEach(p => p.textContent = '₹' + parseInt(p.dataset.monthly).toLocaleString('en-IN'));
-      periods.forEach(p => p.textContent = '/mo');
-    } else {
-      yearlyBtn.classList.add('bg-primary', 'text-white', 'shadow-sm');
-      yearlyBtn.classList.remove('text-slate-500');
-      monthlyBtn.classList.remove('bg-primary', 'text-white', 'shadow-sm');
-      monthlyBtn.classList.add('text-slate-500');
-
-      prices.forEach(p => p.textContent = '₹' + parseInt(p.dataset.yearly).toLocaleString('en-IN'));
-      periods.forEach(p => p.textContent = '/yr');
-    }
-  }
-
   var landingContactForm = document.getElementById('contact-form');
   if (landingContactForm) landingContactForm.addEventListener('submit', submitContactForm);
 </script>

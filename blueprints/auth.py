@@ -378,10 +378,14 @@ def signup():
         log.warning(f"signup email failed for {username}: {e}")
         flash('Failed to send verification email. Please contact support.', 'error')
 
+    join_code = request.form.get('join_code', '').strip().upper()
     invite_token = request.form.get('invite_token') or request.args.get('invite_token')
-    return redirect(url_for('auth.verify', user_id=new_user.id,
-                            invite_token=invite_token) if invite_token
-                    else url_for('auth.verify', user_id=new_user.id))
+    params = {'user_id': new_user.id}
+    if invite_token:
+        params['invite_token'] = invite_token
+    if join_code:
+        params['join_code'] = join_code
+    return redirect(url_for('auth.verify', **params))
 
 
 @bp.route('/verify/<int:user_id>', methods=['GET', 'POST'])
@@ -466,6 +470,17 @@ def verify(user_id):
                     flash(f'Account verified and institute invitation accepted! {inv_msg}', 'success')
                 else:
                     flash(f'Account verified! Note: {inv_msg}', 'info')
+                return redirect(url_for('auth.login'))
+
+            # Auto-accept institute join code if it was passed through signup
+            join_code = request.args.get('join_code')
+            if join_code and user.role == 'teacher':
+                from app.services import InstituteService
+                accepted, join_msg = InstituteService.accept_join_code(join_code, user.id)
+                if accepted:
+                    flash(f'Account verified and mapped to institute! {join_msg}', 'success')
+                else:
+                    flash(f'Account verified! Note: {join_msg}', 'info')
                 return redirect(url_for('auth.login'))
 
             flash('Account verified successfully! You can now log in.', 'success')
@@ -606,6 +621,10 @@ def auth_google():
         role = 'teacher'
     session['oauth_role'] = role
 
+    join_code = request.args.get('join_code')
+    if join_code:
+        session['oauth_join_code'] = join_code.strip().upper()
+
     next_url = request.args.get('next')
     if next_url:
         if is_safe_url(next_url):
@@ -740,9 +759,18 @@ def auth_google_callback():
             flash('Your account has been suspended.', 'error')
             return redirect(url_for('auth.login'))
 
+        join_code = session.pop('oauth_join_code', None)
         next_url = session.pop('oauth_next', None)
         session.clear()
         login_user(user)
+
+        if join_code and user.role == 'teacher':
+            from app.services import InstituteService
+            accepted, join_msg = InstituteService.accept_join_code(join_code, user.id)
+            if accepted:
+                flash(f'Successfully joined institute! {join_msg}', 'success')
+            else:
+                flash(f'Note: {join_msg}', 'info')
 
         if next_url and is_safe_url(next_url):
             return redirect(next_url)

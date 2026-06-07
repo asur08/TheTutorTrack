@@ -217,6 +217,42 @@ class InstituteService:
         db.session.delete(inv)
         db.session.commit()
         return True, "Invitation accepted successfully"
+    @staticmethod
+    def accept_join_code(join_code: str, user_id: int) -> tuple[bool, str]:
+        """Validate join code and map the teacher directly to the institute."""
+        if not join_code:
+            return False, "Join code is required."
+        
+        inst = Institute.query.filter_by(join_code=join_code.strip().upper()).first()
+        if not inst:
+            return False, "No institute found with that code. Check and try again."
+
+        if not inst.is_active:
+            return False, "This institute is no longer active."
+
+        # Already a member?
+        existing = InstituteTeacher.query.filter_by(
+            institute_id=inst.id, user_id=user_id
+        ).first()
+        if existing:
+            return False, "You are already a member of this institute."
+
+        # Create membership
+        membership = InstituteTeacher(
+            institute_id=inst.id,
+            user_id=user_id,
+            role="instructor",
+            is_active=True,
+        )
+        db.session.add(membership)
+
+        # Set user's primary institute if not set
+        user = db.session.get(User, user_id)
+        if user and user.primary_institute_id is None:
+            user.primary_institute_id = inst.id
+
+        db.session.commit()
+        return True, f"Successfully joined {inst.name}."
 
     @staticmethod
     def remove_teacher(institute_id: int, user_id: int) -> bool:

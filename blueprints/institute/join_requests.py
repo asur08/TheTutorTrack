@@ -30,21 +30,17 @@ def join_by_code():
 
     if request.method == 'POST':
         code = request.form.get('join_code', '').strip().upper()
-        message = request.form.get('message', '').strip()
 
         if not code:
             flash('Please enter an institute code.', 'error')
             return redirect(url_for('institute.join_by_code'))
 
-        success, msg, req = InstituteService.create_join_request(
+        success, msg = InstituteService.accept_join_code(
             join_code=code,
             user_id=current_user.id,
-            message=message or None,
         )
 
-        if success and req:
-            # Notify institute admin
-            _notify_admin_of_request(req)
+        if success:
             flash(msg, 'success')
             return redirect(url_for('teacher.teacher_dashboard'))
         else:

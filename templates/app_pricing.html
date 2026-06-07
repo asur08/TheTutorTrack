@@ -19,25 +19,32 @@
         <p class="text-lg max-w-xl mx-auto leading-relaxed" style="color: #374151;">
             You're currently on the <strong class="capitalize" style="color: #7C3AED;">{{ current_user.plan_type or 'starter' }}</strong> plan.
             Upgrade to unlock more students, courses, and AI credits.
-        </p>
+        </p>        <!-- Billing toggle and Customer type tab switcher -->
+        <div class="flex flex-col md:flex-row items-center justify-center gap-6 pt-4">
+            <!-- Billing toggle -->
+            <div class="flex items-center justify-center gap-4">
+                <span class="text-sm font-bold" style="color: #1F2937;" id="label-monthly">Monthly</span>
+                <button id="billingToggle" class="relative w-14 h-7 rounded-full transition-colors cursor-pointer" style="background-color: #7C3AED;">
+                    <span id="billingDot" class="absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform"></span>
+                </button>
+                <span class="text-sm font-bold" style="color: #6B7280;" id="label-annual">
+                    Annual <span class="text-xs px-2 py-0.5 rounded-full ml-1" style="background-color: #ECFDF5; color: #059669;">Save 20%</span>
+                </span>
+            </div>
 
-        <!-- Billing toggle -->
-        <div class="flex items-center justify-center gap-4 pt-4">
-            <span class="text-sm font-bold" style="color: #1F2937;" id="label-monthly">Monthly</span>
-            <button id="billingToggle" class="relative w-14 h-7 rounded-full transition-colors cursor-pointer" style="background-color: #7C3AED;">
-                <span id="billingDot" class="absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform"></span>
-            </button>
-            <span class="text-sm font-bold" style="color: #6B7280;" id="label-annual">
-                Annual <span class="text-xs px-2 py-0.5 rounded-full ml-1" style="background-color: #ECFDF5; color: #059669;">Save 20%</span>
-            </span>
+            <!-- Customer Type Tab Switcher -->
+            <div class="flex items-center gap-2 bg-white p-1 rounded-full border border-slate-200 shadow-sm w-fit">
+                <button id="tab-individual" class="px-5 py-2 rounded-full font-bold text-sm bg-slate-900 text-white shadow-sm transition-all cursor-pointer">Individual Tutors</button>
+                <button id="tab-institution" class="px-5 py-2 rounded-full font-bold text-sm text-slate-500 hover:text-slate-900 transition-all cursor-pointer">Institutions</button>
+            </div>
         </div>
     </div>
 
-    <!-- Pricing Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+    <!-- 1. Individual Tutors Grid -->
+    <div id="grid-individual" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16 max-w-6xl mx-auto">
 
-        <!-- 1. Starter (Free) -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col">
+        <!-- Starter (Free) -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col hover:border-slate-300 hover:shadow-md transition-all">
             <div class="mb-4">
                 <h3 class="text-lg font-bold mb-1" style="color: #1F2937;">Starter</h3>
                 <p class="text-xs" style="color: #6B7280;">For individual tutors getting started</p>
@@ -49,7 +56,7 @@
             <div class="space-y-3 flex-1 mb-6">
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">1 Course</span>
+                    <span class="text-sm" style="color: #374151;">1 Class / Batch</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
@@ -57,11 +64,15 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">10 AI Credits/month</span>
+                    <span class="text-sm" style="color: #374151;">Attendance Tracking</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Basic Attendance</span>
+                    <span class="text-sm" style="color: #374151;">Basic Progress Notes</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">10 AI Credits/month</span>
                 </div>
             </div>
             {% if (current_user.plan_type or 'starter') == 'starter' %}
@@ -77,8 +88,8 @@
             {% endif %}
         </div>
 
-        <!-- 2. Pro (Most Popular) -->
-        <div class="relative border-2 rounded-2xl p-6 shadow-lg flex flex-col"
+        <!-- Pro (Most Popular) -->
+        <div class="relative border-2 rounded-2xl p-6 shadow-lg flex flex-col hover:shadow-xl transition-all"
              style="border-color: #7C3AED; background: linear-gradient(135deg, #1E1B4B 0%, #312E81 100%);">
             <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-white"
                  style="background-color: #7C3AED;">
@@ -89,16 +100,16 @@
                 <p class="text-xs" style="color: #C4B5FD;">For growing tutoring businesses</p>
             </div>
             <div class="mb-6">
-                <span class="text-4xl font-extrabold text-white price-display" data-monthly="499" data-annual="4790">&#8377;499</span>
+                <span class="text-4xl font-extrabold text-white price-display" data-monthly="599" data-annual="5999">&#8377;599</span>
                 <span class="text-sm period-display" style="color: #C4B5FD;">/mo</span>
                 <div class="annual-savings hidden mt-1">
-                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: rgba(16,185,129,0.2); color: #34D399;">Save &#8377;1,198/year</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: rgba(16,185,129,0.2); color: #34D399;">Save &#8377;1,189/year</span>
                 </div>
             </div>
             <div class="space-y-3 flex-1 mb-6">
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">3 Courses</span>
+                    <span class="text-sm text-white">3 Classes / Batches</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
@@ -106,19 +117,27 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
+                    <span class="text-sm text-white">AI Report Generation</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
+                    <span class="text-sm text-white">Parent Portal (read-only)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
+                    <span class="text-sm text-white">WhatsApp Parent Updates</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
+                    <span class="text-sm text-white">Basic Fee Tracking</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
                     <span class="text-sm text-white">150 AI Credits/month</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">Parent Portal</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">WhatsApp Updates</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">CSV Export</span>
+                    <span class="text-sm text-white">NCERT Syllabus Maps</span>
                 </div>
             </div>
             {% if (current_user.plan_type or 'starter') == 'pro' %}
@@ -136,43 +155,55 @@
             {% endif %}
         </div>
 
-        <!-- 3. Center -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col">
+        <!-- Center -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col hover:border-slate-300 hover:shadow-md transition-all">
             <div class="mb-4">
                 <h3 class="text-lg font-bold mb-1" style="color: #1F2937;">Center</h3>
-                <p class="text-xs" style="color: #6B7280;">For coaching centers and academies</p>
+                <p class="text-xs" style="color: #6B7280;">For high-volume solo tutors</p>
             </div>
             <div class="mb-6">
-                <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="1499" data-annual="14390">&#8377;1,499</span>
+                <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="1499" data-annual="14999">&#8377;1,499</span>
                 <span class="text-sm period-display" style="color: #6B7280;">/mo</span>
                 <div class="annual-savings hidden mt-1">
-                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: #ECFDF5; color: #059669;">Save &#8377;3,598/year</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: #ECFDF5; color: #059669;">Save &#8377;2,989/year</span>
                 </div>
             </div>
             <div class="space-y-3 flex-1 mb-6">
-                <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Unlimited Courses</span>
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-600 mb-1">
+                    <span class="material-symbols-outlined text-sm">stars</span>
+                    Everything in Pro, plus:
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Up to 500 Students</span>
+                    <span class="text-sm" style="color: #374151;">Up to 300 Students</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Unlimited AI Credits</span>
+                    <span class="text-sm" style="color: #374151;">Unlimited Classes / Batches</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Multi-Teacher Support</span>
+                    <span class="text-sm" style="color: #374151;">Interactive Parent Portal</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">All Pro Features</span>
+                    <span class="text-sm" style="color: #374151;">Full Fee Ledger + Payment Tracking</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Priority Onboarding</span>
+                    <span class="text-sm" style="color: #374151;">WhatsApp Bulk Broadcasts</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Branded Reports (your logo)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">800 AI Credits / mo</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Priority Support (24hr)</span>
                 </div>
             </div>
             {% if (current_user.plan_type or 'starter') == 'center' %}
@@ -189,9 +220,71 @@
             </button>
             {% endif %}
         </div>
+    </div>
 
-        <!-- 4. Enterprise -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col">
+    <!-- 2. TutorTrack Institutions Grid -->
+    <div id="grid-institution" class="hidden grid-cols-1 md:grid-cols-2 gap-6 mb-16 max-w-4xl mx-auto">
+
+        <!-- Institutions -->
+        <div class="bg-white border-2 border-slate-900 rounded-2xl p-6 shadow-md flex flex-col hover:shadow-lg transition-all relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-slate-900"></div>
+            <div class="mb-4 mt-2">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-bold" style="color: #1F2937;">Institutions</h3>
+                    <span class="text-[10px] font-bold tracking-widest uppercase text-white bg-slate-900 px-2.5 py-1 rounded-full">Seat-Based</span>
+                </div>
+                <p class="text-xs mt-1" style="color: #6B7280;">Centralized system for coaching centers</p>
+            </div>
+            <div class="mb-6">
+                <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="2000" data-annual="19999">&#8377;2,000</span>
+                <span class="text-sm period-display" style="color: #6B7280;">/tutor/mo</span>
+                <div class="annual-savings hidden mt-1">
+                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: #ECFDF5; color: #059669;">Save &#8377;4,001/tutor/year</span>
+                </div>
+            </div>
+            <div class="space-y-3 flex-1 mb-6">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Centralized Admin Dashboard</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Consolidated timetables & schedules</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Up to 8 Tutors / Teachers</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Shared Parent/Student portal</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Centralized billing (owner pays for all)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Role-Based Access Control</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">1,000 AI Credits per tutor / mo</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Standard SLA & Onboarding call</span>
+                </div>
+            </div>
+            <a href="mailto:hello@thetutortrack.com?subject=TutorTrack%20Institutions%20Inquiry"
+               class="w-full py-3 text-center rounded-xl font-bold text-sm no-underline transition-all block hover:bg-slate-900 hover:text-white"
+               style="border: 1px solid #E2E8F0; color: #374151;">
+                Contact Billing to Upgrade
+            </a>
+        </div>
+
+        <!-- Enterprise -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col hover:border-slate-300 hover:shadow-md transition-all">
             <div class="mb-4">
                 <h3 class="text-lg font-bold mb-1" style="color: #1F2937;">Enterprise</h3>
                 <p class="text-xs" style="color: #6B7280;">Custom solutions for large institutions</p>
@@ -200,28 +293,36 @@
                 <span class="text-4xl font-extrabold" style="color: #1F2937;">Custom</span>
             </div>
             <div class="space-y-3 flex-1 mb-6">
-                <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Everything in Center</span>
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-600 mb-1">
+                    <span class="material-symbols-outlined text-sm">stars</span>
+                    Everything in Institutions, plus:
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Unlimited Students</span>
+                    <span class="text-sm" style="color: #374151;">Unlimited Students & Tutors</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Custom Integrations</span>
+                    <span class="text-sm" style="color: #374151;">Multi-location / Franchise Panel</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Dedicated Support</span>
+                    <span class="text-sm" style="color: #374151;">White-label Option (custom domain)</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">SLA Guarantee</span>
+                    <span class="text-sm" style="color: #374151;">Custom API Access & Integrations</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">SSO + Bulk Onboarding</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Dedicated Account Manager & SLA</span>
                 </div>
             </div>
-            <a href="mailto:hello@thetutortrack.com?subject=Enterprise%20Inquiry"
+            <a href="mailto:hello@thetutortrack.com?subject=Enterprise%20Plan%20Inquiry"
                class="w-full py-3 text-center rounded-xl font-bold text-sm no-underline transition-all block hover:bg-slate-50"
                style="border: 1px solid #E2E8F0; color: #374151;">
                 Contact Sales
@@ -263,7 +364,11 @@
         });
 
         document.querySelectorAll('.period-display').forEach(function(el) {
-            el.textContent = isAnnual ? '/year' : '/mo';
+            if (el.textContent.includes('tutor')) {
+                el.textContent = isAnnual ? '/tutor/yr' : '/tutor/mo';
+            } else {
+                el.textContent = isAnnual ? '/year' : '/mo';
+            }
         });
 
         document.querySelectorAll('.annual-savings').forEach(function(el) {
@@ -305,11 +410,32 @@
                 },
                 "theme": { "color": "#7C3AED" },
                 "handler": function(response) {
-                    // Redirect to verify endpoint
-                    const verifyUrl = "{{ url_for('payment.verify_subscription') }}" +
-                        "?subscription_id=" + response.razorpay_subscription_id +
-                        "&signature=" + response.razorpay_signature;
-                    window.location.href = verifyUrl;
+                    // C-03 FIX: POST with cryptographic Razorpay subscription signature verification
+                    fetch("{{ url_for('payment.verify_subscription') }}", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_subscription_id: response.razorpay_subscription_id,
+                            razorpay_signature: response.razorpay_signature
+                        })
+                    })
+                    .then(res => res.json())
+                    .then(verifyData => {
+                        if (verifyData.status === 'success') {
+                            window.location.href = verifyData.redirect || "{{ url_for('dashboard') }}";
+                        } else {
+                            alert("Verification failed: " + verifyData.message);
+                            if (btn) { btn.disabled = false; btn.textContent = 'Start 14-Day Free Trial'; }
+                        }
+                    })
+                    .catch(err => {
+                        console.error("Verification error:", err);
+                        alert("Something went wrong during verification.");
+                        if (btn) { btn.disabled = false; btn.textContent = 'Start 14-Day Free Trial'; }
+                    });
                 },
                 "modal": {
                     "ondismiss": function() {
@@ -330,6 +456,41 @@
 
     var btnBillingToggle = document.getElementById('billingToggle');
     if (btnBillingToggle) btnBillingToggle.addEventListener('click', toggleBilling);
+
+    // Tab switcher (Individual vs. Institution)
+    const tabIndividual = document.getElementById('tab-individual');
+    const tabInstitution = document.getElementById('tab-institution');
+    const gridIndividual = document.getElementById('grid-individual');
+    const gridInstitution = document.getElementById('grid-institution');
+
+    function switchTab(type) {
+        if (type === 'individual') {
+            tabIndividual.classList.add('bg-slate-900', 'text-white', 'shadow-sm');
+            tabIndividual.classList.remove('text-slate-500');
+            tabInstitution.classList.remove('bg-slate-900', 'text-white', 'shadow-sm');
+            tabInstitution.classList.add('text-slate-500');
+
+            gridIndividual.classList.remove('hidden');
+            gridIndividual.classList.add('grid');
+            gridInstitution.classList.add('hidden');
+            gridInstitution.classList.remove('grid');
+        } else {
+            tabInstitution.classList.add('bg-slate-900', 'text-white', 'shadow-sm');
+            tabInstitution.classList.remove('text-slate-500');
+            tabIndividual.classList.remove('bg-slate-900', 'text-white', 'shadow-sm');
+            tabIndividual.classList.add('text-slate-500');
+
+            gridInstitution.classList.remove('hidden');
+            gridInstitution.classList.add('grid');
+            gridIndividual.classList.add('hidden');
+            gridIndividual.classList.remove('grid');
+        }
+    }
+
+    if (tabIndividual && tabInstitution) {
+        tabIndividual.addEventListener('click', function () { switchTab('individual'); });
+        tabInstitution.addEventListener('click', function () { switchTab('institution'); });
+    }
 
     var btnSubPro = document.getElementById('btn-subscribe-pro');
     if (btnSubPro) {

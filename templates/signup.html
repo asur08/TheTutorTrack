@@ -208,6 +208,18 @@
             placeholder="e.g. TCH-123456"/>
         </div>
 
+        <!-- Institute Code Group (Teacher Only) -->
+        <div id="institute-code-group" class="hidden">
+          <label for="join_code" class="label-dim">
+            Institute Code <span style="text-transform:none; font-weight:400; color: #94A3B8;">(optional)</span>
+          </label>
+          <input type="text" id="join_code" name="join_code"
+            class="input-dark"
+            placeholder="e.g. ANG-4K7M"
+            maxlength="20"
+            oninput="this.value = this.value.toUpperCase()"/>
+        </div>
+
         <!-- Submit Button -->
         <button type="submit" class="btn-indigo mt-2">Create Account</button>
       </form>
@@ -334,6 +346,7 @@ function startTimer() {
 // Form Elements Dynamic Toggle
 var roleOptions = document.querySelectorAll('.role-option');
 var referralGroup = document.getElementById('referral-group');
+var instituteCodeGroup = document.getElementById('institute-code-group');
 var studentOnlyFields = document.getElementById('student-only-fields');
 var ageInput = document.getElementById('age');
 var parentEmailInput = document.getElementById('parent_guardian_email');
@@ -361,7 +374,12 @@ function setRoleActive(opt) {
 function updateGoogleRole(role) {
   if (googleBtn) {
     var targetRole = (role === 'teacher' || role === 'parent') ? role : 'teacher';
-    googleBtn.href = '/auth/google?role=' + encodeURIComponent(targetRole);
+    var url = '/auth/google?role=' + encodeURIComponent(targetRole);
+    var joinCodeInput = document.getElementById('join_code');
+    if (joinCodeInput && joinCodeInput.value.trim()) {
+      url += '&join_code=' + encodeURIComponent(joinCodeInput.value.trim().toUpperCase());
+    }
+    googleBtn.href = url;
   }
 }
 
@@ -371,11 +389,13 @@ function updateFormFields(role) {
     ageInput.required = true;
     parentEmailInput.required = true;
     referralGroup.classList.add('hidden');
+    if (instituteCodeGroup) instituteCodeGroup.classList.add('hidden');
   } else {
     studentOnlyFields.classList.add('hidden');
     ageInput.required = false;
     parentEmailInput.required = false;
     referralGroup.classList.remove('hidden');
+    if (instituteCodeGroup) instituteCodeGroup.classList.remove('hidden');
   }
 }
 
@@ -404,6 +424,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   updateGoogleRole(initialRole);
   updateFormFields(initialRole);
+
+  var joinCodeInput = document.getElementById('join_code');
+  if (joinCodeInput) {
+    joinCodeInput.addEventListener('input', function() {
+      var role = document.querySelector('input[name="role"]:checked')?.value || 'student';
+      updateGoogleRole(role);
+    });
+  }
 
   // Entrance animations
   const formSide = document.getElementById('form-side');
