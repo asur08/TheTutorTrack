@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/utils/pdf_overlay.py
-# hypothesis_version: 6.152.9
-
-[0.5, 1.2, 1.25, 1.5, 539.27, 545.27, 595.27, 785.89, 791.89, 841.89, 124, 229, 231, 235, 237, 255, '#000000', '#E5E7EB', '#FFFFFF', 'BACKGROUND', 'BOTTOMPADDING', 'GRID', 'Helvetica', 'Helvetica-Bold', 'LINEBELOW', 'MIDDLE', 'Normal', 'TOPPADDING', 'TableHeaderTemp', 'VALIGN', 'alignment', 'bottom', 'cell_style', 'col_widths', 'color', 'content', 'data', 'fontSize', 'font_name', 'font_size', 'grid_color', 'header_bg', 'header_color', 'header_font', 'height', 'keep_together', 'leading', 'left', 'page_break', 'paragraph', 'rb', 'read', 'right', 'show_border', 'space_after', 'space_before', 'spacer', 'story', 'style', 'styles', 'table', 'text', 'top', 'type', 'wb', 'write']

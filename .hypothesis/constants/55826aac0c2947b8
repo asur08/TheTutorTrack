@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/app/models/assessment.py
-# hypothesis_version: 6.141.1
-
-[100, 200, 255, 500, 'CASCADE', 'ExamSection', 'GeneratedQuestion', 'HomeworkStatus', 'Quiz', 'Score', 'StudentProfile', 'Topic', 'ai_generated_sets', 'ai_generated_sets.id', 'all, delete-orphan', 'applying', 'attempts', 'batches.id', 'dashboard_batches.id', 'exam', 'exam_id', 'exam_sections', 'exam_sections.id', 'exams', 'exams.id', 'generated_questions', 'generated_set', 'homework', 'homework_id', 'homework_statuses', 'homeworks', 'homeworks.id', 'quiz_attempts', 'quizzes', 'quizzes.id', 'scores', 'student_id', 'student_profiles.id', 'students.id', 'test_records', 'test_scores', 'topics.id', 'uq_exam_student', 'uq_homework_student', 'users.id']

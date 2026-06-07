@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/services/ai_service.py
-# hypothesis_version: 6.152.9
-
-[0.4, 0.5, 600, 'gemini-2.5-flash', 'max_output_tokens', 'response_mime_type', 'system_instruction', 'temperature']

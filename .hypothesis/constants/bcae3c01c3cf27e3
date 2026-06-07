@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/uploads.py
-# hypothesis_version: 6.141.1
-
-[403, 404, 'UPLOAD_FOLDER', 'homework', 'is_superadmin', 'role', 'student', 'study_materials', 'teacher', 'uploads']

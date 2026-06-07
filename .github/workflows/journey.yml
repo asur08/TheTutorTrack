@@ -42,7 +42,7 @@ jobs:
 
       - name: Initialize database
         run: |
-          python seed_dashboard_data.py
+          python scripts/seed_dashboard_data.py
           python scratch/seed_lesson.py
 
       - name: Cleanup port 5005

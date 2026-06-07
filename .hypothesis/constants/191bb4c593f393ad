@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/app/models/course.py
-# hypothesis_version: 6.141.1
-
-[100, 255, 'Batch', 'CASCADE', 'CourseClass', 'Exam', 'Homework', 'Student', 'StudentProfile', 'SyllabusTopic', 'TestScore', 'Topic', 'User', 'all, delete-orphan', 'batch', 'batches', 'batches.id', 'class_schedule', 'course', 'course_class', 'course_classes', 'course_classes.id', 'course_enrollments', 'dashboard_batches', 'enrollments', 'pending', 'users.id']

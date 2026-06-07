@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/app/models/student.py
-# hypothesis_version: 6.152.9
-
-[0.0, 100, 150, 200, 255, 'Badge', 'Batch', 'CASCADE', 'Institute', 'Pending', 'SET NULL', 'StudentProfile', 'TestRecord', 'Unassigned', 'User', 'all, delete-orphan', 'awarded_to', 'badges', 'badges.id', 'batch_id', 'batches.id', 'course_classes.id', 'earned_badges', 'idx_student_batch', 'idx_student_parent', 'institutes.id', 'parent_id', 'pending', 'posts', 'roster_as_student', 'roster_as_teacher', 'student', 'student_badges', 'student_posts', 'student_profiles', 'student_profiles.id', 'student_roster', 'students', 'users.id', 'uuid_generate_v4()']

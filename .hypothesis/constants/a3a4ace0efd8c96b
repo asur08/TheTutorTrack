@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/api.py
-# hypothesis_version: 6.141.1
-
-[0.4, 0.5, 201, 400, 402, 403, 404, 409, 500, 503, 600, 1000, '/ai/health', '/api/contact', '/api/students', '/submit_ticket', 'AI not configured', 'Bad Request', 'Conflict', 'GEMINI_API_KEY', 'GET', 'GOOGLE_API_KEY', 'MAIL_USERNAME', 'Missing fields', 'Missing query', 'POST', 'Plan Limit Reached', 'SELECT 1', 'Unauthorized', 'age', 'ai', 'api', 'batch_id', 'classId', 'class_id', 'db', 'down', 'email', 'en', 'error', 'gemini-3-flash', 'gemini-3.0-flash', 'id', 'insight', 'message', 'ml', 'name', 'parent_phone', 'parent_whatsapp', 'pending', 'preferred_language', 'query', 'role', 'rollNumber', 'roll_number', 'student_name', 'students', 'subject', 'success', 'teacher', 'text/plain', 'up']

@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/app/models/__init__.py
-# hypothesis_version: 6.152.9
-
-['AIGeneratedSet', 'Attendance', 'AuditLog', 'Badge', 'Batch', 'ClassSchedule', 'ClassSession', 'ConsentAuditLog', 'CourseClass', 'CurriculumMaster', 'DashboardBatch', 'Enrollment', 'Exam', 'ExamSection', 'FeeLedger', 'GeneratedQuestion', 'Homework', 'HomeworkStatus', 'Institute', 'InstituteInvitation', 'InstituteTeacher', 'MasterSyllabus', 'MigrationLog', 'ParentInteraction', 'Plan', 'Quiz', 'QuizAttempt', 'Score', 'Student', 'StudentBadge', 'StudentPost', 'StudentProfile', 'StudentRoster', 'StudyResource', 'SupportTicket', 'SyllabusTopic', 'TeacherCode', 'TestRecord', 'TestScore', 'Topic', 'User', 'db']

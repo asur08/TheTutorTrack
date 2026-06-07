@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/app/services/payment_service.py
-# hypothesis_version: 6.152.9
-
-['INR', 'N8N_FEE_WEBHOOK', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'amount', 'currency', 'customer_notify', 'notes', 'plan_id', 'quantity', 'razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature', 'receipt', 'start_at', 'total_count', 'utf-8']

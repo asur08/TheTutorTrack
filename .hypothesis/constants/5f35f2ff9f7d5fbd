@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/app/helpers.py
-# hypothesis_version: 6.152.9
-
-[0.4, '%B %Y', '12345678', '123456789', '1234567890', 'Asia/Kolkata', 'Counts next month', 'DB commit failed: %s', 'Enrolled before 7th', 'MAIL_DEFAULT_SENDER', 'STU-', 'TOKEN_SIGNING_KEY', '[A-Z]', '[a-z]', '\\d', 'abcdefgh', 'active', 'application/pdf', 'auth.reset_password', 'batch', 'billable', 'billing_month', 'class', 'dragon12', 'enrolled_on', 'error', 'football', 'gemini-2.5-flash', 'http', 'https', 'iloveyou', 'letmein1', 'master12', 'monkey123', 'name', 'password', 'password-reset-salt', 'princess', 'qwerty123', 'rate_per_student', 'reason', 'student_breakdown', 'students_billed', 'success', 'sunshine', 'teacher_email', 'teacher_id', 'total_due', 'welcome1']

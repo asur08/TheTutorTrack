@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher_content/workspace.py
-# hypothesis_version: 6.152.9
-
-[400, 403, 404, 500, 'GET', 'POST', 'Unauthorized', 'active', 'batch', 'chapter_id', 'completed', 'error', 'id', 'name', 'new_status', 'parent_id', 'pending', 'planned_hours', 'roster', 'status', 'subject', 'success', 'syllabus', 'taught_hours', 'teacher', 'topic_id']

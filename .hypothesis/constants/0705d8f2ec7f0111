@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/institute/analytics.py
-# hypothesis_version: 6.152.9
-
-[100, '/analytics', 'GET', 'attendance_pct', 'avg_score_pct', 'hw_completion_pct', 'total_hw_count', 'total_scores_count']

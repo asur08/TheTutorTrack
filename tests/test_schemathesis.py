@@ -26,7 +26,7 @@ from hypothesis import settings, HealthCheck  # noqa: E402
 import yaml  # noqa: E402
 from flask import jsonify  # noqa: E402
 
-OPENAPI_PATH = os.path.join(os.path.dirname(__file__), '..', 'openapi.yaml')
+OPENAPI_PATH = os.path.join(os.path.dirname(__file__), '..', 'docs', 'openapi.yaml')
 BASE_URL = os.environ.get('SCHEMATHESIS_BASE_URL')
 
 if BASE_URL:

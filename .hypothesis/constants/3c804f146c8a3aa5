@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/parent.py
-# hypothesis_version: 6.141.1
-
-[0.4, 100, 200, 400, 403, 404, '%d %b', '/parent/dashboard', 'Not found', 'POST', 'Unauthorized', 'admin', 'ai_insight', 'attendance_rate', 'avatar_emoji', 'category', 'child', 'confirmed', 'covered_topics', 'due', 'error', 'exam_labels', 'exam_scores', 'fee_records', 'gemini-2.5-flash', 'general', 'interactions', 'labels', 'message', 'parent', 'pending_fees_count', 'pending_hw', 'scores', 'student_id', 'student_id required', 'success', 'syllabus_pct', 'title', 'total_sessions', 'total_topics']

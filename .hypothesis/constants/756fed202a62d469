@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/app/models/institute.py
-# hypothesis_version: 6.152.9
-
-[100, 150, 255, 500, 'CASCADE', 'Institute', 'InstituteInvitation', 'InstituteTeacher', 'User', 'all, delete-orphan', 'institute', 'institute_id', 'institute_teachers', 'institutes', 'institutes.id', 'instructor', 'invitations', 'starter', 'teachers', 'uq_institute_user', 'user_id', 'users.id']

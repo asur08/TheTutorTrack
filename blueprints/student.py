@@ -512,7 +512,7 @@ def purge_student_compliance():
 @bp.route('/student/exit-class', methods=['POST'])
 @login_required
 def exit_class():
-    from app import StudentProfile, Score, Attendance, HomeworkStatus, StudentBadge, ParentInteraction, User
+    from app import StudentProfile, Score, Attendance, HomeworkStatus, StudentBadge, ParentInteraction
     from flask_login import logout_user
 
     if current_user.role != 'student':

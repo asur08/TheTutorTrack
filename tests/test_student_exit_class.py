@@ -1,16 +1,13 @@
 import datetime
-import pytest
 from unittest.mock import MagicMock
 from werkzeug.security import generate_password_hash
 
-from app import db
 from app.models.user import User
-from app.models.institute import Institute, InstituteTeacher
+from app.models.institute import InstituteTeacher
 from app.models.course import CourseClass, Batch
-from app.models.student import StudentProfile, StudentBadge
-from app.models.assessment import Score, Homework, HomeworkStatus, Exam
+from app.models.student import StudentProfile
+from app.models.assessment import Score, Exam
 from app.models.attendance import Attendance, ClassSession
-from app.models.misc import ParentInteraction
 from app.services import InstituteService
 
 def _make_teacher(db, username):

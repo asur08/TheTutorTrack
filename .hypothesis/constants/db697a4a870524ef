@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/blueprints/teacher/classes.py
-# hypothesis_version: 6.152.9
-
-[0.0, 0.8, 1.1, 100, 400, 403, '%A, %B %d, %Y', '/classes', '/create_course', '/syllabus', 'Bad Request', 'Batch not found.', 'POST', 'Permission denied.', 'Unauthorized', 'approved', 'attendance_pct', 'avg_score', 'batch_count', 'batch_id', 'batches', 'completed', 'completed_topics', 'course', 'course.html', 'courses', 'dashboard', 'details', 'error', 'grade_level', 'id', 'my_classes.html', 'name', 'pending', 'primary_course_id', 'student', 'student_count', 'subject', 'syllabus.html', 'syllabus_pct', 'teacher', 'teacher.my_classes', 'teacher.view_course', 'topic_name', 'topics', 'total_topics', 'warning']

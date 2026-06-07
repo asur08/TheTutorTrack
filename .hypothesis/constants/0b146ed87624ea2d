@@ -1,4 +1,0 @@
-# file: /Users/anandsuresh/Documents/tutortrack-ai/app/context_processors.py
-# hypothesis_version: 6.152.9
-
-['DEFAULT_UPI_ID', 'Pending', 'admin', 'all_teacher_courses', 'anonymous', 'claimed_paid', 'default_upi', 'id', 'open', 'open_tickets_count', 'pending', 'pending_fees_count', 'pending_posts_count', 'teacher', 'teacher_courses', 'unknown']
