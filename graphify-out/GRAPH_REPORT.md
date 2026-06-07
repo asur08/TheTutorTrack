@@ -1,7 +1,7 @@
 # Graph Report - TutorTrack AI  (2026-06-07)
 
 ## Corpus Check
-- 319 files · ~2,153,533 words
+- 319 files · ~2,153,575 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary

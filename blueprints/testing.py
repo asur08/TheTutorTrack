@@ -82,6 +82,13 @@ def _ensure_default_teacher_and_batch():
             db.session.commit()
         except Exception:
             db.session.rollback()
+    else:
+        if sp.batch_id != batch.id:
+            try:
+                sp.batch_id = batch.id
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
 
     # Ensure a lesson (ClassSession) exists for the batch with ID 1
     lesson = ClassSession.query.filter_by(id=1).first()
@@ -106,6 +113,14 @@ def _ensure_default_teacher_and_batch():
             )
             db.session.add(lesson)
             db.session.commit()
+    else:
+        # If it exists, ensure its batch_id is updated to match our batch
+        if lesson.batch_id != batch.id:
+            try:
+                lesson.batch_id = batch.id
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
 
     return teacher, batch
 
@@ -206,6 +221,7 @@ def login_as_student():
     sp = StudentProfile.query.filter_by(family_access_code="DEMO-FAM9").first()
     if sp:
         sp.parent_id = user.id
+        sp.batch_id = batch.id
         db.session.commit()
     else:
         try:
