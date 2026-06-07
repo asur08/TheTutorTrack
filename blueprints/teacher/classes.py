@@ -12,7 +12,7 @@ from flask_login import login_required, current_user
 
 from app import (
     Batch, CourseClass, Enrollment, MasterSyllabus,
-    Student, StudentProfile, SyllabusTopic, Topic, db, TeacherCode
+    Student, StudentProfile, SyllabusTopic, Topic, db
 )
 from app.services import DataScopingService
 from app.helpers import safe_commit
@@ -243,18 +243,12 @@ def view_course(course_id):
         if current_user.trial_ends_at < now:
             is_trial_expired = True
 
-    # Fetch teacher's invite code
-    t_code_obj = TeacherCode.query.filter(
-        db.cast(TeacherCode.teacher_id, db.String) == str(course.user_id)
-    ).first()
-    teacher_code = t_code_obj.code if t_code_obj else "N/A"
-
     return render_template('course.html', course=course, students=students,
                            pending_topics=pending_topics, covered_topics=covered_topics,
                            class_average=class_average, top_performers=top_performers,
                            needs_support=needs_support, current_date=current_date,
                            is_trial_expired=is_trial_expired, active_batch=active_batch,
-                           rendered_batches=rendered_batches, teacher_code=teacher_code)
+                           rendered_batches=rendered_batches)
 
 
 @bp.route('/course/<int:course_id>/add_topic', methods=['POST'])

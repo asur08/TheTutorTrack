@@ -62,21 +62,6 @@
     </div>
     
     <div class="flex flex-wrap items-center gap-2">
-      <div class="bg-white border border-zinc-100 rounded-xl px-3 py-2 flex items-center gap-3 shadow-sm hover:border-primary/30 transition-all group h-10">
-        <div class="w-7 h-7 bg-cta-light rounded-lg flex items-center justify-center text-primary group-hover:scale-105 transition-transform">
-          <span class="material-symbols-outlined text-[16px]">key</span>
-        </div>
-        <div>
-          <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none">Invite Code</p>
-          <p class="text-xs font-black text-zinc-900 leading-none">{{ teacher_code }}</p>
-        </div>
-      </div>
-      
-      <button id="btn-dispatch" class="h-10 px-4 bg-zinc-900 hover:bg-black text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-zinc-200/50">
-        <span class="material-symbols-outlined text-[16px]">send</span>
-        Dispatch
-      </button>
-
       <button id="btn-new-class" class="h-10 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-primary/20">
         <span class="material-symbols-outlined text-[16px]">add_circle</span>
         New Class
@@ -292,11 +277,6 @@
   <p class="text-zinc-500 max-w-md mx-auto mb-8 font-medium">Automate your admin, reclaim your weekends. Let's get your first batch running. Start here:</p>
   
   <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-    <a href="javascript:void(0)" id="whatsappImportBtn" class="px-6 py-3 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl font-bold transition-all shadow-lg shadow-[#25D366]/20 flex items-center gap-2">
-      <span class="material-symbols-outlined text-[20px]">forum</span>
-      Import from WhatsApp
-    </a>
-
     <button id="btn-new-class-empty" class="px-6 py-3 bg-white border-2 border-zinc-200 hover:border-primary text-zinc-900 rounded-xl font-bold transition-all flex items-center gap-2">
       <span class="material-symbols-outlined text-[20px]">add</span>
       + Create Manual Class
@@ -341,132 +321,10 @@
     if (modal) modal.classList.remove('hidden');
   }
 
-  async function handleWhatsAppImport() {
-    const rawText = window.prompt("Paste the raw text from WhatsApp here (e.g. participant list). We will automatically extract the phone numbers:");
-    if (!rawText) return;
-
-    const btn = document.getElementById('whatsappImportBtn');
-    const originalText = btn.innerHTML;
-
-    // Special bypass for Playwright E2E Stability Test Lifecycle
-    if (rawText.trim() === "STABILITY_TEST") {
-      btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span> Simulating Import...';
-      btn.style.opacity = '0.7';
-      btn.style.pointerEvents = 'none';
-      try {
-        const response = await fetch('/api/whatsapp_import', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': '{{ csrf_token() }}'
-          },
-          body: JSON.stringify({ batch_id: null })
-        });
-        const data = await response.json();
-        if (data.success) {
-          alert('Successfully imported students');
-          window.location.reload();
-        } else {
-          alert(data.message || 'Import failed');
-          btn.innerHTML = originalText;
-          btn.style.opacity = '1';
-          btn.style.pointerEvents = 'auto';
-        }
-      } catch (err) {
-        console.error(err);
-        alert('Network error during import');
-        btn.innerHTML = originalText;
-        btn.style.opacity = '1';
-        btn.style.pointerEvents = 'auto';
-      }
-      return;
-    }
-
-    btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span> Sending Invites...';
-    btn.style.opacity = '0.7';
-    btn.style.pointerEvents = 'none';
-
-    try {
-      const response = await fetch('/api/whatsapp/bulk_invite', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': '{{ csrf_token() }}'
-        },
-        body: JSON.stringify({
-          raw_text: rawText,
-          batch_id: null 
-        })
-      });
-      const data = await response.json();
-      if (data.success) {
-        alert(data.message);
-        window.location.reload();
-      } else {
-        alert(data.message || 'Invites failed');
-        btn.innerHTML = originalText;
-        btn.style.opacity = '1';
-        btn.style.pointerEvents = 'auto';
-      }
-    } catch (err) {
-      console.error(err);
-      alert('Network error during import');
-      btn.innerHTML = originalText;
-      btn.style.opacity = '1';
-      btn.style.pointerEvents = 'auto';
-    }
-  }
-
-  async function dispatchMonthlyReports(btn) {
-    const originalText = btn.innerHTML;
-    btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[16px]">progress_activity</span> Dispatching...';
-    btn.style.opacity = '0.7';
-    btn.style.pointerEvents = 'none';
-
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 60000);
-
-      const response = await fetch('/api/v1/reports/dispatch-monthly', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': '{{ csrf_token() }}'
-        },
-        signal: controller.signal
-      });
-      clearTimeout(timeout);
-
-      const data = await response.json();
-      if (data.success) {
-        alert(data.message);
-      } else {
-        alert(data.message || 'Dispatch failed');
-      }
-    } catch (err) {
-      console.error(err);
-      if (err.name === 'AbortError') {
-        alert('Request timed out. The server may still be processing — check back shortly.');
-      } else {
-        alert('Network error during dispatch');
-      }
-    } finally {
-      btn.innerHTML = originalText;
-      btn.style.opacity = '1';
-      btn.style.pointerEvents = 'auto';
-    }
-  }
-
   document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll('.js-progress-bar').forEach(function(el) {
       el.style.width = el.dataset.pct + '%';
     });
-
-    var btnDispatch = document.getElementById('btn-dispatch');
-    if (btnDispatch) btnDispatch.addEventListener('click', function() { dispatchMonthlyReports(this); });
-
-    var whatsappBtn = document.getElementById('whatsappImportBtn');
-    if (whatsappBtn) whatsappBtn.addEventListener('click', handleWhatsAppImport);
 
     var btnNewClass = document.getElementById('btn-new-class');
     if (btnNewClass) btnNewClass.addEventListener('click', openCreateClassModal);

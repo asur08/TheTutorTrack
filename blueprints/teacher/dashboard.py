@@ -4,7 +4,7 @@ import datetime
 from flask import render_template, redirect, url_for
 from flask_login import login_required, current_user
 
-from app import ClassSchedule, FeeLedger, TeacherCode, db, to_ist
+from app import ClassSchedule, FeeLedger, db, to_ist
 from app.services import DataScopingService
 from . import bp
 
@@ -101,17 +101,10 @@ def teacher_dashboard():
     }
 
 
-    # Teacher Code
-    t_code_obj = TeacherCode.query.filter(
-        db.cast(TeacherCode.teacher_id, db.String) == str(current_user.id)
-    ).first()
-    teacher_code = t_code_obj.code if t_code_obj else "N/A"
-
     return render_template('index.html',
                            courses=courses,
                            course_stats=course_stats,
                            this_week_sessions=this_week_sessions,
                            summary_metrics=summary_metrics,
                            pending_fees_count=pending_fees_count,
-                           teacher_code=teacher_code,
                            unapproved_teacher=False)

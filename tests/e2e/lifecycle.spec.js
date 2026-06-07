@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 /**
  * Operation Bulletproof: Lifecycle Regression Suite
  * This test validates the core "Happy Path" for TutorTrack AI.
- * Steps: Login -> Create Class (via WhatsApp Import Simulation) -> Record Attendance -> Verify Notifications -> Logout.
+ * Steps: Login -> Create Class (Manual) -> Create Batch (Manual) -> Enroll Students (Manual) -> Record Attendance -> Verify Notifications -> Logout.
  */
 test.describe('Operation Bulletproof: Lifecycle Regression', () => {
   test('Full Cycle: Login -> Create Class -> Student Import -> Attendance -> Logout', async ({ page }) => {
@@ -12,44 +12,108 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
     await page.goto('http://localhost:5005/testing/login-as-teacher');
     await expect(page).toHaveURL(/.*dashboard/);
     
-    // 2. Student Import: Simulate WhatsApp import of 2 students
-    // This custom-built simulation also creates the "Stability Test Batch" course if it doesn't exist.
-    console.log('Step 2: Simulating WhatsApp student import...');
+    // 2. Student Import: Manual setup of Class 10, Batch "Morning Batch", and 2 students
+    console.log('Step 2: Performing manual class, batch creation and student enrollment...');
     
     // Register dialog listener to intercept and accept native prompts and alerts
     page.on('dialog', async dialog => {
       console.log(`[Dialog Intercepted] Type: ${dialog.type()}, Message: ${dialog.message()}`);
-      if (dialog.type() === 'prompt') {
-        await dialog.accept('STABILITY_TEST');
-      } else {
-        await dialog.accept();
-      }
+      await dialog.accept();
     });
 
-    const whatsappBtn = page.locator('#whatsappImportBtn');
+    // Go to My Classes first to clean up any pre-existing Grade 10 class for idempotency
+    await page.goto('http://localhost:5005/classes');
+    await page.waitForLoadState('domcontentloaded');
     
-    // If we're not on the empty state (e.g. previous runs left data), we might need to find another way,
-    // but for "Bulletproof" we assume a clean slate or we just use the button if it's there.
-    if (await whatsappBtn.isVisible()) {
-      await whatsappBtn.click();
-    } else {
-      // If button is not visible, it means classes already exist. 
-      // We can still proceed if "Stability Test Batch" exists.
-      console.log('Dashboard already has classes, checking for Stability Test Batch...');
+    const classCard10 = page.locator('#class-card-10');
+    if (await classCard10.count() > 0 && await classCard10.isVisible()) {
+      console.log('Pre-existing Class 10 found, deleting it for a clean slate...');
+      // Click delete button inside class-card-10
+      await classCard10.locator('form.js-delete-class-form button[type="submit"]').click();
+      await page.waitForLoadState('networkidle');
     }
     
-    // Wait for the UI to update
-    await page.waitForTimeout(500);
-    
-    // 3. Verification: Assert "Stability Test Batch" exists and students are imported
-    console.log('Step 3: Verifying class creation...');
-    const classCard = page.locator('h4:has-text("Stability Test Batch")');
-    await expect(classCard).toBeVisible();
-    
-    // 4. Action: Navigate to class and record attendance
-    console.log('Step 4: Recording attendance...');
-    await classCard.click();
+    // Now go to Dashboard and create class
+    await page.goto('http://localhost:5005/teacher/dashboard');
     await page.waitForLoadState('domcontentloaded');
+    
+    // Click New Class button (could be in header or empty state)
+    const btnNewClass = page.locator('#btn-new-class');
+    if (await btnNewClass.isVisible()) {
+      await btnNewClass.click();
+    } else {
+      const btnNewClassEmpty = page.locator('#btn-new-class-empty');
+      await btnNewClassEmpty.click();
+    }
+    
+    // Wait for the modal
+    const createClassModal = page.locator('#createClassModal');
+    await expect(createClassModal).toBeVisible();
+    
+    // Fill the class creation form
+    await page.selectOption('#global_mc_grade_level', '10');
+    await page.selectOption('#global_mc_subject', 'Mathematics');
+    await page.click('#createClassSubmitBtn');
+    
+    // Wait for redirect back to dashboard
+    await page.waitForURL(/.*dashboard/);
+    
+    // Go to Classes page to create the batch "Morning Batch"
+    await page.goto('http://localhost:5005/classes');
+    await page.waitForLoadState('domcontentloaded');
+    
+    // Click Open Class to expand the drawer
+    await page.locator('#class-card-10 .js-open-class-btn').click();
+    
+    // Click Create New Batch
+    await page.locator('#batches-drawer-10 .js-toggle-create-batch').click();
+    
+    // Fill Batch Name
+    await page.locator('#create-batch-form-10 input[name="batch_name"]').fill('Morning Batch');
+    await page.locator('#create-batch-form-10 button[type="submit"]').click();
+    await page.waitForLoadState('networkidle');
+    
+    // Navigate back to Classes page to find the batch link
+    await page.goto('http://localhost:5005/classes');
+    await page.waitForLoadState('domcontentloaded');
+    
+    // Expand the drawer again
+    await page.locator('#class-card-10 .js-open-class-btn').click();
+    
+    // Click batch link to navigate to course page scoped to the batch
+    const batchLink = page.locator('#batches-drawer-10 a:has-text("Morning Batch")');
+    await batchLink.click();
+    await page.waitForLoadState('networkidle');
+    
+    // Verify scoped course page is loaded
+    await expect(page).toHaveURL(/.*course.*batch_id.*/);
+    
+    // Enroll John Doe
+    console.log('Enrolling John Doe...');
+    await page.click('#tab-roster-btn');
+    await page.click('#btn-toggle-enroll');
+    await page.fill('#enroll-student-form input[name="student_name"]', 'John Doe');
+    await page.click('#enroll-student-form button[type="submit"]');
+    await page.waitForLoadState('networkidle');
+    
+    // Enroll Jane Smith
+    console.log('Enrolling Jane Smith...');
+    await page.click('#tab-roster-btn');
+    await page.click('#btn-toggle-enroll');
+    await page.fill('#enroll-student-form input[name="student_name"]', 'Jane Smith');
+    await page.click('#enroll-student-form button[type="submit"]');
+    await page.waitForLoadState('networkidle');
+
+    // 3. Verification: Assert students are enrolled
+    console.log('Step 3: Verifying student enrollment...');
+    await page.click('#tab-roster-btn');
+    const johnRow = page.locator('div.js-student-toggle', { hasText: 'John Doe' }).first();
+    const janeRow = page.locator('div.js-student-toggle', { hasText: 'Jane Smith' }).first();
+    await expect(johnRow).toBeVisible();
+    await expect(janeRow).toBeVisible();
+    
+    // 4. Action: Record attendance
+    console.log('Step 4: Recording attendance...');
     const attendanceBtn = page.locator('#tab-attendance-btn');
     await attendanceBtn.waitFor({ state: 'visible' });
     await attendanceBtn.evaluate(el => el.click());
