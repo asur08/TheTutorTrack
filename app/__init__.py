@@ -589,11 +589,26 @@ def create_app(test_config=None):
     # --- Configuration ---
     # Load basic config from environment
     _secret = os.environ.get('FLASK_SECRET_KEY')
-    if not _secret and os.environ.get('RENDER') or os.environ.get('IS_PRODUCTION'):
-        raise RuntimeError(
-            "FLASK_SECRET_KEY env var is required in production. "
-            "Generate with: python -c \"import secrets; print(secrets.token_hex(32))\""
+    _is_prod = bool(os.environ.get('RENDER')) or bool(os.environ.get('IS_PRODUCTION')) or os.environ.get('FLASK_ENV') == 'production'
+    _is_pr = bool(os.environ.get('IS_PULL_REQUEST'))
+
+    if _is_prod and not _is_pr:
+        if not _secret:
+            raise RuntimeError(
+                "FLASK_SECRET_KEY env var is required in production. "
+                "Generate with: python -c \"import secrets; print(secrets.token_hex(32))\""
+            )
+        if not os.environ.get('DATABASE_URL'):
+            raise RuntimeError(
+                "DATABASE_URL env var is required in production. "
+                "Ensure a valid PostgreSQL connection string is set."
+            )
+    elif _is_pr:
+        app.logger.warning(
+            "[config] Pull Request Preview detected. Skipping fatal env checks "
+            "and falling back to defaults."
         )
+
     app.config['SECRET_KEY'] = _secret or 'dev-only-local-secret-key'
     app.config['WTF_CSRF_ENABLED'] = os.environ.get('WTF_CSRF_ENABLED', 'true').lower() in ['true', '1', 'yes']
     if os.environ.get('APP_ENV') == 'testing':
@@ -720,6 +735,7 @@ def create_app(test_config=None):
                 "https://accounts.google.com",
                 "https://generativelanguage.googleapis.com",
                 "https://us.i.posthog.com",
+                "https://unpkg.com",
             ],
             'frame-src': ["'self'", "https://accounts.google.com"],
             'object-src': "'none'",
@@ -939,7 +955,8 @@ def create_app(test_config=None):
         from flask import redirect, url_for, request
         from flask_login import current_user
         if (
-            current_user.is_authenticated
+            not app.config.get('TESTING')
+            and current_user.is_authenticated
             and current_user.role == 'teacher'
             and not getattr(current_user, 'has_completed_profile_onboarding', False)
         ):

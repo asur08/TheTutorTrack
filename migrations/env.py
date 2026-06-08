@@ -51,6 +51,24 @@ def get_metadata():
     return target_db.metadata
 
 
+def include_object(object, name, type_, reflected, compare_to):
+    if type_ == "index" and name in (
+        "idx_users_primary_institute_id",
+        "idx_users_institute_admin_of",
+        "idx_course_classes_institute_id",
+        "idx_batches_institute_id",
+        "idx_student_profiles_institute_id",
+        "idx_fee_ledger_institute_id",
+        "idx_attendance_institute_id",
+        "idx_exams_institute_id",
+        "idx_scores_institute_id",
+        "idx_homeworks_institute_id",
+        "idx_institute_invitations_institute_id",
+    ):
+        return False
+    return True
+
+
 def run_migrations_offline():
     """Run migrations in 'offline' mode.
 
@@ -65,7 +83,8 @@ def run_migrations_offline():
     """
     url = config.get_main_option("sqlalchemy.url")
     context.configure(
-        url=url, target_metadata=get_metadata(), literal_binds=True
+        url=url, target_metadata=get_metadata(), literal_binds=True,
+        include_object=include_object
     )
 
     with context.begin_transaction():
@@ -100,6 +119,7 @@ def run_migrations_online():
         context.configure(
             connection=connection,
             target_metadata=get_metadata(),
+            include_object=include_object,
             **conf_args
         )
 

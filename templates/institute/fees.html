@@ -59,10 +59,10 @@
       <div class="flex items-center justify-between px-6 py-4 border-b border-zinc-100">
         <h3 class="font-bold text-zinc-900">{{ month }}</h3>
         <div class="flex items-center gap-4 text-sm">
-          <span class="text-emerald-600 font-semibold">₹{{ data.confirmed:,.0f }} collected</span>
-          <span class="text-red-500 font-semibold">₹{{ data.unpaid:,.0f }} unpaid</span>
+          <span class="text-emerald-600 font-semibold">₹{{ "{:,.0f}".format(data.confirmed) }} collected</span>
+          <span class="text-red-500 font-semibold">₹{{ "{:,.0f}".format(data.unpaid) }} unpaid</span>
           {% if data.claimed_paid > 0 %}
-          <span class="text-amber-600 font-semibold">₹{{ data.claimed_paid:,.0f }} pending verify</span>
+          <span class="text-amber-600 font-semibold">₹{{ "{:,.0f}".format(data.claimed_paid) }} pending verify</span>
           {% endif %}
         </div>
       </div>
@@ -73,7 +73,7 @@
             <td class="py-3 px-6 font-medium text-zinc-700">
               {{ entry.student.name if entry.student else 'Unknown Student' }}
             </td>
-            <td class="py-3 px-6 text-zinc-500">₹{{ entry.amount_due:,.0f }}</td>
+            <td class="py-3 px-6 text-zinc-500">₹{{ "{:,.0f}".format(entry.amount_due) }}</td>
             <td class="py-3 px-6">
               {% if entry.status == 'confirmed' %}
               <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Paid</span>
