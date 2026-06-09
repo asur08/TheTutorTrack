@@ -61,8 +61,13 @@ def _index_name(table: str, column: str) -> str:
 def upgrade():
     bind = op.get_bind()
     dialect = bind.dialect.name
+    from sqlalchemy import inspect
+    insp = inspect(bind)
+    existing_tables = set(insp.get_table_names())
 
     for table, column in _INDEXES:
+        if table not in existing_tables:
+            continue
         idx = _index_name(table, column)
         if dialect == 'postgresql':
             op.execute(f'CREATE INDEX IF NOT EXISTS {idx} ON {table} ({column})')
@@ -97,6 +102,12 @@ def downgrade():
             "ALTER TABLE fee_ledger DROP CONSTRAINT IF EXISTS uq_student_class_month"
         )
 
+    from sqlalchemy import inspect
+    insp = inspect(bind)
+    existing_tables = set(insp.get_table_names())
+
     for table, column in _INDEXES:
+        if table not in existing_tables:
+            continue
         idx = _index_name(table, column)
         op.execute(f'DROP INDEX IF EXISTS {idx}')
