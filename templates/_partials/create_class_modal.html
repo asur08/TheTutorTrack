@@ -61,6 +61,9 @@
     </form>
   </div>
 </div>
+<script id="existing-grades-data" type="application/json">
+  [{% if all_teacher_courses %}{% for c in all_teacher_courses %}{{ c.grade_level }}{% if not loop.last %},{% endif %}{% endfor %}{% endif %}]
+</script>
 
 <script nonce="{{ csp_nonce() }}">
 document.addEventListener('DOMContentLoaded', function() {
@@ -102,13 +105,8 @@ document.addEventListener('DOMContentLoaded', function() {
   if (btnCancelModal) btnCancelModal.addEventListener('click', closeCreateClassModal);
 
   // Injected list of existing grades for this teacher
-  const existingGrades = [
-    {% if all_teacher_courses %}
-      {% for c in all_teacher_courses %}
-        {{ c.grade_level }},
-      {% endfor %}
-    {% endif %}
-  ];
+  const existingGradesElement = document.getElementById('existing-grades-data');
+  const existingGrades = existingGradesElement ? JSON.parse(existingGradesElement.textContent) : [];
 
   // Intercept submit if class duplicate is detected
   const createClassForm = document.getElementById('createClassForm');
