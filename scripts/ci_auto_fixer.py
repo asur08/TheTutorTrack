@@ -88,14 +88,15 @@ def scan_for_files(logs):
     return list(files)
 
 def main():
-    gemini_api_key = os.environ.get("GEMINI_API_KEY")
+    gemini_api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     github_token = os.environ.get("GITHUB_TOKEN")
     run_id = os.environ.get("RUN_ID")
     repo = os.environ.get("REPO")
     
     if not gemini_api_key:
-        print("Error: GEMINI_API_KEY environment variable not set.")
-        sys.exit(1)
+        print("Warning: GEMINI_API_KEY (or GOOGLE_API_KEY) environment variable is not set.")
+        print("Please add GEMINI_API_KEY to your GitHub Repository Secrets to enable the CI Auto Fixer bot.")
+        sys.exit(0)
         
     if not github_token or not run_id or not repo:
         print("Error: GITHUB_TOKEN, RUN_ID, or REPO environment variables are missing.")
