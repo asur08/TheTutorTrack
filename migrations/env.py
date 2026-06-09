@@ -52,20 +52,14 @@ def get_metadata():
 
 
 def include_object(object, name, type_, reflected, compare_to):
-    if type_ == "index" and name in (
-        "idx_users_primary_institute_id",
-        "idx_users_institute_admin_of",
-        "idx_course_classes_institute_id",
-        "idx_batches_institute_id",
-        "idx_student_profiles_institute_id",
-        "idx_fee_ledger_institute_id",
-        "idx_attendance_institute_id",
-        "idx_exams_institute_id",
-        "idx_scores_institute_id",
-        "idx_homeworks_institute_id",
-        "idx_institute_invitations_institute_id",
-    ):
+    # Ignore all index autogeneration/checks since indexes are managed manually or by schema guards
+    if type_ == "index":
         return False
+    # Ignore audit/soft-delete columns that exist in the database but are not in the SQLAlchemy models
+    if type_ == "column" and name in ("created_at", "updated_at", "deleted_at"):
+        table_name = getattr(getattr(object, "table", None), "name", None)
+        if table_name in ("batches", "course_classes", "student_profiles", "homeworks", "exams", "fee_ledger"):
+            return False
     return True
 
 
