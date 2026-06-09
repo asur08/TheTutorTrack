@@ -589,7 +589,12 @@ def create_app(test_config=None):
     # --- Configuration ---
     # Load basic config from environment
     _secret = os.environ.get('FLASK_SECRET_KEY')
-    _is_prod = bool(os.environ.get('RENDER')) or bool(os.environ.get('IS_PRODUCTION')) or os.environ.get('FLASK_ENV') == 'production'
+    _is_prod = (
+        bool(os.environ.get('RENDER'))
+        or bool(os.environ.get('IS_PRODUCTION'))
+        or os.environ.get('FLASK_ENV') == 'production'
+        or bool(os.environ.get('HETZNER'))  # Hetzner VPS deployment
+    )
     _is_pr = bool(os.environ.get('IS_PULL_REQUEST'))
 
     if _is_prod and not _is_pr:
@@ -744,6 +749,8 @@ def create_app(test_config=None):
         _is_production = (
             os.environ.get('FLASK_ENV') == 'production'
             or bool(os.environ.get('RENDER'))
+            or bool(os.environ.get('IS_PRODUCTION'))
+            or bool(os.environ.get('HETZNER'))
         )
         _nonce_in = None if app.config.get('TESTING') else ['script-src']
         Talisman(
@@ -962,6 +969,7 @@ def create_app(test_config=None):
         ):
             exempt_endpoints = [
                 'auth.onboarding',
+                'auth.auth_google_callback',  # Never intercept mid-OAuth
                 'auth.logout',
                 'static',
             ]

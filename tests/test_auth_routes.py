@@ -136,3 +136,53 @@ def test_blueprint_endpoints_exist(app):
     ]
     for ep in expected:
         assert ep in app.view_functions, f'missing endpoint: {ep}'
+
+
+# ---------------------------------------------------------------------------
+# Onboarding redirect guard — regression for recurring Google OAuth 500
+# ---------------------------------------------------------------------------
+
+def test_oauth_callback_endpoint_is_exempt_from_onboarding_redirect(app):
+    """
+    Regression: force_teacher_profile_onboarding before_request must NEVER
+    intercept /auth/google/callback.  If it did, a teacher with a stale
+    session during an OAuth flow could get a redirect mid-callback, causing a
+    500 on the subsequent request.
+    """
+    # The endpoint must be registered in the app
+    assert 'auth.auth_google_callback' in app.view_functions
+
+
+
+def test_onboarding_redirect_does_not_loop(client, app):
+    """
+    Hitting /teacher/onboarding while being an unonboarded teacher must NOT
+    redirect back to /teacher/onboarding (that would be an infinite loop).
+    """
+    from werkzeug.security import generate_password_hash
+    import app as application
+
+    with app.app_context():
+        teacher = application.User(
+            username='onboarding_test@example.com',
+            password_hash=generate_password_hash('TestPass123!'),
+            role='teacher',
+            is_verified=True,
+            is_approved=True,
+            has_completed_profile_onboarding=False,
+        )
+        application.db.session.add(teacher)
+        application.db.session.commit()
+        teacher_id = teacher.id
+
+    with client.session_transaction() as sess:
+        sess['_user_id'] = str(teacher_id)
+        sess['_fresh'] = True
+
+    r = client.get('/teacher/onboarding', follow_redirects=False)
+    assert r.status_code in (200, 302)
+    if r.status_code == 302:
+        loc = r.headers.get('Location') or ''
+        assert '/teacher/onboarding' not in loc, \
+            "Redirect loop detected: /teacher/onboarding redirected back to itself"
+

@@ -9,6 +9,18 @@ LOG="/opt/tutortrack/deploy.log"
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG"; }
 
+# Sanity check: ensure HETZNER=1 is in .env so the app runs in production mode
+# (enables HTTPS-only cookies, HSTS, strict security headers).
+if [ -f "$APP_DIR/.env" ]; then
+  if ! grep -q "^HETZNER=1" "$APP_DIR/.env"; then
+    log "WARNING: HETZNER=1 not found in $APP_DIR/.env — adding it now."
+    echo "HETZNER=1" >> "$APP_DIR/.env"
+  fi
+else
+  log "WARNING: $APP_DIR/.env not found. Creating minimal .env with HETZNER=1."
+  echo "HETZNER=1" > "$APP_DIR/.env"
+fi
+
 log "=== Deploy started — $(git -C "$APP_SRC_DIR" rev-parse --short HEAD 2>/dev/null || echo 'unknown') ==="
 
 if git -C "$APP_SRC_DIR" rev-parse --is-inside-work-tree &>/dev/null; then
