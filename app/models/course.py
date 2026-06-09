@@ -92,6 +92,13 @@ class ClassSchedule(db.Model):
     is_recurring = db.Column(db.Boolean, default=False)
     recurrence_pattern = db.Column(db.JSON, nullable=True)
 
+    # Relationship missing from original model — caused AttributeError on teacher dashboard
+    batch = db.relationship(
+        "Batch",
+        backref=db.backref("scheduled_classes", lazy="dynamic"),
+        lazy=True,
+    )
+
 
 class DashboardBatch(db.Model):
     __tablename__ = "dashboard_batches"

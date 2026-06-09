@@ -523,6 +523,9 @@ def _ensure_institute_and_missing_columns(app):
             ('class_sessions', 'topic_id', 'INTEGER REFERENCES topics(id) ON DELETE SET NULL', 'INTEGER'),
             ('class_sessions', 'portion_notes', 'TEXT', 'TEXT'),
             ('class_sessions', 'is_final_lesson', 'BOOLEAN NOT NULL DEFAULT FALSE', 'BOOLEAN NOT NULL DEFAULT 0'),
+
+            # syllabus_topics table — order_index missing in prod (UndefinedColumn on /course/<id>)
+            ('syllabus_topics', 'order_index', 'INTEGER NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'),
         ]
 
         for table, column, pg_type, sqlite_type in targets:

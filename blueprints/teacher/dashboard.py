@@ -1,12 +1,15 @@
 """Teacher dashboard route."""
 import datetime
+import logging
 
-from flask import render_template, redirect, url_for
+from flask import render_template, redirect, url_for, flash
 from flask_login import login_required, current_user
 
 from app import ClassSchedule, FeeLedger, db, to_ist
 from app.services import DataScopingService
 from . import bp
+
+log = logging.getLogger(__name__)
 
 
 @bp.route('/teacher/dashboard')
@@ -61,14 +64,43 @@ def teacher_dashboard():
 
     this_week_sessions = []
     for s in sessions:
-        s_start_ist = to_ist(s.start_time)
-        this_week_sessions.append({
-            'session': s,
-            'batch': s.batch,
-            'course': s.batch.course_class,
-            'is_today': s_start_ist.date() == today_ist,
-            'start_time_ist': s_start_ist
-        })
+        try:
+            batch = s.batch  # requires ClassSchedule.batch relationship
+            if batch is None:
+                # Orphaned schedule row — batch was deleted, skip gracefully
+                log.warning(
+                    "ClassSchedule id=%s has batch_id=%s but batch was not found; skipping.",
+                    s.id, s.batch_id,
+                )
+                continue
+            course = batch.course_class
+            if course is None:
+                log.warning(
+                    "Batch id=%s has no course_class; skipping schedule id=%s.",
+                    batch.id, s.id,
+                )
+                continue
+            s_start_ist = to_ist(s.start_time)
+            this_week_sessions.append({
+                'session': s,
+                'batch': batch,
+                'course': course,
+                'is_today': s_start_ist.date() == today_ist,
+                'start_time_ist': s_start_ist,
+            })
+        except AttributeError as exc:
+            # Defensive: model relationship missing or batch integrity broken
+            log.error(
+                "Failed to build session entry for ClassSchedule id=%s: %s",
+                s.id, exc, exc_info=True,
+            )
+            continue
+        except Exception as exc:  # noqa: BLE001
+            log.error(
+                "Unexpected error processing ClassSchedule id=%s: %s",
+                s.id, exc, exc_info=True,
+            )
+            continue
 
     # Financials
     unpaid_dues = db.session.query(db.func.sum(FeeLedger.amount_due)).filter(
@@ -84,13 +116,16 @@ def teacher_dashboard():
     # Attendance calculation
     total_present = 0
     total_possible = 0
-    for c in courses:
-        for batch in c.batches:
-            batch_size = len(batch.students)
-            for sess in batch.sessions:
-                if batch_size > 0 and len(sess.attendance) > 0:
-                    total_present += sum(1 for a in sess.attendance if a.is_present)
-                    total_possible += batch_size
+    try:
+        for c in courses:
+            for batch in c.batches:
+                batch_size = len(batch.students)
+                for sess in batch.sessions:
+                    if batch_size > 0 and len(sess.attendance) > 0:
+                        total_present += sum(1 for a in sess.attendance if a.is_present)
+                        total_possible += batch_size
+    except Exception as exc:  # noqa: BLE001
+        log.error("Failed to compute attendance KPI: %s", exc, exc_info=True)
 
     overall_attendance = round((total_present / total_possible) * 100) if total_possible > 0 else None
 

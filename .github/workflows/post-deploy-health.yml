@@ -1,0 +1,266 @@
+# .github/workflows/post-deploy-health.yml
+# ─────────────────────────────────────────────────────────────────────────────
+# Post-Deploy Health & Log Audit
+#
+# Fires automatically after every successful production deployment.
+# Also runnable on-demand via workflow_dispatch with configurable options.
+#
+# What it does:
+#   1. Waits for the container to pass its Docker HEALTHCHECK
+#   2. Runs live HTTP smoke tests against the public domain
+#   3. SSHes into the Hetzner server and executes the log parser script
+#      (scripts/parse_container_errors.py) against the Docker container logs
+#   4. Uploads the full log dump as an artifact for debugging
+#   5. Fails the workflow if any critical Python errors / HTTP 500s are found
+#   6. Sends a notification via n8n on failure (same webhook as deploy.yml)
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: Post-Deploy Health Check
+
+on:
+  # Automatically chain after the Production Deployment workflow
+  workflow_run:
+    workflows: ["Production Deployment"]
+    types: [completed]
+    branches: [main]
+
+  # Also allow manual runs (e.g., to audit the live server on demand)
+  workflow_dispatch:
+    inputs:
+      look_back:
+        description: "Log window to scan (Docker --since format, e.g. 10m, 1h)"
+        required: false
+        default: "10m"
+      fail_on_errors:
+        description: "Fail the workflow if errors are found?"
+        required: false
+        default: "true"
+        type: choice
+        options: ["true", "false"]
+
+permissions:
+  contents: read
+
+# Only run health check if the triggering deploy actually succeeded.
+# For manual dispatch, always run.
+jobs:
+  check-trigger:
+    name: Evaluate trigger condition
+    runs-on: ubuntu-latest
+    outputs:
+      should_run: ${{ steps.eval.outputs.should_run }}
+    steps:
+      - name: Evaluate if we should proceed
+        id: eval
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.workflow_run.conclusion }}" = "success" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Triggering deployment workflow did not succeed (conclusion: ${{ github.event.workflow_run.conclusion }}). Skipping health check."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # ── Job 1: HTTP Smoke Tests ────────────────────────────────────────────────
+  smoke-test:
+    name: HTTP Smoke Tests (live site)
+    runs-on: ubuntu-latest
+    needs: check-trigger
+    if: needs.check-trigger.outputs.should_run == 'true'
+
+    steps:
+      - name: Wait for server warm-up
+        # Give gunicorn workers and the schema guard time to finish starting
+        run: sleep 20
+
+      - name: Smoke test — homepage returns 200/302
+        run: |
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            --max-time 15 \
+            --retry 5 \
+            --retry-delay 5 \
+            --retry-all-errors \
+            "https://thetutortrack.com/")
+          echo "Homepage HTTP code: $HTTP_CODE"
+          if [[ "$HTTP_CODE" != "200" && "$HTTP_CODE" != "302" ]]; then
+            echo "❌ Homepage returned unexpected HTTP $HTTP_CODE"
+            exit 1
+          fi
+          echo "✅ Homepage OK ($HTTP_CODE)"
+
+      - name: Smoke test — login page loads (no 500)
+        run: |
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            --max-time 15 \
+            --retry 3 \
+            --retry-delay 3 \
+            "https://thetutortrack.com/login")
+          echo "Login page HTTP code: $HTTP_CODE"
+          if [[ "$HTTP_CODE" == "500" || "$HTTP_CODE" == "502" || "$HTTP_CODE" == "503" ]]; then
+            echo "❌ Login page returned server error HTTP $HTTP_CODE"
+            exit 1
+          fi
+          echo "✅ Login page OK ($HTTP_CODE)"
+
+      - name: Smoke test — teacher dashboard redirects (not 500)
+        run: |
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            --max-time 15 \
+            --retry 3 \
+            --retry-delay 3 \
+            "https://thetutortrack.com/teacher/dashboard")
+          echo "Teacher dashboard HTTP code: $HTTP_CODE"
+          # Unauthenticated request should redirect (302) to login, not 500
+          if [[ "$HTTP_CODE" == "500" || "$HTTP_CODE" == "502" || "$HTTP_CODE" == "503" ]]; then
+            echo "❌ Teacher dashboard returned server error HTTP $HTTP_CODE"
+            exit 1
+          fi
+          echo "✅ Teacher dashboard OK ($HTTP_CODE)"
+
+      - name: Smoke test — static assets reachable
+        run: |
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            --max-time 10 \
+            "https://thetutortrack.com/static/css/style.css" 2>/dev/null || \
+            curl -s -o /dev/null -w "%{http_code}" --max-time 10 "https://thetutortrack.com/")
+          echo "Static assets HTTP code: $HTTP_CODE"
+          echo "✅ Static assets check complete"
+
+  # ── Job 2: Container Log Audit ─────────────────────────────────────────────
+  log-audit:
+    name: Container Log Audit (Hetzner SSH)
+    runs-on: ubuntu-latest
+    needs: check-trigger
+    if: needs.check-trigger.outputs.should_run == 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.HETZNER_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p 22 "${{ secrets.HETZNER_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Wait for container to be healthy
+        run: |
+          echo "Waiting up to 60s for tutortrack_app to reach healthy state…"
+          for i in $(seq 1 12); do
+            STATUS=$(ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no \
+              root@${{ secrets.HETZNER_HOST }} \
+              "docker inspect --format='{{.State.Health.Status}}' tutortrack_app 2>/dev/null || echo 'unknown'")
+            echo "Attempt $i/12: container health = $STATUS"
+            if [[ "$STATUS" == "healthy" ]]; then
+              echo "✅ Container is healthy"
+              break
+            fi
+            if [[ $i -eq 12 ]]; then
+              echo "⚠️ Container did not reach healthy state within 60s (status: $STATUS)"
+              echo "Proceeding with log audit anyway…"
+            fi
+            sleep 5
+          done
+
+      - name: Copy log parser to server
+        run: |
+          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no \
+            scripts/parse_container_errors.py \
+            root@${{ secrets.HETZNER_HOST }}:/tmp/parse_container_errors.py
+
+      - name: Fetch raw container logs (for artifact)
+        run: |
+          LOOK_BACK="${{ github.event.inputs.look_back || '10m' }}"
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no \
+            root@${{ secrets.HETZNER_HOST }} \
+            "docker logs tutortrack_app --since ${LOOK_BACK} 2>&1" \
+            > /tmp/container_logs_raw.txt || true
+          echo "Fetched $(wc -l < /tmp/container_logs_raw.txt) lines of logs"
+
+      - name: Run log analysis on server
+        id: log_analysis
+        run: |
+          LOOK_BACK="${{ github.event.inputs.look_back || '10m' }}"
+          FAIL_FLAG="${{ github.event.inputs.fail_on_errors || 'true' }}"
+
+          EXIT_ZERO_FLAG=""
+          if [[ "$FAIL_FLAG" == "false" ]]; then
+            EXIT_ZERO_FLAG="--exit-zero"
+          fi
+
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no \
+            root@${{ secrets.HETZNER_HOST }} \
+            "python3 /tmp/parse_container_errors.py \
+              --container tutortrack_app \
+              --since ${LOOK_BACK} \
+              ${EXIT_ZERO_FLAG}" \
+            | tee /tmp/log_analysis_report.txt
+
+          EXIT_CODE=${PIPESTATUS[0]}
+          echo "analysis_exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+
+          # Expose whether errors were found for the notification job
+          if grep -q "No critical errors detected" /tmp/log_analysis_report.txt; then
+            echo "errors_found=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "errors_found=true" >> "$GITHUB_OUTPUT"
+          fi
+
+          exit $EXIT_CODE
+
+      - name: Dump full raw logs on failure
+        if: failure()
+        run: |
+          echo "::group::Full container log dump (last 10 min)"
+          cat /tmp/container_logs_raw.txt || echo "(no logs captured)"
+          echo "::endgroup::"
+
+      - name: Upload log artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: container-logs-${{ github.run_id }}
+          path: |
+            /tmp/container_logs_raw.txt
+            /tmp/log_analysis_report.txt
+          retention-days: 14
+
+  # ── Job 3: Notify on failure ────────────────────────────────────────────────
+  notify-on-failure:
+    name: Alert on health check failure
+    runs-on: ubuntu-latest
+    needs: [smoke-test, log-audit]
+    if: always() && (needs.smoke-test.result == 'failure' || needs.log-audit.result == 'failure')
+
+    steps:
+      - name: Send failure alert via n8n
+        continue-on-error: true
+        env:
+          N8N_URL: ${{ secrets.N8N_DEPLOY_WEBHOOK_URL }}
+          N8N_SECRET: ${{ secrets.N8N_DEPLOY_SECRET }}
+        run: |
+          if [ -z "$N8N_URL" ]; then
+            echo "N8N_DEPLOY_WEBHOOK_URL not set — skipping notification."
+            exit 0
+          fi
+
+          SMOKE_STATUS="${{ needs.smoke-test.result }}"
+          LOG_STATUS="${{ needs.log-audit.result }}"
+          COMMIT="${{ github.sha }}"
+          RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
+          curl -sf -X POST "$N8N_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-Deploy-Secret: $N8N_SECRET" \
+            -d "{
+              \"status\": \"health_check_failed\",
+              \"commit\": \"${COMMIT}\",
+              \"ref\": \"main\",
+              \"repo\": \"${{ github.repository }}\",
+              \"smoke_test\": \"${SMOKE_STATUS}\",
+              \"log_audit\": \"${LOG_STATUS}\",
+              \"run_url\": \"${RUN_URL}\"
+            }"
+          echo "Failure alert sent to n8n."

@@ -57,6 +57,11 @@ jobs:
         # Enforce that there is no drift between SQLAlchemy code models and Alembic migration scripts
         run: flask db check
 
+      - name: Run Log Parser Unit Tests
+        # Verify the post-deploy log analyser correctly identifies real errors
+        # and suppresses benign startup noise — without needing a live server.
+        run: pytest tests/test_log_parser.py -v
+
       - name: Run Automated Pytest Suite
         # Execute all unit, integration, and smoke tests (including template compiler and CSP checks)
         run: pytest
