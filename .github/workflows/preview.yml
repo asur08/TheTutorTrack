@@ -2,8 +2,11 @@
 name: Pull Request Previews
 
 on:
+  workflow_run:
+    workflows: ["CI Safety Checks"]
+    types: [completed]
   pull_request:
-    types: [opened, synchronize, closed]
+    types: [closed]
     branches: [main]
 
 permissions:
@@ -20,13 +23,14 @@ jobs:
     steps:
       - name: Determine action
         id: mode
-        env:
-          PR_ACTION: ${{ github.event.action }}
         run: |
-          if [ "$PR_ACTION" == "closed" ]; then
+          if [[ "${{ github.event_name }}" == "pull_request" && "${{ github.event.action }}" == "closed" ]]; then
             echo "action=destroy" >> "$GITHUB_OUTPUT"
-          else
+          elif [[ "${{ github.event_name }}" == "workflow_run" && "${{ github.event.workflow_run.conclusion }}" == "success" && "${{ github.event.workflow_run.event }}" == "pull_request" ]]; then
             echo "action=create" >> "$GITHUB_OUTPUT"
+          else
+            echo "action=skip" >> "$GITHUB_OUTPUT"
+            echo "Skipping preview management. Event: ${{ github.event_name }}, Trigger event: ${{ github.event.workflow_run.event }}, Conclusion: ${{ github.event.workflow_run.conclusion }}"
           fi
 
       # ── CREATE PREVIEW ──────────────────────────────────────────
@@ -36,13 +40,14 @@ jobs:
         if: steps.mode.outputs.action == 'create'
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ github.event.workflow_run.head_branch }}
+          repository: ${{ github.event.workflow_run.head_repository.full_name }}
 
       - name: Compute safe branch name
         if: steps.mode.outputs.action == 'create'
         id: slug
         env:
-          BRANCH_REF: ${{ github.event.pull_request.head.ref }}
+          BRANCH_REF: ${{ github.event.workflow_run.head_branch }}
         run: |
           SAFE=$(echo "$BRANCH_REF" \
             | tr '[:upper:]' '[:lower:]' \
@@ -83,7 +88,7 @@ jobs:
           envs: BRANCH_REF
           script: bash /opt/previews/${{ steps.slug.outputs.safe_name }}/deploy/preview-create.sh "$BRANCH_REF"
         env:
-          BRANCH_REF: ${{ github.event.pull_request.head.ref }}
+          BRANCH_REF: ${{ github.event.workflow_run.head_branch }}
 
       - name: Post preview URL on PR
         if: steps.mode.outputs.action == 'create'
@@ -99,10 +104,17 @@ jobs:
               `_Destroyed automatically when this PR is closed._`
             ].join('\n');
 
+            const prs = context.payload.workflow_run.pull_requests;
+            if (!prs || prs.length === 0) {
+              console.log("No PRs associated with this workflow run");
+              return;
+            }
+            const issue_number = prs[0].number;
+
             const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              issue_number: context.issue.number,
+              issue_number: issue_number,
             });
 
             const existing = comments.find(c =>
@@ -120,7 +132,7 @@ jobs:
               await github.rest.issues.createComment({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                issue_number: context.issue.number,
+                issue_number: issue_number,
                 body,
               });
             }

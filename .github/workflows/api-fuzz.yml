@@ -6,12 +6,12 @@
 name: API fuzz
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
+  workflow_run:
+    workflows: ["CI Safety Checks"]
+    types: [completed]
   schedule:
     - cron: '0 4 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,6 +20,7 @@ jobs:
   schemathesis:
     name: Schemathesis property tests
     runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       FLASK_SECRET_KEY: ci-test-key-not-for-prod
@@ -29,6 +30,9 @@ jobs:
       APP_ENV: testing
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || github.sha }}
+          repository: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
 
       - uses: actions/setup-python@v5
         with:

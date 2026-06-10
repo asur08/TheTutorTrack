@@ -12,10 +12,10 @@
 name: Visual regression
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
+  workflow_run:
+    workflows: ["CI Safety Checks"]
+    types: [completed]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,7 +26,7 @@ jobs:
     name: Argos screenshots
     runs-on: ubuntu-latest
     # Skip forks (they cannot read secrets anyway) and untrusted PRs.
-    if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository) }}
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       FLASK_SECRET_KEY: ci-test-key-not-for-prod
@@ -34,6 +34,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.workflow_run.head_branch || github.sha }}
+          repository: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
           fetch-depth: 0   # Argos needs git history for baseline lookup
 
       - name: Gate on ARGOS_TOKEN presence

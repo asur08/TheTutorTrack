@@ -2,8 +2,9 @@
 name: Production Deployment
 
 on:
-  push:
-    branches: [main]
+  workflow_run:
+    workflows: ["E2E journey"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -13,8 +14,12 @@ jobs:
   lint:
     name: Quick lint gate
     runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'master')) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || github.sha }}
+          repository: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
 
       - uses: actions/setup-python@v5
         with:
@@ -33,6 +38,9 @@ jobs:
     steps:
       - name: Checkout repository code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || github.sha }}
+          repository: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
 
       - name: Sync codebase to Hetzner VPS
         run: |
