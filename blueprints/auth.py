@@ -633,8 +633,13 @@ def auth_google():
             log.warning(f"Unsafe next URL blocked in OAuth start: {next_url}")
 
 
-    redirect_uri = url_for('auth.auth_google_callback', _external=True)
-    return google_oauth.authorize_redirect(redirect_uri)
+    try:
+        redirect_uri = url_for('auth.auth_google_callback', _external=True)
+        return google_oauth.authorize_redirect(redirect_uri)
+    except Exception as e:
+        log.error(f"Google OAuth redirect failed: {e}", exc_info=True)
+        flash('Google sign-in is currently unavailable. Please use password login or try again later.', 'error')
+        return redirect(url_for('auth.login'))
 
 
 @bp.route('/auth/google/callback')

@@ -6,29 +6,36 @@ export async function GET(request: Request) {
   const code = searchParams.get('code')
   
   if (code) {
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    )
-    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
-    
-    if (!error && data.user) {
-      const email = data.user.email
-      const uuid = data.user.id
-      
-      // Perform Auth Reconciliation via Flask API
-      try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
-        await fetch(`${apiUrl}/api/auth/reconcile`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, uuid }),
-        })
-      } catch (err) {
-        console.error('Reconciliation failed:', err)
+    try {
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      if (!url || !key) {
+        throw new Error("Supabase environment variables are missing.")
       }
+
+      const supabase = createClient(url, key)
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code)
       
-      return NextResponse.redirect(`${origin}/`)
+      if (!error && data.user) {
+        const email = data.user.email
+        const uuid = data.user.id
+        
+        // Perform Auth Reconciliation via Flask API
+        try {
+          const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
+          await fetch(`${apiUrl}/api/auth/reconcile`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, uuid }),
+          })
+        } catch (err) {
+          console.error('Reconciliation failed:', err)
+        }
+        
+        return NextResponse.redirect(`${origin}/`)
+      }
+    } catch (err) {
+      console.error('Auth callback error:', err)
     }
   }
 

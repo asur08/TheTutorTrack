@@ -186,3 +186,25 @@ def test_onboarding_redirect_does_not_loop(client, app):
         assert '/teacher/onboarding' not in loc, \
             "Redirect loop detected: /teacher/onboarding redirected back to itself"
 
+
+def test_google_oauth_redirect_failure_handling(client, monkeypatch):
+    """
+    Test that if Google OAuth redirect generation fails (e.g. connection error),
+    the application redirects back to the login page with a friendly error flash.
+    """
+    from unittest.mock import MagicMock
+    import app as application
+
+    mock_oauth = MagicMock()
+    mock_oauth.authorize_redirect.side_effect = Exception("Connection error to Google OpenID endpoint")
+    monkeypatch.setattr(application, "google_oauth", mock_oauth)
+
+    resp = client.get('/auth/google?role=teacher')
+    assert resp.status_code == 302
+    assert '/login' in resp.headers.get('Location', '')
+
+    with client.session_transaction() as sess:
+        flashes = sess.get('_flashes', [])
+        assert any('Google sign-in is currently unavailable' in msg for category, msg in flashes)
+
+

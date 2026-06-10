@@ -1,12 +1,12 @@
 # Graph Report - TutorTrack AI  (2026-06-10)
 
 ## Corpus Check
-- 328 files · ~2,158,040 words
+- 329 files · ~2,158,580 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2889 nodes · 4120 edges · 519 communities detected
-- Extraction: 62% EXTRACTED · 38% INFERRED · 0% AMBIGUOUS · INFERRED: 1555 edges (avg confidence: 0.69)
+- 2892 nodes · 4123 edges · 518 communities detected
+- Extraction: 62% EXTRACTED · 38% INFERRED · 0% AMBIGUOUS · INFERRED: 1556 edges (avg confidence: 0.69)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -49,13 +49,13 @@
 - [[_COMMUNITY_Community 36|Community 36]]
 - [[_COMMUNITY_Community 37|Community 37]]
 - [[_COMMUNITY_Community 38|Community 38]]
-- [[_COMMUNITY_Community 40|Community 40]]
+- [[_COMMUNITY_Community 39|Community 39]]
 - [[_COMMUNITY_Community 41|Community 41]]
 - [[_COMMUNITY_Community 42|Community 42]]
 - [[_COMMUNITY_Community 43|Community 43]]
 - [[_COMMUNITY_Community 44|Community 44]]
 - [[_COMMUNITY_Community 45|Community 45]]
-- [[_COMMUNITY_Community 48|Community 48]]
+- [[_COMMUNITY_Community 46|Community 46]]
 - [[_COMMUNITY_Community 49|Community 49]]
 - [[_COMMUNITY_Community 50|Community 50]]
 - [[_COMMUNITY_Community 51|Community 51]]
@@ -85,7 +85,7 @@
 - [[_COMMUNITY_Community 77|Community 77]]
 - [[_COMMUNITY_Community 78|Community 78]]
 - [[_COMMUNITY_Community 79|Community 79]]
-- [[_COMMUNITY_Community 80|Community 80]]
+- [[_COMMUNITY_Community 82|Community 82]]
 - [[_COMMUNITY_Community 83|Community 83]]
 - [[_COMMUNITY_Community 84|Community 84]]
 - [[_COMMUNITY_Community 85|Community 85]]
@@ -95,8 +95,8 @@
 - [[_COMMUNITY_Community 89|Community 89]]
 - [[_COMMUNITY_Community 90|Community 90]]
 - [[_COMMUNITY_Community 91|Community 91]]
-- [[_COMMUNITY_Community 92|Community 92]]
-- [[_COMMUNITY_Community 93|Community 93]]
+- [[_COMMUNITY_Community 95|Community 95]]
+- [[_COMMUNITY_Community 96|Community 96]]
 - [[_COMMUNITY_Community 97|Community 97]]
 - [[_COMMUNITY_Community 98|Community 98]]
 - [[_COMMUNITY_Community 99|Community 99]]
@@ -114,16 +114,16 @@
 - [[_COMMUNITY_Community 111|Community 111]]
 - [[_COMMUNITY_Community 112|Community 112]]
 - [[_COMMUNITY_Community 113|Community 113]]
-- [[_COMMUNITY_Community 114|Community 114]]
+- [[_COMMUNITY_Community 122|Community 122]]
 - [[_COMMUNITY_Community 123|Community 123]]
-- [[_COMMUNITY_Community 124|Community 124]]
+- [[_COMMUNITY_Community 125|Community 125]]
 - [[_COMMUNITY_Community 126|Community 126]]
 - [[_COMMUNITY_Community 127|Community 127]]
-- [[_COMMUNITY_Community 128|Community 128]]
-- [[_COMMUNITY_Community 139|Community 139]]
+- [[_COMMUNITY_Community 138|Community 138]]
+- [[_COMMUNITY_Community 140|Community 140]]
 - [[_COMMUNITY_Community 141|Community 141]]
 - [[_COMMUNITY_Community 142|Community 142]]
-- [[_COMMUNITY_Community 143|Community 143]]
+- [[_COMMUNITY_Community 193|Community 193]]
 - [[_COMMUNITY_Community 194|Community 194]]
 - [[_COMMUNITY_Community 195|Community 195]]
 - [[_COMMUNITY_Community 196|Community 196]]
@@ -134,7 +134,6 @@
 - [[_COMMUNITY_Community 201|Community 201]]
 - [[_COMMUNITY_Community 202|Community 202]]
 - [[_COMMUNITY_Community 203|Community 203]]
-- [[_COMMUNITY_Community 204|Community 204]]
 - [[_COMMUNITY_Community 266|Community 266]]
 - [[_COMMUNITY_Community 267|Community 267]]
 - [[_COMMUNITY_Community 268|Community 268]]
@@ -531,7 +530,7 @@
 - [[_COMMUNITY_Community 659|Community 659]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `GET()` - 248 edges
+1. `GET()` - 249 edges
 2. `User` - 138 edges
 3. `CourseClass` - 99 edges
 4. `safe_commit()` - 86 edges
@@ -547,46 +546,46 @@
   blueprints/teacher_api.py → app/utils.py
 - `schedule_create()` --calls--> `to_utc()`  [INFERRED]
   blueprints/teacher_api.py → app/utils.py
-- `Services package — report generation, PDF rendering, etc.` --uses--> `MasterSyllabus`  [INFERRED]
-  services/__init__.py → .claude/worktrees/jolly-sinoussi-a3a1a5/app/models/curriculum.py
-- `Services package — report generation, PDF rendering, etc.` --uses--> `Plan`  [INFERRED]
-  services/__init__.py → app/models/user.py
-- `Services package — report generation, PDF rendering, etc.` --uses--> `TeacherCode`  [INFERRED]
-  services/__init__.py → app/models/user.py
+- `Services package — report generation, PDF rendering, etc.` --uses--> `DataScopingService`  [INFERRED]
+  services/__init__.py → app/services/data_scoping_service.py
+- `contact_submit()` --calls--> `GET()`  [INFERRED]
+  blueprints/api.py → dashboard/app/auth/callback/route.ts
+- `delete_my_account()` --calls--> `safe_commit()`  [INFERRED]
+  blueprints/pages.py → app/helpers.py
 
 ## Communities
 
 ### Community 0 - "Community 0"
 Cohesion: 0.02
-Nodes (245): upgrade(), approve_teacher(), delete_user(), resolve_ticket(), suspend_user(), unsuspend_user(), update_role(), call_gemini() (+237 more)
+Nodes (245): upgrade(), _admin_required(), approve_teacher(), delete_user(), resolve_ticket(), suspend_user(), unsuspend_user(), update_role() (+237 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.03
-Nodes (176): _admin_required(), Inline admin gate — avoids circular import of decorator from app., Inline admin gate — avoids circular import of decorator from app., AIGeneratedSet, Exam, ExamSection, GeneratedQuestion, Homework (+168 more)
+Cohesion: 0.04
+Nodes (157): Inline admin gate — avoids circular import of decorator from app., Inline admin gate — avoids circular import of decorator from app., Exam, Homework, HomeworkStatus, Score, Assessment and homework routes.  Covers: add_marks, delete_homework., Attendance (+149 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.04
-Nodes (82): InstituteJoinRequest, InstituteTeacher, accept_invitation(), approve_request(), create_institute(), create_join_request(), _generate_join_code(), InstituteService (+74 more)
+Cohesion: 0.05
+Nodes (94): change_password(), login(), routers/admin.py — Authentication endpoints. Identical structure to the Guesthou, Verify admin credentials and return a JWT bearer token.     The token expires af, Change the admin password. Requires a valid JWT., authenticate_admin(), change_admin_password(), create_access_token() (+86 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.03
-Nodes (54): AutoFixResponse, get_failed_job_logs(), main(), ModifiedFile, run_cmd(), scan_for_files(), convert_to_webp(), initials() (+46 more)
+Cohesion: 0.04
+Nodes (82): InstituteInvitation, InstituteJoinRequest, InstituteTeacher, accept_invitation(), approve_request(), create_institute(), create_join_request(), _generate_join_code() (+74 more)
 
 ### Community 4 - "Community 4"
 Cohesion: 0.03
-Nodes (61): add join_code, upi_id to institutes and institute_join_requests table  Revision, upgrade(), column_exists(), downgrade(), add join code and upi id to institutes  Revision ID: 02f6fc328e67 Revises: 8dbd2, upgrade(), AIUnavailableError, _check_credits() (+53 more)
+Nodes (43): AutoFixResponse, get_failed_job_logs(), main(), ModifiedFile, run_cmd(), scan_for_files(), convert_to_webp(), initials() (+35 more)
 
 ### Community 5 - "Community 5"
 Cohesion: 0.03
 Nodes (78): 10. AI Integration Deep Dive, 11. Data Flow Example — Vision Grading End-to-End, 12. Feature Dependency Map, 13. Deployment Architecture, 14. Technology Decision Rationale, 15. Code Patterns & Best Practices, 16. Testing & Verification Architecture, 1. Executive Summary (+70 more)
 
 ### Community 6 - "Community 6"
-Cohesion: 0.06
-Nodes (66): change_password(), login(), routers/admin.py — Authentication endpoints. Identical structure to the Guesthou, Verify admin credentials and return a JWT bearer token.     The token expires af, Change the admin password. Requires a valid JWT., BaseModel, create_record(), delete_record() (+58 more)
-
-### Community 7 - "Community 7"
 Cohesion: 0.03
 Nodes (71): 10. Troubleshooting, 1. Prerequisites Checklist, 2. Phase 1: Meta Business Account, 3. Phase 2: WhatsApp Provider Setup, 4. Phase 3: Hetzner Server Preparation, 5. Phase 4: GitHub Secrets, 6. Phase 5: n8n Workflow Import, 7. Phase 6: Wildcard DNS for PR Previews (+63 more)
+
+### Community 7 - "Community 7"
+Cohesion: 0.04
+Nodes (43): AIGeneratedSet, ExamSection, GeneratedQuestion, Quiz, QuizAttempt, TestRecord, TestScore, Exam, ExamSection, Score, Quiz, QuizAttempt, Homework, Ho, TestRecord, TestScore (+35 more)
 
 ### Community 8 - "Community 8"
 Cohesion: 0.05
@@ -594,35 +593,35 @@ Nodes (43): apiFetch(), clearErrors(), closeModal(), computeGrade(), createRecor
 
 ### Community 9 - "Community 9"
 Cohesion: 0.04
-Nodes (46): BaseSettings, Config, get_settings(), _is_production(), config.py — All application settings loaded from environment variables. Never ha, Default configuration — development-safe, production-strict., Cached settings singleton — import and call this everywhere., Crash loudly when required vars are missing in production. (+38 more)
+Nodes (47): add join_code, upi_id to institutes and institute_join_requests table  Revision, upgrade(), column_exists(), downgrade(), add join code and upi id to institutes  Revision ID: 02f6fc328e67 Revises: 8dbd2, upgrade(), AIUnavailableError, _check_credits() (+39 more)
 
 ### Community 10 - "Community 10"
+Cohesion: 0.04
+Nodes (49): gemini_generate(), _gemini_prompt_len(), GeminiPromptTooLarge, _guarded_generate_content(), Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS., Best-effort character count for a Gemini ``contents`` argument., Single chokepoint for Gemini calls.      Raises ``GeminiPromptTooLarge`` if the, BaseSettings (+41 more)
+
+### Community 11 - "Community 11"
+Cohesion: 0.04
+Nodes (33): analytics(), Institute analytics routes., billing(), Institute billing management routes., app(), client(), Shared pytest fixtures.  Hits the real Flask app with a SQLite in-memory databas, Yields the Flask app with CSRF disabled and a clean SQLite DB. (+25 more)
+
+### Community 12 - "Community 12"
 Cohesion: 0.08
 Nodes (41): _create_file(), _login(), _make_batch(), _make_course(), _make_enrollment(), _make_homework(), _make_study_resource(), _make_user() (+33 more)
 
-### Community 11 - "Community 11"
-Cohesion: 0.07
-Nodes (39): authenticate_admin(), change_admin_password(), create_access_token(), decode_token(), _hash_for_bcrypt(), hash_password(), is_plain_text(), auth.py — JWT token creation/verification and admin login logic. Identical secur (+31 more)
-
-### Community 12 - "Community 12"
+### Community 13 - "Community 13"
 Cohesion: 0.07
 Nodes (29): admin_required(), institute_admin_required(), institute_scope_required(), Reusable route decorators., Verify that the requested resource is scoped to the user's primary institute or, Gate AI routes behind credit balance, consuming ``cost`` per call.      Credits, Restrict route to superadmin users., Restrict route to institute administrators/coordinators. (+21 more)
 
-### Community 13 - "Community 13"
+### Community 14 - "Community 14"
 Cohesion: 0.09
 Nodes (20): analyse(), classify_line(), fetch_logs(), Finding, is_benign(), main(), ParseResult, print_report() (+12 more)
-
-### Community 14 - "Community 14"
-Cohesion: 0.07
-Nodes (28): 10. Automated Fee Ledger, 11. Multi-Role Ecosystem, 12. Security & UX Excellence, 13. Hardened Portal Infrastructure (Phase 4 Refinement), 14. Redesigned Landing Page (May 2026), 15. Architecture Knowledge Graph, 1. The "Pro" Plan: ₹75 /student/month, 1. Vision-Powered Grading (OCR) (+20 more)
 
 ### Community 15 - "Community 15"
 Cohesion: 0.07
 Nodes (28): 10. Automated Fee Ledger, 11. Multi-Role Ecosystem, 12. Security & UX Excellence, 13. Hardened Portal Infrastructure (Phase 4 Refinement), 14. Redesigned Landing Page (May 2026), 15. Architecture Knowledge Graph, 1. The "Pro" Plan: ₹75 /student/month, 1. Vision-Powered Grading (OCR) (+20 more)
 
 ### Community 16 - "Community 16"
-Cohesion: 0.08
-Nodes (20): analytics(), Institute analytics routes., billing(), Institute billing management routes., dashboard(), Teacher dashboard route., fees(), Institute-level fee aggregation route. (+12 more)
+Cohesion: 0.07
+Nodes (28): 10. Automated Fee Ledger, 11. Multi-Role Ecosystem, 12. Security & UX Excellence, 13. Hardened Portal Infrastructure (Phase 4 Refinement), 14. Redesigned Landing Page (May 2026), 15. Architecture Knowledge Graph, 1. The "Pro" Plan: ₹75 /student/month, 1. Vision-Powered Grading (OCR) (+20 more)
 
 ### Community 17 - "Community 17"
 Cohesion: 0.08
@@ -712,137 +711,137 @@ Nodes (10): 1. Key Test Suites, 2. How to Run Sentinel, 3. Visual Regression (Ar
 Cohesion: 0.18
 Nodes (10): 1. IDENTITY & PRIMARY DIRECTIVE, 2. THE TECH STACK, 3. THE "THREE-ACT" EXECUTION RULE, 4. STRICT SYNTAX & ARCHITECTURE RULES, 5. PENALTY DIRECTIVE, 6. COST-EFFICIENT PLANNING & SKELETON-FIRST RULE, A. Backend (Flask), B. Frontend (Next.js) (+2 more)
 
-### Community 40 - "Community 40"
+### Community 39 - "Community 39"
+Cohesion: 0.31
+Nodes (8): test_custom_domain_oauth_verification(), test_generic_email_oauth_sandbox(), test_incomplete_profile_sandbox(), test_invalid_email_sandbox(), test_trusted_partner_verification(), test_unverified_email_sandbox(), evaluate_registration(), User Verification and Registration Orchestration Service.
+
+### Community 41 - "Community 41"
 Cohesion: 0.22
 Nodes (2): SidebarMenuButton(), useSidebar()
 
-### Community 41 - "Community 41"
-Cohesion: 0.2
-Nodes (9): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: locator.click: Test timeout of 30000ms exceeded.), code:yaml (- main [ref=e2]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info (+1 more)
-
 ### Community 42 - "Community 42"
 Cohesion: 0.2
-Nodes (9): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: locator.click: Test timeout of 30000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info (+1 more)
+Nodes (9): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: locator.click: Test timeout of 30000ms exceeded.), code:yaml (- main [ref=e2]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info (+1 more)
 
 ### Community 43 - "Community 43"
 Cohesion: 0.2
 Nodes (9): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: locator.click: Test timeout of 30000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info (+1 more)
 
 ### Community 44 - "Community 44"
+Cohesion: 0.2
+Nodes (9): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: locator.click: Test timeout of 30000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info (+1 more)
+
+### Community 45 - "Community 45"
 Cohesion: 0.33
 Nodes (7): get_engine(), get_engine_url(), get_metadata(), Run migrations in 'offline' mode.      This configures the context with just a U, Run migrations in 'online' mode.      In this scenario we need to create an Engi, run_migrations_offline(), run_migrations_online()
 
-### Community 45 - "Community 45"
+### Community 46 - "Community 46"
 Cohesion: 0.5
 Nodes (7): _login_as(), _make_teacher(), test_create_student_conflict(), test_create_student_missing_fields(), test_create_student_success_batch(), test_create_student_success_course(), test_create_student_unauthorized()
 
-### Community 48 - "Community 48"
-Cohesion: 0.22
-Nodes (8): code:block1 (Error: Bot Error: No family code found in shared state!), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
-
 ### Community 49 - "Community 49"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: Bot Error: No family code found in shared state!), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 50 - "Community 50"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- main [ref=e2]:), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 51 - "Community 51"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- main [ref=e2]:), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 52 - "Community 52"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- main [ref=e2]:), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 53 - "Community 53"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- main [ref=e2]:), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 54 - "Community 54"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 55 - "Community 55"
 Cohesion: 0.22
-Nodes (8): code:block1 (TimeoutError: page.waitForURL: Timeout 15000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 56 - "Community 56"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (TimeoutError: page.waitForURL: Timeout 15000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 57 - "Community 57"
 Cohesion: 0.22
-Nodes (8): code:block1 (TimeoutError: page.waitForSelector: Timeout 15000ms exceeded), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 58 - "Community 58"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: Bot Error: No family code found in shared state!), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (TimeoutError: page.waitForSelector: Timeout 15000ms exceeded), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 59 - "Community 59"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: Bot Error: No family code found in shared state!), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 60 - "Community 60"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeAttached() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 61 - "Community 61"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(received).toBeGreaterThan(expected)), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeAttached() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 62 - "Community 62"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeAttached() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(received).toBeGreaterThan(expected)), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 63 - "Community 63"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeAttached() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 64 - "Community 64"
 Cohesion: 0.22
-Nodes (8): code:block1 (TimeoutError: page.waitForSelector: Timeout 15000ms exceeded), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 65 - "Community 65"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (TimeoutError: page.waitForSelector: Timeout 15000ms exceeded), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 66 - "Community 66"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(received).toBeGreaterThan(expected)), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 67 - "Community 67"
 Cohesion: 0.22
-Nodes (8): code:block1 (TimeoutError: page.waitForURL: Timeout 15000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(received).toBeGreaterThan(expected)), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 68 - "Community 68"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (TimeoutError: page.waitForURL: Timeout 15000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 69 - "Community 69"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 70 - "Community 70"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: Bot Error: No family code found in shared state!), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 71 - "Community 71"
-Cohesion: 0.57
-Nodes (6): addToRemoveQueue(), dispatch(), genId(), reducer(), toast(), useToast()
+Cohesion: 0.22
+Nodes (8): code:block1 (Error: Bot Error: No family code found in shared state!), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 72 - "Community 72"
-Cohesion: 0.25
-Nodes (7): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: page.goto: Test timeout of 30000ms exceeded.), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Test info, Test source
+Cohesion: 0.57
+Nodes (6): addToRemoveQueue(), dispatch(), genId(), reducer(), toast(), useToast()
 
 ### Community 73 - "Community 73"
 Cohesion: 0.25
 Nodes (7): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: page.goto: Test timeout of 30000ms exceeded.), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Test info, Test source
 
 ### Community 74 - "Community 74"
-Cohesion: 0.38
-Nodes (6): award_badge(), check_exam_badges(), check_fee_badges(), Checks if a student earned any badges based on their exam score., Checks if a student earned any badges based on fee payment., Awards a badge to a student if they don't already have it.
+Cohesion: 0.25
+Nodes (7): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: page.goto: Test timeout of 30000ms exceeded.), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Test info, Test source
 
 ### Community 77 - "Community 77"
 Cohesion: 0.29
@@ -853,206 +852,202 @@ Cohesion: 0.29
 Nodes (6): 1. Monetization Strategy: Per-Student-Per-Month (PSPM), 2. Marketing Head's Insights (Strategic Positioning), 3. Financial Layer: Automated Scaling, Technical Implications (Database Layer):, TutorTrack AI: Architectural Update (May 2026), Updated Pricing Tiers:
 
 ### Community 79 - "Community 79"
-Cohesion: 0.33
-Nodes (2): status_color(), status_label()
-
-### Community 80 - "Community 80"
 Cohesion: 0.4
 Nodes (5): _make_and_login_user(), Test all static GET routes without authentication.      They should return 200,, Test dashboards and main portals for each role. None should return 500., test_role_dashboards_smoke(), test_route_smoke_unauthenticated()
 
-### Community 83 - "Community 83"
-Cohesion: 0.33
-Nodes (4): CurriculumMaster, MasterSyllabus, MasterSyllabus, Topic, SyllabusTopic, CurriculumMaster models., seed_database()
-
-### Community 84 - "Community 84"
+### Community 82 - "Community 82"
 Cohesion: 0.33
 Nodes (5): Phase 1: Base Layouts, Phase 2: Dashboard Child Pages (extend base.html), Phase 3: Auth Child Pages (extend base_auth.html), Phase 4: Verification, TutorTrack AI Template Refactoring TODO
 
-### Community 85 - "Community 85"
+### Community 83 - "Community 83"
 Cohesion: 0.33
 Nodes (5): code:js (export default defineConfig([), code:js (// eslint.config.js), Expanding the ESLint configuration, React Compiler, React + TypeScript + Vite
 
-### Community 86 - "Community 86"
+### Community 84 - "Community 84"
 Cohesion: 0.6
 Nodes (4): downgrade(), initial_schema  Revision ID: 0000 Revises: Create Date: 2026-04-29 00:00:00.0000, _tables(), upgrade()
 
-### Community 87 - "Community 87"
+### Community 85 - "Community 85"
 Cohesion: 0.6
 Nodes (4): downgrade(), _has_column(), Audit timestamps, soft-delete column, normalized account status, cascade fixes., upgrade()
 
-### Community 88 - "Community 88"
+### Community 86 - "Community 86"
 Cohesion: 0.6
 Nodes (4): downgrade(), index_exists(), add multi tenancy indexes  Revision ID: 8dbd2392ea99 Revises: 0018 Create Date:, upgrade()
 
-### Community 89 - "Community 89"
+### Community 87 - "Community 87"
 Cohesion: 0.6
 Nodes (4): downgrade(), _index_name(), Add hot-path indexes and fee_ledger uniqueness.  D2 fix: most FKs in Postgres do, upgrade()
 
-### Community 90 - "Community 90"
+### Community 88 - "Community 88"
 Cohesion: 0.4
 Nodes (2): Add file_hash columns to study_resources and homeworks  Revision ID: 0010 Revise, # NOTE: This migration is intended to be forward-only in production.
 
-### Community 91 - "Community 91"
+### Community 89 - "Community 89"
 Cohesion: 0.4
 Nodes (3): Schemathesis property-based fuzz tests for /api/* and friends.  What this catche, One property-based test per (method, path) combination.      Schemathesis genera, test_api_contract()
 
-### Community 92 - "Community 92"
+### Community 90 - "Community 90"
 Cohesion: 0.4
 Nodes (2): Payment-related route protection tests (S2, S3, S5).  These routes were original, test_fee_record_only_owner_can_view()
 
-### Community 93 - "Community 93"
+### Community 91 - "Community 91"
 Cohesion: 0.5
 Nodes (4): draft_parent_update(), get_ai_config(), Return (model_name, temperature) based on AI_TIER env var., Return a drafted parent message for the given score, or '' on failure.
 
-### Community 97 - "Community 97"
+### Community 95 - "Community 95"
 Cohesion: 0.5
 Nodes (2): CarouselNext(), useCarousel()
 
-### Community 98 - "Community 98"
+### Community 96 - "Community 96"
 Cohesion: 0.4
 Nodes (2): Alert(), handleSubscription()
 
-### Community 99 - "Community 99"
+### Community 97 - "Community 97"
 Cohesion: 0.5
 Nodes (1): add_missing_columns_to_students  Revision ID: 0002 Revises: 0001 Create Date: 20
 
-### Community 100 - "Community 100"
+### Community 98 - "Community 98"
 Cohesion: 0.5
 Nodes (1): Add dashboard-related tables missing from previous migrations  Revision ID: 0007
 
-### Community 101 - "Community 101"
+### Community 99 - "Community 99"
 Cohesion: 0.5
 Nodes (1): Add WhatsAppOnboardingState  Revision ID: 1a083665952a Revises: 0011 Create Date
 
-### Community 102 - "Community 102"
+### Community 100 - "Community 100"
 Cohesion: 0.5
 Nodes (1): Add Homework and Exam Scoring engines  Revision ID: 0003 Revises: 0002 Create Da
 
-### Community 103 - "Community 103"
+### Community 101 - "Community 101"
 Cohesion: 0.5
 Nodes (1): Add plan_type and credits_reset_at columns to users table.  Revision ID: 0012 Re
 
-### Community 104 - "Community 104"
+### Community 102 - "Community 102"
 Cohesion: 0.5
 Nodes (1): add_class_code_to_course_classes  Revision ID: 0001 Revises:  Create Date: 2026-
 
-### Community 105 - "Community 105"
+### Community 103 - "Community 103"
 Cohesion: 0.5
 Nodes (1): Ensure StudyResource.file_hash exists.  Production crash fix: - Deleting classes
 
-### Community 106 - "Community 106"
+### Community 104 - "Community 104"
 Cohesion: 0.5
 Nodes (1): Add resource_url to homeworks  Revision ID: 0006 Revises: 0005 Create Date: 2026
 
-### Community 107 - "Community 107"
+### Community 105 - "Community 105"
 Cohesion: 0.5
 Nodes (1): Add teacher_id to users table  Revision ID: 0004 Revises: 0003 Create Date: 2026
 
-### Community 108 - "Community 108"
+### Community 106 - "Community 106"
 Cohesion: 0.5
 Nodes (1): Fix FK type mismatches: String(36) -> Integer for users.id references.  Revision
 
-### Community 109 - "Community 109"
+### Community 107 - "Community 107"
 Cohesion: 0.5
 Nodes (1): add multi tenancy schema  Revision ID: 6474db4dc848 Revises: 0014 Create Date: 2
 
-### Community 110 - "Community 110"
+### Community 108 - "Community 108"
 Cohesion: 0.5
 Nodes (1): Add date_of_birth to student_profiles  Revision ID: ea1ba50779c3 Revises: 0013 C
 
-### Community 111 - "Community 111"
+### Community 109 - "Community 109"
 Cohesion: 0.5
 Nodes (1): Add Exception-Based Attendance Engine  Revision ID: 0005 Revises: 0004 Create Da
 
-### Community 112 - "Community 112"
+### Community 110 - "Community 110"
 Cohesion: 0.83
 Nodes (3): _login_as(), _make_teacher(), test_assistant_query_streaming()
 
-### Community 113 - "Community 113"
+### Community 111 - "Community 111"
 Cohesion: 0.83
 Nodes (3): getSharedState(), readSharedState(), updateSharedState()
 
-### Community 114 - "Community 114"
+### Community 112 - "Community 112"
 Cohesion: 0.5
 Nodes (1): Page()
 
-### Community 123 - "Community 123"
+### Community 113 - "Community 113"
 Cohesion: 0.5
 Nodes (2): MobileRepairPage(), Skeleton()
 
-### Community 124 - "Community 124"
+### Community 122 - "Community 122"
 Cohesion: 0.67
 Nodes (1): Fix class_schedule UUID columns to integer to match batches.id and users.id PKs.
 
-### Community 126 - "Community 126"
+### Community 123 - "Community 123"
+Cohesion: 0.67
+Nodes (2): Verify that the Content-Security-Policy header is configured correctly and white, test_csp_header_directives_and_unpkg()
+
+### Community 125 - "Community 125"
 Cohesion: 0.67
 Nodes (1): PrivacyPolicy()
 
-### Community 127 - "Community 127"
+### Community 126 - "Community 126"
 Cohesion: 0.67
 Nodes (1): TermsOfService()
 
-### Community 128 - "Community 128"
+### Community 127 - "Community 127"
 Cohesion: 0.67
 Nodes (1): useIsMobile()
 
-### Community 139 - "Community 139"
+### Community 138 - "Community 138"
 Cohesion: 1.0
 Nodes (2): compare(), parse_backup_columns()
 
-### Community 141 - "Community 141"
+### Community 140 - "Community 140"
 Cohesion: 1.0
 Nodes (1): Gunicorn config.  `preload_app=True` (O4 fix): the WSGI module is imported ONCE
 
-### Community 142 - "Community 142"
+### Community 141 - "Community 141"
 Cohesion: 1.0
 Nodes (1): TutorTrack AI - Application Entry Point  This file serves as the facade for the
 
-### Community 143 - "Community 143"
+### Community 142 - "Community 142"
 Cohesion: 1.0
 Nodes (1): Bare extension instances — no app binding.  Every extension is created here with
 
-### Community 194 - "Community 194"
+### Community 193 - "Community 193"
 Cohesion: 1.0
 Nodes (1): Activate or upgrade the subscription plan for an institute and replenish admin c
 
-### Community 195 - "Community 195"
+### Community 194 - "Community 194"
 Cohesion: 1.0
 Nodes (1): Processes new teacher registrations, evaluates risks, and assigns account status
 
-### Community 196 - "Community 196"
+### Community 195 - "Community 195"
 Cohesion: 1.0
 Nodes (1): Scope CourseClass query to user's institute or individual courses.
 
-### Community 197 - "Community 197"
+### Community 196 - "Community 196"
 Cohesion: 1.0
 Nodes (1): Scope Batch query to user's institute or individual batches.
 
-### Community 198 - "Community 198"
+### Community 197 - "Community 197"
 Cohesion: 1.0
 Nodes (1): Scope StudentProfile query to user's institute or individual students.
 
-### Community 199 - "Community 199"
+### Community 198 - "Community 198"
 Cohesion: 1.0
 Nodes (1): Scope FeeLedger query to user's institute or individual finance records.
 
-### Community 200 - "Community 200"
+### Community 199 - "Community 199"
 Cohesion: 1.0
 Nodes (1): Scope Attendance query to user's institute or individual attendance records.
 
-### Community 201 - "Community 201"
+### Community 200 - "Community 200"
 Cohesion: 1.0
 Nodes (1): Scope Exam query to user's institute or individual exams.
 
-### Community 202 - "Community 202"
+### Community 201 - "Community 201"
 Cohesion: 1.0
 Nodes (1): Scope Score query to user's institute or individual scores.
 
-### Community 203 - "Community 203"
+### Community 202 - "Community 202"
 Cohesion: 1.0
 Nodes (1): Scope Homework query to user's institute or individual homeworks.
 
-### Community 204 - "Community 204"
+### Community 203 - "Community 203"
 Cohesion: 1.0
 Nodes (1): Check if user has access to a specific database resource.
 
@@ -2633,87 +2628,87 @@ Cohesion: 1.0
 Nodes (1): Construct the system instruction based on user's language preference.
 
 ## Knowledge Gaps
-- **1100 isolated node(s):** `Gunicorn config.  `preload_app=True` (O4 fix): the WSGI module is imported ONCE`, `TutorTrack AI - Application Entry Point  This file serves as the facade for the`, `Run migrations in 'offline' mode.      This configures the context with just a U`, `Run migrations in 'online' mode.      In this scenario we need to create an Engi`, `initial_schema  Revision ID: 0000 Revises: Create Date: 2026-04-29 00:00:00.0000` (+1095 more)
+- **1101 isolated node(s):** `Gunicorn config.  `preload_app=True` (O4 fix): the WSGI module is imported ONCE`, `TutorTrack AI - Application Entry Point  This file serves as the facade for the`, `Run migrations in 'offline' mode.      This configures the context with just a U`, `Run migrations in 'online' mode.      In this scenario we need to create an Engi`, `initial_schema  Revision ID: 0000 Revises: Create Date: 2026-04-29 00:00:00.0000` (+1096 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **Thin community `Community 40`** (10 nodes): `sidebar.tsx`, `cn()`, `handleKeyDown()`, `SidebarFooter()`, `SidebarHeader()`, `SidebarMenu()`, `SidebarMenuButton()`, `SidebarMenuItem()`, `SidebarSeparator()`, `useSidebar()`
+- **Thin community `Community 41`** (10 nodes): `sidebar.tsx`, `cn()`, `handleKeyDown()`, `SidebarFooter()`, `SidebarHeader()`, `SidebarMenu()`, `SidebarMenuButton()`, `SidebarMenuItem()`, `SidebarSeparator()`, `useSidebar()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 79`** (6 nodes): `finance.py`, `is_paid()`, `is_pending_verification()`, `is_unpaid()`, `status_color()`, `status_label()`
+- **Thin community `Community 88`** (5 nodes): `downgrade()`, `Add file_hash columns to study_resources and homeworks  Revision ID: 0010 Revise`, `# NOTE: This migration is intended to be forward-only in production.`, `upgrade()`, `0010_add_file_hash_columns.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 90`** (5 nodes): `downgrade()`, `Add file_hash columns to study_resources and homeworks  Revision ID: 0010 Revise`, `# NOTE: This migration is intended to be forward-only in production.`, `upgrade()`, `0010_add_file_hash_columns.py`
+- **Thin community `Community 90`** (5 nodes): `Payment-related route protection tests (S2, S3, S5).  These routes were original`, `test_buy_extension_requires_auth()`, `test_fee_record_only_owner_can_view()`, `test_payment_routes_require_auth()`, `test_payment_routes.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 92`** (5 nodes): `Payment-related route protection tests (S2, S3, S5).  These routes were original`, `test_buy_extension_requires_auth()`, `test_fee_record_only_owner_can_view()`, `test_payment_routes_require_auth()`, `test_payment_routes.py`
+- **Thin community `Community 95`** (5 nodes): `Carousel()`, `CarouselNext()`, `cn()`, `useCarousel()`, `carousel.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 97`** (5 nodes): `Carousel()`, `CarouselNext()`, `cn()`, `useCarousel()`, `carousel.tsx`
+- **Thin community `Community 96`** (5 nodes): `Alert()`, `cn()`, `alert.tsx`, `Pricing.tsx`, `handleSubscription()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 98`** (5 nodes): `Alert()`, `cn()`, `alert.tsx`, `Pricing.tsx`, `handleSubscription()`
+- **Thin community `Community 97`** (4 nodes): `downgrade()`, `add_missing_columns_to_students  Revision ID: 0002 Revises: 0001 Create Date: 20`, `upgrade()`, `0002_add_missing_columns_to_students.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 99`** (4 nodes): `downgrade()`, `add_missing_columns_to_students  Revision ID: 0002 Revises: 0001 Create Date: 20`, `upgrade()`, `0002_add_missing_columns_to_students.py`
+- **Thin community `Community 98`** (4 nodes): `downgrade()`, `Add dashboard-related tables missing from previous migrations  Revision ID: 0007`, `upgrade()`, `0007_add_dashboard_tables.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 100`** (4 nodes): `downgrade()`, `Add dashboard-related tables missing from previous migrations  Revision ID: 0007`, `upgrade()`, `0007_add_dashboard_tables.py`
+- **Thin community `Community 99`** (4 nodes): `downgrade()`, `Add WhatsAppOnboardingState  Revision ID: 1a083665952a Revises: 0011 Create Date`, `upgrade()`, `1a083665952a_add_whatsapponboardingstate.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 101`** (4 nodes): `downgrade()`, `Add WhatsAppOnboardingState  Revision ID: 1a083665952a Revises: 0011 Create Date`, `upgrade()`, `1a083665952a_add_whatsapponboardingstate.py`
+- **Thin community `Community 100`** (4 nodes): `downgrade()`, `Add Homework and Exam Scoring engines  Revision ID: 0003 Revises: 0002 Create Da`, `upgrade()`, `0003_add_homework_and_exam_tables.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 102`** (4 nodes): `downgrade()`, `Add Homework and Exam Scoring engines  Revision ID: 0003 Revises: 0002 Create Da`, `upgrade()`, `0003_add_homework_and_exam_tables.py`
+- **Thin community `Community 101`** (4 nodes): `downgrade()`, `Add plan_type and credits_reset_at columns to users table.  Revision ID: 0012 Re`, `upgrade()`, `0012_add_plan_type_and_credits_reset.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 103`** (4 nodes): `downgrade()`, `Add plan_type and credits_reset_at columns to users table.  Revision ID: 0012 Re`, `upgrade()`, `0012_add_plan_type_and_credits_reset.py`
+- **Thin community `Community 102`** (4 nodes): `downgrade()`, `add_class_code_to_course_classes  Revision ID: 0001 Revises:  Create Date: 2026-`, `upgrade()`, `0001_add_class_code_to_course_classes.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 104`** (4 nodes): `downgrade()`, `add_class_code_to_course_classes  Revision ID: 0001 Revises:  Create Date: 2026-`, `upgrade()`, `0001_add_class_code_to_course_classes.py`
+- **Thin community `Community 103`** (4 nodes): `downgrade()`, `Ensure StudyResource.file_hash exists.  Production crash fix: - Deleting classes`, `upgrade()`, `0011_add_study_resources_file_hash_safely.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 105`** (4 nodes): `downgrade()`, `Ensure StudyResource.file_hash exists.  Production crash fix: - Deleting classes`, `upgrade()`, `0011_add_study_resources_file_hash_safely.py`
+- **Thin community `Community 104`** (4 nodes): `downgrade()`, `Add resource_url to homeworks  Revision ID: 0006 Revises: 0005 Create Date: 2026`, `upgrade()`, `0006_add_homework_resource_url.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 106`** (4 nodes): `downgrade()`, `Add resource_url to homeworks  Revision ID: 0006 Revises: 0005 Create Date: 2026`, `upgrade()`, `0006_add_homework_resource_url.py`
+- **Thin community `Community 105`** (4 nodes): `downgrade()`, `Add teacher_id to users table  Revision ID: 0004 Revises: 0003 Create Date: 2026`, `upgrade()`, `0004_add_teacher_id.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 107`** (4 nodes): `downgrade()`, `Add teacher_id to users table  Revision ID: 0004 Revises: 0003 Create Date: 2026`, `upgrade()`, `0004_add_teacher_id.py`
+- **Thin community `Community 106`** (4 nodes): `downgrade()`, `Fix FK type mismatches: String(36) -> Integer for users.id references.  Revision`, `upgrade()`, `0013_fix_fk_type_mismatches.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 108`** (4 nodes): `downgrade()`, `Fix FK type mismatches: String(36) -> Integer for users.id references.  Revision`, `upgrade()`, `0013_fix_fk_type_mismatches.py`
+- **Thin community `Community 107`** (4 nodes): `downgrade()`, `add multi tenancy schema  Revision ID: 6474db4dc848 Revises: 0014 Create Date: 2`, `upgrade()`, `6474db4dc848_add_multi_tenancy_schema.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 109`** (4 nodes): `downgrade()`, `add multi tenancy schema  Revision ID: 6474db4dc848 Revises: 0014 Create Date: 2`, `upgrade()`, `6474db4dc848_add_multi_tenancy_schema.py`
+- **Thin community `Community 108`** (4 nodes): `downgrade()`, `Add date_of_birth to student_profiles  Revision ID: ea1ba50779c3 Revises: 0013 C`, `upgrade()`, `ea1ba50779c3_add_date_of_birth_to_student_profiles.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 110`** (4 nodes): `downgrade()`, `Add date_of_birth to student_profiles  Revision ID: ea1ba50779c3 Revises: 0013 C`, `upgrade()`, `ea1ba50779c3_add_date_of_birth_to_student_profiles.py`
+- **Thin community `Community 109`** (4 nodes): `downgrade()`, `Add Exception-Based Attendance Engine  Revision ID: 0005 Revises: 0004 Create Da`, `upgrade()`, `0005_add_attendance_engine.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 111`** (4 nodes): `downgrade()`, `Add Exception-Based Attendance Engine  Revision ID: 0005 Revises: 0004 Create Da`, `upgrade()`, `0005_add_attendance_engine.py`
+- **Thin community `Community 112`** (4 nodes): `page.jsx`, `page.jsx`, `page.jsx`, `Page()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 114`** (4 nodes): `page.jsx`, `page.jsx`, `page.jsx`, `Page()`
+- **Thin community `Community 113`** (4 nodes): `page.tsx`, `skeleton.tsx`, `MobileRepairPage()`, `Skeleton()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 123`** (4 nodes): `page.tsx`, `skeleton.tsx`, `MobileRepairPage()`, `Skeleton()`
+- **Thin community `Community 122`** (3 nodes): `downgrade()`, `Fix class_schedule UUID columns to integer to match batches.id and users.id PKs.`, `0014_fix_class_schedule_uuid_columns.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 124`** (3 nodes): `downgrade()`, `Fix class_schedule UUID columns to integer to match batches.id and users.id PKs.`, `0014_fix_class_schedule_uuid_columns.py`
+- **Thin community `Community 123`** (3 nodes): `Verify that the Content-Security-Policy header is configured correctly and white`, `test_csp_header_directives_and_unpkg()`, `test_csp_headers.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 126`** (3 nodes): `PrivacyPolicy.jsx`, `PrivacyPolicy.jsx`, `PrivacyPolicy()`
+- **Thin community `Community 125`** (3 nodes): `PrivacyPolicy.jsx`, `PrivacyPolicy.jsx`, `PrivacyPolicy()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 127`** (3 nodes): `TermsOfService.jsx`, `TermsOfService.jsx`, `TermsOfService()`
+- **Thin community `Community 126`** (3 nodes): `TermsOfService.jsx`, `TermsOfService.jsx`, `TermsOfService()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 128`** (3 nodes): `use-mobile.tsx`, `use-mobile.ts`, `useIsMobile()`
+- **Thin community `Community 127`** (3 nodes): `use-mobile.tsx`, `use-mobile.ts`, `useIsMobile()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 139`** (3 nodes): `compare()`, `parse_backup_columns()`, `find_missing_columns_in_backup.py`
+- **Thin community `Community 138`** (3 nodes): `compare()`, `parse_backup_columns()`, `find_missing_columns_in_backup.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 141`** (2 nodes): `gunicorn_config.py`, `Gunicorn config.  `preload_app=True` (O4 fix): the WSGI module is imported ONCE`
+- **Thin community `Community 140`** (2 nodes): `gunicorn_config.py`, `Gunicorn config.  `preload_app=True` (O4 fix): the WSGI module is imported ONCE`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 142`** (2 nodes): `wsgi.py`, `TutorTrack AI - Application Entry Point  This file serves as the facade for the`
+- **Thin community `Community 141`** (2 nodes): `wsgi.py`, `TutorTrack AI - Application Entry Point  This file serves as the facade for the`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 143`** (2 nodes): `Bare extension instances — no app binding.  Every extension is created here with`, `extensions.py`
+- **Thin community `Community 142`** (2 nodes): `Bare extension instances — no app binding.  Every extension is created here with`, `extensions.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 194`** (1 nodes): `Activate or upgrade the subscription plan for an institute and replenish admin c`
+- **Thin community `Community 193`** (1 nodes): `Activate or upgrade the subscription plan for an institute and replenish admin c`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 195`** (1 nodes): `Processes new teacher registrations, evaluates risks, and assigns account status`
+- **Thin community `Community 194`** (1 nodes): `Processes new teacher registrations, evaluates risks, and assigns account status`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 196`** (1 nodes): `Scope CourseClass query to user's institute or individual courses.`
+- **Thin community `Community 195`** (1 nodes): `Scope CourseClass query to user's institute or individual courses.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 197`** (1 nodes): `Scope Batch query to user's institute or individual batches.`
+- **Thin community `Community 196`** (1 nodes): `Scope Batch query to user's institute or individual batches.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 198`** (1 nodes): `Scope StudentProfile query to user's institute or individual students.`
+- **Thin community `Community 197`** (1 nodes): `Scope StudentProfile query to user's institute or individual students.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 199`** (1 nodes): `Scope FeeLedger query to user's institute or individual finance records.`
+- **Thin community `Community 198`** (1 nodes): `Scope FeeLedger query to user's institute or individual finance records.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 200`** (1 nodes): `Scope Attendance query to user's institute or individual attendance records.`
+- **Thin community `Community 199`** (1 nodes): `Scope Attendance query to user's institute or individual attendance records.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 201`** (1 nodes): `Scope Exam query to user's institute or individual exams.`
+- **Thin community `Community 200`** (1 nodes): `Scope Exam query to user's institute or individual exams.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 202`** (1 nodes): `Scope Score query to user's institute or individual scores.`
+- **Thin community `Community 201`** (1 nodes): `Scope Score query to user's institute or individual scores.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 203`** (1 nodes): `Scope Homework query to user's institute or individual homeworks.`
+- **Thin community `Community 202`** (1 nodes): `Scope Homework query to user's institute or individual homeworks.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 204`** (1 nodes): `Check if user has access to a specific database resource.`
+- **Thin community `Community 203`** (1 nodes): `Check if user has access to a specific database resource.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 266`** (1 nodes): `Run migrations in 'offline' mode.      This configures the context with just a U`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -3507,14 +3502,14 @@ Nodes (1): Construct the system instruction based on user's language preference.
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `GET()` connect `Community 0` to `Community 1`, `Community 2`, `Community 3`, `Community 4`, `Community 6`, `Community 8`, `Community 9`, `Community 10`, `Community 11`, `Community 12`, `Community 139`, `Community 13`, `Community 16`, `Community 26`, `Community 30`, `Community 35`, `Community 44`, `Community 45`, `Community 79`, `Community 80`, `Community 92`?**
+- **Why does `GET()` connect `Community 0` to `Community 1`, `Community 2`, `Community 3`, `Community 4`, `Community 7`, `Community 8`, `Community 9`, `Community 10`, `Community 11`, `Community 12`, `Community 13`, `Community 138`, `Community 14`, `Community 26`, `Community 30`, `Community 35`, `Community 39`, `Community 45`, `Community 46`, `Community 79`, `Community 90`, `Community 123`?**
   _High betweenness centrality (0.122) - this node is a cross-community bridge._
-- **Why does `User` connect `Community 1` to `Community 0`, `Community 2`, `Community 35`, `Community 6`, `Community 9`, `Community 10`, `Community 11`, `Community 12`, `Community 45`, `Community 80`, `Community 112`, `Community 26`, `Community 30`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
-- **Why does `join()` connect `Community 3` to `Community 0`, `Community 1`, `Community 2`, `Community 8`, `Community 9`, `Community 10`, `Community 13`, `Community 16`?**
+- **Why does `User` connect `Community 1` to `Community 0`, `Community 2`, `Community 3`, `Community 35`, `Community 7`, `Community 11`, `Community 12`, `Community 13`, `Community 110`, `Community 79`, `Community 46`, `Community 26`, `Community 30`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Why does `join()` connect `Community 4` to `Community 0`, `Community 1`, `Community 3`, `Community 8`, `Community 10`, `Community 11`, `Community 12`, `Community 14`?**
   _High betweenness centrality (0.031) - this node is a cross-community bridge._
-- **Are the 247 inferred relationships involving `GET()` (e.g. with `run_migrations_online()` and `upgrade()`) actually correct?**
-  _`GET()` has 247 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 248 inferred relationships involving `GET()` (e.g. with `run_migrations_online()` and `upgrade()`) actually correct?**
+  _`GET()` has 248 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 136 inferred relationships involving `User` (e.g. with `routers/admin.py — Authentication endpoints. Identical structure to the Guesthou` and `Inline admin gate — avoids circular import of decorator from app.`) actually correct?**
   _`User` has 136 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 120 inferred relationships involving `str` (e.g. with `get_engine_url()` and `upgrade()`) actually correct?**
