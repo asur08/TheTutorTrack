@@ -27,8 +27,17 @@ FK_FIXES = [
 def upgrade():
     conn = op.get_bind()
     dialect = conn.dialect.name
+    inspector = sa.inspect(conn)
+    tables = set(inspector.get_table_names())
 
     for table, column, ref_table, ondelete in FK_FIXES:
+        # 0019 chain repair: guard-created columns (e.g. users.linked_teacher_id)
+        # don't exist on a fresh database at this point — 0019 adds them with
+        # the correct Integer type, so skipping here is safe.
+        if table not in tables or column not in {
+            c['name'] for c in inspector.get_columns(table)
+        }:
+            continue
         # SQLite: use batch mode (recreates table)
         if dialect == "sqlite":
             with op.batch_alter_table(table) as batch_op:

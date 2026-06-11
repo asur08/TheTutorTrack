@@ -1,0 +1,7 @@
+# Development / test dependencies.
+# Usage: python -m venv venv && source venv/bin/activate
+#        pip install -r requirements-dev.txt
+# Pulls in runtime deps too, so a fresh venv can run the full pytest suite
+# (system-python runs fail on pypdf/weasyprint — always use the venv).
+-r requirements.txt
+ruff>=0.4.0

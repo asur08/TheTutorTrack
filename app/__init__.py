@@ -32,7 +32,6 @@ from app.helpers import (  # noqa: E402
 from app.utils import parse_ist, to_utc, to_ist  # noqa: E402, F401
 from app.context_processors import check_teacher_onboarding, register_context_processors  # noqa: E402, F401
 
-import google.genai as genai  # noqa: E402
 from google.genai import types as genai_types  # noqa: E402, F401
 from itsdangerous import URLSafeTimedSerializer  # noqa: E402
 
@@ -54,100 +53,15 @@ log = logging.getLogger('app')
 # Token serializer for password resets
 ts = URLSafeTimedSerializer(os.environ.get('FLASK_SECRET_KEY', 'dev-only-local-secret-key'))  # re-initialized in create_app with app.secret_key
 
-# --- S12: Gemini Prompt Cap Backward Compatibility ---
-GEMINI_PROMPT_MAX_CHARS = int(os.environ.get('GEMINI_PROMPT_MAX_CHARS', '20000'))
-
-class GeminiPromptTooLarge(ValueError):
-    """Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS."""
-
-def _gemini_prompt_len(contents) -> int:
-    if contents is None:
-        return 0
-    if isinstance(contents, str):
-        return len(contents)
-    try:
-        return len(repr(contents))
-    except Exception:
-        return 0
-
-def gemini_generate(contents, *, model: str = "gemini-3.0-flash", **kwargs):
-    from app.extensions import gemini_client
-    if not gemini_client:
-        raise RuntimeError("Gemini client not configured (missing GEMINI_API_KEY)")
-    size = _gemini_prompt_len(contents)
-    if size > GEMINI_PROMPT_MAX_CHARS:
-        raise GeminiPromptTooLarge(
-            f"Prompt size {size} exceeds cap of {GEMINI_PROMPT_MAX_CHARS} chars"
-        )
-    
-    # Ensure safety_settings are configured to control filtering thresholds
-    config = kwargs.get('config')
-    if config is None:
-        from google.genai import types as genai_types
-        safety_settings = [
-            genai_types.SafetySetting(
-                category=genai_types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-            ),
-            genai_types.SafetySetting(
-                category=genai_types.HarmCategory.HARM_CATEGORY_HARASSMENT,
-                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-            ),
-            genai_types.SafetySetting(
-                category=genai_types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
-                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-            ),
-            genai_types.SafetySetting(
-                category=genai_types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
-                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-            ),
-        ]
-        kwargs['config'] = genai_types.GenerateContentConfig(safety_settings=safety_settings)
-    elif isinstance(config, dict):
-        if 'safety_settings' not in config:
-            from google.genai import types as genai_types
-            config['safety_settings'] = [
-                genai_types.SafetySetting(
-                    category=genai_types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-                    threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                ),
-                genai_types.SafetySetting(
-                    category=genai_types.HarmCategory.HARM_CATEGORY_HARASSMENT,
-                    threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                ),
-                genai_types.SafetySetting(
-                    category=genai_types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
-                    threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                ),
-                genai_types.SafetySetting(
-                    category=genai_types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
-                    threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                ),
-            ]
-    elif hasattr(config, 'safety_settings') and not config.safety_settings:
-        from google.genai import types as genai_types
-        config.safety_settings = [
-            genai_types.SafetySetting(
-                category=genai_types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-            ),
-            genai_types.SafetySetting(
-                category=genai_types.HarmCategory.HARM_CATEGORY_HARASSMENT,
-                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-            ),
-            genai_types.SafetySetting(
-                category=genai_types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
-                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-            ),
-            genai_types.SafetySetting(
-                category=genai_types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
-                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-            ),
-        ]
-
-    return gemini_client.models.generate_content(
-        model=model, contents=contents, **kwargs
-    )
+# --- S12 compat re-exports: gemini guard-rails now live in app/gemini.py ---
+from app.gemini import (  # noqa: E402, F401
+    GEMINI_PROMPT_MAX_CHARS,
+    GeminiPromptTooLarge,
+    _gemini_prompt_len,
+    gemini_generate,
+    init_gemini_client,
+)
+from app.schema_guards import run_schema_guards  # noqa: E402
 
 # C3: lazy backward-compat singleton for `from app import app` (scripts/tests).
 # wsgi.py calls create_app() itself, so building an instance eagerly here made
@@ -170,431 +84,6 @@ def __getattr__(name):
         return supabase_client
     raise AttributeError(f"module '{__name__}' has no attribute '{name}'")
 
-def _ensure_model_tables(app):
-    """Idempotent runtime guard: create any model table missing in the live DB.
-
-    Backstops the chronic drift between SQLAlchemy models and alembic
-    migrations on this project. Many model tables were added (study_resources,
-    study_resource_assignments, quizzes, quiz_attempts, badges, student_badges,
-    dashboard_batches, syllabus_topics, curriculum_master, class_schedule,
-    student_posts, student_roster, etc.) without corresponding alembic
-    migrations, so production Postgres boots with a partial schema and crashes
-    the first time a request touches one of the missing tables. Two confirmed
-    symptoms:
-
-      * delete_class → 'relation "study_resource_assignments" does not exist'
-      * dispatch_monthly_reports → quiz_attempts SELECT fails
-
-    db.create_all() is idempotent: it inspects the live DB and only emits
-    CREATE TABLE for tables that don't yet exist. It NEVER alters or drops an
-    existing table, so there is no data-loss risk and no interference with
-    alembic-tracked tables. We log which tables we created so the drift is
-    visible in Render logs.
-
-    Safe to call on every boot. Logs failures but never raises — startup must
-    continue even if introspection or DDL fails (e.g. read-replica).
-    """
-    try:
-        from sqlalchemy import inspect
-        before = set(inspect(db.engine).get_table_names())
-        db.create_all()
-        after = set(inspect(db.engine).get_table_names())
-        created = sorted(after - before)
-        if created:
-            app.logger.warning(
-                "[schema-guard] Created %d missing table(s): %s",
-                len(created), ", ".join(created),
-            )
-    except Exception as e:  # noqa: BLE001
-        app.logger.error("[schema-guard] create_all() failed: %s", e)
-
-
-def _ensure_file_hash_columns(app):
-    """Idempotent runtime guard: add `file_hash` column to `study_resources`
-    and `homeworks` if missing. Backstops alembic migrations 0010/0011 in
-    production where the upgrade step has been observed to skip silently.
-
-    Safe to call on every boot. Logs failures but never raises — startup
-    must continue even if introspection or DDL fails (e.g. read-replica).
-    """
-    try:
-        from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
-        existing_tables = set(insp.get_table_names())
-        dialect = db.engine.dialect.name  # 'postgresql' | 'sqlite' | ...
-
-        targets = [
-            ('study_resources', 'file_hash', 'VARCHAR(255)'),
-            ('homeworks',       'file_hash', 'VARCHAR(255)'),
-        ]
-        for table, column, coltype in targets:
-            if table not in existing_tables:
-                continue
-            cols = {c['name'] for c in insp.get_columns(table)}
-            try:
-                with db.engine.begin() as conn:
-                    if column not in cols:
-                        if dialect == 'postgresql':
-                            conn.execute(text(
-                                f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {coltype}"
-                            ))
-                        else:
-                            conn.execute(text(
-                                f"ALTER TABLE {table} ADD COLUMN {column} {coltype}"
-                            ))
-                        app.logger.warning(
-                            "[schema-guard] Added missing column %s.%s.", table, column
-                        )
-                    elif dialect == 'postgresql':
-                        # Resize column if it already exists to VARCHAR(255) in PostgreSQL
-                        conn.execute(text(
-                            f"ALTER TABLE {table} ALTER COLUMN {column} TYPE {coltype}"
-                        ))
-            except Exception as ddl_err:  # noqa: BLE001
-                app.logger.error("[schema-guard] Failed to sync column %s.%s: %s", table, column, ddl_err)
-    except Exception as e:  # noqa: BLE001
-        # Inspector failures, missing engine, etc. — never crash app boot.
-        app.logger.error("[schema-guard] Skipped schema check: %s", e)
-
-
-def _ensure_plan_columns(app):
-    """Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns
-    to `users` if missing. Backstops alembic migration 0012 in production where
-    the upgrade step may not have run yet.
-
-    Safe to call on every boot. Logs failures but never raises.
-    """
-    try:
-        from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
-        existing_tables = set(insp.get_table_names())
-        if 'users' not in existing_tables:
-            return
-        dialect = db.engine.dialect.name
-        cols = {c['name'] for c in insp.get_columns('users')}
-
-        targets = [
-            ('plan_type', "VARCHAR(20) NOT NULL DEFAULT 'starter'"),
-            ('credits_reset_at', 'TIMESTAMP'),
-        ]
-        for column, coltype in targets:
-            if column in cols:
-                continue
-            try:
-                with db.engine.begin() as conn:
-                    if dialect == 'postgresql':
-                        conn.execute(text(
-                            f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {column} {coltype}"
-                        ))
-                    else:
-                        conn.execute(text(
-                            f"ALTER TABLE users ADD COLUMN {column} {coltype}"
-                        ))
-                app.logger.warning(
-                    "[schema-guard] Added missing column users.%s (alembic migration 0012 had not run).",
-                    column,
-                )
-            except Exception as ddl_err:  # noqa: BLE001
-                app.logger.error("[schema-guard] Failed to add users.%s: %s", column, ddl_err)
-    except Exception as e:  # noqa: BLE001
-        app.logger.error("[schema-guard] Skipped plan columns check: %s", e)
-
-
-def _ensure_consent_columns(app):
-    """Idempotent runtime guard: add `consent_granted` and `consent_timestamp` columns
-    to `users` if missing. Backstops parental consent tracking in production.
-
-    Safe to call on every boot. Logs failures but never raises.
-    """
-    try:
-        from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
-        existing_tables = set(insp.get_table_names())
-        if 'users' not in existing_tables:
-            return
-        dialect = db.engine.dialect.name
-        cols = {c['name'] for c in insp.get_columns('users')}
-
-        targets = [
-            ('consent_granted', "BOOLEAN NOT NULL DEFAULT FALSE"),
-            ('consent_timestamp', 'TIMESTAMP'),
-        ]
-        for column, coltype in targets:
-            if column in cols:
-                continue
-            try:
-                with db.engine.begin() as conn:
-                    if dialect == 'postgresql':
-                        conn.execute(text(
-                            f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {column} {coltype}"
-                        ))
-                    else:
-                        conn.execute(text(
-                            f"ALTER TABLE users ADD COLUMN {column} {coltype}"
-                        ))
-                app.logger.warning(
-                    "[schema-guard] Added missing column users.%s.",
-                    column,
-                )
-            except Exception as ddl_err:  # noqa: BLE001
-                app.logger.error("[schema-guard] Failed to add users.%s: %s", column, ddl_err)
-    except Exception as e:  # noqa: BLE001
-        app.logger.error("[schema-guard] Skipped consent columns check: %s", e)
-
-
-def _ensure_profile_onboarding_columns(app):
-    """Idempotent runtime guard: add `avatar_url` and `has_completed_profile_onboarding` columns to `users` if missing."""
-    try:
-        from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
-        existing_tables = set(insp.get_table_names())
-        if 'users' not in existing_tables:
-            return
-        dialect = db.engine.dialect.name
-        cols = {c['name'] for c in insp.get_columns('users')}
-
-        targets = [
-            ('avatar_url', "VARCHAR(500)"),
-            ('has_completed_profile_onboarding', "BOOLEAN NOT NULL DEFAULT FALSE"),
-        ]
-        for column, coltype in targets:
-            if column in cols:
-                continue
-            try:
-                with db.engine.begin() as conn:
-                    if dialect == 'postgresql':
-                        conn.execute(text(
-                            f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {column} {coltype}"
-                        ))
-                    else:
-                        conn.execute(text(
-                            f"ALTER TABLE users ADD COLUMN {column} {coltype}"
-                        ))
-                app.logger.warning(
-                    "[schema-guard] Added missing column users.%s.",
-                    column,
-                )
-            except Exception as ddl_err:  # noqa: BLE001
-                app.logger.error("[schema-guard] Failed to add users.%s: %s", column, ddl_err)
-    except Exception as e:  # noqa: BLE001
-        app.logger.error("[schema-guard] Skipped profile onboarding columns check: %s", e)
-
-
-def _ensure_student_access_token(app):
-    """Idempotent runtime guard: add `access_token` and `parent_phone` columns to `student_profiles` if missing."""
-    try:
-        from sqlalchemy import inspect, text
-        import uuid
-        insp = inspect(db.engine)
-        existing_tables = set(insp.get_table_names())
-        dialect = db.engine.dialect.name
-        
-        if 'student_profiles' not in existing_tables:
-            return
-            
-        # Enable uuid-ossp extension in PostgreSQL if needed
-        if dialect == 'postgresql':
-            try:
-                with db.engine.begin() as conn:
-                    conn.execute(text('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"'))
-            except Exception as ext_err:
-                app.logger.error("[schema-guard] Failed to create uuid-ossp extension: %s", ext_err)
-
-        cols = {c['name'] for c in insp.get_columns('student_profiles')}
-        
-        # Add access_token column if missing
-        if 'access_token' not in cols:
-            try:
-                with db.engine.begin() as conn:
-                    if dialect == 'postgresql':
-                        conn.execute(text(
-                            "ALTER TABLE student_profiles ADD COLUMN IF NOT EXISTS access_token VARCHAR(100) UNIQUE DEFAULT uuid_generate_v4()"
-                        ))
-                    else:
-                        conn.execute(text(
-                            "ALTER TABLE student_profiles ADD COLUMN access_token VARCHAR(100)"
-                        ))
-                app.logger.warning("[schema-guard] Added missing column student_profiles.access_token.")
-            except Exception as ddl_err:
-                app.logger.error("[schema-guard] Failed to add student_profiles.access_token: %s", ddl_err)
-
-        # Add parent_phone column if missing
-        if 'parent_phone' not in cols:
-            try:
-                with db.engine.begin() as conn:
-                    if dialect == 'postgresql':
-                        conn.execute(text(
-                            "ALTER TABLE student_profiles ADD COLUMN IF NOT EXISTS parent_phone VARCHAR(20)"
-                        ))
-                    else:
-                        conn.execute(text(
-                            "ALTER TABLE student_profiles ADD COLUMN parent_phone VARCHAR(20)"
-                        ))
-                app.logger.warning("[schema-guard] Added missing column student_profiles.parent_phone.")
-            except Exception as ddl_err:
-                app.logger.error("[schema-guard] Failed to add student_profiles.parent_phone: %s", ddl_err)
-                
-        # Add avatar_emoji column if missing
-        if 'avatar_emoji' not in cols:
-            try:
-                with db.engine.begin() as conn:
-                    if dialect == 'postgresql':
-                        conn.execute(text(
-                            "ALTER TABLE student_profiles ADD COLUMN IF NOT EXISTS avatar_emoji VARCHAR(20)"
-                        ))
-                    else:
-                        conn.execute(text(
-                            "ALTER TABLE student_profiles ADD COLUMN avatar_emoji VARCHAR(20)"
-                        ))
-                app.logger.warning("[schema-guard] Added missing column student_profiles.avatar_emoji.")
-            except Exception as ddl_err:
-                app.logger.error("[schema-guard] Failed to add student_profiles.avatar_emoji: %s", ddl_err)
-
-                
-        # Backfill any existing students with missing tokens
-        try:
-            with app.app_context():
-                from app.models.student import StudentProfile
-                null_students = StudentProfile.query.filter(
-                    (StudentProfile.access_token.is_(None)) | (StudentProfile.access_token == '')
-                ).all()
-                if null_students:
-                    for s in null_students:
-                        s.access_token = str(uuid.uuid4())
-                    db.session.commit()
-                    app.logger.info("[schema-guard] Backfilled %d empty student access tokens.", len(null_students))
-        except Exception as fill_err:
-            db.session.rollback()
-            app.logger.error("[schema-guard] Failed to backfill student access tokens: %s", fill_err)
-            
-    except Exception as e:
-        app.logger.error("[schema-guard] Student token check skipped: %s", e)
-
-
-def _ensure_institute_and_missing_columns(app):
-    """Idempotent runtime guard: ensure all new multi-tenancy/institute columns 
-    and other missing columns exist on existing tables.
-    """
-    try:
-        from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
-        existing_tables = set(insp.get_table_names())
-        dialect = db.engine.dialect.name
-
-        targets = [
-            # users table
-            ('users', 'uuid', 'VARCHAR(36)', 'VARCHAR(36)'),
-            ('users', 'display_name', 'VARCHAR(150)', 'VARCHAR(150)'),
-            ('users', 'app_metadata_json', 'TEXT', 'TEXT'),
-            ('users', 'trial_started_at', 'TIMESTAMP', 'TIMESTAMP'),
-            ('users', 'created_at', 'TIMESTAMP', 'TIMESTAMP'),
-            ('users', 'student_code', 'VARCHAR(12)', 'VARCHAR(12)'),
-            ('users', 'linked_teacher_id', 'INTEGER REFERENCES users(id)', 'INTEGER'),
-            ('users', 'linked_batch_id', 'INTEGER REFERENCES batches(id)', 'INTEGER'),
-            ('users', 'linked_at', 'TIMESTAMP', 'TIMESTAMP'),
-            ('users', 'parent_guardian_email', 'VARCHAR(255)', 'VARCHAR(255)'),
-            ('users', 'age', 'INTEGER', 'INTEGER'),
-            ('users', 'primary_institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
-            ('users', 'institute_admin_of', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
-
-            # course_classes table
-            ('course_classes', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
-
-            # batches table
-            ('batches', 'is_dormant', 'BOOLEAN NOT NULL DEFAULT FALSE', 'BOOLEAN NOT NULL DEFAULT 0'),
-            ('batches', 'dormant_until', 'DATE', 'DATE'),
-            ('batches', 'dormant_allowance_used', 'INTEGER NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'),
-            ('batches', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
-
-            # student_profiles table
-            ('student_profiles', 'has_deep_insight', 'BOOLEAN NOT NULL DEFAULT FALSE', 'BOOLEAN NOT NULL DEFAULT 0'),
-            ('student_profiles', 'date_of_birth', 'DATE', 'DATE'),
-            ('student_profiles', 'created_at', 'TIMESTAMP', 'TIMESTAMP'),
-            ('student_profiles', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
-
-            # fee_ledger table
-            ('fee_ledger', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
-
-            # attendance table
-            ('attendance', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
-
-            # exams table
-            ('exams', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
-
-            # scores table
-            ('scores', 'exam_section_id', 'INTEGER REFERENCES exam_sections(id) ON DELETE SET NULL', 'INTEGER'),
-            ('scores', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
-
-            # homeworks table
-            ('homeworks', 'resource_url', 'VARCHAR(500)', 'VARCHAR(500)'),
-            ('homeworks', 'topic_name', 'VARCHAR(200)', 'VARCHAR(200)'),
-            ('homeworks', 'created_at', 'TIMESTAMP', 'TIMESTAMP'),
-            ('homeworks', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
-
-            # class_sessions table
-            ('class_sessions', 'topic_id', 'INTEGER REFERENCES topics(id) ON DELETE SET NULL', 'INTEGER'),
-            ('class_sessions', 'portion_notes', 'TEXT', 'TEXT'),
-            ('class_sessions', 'is_final_lesson', 'BOOLEAN NOT NULL DEFAULT FALSE', 'BOOLEAN NOT NULL DEFAULT 0'),
-
-            # syllabus_topics table — order_index missing in prod (UndefinedColumn on /course/<id>)
-            ('syllabus_topics', 'order_index', 'INTEGER NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'),
-        ]
-
-        for table, column, pg_type, sqlite_type in targets:
-            if table not in existing_tables:
-                continue
-            cols = {c['name'] for c in insp.get_columns(table)}
-            if column in cols:
-                continue
-            try:
-                coltype = pg_type if dialect == 'postgresql' else sqlite_type
-                with db.engine.begin() as conn:
-                    if dialect == 'postgresql':
-                        conn.execute(text(
-                            f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {coltype}"
-                        ))
-                    else:
-                        conn.execute(text(
-                            f"ALTER TABLE {table} ADD COLUMN {column} {coltype}"
-                        ))
-                app.logger.warning(
-                    "[schema-guard] Added missing column %s.%s (%s).", table, column, coltype
-                )
-            except Exception as ddl_err:
-                app.logger.error("[schema-guard] Failed to add column %s.%s: %s", table, column, ddl_err)
-
-        # Create indexes for multi-tenancy columns if the table exists
-        index_queries = [
-            ('users', 'idx_users_primary_institute_id', 'users(primary_institute_id)'),
-            ('users', 'idx_users_institute_admin_of', 'users(institute_admin_of)'),
-            ('course_classes', 'idx_course_classes_institute_id', 'course_classes(institute_id)'),
-            ('batches', 'idx_batches_institute_id', 'batches(institute_id)'),
-            ('student_profiles', 'idx_student_profiles_institute_id', 'student_profiles(institute_id)'),
-            ('fee_ledger', 'idx_fee_ledger_institute_id', 'fee_ledger(institute_id)'),
-            ('attendance', 'idx_attendance_institute_id', 'attendance(institute_id)'),
-            ('exams', 'idx_exams_institute_id', 'exams(institute_id)'),
-            ('scores', 'idx_scores_institute_id', 'scores(institute_id)'),
-            ('homeworks', 'idx_homeworks_institute_id', 'homeworks(institute_id)'),
-            ('institute_invitations', 'idx_institute_invitations_institute_id', 'institute_invitations(institute_id)'),
-        ]
-
-        for table, index_name, target_expr in index_queries:
-            if table not in existing_tables:
-                continue
-            try:
-                with db.engine.begin() as conn:
-                    conn.execute(text(
-                        f"CREATE INDEX IF NOT EXISTS {index_name} ON {target_expr}"
-                    ))
-                app.logger.warning(
-                    "[schema-guard] Ensured index %s ON %s.", index_name, target_expr
-                )
-            except Exception as idx_err:
-                app.logger.error("[schema-guard] Failed to create index %s: %s", index_name, idx_err)
-    except Exception as e:
-        app.logger.error("[schema-guard] Skipped institute columns check: %s", e)
-
-
 def create_app(test_config=None):
     root_path = os.path.dirname(os.path.abspath(__file__))
     app = Flask(__name__, 
@@ -602,7 +91,12 @@ def create_app(test_config=None):
                 template_folder=os.path.join(root_path, '..', 'templates'))
     
     # --- Configuration ---
-    # Load basic config from environment
+    # I2: declarative defaults come from Config; only env-divergent logic
+    # (secret/DB checks with side effects) stays inline below.
+    from app.config import Config
+    app.config.from_object(Config)
+    Config.validate()
+
     _secret = os.environ.get('FLASK_SECRET_KEY')
     _is_prod = (
         bool(os.environ.get('RENDER'))
@@ -662,7 +156,6 @@ def create_app(test_config=None):
     else:
         print(f" * Using Database: {db_path}")
     
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
     # C2: Connection-pool hardening for Postgres. pool_pre_ping revalidates
     # connections dropped by the server/pgbouncer; pool_recycle stays under
@@ -678,26 +171,10 @@ def create_app(test_config=None):
             'pool_timeout': 30,
         }
 
-    app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
-    
-    # Mail
-    app.config['MAIL_SERVER'] = os.environ.get('MAIL_SERVER', 'smtp.gmail.com')
-    app.config['MAIL_PORT'] = int(os.environ.get('MAIL_PORT', 587))
-    app.config['MAIL_USE_TLS'] = os.environ.get('MAIL_USE_TLS', 'true').lower() in ['true', '1', 'yes']
-    app.config['MAIL_USERNAME'] = os.environ.get('MAIL_USERNAME')
-    app.config['MAIL_PASSWORD'] = os.environ.get('MAIL_PASSWORD')
-    app.config['MAIL_DEFAULT_SENDER'] = os.environ.get('MAIL_USERNAME', 'support@thetutortrack.com')
-
-    # Google OAuth
-    app.config['GOOGLE_CLIENT_ID'] = os.environ.get('GOOGLE_CLIENT_ID')
-    app.config['GOOGLE_CLIENT_SECRET'] = os.environ.get('GOOGLE_CLIENT_SECRET')
-
-    # --- Constants (Re-exposed for blueprints) ---
-    app.config['GEMINI_PROMPT_MAX_CHARS'] = int(os.environ.get('GEMINI_PROMPT_MAX_CHARS', '20000'))
+    # Mail, OAuth, Gemini, Supabase keys: now declared once in app/config.py
     app.config['ALLOWED_UPLOAD_EXTENSIONS'] = {'.pdf', '.doc', '.docx', '.ppt', '.pptx',
                                                '.xls', '.xlsx', '.png', '.jpg', '.jpeg',
                                                '.gif', '.webp', '.txt', '.csv', '.zip'}
-    app.config['SUPABASE_HOMEWORK_BUCKET'] = os.environ.get('SUPABASE_HOMEWORK_BUCKET', 'homework-materials')
     app.config['UPLOAD_FOLDER'] = os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         "instance", "uploads"
@@ -716,22 +193,9 @@ def create_app(test_config=None):
 
     migrate.init_app(app, db)
 
-    # --- Runtime schema safety guard ---
-    # Order matters:
-    #   1. _ensure_model_tables → create any model table missing in prod
-    #      (covers study_resource_assignments, quiz_attempts, etc.)
-    #   2. _ensure_file_hash_columns → add file_hash column where it's missing
-    #      on already-existing study_resources / homeworks tables
-    # Both are idempotent and safe to run on every boot.
-    if os.environ.get('FLASK_SKIP_SCHEMA_GUARD') != 'true':
-        with app.app_context():
-            _ensure_model_tables(app)
-            _ensure_file_hash_columns(app)
-            _ensure_plan_columns(app)
-            _ensure_consent_columns(app)
-            _ensure_student_access_token(app)
-            _ensure_institute_and_missing_columns(app)
-            _ensure_profile_onboarding_columns(app)
+    # --- Runtime schema safety guard (see app/schema_guards.py + drift report) ---
+    run_schema_guards(app)
+
     csrf.init_app(app)
     limiter.init_app(app)
     mail.init_app(app)
@@ -744,8 +208,10 @@ def create_app(test_config=None):
         _csp = {
             'default-src': "'self'",
             'script-src': [
+                # I4: no 'unsafe-inline' — inline scripts carry the talisman
+                # nonce (csp_nonce() in 50+ templates); modern browsers were
+                # already ignoring unsafe-inline when a nonce is present.
                 "'self'",
-                "'unsafe-inline'",
                 "https://cdn.tailwindcss.com",
                 "https://unpkg.com",
                 "https://accounts.google.com",
@@ -802,92 +268,8 @@ def create_app(test_config=None):
 
     # --- Clients ---
     
-    gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-    if gemini_key:
-        from app import extensions
-        extensions.gemini_client = genai.Client(api_key=gemini_key)
-        # S12 monkeypatch: enforce prompt size limit across all Gemini call sites
-        if extensions.gemini_client is not None:
-            _orig_generate_content = extensions.gemini_client.models.generate_content
+    init_gemini_client(app)
 
-            def _guarded_generate_content(*args, **kwargs):
-                contents = kwargs.get('contents')
-                if contents is None and len(args) >= 2:
-                    contents = args[1]
-                size = _gemini_prompt_len(contents)
-                if size > GEMINI_PROMPT_MAX_CHARS:
-                    raise GeminiPromptTooLarge(
-                        f"Prompt size {size} exceeds cap of {GEMINI_PROMPT_MAX_CHARS} chars"
-                    )
-                
-                # Ensure safety_settings are configured to control filtering thresholds
-                config = kwargs.get('config')
-                if config is None:
-                    from google.genai import types as genai_types
-                    safety_settings = [
-                        genai_types.SafetySetting(
-                            category=genai_types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                        ),
-                        genai_types.SafetySetting(
-                            category=genai_types.HarmCategory.HARM_CATEGORY_HARASSMENT,
-                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                        ),
-                        genai_types.SafetySetting(
-                            category=genai_types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
-                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                        ),
-                        genai_types.SafetySetting(
-                            category=genai_types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
-                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                        ),
-                    ]
-                    kwargs['config'] = genai_types.GenerateContentConfig(safety_settings=safety_settings)
-                elif isinstance(config, dict):
-                    if 'safety_settings' not in config:
-                        from google.genai import types as genai_types
-                        config['safety_settings'] = [
-                            genai_types.SafetySetting(
-                                category=genai_types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-                                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                            ),
-                            genai_types.SafetySetting(
-                                category=genai_types.HarmCategory.HARM_CATEGORY_HARASSMENT,
-                                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                            ),
-                            genai_types.SafetySetting(
-                                category=genai_types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
-                                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                            ),
-                            genai_types.SafetySetting(
-                                category=genai_types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
-                                threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                            ),
-                        ]
-                elif hasattr(config, 'safety_settings') and not config.safety_settings:
-                    from google.genai import types as genai_types
-                    config.safety_settings = [
-                        genai_types.SafetySetting(
-                            category=genai_types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                        ),
-                        genai_types.SafetySetting(
-                            category=genai_types.HarmCategory.HARM_CATEGORY_HARASSMENT,
-                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                        ),
-                        genai_types.SafetySetting(
-                            category=genai_types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
-                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                        ),
-                        genai_types.SafetySetting(
-                            category=genai_types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
-                            threshold=genai_types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                        ),
-                    ]
-                return _orig_generate_content(*args, **kwargs)
-
-            extensions.gemini_client.models.generate_content = _guarded_generate_content
-        
     supa_url = os.environ.get("SUPABASE_URL")
     supa_key = os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_KEY")
     if supa_url and supa_key:

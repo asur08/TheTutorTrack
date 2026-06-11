@@ -258,7 +258,9 @@ def call_gemini(
         Exception:               Gemini API errors propagate for caller to log.
     """
     import google.genai.types as genai_types
+    from app.gemini import check_prompt_size, default_safety_settings
 
+    check_prompt_size(prompt)  # replaces the old client monkeypatch (S12)
     _check_credits(user, credits)
     client = _get_client()
 
@@ -271,6 +273,7 @@ def call_gemini(
     config_kwargs: dict = {
         "temperature": temp,
         "http_options": genai_types.HttpOptions(timeout=REQUEST_TIMEOUT_MS),
+        "safety_settings": default_safety_settings(),
     }
     if system_instruction:
         config_kwargs["system_instruction"] = system_instruction
@@ -324,10 +327,14 @@ def stream_gemini(
 
     client = _get_client()
 
+    from app.gemini import check_prompt_size, default_safety_settings
+
+    check_prompt_size(prompt)
     config_kwargs: dict = {
         "temperature": temperature,
         "max_output_tokens": max_output_tokens,
         "http_options": genai_types.HttpOptions(timeout=REQUEST_TIMEOUT_MS),
+        "safety_settings": default_safety_settings(),
     }
     if system_instruction:
         config_kwargs["system_instruction"] = system_instruction

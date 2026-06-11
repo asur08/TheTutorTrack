@@ -182,3 +182,30 @@ def activate_plan(user, plan_type: str):
     if credits:                     # None means unlimited — don't cap
         user.ai_credits = max(user.ai_credits or 0, credits)
     user.credits_reset_at = datetime.datetime.utcnow()
+
+
+# ---------------------------------------------------------------------------
+# AI credit pricing policy (I6) — the single place that says what costs what.
+#
+# Rules:
+#   * Teacher-initiated generation costs credits (checked before the API
+#     call, deducted only on success — services/ai_service.py).
+#   * Per-question generation costs 1 credit per question.
+#   * Parent/assistant narrative flows are free: they are rate-limited
+#     engagement surfaces, not content factories, and parents have no
+#     upgrade path to buy credits.
+#   * Background report dispatch is free for the same reason; its cost
+#     control is the time budget, not credits.
+# Routes must reference these constants instead of hardcoding integers.
+# ---------------------------------------------------------------------------
+
+AI_CREDIT_COSTS = {
+    'quiz_generation': 1,        # teacher_content/ai_tools.py generate_ai_quiz
+    'question_per_item': 1,      # generate_ai_questions (credits = count * this)
+    'question_regenerate': 1,    # regenerate_single_question
+    'batch_analysis_draft': 1,   # teacher_content/exams.py draft route decorator
+    'ai_insight': 1,             # blueprints/api.py ai_insight
+    'parent_narrative': 0,       # parent dashboard narrative — free by policy
+    'assistant_chat': 0,         # streaming assistant — free, rate-limited
+    'report_dispatch': 0,        # monthly reports — free, time-budgeted
+}

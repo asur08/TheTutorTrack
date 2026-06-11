@@ -6,7 +6,7 @@ import os
 
 bp = Blueprint('payment', __name__, url_prefix='/payment')
 
-from app import CourseClass, FeeLedger, StudentProfile, User  # noqa: E402
+from app import CourseClass, FeeLedger, StudentProfile, User, db  # noqa: E402
 from app.helpers import safe_commit  # noqa: E402
 import logging  # noqa: E402
 
@@ -18,9 +18,9 @@ def _fire_fee_event_webhook(
 ) -> None:
     """Build fee event payload and fire to n8n. Never raises — best-effort only."""
     try:
-        student = StudentProfile.query.get(ledger.student_id)
-        course = CourseClass.query.get(ledger.class_id)
-        teacher = User.query.get(course.user_id) if course else None
+        student = db.session.get(StudentProfile, ledger.student_id)
+        course = db.session.get(CourseClass, ledger.class_id)
+        teacher = db.session.get(User, course.user_id) if course else None
         payload = {
             "event": event,
             "payment_id": payment_id,
@@ -60,7 +60,7 @@ def checkout(payment_type, item_id):
     elif payment_type == "student_fee":
         ledger = FeeLedger.query.get_or_404(item_id)
         # C-02 FIX: Verify caller owns this student's ledger
-        student = StudentProfile.query.get(ledger.student_id)
+        student = db.session.get(StudentProfile, ledger.student_id)
         if not student or str(student.parent_id) != str(current_user.id):
             abort(403)
         amount = int(ledger.amount_due * 100) # Convert to paisa
@@ -106,7 +106,7 @@ def verify():
             item_id = notes.get('item_id')
             
             if payment_type == "premium_insight":
-                child = StudentProfile.query.get(item_id)
+                child = db.session.get(StudentProfile, item_id)
                 if child:
                     child.has_deep_insight = True
                     if not safe_commit():
@@ -114,7 +114,7 @@ def verify():
                     return jsonify({"status": "success", "redirect": url_for('parent.parent_dashboard')})
                     
             elif payment_type == "student_fee":
-                ledger = FeeLedger.query.get(item_id)
+                ledger = db.session.get(FeeLedger, item_id)
                 if ledger:
                     ledger.status = "confirmed"
                     if not safe_commit():
@@ -272,7 +272,7 @@ def razorpay_webhook():
         item_id = notes.get("item_id")
 
         if payment_type == "student_fee" and item_id:
-            ledger = FeeLedger.query.get(int(item_id))
+            ledger = db.session.get(FeeLedger, int(item_id))
             if ledger and ledger.status != "confirmed":
                 ledger.status = "confirmed"
                 if safe_commit():
@@ -285,7 +285,7 @@ def razorpay_webhook():
                     logger.error("Razorpay webhook: DB commit failed for ledger %s", ledger.id)
 
         elif payment_type == "premium_insight" and item_id:
-            child = StudentProfile.query.get(int(item_id))
+            child = db.session.get(StudentProfile, int(item_id))
             if child and not child.has_deep_insight:
                 child.has_deep_insight = True
                 safe_commit()

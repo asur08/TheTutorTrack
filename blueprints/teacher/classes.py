@@ -280,7 +280,7 @@ def add_topic(course_id):
 @bp.route('/topic/<int:topic_id>/toggle', methods=['POST'])
 @login_required
 def toggle_topic(topic_id):
-    topic = Topic.query.get(topic_id)
+    topic = db.session.get(Topic, topic_id)
     if topic:
         if not DataScopingService.has_resource_access(current_user, CourseClass, topic.course_id):
             return "Unauthorized", 403
@@ -289,7 +289,7 @@ def toggle_topic(topic_id):
         return redirect(url_for('teacher.view_course', course_id=topic.course_id))
     else:
         syllabus_topic = SyllabusTopic.query.get_or_404(topic_id)
-        batch = Batch.query.get(syllabus_topic.batch_id)
+        batch = db.session.get(Batch, syllabus_topic.batch_id)
         if not batch:
             flash('Batch not found.', 'error')
             return redirect(url_for('dashboard'))
@@ -306,7 +306,7 @@ def toggle_topic(topic_id):
 @bp.route('/topic/<int:topic_id>/delete', methods=['POST'])
 @login_required
 def delete_topic(topic_id):
-    topic = Topic.query.get(topic_id)
+    topic = db.session.get(Topic, topic_id)
     if topic:
         if not DataScopingService.has_resource_access(current_user, CourseClass, topic.course_id):
             return "Unauthorized", 403
@@ -316,7 +316,7 @@ def delete_topic(topic_id):
         return redirect(url_for('teacher.view_course', course_id=course_id))
     else:
         syllabus_topic = SyllabusTopic.query.get_or_404(topic_id)
-        batch = Batch.query.get(syllabus_topic.batch_id)
+        batch = db.session.get(Batch, syllabus_topic.batch_id)
         if not batch:
             flash('Batch not found.', 'error')
             return redirect(url_for('dashboard'))

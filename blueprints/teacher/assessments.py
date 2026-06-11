@@ -39,7 +39,7 @@ def add_marks(student_id):
         flash('Invalid date format.', 'error')
         return redirect(request.referrer or url_for('dashboard'))
 
-    student = Student.query.get(student_id)
+    student = db.session.get(Student, student_id)
     if student:
         if not DataScopingService.has_resource_access(current_user, CourseClass, student.course_id):
             return "Unauthorized", 403
@@ -52,7 +52,7 @@ def add_marks(student_id):
     else:
         from app.models.assessment import Exam, Score
         student_profile = StudentProfile.query.get_or_404(student_id)
-        batch = Batch.query.get(student_profile.batch_id)
+        batch = db.session.get(Batch, student_profile.batch_id)
         if not batch:
             flash('Batch not found.', 'error')
             return redirect(url_for('dashboard'))

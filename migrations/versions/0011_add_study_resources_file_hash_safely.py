@@ -24,12 +24,12 @@ def upgrade():
     bind = op.get_bind()
     inspector = sa.inspect(bind)
 
-    columns = []
-    try:
-        columns = [c['name'] for c in inspector.get_columns('study_resources')]
-    except Exception:
-        # If introspection fails for some reason, do a best-effort add.
-        columns = []
+    # 0019 chain repair: skip when the guard-created table doesn't exist yet
+    # on a fresh database — 0019 creates it with file_hash included.
+    if 'study_resources' not in inspector.get_table_names():
+        return
+
+    columns = [c['name'] for c in inspector.get_columns('study_resources')]
 
     if 'file_hash' not in columns:
         with op.batch_alter_table('study_resources', schema=None) as batch_op:

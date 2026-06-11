@@ -106,9 +106,15 @@ class Config:
         "dev-only-local-secret-key" if not _is_production() else None  # type: ignore[assignment]
     )
 
-    def __post_init__(self) -> None:
-        if self.IS_PRODUCTION and (
-            not self.SECRET_KEY or self.SECRET_KEY == "dev-only-local-secret-key"
+    @classmethod
+    def validate(cls) -> None:
+        """Fail fast on unsafe production config. Called from create_app().
+
+        (Was a dead ``__post_init__`` — Config is not a dataclass, so it
+        never ran.)
+        """
+        if cls.IS_PRODUCTION and (
+            not cls.SECRET_KEY or cls.SECRET_KEY == "dev-only-local-secret-key"
         ):
             raise RuntimeError(
                 "FLASK_SECRET_KEY must be set to a strong random value in production. "

@@ -52,7 +52,7 @@ def student_records():
             except ValueError:
                 return jsonify({"error": "Bad Request", "message": "batchId must be an integer"}), 400
 
-            batch = Batch.query.get(batch_id)
+            batch = db.session.get(Batch, batch_id)
             if not batch:
                 return jsonify({"error": "Bad Request", "message": f"Batch with ID {batch_id} not found"}), 400
 

@@ -65,7 +65,7 @@ EXPOSE 8080
 
 # Healthcheck so orchestrators know when the app is ready
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/')" || exit 1
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/healthz')" || exit 1
 
 # Gunicorn via shared config (preload_app, post_fork pool disposal, JSON logs).
 # PORT drives the bind address in gunicorn_config.py; WEB_CONCURRENCY keeps

@@ -122,7 +122,7 @@ def student_fees():
             session['student_profile_name'] = sp.name
             
     if sp_id:
-        sp = StudentProfile.query.get(sp_id)
+        sp = db.session.get(StudentProfile, sp_id)
         target_student_id = sp.parent_id if (sp and sp.parent_id) else current_user.id
     else:
         target_student_id = current_user.id
@@ -149,7 +149,7 @@ def claim_paid(ledger_id):
             session['student_profile_name'] = sp.name
             
     if sp_id:
-        sp = StudentProfile.query.get(sp_id)
+        sp = db.session.get(StudentProfile, sp_id)
         target_student_id = sp.parent_id if (sp and sp.parent_id) else current_user.id
     else:
         target_student_id = current_user.id
@@ -173,9 +173,9 @@ def claim_paid(ledger_id):
         try:
             from app.services.payment_service import payment_service
             from app import CourseClass, User
-            course = CourseClass.query.get(record.class_id)
-            teacher = User.query.get(course.user_id) if course else None
-            student = StudentProfile.query.get(record.student_id)
+            course = db.session.get(CourseClass, record.class_id)
+            teacher = db.session.get(User, course.user_id) if course else None
+            student = db.session.get(StudentProfile, record.student_id)
             payment_service.fire_n8n_fee_event({
                 "event": "fee_claimed",
                 "payment_id": None,
@@ -522,7 +522,7 @@ def exit_class():
     if not sp_id:
         sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
     else:
-        sp = StudentProfile.query.get(sp_id)
+        sp = db.session.get(StudentProfile, sp_id)
 
     if not sp:
         flash('No class enrollment or student profile found to exit.', 'error')

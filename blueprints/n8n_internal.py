@@ -69,12 +69,12 @@ def _require_internal_token(f):
 
 def _teacher_email(course_class: CourseClass) -> str:
     """Return the teacher's email for a CourseClass."""
-    teacher = User.query.get(course_class.user_id)
+    teacher = db.session.get(User, course_class.user_id)
     return teacher.username if teacher else ""
 
 
 def _teacher_name(course_class: CourseClass) -> str:
-    user = User.query.get(course_class.user_id)
+    user = db.session.get(User, course_class.user_id)
     return user.display_name if (user and hasattr(user, "display_name")) else (
         user.username if user else "Teacher"
     )
@@ -83,7 +83,7 @@ def _teacher_name(course_class: CourseClass) -> str:
 def _parent_email(sp: StudentProfile) -> str:
     """Return the parent's email (username) for a StudentProfile, or empty string."""
     if sp.parent_id:
-        parent = User.query.get(sp.parent_id)
+        parent = db.session.get(User, sp.parent_id)
         if parent:
             return parent.username
     return ""
@@ -127,7 +127,7 @@ def overdue_fees():
     results = []
     for ledger, cc in rows:
         # Find StudentProfile linked to the same user
-        student_user = User.query.get(ledger.student_id)
+        student_user = db.session.get(User, ledger.student_id)
         sp = StudentProfile.query.filter_by(parent_id=ledger.student_id).first()
         student_name = sp.name if sp else (student_user.display_name or student_user.username if student_user else "Unknown")
         parent_email = _parent_email(sp) if sp else (student_user.username if student_user else "")
@@ -491,3 +491,42 @@ def inactive_students():
 
     logger.info("n8n /inactive-students: %d inactive for %d+ days", len(results), days)
     return jsonify({"students": results, "count": len(results), "inactive_days": days})
+
+
+# ---------------------------------------------------------------------------
+# Workflow 15 — monthly report dispatch (I9)
+# ---------------------------------------------------------------------------
+
+@n8n_internal_bp.route("/dispatch-monthly-reports", methods=["POST"])
+@_require_internal_token
+def dispatch_monthly_reports_internal():
+    """Run monthly report dispatch for one teacher, off the request path.
+
+    Body: {"teacher_id": int, "students": [{"id":..,"remark":..}, ...]?}
+
+    Returns dispatched count plus a `remaining` list when the time budget
+    (REPORT_DISPATCH_BUDGET_SECONDS) is hit — the n8n workflow re-calls with
+    {"students": remaining} until the list comes back empty.
+    """
+    from services.report_dispatch import dispatch_monthly_reports_for
+
+    data = request.get_json(silent=True) or {}
+    teacher_id = data.get("teacher_id")
+    if not teacher_id:
+        return jsonify({"success": False, "message": "teacher_id required"}), 400
+
+    teacher = db.session.get(User, int(teacher_id))
+    if not teacher or teacher.role != "teacher":
+        return jsonify({"success": False, "message": "teacher not found"}), 404
+
+    try:
+        result = dispatch_monthly_reports_for(teacher, data.get("students"))
+    except Exception:
+        logger.exception("[n8n] dispatch-monthly-reports failed for teacher %s", teacher_id)
+        return jsonify({"success": False, "message": "dispatch failed"}), 500
+
+    if result.get("error") == "no_students":
+        return jsonify({"success": True, "dispatched": 0, "remaining": [],
+                        "message": "no students for this teacher"})
+    return jsonify({"success": True, "dispatched": result["dispatched"],
+                    "remaining": result["remaining"]})

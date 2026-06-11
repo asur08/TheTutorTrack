@@ -21,6 +21,7 @@ from app import (
     Homework, HomeworkStatus, Quiz, Topic, db, supabase_client,
 )
 from app.helpers import safe_commit
+from app.plan_limits import AI_CREDIT_COSTS
 from services.ai_service import AIUnavailableError, InsufficientCreditsError, call_gemini
 
 from . import bp, logger
@@ -232,7 +233,7 @@ def generate_ai_quiz(topic_id):
         import json
         json_text = call_gemini(
             current_user, prompt,
-            credits=1,
+            credits=AI_CREDIT_COSTS['quiz_generation'],
             model_override="gemini-2.5-flash",
             response_mime_type="application/json",
         )
@@ -335,7 +336,7 @@ def generate_ai_questions():
 
         json_text = call_gemini(
             current_user, prompt,
-            credits=count,
+            credits=count * AI_CREDIT_COSTS['question_per_item'],
             model_override="gemini-2.5-flash",
             response_mime_type="application/json",
         )
@@ -472,7 +473,7 @@ def regenerate_single_question():
 
         json_text = call_gemini(
             current_user, prompt,
-            credits=1,
+            credits=AI_CREDIT_COSTS['question_regenerate'],
             model_override="gemini-2.5-flash",
             response_mime_type="application/json",
         )

@@ -20,14 +20,12 @@ def test_gemini_helper_rejects_oversized_prompt(app):
         a.gemini_generate(big)
 
 
-def test_gemini_monkeypatch_rejects_oversized(app):
+def test_ai_service_rejects_oversized(app):
+    # The client monkeypatch was replaced by an explicit cap check in
+    # services.ai_service (the canonical call path) — see app/gemini.py.
     import app as a
-    if a.gemini_client is None:
-        pytest.skip('Gemini client not configured in test env')
+    from services.ai_service import call_gemini
 
     big = 'x' * (a.GEMINI_PROMPT_MAX_CHARS + 1)
     with pytest.raises(a.GeminiPromptTooLarge):
-        a.gemini_client.models.generate_content(
-            model='gemini-3.0-flash',
-            contents=big,
-        )
+        call_gemini(None, big)

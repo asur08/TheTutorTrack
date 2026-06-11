@@ -10,13 +10,10 @@ from flask import (
 from flask_login import login_required, current_user
 from sqlalchemy.orm import joinedload
 import datetime
-import os
 
-from app import Attendance, Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, QuizAttempt, StudentBadge, StudentProfile, StudentRoster, SyllabusTopic, TestScore, Topic, db, parse_ist, send_report_email, send_smart_email, to_ist, to_utc
+from app import Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, StudentProfile, StudentRoster, SyllabusTopic, TestScore, Topic, db, parse_ist, send_smart_email, to_ist, to_utc
 from app.services import DataScopingService
-from services.ai_service import call_gemini, AIUnavailableError
 from app.helpers import safe_commit, safe_int
-from services.report_pdf import generate_monthly_report_pdf
 bp = Blueprint('teacher_api', __name__)
 
 # ---------------------------------------------------------------------------
@@ -62,7 +59,7 @@ def schedule_create():
             return jsonify({'success': False, 'message': 'Invalid batch_id format'}), 400
 
         # Verify ownership of the batch class
-        batch = Batch.query.get(batch_id)
+        batch = db.session.get(Batch, batch_id)
         if not batch:
             return jsonify({'success': False, 'message': 'Batch not found'}), 404
 
@@ -509,160 +506,12 @@ def dispatch_monthly_reports():
         # CourseClass.user_id is VARCHAR(36); User.id is INTEGER. Without
         # the cast Postgres throws: operator does not exist: character
         # varying = integer.
-        courses = DataScopingService.scope_courses(current_user).all()
-        
-        students = []
-        student_remarks = {}
-        
-        # Pull roster students
-        for c in courses:
-            for s in c.students:
-                if s not in students:
-                    students.append(s)
-                    
-        # Pull batch student profiles
-        for c in courses:
-            for b in c.batches:
-                for sp in b.students:
-                    # Avoid duplicates by name
-                    if not any(x.name == sp.name for x in students):
-                        students.append(sp)
-
-        if not students:
+        from services.report_dispatch import dispatch_monthly_reports_for
+        result = dispatch_monthly_reports_for(current_user, selected_students)
+        if result.get('error') == 'no_students':
             return jsonify({"success": False, "message": "Add a student to dispatch their monthly report"}), 400
-
-        # Filter if selected_students is provided
-        if selected_students is not None:
-            selected_ids = {int(s['id']) for s in selected_students}
-            for s in selected_students:
-                if s.get('remark'):
-                    student_remarks[int(s['id'])] = s['remark']
-            students = [s for s in students if s.id in selected_ids]
-
-        # C8: each student costs one Gemini call + WeasyPrint PDF + SMTP send.
-        # Stop before gunicorn's 120s timeout kills the worker mid-loop and
-        # report who is left so the client can re-dispatch the remainder.
-        # Long term this belongs in the existing n8n pipeline (n8n_internal).
-        import time as _time
-        budget_seconds = int(os.environ.get('REPORT_DISPATCH_BUDGET_SECONDS', '90'))
-        started_at = _time.monotonic()
-
-        dispatched = 0
-        remaining = []
-        for idx, student in enumerate(students):
-            if _time.monotonic() - started_at > budget_seconds:
-                remaining = [
-                    {"id": s.id, "name": s.name} for s in students[idx:]
-                ]
-                current_app.logger.warning(
-                    "dispatch_monthly_reports: time budget (%ss) hit after %d/%d students",
-                    budget_seconds, dispatched, len(students),
-                )
-                break
-
-            # Look up the batch this student belongs to
-            batch = Batch.query.get(student.batch_id)
-            if not batch:
-                current_app.logger.warning("Student %s has no batch, skipping", student.id)
-                continue
-
-            # Gather quiz attempts
-            attempts = QuizAttempt.query.filter(
-                QuizAttempt.student_id == student.id
-            ).all()
-            quiz_scores = [
-                round(a.score / a.total_marks * 100)
-                for a in attempts if a.total_marks and a.total_marks > 0
-            ]
-            avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
-
-            # Attendance rate (for AI prompt)
-            att_total = Attendance.query.filter(
-                Attendance.student_id == student.id
-            ).count()
-            att_present = Attendance.query.filter(
-                Attendance.student_id == student.id,
-                Attendance.is_present.is_(True),
-            ).count()
-            attendance_rate = round(att_present / att_total * 100) if att_total else 100
-
-            # Badges earned
-            earned_badges = StudentBadge.query.filter(
-                StudentBadge.student_profile_id == student.id
-            ).all()
-
-            # AI narrative
-            teacher_remark = student_remarks.get(student.id)
-            remark_str = f" Teacher's remark: {teacher_remark}." if teacher_remark else ""
-            prompt = (
-                f"Write a brief 2-3 sentence AI narrative performance report for "
-                f"{student.name}. Attendance rate: {attendance_rate}%. "
-                f"Average quiz score: {avg_quiz}%.{remark_str} "
-                f"Suggest exactly one focus area."
-            )
-
-            ai_narrative = (
-                f"Showing great progress. Focus on consistent practice "
-                f"in recent quiz topics.{remark_str}"
-            )
-            try:
-                ai_narrative = call_gemini(current_user, prompt, default_model='gemini-1.5-flash')
-            except AIUnavailableError:
-                pass
-            except Exception as e:
-                current_app.logger.warning("Gemini error in dispatch: %s", e)
-
-            # Generate PDF
-            try:
-                pdf_bytes = generate_monthly_report_pdf(
-                    student_profile=student,
-                    batch=batch,
-                    quiz_attempts=attempts,
-                    earned_badges=earned_badges,
-                    teacher=current_user,
-                    attendance_model=Attendance,
-                    db=db,
-                    ai_narrative=ai_narrative,
-                    teacher_comment=teacher_remark,
-                )
-            except Exception as e:
-                current_app.logger.error(
-                    "PDF generation failed for student %s: %s", student.id, e
-                )
-                pdf_bytes = None
-
-            # Send email with PDF attachment
-            recipient = (
-                student.parent.username
-                if student.parent
-                else student.name + "@tutortrack.ai"
-            )
-            if recipient and "@" in recipient:
-                subject = f"Monthly Report for {student.name} — TutorTrack AI"
-                if pdf_bytes:
-                    safe_name = student.name.replace(" ", "_")
-                    month_tag = datetime.date.today().strftime("%b_%Y")
-                    body_html = (
-                        f"<p>Hi,</p>"
-                        f"<p>Please find attached the monthly progress report "
-                        f"for <strong>{student.name}</strong>.</p>"
-                        f"<p>— TutorTrack AI</p>"
-                    )
-                    send_report_email(
-                        recipient,
-                        subject,
-                        body_html,
-                        pdf_bytes,
-                        f"TutorTrack_Report_{safe_name}_{month_tag}.pdf",
-                    )
-                else:
-                    # Fallback: plain text email if PDF generation fails
-                    send_smart_email(
-                        recipient, subject, 'homework_assigned',
-                        title=f"Monthly Academic Report for {student.name}",
-                        description=ai_narrative,
-                    )
-                dispatched += 1
+        dispatched = result['dispatched']
+        remaining = result['remaining']
 
         if remaining:
             return jsonify({

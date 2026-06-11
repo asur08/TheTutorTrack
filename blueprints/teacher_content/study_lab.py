@@ -117,7 +117,7 @@ def upload_resource(class_id):
     existing_resource = StudyResource.query.filter_by(file_hash=file_hash).first()
     if existing_resource:
         for target_id in target_class_ids:
-            target_class = CourseClass.query.get(target_id)
+            target_class = db.session.get(CourseClass, target_id)
             if target_class and target_class not in existing_resource.assigned_courses:
                 existing_resource.assigned_courses.append(target_class)
         if not safe_commit(
@@ -143,7 +143,7 @@ def upload_resource(class_id):
             file_hash=file_hash,
         )
         for target_id in target_class_ids:
-            target_class = CourseClass.query.get(target_id)
+            target_class = db.session.get(CourseClass, target_id)
             if target_class:
                 resource.assigned_courses.append(target_class)
 
