@@ -121,19 +121,29 @@ def draft_batch_analysis(batch_id, exam_id):
         abort(403)
 
     exam = Exam.query.get_or_404(exam_id)
-    from utils.ai_agent import draft_parent_update
+    from services.ai_service import call_gemini
 
     for student in batch.students:
         score_row = Score.query.filter_by(exam_id=exam_id, student_id=student.id).first()
         if not score_row:
             continue
-        msg = draft_parent_update(
-            student_name=student.name,
-            exam_name=exam.name,
-            score=score_row.marks_obtained,
-            total_marks=exam.total_marks,
-            topic=exam.name,
+        student_name = (student.name or "Student")[:50]
+        exam_name = (exam.name or "Assessment")[:100]
+        prompt = (
+            f"You are an empathetic tuition assistant. A student named {student_name} scored "
+            f"{score_row.marks_obtained}/{exam.total_marks} in a test called {exam_name}. "
+            f"If the score is below 60%, draft a supportive message for the parent suggesting a "
+            f"10-minute feedback call. If the score is high, draft a congratulatory note. "
+            f"Keep it under 50 words. Format: Plain Text."
         )
+        try:
+            # credits=0: @_require_ai_credits on this route already deducts.
+            msg = call_gemini(current_user, prompt, temperature=0.7)
+        except Exception as e:
+            current_app.logger.warning(
+                "draft_batch_analysis: AI draft failed for student %s: %s", student.id, e
+            )
+            continue
         if msg:
             score_row.drafted_message = msg
 

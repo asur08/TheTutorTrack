@@ -40,3 +40,23 @@ access_log_format = (
     '"status":%(s)s,"bytes":%(b)s,"referer":"%(f)s","ua":"%(a)s",'
     '"latency_ms":%(D)s}'
 )
+
+
+def post_fork(server, worker):
+    """Discard DB connections inherited from the preloaded master.
+
+    With preload_app=True the schema guards in create_app() touch db.engine
+    in the master, so its pool holds open sockets at fork time. Sharing one
+    socket across processes corrupts the wire protocol (random SSL/protocol
+    errors). dispose(close=False) drops the inherited pool without closing
+    the master's file descriptors.
+    """
+    try:
+        from wsgi import app
+        from app.extensions import db
+
+        with app.app_context():
+            db.engine.dispose(close=False)
+        worker.log.info("post_fork: disposed inherited SQLAlchemy pool")
+    except Exception as exc:  # never block worker boot on cleanup
+        worker.log.warning("post_fork: engine dispose skipped: %s", exc)

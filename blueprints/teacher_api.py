@@ -10,6 +10,7 @@ from flask import (
 from flask_login import login_required, current_user
 from sqlalchemy.orm import joinedload
 import datetime
+import os
 
 from app import Attendance, Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, QuizAttempt, StudentBadge, StudentProfile, StudentRoster, SyllabusTopic, TestScore, Topic, db, parse_ist, send_report_email, send_smart_email, to_ist, to_utc
 from app.services import DataScopingService
@@ -538,8 +539,27 @@ def dispatch_monthly_reports():
                     student_remarks[int(s['id'])] = s['remark']
             students = [s for s in students if s.id in selected_ids]
 
+        # C8: each student costs one Gemini call + WeasyPrint PDF + SMTP send.
+        # Stop before gunicorn's 120s timeout kills the worker mid-loop and
+        # report who is left so the client can re-dispatch the remainder.
+        # Long term this belongs in the existing n8n pipeline (n8n_internal).
+        import time as _time
+        budget_seconds = int(os.environ.get('REPORT_DISPATCH_BUDGET_SECONDS', '90'))
+        started_at = _time.monotonic()
+
         dispatched = 0
-        for student in students:
+        remaining = []
+        for idx, student in enumerate(students):
+            if _time.monotonic() - started_at > budget_seconds:
+                remaining = [
+                    {"id": s.id, "name": s.name} for s in students[idx:]
+                ]
+                current_app.logger.warning(
+                    "dispatch_monthly_reports: time budget (%ss) hit after %d/%d students",
+                    budget_seconds, dispatched, len(students),
+                )
+                break
+
             # Look up the batch this student belongs to
             batch = Batch.query.get(student.batch_id)
             if not batch:
@@ -643,6 +663,16 @@ def dispatch_monthly_reports():
                         description=ai_narrative,
                     )
                 dispatched += 1
+
+        if remaining:
+            return jsonify({
+                "success": True,
+                "message": (
+                    f"Dispatched {dispatched} reports before the time limit. "
+                    f"{len(remaining)} students remaining — dispatch again to continue."
+                ),
+                "remaining": remaining,
+            })
 
         return jsonify({
             "success": True,

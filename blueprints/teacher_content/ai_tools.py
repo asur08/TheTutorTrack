@@ -205,11 +205,18 @@ def _build_worksheet_pdf_payload(ai_set, batch, due_date_str: str, total_marks: 
 @bp.route('/ai/generate_quiz/<int:topic_id>', methods=['POST'])
 @login_required
 def generate_ai_quiz(topic_id):
-    topic = Topic.query.get_or_404(topic_id)
+    if current_user.role != 'teacher':
+        return jsonify({'error': 'Unauthorized'}), 403
 
+    topic = Topic.query.get_or_404(topic_id)
+    # C7 IDOR fix: Topic -> CourseClass (topic.course) must belong to caller.
+    if not topic.course or str(topic.course.user_id) != str(current_user.id):
+        return jsonify({'error': 'Unauthorized'}), 403
+
+    subject = topic.course.subject or 'Education'
     prompt = f"""
     Generate a 5-question multiple choice quiz for the topic: '{topic.name}'.
-    The subject is related to '{topic.batch.course.subject if topic.batch and topic.batch.course else 'Education'}'.
+    The subject is related to '{subject}'.
     Return ONLY a JSON list of objects with the following structure:
     [
       {{
@@ -225,6 +232,7 @@ def generate_ai_quiz(topic_id):
         import json
         json_text = call_gemini(
             current_user, prompt,
+            credits=1,
             model_override="gemini-2.5-flash",
             response_mime_type="application/json",
         )
@@ -241,6 +249,8 @@ def generate_ai_quiz(topic_id):
             return jsonify({'error': 'Failed to save quiz'}), 500
         return jsonify({'success': True, 'quiz_id': quiz.id})
 
+    except InsufficientCreditsError as e:
+        return jsonify({'error': str(e)}), 402
     except AIUnavailableError:
         return jsonify({'error': 'AI configuration missing (GEMINI_API_KEY).'}), 500
     except Exception:

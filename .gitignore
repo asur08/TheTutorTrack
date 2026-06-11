@@ -41,3 +41,5 @@ logs/
 tutortrack.db
 :memory:
 scratch/*.db
+auth_flow.log
+auth_debug.log

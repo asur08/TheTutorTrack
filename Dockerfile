@@ -67,14 +67,9 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/')" || exit 1
 
-# Gunicorn with sensible production settings
-CMD ["gunicorn", \
-     "--bind", "0.0.0.0:8080", \
-     "--workers", "4", \
-     "--threads", "2", \
-     "--timeout", "120", \
-     "--keep-alive", "5", \
-     "--log-level", "info", \
-     "--access-logfile", "-", \
-     "--error-logfile", "-", \
-     "wsgi:app"]
+# Gunicorn via shared config (preload_app, post_fork pool disposal, JSON logs).
+# PORT drives the bind address in gunicorn_config.py; WEB_CONCURRENCY keeps
+# the previous 4-worker sizing for container deployments.
+ENV PORT=8080 \
+    WEB_CONCURRENCY=4
+CMD ["gunicorn", "-c", "gunicorn_config.py", "wsgi:app"]

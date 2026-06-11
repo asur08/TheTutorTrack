@@ -118,11 +118,30 @@ def upgrade_prompt():
 
 @bp.route('/topup', methods=['POST'])
 def topup_credits():
+    import os
+
     if not current_user.is_authenticated:
         return jsonify({"error": "Unauthenticated"}), 401
-    
+
     if current_user.role != 'teacher':
         return jsonify({"error": "Forbidden: Teachers only"}), 403
+
+    # C7: this route grants credits without any payment verification. Until a
+    # Razorpay top-up flow exists, it must not run in production (the upgrade
+    # page advertises this as a paid Rs.25 pack). ALLOW_FREE_TOPUP=true keeps
+    # it usable in dev/staging/demo environments.
+    is_production = (
+        os.environ.get('FLASK_ENV') == 'production' or bool(os.environ.get('RENDER'))
+    )
+    if is_production and os.environ.get('ALLOW_FREE_TOPUP', '').lower() != 'true':
+        current_app.logger.warning(
+            "topup_credits blocked in production for user %s (no payment flow wired)",
+            current_user.id,
+        )
+        if request.is_json or request.headers.get('Accept') == 'application/json':
+            return jsonify({"error": "Top-up purchases are temporarily unavailable."}), 503
+        flash("Top-up purchases are temporarily unavailable. Please contact support.", "error")
+        return redirect(url_for('pages.upgrade_prompt'))
 
     current_user.ai_credits = (current_user.ai_credits or 0) + 50
     if not safe_commit('Successfully topped up with 50 AI credits!'):

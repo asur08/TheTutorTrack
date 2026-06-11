@@ -15,9 +15,24 @@ own transaction (avoids a separate commit inside the service).
 from __future__ import annotations
 
 import logging
+import os
+import time
 from typing import Generator, Optional
 
 logger = logging.getLogger(__name__)
+
+# --- Resilience tuning (env-overridable) -----------------------------------
+# Per-model retry count for transient errors (503/429). Total worst case is
+# bounded well under gunicorn's 120s timeout: 2 models x 2 attempts x 30s cap.
+MAX_RETRIES_PER_MODEL = int(os.environ.get("GEMINI_MAX_RETRIES", "2"))
+RETRY_BASE_DELAY_SECONDS = float(os.environ.get("GEMINI_RETRY_BASE_DELAY", "1.0"))
+REQUEST_TIMEOUT_MS = int(os.environ.get("GEMINI_REQUEST_TIMEOUT_MS", "30000"))
+# Models tried after the resolved primary model fails all retries.
+FALLBACK_MODELS = [
+    m.strip()
+    for m in os.environ.get("GEMINI_FALLBACK_MODELS", "gemini-2.0-flash").split(",")
+    if m.strip()
+]
 
 
 # ---------------------------------------------------------------------------
@@ -30,6 +45,10 @@ class AIUnavailableError(RuntimeError):
 
 class InsufficientCreditsError(ValueError):
     """User lacks enough AI credits for the requested operation."""
+
+
+class AIResponseError(RuntimeError):
+    """Gemini returned a blocked, empty, or otherwise unusable response."""
 
 
 # ---------------------------------------------------------------------------
@@ -101,6 +120,101 @@ def _deduct_credits(user, credits: int) -> None:
         user.ai_credits = max(0, user.ai_credits - credits)
 
 
+def _is_transient_error(exc: Exception) -> bool:
+    """Detect overload/quota/timeout errors worth retrying or falling back on.
+
+    The google-genai SDK does not expose structured error codes reliably,
+    so keyword-match the message.
+    """
+    msg = str(exc).lower()
+    return any(
+        kw in msg
+        for kw in (
+            "503", "429", "500", "unavailable", "resource_exhausted",
+            "overloaded", "too many requests", "quota", "deadline",
+            "timeout", "timed out", "internal error",
+        )
+    )
+
+
+def _extract_text(response) -> str:
+    """Validate a Gemini response and return its text.
+
+    Raises AIResponseError when the prompt or response was blocked by
+    safety filters or the model returned no usable candidates —
+    `response.text` is None in those cases and `.strip()` would raise
+    an opaque AttributeError.
+    """
+    text = getattr(response, "text", None)
+    if text:
+        return text.strip()
+
+    feedback = getattr(response, "prompt_feedback", None)
+    block_reason = getattr(feedback, "block_reason", None)
+    if block_reason:
+        raise AIResponseError(f"Prompt blocked by safety filter: {block_reason}")
+
+    candidates = getattr(response, "candidates", None) or []
+    finish_reason = getattr(candidates[0], "finish_reason", None) if candidates else None
+    raise AIResponseError(
+        f"Gemini returned empty response (finish_reason={finish_reason})"
+    )
+
+
+def _model_chain(primary: str) -> list[str]:
+    """Primary model first, then configured fallbacks (deduplicated)."""
+    return [primary] + [m for m in FALLBACK_MODELS if m != primary]
+
+
+def _generate_with_resilience(client, *, model: str, prompt: str, config) -> str:
+    """generate_content with per-model retries and a model fallback chain.
+
+    Transient failures (503/429/timeouts) retry with backoff, then move to
+    the next model. Safety blocks raise AIResponseError immediately —
+    another model will not unblock filtered content.
+    """
+    last_error: Optional[Exception] = None
+    for candidate_model in _model_chain(model):
+        for attempt in range(MAX_RETRIES_PER_MODEL):
+            try:
+                response = client.models.generate_content(
+                    model=candidate_model,
+                    contents=prompt,
+                    config=config,
+                )
+                return _extract_text(response)
+            except AIResponseError as exc:
+                block = "blocked by safety filter" in str(exc)
+                logger.warning(
+                    "Gemini unusable response from %s (attempt %d): %s",
+                    candidate_model, attempt + 1, exc,
+                )
+                if block:
+                    raise
+                last_error = exc
+                break  # empty response: try next model, don't re-spend retries
+            except ValueError:
+                # Deterministic caller error (e.g. GeminiPromptTooLarge from the
+                # app-level guard) — retrying or switching models cannot help.
+                raise
+            except Exception as exc:
+                last_error = exc
+                if _is_transient_error(exc) and attempt < MAX_RETRIES_PER_MODEL - 1:
+                    delay = RETRY_BASE_DELAY_SECONDS * (2 ** attempt)
+                    logger.warning(
+                        "Gemini transient error on %s (attempt %d), retrying in %.1fs: %s",
+                        candidate_model, attempt + 1, delay, exc,
+                    )
+                    time.sleep(delay)
+                    continue
+                logger.warning(
+                    "Gemini error on %s (attempt %d), moving to next model: %s",
+                    candidate_model, attempt + 1, exc,
+                )
+                break
+    raise AIResponseError(f"All Gemini models failed. Last error: {last_error}")
+
+
 # ---------------------------------------------------------------------------
 # Public API — non-streaming
 # ---------------------------------------------------------------------------
@@ -154,7 +268,10 @@ def call_gemini(
         default_temp=default_temp,
     )
 
-    config_kwargs: dict = {"temperature": temp}
+    config_kwargs: dict = {
+        "temperature": temp,
+        "http_options": genai_types.HttpOptions(timeout=REQUEST_TIMEOUT_MS),
+    }
     if system_instruction:
         config_kwargs["system_instruction"] = system_instruction
     if response_mime_type:
@@ -162,13 +279,12 @@ def call_gemini(
     if max_output_tokens:
         config_kwargs["max_output_tokens"] = max_output_tokens
 
-    response = client.models.generate_content(
+    text = _generate_with_resilience(
+        client,
         model=model,
-        contents=prompt,
+        prompt=prompt,
         config=genai_types.GenerateContentConfig(**config_kwargs),
     )
-
-    text = response.text.strip()
     _deduct_credits(user, credits)
     return text
 
@@ -211,6 +327,7 @@ def stream_gemini(
     config_kwargs: dict = {
         "temperature": temperature,
         "max_output_tokens": max_output_tokens,
+        "http_options": genai_types.HttpOptions(timeout=REQUEST_TIMEOUT_MS),
     }
     if system_instruction:
         config_kwargs["system_instruction"] = system_instruction

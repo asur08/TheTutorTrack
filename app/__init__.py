@@ -149,7 +149,19 @@ def gemini_generate(contents, *, model: str = "gemini-3.0-flash", **kwargs):
         model=model, contents=contents, **kwargs
     )
 
+# C3: lazy backward-compat singleton for `from app import app` (scripts/tests).
+# wsgi.py calls create_app() itself, so building an instance eagerly here made
+# every boot run create_app() — schema guards included — twice.
+# TODO: migrate scripts to create_app() and remove this layer.
+_default_app = None
+
+
 def __getattr__(name):
+    if name == 'app':
+        global _default_app
+        if _default_app is None:
+            _default_app = create_app()
+        return _default_app
     if name == 'gemini_client':
         from app.extensions import gemini_client
         return gemini_client
@@ -651,6 +663,21 @@ def create_app(test_config=None):
         print(f" * Using Database: {db_path}")
     
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+    # C2: Connection-pool hardening for Postgres. pool_pre_ping revalidates
+    # connections dropped by the server/pgbouncer; pool_recycle stays under
+    # typical idle-connection timeouts. Sized for gunicorn workers*threads
+    # (2x2 default) — pool_size 5 + max_overflow 5 per worker is ample.
+    # SQLite (dev/tests) is excluded: its pool classes reject these args.
+    if app.config['SQLALCHEMY_DATABASE_URI'].startswith('postgresql'):
+        app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+            'pool_pre_ping': True,
+            'pool_recycle': 280,
+            'pool_size': int(os.environ.get('DB_POOL_SIZE', '5')),
+            'max_overflow': int(os.environ.get('DB_MAX_OVERFLOW', '5')),
+            'pool_timeout': 30,
+        }
+
     app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
     
     # Mail
@@ -981,15 +1008,23 @@ def create_app(test_config=None):
 
     @app.before_request
     def log_request_info():
+        # C9: debug-level only — gunicorn/journald capture stdout; no
+        # synchronous file appends on the request path.
+        if not app.logger.isEnabledFor(logging.DEBUG):
+            return
         from flask_login import current_user
         try:
             auth_status = "authenticated" if current_user.is_authenticated else "anonymous"
-            user_info = f"user={current_user.username}, role={getattr(current_user, 'role', None)}" if current_user.is_authenticated else ""
-            with open("auth_flow.log", "a") as f:
-                f.write(f"[request] {request.method} {request.path} | {auth_status} | {user_info}\n")
+            user_info = (
+                f"user={current_user.username}, role={getattr(current_user, 'role', None)}"
+                if current_user.is_authenticated else ""
+            )
+            app.logger.debug(
+                "[request] %s %s | %s | %s",
+                request.method, request.path, auth_status, user_info,
+            )
         except Exception as e:
-            with open("auth_flow.log", "a") as f:
-                f.write(f"[request] Error in logger: {e}\n")
+            app.logger.debug("[request] Error in logger: %s", e)
 
     @app.after_request
     def add_security_headers(response):
@@ -1027,8 +1062,10 @@ def create_app(test_config=None):
             carousel_images = sorted([f for f in os.listdir(hero_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))])
             
         if current_user.is_authenticated:
-            with open("auth_debug.log", "a") as f:
-                f.write(f"[auth-debug] index route redirecting authenticated user {current_user.username} to dashboard\n")
+            app.logger.debug(
+                "[auth] index redirecting authenticated user %s to dashboard",
+                current_user.username,
+            )
             try:
                 return redirect(url_for('dashboard'))
             except Exception:
@@ -1039,13 +1076,14 @@ def create_app(test_config=None):
     def dashboard():
         from flask import redirect, url_for, flash
         if not current_user.is_authenticated:
-            with open("auth_debug.log", "a") as f:
-                f.write("[auth-debug] dashboard route redirecting unauthenticated user to login\n")
+            app.logger.debug("[auth] dashboard redirecting unauthenticated user to login")
             return redirect(url_for('auth.login'))
-            
+
         role = getattr(current_user, 'role', None)
-        with open("auth_debug.log", "a") as f:
-            f.write(f"[auth-debug] dashboard route loaded for user={current_user.username}, role={role}, is_superadmin={getattr(current_user, 'is_superadmin', None)}\n")
+        app.logger.debug(
+            "[auth] dashboard loaded for user=%s, role=%s, is_superadmin=%s",
+            current_user.username, role, getattr(current_user, 'is_superadmin', None),
+        )
         try:
             if role == 'teacher':
                 return redirect(url_for('teacher.teacher_dashboard'))
@@ -1056,12 +1094,10 @@ def create_app(test_config=None):
             elif role == 'admin':
                 return redirect(url_for('admin.admin_dashboard'))
         except Exception as e:
-            with open("auth_debug.log", "a") as f:
-                f.write(f"[auth-debug] Dashboard redirect failed for role {role}: {e}\n")
+            app.logger.error("[auth] dashboard redirect failed for role %s: %s", role, e)
             flash("Dashboard is currently unavailable. Please try again later.", "error")
-            
-        with open("auth_debug.log", "a") as f:
-            f.write(f"[auth-debug] dashboard route falling through to index for role={role}\n")
+
+        app.logger.warning("[auth] dashboard falling through to index for role=%s", role)
         return redirect(url_for('index'))
 
     @app.route('/healthz')
@@ -1205,6 +1241,8 @@ def create_app(test_config=None):
     return app
 
 
-# Default app instance for backward-compatibility with testing and script entrypoints
-app = create_app()
+# C3: the eager `app = create_app()` that lived here made every import of the
+# package build a full app (schema guards, Sentry, Gemini client) even when
+# wsgi.py was about to call create_app() itself. `from app import app` still
+# works via the lazy __getattr__ near the top of this module.
 
