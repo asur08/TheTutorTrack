@@ -72,7 +72,8 @@ def _ensure_file_hash_columns(app):
         for table, column, coltype in targets:
             if table not in existing_tables:
                 continue
-            cols = {c['name'] for c in insp.get_columns(table)}
+            cols_info = insp.get_columns(table)
+            cols = {c['name'] for c in cols_info}
             try:
                 with db.engine.begin() as conn:
                     if column not in cols:
@@ -88,10 +89,16 @@ def _ensure_file_hash_columns(app):
                             "[schema-guard] Added missing column %s.%s.", table, column
                         )
                     elif dialect == 'postgresql':
-                        # Resize column if it already exists to VARCHAR(255) in PostgreSQL
-                        conn.execute(text(
-                            f"ALTER TABLE {table} ALTER COLUMN {column} TYPE {coltype}"
-                        ))
+                        # Resize column if it already exists and is not VARCHAR(255) in PostgreSQL
+                        col_info = next(c for c in cols_info if c['name'] == column)
+                        curr_type = str(col_info['type']).upper()
+                        if "255" not in curr_type:
+                            conn.execute(text(
+                                f"ALTER TABLE {table} ALTER COLUMN {column} TYPE {coltype}"
+                            ))
+                            app.logger.warning(
+                                "[schema-guard] Altered column type for %s.%s to %s.", table, column, coltype
+                            )
             except Exception as ddl_err:  # noqa: BLE001
                 app.logger.error("[schema-guard] Failed to sync column %s.%s: %s", table, column, ddl_err)
     except Exception as e:  # noqa: BLE001
