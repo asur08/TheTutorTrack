@@ -1,12 +1,12 @@
-# Graph Report - TutorTrack AI  (2026-06-10)
+# Graph Report - TutorTrack AI  (2026-06-11)
 
 ## Corpus Check
-- 329 files · ~2,158,580 words
+- 333 files · ~2,162,029 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2892 nodes · 4123 edges · 518 communities detected
-- Extraction: 62% EXTRACTED · 38% INFERRED · 0% AMBIGUOUS · INFERRED: 1556 edges (avg confidence: 0.69)
+- 2942 nodes · 4176 edges · 537 communities detected
+- Extraction: 62% EXTRACTED · 38% INFERRED · 0% AMBIGUOUS · INFERRED: 1579 edges (avg confidence: 0.69)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -48,14 +48,14 @@
 - [[_COMMUNITY_Community 35|Community 35]]
 - [[_COMMUNITY_Community 36|Community 36]]
 - [[_COMMUNITY_Community 37|Community 37]]
-- [[_COMMUNITY_Community 38|Community 38]]
 - [[_COMMUNITY_Community 39|Community 39]]
+- [[_COMMUNITY_Community 40|Community 40]]
 - [[_COMMUNITY_Community 41|Community 41]]
 - [[_COMMUNITY_Community 42|Community 42]]
 - [[_COMMUNITY_Community 43|Community 43]]
 - [[_COMMUNITY_Community 44|Community 44]]
-- [[_COMMUNITY_Community 45|Community 45]]
-- [[_COMMUNITY_Community 46|Community 46]]
+- [[_COMMUNITY_Community 47|Community 47]]
+- [[_COMMUNITY_Community 48|Community 48]]
 - [[_COMMUNITY_Community 49|Community 49]]
 - [[_COMMUNITY_Community 50|Community 50]]
 - [[_COMMUNITY_Community 51|Community 51]]
@@ -81,7 +81,7 @@
 - [[_COMMUNITY_Community 71|Community 71]]
 - [[_COMMUNITY_Community 72|Community 72]]
 - [[_COMMUNITY_Community 73|Community 73]]
-- [[_COMMUNITY_Community 74|Community 74]]
+- [[_COMMUNITY_Community 76|Community 76]]
 - [[_COMMUNITY_Community 77|Community 77]]
 - [[_COMMUNITY_Community 78|Community 78]]
 - [[_COMMUNITY_Community 79|Community 79]]
@@ -94,7 +94,7 @@
 - [[_COMMUNITY_Community 88|Community 88]]
 - [[_COMMUNITY_Community 89|Community 89]]
 - [[_COMMUNITY_Community 90|Community 90]]
-- [[_COMMUNITY_Community 91|Community 91]]
+- [[_COMMUNITY_Community 92|Community 92]]
 - [[_COMMUNITY_Community 95|Community 95]]
 - [[_COMMUNITY_Community 96|Community 96]]
 - [[_COMMUNITY_Community 97|Community 97]]
@@ -113,16 +113,15 @@
 - [[_COMMUNITY_Community 110|Community 110]]
 - [[_COMMUNITY_Community 111|Community 111]]
 - [[_COMMUNITY_Community 112|Community 112]]
-- [[_COMMUNITY_Community 113|Community 113]]
+- [[_COMMUNITY_Community 121|Community 121]]
 - [[_COMMUNITY_Community 122|Community 122]]
-- [[_COMMUNITY_Community 123|Community 123]]
+- [[_COMMUNITY_Community 124|Community 124]]
 - [[_COMMUNITY_Community 125|Community 125]]
 - [[_COMMUNITY_Community 126|Community 126]]
-- [[_COMMUNITY_Community 127|Community 127]]
-- [[_COMMUNITY_Community 138|Community 138]]
+- [[_COMMUNITY_Community 137|Community 137]]
+- [[_COMMUNITY_Community 139|Community 139]]
 - [[_COMMUNITY_Community 140|Community 140]]
-- [[_COMMUNITY_Community 141|Community 141]]
-- [[_COMMUNITY_Community 142|Community 142]]
+- [[_COMMUNITY_Community 192|Community 192]]
 - [[_COMMUNITY_Community 193|Community 193]]
 - [[_COMMUNITY_Community 194|Community 194]]
 - [[_COMMUNITY_Community 195|Community 195]]
@@ -528,17 +527,37 @@
 - [[_COMMUNITY_Community 657|Community 657]]
 - [[_COMMUNITY_Community 658|Community 658]]
 - [[_COMMUNITY_Community 659|Community 659]]
+- [[_COMMUNITY_Community 660|Community 660]]
+- [[_COMMUNITY_Community 661|Community 661]]
+- [[_COMMUNITY_Community 662|Community 662]]
+- [[_COMMUNITY_Community 663|Community 663]]
+- [[_COMMUNITY_Community 664|Community 664]]
+- [[_COMMUNITY_Community 665|Community 665]]
+- [[_COMMUNITY_Community 666|Community 666]]
+- [[_COMMUNITY_Community 667|Community 667]]
+- [[_COMMUNITY_Community 668|Community 668]]
+- [[_COMMUNITY_Community 669|Community 669]]
+- [[_COMMUNITY_Community 670|Community 670]]
+- [[_COMMUNITY_Community 671|Community 671]]
+- [[_COMMUNITY_Community 672|Community 672]]
+- [[_COMMUNITY_Community 673|Community 673]]
+- [[_COMMUNITY_Community 674|Community 674]]
+- [[_COMMUNITY_Community 675|Community 675]]
+- [[_COMMUNITY_Community 676|Community 676]]
+- [[_COMMUNITY_Community 677|Community 677]]
+- [[_COMMUNITY_Community 678|Community 678]]
+- [[_COMMUNITY_Community 679|Community 679]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `GET()` - 249 edges
-2. `User` - 138 edges
-3. `CourseClass` - 99 edges
+1. `GET()` - 252 edges
+2. `User` - 131 edges
+3. `CourseClass` - 100 edges
 4. `safe_commit()` - 86 edges
-5. `StudentProfile` - 75 edges
+5. `StudentProfile` - 76 edges
 6. `join()` - 58 edges
 7. `Services package — report generation, PDF rendering, etc.` - 52 edges
-8. `Batch` - 48 edges
-9. `FeeLedger` - 35 edges
+8. `Batch` - 49 edges
+9. `FeeLedger` - 36 edges
 10. `has_resource_access()` - 35 edges
 
 ## Surprising Connections (you probably didn't know these)
@@ -546,66 +565,66 @@
   blueprints/teacher_api.py → app/utils.py
 - `schedule_create()` --calls--> `to_utc()`  [INFERRED]
   blueprints/teacher_api.py → app/utils.py
-- `Services package — report generation, PDF rendering, etc.` --uses--> `DataScopingService`  [INFERRED]
-  services/__init__.py → app/services/data_scoping_service.py
-- `contact_submit()` --calls--> `GET()`  [INFERRED]
-  blueprints/api.py → dashboard/app/auth/callback/route.ts
-- `delete_my_account()` --calls--> `safe_commit()`  [INFERRED]
-  blueprints/pages.py → app/helpers.py
+- `Services package — report generation, PDF rendering, etc.` --uses--> `MasterSyllabus`  [INFERRED]
+  services/__init__.py → .claude/worktrees/jolly-sinoussi-a3a1a5/app/models/curriculum.py
+- `Services package — report generation, PDF rendering, etc.` --uses--> `Plan`  [INFERRED]
+  services/__init__.py → app/models/user.py
+- `Services package — report generation, PDF rendering, etc.` --uses--> `TeacherCode`  [INFERRED]
+  services/__init__.py → app/models/user.py
 
 ## Communities
 
 ### Community 0 - "Community 0"
-Cohesion: 0.02
-Nodes (245): upgrade(), _admin_required(), approve_teacher(), delete_user(), resolve_ticket(), suspend_user(), unsuspend_user(), update_role() (+237 more)
+Cohesion: 0.01
+Nodes (263): Fix class_schedule UUID columns to integer to match batches.id and users.id PKs., upgrade(), _admin_required(), approve_teacher(), delete_user(), resolve_ticket(), suspend_user(), unsuspend_user() (+255 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.04
-Nodes (157): Inline admin gate — avoids circular import of decorator from app., Inline admin gate — avoids circular import of decorator from app., Exam, Homework, HomeworkStatus, Score, Assessment and homework routes.  Covers: add_marks, delete_homework., Attendance (+149 more)
+Cohesion: 0.03
+Nodes (160): Inline admin gate — avoids circular import of decorator from app., Inline admin gate — avoids circular import of decorator from app., AIGeneratedSet, Exam, ExamSection, GeneratedQuestion, Homework, HomeworkStatus (+152 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.05
-Nodes (94): change_password(), login(), routers/admin.py — Authentication endpoints. Identical structure to the Guesthou, Verify admin credentials and return a JWT bearer token.     The token expires af, Change the admin password. Requires a valid JWT., authenticate_admin(), change_admin_password(), create_access_token() (+86 more)
+Cohesion: 0.04
+Nodes (83): InstituteJoinRequest, InstituteTeacher, accept_invitation(), approve_request(), create_institute(), create_join_request(), _generate_join_code(), InstituteService (+75 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.04
-Nodes (82): InstituteInvitation, InstituteJoinRequest, InstituteTeacher, accept_invitation(), approve_request(), create_institute(), create_join_request(), _generate_join_code() (+74 more)
+Cohesion: 0.03
+Nodes (54): AutoFixResponse, get_failed_job_logs(), main(), ModifiedFile, run_cmd(), scan_for_files(), convert_to_webp(), initials() (+46 more)
 
 ### Community 4 - "Community 4"
 Cohesion: 0.03
-Nodes (43): AutoFixResponse, get_failed_job_logs(), main(), ModifiedFile, run_cmd(), scan_for_files(), convert_to_webp(), initials() (+35 more)
+Nodes (63): 0019 reconcile runtime guard schema  Revision ID: 1fc345757ca3 Revises: 02f6fc32, Reconcile guard-created schema into Alembic (drift report C4).      Idempotent b, upgrade(), BaseSettings, Config, get_settings(), _is_production(), config.py — All application settings loaded from environment variables. Never ha (+55 more)
 
 ### Community 5 - "Community 5"
-Cohesion: 0.03
-Nodes (78): 10. AI Integration Deep Dive, 11. Data Flow Example — Vision Grading End-to-End, 12. Feature Dependency Map, 13. Deployment Architecture, 14. Technology Decision Rationale, 15. Code Patterns & Best Practices, 16. Testing & Verification Architecture, 1. Executive Summary (+70 more)
+Cohesion: 0.04
+Nodes (70): AIResponseError, AIUnavailableError, call_gemini(), _check_credits(), _deduct_credits(), _extract_text(), _generate_with_resilience(), _get_client() (+62 more)
 
 ### Community 6 - "Community 6"
 Cohesion: 0.03
-Nodes (71): 10. Troubleshooting, 1. Prerequisites Checklist, 2. Phase 1: Meta Business Account, 3. Phase 2: WhatsApp Provider Setup, 4. Phase 3: Hetzner Server Preparation, 5. Phase 4: GitHub Secrets, 6. Phase 5: n8n Workflow Import, 7. Phase 6: Wildcard DNS for PR Previews (+63 more)
+Nodes (78): 10. AI Integration Deep Dive, 11. Data Flow Example — Vision Grading End-to-End, 12. Feature Dependency Map, 13. Deployment Architecture, 14. Technology Decision Rationale, 15. Code Patterns & Best Practices, 16. Testing & Verification Architecture, 1. Executive Summary (+70 more)
 
 ### Community 7 - "Community 7"
-Cohesion: 0.04
-Nodes (43): AIGeneratedSet, ExamSection, GeneratedQuestion, Quiz, QuizAttempt, TestRecord, TestScore, Exam, ExamSection, Score, Quiz, QuizAttempt, Homework, Ho, TestRecord, TestScore (+35 more)
+Cohesion: 0.06
+Nodes (66): change_password(), login(), routers/admin.py — Authentication endpoints. Identical structure to the Guesthou, Verify admin credentials and return a JWT bearer token.     The token expires af, Change the admin password. Requires a valid JWT., BaseModel, create_record(), delete_record() (+58 more)
 
 ### Community 8 - "Community 8"
+Cohesion: 0.03
+Nodes (71): 10. Troubleshooting, 1. Prerequisites Checklist, 2. Phase 1: Meta Business Account, 3. Phase 2: WhatsApp Provider Setup, 4. Phase 3: Hetzner Server Preparation, 5. Phase 4: GitHub Secrets, 6. Phase 5: n8n Workflow Import, 7. Phase 6: Wildcard DNS for PR Previews (+63 more)
+
+### Community 9 - "Community 9"
 Cohesion: 0.05
 Nodes (43): apiFetch(), clearErrors(), closeModal(), computeGrade(), createRecord(), deleteRecord(), fetchRecords(), getFilteredRecords() (+35 more)
 
-### Community 9 - "Community 9"
-Cohesion: 0.04
-Nodes (47): add join_code, upi_id to institutes and institute_join_requests table  Revision, upgrade(), column_exists(), downgrade(), add join code and upi id to institutes  Revision ID: 02f6fc328e67 Revises: 8dbd2, upgrade(), AIUnavailableError, _check_credits() (+39 more)
-
 ### Community 10 - "Community 10"
-Cohesion: 0.04
-Nodes (49): gemini_generate(), _gemini_prompt_len(), GeminiPromptTooLarge, _guarded_generate_content(), Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS., Best-effort character count for a Gemini ``contents`` argument., Single chokepoint for Gemini calls.      Raises ``GeminiPromptTooLarge`` if the, BaseSettings (+41 more)
-
-### Community 11 - "Community 11"
-Cohesion: 0.04
-Nodes (33): analytics(), Institute analytics routes., billing(), Institute billing management routes., app(), client(), Shared pytest fixtures.  Hits the real Flask app with a SQLite in-memory databas, Yields the Flask app with CSRF disabled and a clean SQLite DB. (+25 more)
-
-### Community 12 - "Community 12"
 Cohesion: 0.08
 Nodes (41): _create_file(), _login(), _make_batch(), _make_course(), _make_enrollment(), _make_homework(), _make_study_resource(), _make_user() (+33 more)
+
+### Community 11 - "Community 11"
+Cohesion: 0.07
+Nodes (39): authenticate_admin(), change_admin_password(), create_access_token(), decode_token(), _hash_for_bcrypt(), hash_password(), is_plain_text(), auth.py — JWT token creation/verification and admin login logic. Identical secur (+31 more)
+
+### Community 12 - "Community 12"
+Cohesion: 0.06
+Nodes (24): add join_code, upi_id to institutes and institute_join_requests table  Revision, upgrade(), column_exists(), downgrade(), add join code and upi id to institutes  Revision ID: 02f6fc328e67 Revises: 8dbd2, upgrade(), CanvaPDFOverlayUtility, CanvaPDFOverlayUtility - Universal Pixel-Perfect PDF Overlay Engine. A highly mo (+16 more)
 
 ### Community 13 - "Community 13"
 Cohesion: 0.07
@@ -625,123 +644,123 @@ Nodes (28): 10. Automated Fee Ledger, 11. Multi-Role Ecosystem, 12. Security & U
 
 ### Community 17 - "Community 17"
 Cohesion: 0.08
-Nodes (23): 1. Generate a secret on Hetzner, 2. Add to Hetzner `.env`, 3. Set in each n8n workflow, code:block1 (https://n8n.thetutortrack.com/webhook/tutortrack-fee-event), code:bash (N8N_FEE_WEBHOOK=https://n8n.thetutortrack.com/webhook/tutort), code:block3 (https://n8n.thetutortrack.com/webhook/tutortrack-sentry-aler), code:bash (python3 -c "import secrets; print(secrets.token_hex(32))"), code:bash (N8N_INTERNAL_SECRET=<paste output here>) (+15 more)
+Nodes (20): analytics(), Institute analytics routes., billing(), Institute billing management routes., dashboard(), Teacher dashboard route., fees(), Institute-level fee aggregation route. (+12 more)
 
 ### Community 18 - "Community 18"
+Cohesion: 0.08
+Nodes (23): 1. Generate a secret on Hetzner, 2. Add to Hetzner `.env`, 3. Set in each n8n workflow, code:block1 (https://n8n.thetutortrack.com/webhook/tutortrack-fee-event), code:bash (N8N_FEE_WEBHOOK=https://n8n.thetutortrack.com/webhook/tutort), code:block3 (https://n8n.thetutortrack.com/webhook/tutortrack-sentry-aler), code:bash (python3 -c "import secrets; print(secrets.token_hex(32))"), code:bash (N8N_INTERNAL_SECRET=<paste output here>) (+15 more)
+
+### Community 19 - "Community 19"
 Cohesion: 0.1
 Nodes (19): 1. Primary Directive, 2. Execution Workflow, 3. Backend (Flask), 4. Database (Supabase / Postgres), Active Implementation Plan: Institute Multi-Tenancy, Angle Tuition Center Specifics, code:python (# Before), Coding Standards & Rules (from tutortrack_constitution.md) (+11 more)
 
-### Community 19 - "Community 19"
-Cohesion: 0.12
-Nodes (16): 2026-04-26, 2026-04-27, 2026-04-28, 2026-05-19 — Landing Page Revamp & Codebase Modularization, Changelog, code:block1 (app/), code:bash (# 1. Clone), Deployment (Render) (+8 more)
-
 ### Community 20 - "Community 20"
 Cohesion: 0.12
-Nodes (16): 🚀 1. The Value Proposition, 🛠️ 2. Detailed Features by Persona, 💰 3. Subscription & Fee Structure, 🛡️ 4. Platform Stability & Hardening, 👨‍🏫 A. For Tutors (Efficiency & Insights), 🔐 Admins (Super Admin Command Centre), 🎓 B. For Students (Accountability & Achievement), 👩‍👧‍👦 C. For Parents (Transparency & Transparency) (+8 more)
+Nodes (16): 2026-04-26, 2026-04-27, 2026-04-28, 2026-05-19 — Landing Page Revamp & Codebase Modularization, Changelog, code:block1 (app/), code:bash (# 1. Clone), Deployment (Render) (+8 more)
 
 ### Community 21 - "Community 21"
 Cohesion: 0.12
 Nodes (16): 🚀 1. The Value Proposition, 🛠️ 2. Detailed Features by Persona, 💰 3. Subscription & Fee Structure, 🛡️ 4. Platform Stability & Hardening, 👨‍🏫 A. For Tutors (Efficiency & Insights), 🔐 Admins (Super Admin Command Centre), 🎓 B. For Students (Accountability & Achievement), 👩‍👧‍👦 C. For Parents (Transparency & Transparency) (+8 more)
 
 ### Community 22 - "Community 22"
+Cohesion: 0.12
+Nodes (16): 🚀 1. The Value Proposition, 🛠️ 2. Detailed Features by Persona, 💰 3. Subscription & Fee Structure, 🛡️ 4. Platform Stability & Hardening, 👨‍🏫 A. For Tutors (Efficiency & Insights), 🔐 Admins (Super Admin Command Centre), 🎓 B. For Students (Accountability & Achievement), 👩‍👧‍👦 C. For Parents (Transparency & Transparency) (+8 more)
+
+### Community 23 - "Community 23"
 Cohesion: 0.36
 Nodes (13): addSearchBox(), addSortIndicators(), enableUI(), getNthColumn(), getTable(), getTableBody(), getTableHeader(), loadColumns() (+5 more)
 
-### Community 23 - "Community 23"
-Cohesion: 0.14
-Nodes (13): 1. Overview & Core Philosophy, 2.1. Isolation of Side Effects (Decoupling), 2.2. Immutable Database Migrations, 2. Structural Principles for Regression Prevention, 3.1. Defensive Context Processors (Preventing Global Crashes), 3.2. Automated Integration & Regression Testing, 3. Implementation Blueprints, 4. The Deployment Safety Pipeline (+5 more)
-
 ### Community 24 - "Community 24"
 Cohesion: 0.14
-Nodes (13): 1. Run All Portal Audits, 2. Run Individual Portal Tests, code:bash (npx playwright test tests/portal_audits/), code:bash (# Admin Portal Only), code:bash (npx playwright show-report), 🧪 Identifying Issues, Key Bot Roles:, 🚀 Overview (+5 more)
+Nodes (13): 1. Overview & Core Philosophy, 2.1. Isolation of Side Effects (Decoupling), 2.2. Immutable Database Migrations, 2. Structural Principles for Regression Prevention, 3.1. Defensive Context Processors (Preventing Global Crashes), 3.2. Automated Integration & Regression Testing, 3. Implementation Blueprints, 4. The Deployment Safety Pipeline (+5 more)
 
 ### Community 25 - "Community 25"
 Cohesion: 0.14
 Nodes (13): 1. Run All Portal Audits, 2. Run Individual Portal Tests, code:bash (npx playwright test tests/portal_audits/), code:bash (# Admin Portal Only), code:bash (npx playwright show-report), 🧪 Identifying Issues, Key Bot Roles:, 🚀 Overview (+5 more)
 
 ### Community 26 - "Community 26"
+Cohesion: 0.14
+Nodes (13): 1. Run All Portal Audits, 2. Run Individual Portal Tests, code:bash (npx playwright test tests/portal_audits/), code:bash (# Admin Portal Only), code:bash (npx playwright show-report), 🧪 Identifying Issues, Key Bot Roles:, 🚀 Overview (+5 more)
+
+### Community 27 - "Community 27"
 Cohesion: 0.28
 Nodes (12): _login_as(), _make_parent(), _make_student_profile(), _make_teacher(), Parents can update a student profile's avatar emoji., Enforce that non-student accounts are strictly rejected with 403 on student port, Granting consent must log an immutable ConsentAuditLog record with IP and user a, Sibling selection cards payload must contain the avatar_emoji parameter. (+4 more)
 
-### Community 27 - "Community 27"
+### Community 28 - "Community 28"
 Cohesion: 0.15
 Nodes (12): 1. Backend, 2. Frontend, API Endpoints, code:block1 (TutorTrack AI/), code:bash (cd backend), code:bash (cd frontend), Field Mapping (Guesthouse → TutorTrack AI), Grade Scale (+4 more)
 
-### Community 28 - "Community 28"
+### Community 29 - "Community 29"
 Cohesion: 0.15
 Nodes (12): 1. Playwright journey, 2. Argos visual regression, 3. Schemathesis API fuzz, Adding new endpoints, code:bash (# in repo root), code:bash (pip install -r requirements.txt   # picks up schemathesis), Drift between code and spec, E2E + visual + API-fuzz testing (+4 more)
 
-### Community 29 - "Community 29"
+### Community 30 - "Community 30"
 Cohesion: 0.2
 Nodes (5): handleSubmit(), deriveCountryAndLocal(), setPhone(), classifyTier(), validatePhone()
 
-### Community 30 - "Community 30"
-Cohesion: 0.27
-Nodes (11): _make_user(), OTP verification flow tests.  Covers the /verify/<user_id> route (GET + POST) in, Create a User row with sensible defaults; override any field via kwargs., test_verify_already_verified_redirects(), test_verify_correct_otp_marks_verified(), test_verify_expired_otp_flashes_error(), test_verify_get_renders_form(), test_verify_no_otp_code_on_user() (+3 more)
-
 ### Community 31 - "Community 31"
-Cohesion: 0.23
-Nodes (11): _calc_attendance(), _calc_avg_score(), _format_badges(), _format_tests(), generate_monthly_report_pdf(), Monthly student report — HTML→PDF via WeasyPrint.  Usage:     from services.repo, Return attendance percentage for a student profile., Return average quiz score percentage. (+3 more)
-
-### Community 32 - "Community 32"
 Cohesion: 0.17
 Nodes (11): code:bash (cd frontend), code:bash (npm run dev               # Vite dev server, http://localhos), code:block3 (frontend/), code:ts (// vite.config.ts — add a proxy for live API:), Common scripts, Critical security note, Install, Layout (+3 more)
 
-### Community 33 - "Community 33"
+### Community 32 - "Community 32"
 Cohesion: 0.17
 Nodes (11): Backup & Recovery — TutorTrack AI, code:bash (# 1. Spin up a *new* database from the latest backup in Rend), Encryption keys & secrets, Mitigations, Owner, Render Postgres backups, Restore, Restore drill (quarterly) (+3 more)
 
-### Community 34 - "Community 34"
+### Community 33 - "Community 33"
 Cohesion: 0.17
 Nodes (10): 1. IDENTITY & PRIMARY DIRECTIVE, 2. THE TECH STACK, 3. THE "THREE-ACT" EXECUTION RULE, 4. STRICT SYNTAX & ARCHITECTURE RULES, 5. PENALTY DIRECTIVE, 6. COST-EFFICIENT PLANNING & SKELETON-FIRST RULE, A. Backend (Flask), B. Frontend (Next.js) (+2 more)
 
-### Community 35 - "Community 35"
+### Community 34 - "Community 34"
 Cohesion: 0.33
 Nodes (10): _login_as(), _make_teacher(), setup_master endpoint must log successful and failed privilege escalation attemp, A teacher must not be able to create schedule entries for course classes they do, File upload server must return 400 for path traversal requests., Bulk invite must reject invalid phone numbers with 400 instead of silently skipp, test_bulk_invite_phone_validation(), test_course_idor_schedule_create() (+2 more)
 
-### Community 36 - "Community 36"
+### Community 35 - "Community 35"
 Cohesion: 0.35
 Nodes (10): animateCounters(), boot(), initBentoCards(), initHero(), initPricing(), initRoleCards(), initScrollReveals(), initTestimonials() (+2 more)
 
-### Community 37 - "Community 37"
+### Community 36 - "Community 36"
 Cohesion: 0.18
 Nodes (10): 1. Key Test Suites, 2. How to Run Sentinel, 3. Visual Regression (Argos CI), 4. Maintenance, A. Navigation Crawler (`tests/sentinel-crawler.spec.ts`), B. Mobile Viewport Audit (`tests/sentinel-mobile.spec.ts`), code:bash (# Run all Sentinel tests), Continuous Integration (CI) (+2 more)
 
-### Community 38 - "Community 38"
+### Community 37 - "Community 37"
 Cohesion: 0.18
 Nodes (10): 1. IDENTITY & PRIMARY DIRECTIVE, 2. THE TECH STACK, 3. THE "THREE-ACT" EXECUTION RULE, 4. STRICT SYNTAX & ARCHITECTURE RULES, 5. PENALTY DIRECTIVE, 6. COST-EFFICIENT PLANNING & SKELETON-FIRST RULE, A. Backend (Flask), B. Frontend (Next.js) (+2 more)
 
 ### Community 39 - "Community 39"
-Cohesion: 0.31
-Nodes (8): test_custom_domain_oauth_verification(), test_generic_email_oauth_sandbox(), test_incomplete_profile_sandbox(), test_invalid_email_sandbox(), test_trusted_partner_verification(), test_unverified_email_sandbox(), evaluate_registration(), User Verification and Registration Orchestration Service.
-
-### Community 41 - "Community 41"
 Cohesion: 0.22
 Nodes (2): SidebarMenuButton(), useSidebar()
 
-### Community 42 - "Community 42"
+### Community 40 - "Community 40"
 Cohesion: 0.2
 Nodes (9): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: locator.click: Test timeout of 30000ms exceeded.), code:yaml (- main [ref=e2]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info (+1 more)
 
+### Community 41 - "Community 41"
+Cohesion: 0.2
+Nodes (9): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: locator.click: Test timeout of 30000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info (+1 more)
+
+### Community 42 - "Community 42"
+Cohesion: 0.2
+Nodes (9): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: locator.click: Test timeout of 30000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info (+1 more)
+
 ### Community 43 - "Community 43"
-Cohesion: 0.2
-Nodes (9): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: locator.click: Test timeout of 30000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info (+1 more)
-
-### Community 44 - "Community 44"
-Cohesion: 0.2
-Nodes (9): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: locator.click: Test timeout of 30000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info (+1 more)
-
-### Community 45 - "Community 45"
 Cohesion: 0.33
 Nodes (7): get_engine(), get_engine_url(), get_metadata(), Run migrations in 'offline' mode.      This configures the context with just a U, Run migrations in 'online' mode.      In this scenario we need to create an Engi, run_migrations_offline(), run_migrations_online()
 
-### Community 46 - "Community 46"
+### Community 44 - "Community 44"
 Cohesion: 0.5
 Nodes (7): _login_as(), _make_teacher(), test_create_student_conflict(), test_create_student_missing_fields(), test_create_student_success_batch(), test_create_student_success_course(), test_create_student_unauthorized()
 
-### Community 49 - "Community 49"
+### Community 47 - "Community 47"
 Cohesion: 0.22
 Nodes (8): code:block1 (Error: Bot Error: No family code found in shared state!), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+
+### Community 48 - "Community 48"
+Cohesion: 0.22
+Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+
+### Community 49 - "Community 49"
+Cohesion: 0.22
+Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- main [ref=e2]:), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 50 - "Community 50"
 Cohesion: 0.22
@@ -753,39 +772,39 @@ Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml 
 
 ### Community 52 - "Community 52"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 53 - "Community 53"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- main [ref=e2]:), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 54 - "Community 54"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (TimeoutError: page.waitForURL: Timeout 15000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 55 - "Community 55"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 56 - "Community 56"
 Cohesion: 0.22
-Nodes (8): code:block1 (TimeoutError: page.waitForURL: Timeout 15000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (TimeoutError: page.waitForSelector: Timeout 15000ms exceeded), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 57 - "Community 57"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: Bot Error: No family code found in shared state!), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 58 - "Community 58"
 Cohesion: 0.22
-Nodes (8): code:block1 (TimeoutError: page.waitForSelector: Timeout 15000ms exceeded), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 59 - "Community 59"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: Bot Error: No family code found in shared state!), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeAttached() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 60 - "Community 60"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(received).toBeGreaterThan(expected)), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 61 - "Community 61"
 Cohesion: 0.22
@@ -793,63 +812,63 @@ Nodes (8): code:block1 (Error: expect(locator).toBeAttached() failed), code:yaml
 
 ### Community 62 - "Community 62"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(received).toBeGreaterThan(expected)), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 63 - "Community 63"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeAttached() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (TimeoutError: page.waitForSelector: Timeout 15000ms exceeded), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 64 - "Community 64"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 65 - "Community 65"
 Cohesion: 0.22
-Nodes (8): code:block1 (TimeoutError: page.waitForSelector: Timeout 15000ms exceeded), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(received).toBeGreaterThan(expected)), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 66 - "Community 66"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (TimeoutError: page.waitForURL: Timeout 15000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 67 - "Community 67"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(received).toBeGreaterThan(expected)), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 68 - "Community 68"
 Cohesion: 0.22
-Nodes (8): code:block1 (TimeoutError: page.waitForURL: Timeout 15000ms exceeded.), code:yaml (- generic [active] [ref=e1]:), code:ts (1   | import { test, expect, type Page } from '@playwright/t), Error details, Instructions, Page snapshot, Test info, Test source
+Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
 ### Community 69 - "Community 69"
 Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toContainText(expected) failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
-
-### Community 70 - "Community 70"
-Cohesion: 0.22
-Nodes (8): code:block1 (Error: expect(locator).toBeVisible() failed), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
-
-### Community 71 - "Community 71"
-Cohesion: 0.22
 Nodes (8): code:block1 (Error: Bot Error: No family code found in shared state!), code:yaml (- generic [active] [ref=e1]:), code:ts (1  | import { test, expect } from '@playwright/test';), Error details, Instructions, Page snapshot, Test info, Test source
 
-### Community 72 - "Community 72"
+### Community 70 - "Community 70"
 Cohesion: 0.57
 Nodes (6): addToRemoveQueue(), dispatch(), genId(), reducer(), toast(), useToast()
 
-### Community 73 - "Community 73"
+### Community 71 - "Community 71"
 Cohesion: 0.25
 Nodes (7): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: page.goto: Test timeout of 30000ms exceeded.), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Test info, Test source
 
-### Community 74 - "Community 74"
+### Community 72 - "Community 72"
 Cohesion: 0.25
 Nodes (7): code:block1 (Test timeout of 30000ms exceeded.), code:block2 (Error: page.goto: Test timeout of 30000ms exceeded.), code:ts (1   | import { test, expect } from '@playwright/test';), Error details, Instructions, Test info, Test source
+
+### Community 73 - "Community 73"
+Cohesion: 0.38
+Nodes (6): award_badge(), check_exam_badges(), check_fee_badges(), Checks if a student earned any badges based on their exam score., Checks if a student earned any badges based on fee payment., Awards a badge to a student if they don't already have it.
+
+### Community 76 - "Community 76"
+Cohesion: 0.29
+Nodes (6): 1. Monetization Strategy: Per-Student-Per-Month (PSPM), 2. Marketing Head's Insights (Strategic Positioning), 3. Financial Layer: Automated Scaling, Technical Implications (Database Layer):, TutorTrack AI: Architectural Update (May 2026), Updated Pricing Tiers:
 
 ### Community 77 - "Community 77"
 Cohesion: 0.29
 Nodes (6): 1. Monetization Strategy: Per-Student-Per-Month (PSPM), 2. Marketing Head's Insights (Strategic Positioning), 3. Financial Layer: Automated Scaling, Technical Implications (Database Layer):, TutorTrack AI: Architectural Update (May 2026), Updated Pricing Tiers:
 
 ### Community 78 - "Community 78"
-Cohesion: 0.29
-Nodes (6): 1. Monetization Strategy: Per-Student-Per-Month (PSPM), 2. Marketing Head's Insights (Strategic Positioning), 3. Financial Layer: Automated Scaling, Technical Implications (Database Layer):, TutorTrack AI: Architectural Update (May 2026), Updated Pricing Tiers:
+Cohesion: 0.33
+Nodes (4): CurriculumMaster, MasterSyllabus, MasterSyllabus, Topic, SyllabusTopic, CurriculumMaster models., seed_database()
 
 ### Community 79 - "Community 79"
 Cohesion: 0.4
@@ -891,17 +910,17 @@ Nodes (3): Schemathesis property-based fuzz tests for /api/* and friends.  What 
 Cohesion: 0.4
 Nodes (2): Payment-related route protection tests (S2, S3, S5).  These routes were original, test_fee_record_only_owner_can_view()
 
-### Community 91 - "Community 91"
-Cohesion: 0.5
-Nodes (4): draft_parent_update(), get_ai_config(), Return (model_name, temperature) based on AI_TIER env var., Return a drafted parent message for the given score, or '' on failure.
+### Community 92 - "Community 92"
+Cohesion: 0.4
+Nodes (2): Alert(), handleSubscription()
 
 ### Community 95 - "Community 95"
 Cohesion: 0.5
 Nodes (2): CarouselNext(), useCarousel()
 
 ### Community 96 - "Community 96"
-Cohesion: 0.4
-Nodes (2): Alert(), handleSubscription()
+Cohesion: 0.5
+Nodes (3): post_fork(), Gunicorn config.  `preload_app=True` (O4 fix): the WSGI module is imported ONCE, Discard DB connections inherited from the preloaded master.      With preload_ap
 
 ### Community 97 - "Community 97"
 Cohesion: 0.5
@@ -967,45 +986,41 @@ Nodes (3): getSharedState(), readSharedState(), updateSharedState()
 Cohesion: 0.5
 Nodes (1): Page()
 
-### Community 113 - "Community 113"
+### Community 121 - "Community 121"
 Cohesion: 0.5
 Nodes (2): MobileRepairPage(), Skeleton()
 
 ### Community 122 - "Community 122"
 Cohesion: 0.67
-Nodes (1): Fix class_schedule UUID columns to integer to match batches.id and users.id PKs.
-
-### Community 123 - "Community 123"
-Cohesion: 0.67
 Nodes (2): Verify that the Content-Security-Policy header is configured correctly and white, test_csp_header_directives_and_unpkg()
 
-### Community 125 - "Community 125"
+### Community 124 - "Community 124"
 Cohesion: 0.67
 Nodes (1): PrivacyPolicy()
 
-### Community 126 - "Community 126"
+### Community 125 - "Community 125"
 Cohesion: 0.67
 Nodes (1): TermsOfService()
 
-### Community 127 - "Community 127"
+### Community 126 - "Community 126"
 Cohesion: 0.67
 Nodes (1): useIsMobile()
 
-### Community 138 - "Community 138"
+### Community 137 - "Community 137"
 Cohesion: 1.0
 Nodes (2): compare(), parse_backup_columns()
 
-### Community 140 - "Community 140"
-Cohesion: 1.0
-Nodes (1): Gunicorn config.  `preload_app=True` (O4 fix): the WSGI module is imported ONCE
-
-### Community 141 - "Community 141"
+### Community 139 - "Community 139"
 Cohesion: 1.0
 Nodes (1): TutorTrack AI - Application Entry Point  This file serves as the facade for the
 
-### Community 142 - "Community 142"
+### Community 140 - "Community 140"
 Cohesion: 1.0
 Nodes (1): Bare extension instances — no app binding.  Every extension is created here with
+
+### Community 192 - "Community 192"
+Cohesion: 1.0
+Nodes (1): Fail fast on unsafe production config. Called from create_app().          (Was a
 
 ### Community 193 - "Community 193"
 Cohesion: 1.0
@@ -1693,952 +1708,1032 @@ Nodes (1): Institute, InstituteTeacher, InstituteInvitation, and InstituteJoinRe
 
 ### Community 426 - "Community 426"
 Cohesion: 1.0
-Nodes (1): Service to handle Institute subscriptions and plan activations.
+Nodes (1): Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS.
 
 ### Community 427 - "Community 427"
 Cohesion: 1.0
-Nodes (1): Activate or upgrade the subscription plan for an institute and replenish admin c
+Nodes (1): Best-effort character count for a Gemini ``contents`` argument.
 
 ### Community 428 - "Community 428"
 Cohesion: 1.0
-Nodes (1): Service to handle Institute operations, teacher memberships, invitations, and jo
+Nodes (1): Single chokepoint for Gemini calls.      Raises ``GeminiPromptTooLarge`` if the
 
 ### Community 429 - "Community 429"
 Cohesion: 1.0
-Nodes (1): Generate a short unique join code like ANG-4K7M from the institute name.
+Nodes (1): Return ``(model_name, temperature)`` based on user tier.
 
 ### Community 430 - "Community 430"
 Cohesion: 1.0
-Nodes (1): Generate a join code guaranteed unique in the DB.
+Nodes (1): Service to handle Institute subscriptions and plan activations.
 
 ### Community 431 - "Community 431"
 Cohesion: 1.0
-Nodes (1): Create a new institute, set up the admin user as coordinator, and assign fields.
+Nodes (1): Activate or upgrade the subscription plan for an institute and replenish admin c
 
 ### Community 432 - "Community 432"
 Cohesion: 1.0
-Nodes (1): Generate a new join code for an institute (invalidates old one).
+Nodes (1): Service to handle Institute operations, teacher memberships, invitations, and jo
 
 ### Community 433 - "Community 433"
 Cohesion: 1.0
-Nodes (1): Submit a join request using an institute code.         Returns (success, message
+Nodes (1): Generate a short unique join code like ANG-4K7M from the institute name.
 
 ### Community 434 - "Community 434"
 Cohesion: 1.0
-Nodes (1): Approve a join request — creates InstituteTeacher membership.
+Nodes (1): Generate a join code guaranteed unique in the DB.
 
 ### Community 435 - "Community 435"
 Cohesion: 1.0
-Nodes (1): Reject a join request.
+Nodes (1): Create a new institute, set up the admin user as coordinator, and assign fields.
 
 ### Community 436 - "Community 436"
 Cohesion: 1.0
-Nodes (1): Create a token-based invitation for a teacher to join the institute.
+Nodes (1): Generate a new join code for an institute (invalidates old one).
 
 ### Community 437 - "Community 437"
 Cohesion: 1.0
-Nodes (1): Validate invitation token and link the user to the institute.
+Nodes (1): Submit a join request using an institute code.         Returns (success, message
 
 ### Community 438 - "Community 438"
 Cohesion: 1.0
-Nodes (1): Validate join code and map the teacher directly to the institute.
+Nodes (1): Approve a join request — creates InstituteTeacher membership.
 
 ### Community 439 - "Community 439"
 Cohesion: 1.0
-Nodes (1): Remove a teacher from the institute and update their user record.
+Nodes (1): Reject a join request.
 
 ### Community 440 - "Community 440"
 Cohesion: 1.0
-Nodes (1): User Verification and Registration Orchestration Service.
+Nodes (1): Create a token-based invitation for a teacher to join the institute.
 
 ### Community 441 - "Community 441"
 Cohesion: 1.0
-Nodes (1): Processes new teacher registrations, evaluates risks, and assigns account status
+Nodes (1): Validate invitation token and link the user to the institute.
 
 ### Community 442 - "Community 442"
 Cohesion: 1.0
-Nodes (1): Service layer modules.
+Nodes (1): Validate join code and map the teacher directly to the institute.
 
 ### Community 443 - "Community 443"
 Cohesion: 1.0
-Nodes (1): Service to scope database queries based on solo vs multi-tenancy context.
+Nodes (1): Remove a teacher from the institute and update their user record.
 
 ### Community 444 - "Community 444"
 Cohesion: 1.0
-Nodes (1): Scope CourseClass query to user's institute or individual courses.
+Nodes (1): User Verification and Registration Orchestration Service.
 
 ### Community 445 - "Community 445"
 Cohesion: 1.0
-Nodes (1): Scope Batch query to user's institute or individual batches.
+Nodes (1): Processes new teacher registrations, evaluates risks, and assigns account status
 
 ### Community 446 - "Community 446"
 Cohesion: 1.0
-Nodes (1): Scope StudentProfile query to user's institute or individual students.
+Nodes (1): Service layer modules.
 
 ### Community 447 - "Community 447"
 Cohesion: 1.0
-Nodes (1): Scope FeeLedger query to user's institute or individual finance records.
+Nodes (1): Service to scope database queries based on solo vs multi-tenancy context.
 
 ### Community 448 - "Community 448"
 Cohesion: 1.0
-Nodes (1): Scope Attendance query to user's institute or individual attendance records.
+Nodes (1): Scope CourseClass query to user's institute or individual courses.
 
 ### Community 449 - "Community 449"
 Cohesion: 1.0
-Nodes (1): Scope Exam query to user's institute or individual exams.
+Nodes (1): Scope Batch query to user's institute or individual batches.
 
 ### Community 450 - "Community 450"
 Cohesion: 1.0
-Nodes (1): Scope Score query to user's institute or individual scores.
+Nodes (1): Scope StudentProfile query to user's institute or individual students.
 
 ### Community 451 - "Community 451"
 Cohesion: 1.0
-Nodes (1): Scope Homework query to user's institute or individual homeworks.
+Nodes (1): Scope FeeLedger query to user's institute or individual finance records.
 
 ### Community 452 - "Community 452"
 Cohesion: 1.0
-Nodes (1): Check if user has access to a specific database resource.
+Nodes (1): Scope Attendance query to user's institute or individual attendance records.
 
 ### Community 453 - "Community 453"
 Cohesion: 1.0
-Nodes (1): Shared pytest fixtures.  Hits the real Flask app with a SQLite in-memory databas
+Nodes (1): Scope Exam query to user's institute or individual exams.
 
 ### Community 454 - "Community 454"
 Cohesion: 1.0
-Nodes (1): Yields the Flask app with CSRF disabled and a clean SQLite DB.
+Nodes (1): Scope Score query to user's institute or individual scores.
 
 ### Community 455 - "Community 455"
 Cohesion: 1.0
-Nodes (1): Enforce that non-student accounts are strictly rejected with 403 on student port
+Nodes (1): Scope Homework query to user's institute or individual homeworks.
 
 ### Community 456 - "Community 456"
 Cohesion: 1.0
-Nodes (1): Granting consent must log an immutable ConsentAuditLog record with IP and user a
+Nodes (1): Check if user has access to a specific database resource.
 
 ### Community 457 - "Community 457"
 Cohesion: 1.0
-Nodes (1): Sibling selection cards payload must contain the avatar_emoji parameter.
+Nodes (1): Shared pytest fixtures.  Hits the real Flask app with a SQLite in-memory databas
 
 ### Community 458 - "Community 458"
 Cohesion: 1.0
-Nodes (1): Parents can update a student profile's avatar emoji.
+Nodes (1): Yields the Flask app with CSRF disabled and a clean SQLite DB.
 
 ### Community 459 - "Community 459"
 Cohesion: 1.0
-Nodes (1): Tests for multi-tenancy services, decorators, and plan limits.
+Nodes (1): Enforce that non-student accounts are strictly rejected with 403 on student port
 
 ### Community 460 - "Community 460"
 Cohesion: 1.0
-Nodes (1): Register temporary test routes to exercise institute decorators.
+Nodes (1): Granting consent must log an immutable ConsentAuditLog record with IP and user a
 
 ### Community 461 - "Community 461"
 Cohesion: 1.0
-Nodes (1): Generates a dummy PDF acting as our static Canva background template in-memory.
+Nodes (1): Sibling selection cards payload must contain the avatar_emoji parameter.
 
 ### Community 462 - "Community 462"
 Cohesion: 1.0
-Nodes (1): Gupshup webhook signature check must raise ValueError if secret is missing.
+Nodes (1): Parents can update a student profile's avatar emoji.
 
 ### Community 463 - "Community 463"
 Cohesion: 1.0
-Nodes (1): setup_master endpoint must log successful and failed privilege escalation attemp
+Nodes (1): Tests for multi-tenancy services, decorators, and plan limits.
 
 ### Community 464 - "Community 464"
 Cohesion: 1.0
-Nodes (1): A teacher must not be able to create schedule entries for course classes they do
+Nodes (1): Register temporary test routes to exercise institute decorators.
 
 ### Community 465 - "Community 465"
 Cohesion: 1.0
-Nodes (1): File upload server must return 400 for path traversal requests.
+Nodes (1): Generates a dummy PDF acting as our static Canva background template in-memory.
 
 ### Community 466 - "Community 466"
 Cohesion: 1.0
-Nodes (1): Bulk invite must reject invalid phone numbers with 400 instead of silently skipp
+Nodes (1): Gupshup webhook signature check must raise ValueError if secret is missing.
 
 ### Community 467 - "Community 467"
 Cohesion: 1.0
-Nodes (1): Schemathesis property-based fuzz tests for /api/* and friends.  What this catche
+Nodes (1): setup_master endpoint must log successful and failed privilege escalation attemp
 
 ### Community 468 - "Community 468"
 Cohesion: 1.0
-Nodes (1): One property-based test per (method, path) combination.      Schemathesis genera
+Nodes (1): A teacher must not be able to create schedule entries for course classes they do
 
 ### Community 469 - "Community 469"
 Cohesion: 1.0
-Nodes (1): Tests for Phase 3: Institute blueprint and routing views.
+Nodes (1): File upload server must return 400 for path traversal requests.
 
 ### Community 470 - "Community 470"
 Cohesion: 1.0
-Nodes (1): Verify that unauthenticated users are redirected to login.
+Nodes (1): Bulk invite must reject invalid phone numbers with 400 instead of silently skipp
 
 ### Community 471 - "Community 471"
 Cohesion: 1.0
-Nodes (1): Verify that teachers without admin permissions receive Forbidden (403 or redirec
+Nodes (1): Schemathesis property-based fuzz tests for /api/* and friends.  What this catche
 
 ### Community 472 - "Community 472"
 Cohesion: 1.0
-Nodes (1): Verify that institute admin can access the dashboard.
+Nodes (1): One property-based test per (method, path) combination.      Schemathesis genera
 
 ### Community 473 - "Community 473"
 Cohesion: 1.0
-Nodes (1): Verify listing teachers and sending an invitation works.
+Nodes (1): Tests for Phase 3: Institute blueprint and routing views.
 
 ### Community 474 - "Community 474"
 Cohesion: 1.0
-Nodes (1): Verify removing a teacher from the institute.
+Nodes (1): Verify that unauthenticated users are redirected to login.
 
 ### Community 475 - "Community 475"
 Cohesion: 1.0
-Nodes (1): Verify accepting an invitation link while unauthenticated.
+Nodes (1): Verify that teachers without admin permissions receive Forbidden (403 or redirec
 
 ### Community 476 - "Community 476"
 Cohesion: 1.0
-Nodes (1): Verify accepting an invitation link while authenticated.
+Nodes (1): Verify that institute admin can access the dashboard.
 
 ### Community 477 - "Community 477"
 Cohesion: 1.0
-Nodes (1): Verify updating institute settings.
+Nodes (1): Verify listing teachers and sending an invitation works.
 
 ### Community 478 - "Community 478"
 Cohesion: 1.0
-Nodes (1): Verify billing and analytics views load correctly.
+Nodes (1): Verify removing a teacher from the institute.
 
 ### Community 479 - "Community 479"
 Cohesion: 1.0
-Nodes (1): Tests for Phase 4 & 5: Multi-tenant data scoping and authorization checks.
+Nodes (1): Verify accepting an invitation link while unauthenticated.
 
 ### Community 480 - "Community 480"
 Cohesion: 1.0
-Nodes (1): Verify that solo teachers (no institute) only see/access their own resources.
+Nodes (1): Verify accepting an invitation link while authenticated.
 
 ### Community 481 - "Community 481"
 Cohesion: 1.0
-Nodes (1): Verify that teachers in the same institute can access each other's scoped resour
+Nodes (1): Verify updating institute settings.
 
 ### Community 482 - "Community 482"
 Cohesion: 1.0
-Nodes (1): Verify that a teacher in Inst 1 cannot access Inst 2 resources.
+Nodes (1): Verify billing and analytics views load correctly.
 
 ### Community 483 - "Community 483"
 Cohesion: 1.0
-Nodes (1): Verify that a teacher in Inst 2 cannot access Inst 1 resources.
+Nodes (1): Tests for Phase 4 & 5: Multi-tenant data scoping and authorization checks.
 
 ### Community 484 - "Community 484"
 Cohesion: 1.0
-Nodes (1): Verify scoping rules propagate down to Batches and Students.
+Nodes (1): Verify that solo teachers (no institute) only see/access their own resources.
 
 ### Community 485 - "Community 485"
 Cohesion: 1.0
-Nodes (1): CanvaPDFOverlayUtility - Universal Pixel-Perfect PDF Overlay Engine. A highly mo
+Nodes (1): Verify that teachers in the same institute can access each other's scoped resour
 
 ### Community 486 - "Community 486"
 Cohesion: 1.0
-Nodes (1): Universal PDF engine that overlays dynamic ReportLab flowable layers     directl
+Nodes (1): Verify that a teacher in Inst 1 cannot access Inst 2 resources.
 
 ### Community 487 - "Community 487"
 Cohesion: 1.0
-Nodes (1): Initialize the overlay engine.          :param template_source: File path (str)
+Nodes (1): Verify that a teacher in Inst 2 cannot access Inst 1 resources.
 
 ### Community 488 - "Community 488"
 Cohesion: 1.0
-Nodes (1): Generate the dynamic transparent text layer and merge it on top of the Canva tem
+Nodes (1): Verify scoping rules propagate down to Batches and Students.
 
 ### Community 489 - "Community 489"
 Cohesion: 1.0
-Nodes (1): Read source template into memory bytes with robust fallback if file path does no
+Nodes (1): Return (model_name, temperature) based on AI_TIER env var.
 
 ### Community 490 - "Community 490"
 Cohesion: 1.0
-Nodes (1): Build and return custom styles mapping, programmatically enforcing typography ru
+Nodes (1): Return a drafted parent message for the given score, or '' on failure.
 
 ### Community 491 - "Community 491"
 Cohesion: 1.0
-Nodes (1): Convert payload story instructions into dynamic ReportLab Flowable objects.
+Nodes (1): CanvaPDFOverlayUtility - Universal Pixel-Perfect PDF Overlay Engine. A highly mo
 
 ### Community 492 - "Community 492"
 Cohesion: 1.0
-Nodes (1): Merge dynamic ReportLab transparent PDF bytes page-by-page on top of Canva PDF b
+Nodes (1): Universal PDF engine that overlays dynamic ReportLab flowable layers     directl
 
 ### Community 493 - "Community 493"
 Cohesion: 1.0
-Nodes (1): Trigger the DesignBot using the last URL from shared state.
+Nodes (1): Initialize the overlay engine.          :param template_source: File path (str)
 
 ### Community 494 - "Community 494"
 Cohesion: 1.0
-Nodes (1): AI Service — single entry point for all Gemini API calls.  Consolidates direct g
+Nodes (1): Generate the dynamic transparent text layer and merge it on top of the Canva tem
 
 ### Community 495 - "Community 495"
 Cohesion: 1.0
-Nodes (1): gemini_client not configured (GEMINI_API_KEY missing).
+Nodes (1): Read source template into memory bytes with robust fallback if file path does no
 
 ### Community 496 - "Community 496"
 Cohesion: 1.0
-Nodes (1): User lacks enough AI credits for the requested operation.
+Nodes (1): Build and return custom styles mapping, programmatically enforcing typography ru
 
 ### Community 497 - "Community 497"
 Cohesion: 1.0
-Nodes (1): Return app-level gemini_client or raise AIUnavailableError.
+Nodes (1): Convert payload story instructions into dynamic ReportLab Flowable objects.
 
 ### Community 498 - "Community 498"
 Cohesion: 1.0
-Nodes (1): Resolve model and temperature with this priority:     1. Explicit caller overrid
+Nodes (1): Merge dynamic ReportLab transparent PDF bytes page-by-page on top of Canva PDF b
 
 ### Community 499 - "Community 499"
 Cohesion: 1.0
-Nodes (1): Raise InsufficientCreditsError if user has fewer credits than required.
+Nodes (1): Trigger the DesignBot using the last URL from shared state.
 
 ### Community 500 - "Community 500"
 Cohesion: 1.0
-Nodes (1): Subtract credits from user.ai_credits in-place (best-effort).      Caller must s
+Nodes (1): AI Service — single entry point for all Gemini API calls.  Consolidates direct g
 
 ### Community 501 - "Community 501"
 Cohesion: 1.0
-Nodes (1): Make a single non-streaming Gemini call.      Args:         user:
+Nodes (1): gemini_client not configured (GEMINI_API_KEY missing).
 
 ### Community 502 - "Community 502"
 Cohesion: 1.0
-Nodes (1): Streaming Gemini call for real-time text output (platform assistant).      No us
+Nodes (1): User lacks enough AI credits for the requested operation.
 
 ### Community 503 - "Community 503"
 Cohesion: 1.0
-Nodes (1): Enrollment Service — single source of truth for all student enrollment operation
+Nodes (1): Return app-level gemini_client or raise AIUnavailableError.
 
 ### Community 504 - "Community 504"
 Cohesion: 1.0
-Nodes (1): Create a new StudentProfile in *batch* on behalf of *teacher*.      Returns:
+Nodes (1): Resolve model and temperature with this priority:     1. Explicit caller overrid
 
 ### Community 505 - "Community 505"
 Cohesion: 1.0
-Nodes (1): Create a new Student in the legacy *course* model on behalf of *teacher*.      R
+Nodes (1): Raise InsufficientCreditsError if user has fewer credits than required.
 
 ### Community 506 - "Community 506"
 Cohesion: 1.0
-Nodes (1): Parse a CSV upload and batch-create StudentProfiles.      CSV format: column 0 =
+Nodes (1): Subtract credits from user.ai_credits in-place (best-effort).      Caller must s
 
 ### Community 507 - "Community 507"
 Cohesion: 1.0
-Nodes (1): Link a registered student User to *batch* via their unique student_code.      Cr
+Nodes (1): Make a single non-streaming Gemini call.      Args:         user:
 
 ### Community 508 - "Community 508"
 Cohesion: 1.0
-Nodes (1): Approve a pending Enrollment request owned by *teacher*.      Returns:         (
+Nodes (1): Streaming Gemini call for real-time text output (platform assistant).      No us
 
 ### Community 509 - "Community 509"
 Cohesion: 1.0
-Nodes (1): Reject (delete) a pending Enrollment request owned by *teacher*.      Returns:
+Nodes (1): Enrollment Service — single source of truth for all student enrollment operation
 
 ### Community 510 - "Community 510"
 Cohesion: 1.0
-Nodes (1): Remove a student from the teacher's roster.      Tries StudentProfile → Student
+Nodes (1): Create a new StudentProfile in *batch* on behalf of *teacher*.      Returns:
 
 ### Community 511 - "Community 511"
 Cohesion: 1.0
-Nodes (1): Create a StudentProfile during WhatsApp onboarding, after the parent     account
+Nodes (1): Create a new Student in the legacy *course* model on behalf of *teacher*.      R
 
 ### Community 512 - "Community 512"
 Cohesion: 1.0
-Nodes (1): Trigger the DesignBot using the last URL from shared state.
+Nodes (1): Parse a CSV upload and batch-create StudentProfiles.      CSV format: column 0 =
 
 ### Community 513 - "Community 513"
 Cohesion: 1.0
-Nodes (1): OTP verification. Rate-limit attached at blueprint registration.
+Nodes (1): Link a registered student User to *batch* via their unique student_code.      Cr
 
 ### Community 514 - "Community 514"
 Cohesion: 1.0
-Nodes (1): Email/password and student-PIN login. Rate-limits attached at registration.
+Nodes (1): Approve a pending Enrollment request owned by *teacher*.      Returns:         (
 
 ### Community 515 - "Community 515"
 Cohesion: 1.0
-Nodes (1): Send a 6-digit OTP via WhatsApp to a registered parent phone.
+Nodes (1): Reject (delete) a pending Enrollment request owned by *teacher*.      Returns:
 
 ### Community 516 - "Community 516"
 Cohesion: 1.0
-Nodes (1): Verify OTP and log the parent in, linking any unlinked student profiles.
+Nodes (1): Remove a student from the teacher's roster.      Tries StudentProfile → Student
 
 ### Community 517 - "Community 517"
 Cohesion: 1.0
-Nodes (1): Triggered by the teacher to send invites to multiple phone numbers at once.
+Nodes (1): Create a StudentProfile during WhatsApp onboarding, after the parent     account
 
 ### Community 518 - "Community 518"
 Cohesion: 1.0
-Nodes (1): Verify Gupshup webhook signature using HMAC-SHA256.
+Nodes (1): Trigger the DesignBot using the last URL from shared state.
 
 ### Community 519 - "Community 519"
 Cohesion: 1.0
-Nodes (1): Send a reply back to a parent via Gupshup (convenience wrapper).
+Nodes (1): OTP verification. Rate-limit attached at blueprint registration.
 
 ### Community 520 - "Community 520"
 Cohesion: 1.0
-Nodes (1): Gupshup hits this endpoint when a parent replies.     GET — Gupshup URL verifica
+Nodes (1): Email/password and student-PIN login. Rate-limits attached at registration.
 
 ### Community 521 - "Community 521"
 Cohesion: 1.0
-Nodes (1): Institute admin views all pending join requests.
+Nodes (1): Send a 6-digit OTP via WhatsApp to a registered parent phone.
 
 ### Community 522 - "Community 522"
 Cohesion: 1.0
-Nodes (1): Approve a teacher's join request.
+Nodes (1): Verify OTP and log the parent in, linking any unlinked student profiles.
 
 ### Community 523 - "Community 523"
 Cohesion: 1.0
-Nodes (1): Reject a teacher's join request.
+Nodes (1): Triggered by the teacher to send invites to multiple phone numbers at once.
 
 ### Community 524 - "Community 524"
 Cohesion: 1.0
-Nodes (1): Regenerate the institute join code (invalidates old one).
+Nodes (1): Verify Gupshup webhook signature using HMAC-SHA256.
 
 ### Community 525 - "Community 525"
 Cohesion: 1.0
-Nodes (1): Email the institute admin when a teacher requests to join.
+Nodes (1): Send a reply back to a parent via Gupshup (convenience wrapper).
 
 ### Community 526 - "Community 526"
 Cohesion: 1.0
-Nodes (1): Email the teacher about their join request outcome.
+Nodes (1): Gupshup hits this endpoint when a parent replies.     GET — Gupshup URL verifica
 
 ### Community 527 - "Community 527"
 Cohesion: 1.0
-Nodes (1): Idempotent runtime guard: ensure all new multi-tenancy/institute columns      an
+Nodes (1): Institute admin views all pending join requests.
 
 ### Community 528 - "Community 528"
 Cohesion: 1.0
-Nodes (1): Remove a teacher from the institute and update their user record.
+Nodes (1): Approve a teacher's join request.
 
 ### Community 529 - "Community 529"
 Cohesion: 1.0
-Nodes (1): API version of remind_fee for AJAX calls if needed.
+Nodes (1): Reject a teacher's join request.
 
 ### Community 530 - "Community 530"
 Cohesion: 1.0
-Nodes (1): OTP verification. Rate-limit attached at blueprint registration.
+Nodes (1): Regenerate the institute join code (invalidates old one).
 
 ### Community 531 - "Community 531"
 Cohesion: 1.0
-Nodes (1): Email/password and student-PIN login. Rate-limits attached at registration.
+Nodes (1): Email the institute admin when a teacher requests to join.
 
 ### Community 532 - "Community 532"
 Cohesion: 1.0
-Nodes (1): Send a 6-digit OTP via WhatsApp to a registered parent phone.
+Nodes (1): Email the teacher about their join request outcome.
 
 ### Community 533 - "Community 533"
 Cohesion: 1.0
-Nodes (1): Verify OTP and log the parent in, linking any unlinked student profiles.
+Nodes (1): Idempotent runtime guard: ensure all new multi-tenancy/institute columns      an
 
 ### Community 534 - "Community 534"
 Cohesion: 1.0
-Nodes (1): Syllabus overview — displays global syllabus tracker metrics and batch breakdown
+Nodes (1): Remove a teacher from the institute and update their user record.
 
 ### Community 535 - "Community 535"
 Cohesion: 1.0
-Nodes (1): Download all students across all classes as CSV. Gated to Pro plan+.
+Nodes (1): gemini_client not configured (GEMINI_API_KEY missing).
 
 ### Community 536 - "Community 536"
 Cohesion: 1.0
-Nodes (1): Reject open-redirect targets.
+Nodes (1): User lacks enough AI credits for the requested operation.
 
 ### Community 537 - "Community 537"
 Cohesion: 1.0
-Nodes (1): Create a new institute, set up the admin user as coordinator, and assign fields.
+Nodes (1): Return app-level gemini_client or raise AIUnavailableError.
 
 ### Community 538 - "Community 538"
 Cohesion: 1.0
-Nodes (1): Create a token-based invitation for a teacher to join the institute.
+Nodes (1): Resolve model and temperature with this priority:     1. Explicit caller overrid
 
 ### Community 539 - "Community 539"
 Cohesion: 1.0
-Nodes (1): Validate invitation token and link the user to the institute.
+Nodes (1): Raise InsufficientCreditsError if user has fewer credits than required.
 
 ### Community 540 - "Community 540"
 Cohesion: 1.0
-Nodes (1): Remove a teacher from the institute and update their user record.
+Nodes (1): Subtract credits from user.ai_credits in-place (best-effort).      Caller must s
 
 ### Community 541 - "Community 541"
 Cohesion: 1.0
-Nodes (1): Register temporary test routes to exercise institute decorators.
+Nodes (1): Make a single non-streaming Gemini call.      Args:         user:
 
 ### Community 542 - "Community 542"
 Cohesion: 1.0
-Nodes (1): Gupshup webhook signature check must raise ValueError if secret is missing.
+Nodes (1): Streaming Gemini call for real-time text output (platform assistant).      No us
 
 ### Community 543 - "Community 543"
 Cohesion: 1.0
-Nodes (1): setup_master endpoint must log successful and failed privilege escalation attemp
+Nodes (1): API version of remind_fee for AJAX calls if needed.
 
 ### Community 544 - "Community 544"
 Cohesion: 1.0
-Nodes (1): A teacher must not be able to create schedule entries for course classes they do
+Nodes (1): OTP verification. Rate-limit attached at blueprint registration.
 
 ### Community 545 - "Community 545"
 Cohesion: 1.0
-Nodes (1): File upload server must return 400 for path traversal requests.
+Nodes (1): Email/password and student-PIN login. Rate-limits attached at registration.
 
 ### Community 546 - "Community 546"
 Cohesion: 1.0
-Nodes (1): Bulk invite must reject invalid phone numbers with 400 instead of silently skipp
+Nodes (1): Send a 6-digit OTP via WhatsApp to a registered parent phone.
 
 ### Community 547 - "Community 547"
 Cohesion: 1.0
-Nodes (1): Verify that unauthenticated users are redirected to login.
+Nodes (1): Verify OTP and log the parent in, linking any unlinked student profiles.
 
 ### Community 548 - "Community 548"
 Cohesion: 1.0
-Nodes (1): Verify that teachers without admin permissions receive Forbidden (403 or redirec
+Nodes (1): Syllabus overview — displays global syllabus tracker metrics and batch breakdown
 
 ### Community 549 - "Community 549"
 Cohesion: 1.0
-Nodes (1): Verify that institute admin can access the dashboard.
+Nodes (1): Download all students across all classes as CSV. Gated to Pro plan+.
 
 ### Community 550 - "Community 550"
 Cohesion: 1.0
-Nodes (1): Verify listing teachers and sending an invitation works.
+Nodes (1): Reject open-redirect targets.
 
 ### Community 551 - "Community 551"
 Cohesion: 1.0
-Nodes (1): Verify removing a teacher from the institute.
+Nodes (1): Create a new institute, set up the admin user as coordinator, and assign fields.
 
 ### Community 552 - "Community 552"
 Cohesion: 1.0
-Nodes (1): Verify accepting an invitation link while unauthenticated.
+Nodes (1): Create a token-based invitation for a teacher to join the institute.
 
 ### Community 553 - "Community 553"
 Cohesion: 1.0
-Nodes (1): Verify accepting an invitation link while authenticated.
+Nodes (1): Validate invitation token and link the user to the institute.
 
 ### Community 554 - "Community 554"
 Cohesion: 1.0
-Nodes (1): Verify updating institute settings.
+Nodes (1): Remove a teacher from the institute and update their user record.
 
 ### Community 555 - "Community 555"
 Cohesion: 1.0
-Nodes (1): Verify billing and analytics views load correctly.
+Nodes (1): Register temporary test routes to exercise institute decorators.
 
 ### Community 556 - "Community 556"
 Cohesion: 1.0
-Nodes (1): Create a new Student in the legacy *course* model on behalf of *teacher*.      R
+Nodes (1): Gupshup webhook signature check must raise ValueError if secret is missing.
 
 ### Community 557 - "Community 557"
 Cohesion: 1.0
-Nodes (1): Parse a CSV upload and batch-create StudentProfiles.      CSV format: column 0 =
+Nodes (1): setup_master endpoint must log successful and failed privilege escalation attemp
 
 ### Community 558 - "Community 558"
 Cohesion: 1.0
-Nodes (1): Link a registered student User to *batch* via their unique student_code.      Cr
+Nodes (1): A teacher must not be able to create schedule entries for course classes they do
 
 ### Community 559 - "Community 559"
 Cohesion: 1.0
-Nodes (1): Approve a pending Enrollment request owned by *teacher*.      Returns:         (
+Nodes (1): File upload server must return 400 for path traversal requests.
 
 ### Community 560 - "Community 560"
 Cohesion: 1.0
-Nodes (1): Reject (delete) a pending Enrollment request owned by *teacher*.      Returns:
+Nodes (1): Bulk invite must reject invalid phone numbers with 400 instead of silently skipp
 
 ### Community 561 - "Community 561"
 Cohesion: 1.0
-Nodes (1): Remove a student from the teacher's roster.      Tries StudentProfile → Student
+Nodes (1): Verify that unauthenticated users are redirected to login.
 
 ### Community 562 - "Community 562"
 Cohesion: 1.0
-Nodes (1): Create a StudentProfile during WhatsApp onboarding, after the parent     account
+Nodes (1): Verify that teachers without admin permissions receive Forbidden (403 or redirec
 
 ### Community 563 - "Community 563"
 Cohesion: 1.0
-Nodes (1): Return the monthly AI credit allocation for a given plan slug.
+Nodes (1): Verify that institute admin can access the dashboard.
 
 ### Community 564 - "Community 564"
 Cohesion: 1.0
-Nodes (1): Total CourseClass rows owned by this teacher.
+Nodes (1): Verify listing teachers and sending an invitation works.
 
 ### Community 565 - "Community 565"
 Cohesion: 1.0
-Nodes (1): Total distinct StudentProfile rows across all batches that belong to     courses
+Nodes (1): Verify removing a teacher from the institute.
 
 ### Community 566 - "Community 566"
 Cohesion: 1.0
-Nodes (1): Returns (allowed: bool, reason: str).     reason is empty string when allowed.
+Nodes (1): Verify accepting an invitation link while unauthenticated.
 
 ### Community 567 - "Community 567"
 Cohesion: 1.0
-Nodes (1): Returns (allowed: bool, reason: str).
+Nodes (1): Verify accepting an invitation link while authenticated.
 
 ### Community 568 - "Community 568"
 Cohesion: 1.0
-Nodes (1): Set the user's plan_type and replenish AI credits to the plan allocation.     Ca
+Nodes (1): Verify updating institute settings.
 
 ### Community 569 - "Community 569"
 Cohesion: 1.0
-Nodes (1): API version of remind_fee for AJAX calls if needed.
+Nodes (1): Verify billing and analytics views load correctly.
 
 ### Community 570 - "Community 570"
 Cohesion: 1.0
-Nodes (1): Check if an email is in the ADMIN_EMAILS environment variable.
+Nodes (1): Create a new Student in the legacy *course* model on behalf of *teacher*.      R
 
 ### Community 571 - "Community 571"
 Cohesion: 1.0
-Nodes (1): Harden auth reconcile with manual auth check and strict validation.
+Nodes (1): Parse a CSV upload and batch-create StudentProfiles.      CSV format: column 0 =
 
 ### Community 572 - "Community 572"
 Cohesion: 1.0
-Nodes (1): Authenticated pricing page with Razorpay checkout.
+Nodes (1): Link a registered student User to *batch* via their unique student_code.      Cr
 
 ### Community 573 - "Community 573"
 Cohesion: 1.0
-Nodes (1): Send password reset email. Rate-limited at registration time.
+Nodes (1): Approve a pending Enrollment request owned by *teacher*.      Returns:         (
 
 ### Community 574 - "Community 574"
 Cohesion: 1.0
-Nodes (1): User registration. Rate-limit attached at blueprint registration.
+Nodes (1): Reject (delete) a pending Enrollment request owned by *teacher*.      Returns:
 
 ### Community 575 - "Community 575"
 Cohesion: 1.0
-Nodes (1): OTP verification. Rate-limit attached at blueprint registration.
+Nodes (1): Remove a student from the teacher's roster.      Tries StudentProfile → Student
 
 ### Community 576 - "Community 576"
 Cohesion: 1.0
-Nodes (1): Email/password and student-PIN login. Rate-limits attached at registration.
+Nodes (1): Create a StudentProfile during WhatsApp onboarding, after the parent     account
 
 ### Community 577 - "Community 577"
 Cohesion: 1.0
-Nodes (1): Teacher blueprint (core): class management, batches, roster, moderation, syllabu
+Nodes (1): Return the monthly AI credit allocation for a given plan slug.
 
 ### Community 578 - "Community 578"
 Cohesion: 1.0
-Nodes (1): Syllabus overview — redirects to My Classes where syllabus is managed per-batch.
+Nodes (1): Total CourseClass rows owned by this teacher.
 
 ### Community 579 - "Community 579"
 Cohesion: 1.0
-Nodes (1): Download all students across all classes as a CSV file.     Gated to Pro plan an
+Nodes (1): Total distinct StudentProfile rows across all batches that belong to     courses
 
 ### Community 580 - "Community 580"
 Cohesion: 1.0
-Nodes (1): Parent blueprint: dashboard, student progress monitoring, AI insights.
+Nodes (1): Returns (allowed: bool, reason: str).     reason is empty string when allowed.
 
 ### Community 581 - "Community 581"
 Cohesion: 1.0
-Nodes (1): Construct the system instruction based on user's language preference.
+Nodes (1): Returns (allowed: bool, reason: str).
 
 ### Community 582 - "Community 582"
 Cohesion: 1.0
-Nodes (1): Helper to send a WhatsApp message using Twilio.
+Nodes (1): Set the user's plan_type and replenish AI credits to the plan allocation.     Ca
 
 ### Community 583 - "Community 583"
 Cohesion: 1.0
-Nodes (1): Triggered by the teacher to send the initial WhatsApp invite.
+Nodes (1): API version of remind_fee for AJAX calls if needed.
 
 ### Community 584 - "Community 584"
 Cohesion: 1.0
-Nodes (1): Triggered by the teacher to send invites to multiple phone numbers at once.
+Nodes (1): Check if an email is in the ADMIN_EMAILS environment variable.
 
 ### Community 585 - "Community 585"
 Cohesion: 1.0
-Nodes (1): Twilio hits this endpoint when a parent replies.
+Nodes (1): Harden auth reconcile with manual auth check and strict validation.
 
 ### Community 586 - "Community 586"
 Cohesion: 1.0
-Nodes (1): Teacher blueprint (content): homework, exams, attendance, study-lab, resources,
+Nodes (1): Authenticated pricing page with Razorpay checkout.
 
 ### Community 587 - "Community 587"
 Cohesion: 1.0
-Nodes (1): Save attendance with topic and portion notes.
+Nodes (1): Send password reset email. Rate-limited at registration time.
 
 ### Community 588 - "Community 588"
 Cohesion: 1.0
-Nodes (1): Toggles the completed status of a syllabus topic for a specific batch.
+Nodes (1): User registration. Rate-limit attached at blueprint registration.
 
 ### Community 589 - "Community 589"
 Cohesion: 1.0
-Nodes (1): Returns the workspace data for a specific batch (batch metadata, syllabus chapte
+Nodes (1): OTP verification. Rate-limit attached at blueprint registration.
 
 ### Community 590 - "Community 590"
 Cohesion: 1.0
-Nodes (1): Dynamic checkout for different payment types.
+Nodes (1): Email/password and student-PIN login. Rate-limits attached at registration.
 
 ### Community 591 - "Community 591"
 Cohesion: 1.0
-Nodes (1): Verify payment signature and update database.
+Nodes (1): Teacher blueprint (core): class management, batches, roster, moderation, syllabu
 
 ### Community 592 - "Community 592"
 Cohesion: 1.0
-Nodes (1): Creates a Razorpay subscription for the logged-in user.     Expected JSON: { "pl
+Nodes (1): Syllabus overview — redirects to My Classes where syllabus is managed per-batch.
 
 ### Community 593 - "Community 593"
 Cohesion: 1.0
-Nodes (1): C-03 FIX: POST with cryptographic Razorpay subscription signature verification.
+Nodes (1): Download all students across all classes as a CSV file.     Gated to Pro plan an
 
 ### Community 594 - "Community 594"
 Cohesion: 1.0
-Nodes (1): Auto-complete onboarding when teacher hits all three milestones.
+Nodes (1): Parent blueprint: dashboard, student progress monitoring, AI insights.
 
 ### Community 595 - "Community 595"
 Cohesion: 1.0
-Nodes (1): Attach all context processors to *app*.
+Nodes (1): Construct the system instruction based on user's language preference.
 
 ### Community 596 - "Community 596"
 Cohesion: 1.0
-Nodes (1): Creates a Razorpay Subscription with a trial period.         :param plan_id: The
+Nodes (1): Helper to send a WhatsApp message using Twilio.
 
 ### Community 597 - "Community 597"
 Cohesion: 1.0
-Nodes (1): Creates a Razorpay Order.         :param amount: Amount in paisa (e.g., 500 INR
+Nodes (1): Triggered by the teacher to send the initial WhatsApp invite.
 
 ### Community 598 - "Community 598"
 Cohesion: 1.0
-Nodes (1): Verifies the payment signature sent by the frontend.
+Nodes (1): Triggered by the teacher to send invites to multiple phone numbers at once.
 
 ### Community 599 - "Community 599"
 Cohesion: 1.0
-Nodes (1): Verifies a Razorpay subscription payment signature.         Uses payment_id + '|
+Nodes (1): Twilio hits this endpoint when a parent replies.
 
 ### Community 600 - "Community 600"
 Cohesion: 1.0
-Nodes (1): Enforce that non-student accounts are strictly rejected with 403 on student port
+Nodes (1): Teacher blueprint (content): homework, exams, attendance, study-lab, resources,
 
 ### Community 601 - "Community 601"
 Cohesion: 1.0
-Nodes (1): Granting consent must log an immutable ConsentAuditLog record with IP and user a
+Nodes (1): Save attendance with topic and portion notes.
 
 ### Community 602 - "Community 602"
 Cohesion: 1.0
-Nodes (1): Sibling selection cards payload must contain the avatar_emoji parameter.
+Nodes (1): Toggles the completed status of a syllabus topic for a specific batch.
 
 ### Community 603 - "Community 603"
 Cohesion: 1.0
-Nodes (1): Parents can update a student profile's avatar emoji.
+Nodes (1): Returns the workspace data for a specific batch (batch metadata, syllabus chapte
 
 ### Community 604 - "Community 604"
 Cohesion: 1.0
-Nodes (1): Generates a dummy PDF acting as our static Canva background template in-memory.
+Nodes (1): Dynamic checkout for different payment types.
 
 ### Community 605 - "Community 605"
 Cohesion: 1.0
-Nodes (1): Universal PDF engine that overlays dynamic ReportLab flowable layers     directl
+Nodes (1): Verify payment signature and update database.
 
 ### Community 606 - "Community 606"
 Cohesion: 1.0
-Nodes (1): Initialize the overlay engine.          :param template_source: File path (str)
+Nodes (1): Creates a Razorpay subscription for the logged-in user.     Expected JSON: { "pl
 
 ### Community 607 - "Community 607"
 Cohesion: 1.0
-Nodes (1): Generate the dynamic transparent text layer and merge it on top of the Canva tem
+Nodes (1): C-03 FIX: POST with cryptographic Razorpay subscription signature verification.
 
 ### Community 608 - "Community 608"
 Cohesion: 1.0
-Nodes (1): Read source template into memory bytes with robust fallback if file path does no
+Nodes (1): Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS.
 
 ### Community 609 - "Community 609"
 Cohesion: 1.0
-Nodes (1): Build and return custom styles mapping, programmatically enforcing typography ru
+Nodes (1): Idempotent runtime guard: create any model table missing in the live DB.      Ba
 
 ### Community 610 - "Community 610"
 Cohesion: 1.0
-Nodes (1): Convert payload story instructions into dynamic ReportLab Flowable objects.
+Nodes (1): Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h
 
 ### Community 611 - "Community 611"
 Cohesion: 1.0
-Nodes (1): Merge dynamic ReportLab transparent PDF bytes page-by-page on top of Canva PDF b
+Nodes (1): Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to
 
 ### Community 612 - "Community 612"
 Cohesion: 1.0
-Nodes (1): Idempotent runtime guard: create any model table missing in the live DB.      Ba
+Nodes (1): Idempotent runtime guard: add `consent_granted` and `consent_timestamp` columns
 
 ### Community 613 - "Community 613"
 Cohesion: 1.0
-Nodes (1): Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h
+Nodes (1): Idempotent runtime guard: add `access_token` and `parent_phone` columns to `stud
 
 ### Community 614 - "Community 614"
 Cohesion: 1.0
-Nodes (1): Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to
+Nodes (1): Auto-complete onboarding when teacher hits all three milestones.
 
 ### Community 615 - "Community 615"
 Cohesion: 1.0
-Nodes (1): Idempotent runtime guard: add `access_token` and `parent_phone` columns to `stud
+Nodes (1): Attach all context processors to *app*.
 
 ### Community 616 - "Community 616"
 Cohesion: 1.0
-Nodes (1): Inject ``all_teacher_courses`` and ``teacher_courses_load_error`` into     every
+Nodes (1): Creates a Razorpay Subscription with a trial period.         :param plan_id: The
 
 ### Community 617 - "Community 617"
 Cohesion: 1.0
-Nodes (1): Auto-complete onboarding when teacher hits all three milestones.
+Nodes (1): Creates a Razorpay Order.         :param amount: Amount in paisa (e.g., 500 INR
 
 ### Community 618 - "Community 618"
 Cohesion: 1.0
-Nodes (1): Attach all context processors to *app*.
+Nodes (1): Verifies the payment signature sent by the frontend.
 
 ### Community 619 - "Community 619"
 Cohesion: 1.0
-Nodes (1): Teacher blueprint (core): class management, batches, roster, moderation, syllabu
+Nodes (1): Verifies a Razorpay subscription payment signature.         Uses payment_id + '|
 
 ### Community 620 - "Community 620"
 Cohesion: 1.0
-Nodes (1): Syllabus overview — redirects to My Classes where syllabus is managed per-batch.
+Nodes (1): Enforce that non-student accounts are strictly rejected with 403 on student port
 
 ### Community 621 - "Community 621"
 Cohesion: 1.0
-Nodes (1): Download all students across all classes as a CSV file.     Gated to Pro plan an
+Nodes (1): Granting consent must log an immutable ConsentAuditLog record with IP and user a
 
 ### Community 622 - "Community 622"
 Cohesion: 1.0
-Nodes (1): Flask blueprint package.  This package will eventually hold the full route layer
+Nodes (1): Sibling selection cards payload must contain the avatar_emoji parameter.
 
 ### Community 623 - "Community 623"
 Cohesion: 1.0
-Nodes (1): Construct the system instruction based on user's language preference.
+Nodes (1): Parents can update a student profile's avatar emoji.
 
 ### Community 624 - "Community 624"
 Cohesion: 1.0
-Nodes (1): Admin blueprint: dashboard, user management, impersonation, approvals, tickets.
+Nodes (1): Generates a dummy PDF acting as our static Canva background template in-memory.
 
 ### Community 625 - "Community 625"
 Cohesion: 1.0
-Nodes (1): Teacher blueprint (content): homework, exams, attendance, study-lab, resources,
+Nodes (1): Universal PDF engine that overlays dynamic ReportLab flowable layers     directl
 
 ### Community 626 - "Community 626"
 Cohesion: 1.0
-Nodes (1): Save attendance with topic and portion notes.
+Nodes (1): Initialize the overlay engine.          :param template_source: File path (str)
 
 ### Community 627 - "Community 627"
 Cohesion: 1.0
-Nodes (1): Toggles the completed status of a syllabus topic for a specific batch.
+Nodes (1): Generate the dynamic transparent text layer and merge it on top of the Canva tem
 
 ### Community 628 - "Community 628"
 Cohesion: 1.0
-Nodes (1): Returns the workspace data for a specific batch (batch metadata, syllabus chapte
+Nodes (1): Read source template into memory bytes with robust fallback if file path does no
 
 ### Community 629 - "Community 629"
 Cohesion: 1.0
-Nodes (1): routers/admin.py — Authentication endpoints. Identical structure to the Guesthou
+Nodes (1): Build and return custom styles mapping, programmatically enforcing typography ru
 
 ### Community 630 - "Community 630"
 Cohesion: 1.0
-Nodes (1): Crash loudly when required vars are missing in production.
+Nodes (1): Convert payload story instructions into dynamic ReportLab Flowable objects.
 
 ### Community 631 - "Community 631"
 Cohesion: 1.0
-Nodes (1): Default configuration — development-safe, production-strict.
+Nodes (1): Merge dynamic ReportLab transparent PDF bytes page-by-page on top of Canva PDF b
 
 ### Community 632 - "Community 632"
 Cohesion: 1.0
-Nodes (1): Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS.
+Nodes (1): Idempotent runtime guard: create any model table missing in the live DB.      Ba
 
 ### Community 633 - "Community 633"
 Cohesion: 1.0
-Nodes (1): Idempotent runtime guard: create any model table missing in the live DB.      Ba
+Nodes (1): Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h
 
 ### Community 634 - "Community 634"
 Cohesion: 1.0
-Nodes (1): Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h
+Nodes (1): Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to
 
 ### Community 635 - "Community 635"
 Cohesion: 1.0
-Nodes (1): Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to
+Nodes (1): Idempotent runtime guard: add `access_token` and `parent_phone` columns to `stud
 
 ### Community 636 - "Community 636"
 Cohesion: 1.0
-Nodes (1): All models re-exported for convenient imports.  Usage:     from app.models impor
+Nodes (1): Inject ``all_teacher_courses`` and ``teacher_courses_load_error`` into     every
 
 ### Community 637 - "Community 637"
 Cohesion: 1.0
-Nodes (1): Creates a Razorpay Subscription with a trial period.         :param plan_id: The
+Nodes (1): Auto-complete onboarding when teacher hits all three milestones.
 
 ### Community 638 - "Community 638"
 Cohesion: 1.0
-Nodes (1): Creates a Razorpay Order.         :param amount: Amount in paisa (e.g., 500 INR
+Nodes (1): Attach all context processors to *app*.
 
 ### Community 639 - "Community 639"
 Cohesion: 1.0
-Nodes (1): Verifies the payment signature sent by the frontend.
+Nodes (1): Teacher blueprint (core): class management, batches, roster, moderation, syllabu
 
 ### Community 640 - "Community 640"
 Cohesion: 1.0
-Nodes (1): Verifies a Razorpay subscription payment signature.         Uses payment_id + '|
+Nodes (1): Syllabus overview — redirects to My Classes where syllabus is managed per-batch.
 
 ### Community 641 - "Community 641"
 Cohesion: 1.0
-Nodes (1): Service layer modules.
+Nodes (1): Download all students across all classes as a CSV file.     Gated to Pro plan an
 
 ### Community 642 - "Community 642"
 Cohesion: 1.0
-Nodes (1): One property-based test per (method, path) combination.      Schemathesis genera
+Nodes (1): Flask blueprint package.  This package will eventually hold the full route layer
 
 ### Community 643 - "Community 643"
 Cohesion: 1.0
-Nodes (1): Services package — report generation, PDF rendering, etc.
+Nodes (1): Construct the system instruction based on user's language preference.
 
 ### Community 644 - "Community 644"
 Cohesion: 1.0
-Nodes (1): Crash loudly when required vars are missing in production.
+Nodes (1): Admin blueprint: dashboard, user management, impersonation, approvals, tickets.
 
 ### Community 645 - "Community 645"
 Cohesion: 1.0
-Nodes (1): Default configuration — development-safe, production-strict.
+Nodes (1): Teacher blueprint (content): homework, exams, attendance, study-lab, resources,
 
 ### Community 646 - "Community 646"
 Cohesion: 1.0
-Nodes (1): Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS.
+Nodes (1): Save attendance with topic and portion notes.
 
 ### Community 647 - "Community 647"
 Cohesion: 1.0
-Nodes (1): Idempotent runtime guard: create any model table missing in the live DB.      Ba
+Nodes (1): Toggles the completed status of a syllabus topic for a specific batch.
 
 ### Community 648 - "Community 648"
 Cohesion: 1.0
-Nodes (1): Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h
+Nodes (1): Returns the workspace data for a specific batch (batch metadata, syllabus chapte
 
 ### Community 649 - "Community 649"
 Cohesion: 1.0
-Nodes (1): Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to
+Nodes (1): routers/admin.py — Authentication endpoints. Identical structure to the Guesthou
 
 ### Community 650 - "Community 650"
 Cohesion: 1.0
-Nodes (1): Check if an email is in the ADMIN_EMAILS environment variable.
+Nodes (1): Crash loudly when required vars are missing in production.
 
 ### Community 651 - "Community 651"
 Cohesion: 1.0
-Nodes (1): Harden auth reconcile with manual auth check and strict validation.
+Nodes (1): Default configuration — development-safe, production-strict.
 
 ### Community 652 - "Community 652"
 Cohesion: 1.0
-Nodes (1): Authenticated pricing page with Razorpay checkout.
+Nodes (1): Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS.
 
 ### Community 653 - "Community 653"
 Cohesion: 1.0
-Nodes (1): Send password reset email. Rate-limited at registration time.
+Nodes (1): Idempotent runtime guard: create any model table missing in the live DB.      Ba
 
 ### Community 654 - "Community 654"
 Cohesion: 1.0
-Nodes (1): User registration. Rate-limit attached at blueprint registration.
+Nodes (1): Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h
 
 ### Community 655 - "Community 655"
 Cohesion: 1.0
-Nodes (1): OTP verification. Rate-limit attached at blueprint registration.
+Nodes (1): Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to
 
 ### Community 656 - "Community 656"
 Cohesion: 1.0
-Nodes (1): Email/password and student-PIN login. Rate-limits attached at registration.
+Nodes (1): All models re-exported for convenient imports.  Usage:     from app.models impor
 
 ### Community 657 - "Community 657"
 Cohesion: 1.0
-Nodes (1): Syllabus overview — redirects to My Classes where syllabus is managed per-batch.
+Nodes (1): Creates a Razorpay Subscription with a trial period.         :param plan_id: The
 
 ### Community 658 - "Community 658"
 Cohesion: 1.0
-Nodes (1): Download all students across all classes as a CSV file.     Gated to Pro plan an
+Nodes (1): Creates a Razorpay Order.         :param amount: Amount in paisa (e.g., 500 INR
 
 ### Community 659 - "Community 659"
+Cohesion: 1.0
+Nodes (1): Verifies the payment signature sent by the frontend.
+
+### Community 660 - "Community 660"
+Cohesion: 1.0
+Nodes (1): Verifies a Razorpay subscription payment signature.         Uses payment_id + '|
+
+### Community 661 - "Community 661"
+Cohesion: 1.0
+Nodes (1): Service layer modules.
+
+### Community 662 - "Community 662"
+Cohesion: 1.0
+Nodes (1): One property-based test per (method, path) combination.      Schemathesis genera
+
+### Community 663 - "Community 663"
+Cohesion: 1.0
+Nodes (1): Services package — report generation, PDF rendering, etc.
+
+### Community 664 - "Community 664"
+Cohesion: 1.0
+Nodes (1): Crash loudly when required vars are missing in production.
+
+### Community 665 - "Community 665"
+Cohesion: 1.0
+Nodes (1): Default configuration — development-safe, production-strict.
+
+### Community 666 - "Community 666"
+Cohesion: 1.0
+Nodes (1): Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS.
+
+### Community 667 - "Community 667"
+Cohesion: 1.0
+Nodes (1): Idempotent runtime guard: create any model table missing in the live DB.      Ba
+
+### Community 668 - "Community 668"
+Cohesion: 1.0
+Nodes (1): Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h
+
+### Community 669 - "Community 669"
+Cohesion: 1.0
+Nodes (1): Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to
+
+### Community 670 - "Community 670"
+Cohesion: 1.0
+Nodes (1): Check if an email is in the ADMIN_EMAILS environment variable.
+
+### Community 671 - "Community 671"
+Cohesion: 1.0
+Nodes (1): Harden auth reconcile with manual auth check and strict validation.
+
+### Community 672 - "Community 672"
+Cohesion: 1.0
+Nodes (1): Authenticated pricing page with Razorpay checkout.
+
+### Community 673 - "Community 673"
+Cohesion: 1.0
+Nodes (1): Send password reset email. Rate-limited at registration time.
+
+### Community 674 - "Community 674"
+Cohesion: 1.0
+Nodes (1): User registration. Rate-limit attached at blueprint registration.
+
+### Community 675 - "Community 675"
+Cohesion: 1.0
+Nodes (1): OTP verification. Rate-limit attached at blueprint registration.
+
+### Community 676 - "Community 676"
+Cohesion: 1.0
+Nodes (1): Email/password and student-PIN login. Rate-limits attached at registration.
+
+### Community 677 - "Community 677"
+Cohesion: 1.0
+Nodes (1): Syllabus overview — redirects to My Classes where syllabus is managed per-batch.
+
+### Community 678 - "Community 678"
+Cohesion: 1.0
+Nodes (1): Download all students across all classes as a CSV file.     Gated to Pro plan an
+
+### Community 679 - "Community 679"
 Cohesion: 1.0
 Nodes (1): Construct the system instruction based on user's language preference.
 
 ## Knowledge Gaps
-- **1101 isolated node(s):** `Gunicorn config.  `preload_app=True` (O4 fix): the WSGI module is imported ONCE`, `TutorTrack AI - Application Entry Point  This file serves as the facade for the`, `Run migrations in 'offline' mode.      This configures the context with just a U`, `Run migrations in 'online' mode.      In this scenario we need to create an Engi`, `initial_schema  Revision ID: 0000 Revises: Create Date: 2026-04-29 00:00:00.0000` (+1096 more)
+- **1135 isolated node(s):** `Gunicorn config.  `preload_app=True` (O4 fix): the WSGI module is imported ONCE`, `Discard DB connections inherited from the preloaded master.      With preload_ap`, `TutorTrack AI - Application Entry Point  This file serves as the facade for the`, `Run migrations in 'offline' mode.      This configures the context with just a U`, `Run migrations in 'online' mode.      In this scenario we need to create an Engi` (+1130 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **Thin community `Community 41`** (10 nodes): `sidebar.tsx`, `cn()`, `handleKeyDown()`, `SidebarFooter()`, `SidebarHeader()`, `SidebarMenu()`, `SidebarMenuButton()`, `SidebarMenuItem()`, `SidebarSeparator()`, `useSidebar()`
+- **Thin community `Community 39`** (10 nodes): `sidebar.tsx`, `cn()`, `handleKeyDown()`, `SidebarFooter()`, `SidebarHeader()`, `SidebarMenu()`, `SidebarMenuButton()`, `SidebarMenuItem()`, `SidebarSeparator()`, `useSidebar()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 88`** (5 nodes): `downgrade()`, `Add file_hash columns to study_resources and homeworks  Revision ID: 0010 Revise`, `# NOTE: This migration is intended to be forward-only in production.`, `upgrade()`, `0010_add_file_hash_columns.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 90`** (5 nodes): `Payment-related route protection tests (S2, S3, S5).  These routes were original`, `test_buy_extension_requires_auth()`, `test_fee_record_only_owner_can_view()`, `test_payment_routes_require_auth()`, `test_payment_routes.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 95`** (5 nodes): `Carousel()`, `CarouselNext()`, `cn()`, `useCarousel()`, `carousel.tsx`
+- **Thin community `Community 92`** (5 nodes): `Alert()`, `cn()`, `alert.tsx`, `Pricing.tsx`, `handleSubscription()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 96`** (5 nodes): `Alert()`, `cn()`, `alert.tsx`, `Pricing.tsx`, `handleSubscription()`
+- **Thin community `Community 95`** (5 nodes): `Carousel()`, `CarouselNext()`, `cn()`, `useCarousel()`, `carousel.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 97`** (4 nodes): `downgrade()`, `add_missing_columns_to_students  Revision ID: 0002 Revises: 0001 Create Date: 20`, `upgrade()`, `0002_add_missing_columns_to_students.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -2668,25 +2763,23 @@ Nodes (1): Construct the system instruction based on user's language preference.
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 112`** (4 nodes): `page.jsx`, `page.jsx`, `page.jsx`, `Page()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 113`** (4 nodes): `page.tsx`, `skeleton.tsx`, `MobileRepairPage()`, `Skeleton()`
+- **Thin community `Community 121`** (4 nodes): `page.tsx`, `skeleton.tsx`, `MobileRepairPage()`, `Skeleton()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 122`** (3 nodes): `downgrade()`, `Fix class_schedule UUID columns to integer to match batches.id and users.id PKs.`, `0014_fix_class_schedule_uuid_columns.py`
+- **Thin community `Community 122`** (3 nodes): `Verify that the Content-Security-Policy header is configured correctly and white`, `test_csp_header_directives_and_unpkg()`, `test_csp_headers.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 123`** (3 nodes): `Verify that the Content-Security-Policy header is configured correctly and white`, `test_csp_header_directives_and_unpkg()`, `test_csp_headers.py`
+- **Thin community `Community 124`** (3 nodes): `PrivacyPolicy.jsx`, `PrivacyPolicy.jsx`, `PrivacyPolicy()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 125`** (3 nodes): `PrivacyPolicy.jsx`, `PrivacyPolicy.jsx`, `PrivacyPolicy()`
+- **Thin community `Community 125`** (3 nodes): `TermsOfService.jsx`, `TermsOfService.jsx`, `TermsOfService()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 126`** (3 nodes): `TermsOfService.jsx`, `TermsOfService.jsx`, `TermsOfService()`
+- **Thin community `Community 126`** (3 nodes): `use-mobile.tsx`, `use-mobile.ts`, `useIsMobile()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 127`** (3 nodes): `use-mobile.tsx`, `use-mobile.ts`, `useIsMobile()`
+- **Thin community `Community 137`** (3 nodes): `compare()`, `parse_backup_columns()`, `find_missing_columns_in_backup.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 138`** (3 nodes): `compare()`, `parse_backup_columns()`, `find_missing_columns_in_backup.py`
+- **Thin community `Community 139`** (2 nodes): `wsgi.py`, `TutorTrack AI - Application Entry Point  This file serves as the facade for the`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 140`** (2 nodes): `gunicorn_config.py`, `Gunicorn config.  `preload_app=True` (O4 fix): the WSGI module is imported ONCE`
+- **Thin community `Community 140`** (2 nodes): `Bare extension instances — no app binding.  Every extension is created here with`, `extensions.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 141`** (2 nodes): `wsgi.py`, `TutorTrack AI - Application Entry Point  This file serves as the facade for the`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 142`** (2 nodes): `Bare extension instances — no app binding.  Every extension is created here with`, `extensions.py`
+- **Thin community `Community 192`** (1 nodes): `Fail fast on unsafe production config. Called from create_app().          (Was a`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 193`** (1 nodes): `Activate or upgrade the subscription plan for an institute and replenish admin c`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -3030,489 +3123,529 @@ Nodes (1): Construct the system instruction based on user's language preference.
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 425`** (1 nodes): `Institute, InstituteTeacher, InstituteInvitation, and InstituteJoinRequest model`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 426`** (1 nodes): `Service to handle Institute subscriptions and plan activations.`
+- **Thin community `Community 426`** (1 nodes): `Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 427`** (1 nodes): `Activate or upgrade the subscription plan for an institute and replenish admin c`
+- **Thin community `Community 427`** (1 nodes): `Best-effort character count for a Gemini ``contents`` argument.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 428`** (1 nodes): `Service to handle Institute operations, teacher memberships, invitations, and jo`
+- **Thin community `Community 428`** (1 nodes): `Single chokepoint for Gemini calls.      Raises ``GeminiPromptTooLarge`` if the`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 429`** (1 nodes): `Generate a short unique join code like ANG-4K7M from the institute name.`
+- **Thin community `Community 429`** (1 nodes): `Return ``(model_name, temperature)`` based on user tier.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 430`** (1 nodes): `Generate a join code guaranteed unique in the DB.`
+- **Thin community `Community 430`** (1 nodes): `Service to handle Institute subscriptions and plan activations.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 431`** (1 nodes): `Create a new institute, set up the admin user as coordinator, and assign fields.`
+- **Thin community `Community 431`** (1 nodes): `Activate or upgrade the subscription plan for an institute and replenish admin c`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 432`** (1 nodes): `Generate a new join code for an institute (invalidates old one).`
+- **Thin community `Community 432`** (1 nodes): `Service to handle Institute operations, teacher memberships, invitations, and jo`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 433`** (1 nodes): `Submit a join request using an institute code.         Returns (success, message`
+- **Thin community `Community 433`** (1 nodes): `Generate a short unique join code like ANG-4K7M from the institute name.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 434`** (1 nodes): `Approve a join request — creates InstituteTeacher membership.`
+- **Thin community `Community 434`** (1 nodes): `Generate a join code guaranteed unique in the DB.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 435`** (1 nodes): `Reject a join request.`
+- **Thin community `Community 435`** (1 nodes): `Create a new institute, set up the admin user as coordinator, and assign fields.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 436`** (1 nodes): `Create a token-based invitation for a teacher to join the institute.`
+- **Thin community `Community 436`** (1 nodes): `Generate a new join code for an institute (invalidates old one).`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 437`** (1 nodes): `Validate invitation token and link the user to the institute.`
+- **Thin community `Community 437`** (1 nodes): `Submit a join request using an institute code.         Returns (success, message`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 438`** (1 nodes): `Validate join code and map the teacher directly to the institute.`
+- **Thin community `Community 438`** (1 nodes): `Approve a join request — creates InstituteTeacher membership.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 439`** (1 nodes): `Remove a teacher from the institute and update their user record.`
+- **Thin community `Community 439`** (1 nodes): `Reject a join request.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 440`** (1 nodes): `User Verification and Registration Orchestration Service.`
+- **Thin community `Community 440`** (1 nodes): `Create a token-based invitation for a teacher to join the institute.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 441`** (1 nodes): `Processes new teacher registrations, evaluates risks, and assigns account status`
+- **Thin community `Community 441`** (1 nodes): `Validate invitation token and link the user to the institute.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 442`** (1 nodes): `Service layer modules.`
+- **Thin community `Community 442`** (1 nodes): `Validate join code and map the teacher directly to the institute.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 443`** (1 nodes): `Service to scope database queries based on solo vs multi-tenancy context.`
+- **Thin community `Community 443`** (1 nodes): `Remove a teacher from the institute and update their user record.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 444`** (1 nodes): `Scope CourseClass query to user's institute or individual courses.`
+- **Thin community `Community 444`** (1 nodes): `User Verification and Registration Orchestration Service.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 445`** (1 nodes): `Scope Batch query to user's institute or individual batches.`
+- **Thin community `Community 445`** (1 nodes): `Processes new teacher registrations, evaluates risks, and assigns account status`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 446`** (1 nodes): `Scope StudentProfile query to user's institute or individual students.`
+- **Thin community `Community 446`** (1 nodes): `Service layer modules.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 447`** (1 nodes): `Scope FeeLedger query to user's institute or individual finance records.`
+- **Thin community `Community 447`** (1 nodes): `Service to scope database queries based on solo vs multi-tenancy context.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 448`** (1 nodes): `Scope Attendance query to user's institute or individual attendance records.`
+- **Thin community `Community 448`** (1 nodes): `Scope CourseClass query to user's institute or individual courses.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 449`** (1 nodes): `Scope Exam query to user's institute or individual exams.`
+- **Thin community `Community 449`** (1 nodes): `Scope Batch query to user's institute or individual batches.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 450`** (1 nodes): `Scope Score query to user's institute or individual scores.`
+- **Thin community `Community 450`** (1 nodes): `Scope StudentProfile query to user's institute or individual students.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 451`** (1 nodes): `Scope Homework query to user's institute or individual homeworks.`
+- **Thin community `Community 451`** (1 nodes): `Scope FeeLedger query to user's institute or individual finance records.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 452`** (1 nodes): `Check if user has access to a specific database resource.`
+- **Thin community `Community 452`** (1 nodes): `Scope Attendance query to user's institute or individual attendance records.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 453`** (1 nodes): `Shared pytest fixtures.  Hits the real Flask app with a SQLite in-memory databas`
+- **Thin community `Community 453`** (1 nodes): `Scope Exam query to user's institute or individual exams.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 454`** (1 nodes): `Yields the Flask app with CSRF disabled and a clean SQLite DB.`
+- **Thin community `Community 454`** (1 nodes): `Scope Score query to user's institute or individual scores.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 455`** (1 nodes): `Enforce that non-student accounts are strictly rejected with 403 on student port`
+- **Thin community `Community 455`** (1 nodes): `Scope Homework query to user's institute or individual homeworks.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 456`** (1 nodes): `Granting consent must log an immutable ConsentAuditLog record with IP and user a`
+- **Thin community `Community 456`** (1 nodes): `Check if user has access to a specific database resource.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 457`** (1 nodes): `Sibling selection cards payload must contain the avatar_emoji parameter.`
+- **Thin community `Community 457`** (1 nodes): `Shared pytest fixtures.  Hits the real Flask app with a SQLite in-memory databas`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 458`** (1 nodes): `Parents can update a student profile's avatar emoji.`
+- **Thin community `Community 458`** (1 nodes): `Yields the Flask app with CSRF disabled and a clean SQLite DB.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 459`** (1 nodes): `Tests for multi-tenancy services, decorators, and plan limits.`
+- **Thin community `Community 459`** (1 nodes): `Enforce that non-student accounts are strictly rejected with 403 on student port`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 460`** (1 nodes): `Register temporary test routes to exercise institute decorators.`
+- **Thin community `Community 460`** (1 nodes): `Granting consent must log an immutable ConsentAuditLog record with IP and user a`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 461`** (1 nodes): `Generates a dummy PDF acting as our static Canva background template in-memory.`
+- **Thin community `Community 461`** (1 nodes): `Sibling selection cards payload must contain the avatar_emoji parameter.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 462`** (1 nodes): `Gupshup webhook signature check must raise ValueError if secret is missing.`
+- **Thin community `Community 462`** (1 nodes): `Parents can update a student profile's avatar emoji.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 463`** (1 nodes): `setup_master endpoint must log successful and failed privilege escalation attemp`
+- **Thin community `Community 463`** (1 nodes): `Tests for multi-tenancy services, decorators, and plan limits.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 464`** (1 nodes): `A teacher must not be able to create schedule entries for course classes they do`
+- **Thin community `Community 464`** (1 nodes): `Register temporary test routes to exercise institute decorators.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 465`** (1 nodes): `File upload server must return 400 for path traversal requests.`
+- **Thin community `Community 465`** (1 nodes): `Generates a dummy PDF acting as our static Canva background template in-memory.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 466`** (1 nodes): `Bulk invite must reject invalid phone numbers with 400 instead of silently skipp`
+- **Thin community `Community 466`** (1 nodes): `Gupshup webhook signature check must raise ValueError if secret is missing.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 467`** (1 nodes): `Schemathesis property-based fuzz tests for /api/* and friends.  What this catche`
+- **Thin community `Community 467`** (1 nodes): `setup_master endpoint must log successful and failed privilege escalation attemp`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 468`** (1 nodes): `One property-based test per (method, path) combination.      Schemathesis genera`
+- **Thin community `Community 468`** (1 nodes): `A teacher must not be able to create schedule entries for course classes they do`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 469`** (1 nodes): `Tests for Phase 3: Institute blueprint and routing views.`
+- **Thin community `Community 469`** (1 nodes): `File upload server must return 400 for path traversal requests.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 470`** (1 nodes): `Verify that unauthenticated users are redirected to login.`
+- **Thin community `Community 470`** (1 nodes): `Bulk invite must reject invalid phone numbers with 400 instead of silently skipp`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 471`** (1 nodes): `Verify that teachers without admin permissions receive Forbidden (403 or redirec`
+- **Thin community `Community 471`** (1 nodes): `Schemathesis property-based fuzz tests for /api/* and friends.  What this catche`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 472`** (1 nodes): `Verify that institute admin can access the dashboard.`
+- **Thin community `Community 472`** (1 nodes): `One property-based test per (method, path) combination.      Schemathesis genera`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 473`** (1 nodes): `Verify listing teachers and sending an invitation works.`
+- **Thin community `Community 473`** (1 nodes): `Tests for Phase 3: Institute blueprint and routing views.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 474`** (1 nodes): `Verify removing a teacher from the institute.`
+- **Thin community `Community 474`** (1 nodes): `Verify that unauthenticated users are redirected to login.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 475`** (1 nodes): `Verify accepting an invitation link while unauthenticated.`
+- **Thin community `Community 475`** (1 nodes): `Verify that teachers without admin permissions receive Forbidden (403 or redirec`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 476`** (1 nodes): `Verify accepting an invitation link while authenticated.`
+- **Thin community `Community 476`** (1 nodes): `Verify that institute admin can access the dashboard.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 477`** (1 nodes): `Verify updating institute settings.`
+- **Thin community `Community 477`** (1 nodes): `Verify listing teachers and sending an invitation works.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 478`** (1 nodes): `Verify billing and analytics views load correctly.`
+- **Thin community `Community 478`** (1 nodes): `Verify removing a teacher from the institute.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 479`** (1 nodes): `Tests for Phase 4 & 5: Multi-tenant data scoping and authorization checks.`
+- **Thin community `Community 479`** (1 nodes): `Verify accepting an invitation link while unauthenticated.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 480`** (1 nodes): `Verify that solo teachers (no institute) only see/access their own resources.`
+- **Thin community `Community 480`** (1 nodes): `Verify accepting an invitation link while authenticated.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 481`** (1 nodes): `Verify that teachers in the same institute can access each other's scoped resour`
+- **Thin community `Community 481`** (1 nodes): `Verify updating institute settings.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 482`** (1 nodes): `Verify that a teacher in Inst 1 cannot access Inst 2 resources.`
+- **Thin community `Community 482`** (1 nodes): `Verify billing and analytics views load correctly.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 483`** (1 nodes): `Verify that a teacher in Inst 2 cannot access Inst 1 resources.`
+- **Thin community `Community 483`** (1 nodes): `Tests for Phase 4 & 5: Multi-tenant data scoping and authorization checks.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 484`** (1 nodes): `Verify scoping rules propagate down to Batches and Students.`
+- **Thin community `Community 484`** (1 nodes): `Verify that solo teachers (no institute) only see/access their own resources.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 485`** (1 nodes): `CanvaPDFOverlayUtility - Universal Pixel-Perfect PDF Overlay Engine. A highly mo`
+- **Thin community `Community 485`** (1 nodes): `Verify that teachers in the same institute can access each other's scoped resour`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 486`** (1 nodes): `Universal PDF engine that overlays dynamic ReportLab flowable layers     directl`
+- **Thin community `Community 486`** (1 nodes): `Verify that a teacher in Inst 1 cannot access Inst 2 resources.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 487`** (1 nodes): `Initialize the overlay engine.          :param template_source: File path (str)`
+- **Thin community `Community 487`** (1 nodes): `Verify that a teacher in Inst 2 cannot access Inst 1 resources.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 488`** (1 nodes): `Generate the dynamic transparent text layer and merge it on top of the Canva tem`
+- **Thin community `Community 488`** (1 nodes): `Verify scoping rules propagate down to Batches and Students.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 489`** (1 nodes): `Read source template into memory bytes with robust fallback if file path does no`
+- **Thin community `Community 489`** (1 nodes): `Return (model_name, temperature) based on AI_TIER env var.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 490`** (1 nodes): `Build and return custom styles mapping, programmatically enforcing typography ru`
+- **Thin community `Community 490`** (1 nodes): `Return a drafted parent message for the given score, or '' on failure.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 491`** (1 nodes): `Convert payload story instructions into dynamic ReportLab Flowable objects.`
+- **Thin community `Community 491`** (1 nodes): `CanvaPDFOverlayUtility - Universal Pixel-Perfect PDF Overlay Engine. A highly mo`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 492`** (1 nodes): `Merge dynamic ReportLab transparent PDF bytes page-by-page on top of Canva PDF b`
+- **Thin community `Community 492`** (1 nodes): `Universal PDF engine that overlays dynamic ReportLab flowable layers     directl`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 493`** (1 nodes): `Trigger the DesignBot using the last URL from shared state.`
+- **Thin community `Community 493`** (1 nodes): `Initialize the overlay engine.          :param template_source: File path (str)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 494`** (1 nodes): `AI Service — single entry point for all Gemini API calls.  Consolidates direct g`
+- **Thin community `Community 494`** (1 nodes): `Generate the dynamic transparent text layer and merge it on top of the Canva tem`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 495`** (1 nodes): `gemini_client not configured (GEMINI_API_KEY missing).`
+- **Thin community `Community 495`** (1 nodes): `Read source template into memory bytes with robust fallback if file path does no`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 496`** (1 nodes): `User lacks enough AI credits for the requested operation.`
+- **Thin community `Community 496`** (1 nodes): `Build and return custom styles mapping, programmatically enforcing typography ru`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 497`** (1 nodes): `Return app-level gemini_client or raise AIUnavailableError.`
+- **Thin community `Community 497`** (1 nodes): `Convert payload story instructions into dynamic ReportLab Flowable objects.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 498`** (1 nodes): `Resolve model and temperature with this priority:     1. Explicit caller overrid`
+- **Thin community `Community 498`** (1 nodes): `Merge dynamic ReportLab transparent PDF bytes page-by-page on top of Canva PDF b`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 499`** (1 nodes): `Raise InsufficientCreditsError if user has fewer credits than required.`
+- **Thin community `Community 499`** (1 nodes): `Trigger the DesignBot using the last URL from shared state.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 500`** (1 nodes): `Subtract credits from user.ai_credits in-place (best-effort).      Caller must s`
+- **Thin community `Community 500`** (1 nodes): `AI Service — single entry point for all Gemini API calls.  Consolidates direct g`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 501`** (1 nodes): `Make a single non-streaming Gemini call.      Args:         user:`
+- **Thin community `Community 501`** (1 nodes): `gemini_client not configured (GEMINI_API_KEY missing).`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 502`** (1 nodes): `Streaming Gemini call for real-time text output (platform assistant).      No us`
+- **Thin community `Community 502`** (1 nodes): `User lacks enough AI credits for the requested operation.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 503`** (1 nodes): `Enrollment Service — single source of truth for all student enrollment operation`
+- **Thin community `Community 503`** (1 nodes): `Return app-level gemini_client or raise AIUnavailableError.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 504`** (1 nodes): `Create a new StudentProfile in *batch* on behalf of *teacher*.      Returns:`
+- **Thin community `Community 504`** (1 nodes): `Resolve model and temperature with this priority:     1. Explicit caller overrid`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 505`** (1 nodes): `Create a new Student in the legacy *course* model on behalf of *teacher*.      R`
+- **Thin community `Community 505`** (1 nodes): `Raise InsufficientCreditsError if user has fewer credits than required.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 506`** (1 nodes): `Parse a CSV upload and batch-create StudentProfiles.      CSV format: column 0 =`
+- **Thin community `Community 506`** (1 nodes): `Subtract credits from user.ai_credits in-place (best-effort).      Caller must s`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 507`** (1 nodes): `Link a registered student User to *batch* via their unique student_code.      Cr`
+- **Thin community `Community 507`** (1 nodes): `Make a single non-streaming Gemini call.      Args:         user:`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 508`** (1 nodes): `Approve a pending Enrollment request owned by *teacher*.      Returns:         (`
+- **Thin community `Community 508`** (1 nodes): `Streaming Gemini call for real-time text output (platform assistant).      No us`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 509`** (1 nodes): `Reject (delete) a pending Enrollment request owned by *teacher*.      Returns:`
+- **Thin community `Community 509`** (1 nodes): `Enrollment Service — single source of truth for all student enrollment operation`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 510`** (1 nodes): `Remove a student from the teacher's roster.      Tries StudentProfile → Student`
+- **Thin community `Community 510`** (1 nodes): `Create a new StudentProfile in *batch* on behalf of *teacher*.      Returns:`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 511`** (1 nodes): `Create a StudentProfile during WhatsApp onboarding, after the parent     account`
+- **Thin community `Community 511`** (1 nodes): `Create a new Student in the legacy *course* model on behalf of *teacher*.      R`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 512`** (1 nodes): `Trigger the DesignBot using the last URL from shared state.`
+- **Thin community `Community 512`** (1 nodes): `Parse a CSV upload and batch-create StudentProfiles.      CSV format: column 0 =`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 513`** (1 nodes): `OTP verification. Rate-limit attached at blueprint registration.`
+- **Thin community `Community 513`** (1 nodes): `Link a registered student User to *batch* via their unique student_code.      Cr`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 514`** (1 nodes): `Email/password and student-PIN login. Rate-limits attached at registration.`
+- **Thin community `Community 514`** (1 nodes): `Approve a pending Enrollment request owned by *teacher*.      Returns:         (`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 515`** (1 nodes): `Send a 6-digit OTP via WhatsApp to a registered parent phone.`
+- **Thin community `Community 515`** (1 nodes): `Reject (delete) a pending Enrollment request owned by *teacher*.      Returns:`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 516`** (1 nodes): `Verify OTP and log the parent in, linking any unlinked student profiles.`
+- **Thin community `Community 516`** (1 nodes): `Remove a student from the teacher's roster.      Tries StudentProfile → Student`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 517`** (1 nodes): `Triggered by the teacher to send invites to multiple phone numbers at once.`
+- **Thin community `Community 517`** (1 nodes): `Create a StudentProfile during WhatsApp onboarding, after the parent     account`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 518`** (1 nodes): `Verify Gupshup webhook signature using HMAC-SHA256.`
+- **Thin community `Community 518`** (1 nodes): `Trigger the DesignBot using the last URL from shared state.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 519`** (1 nodes): `Send a reply back to a parent via Gupshup (convenience wrapper).`
+- **Thin community `Community 519`** (1 nodes): `OTP verification. Rate-limit attached at blueprint registration.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 520`** (1 nodes): `Gupshup hits this endpoint when a parent replies.     GET — Gupshup URL verifica`
+- **Thin community `Community 520`** (1 nodes): `Email/password and student-PIN login. Rate-limits attached at registration.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 521`** (1 nodes): `Institute admin views all pending join requests.`
+- **Thin community `Community 521`** (1 nodes): `Send a 6-digit OTP via WhatsApp to a registered parent phone.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 522`** (1 nodes): `Approve a teacher's join request.`
+- **Thin community `Community 522`** (1 nodes): `Verify OTP and log the parent in, linking any unlinked student profiles.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 523`** (1 nodes): `Reject a teacher's join request.`
+- **Thin community `Community 523`** (1 nodes): `Triggered by the teacher to send invites to multiple phone numbers at once.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 524`** (1 nodes): `Regenerate the institute join code (invalidates old one).`
+- **Thin community `Community 524`** (1 nodes): `Verify Gupshup webhook signature using HMAC-SHA256.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 525`** (1 nodes): `Email the institute admin when a teacher requests to join.`
+- **Thin community `Community 525`** (1 nodes): `Send a reply back to a parent via Gupshup (convenience wrapper).`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 526`** (1 nodes): `Email the teacher about their join request outcome.`
+- **Thin community `Community 526`** (1 nodes): `Gupshup hits this endpoint when a parent replies.     GET — Gupshup URL verifica`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 527`** (1 nodes): `Idempotent runtime guard: ensure all new multi-tenancy/institute columns      an`
+- **Thin community `Community 527`** (1 nodes): `Institute admin views all pending join requests.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 528`** (1 nodes): `Remove a teacher from the institute and update their user record.`
+- **Thin community `Community 528`** (1 nodes): `Approve a teacher's join request.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 529`** (1 nodes): `API version of remind_fee for AJAX calls if needed.`
+- **Thin community `Community 529`** (1 nodes): `Reject a teacher's join request.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 530`** (1 nodes): `OTP verification. Rate-limit attached at blueprint registration.`
+- **Thin community `Community 530`** (1 nodes): `Regenerate the institute join code (invalidates old one).`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 531`** (1 nodes): `Email/password and student-PIN login. Rate-limits attached at registration.`
+- **Thin community `Community 531`** (1 nodes): `Email the institute admin when a teacher requests to join.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 532`** (1 nodes): `Send a 6-digit OTP via WhatsApp to a registered parent phone.`
+- **Thin community `Community 532`** (1 nodes): `Email the teacher about their join request outcome.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 533`** (1 nodes): `Verify OTP and log the parent in, linking any unlinked student profiles.`
+- **Thin community `Community 533`** (1 nodes): `Idempotent runtime guard: ensure all new multi-tenancy/institute columns      an`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 534`** (1 nodes): `Syllabus overview — displays global syllabus tracker metrics and batch breakdown`
+- **Thin community `Community 534`** (1 nodes): `Remove a teacher from the institute and update their user record.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 535`** (1 nodes): `Download all students across all classes as CSV. Gated to Pro plan+.`
+- **Thin community `Community 535`** (1 nodes): `gemini_client not configured (GEMINI_API_KEY missing).`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 536`** (1 nodes): `Reject open-redirect targets.`
+- **Thin community `Community 536`** (1 nodes): `User lacks enough AI credits for the requested operation.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 537`** (1 nodes): `Create a new institute, set up the admin user as coordinator, and assign fields.`
+- **Thin community `Community 537`** (1 nodes): `Return app-level gemini_client or raise AIUnavailableError.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 538`** (1 nodes): `Create a token-based invitation for a teacher to join the institute.`
+- **Thin community `Community 538`** (1 nodes): `Resolve model and temperature with this priority:     1. Explicit caller overrid`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 539`** (1 nodes): `Validate invitation token and link the user to the institute.`
+- **Thin community `Community 539`** (1 nodes): `Raise InsufficientCreditsError if user has fewer credits than required.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 540`** (1 nodes): `Remove a teacher from the institute and update their user record.`
+- **Thin community `Community 540`** (1 nodes): `Subtract credits from user.ai_credits in-place (best-effort).      Caller must s`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 541`** (1 nodes): `Register temporary test routes to exercise institute decorators.`
+- **Thin community `Community 541`** (1 nodes): `Make a single non-streaming Gemini call.      Args:         user:`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 542`** (1 nodes): `Gupshup webhook signature check must raise ValueError if secret is missing.`
+- **Thin community `Community 542`** (1 nodes): `Streaming Gemini call for real-time text output (platform assistant).      No us`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 543`** (1 nodes): `setup_master endpoint must log successful and failed privilege escalation attemp`
+- **Thin community `Community 543`** (1 nodes): `API version of remind_fee for AJAX calls if needed.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 544`** (1 nodes): `A teacher must not be able to create schedule entries for course classes they do`
+- **Thin community `Community 544`** (1 nodes): `OTP verification. Rate-limit attached at blueprint registration.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 545`** (1 nodes): `File upload server must return 400 for path traversal requests.`
+- **Thin community `Community 545`** (1 nodes): `Email/password and student-PIN login. Rate-limits attached at registration.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 546`** (1 nodes): `Bulk invite must reject invalid phone numbers with 400 instead of silently skipp`
+- **Thin community `Community 546`** (1 nodes): `Send a 6-digit OTP via WhatsApp to a registered parent phone.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 547`** (1 nodes): `Verify that unauthenticated users are redirected to login.`
+- **Thin community `Community 547`** (1 nodes): `Verify OTP and log the parent in, linking any unlinked student profiles.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 548`** (1 nodes): `Verify that teachers without admin permissions receive Forbidden (403 or redirec`
+- **Thin community `Community 548`** (1 nodes): `Syllabus overview — displays global syllabus tracker metrics and batch breakdown`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 549`** (1 nodes): `Verify that institute admin can access the dashboard.`
+- **Thin community `Community 549`** (1 nodes): `Download all students across all classes as CSV. Gated to Pro plan+.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 550`** (1 nodes): `Verify listing teachers and sending an invitation works.`
+- **Thin community `Community 550`** (1 nodes): `Reject open-redirect targets.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 551`** (1 nodes): `Verify removing a teacher from the institute.`
+- **Thin community `Community 551`** (1 nodes): `Create a new institute, set up the admin user as coordinator, and assign fields.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 552`** (1 nodes): `Verify accepting an invitation link while unauthenticated.`
+- **Thin community `Community 552`** (1 nodes): `Create a token-based invitation for a teacher to join the institute.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 553`** (1 nodes): `Verify accepting an invitation link while authenticated.`
+- **Thin community `Community 553`** (1 nodes): `Validate invitation token and link the user to the institute.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 554`** (1 nodes): `Verify updating institute settings.`
+- **Thin community `Community 554`** (1 nodes): `Remove a teacher from the institute and update their user record.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 555`** (1 nodes): `Verify billing and analytics views load correctly.`
+- **Thin community `Community 555`** (1 nodes): `Register temporary test routes to exercise institute decorators.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 556`** (1 nodes): `Create a new Student in the legacy *course* model on behalf of *teacher*.      R`
+- **Thin community `Community 556`** (1 nodes): `Gupshup webhook signature check must raise ValueError if secret is missing.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 557`** (1 nodes): `Parse a CSV upload and batch-create StudentProfiles.      CSV format: column 0 =`
+- **Thin community `Community 557`** (1 nodes): `setup_master endpoint must log successful and failed privilege escalation attemp`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 558`** (1 nodes): `Link a registered student User to *batch* via their unique student_code.      Cr`
+- **Thin community `Community 558`** (1 nodes): `A teacher must not be able to create schedule entries for course classes they do`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 559`** (1 nodes): `Approve a pending Enrollment request owned by *teacher*.      Returns:         (`
+- **Thin community `Community 559`** (1 nodes): `File upload server must return 400 for path traversal requests.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 560`** (1 nodes): `Reject (delete) a pending Enrollment request owned by *teacher*.      Returns:`
+- **Thin community `Community 560`** (1 nodes): `Bulk invite must reject invalid phone numbers with 400 instead of silently skipp`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 561`** (1 nodes): `Remove a student from the teacher's roster.      Tries StudentProfile → Student`
+- **Thin community `Community 561`** (1 nodes): `Verify that unauthenticated users are redirected to login.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 562`** (1 nodes): `Create a StudentProfile during WhatsApp onboarding, after the parent     account`
+- **Thin community `Community 562`** (1 nodes): `Verify that teachers without admin permissions receive Forbidden (403 or redirec`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 563`** (1 nodes): `Return the monthly AI credit allocation for a given plan slug.`
+- **Thin community `Community 563`** (1 nodes): `Verify that institute admin can access the dashboard.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 564`** (1 nodes): `Total CourseClass rows owned by this teacher.`
+- **Thin community `Community 564`** (1 nodes): `Verify listing teachers and sending an invitation works.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 565`** (1 nodes): `Total distinct StudentProfile rows across all batches that belong to     courses`
+- **Thin community `Community 565`** (1 nodes): `Verify removing a teacher from the institute.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 566`** (1 nodes): `Returns (allowed: bool, reason: str).     reason is empty string when allowed.`
+- **Thin community `Community 566`** (1 nodes): `Verify accepting an invitation link while unauthenticated.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 567`** (1 nodes): `Returns (allowed: bool, reason: str).`
+- **Thin community `Community 567`** (1 nodes): `Verify accepting an invitation link while authenticated.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 568`** (1 nodes): `Set the user's plan_type and replenish AI credits to the plan allocation.     Ca`
+- **Thin community `Community 568`** (1 nodes): `Verify updating institute settings.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 569`** (1 nodes): `API version of remind_fee for AJAX calls if needed.`
+- **Thin community `Community 569`** (1 nodes): `Verify billing and analytics views load correctly.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 570`** (1 nodes): `Check if an email is in the ADMIN_EMAILS environment variable.`
+- **Thin community `Community 570`** (1 nodes): `Create a new Student in the legacy *course* model on behalf of *teacher*.      R`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 571`** (1 nodes): `Harden auth reconcile with manual auth check and strict validation.`
+- **Thin community `Community 571`** (1 nodes): `Parse a CSV upload and batch-create StudentProfiles.      CSV format: column 0 =`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 572`** (1 nodes): `Authenticated pricing page with Razorpay checkout.`
+- **Thin community `Community 572`** (1 nodes): `Link a registered student User to *batch* via their unique student_code.      Cr`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 573`** (1 nodes): `Send password reset email. Rate-limited at registration time.`
+- **Thin community `Community 573`** (1 nodes): `Approve a pending Enrollment request owned by *teacher*.      Returns:         (`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 574`** (1 nodes): `User registration. Rate-limit attached at blueprint registration.`
+- **Thin community `Community 574`** (1 nodes): `Reject (delete) a pending Enrollment request owned by *teacher*.      Returns:`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 575`** (1 nodes): `OTP verification. Rate-limit attached at blueprint registration.`
+- **Thin community `Community 575`** (1 nodes): `Remove a student from the teacher's roster.      Tries StudentProfile → Student`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 576`** (1 nodes): `Email/password and student-PIN login. Rate-limits attached at registration.`
+- **Thin community `Community 576`** (1 nodes): `Create a StudentProfile during WhatsApp onboarding, after the parent     account`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 577`** (1 nodes): `Teacher blueprint (core): class management, batches, roster, moderation, syllabu`
+- **Thin community `Community 577`** (1 nodes): `Return the monthly AI credit allocation for a given plan slug.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 578`** (1 nodes): `Syllabus overview — redirects to My Classes where syllabus is managed per-batch.`
+- **Thin community `Community 578`** (1 nodes): `Total CourseClass rows owned by this teacher.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 579`** (1 nodes): `Download all students across all classes as a CSV file.     Gated to Pro plan an`
+- **Thin community `Community 579`** (1 nodes): `Total distinct StudentProfile rows across all batches that belong to     courses`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 580`** (1 nodes): `Parent blueprint: dashboard, student progress monitoring, AI insights.`
+- **Thin community `Community 580`** (1 nodes): `Returns (allowed: bool, reason: str).     reason is empty string when allowed.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 581`** (1 nodes): `Construct the system instruction based on user's language preference.`
+- **Thin community `Community 581`** (1 nodes): `Returns (allowed: bool, reason: str).`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 582`** (1 nodes): `Helper to send a WhatsApp message using Twilio.`
+- **Thin community `Community 582`** (1 nodes): `Set the user's plan_type and replenish AI credits to the plan allocation.     Ca`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 583`** (1 nodes): `Triggered by the teacher to send the initial WhatsApp invite.`
+- **Thin community `Community 583`** (1 nodes): `API version of remind_fee for AJAX calls if needed.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 584`** (1 nodes): `Triggered by the teacher to send invites to multiple phone numbers at once.`
+- **Thin community `Community 584`** (1 nodes): `Check if an email is in the ADMIN_EMAILS environment variable.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 585`** (1 nodes): `Twilio hits this endpoint when a parent replies.`
+- **Thin community `Community 585`** (1 nodes): `Harden auth reconcile with manual auth check and strict validation.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 586`** (1 nodes): `Teacher blueprint (content): homework, exams, attendance, study-lab, resources,`
+- **Thin community `Community 586`** (1 nodes): `Authenticated pricing page with Razorpay checkout.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 587`** (1 nodes): `Save attendance with topic and portion notes.`
+- **Thin community `Community 587`** (1 nodes): `Send password reset email. Rate-limited at registration time.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 588`** (1 nodes): `Toggles the completed status of a syllabus topic for a specific batch.`
+- **Thin community `Community 588`** (1 nodes): `User registration. Rate-limit attached at blueprint registration.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 589`** (1 nodes): `Returns the workspace data for a specific batch (batch metadata, syllabus chapte`
+- **Thin community `Community 589`** (1 nodes): `OTP verification. Rate-limit attached at blueprint registration.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 590`** (1 nodes): `Dynamic checkout for different payment types.`
+- **Thin community `Community 590`** (1 nodes): `Email/password and student-PIN login. Rate-limits attached at registration.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 591`** (1 nodes): `Verify payment signature and update database.`
+- **Thin community `Community 591`** (1 nodes): `Teacher blueprint (core): class management, batches, roster, moderation, syllabu`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 592`** (1 nodes): `Creates a Razorpay subscription for the logged-in user.     Expected JSON: { "pl`
+- **Thin community `Community 592`** (1 nodes): `Syllabus overview — redirects to My Classes where syllabus is managed per-batch.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 593`** (1 nodes): `C-03 FIX: POST with cryptographic Razorpay subscription signature verification.`
+- **Thin community `Community 593`** (1 nodes): `Download all students across all classes as a CSV file.     Gated to Pro plan an`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 594`** (1 nodes): `Auto-complete onboarding when teacher hits all three milestones.`
+- **Thin community `Community 594`** (1 nodes): `Parent blueprint: dashboard, student progress monitoring, AI insights.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 595`** (1 nodes): `Attach all context processors to *app*.`
+- **Thin community `Community 595`** (1 nodes): `Construct the system instruction based on user's language preference.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 596`** (1 nodes): `Creates a Razorpay Subscription with a trial period.         :param plan_id: The`
+- **Thin community `Community 596`** (1 nodes): `Helper to send a WhatsApp message using Twilio.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 597`** (1 nodes): `Creates a Razorpay Order.         :param amount: Amount in paisa (e.g., 500 INR`
+- **Thin community `Community 597`** (1 nodes): `Triggered by the teacher to send the initial WhatsApp invite.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 598`** (1 nodes): `Verifies the payment signature sent by the frontend.`
+- **Thin community `Community 598`** (1 nodes): `Triggered by the teacher to send invites to multiple phone numbers at once.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 599`** (1 nodes): `Verifies a Razorpay subscription payment signature.         Uses payment_id + '|`
+- **Thin community `Community 599`** (1 nodes): `Twilio hits this endpoint when a parent replies.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 600`** (1 nodes): `Enforce that non-student accounts are strictly rejected with 403 on student port`
+- **Thin community `Community 600`** (1 nodes): `Teacher blueprint (content): homework, exams, attendance, study-lab, resources,`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 601`** (1 nodes): `Granting consent must log an immutable ConsentAuditLog record with IP and user a`
+- **Thin community `Community 601`** (1 nodes): `Save attendance with topic and portion notes.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 602`** (1 nodes): `Sibling selection cards payload must contain the avatar_emoji parameter.`
+- **Thin community `Community 602`** (1 nodes): `Toggles the completed status of a syllabus topic for a specific batch.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 603`** (1 nodes): `Parents can update a student profile's avatar emoji.`
+- **Thin community `Community 603`** (1 nodes): `Returns the workspace data for a specific batch (batch metadata, syllabus chapte`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 604`** (1 nodes): `Generates a dummy PDF acting as our static Canva background template in-memory.`
+- **Thin community `Community 604`** (1 nodes): `Dynamic checkout for different payment types.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 605`** (1 nodes): `Universal PDF engine that overlays dynamic ReportLab flowable layers     directl`
+- **Thin community `Community 605`** (1 nodes): `Verify payment signature and update database.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 606`** (1 nodes): `Initialize the overlay engine.          :param template_source: File path (str)`
+- **Thin community `Community 606`** (1 nodes): `Creates a Razorpay subscription for the logged-in user.     Expected JSON: { "pl`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 607`** (1 nodes): `Generate the dynamic transparent text layer and merge it on top of the Canva tem`
+- **Thin community `Community 607`** (1 nodes): `C-03 FIX: POST with cryptographic Razorpay subscription signature verification.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 608`** (1 nodes): `Read source template into memory bytes with robust fallback if file path does no`
+- **Thin community `Community 608`** (1 nodes): `Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 609`** (1 nodes): `Build and return custom styles mapping, programmatically enforcing typography ru`
+- **Thin community `Community 609`** (1 nodes): `Idempotent runtime guard: create any model table missing in the live DB.      Ba`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 610`** (1 nodes): `Convert payload story instructions into dynamic ReportLab Flowable objects.`
+- **Thin community `Community 610`** (1 nodes): `Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 611`** (1 nodes): `Merge dynamic ReportLab transparent PDF bytes page-by-page on top of Canva PDF b`
+- **Thin community `Community 611`** (1 nodes): `Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 612`** (1 nodes): `Idempotent runtime guard: create any model table missing in the live DB.      Ba`
+- **Thin community `Community 612`** (1 nodes): `Idempotent runtime guard: add `consent_granted` and `consent_timestamp` columns`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 613`** (1 nodes): `Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h`
+- **Thin community `Community 613`** (1 nodes): `Idempotent runtime guard: add `access_token` and `parent_phone` columns to `stud`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 614`** (1 nodes): `Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to`
+- **Thin community `Community 614`** (1 nodes): `Auto-complete onboarding when teacher hits all three milestones.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 615`** (1 nodes): `Idempotent runtime guard: add `access_token` and `parent_phone` columns to `stud`
+- **Thin community `Community 615`** (1 nodes): `Attach all context processors to *app*.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 616`** (1 nodes): `Inject ``all_teacher_courses`` and ``teacher_courses_load_error`` into     every`
+- **Thin community `Community 616`** (1 nodes): `Creates a Razorpay Subscription with a trial period.         :param plan_id: The`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 617`** (1 nodes): `Auto-complete onboarding when teacher hits all three milestones.`
+- **Thin community `Community 617`** (1 nodes): `Creates a Razorpay Order.         :param amount: Amount in paisa (e.g., 500 INR`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 618`** (1 nodes): `Attach all context processors to *app*.`
+- **Thin community `Community 618`** (1 nodes): `Verifies the payment signature sent by the frontend.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 619`** (1 nodes): `Teacher blueprint (core): class management, batches, roster, moderation, syllabu`
+- **Thin community `Community 619`** (1 nodes): `Verifies a Razorpay subscription payment signature.         Uses payment_id + '|`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 620`** (1 nodes): `Syllabus overview — redirects to My Classes where syllabus is managed per-batch.`
+- **Thin community `Community 620`** (1 nodes): `Enforce that non-student accounts are strictly rejected with 403 on student port`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 621`** (1 nodes): `Download all students across all classes as a CSV file.     Gated to Pro plan an`
+- **Thin community `Community 621`** (1 nodes): `Granting consent must log an immutable ConsentAuditLog record with IP and user a`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 622`** (1 nodes): `Flask blueprint package.  This package will eventually hold the full route layer`
+- **Thin community `Community 622`** (1 nodes): `Sibling selection cards payload must contain the avatar_emoji parameter.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 623`** (1 nodes): `Construct the system instruction based on user's language preference.`
+- **Thin community `Community 623`** (1 nodes): `Parents can update a student profile's avatar emoji.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 624`** (1 nodes): `Admin blueprint: dashboard, user management, impersonation, approvals, tickets.`
+- **Thin community `Community 624`** (1 nodes): `Generates a dummy PDF acting as our static Canva background template in-memory.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 625`** (1 nodes): `Teacher blueprint (content): homework, exams, attendance, study-lab, resources,`
+- **Thin community `Community 625`** (1 nodes): `Universal PDF engine that overlays dynamic ReportLab flowable layers     directl`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 626`** (1 nodes): `Save attendance with topic and portion notes.`
+- **Thin community `Community 626`** (1 nodes): `Initialize the overlay engine.          :param template_source: File path (str)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 627`** (1 nodes): `Toggles the completed status of a syllabus topic for a specific batch.`
+- **Thin community `Community 627`** (1 nodes): `Generate the dynamic transparent text layer and merge it on top of the Canva tem`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 628`** (1 nodes): `Returns the workspace data for a specific batch (batch metadata, syllabus chapte`
+- **Thin community `Community 628`** (1 nodes): `Read source template into memory bytes with robust fallback if file path does no`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 629`** (1 nodes): `routers/admin.py — Authentication endpoints. Identical structure to the Guesthou`
+- **Thin community `Community 629`** (1 nodes): `Build and return custom styles mapping, programmatically enforcing typography ru`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 630`** (1 nodes): `Crash loudly when required vars are missing in production.`
+- **Thin community `Community 630`** (1 nodes): `Convert payload story instructions into dynamic ReportLab Flowable objects.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 631`** (1 nodes): `Default configuration — development-safe, production-strict.`
+- **Thin community `Community 631`** (1 nodes): `Merge dynamic ReportLab transparent PDF bytes page-by-page on top of Canva PDF b`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 632`** (1 nodes): `Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS.`
+- **Thin community `Community 632`** (1 nodes): `Idempotent runtime guard: create any model table missing in the live DB.      Ba`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 633`** (1 nodes): `Idempotent runtime guard: create any model table missing in the live DB.      Ba`
+- **Thin community `Community 633`** (1 nodes): `Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 634`** (1 nodes): `Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h`
+- **Thin community `Community 634`** (1 nodes): `Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 635`** (1 nodes): `Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to`
+- **Thin community `Community 635`** (1 nodes): `Idempotent runtime guard: add `access_token` and `parent_phone` columns to `stud`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 636`** (1 nodes): `All models re-exported for convenient imports.  Usage:     from app.models impor`
+- **Thin community `Community 636`** (1 nodes): `Inject ``all_teacher_courses`` and ``teacher_courses_load_error`` into     every`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 637`** (1 nodes): `Creates a Razorpay Subscription with a trial period.         :param plan_id: The`
+- **Thin community `Community 637`** (1 nodes): `Auto-complete onboarding when teacher hits all three milestones.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 638`** (1 nodes): `Creates a Razorpay Order.         :param amount: Amount in paisa (e.g., 500 INR`
+- **Thin community `Community 638`** (1 nodes): `Attach all context processors to *app*.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 639`** (1 nodes): `Verifies the payment signature sent by the frontend.`
+- **Thin community `Community 639`** (1 nodes): `Teacher blueprint (core): class management, batches, roster, moderation, syllabu`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 640`** (1 nodes): `Verifies a Razorpay subscription payment signature.         Uses payment_id + '|`
+- **Thin community `Community 640`** (1 nodes): `Syllabus overview — redirects to My Classes where syllabus is managed per-batch.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 641`** (1 nodes): `Service layer modules.`
+- **Thin community `Community 641`** (1 nodes): `Download all students across all classes as a CSV file.     Gated to Pro plan an`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 642`** (1 nodes): `One property-based test per (method, path) combination.      Schemathesis genera`
+- **Thin community `Community 642`** (1 nodes): `Flask blueprint package.  This package will eventually hold the full route layer`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 643`** (1 nodes): `Services package — report generation, PDF rendering, etc.`
+- **Thin community `Community 643`** (1 nodes): `Construct the system instruction based on user's language preference.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 644`** (1 nodes): `Crash loudly when required vars are missing in production.`
+- **Thin community `Community 644`** (1 nodes): `Admin blueprint: dashboard, user management, impersonation, approvals, tickets.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 645`** (1 nodes): `Default configuration — development-safe, production-strict.`
+- **Thin community `Community 645`** (1 nodes): `Teacher blueprint (content): homework, exams, attendance, study-lab, resources,`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 646`** (1 nodes): `Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS.`
+- **Thin community `Community 646`** (1 nodes): `Save attendance with topic and portion notes.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 647`** (1 nodes): `Idempotent runtime guard: create any model table missing in the live DB.      Ba`
+- **Thin community `Community 647`** (1 nodes): `Toggles the completed status of a syllabus topic for a specific batch.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 648`** (1 nodes): `Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h`
+- **Thin community `Community 648`** (1 nodes): `Returns the workspace data for a specific batch (batch metadata, syllabus chapte`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 649`** (1 nodes): `Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to`
+- **Thin community `Community 649`** (1 nodes): `routers/admin.py — Authentication endpoints. Identical structure to the Guesthou`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 650`** (1 nodes): `Check if an email is in the ADMIN_EMAILS environment variable.`
+- **Thin community `Community 650`** (1 nodes): `Crash loudly when required vars are missing in production.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 651`** (1 nodes): `Harden auth reconcile with manual auth check and strict validation.`
+- **Thin community `Community 651`** (1 nodes): `Default configuration — development-safe, production-strict.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 652`** (1 nodes): `Authenticated pricing page with Razorpay checkout.`
+- **Thin community `Community 652`** (1 nodes): `Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 653`** (1 nodes): `Send password reset email. Rate-limited at registration time.`
+- **Thin community `Community 653`** (1 nodes): `Idempotent runtime guard: create any model table missing in the live DB.      Ba`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 654`** (1 nodes): `User registration. Rate-limit attached at blueprint registration.`
+- **Thin community `Community 654`** (1 nodes): `Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 655`** (1 nodes): `OTP verification. Rate-limit attached at blueprint registration.`
+- **Thin community `Community 655`** (1 nodes): `Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 656`** (1 nodes): `Email/password and student-PIN login. Rate-limits attached at registration.`
+- **Thin community `Community 656`** (1 nodes): `All models re-exported for convenient imports.  Usage:     from app.models impor`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 657`** (1 nodes): `Syllabus overview — redirects to My Classes where syllabus is managed per-batch.`
+- **Thin community `Community 657`** (1 nodes): `Creates a Razorpay Subscription with a trial period.         :param plan_id: The`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 658`** (1 nodes): `Download all students across all classes as a CSV file.     Gated to Pro plan an`
+- **Thin community `Community 658`** (1 nodes): `Creates a Razorpay Order.         :param amount: Amount in paisa (e.g., 500 INR`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 659`** (1 nodes): `Construct the system instruction based on user's language preference.`
+- **Thin community `Community 659`** (1 nodes): `Verifies the payment signature sent by the frontend.`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 660`** (1 nodes): `Verifies a Razorpay subscription payment signature.         Uses payment_id + '|`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 661`** (1 nodes): `Service layer modules.`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 662`** (1 nodes): `One property-based test per (method, path) combination.      Schemathesis genera`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 663`** (1 nodes): `Services package — report generation, PDF rendering, etc.`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 664`** (1 nodes): `Crash loudly when required vars are missing in production.`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 665`** (1 nodes): `Default configuration — development-safe, production-strict.`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 666`** (1 nodes): `Raised when a caller exceeds GEMINI_PROMPT_MAX_CHARS.`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 667`** (1 nodes): `Idempotent runtime guard: create any model table missing in the live DB.      Ba`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 668`** (1 nodes): `Idempotent runtime guard: add `file_hash` column to `study_resources`     and `h`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 669`** (1 nodes): `Idempotent runtime guard: add `plan_type` and `credits_reset_at` columns     to`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 670`** (1 nodes): `Check if an email is in the ADMIN_EMAILS environment variable.`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 671`** (1 nodes): `Harden auth reconcile with manual auth check and strict validation.`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 672`** (1 nodes): `Authenticated pricing page with Razorpay checkout.`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 673`** (1 nodes): `Send password reset email. Rate-limited at registration time.`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 674`** (1 nodes): `User registration. Rate-limit attached at blueprint registration.`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 675`** (1 nodes): `OTP verification. Rate-limit attached at blueprint registration.`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 676`** (1 nodes): `Email/password and student-PIN login. Rate-limits attached at registration.`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 677`** (1 nodes): `Syllabus overview — redirects to My Classes where syllabus is managed per-batch.`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 678`** (1 nodes): `Download all students across all classes as a CSV file.     Gated to Pro plan an`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 679`** (1 nodes): `Construct the system instruction based on user's language preference.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `GET()` connect `Community 0` to `Community 1`, `Community 2`, `Community 3`, `Community 4`, `Community 7`, `Community 8`, `Community 9`, `Community 10`, `Community 11`, `Community 12`, `Community 13`, `Community 138`, `Community 14`, `Community 26`, `Community 30`, `Community 35`, `Community 39`, `Community 45`, `Community 46`, `Community 79`, `Community 90`, `Community 123`?**
-  _High betweenness centrality (0.122) - this node is a cross-community bridge._
-- **Why does `User` connect `Community 1` to `Community 0`, `Community 2`, `Community 3`, `Community 35`, `Community 7`, `Community 11`, `Community 12`, `Community 13`, `Community 110`, `Community 79`, `Community 46`, `Community 26`, `Community 30`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
-- **Why does `join()` connect `Community 4` to `Community 0`, `Community 1`, `Community 3`, `Community 8`, `Community 10`, `Community 11`, `Community 12`, `Community 14`?**
-  _High betweenness centrality (0.031) - this node is a cross-community bridge._
-- **Are the 248 inferred relationships involving `GET()` (e.g. with `run_migrations_online()` and `upgrade()`) actually correct?**
-  _`GET()` has 248 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 136 inferred relationships involving `User` (e.g. with `routers/admin.py — Authentication endpoints. Identical structure to the Guesthou` and `Inline admin gate — avoids circular import of decorator from app.`) actually correct?**
-  _`User` has 136 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 120 inferred relationships involving `str` (e.g. with `get_engine_url()` and `upgrade()`) actually correct?**
-  _`str` has 120 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 98 inferred relationships involving `CourseClass` (e.g. with `Authenticated file-serving blueprint.  Files stored in ``instance/uploads/<categ` and `Return True if *current_user* is authorised to view this file.`) actually correct?**
-  _`CourseClass` has 98 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `GET()` connect `Community 0` to `Community 1`, `Community 2`, `Community 3`, `Community 4`, `Community 5`, `Community 7`, `Community 9`, `Community 10`, `Community 11`, `Community 12`, `Community 13`, `Community 137`, `Community 14`, `Community 17`, `Community 27`, `Community 34`, `Community 43`, `Community 44`, `Community 79`, `Community 90`, `Community 122`?**
+  _High betweenness centrality (0.119) - this node is a cross-community bridge._
+- **Why does `join()` connect `Community 3` to `Community 0`, `Community 1`, `Community 2`, `Community 4`, `Community 9`, `Community 10`, `Community 14`, `Community 17`?**
+  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+- **Are the 251 inferred relationships involving `GET()` (e.g. with `run_migrations_online()` and `upgrade()`) actually correct?**
+  _`GET()` has 251 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 129 inferred relationships involving `User` (e.g. with `routers/admin.py — Authentication endpoints. Identical structure to the Guesthou` and `Inline admin gate — avoids circular import of decorator from app.`) actually correct?**
+  _`User` has 129 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 124 inferred relationships involving `str` (e.g. with `get_engine_url()` and `upgrade()`) actually correct?**
+  _`str` has 124 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 99 inferred relationships involving `CourseClass` (e.g. with `Authenticated file-serving blueprint.  Files stored in ``instance/uploads/<categ` and `Return True if *current_user* is authorised to view this file.`) actually correct?**
+  _`CourseClass` has 99 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 84 inferred relationships involving `safe_commit()` (e.g. with `schedule_create()` and `save_fee_settings()`) actually correct?**
+  _`safe_commit()` has 84 INFERRED edges - model-reasoned connections that need verification._
