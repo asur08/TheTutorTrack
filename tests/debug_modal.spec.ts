@@ -71,6 +71,47 @@ test('debug modal interactivity', async ({ page }) => {
     };
   });
 
+  console.log('Interacting with left panel controls...');
+  
+  // 1. Focus and type in the topic input
+  const topicInput = page.locator('#ai-topic-name');
+  await topicInput.focus();
+  await topicInput.fill('Trigonometry Basics');
+  await expect(topicInput).toHaveValue('Trigonometry Basics');
+
+  // 2. Click "Conceptual" question type pill
+  const shortAnswerPill = page.locator('#type-pill-short_answer');
+  await shortAnswerPill.click();
+  await expect(page.locator('#ai-question-type')).toHaveValue('short_answer');
+
+  // 3. Adjust slider value
+  const slider = page.locator('#ai-question-count');
+  await slider.evaluate((el: HTMLInputElement) => {
+    el.value = '4';
+    el.dispatchEvent(new Event('input'));
+  });
+  await expect(page.locator('#ai-count-val')).toHaveText('4 Questions');
+
+  // 4. Click "Hard" difficulty pill
+  const hardPill = page.locator('#diff-pill-hard');
+  await hardPill.click();
+  await expect(page.locator('#ai-difficulty')).toHaveValue('hard');
+
+  // 5. Select Cognitive Tier
+  const cognitiveSelect = page.locator('#ai-cognitive-level');
+  await cognitiveSelect.selectOption('evaluating');
+  await expect(cognitiveSelect).toHaveValue('evaluating');
+
+  // 6. Click the Generate button
+  const generateBtn = page.locator('#btn-generate-draft');
+  await expect(generateBtn).toBeVisible();
+  await generateBtn.click();
+
+  // 7. Verify sandbox loading state or error (since we're using mock / no API key, it might fail, but it should fire the API request)
+  console.log('Verifying API request trigger...');
+  const loadingState = page.locator('#sandbox-loading');
+  await expect(loadingState).toBeVisible();
+
   console.log('Taking screenshot...');
   fs.mkdirSync('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/modal_screenshot.png' });

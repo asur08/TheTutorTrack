@@ -2,14 +2,34 @@
   "cookies": [
     {
       "name": "session",
-      "value": ".eJwljjtuAzEMBe-i2oVEUhTlyywofpDAQALs2pXhu0dAilfMKwbzLkeecX2V-_N8xa0c317uRXHACo1qACwr3KQF4exLeeBGXG4TQxMCwlImB4HwTErgCTglQdGxaluUyC62Zu3dqxm6M40B1Z2428z0riOpIYdv7UAuO-R1xflf0zbadebx_H3Ezz6AqkodDUSgNg9v7jHRJbT3TNnbNqHy-QO5dUCJ.aivX7g.juPxC8e0f2e1JlRRnfae_Vh1Iws",
+      "value": ".eJwljjtqQzEQAO-i2sVqV1pJvsxjvyQYEnjProzvHkHKmWKYdznyjOur3J_nK27l-PZyL0IDNSTAEHlquM0ajVZX4UEbSd0WhSQGhuVcHA0nr2yJvJDWTBRyAqnaktin6YLeHczIndsYCO6Nu61M7zKyVeLwnR3EZY-8rjj_b-pGu848nr-P-NkCAYM7UgWtOskxaDkIAqu3TOEKjQSxfP4As6VAKQ.aiwkhA.XJIN6BIeT7uwi197IHYH2NmK11o",
       "domain": "127.0.0.1",
       "path": "/",
       "expires": -1,
       "httpOnly": true,
       "secure": false,
       "sameSite": "Lax"
+    },
+    {
+      "name": "ph_phc_rotated_posthog_key_placeholder_posthog",
+      "value": "%7B%22%24device_id%22%3A%22019ebc6e-ab66-7890-a161-cd432f721792%22%2C%22distinct_id%22%3A%221%22%2C%22%24epp%22%3Atrue%2C%22%24user_state%22%3A%22identified%22%7D",
+      "domain": "127.0.0.1",
+      "path": "/",
+      "expires": 1812813830,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
     }
   ],
-  "origins": []
+  "origins": [
+    {
+      "origin": "http://127.0.0.1:5005",
+      "localStorage": [
+        {
+          "name": "ph_phc_rotated_posthog_key_placeholder_posthog",
+          "value": "{\"$initialization_time\":\"2026-06-12T15:23:49.988Z\",\"$configured_session_timeout_ms\":1800000,\"distinct_id\":\"1\",\"$device_id\":\"019ebc6e-ab66-7890-a161-cd432f721792\",\"$user_state\":\"identified\",\"$epp\":true,\"$user_id\":\"1\",\"$stored_person_properties\":{\"email\":\"\",\"role\":\"teacher\"},\"$autocapture_disabled_server_side\":false}"
+        }
+      ]
+    }
+  ]
 }

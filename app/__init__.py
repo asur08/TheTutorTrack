@@ -273,7 +273,7 @@ def create_app(test_config=None):
             or bool(os.environ.get('IS_PRODUCTION'))
             or bool(os.environ.get('HETZNER'))
         )
-        _nonce_in = None if app.config.get('TESTING') else ['script-src']
+        _nonce_in = ['script-src']
         Talisman(
             app,
             force_https=_is_production,
