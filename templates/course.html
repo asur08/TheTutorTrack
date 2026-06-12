@@ -677,8 +677,8 @@
 
 <!-- AI Question Generator & Assignment Builder Modal -->
 <div id="aiAssignmentModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] items-center justify-center overflow-y-auto py-8" style="display:none">
-  <div class="bg-zinc-50 rounded-2xl border border-zinc-200 shadow-2xl p-6 w-full max-w-4xl mx-4 relative my-auto">
-    <button onclick="closeAiAssignmentModal()" class="absolute top-4 right-4 p-1.5 text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 rounded-full transition-all cursor-pointer">
+  <div class="bg-zinc-50 rounded-2xl border border-zinc-200 shadow-2xl p-6 w-full max-w-4xl mx-4 relative z-10 my-auto">
+    <button id="btn-close-ai-assignment-top" class="absolute top-4 right-4 p-1.5 text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 rounded-full transition-all cursor-pointer">
       <span class="material-symbols-outlined text-[20px]">close</span>
     </button>
     
@@ -714,10 +714,10 @@
         <div>
           <label class="block text-xs font-bold text-zinc-600 uppercase tracking-wider mb-1.5">Question Type</label>
           <div class="grid grid-cols-2 gap-1.5">
-            <button type="button" onclick="selectQuestionType('mcq')" id="type-pill-mcq" class="py-2 text-[11px] font-semibold rounded-lg border border-violet-200 bg-violet-50 text-violet-700 transition-all text-center cursor-pointer">MCQs</button>
-            <button type="button" onclick="selectQuestionType('short_answer')" id="type-pill-short_answer" class="py-2 text-[11px] font-semibold rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 transition-all text-center cursor-pointer">Conceptual</button>
-            <button type="button" onclick="selectQuestionType('numerical')" id="type-pill-numerical" class="py-2 text-[11px] font-semibold rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 transition-all text-center cursor-pointer">Numericals</button>
-            <button type="button" onclick="selectQuestionType('case_study')" id="type-pill-case_study" class="py-2 text-[11px] font-semibold rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 transition-all text-center cursor-pointer">Case Studies</button>
+            <button type="button" id="type-pill-mcq" data-type="mcq" class="py-2 text-[11px] font-semibold rounded-lg border border-violet-200 bg-violet-50 text-violet-700 transition-all text-center cursor-pointer">MCQs</button>
+            <button type="button" id="type-pill-short_answer" data-type="short_answer" class="py-2 text-[11px] font-semibold rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 transition-all text-center cursor-pointer">Conceptual</button>
+            <button type="button" id="type-pill-numerical" data-type="numerical" class="py-2 text-[11px] font-semibold rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 transition-all text-center cursor-pointer">Numericals</button>
+            <button type="button" id="type-pill-case_study" data-type="case_study" class="py-2 text-[11px] font-semibold rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 transition-all text-center cursor-pointer">Case Studies</button>
           </div>
           <input type="hidden" id="ai-question-type" value="mcq">
         </div>
@@ -728,16 +728,16 @@
             <label class="block text-xs font-bold text-zinc-600 uppercase tracking-wider">Quantity</label>
             <span id="ai-count-val" class="text-xs font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded border border-violet-100">3 Questions</span>
           </div>
-          <input type="range" id="ai-question-count" min="1" max="5" value="3" oninput="document.getElementById('ai-count-val').innerText = this.value + ' Question' + (this.value != 1 ? 's' : '')" class="w-full h-1.5 bg-zinc-200 rounded-lg appearance-none cursor-pointer accent-violet-600">
+          <input type="range" id="ai-question-count" min="1" max="5" value="3" class="w-full h-1.5 bg-zinc-200 rounded-lg appearance-none cursor-pointer accent-violet-600">
         </div>
 
         <!-- Difficulty Selection -->
         <div>
           <label class="block text-xs font-bold text-zinc-600 uppercase tracking-wider mb-1.5">Difficulty Level</label>
           <div class="grid grid-cols-3 gap-1">
-            <button type="button" onclick="selectDifficulty('easy')" id="diff-pill-easy" class="py-1.5 text-[10px] font-semibold rounded border border-zinc-200 bg-zinc-50 text-zinc-600 transition-all cursor-pointer">Easy</button>
-            <button type="button" onclick="selectDifficulty('medium')" id="diff-pill-medium" class="py-1.5 text-[10px] font-semibold rounded border border-violet-200 bg-violet-50 text-violet-700 transition-all cursor-pointer">Medium</button>
-            <button type="button" onclick="selectDifficulty('hard')" id="diff-pill-hard" class="py-1.5 text-[10px] font-semibold rounded border border-zinc-200 bg-zinc-50 text-zinc-600 transition-all cursor-pointer">Hard</button>
+            <button type="button" id="diff-pill-easy" data-diff="easy" class="py-1.5 text-[10px] font-semibold rounded border border-zinc-200 bg-zinc-50 text-zinc-600 transition-all cursor-pointer">Easy</button>
+            <button type="button" id="diff-pill-medium" data-diff="medium" class="py-1.5 text-[10px] font-semibold rounded border border-violet-200 bg-violet-50 text-violet-700 transition-all cursor-pointer">Medium</button>
+            <button type="button" id="diff-pill-hard" data-diff="hard" class="py-1.5 text-[10px] font-semibold rounded border border-zinc-200 bg-zinc-50 text-zinc-600 transition-all cursor-pointer">Hard</button>
           </div>
           <input type="hidden" id="ai-difficulty" value="medium">
         </div>
@@ -753,7 +753,7 @@
         </div>
 
         <!-- Generate Action Button -->
-        <button type="button" onclick="generateAiDraft()" id="btn-generate-draft" class="w-full py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer">
+        <button type="button" id="btn-generate-draft" class="w-full py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer">
           <span class="material-symbols-outlined text-[16px]">bolt</span>
           <span>Generate Draft Assignment</span>
         </button>
@@ -816,8 +816,8 @@
               
               <!-- Assign Buttons -->
               <div class="flex gap-2 w-full sm:w-auto">
-                <button type="button" onclick="closeAiAssignmentModal()" class="px-4 py-2 border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 rounded-lg text-xs font-semibold shadow-sm transition-all cursor-pointer">Cancel</button>
-                <button type="button" onclick="assignAiSet()" id="btn-assign-homework" class="flex-1 sm:flex-none px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-bold shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                <button type="button" id="btn-close-ai-assignment-cancel" class="px-4 py-2 border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 rounded-lg text-xs font-semibold shadow-sm transition-all cursor-pointer">Cancel</button>
+                <button type="button" id="btn-assign-homework" class="flex-1 sm:flex-none px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-bold shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                   <span class="material-symbols-outlined text-[16px]">assignment_turned_in</span>
                   <span>Assign to Batch & Notify</span>
                 </button>
@@ -1050,6 +1050,90 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
   }
+
+  // AI Assignment Builder modal listeners
+  const btnCloseAiAssignmentTop = document.getElementById('btn-close-ai-assignment-top');
+  if (btnCloseAiAssignmentTop) {
+    btnCloseAiAssignmentTop.addEventListener('click', closeAiAssignmentModal);
+  }
+
+  const btnCloseAiAssignmentCancel = document.getElementById('btn-close-ai-assignment-cancel');
+  if (btnCloseAiAssignmentCancel) {
+    btnCloseAiAssignmentCancel.addEventListener('click', closeAiAssignmentModal);
+  }
+
+  ['mcq', 'short_answer', 'numerical', 'case_study'].forEach(function(t) {
+    const pill = document.getElementById('type-pill-' + t);
+    if (pill) {
+      pill.addEventListener('click', function() { selectQuestionType(t); });
+    }
+  });
+
+  const countSlider = document.getElementById('ai-question-count');
+  if (countSlider) {
+    countSlider.addEventListener('input', function() {
+      const val = this.value;
+      document.getElementById('ai-count-val').innerText = val + ' Question' + (val != 1 ? 's' : '');
+    });
+  }
+
+  ['easy', 'medium', 'hard'].forEach(function(d) {
+    const pill = document.getElementById('diff-pill-' + d);
+    if (pill) {
+      pill.addEventListener('click', function() { selectDifficulty(d); });
+    }
+  });
+
+  const btnGenerateDraft = document.getElementById('btn-generate-draft');
+  if (btnGenerateDraft) {
+    btnGenerateDraft.addEventListener('click', generateAiDraft);
+  }
+
+  const btnAssignHomework = document.getElementById('btn-assign-homework');
+  if (btnAssignHomework) {
+    btnAssignHomework.addEventListener('click', assignAiSet);
+  }
+
+  // Event delegation on #sandbox-board for preview cards interactivity
+  const sandboxBoard = document.getElementById('sandbox-board');
+  if (sandboxBoard) {
+    sandboxBoard.addEventListener('click', function(e) {
+      const btn = e.target.closest('.js-regenerate-question');
+      if (btn) {
+        const questionId = parseInt(btn.dataset.qId, 10);
+        const idx = parseInt(btn.dataset.qIdx, 10);
+        triggerRegenerate(questionId, idx);
+      }
+    });
+
+    sandboxBoard.addEventListener('change', function(e) {
+      const target = e.target;
+      const qIdx = parseInt(target.dataset.qIdx, 10);
+      const type = target.dataset.type;
+      if (isNaN(qIdx) || !type) return;
+
+      const val = target.value;
+      if (type === 'prompt') {
+        updatePromptLocal(qIdx, val);
+      } else if (type === 'option') {
+        const optIdx = parseInt(target.dataset.optIdx, 10);
+        updateOptionLocal(qIdx, optIdx, val);
+      } else if (type === 'answer') {
+        updateAnswerLocal(qIdx, val);
+      } else if (type === 'solution') {
+        updateSolutionLocal(qIdx, val);
+      } else if (type === 'sub-prompt') {
+        const subIdx = parseInt(target.dataset.subIdx, 10);
+        updateSubPromptLocal(qIdx, subIdx, val);
+      } else if (type === 'sub-answer') {
+        const subIdx = parseInt(target.dataset.subIdx, 10);
+        updateSubAnswerLocal(qIdx, subIdx, val);
+      } else if (type === 'sub-solution') {
+        const subIdx = parseInt(target.dataset.subIdx, 10);
+        updateSubSolutionLocal(qIdx, subIdx, val);
+      }
+    });
+  }
 });
 
 function closeAIModal() {
@@ -1279,7 +1363,7 @@ function renderSandboxCards() {
     let headerHtml = `
       <div class="flex justify-between items-center border-b border-zinc-100 pb-2 mb-2">
         <span class="text-xs font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded">Question ${idx + 1} (${q.marks_weight} Marks)</span>
-        <button type="button" onclick="triggerRegenerate(${q.id}, ${idx})" class="text-[10px] text-zinc-500 hover:text-violet-600 flex items-center gap-1 bg-zinc-50 hover:bg-violet-50 px-2 py-1 rounded border border-zinc-200 hover:border-violet-200 transition-all cursor-pointer">
+        <button type="button" data-q-id="${q.id}" data-q-idx="${idx}" class="js-regenerate-question text-[10px] text-zinc-500 hover:text-violet-600 flex items-center gap-1 bg-zinc-50 hover:bg-violet-50 px-2 py-1 rounded border border-zinc-200 hover:border-violet-200 transition-all cursor-pointer">
           <span class="material-symbols-outlined text-[12px]">refresh</span>
           <span>Regenerate Question</span>
         </button>
@@ -1290,7 +1374,7 @@ function renderSandboxCards() {
     let bodyHtml = `
       <div>
         <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Question Prompt</label>
-        <textarea onchange="updatePromptLocal(${idx}, this.value)" rows="3" class="w-full px-3 py-2 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">${q.prompt}</textarea>
+        <textarea data-type="prompt" data-q-idx="${idx}" rows="3" class="w-full px-3 py-2 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">${q.prompt}</textarea>
       </div>
     `;
 
@@ -1301,7 +1385,7 @@ function renderSandboxCards() {
         bodyHtml += `
           <div>
             <label class="block text-[9px] font-bold text-zinc-400 uppercase tracking-widest mb-0.5">Option ${String.fromCharCode(65 + optIdx)}</label>
-            <input type="text" value="${opt}" onchange="updateOptionLocal(${idx}, ${optIdx}, this.value)" class="w-full px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">
+            <input type="text" value="${opt}" data-type="option" data-q-idx="${idx}" data-opt-idx="${optIdx}" class="w-full px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">
           </div>
         `;
       });
@@ -1313,11 +1397,11 @@ function renderSandboxCards() {
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
         <div>
           <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Correct Answer / Key</label>
-          <input type="text" value="${q.correct_answer}" onchange="updateAnswerLocal(${idx}, this.value)" class="w-full px-3 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">
+          <input type="text" value="${q.correct_answer}" data-type="answer" data-q-idx="${idx}" class="w-full px-3 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">
         </div>
         <div>
           <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Step-by-Step Solution</label>
-          <textarea onchange="updateSolutionLocal(${idx}, this.value)" rows="1" class="w-full px-3 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">${q.step_by_step_solution || ''}</textarea>
+          <textarea data-type="solution" data-q-idx="${idx}" rows="1" class="w-full px-3 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">${q.step_by_step_solution || ''}</textarea>
         </div>
       </div>
     `;
@@ -1330,10 +1414,10 @@ function renderSandboxCards() {
         bodyHtml += `
           <div class="p-2 bg-zinc-50 border border-zinc-200 rounded-lg space-y-1.5">
             <span class="text-[9px] font-bold text-zinc-500 uppercase">Sub-Question ${subIdx + 1}</span>
-            <input type="text" value="${sub.prompt}" onchange="updateSubPromptLocal(${idx}, ${subIdx}, this.value)" class="w-full px-2 py-1 border border-zinc-200 rounded text-xs text-zinc-800 bg-white focus:outline-none">
+            <input type="text" value="${sub.prompt}" data-type="sub-prompt" data-q-idx="${idx}" data-sub-idx="${subIdx}" class="w-full px-2 py-1 border border-zinc-200 rounded text-xs text-zinc-800 bg-white focus:outline-none">
             <div class="grid grid-cols-2 gap-2">
-              <input type="text" value="${sub.correct_answer}" placeholder="Answer" onchange="updateSubAnswerLocal(${idx}, ${subIdx}, this.value)" class="w-full px-2 py-1 border border-zinc-200 rounded text-[11px] text-zinc-800 bg-white focus:outline-none">
-              <input type="text" value="${sub.step_by_step_solution || ''}" placeholder="Solution" onchange="updateSubSolutionLocal(${idx}, ${subIdx}, this.value)" class="w-full px-2 py-1 border border-zinc-200 rounded text-[11px] text-zinc-800 bg-white focus:outline-none">
+              <input type="text" value="${sub.correct_answer}" placeholder="Answer" data-type="sub-answer" data-q-idx="${idx}" data-sub-idx="${subIdx}" class="w-full px-2 py-1 border border-zinc-200 rounded text-[11px] text-zinc-800 bg-white focus:outline-none">
+              <input type="text" value="${sub.step_by_step_solution || ''}" placeholder="Solution" data-type="sub-solution" data-q-idx="${idx}" data-sub-idx="${subIdx}" class="w-full px-2 py-1 border border-zinc-200 rounded text-[11px] text-zinc-800 bg-white focus:outline-none">
             </div>
           </div>
         `;

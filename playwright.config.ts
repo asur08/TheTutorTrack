@@ -95,16 +95,6 @@ export default defineConfig({
         ENABLE_MOCK_OAUTH: 'true',
         IS_PULL_REQUEST: 'true'
       }
-    },
-    {
-      command: 'npm --prefix dashboard run dev',
-      url: 'http://127.0.0.1:3000',
-      timeout: 120000,
-      reuseExistingServer: !process.env.CI,
-      env: {
-        NEXT_PUBLIC_SUPABASE_URL: 'https://placeholder.supabase.co',
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: 'placeholder_key'
-      }
     }
   ],
 });
