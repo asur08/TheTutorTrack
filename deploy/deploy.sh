@@ -94,7 +94,7 @@ if [ -f ".env" ]; then
 fi
 
 log "Health checking on http://localhost:$PORT/healthz..."
-for i in $(seq 1 15); do
+for i in $(seq 1 30); do
     if curl -sf "http://localhost:$PORT/healthz" >/dev/null 2>&1; then
         log "Health check passed (attempt $i)."
         log "=== Deploy complete ==="
@@ -103,7 +103,7 @@ for i in $(seq 1 15); do
     sleep 2
 done
 
-log "ERROR: Health check failed after 30s."
+log "ERROR: Health check failed after 60s."
 log "=== Systemd Service Logs ==="
 journalctl -u tutortrack -n 50 --no-pager
 exit 1
