@@ -7,10 +7,21 @@ compatibility with existing blueprint lazy imports.
 """
 
 import os
+import socket
 from dotenv import load_dotenv
 
 # Load environment variables early
 load_dotenv()
+
+# Bound EVERY outbound socket (SMTP, Supabase, Google OAuth, Gemini) process-wide.
+# Root cause of the production 524s: these third-party clients (Flask-Mail/smtplib,
+# Authlib, supabase) expose no timeout, so a stalled external service on Hetzner's
+# restricted egress hangs the worker thread indefinitely. With only a handful of
+# worker slots, a few hung requests exhaust the pool and the whole site 524s.
+# 30s is well under gunicorn's timeout (45s) and Cloudflare's 100s ceiling, so a
+# stalled call now surfaces as a real error instead of a silent timeout.
+# SQLite is file-based (no socket) so this never touches the DB.
+socket.setdefaulttimeout(int(os.environ.get('SOCKET_TIMEOUT', '30')))
 
 # --- App Factory Initialization ---
 from app import create_app  # noqa: E402

@@ -4,8 +4,9 @@ import logging
 
 from flask import render_template, redirect, url_for, flash
 from flask_login import login_required, current_user
+from sqlalchemy.orm import selectinload
 
-from app import ClassSchedule, FeeLedger, db, to_ist
+from app import ClassSchedule, FeeLedger, CourseClass, Batch, ClassSession, db, to_ist
 from app.services import DataScopingService
 from . import bp
 
@@ -22,7 +23,23 @@ def teacher_dashboard():
     if not bool(current_user.is_approved):
         return render_template('index.html', unapproved_teacher=True)
 
-    courses = DataScopingService.scope_courses(current_user).all()
+    # Eager-load the full relationship tree the KPI loops below walk
+    # (topics, students, batches -> students, batches -> sessions -> attendance).
+    # Without this, the nested Python loops trigger thousands of lazy SQL queries
+    # (N+1 storm) — the dashboard's primary slowness. selectinload collapses it to
+    # a handful of queries while keeping the loop logic (and KPI math) unchanged.
+    courses = (
+        DataScopingService.scope_courses(current_user)
+        .options(
+            selectinload(CourseClass.topics),
+            selectinload(CourseClass.students),
+            selectinload(CourseClass.batches).selectinload(Batch.students),
+            selectinload(CourseClass.batches)
+            .selectinload(Batch.sessions)
+            .selectinload(ClassSession.attendance),
+        )
+        .all()
+    )
 
     # KPIs and stats
     course_stats = {}

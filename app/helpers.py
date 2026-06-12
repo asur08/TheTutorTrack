@@ -4,6 +4,7 @@ import datetime
 import os
 import secrets
 import urllib.parse
+from threading import Thread
 from typing import Optional
 import re as _re
 
@@ -78,21 +79,48 @@ def format_ist_date(dt_obj) -> Optional[str]:
 # Email
 # ---------------------------------------------------------------------------
 
+def _deliver_async(app, msg) -> None:
+    """Run inside a daemon thread with its own app context. Best-effort: SMTP
+    failures are logged, never raised, so they cannot surface to the request."""
+    with app.app_context():
+        try:
+            mail.send(msg)
+        except Exception as e:  # noqa: BLE001
+            app.logger.error(f"[email] background send failed to {msg.recipients}: {e}")
+
+
+def send_email_async(msg) -> bool:
+    """Dispatch a prepared Message on a daemon thread so smtplib never blocks the
+    request thread. Returns True if dispatch started (delivery is best-effort).
+
+    Why: Flask-Mail/smtplib exposes no timeout. A stalled SMTP connection on
+    Hetzner's restricted egress would otherwise hang the worker until the global
+    socket timeout, consuming a scarce worker slot. Off-thread dispatch removes
+    email from the request path entirely.
+    """
+    try:
+        app = current_app._get_current_object()
+        Thread(target=_deliver_async, args=(app, msg), daemon=True).start()
+        return True
+    except Exception as e:  # noqa: BLE001
+        current_app.logger.error(f"[email] dispatch failed: {e}")
+        return False
+
+
 def send_smart_email(
     recipient_email: str,
     subject: str,
     template_name: str,
     **kwargs,
 ) -> bool:
-    """Send a professional email using a Jinja2 template."""
+    """Render a Jinja2 email template (in-request) and dispatch it off-thread."""
     try:
         msg = Message(subject, recipients=[recipient_email])
         msg.html = render_template(f"emails/{template_name}.html", **kwargs)
-        mail.send(msg)
-        return True
     except Exception as e:
-        current_app.logger.error(f"Failed to send email to {recipient_email}: {e}")
+        current_app.logger.error(f"Failed to build email for {recipient_email}: {e}")
         return False
+    return send_email_async(msg)
 
 
 def send_report_email(
@@ -102,7 +130,7 @@ def send_report_email(
     pdf_bytes: bytes,
     pdf_filename: str,
 ) -> bool:
-    """Send an email with an attached PDF report."""
+    """Build a PDF-attached report email and dispatch it off-thread."""
     try:
         msg = Message(subject, recipients=[recipient_email])
         msg.html = body_html
@@ -111,11 +139,10 @@ def send_report_email(
             "application/pdf",
             pdf_bytes,
         )
-        mail.send(msg)
-        return True
     except Exception as e:
-        current_app.logger.error(f"Failed to send report to {recipient_email}: {e}")
+        current_app.logger.error(f"Failed to build report for {recipient_email}: {e}")
         return False
+    return send_email_async(msg)
 
 
 def send_reset_email(user) -> None:
@@ -139,12 +166,7 @@ def send_reset_email(user) -> None:
             f"— TutorTrack AI Team"
         ),
     )
-    try:
-        mail.send(msg)
-    except Exception as e:
-        current_app.logger.error(
-            f"[EMAIL ERROR] Failed to send reset email: {e}", exc_info=True
-        )
+    send_email_async(msg)
 
 
 # ---------------------------------------------------------------------------

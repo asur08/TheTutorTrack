@@ -557,10 +557,11 @@ def login():
             flash('Server error. Please try again.', 'error')
             return redirect(url_for('auth.login'))
         try:
+            from app import send_email_async
             msg = Message(
                 "Your TutorTrack AI Verification Code", recipients=[username])
             msg.body = f"Your new verification code is: {otp}. It expires in 10 minutes."
-            mail.send(msg)
+            send_email_async(msg)
         except Exception as e:
             log.warning(f"login resend OTP email failed: {e}")
         flash('Please verify your account first. A new code has been sent.', 'error')

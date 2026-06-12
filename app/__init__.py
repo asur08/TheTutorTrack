@@ -24,7 +24,7 @@ from app.models import (  # noqa: E402
     AIGeneratedSet, GeneratedQuestion  # noqa: F401
 )
 from app.helpers import (  # noqa: E402
-    is_safe_url, send_smart_email, send_report_email, send_reset_email,  # noqa: F401
+    is_safe_url, send_smart_email, send_report_email, send_reset_email, send_email_async,  # noqa: F401
     calculate_teacher_bill, _generate_family_code, _generate_student_code,  # noqa: F401
     generate_upi_link, generate_qr_url, get_ai_service_config,  # noqa: F401
     format_ist_date  # noqa: F401
@@ -34,6 +34,31 @@ from app.context_processors import check_teacher_onboarding, register_context_pr
 
 from google.genai import types as genai_types  # noqa: E402, F401
 from itsdangerous import URLSafeTimedSerializer  # noqa: E402
+
+# --- SQLite resilience (production runs on SQLite) ---------------------------
+# Default SQLite journal mode (DELETE) serializes ALL access: a single writer
+# blocks every reader and vice-versa, and the 5s default busy timeout turns lock
+# contention into hard failures under concurrent gunicorn workers. WAL lets reads
+# run concurrently with one writer; busy_timeout waits politely for a lock instead
+# of erroring; synchronous=NORMAL is the safe, fast pairing with WAL.
+# Registered at module scope (once per process) so repeated create_app() calls in
+# tests don't stack duplicate listeners. No-op for Postgres connections.
+import sqlite3 as _sqlite3  # noqa: E402
+from sqlalchemy import event as _sa_event  # noqa: E402
+from sqlalchemy.engine import Engine as _SAEngine  # noqa: E402
+
+
+@_sa_event.listens_for(_SAEngine, "connect")
+def _set_sqlite_pragma(dbapi_connection, connection_record):  # noqa: ANN001
+    if isinstance(dbapi_connection, _sqlite3.Connection):
+        cursor = dbapi_connection.cursor()
+        try:
+            cursor.execute("PRAGMA journal_mode=WAL")
+            cursor.execute("PRAGMA busy_timeout=5000")
+            cursor.execute("PRAGMA synchronous=NORMAL")
+        finally:
+            cursor.close()
+
 
 # --- Sentry — Server-side error monitoring ---
 # Initialized before the app is created so it captures ALL errors,

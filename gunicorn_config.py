@@ -16,8 +16,12 @@ wsgi_app = "wsgi:app"
 bind = f"0.0.0.0:{os.environ.get('PORT', '8000')}"
 
 # Override with WEB_CONCURRENCY for production tuning.
-workers = int(os.environ.get('WEB_CONCURRENCY', '2'))
-threads = int(os.environ.get('WEB_THREADS', '2'))
+# Bumped from 2x2 (4 slots) to 3x4 (12 slots): the old pool was so small that a
+# few stalled external calls (SMTP/OAuth) exhausted every slot and 524'd the
+# whole site. More slots + bounded I/O (socket timeout, async email) keeps the
+# site responsive while a single request is slow.
+workers = int(os.environ.get('WEB_CONCURRENCY', '3'))
+threads = int(os.environ.get('WEB_THREADS', '4'))
 
 # Critical: preload before fork so per-worker init doesn't repeat.
 preload_app = True
@@ -26,7 +30,10 @@ preload_app = True
 max_requests = 1000
 max_requests_jitter = 100
 
-timeout = 120
+# Must stay UNDER Cloudflare's 100s edge timeout. At 120s Cloudflare returned a
+# silent 524 while the worker kept grinding; at 45s the worker is recycled first
+# and the client gets a real error/stack trace (logged + Sentry) instead.
+timeout = int(os.environ.get('WEB_TIMEOUT', '45'))
 graceful_timeout = 30
 keepalive = 5
 
