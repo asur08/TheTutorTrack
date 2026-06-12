@@ -494,7 +494,7 @@ def verify(user_id):
 @limiter.limit("10 per minute")
 def login():
     """Email/password and student-PIN login. Rate-limits attached at registration."""
-    from app import mail, User, StudentProfile, is_safe_url
+    from app import User, StudentProfile, is_safe_url
 
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))

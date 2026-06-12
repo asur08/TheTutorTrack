@@ -80,8 +80,8 @@ setup_drifted_db()
 
 os.environ['DATABASE_URL'] = f'sqlite:///{os.path.abspath(DB_PATH)}'
 
-from app import create_app, db
-from app.models import User
+from app import create_app, db  # noqa: E402
+from app.models import User  # noqa: E402
 
 app = create_app()
 
