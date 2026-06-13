@@ -2,7 +2,7 @@
   "cookies": [
     {
       "name": "session",
-      "value": ".eJwlzktqQzEMheG9eJyBLcmSnc1cZD1oCbRwbzIK2XsNHf5ncPje5cgzrq9yf56vuJXj28u9KAqs0KgGwGOF22hBOPtSFtyJy21iaEJAWI7JQTB4JiXwBJwjQdGxaluUyD5szdq7VzN0ZxKB6k7cbWZ6V0lqyOH7VpDLhryuOP81baddZx7P30f87IGXWrMhaNmFwJOqpzSwSTVJt0qUOvfy-QPOY0Dg.aizgVA.7sTR5uMY6JyRoj64tupXMN3kfcw",
+      "value": ".eJwlzktqQzEMheG9eJyBLcmylc1cZD1oCbRwbzIK2XsNHf5ncPje5cgzrq9yf56vuJXj28u9KA5YoVENgOcKt9mCUPpSHrgTl5tgaEJAWE7hIJgsSQksgDITFB2rtkWJ7NOW1N69mqE70xhQ3Ym7SaZ3HUkNOXzfDuSyIa8rzn9N22nXmcfz9xE_e5jgBLVpaAcwSoumMIyXCw6pg7YuZnD5_AHG-kEN.ai0E3g.w8frYXDyyJr77p-JmV_eBikh8-4",
       "domain": "127.0.0.1",
       "path": "/",
       "expires": -1,
@@ -12,10 +12,10 @@
     },
     {
       "name": "ph_phc_rotated_posthog_key_placeholder_posthog",
-      "value": "%7B%22%24device_id%22%3A%22019ebf4c-4fb1-7bee-8c9c-e2e77675a33d%22%2C%22distinct_id%22%3A%221%22%2C%22%24epp%22%3Atrue%2C%22%24user_state%22%3A%22identified%22%7D",
+      "value": "%7B%22%24device_id%22%3A%22019ebfdb-0bf0-7b84-9d52-f3f103616fee%22%2C%22distinct_id%22%3A%221%22%2C%22%24epp%22%3Atrue%2C%22%24user_state%22%3A%22identified%22%7D",
       "domain": "127.0.0.1",
       "path": "/",
-      "expires": 1812861910,
+      "expires": 1812871264,
       "httpOnly": false,
       "secure": false,
       "sameSite": "Lax"
@@ -27,7 +27,7 @@
       "localStorage": [
         {
           "name": "ph_phc_rotated_posthog_key_placeholder_posthog",
-          "value": "{\"$initialization_time\":\"2026-06-13T04:45:09.933Z\",\"$configured_session_timeout_ms\":1800000,\"distinct_id\":\"1\",\"$device_id\":\"019ebf4c-4fb1-7bee-8c9c-e2e77675a33d\",\"$user_state\":\"identified\",\"$epp\":true,\"$user_id\":\"1\",\"$stored_person_properties\":{\"email\":\"\",\"role\":\"teacher\"},\"$autocapture_disabled_server_side\":false}"
+          "value": "{\"$initialization_time\":\"2026-06-13T07:21:04.239Z\",\"$configured_session_timeout_ms\":1800000,\"distinct_id\":\"1\",\"$device_id\":\"019ebfdb-0bf0-7b84-9d52-f3f103616fee\",\"$user_state\":\"identified\",\"$epp\":true,\"$user_id\":\"1\",\"$stored_person_properties\":{\"email\":\"\",\"role\":\"teacher\"},\"$autocapture_disabled_server_side\":false}"
         }
       ]
     }
