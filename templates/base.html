@@ -407,26 +407,91 @@
         
         <div class="h-8 w-px bg-zinc-100 mx-1"></div>
   
-        <div class="flex items-center gap-3 pl-2">
-          <div class="flex flex-col items-end hidden sm:flex">
-            {% if current_user.is_authenticated %}
-            <span class="text-sm font-bold text-zinc-900 leading-none">{{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</span>
-            <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">{{ current_user.role | title }}</span>
-            {% else %}
-            <span class="text-sm font-bold text-zinc-900 leading-none">Guest</span>
-            <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">Visitor</span>
-            {% endif %}
+        <div class="relative pl-2">
+          {% if current_user.is_authenticated %}
+          <!-- Dropdown Trigger Button -->
+          <button id="profileDropdownBtn" class="flex items-center gap-3 focus:outline-none group">
+            <div class="flex flex-col items-end hidden sm:flex text-right">
+              <span id="nav-display-name-span" class="text-sm font-bold text-zinc-900 leading-none group-hover:text-primary transition-colors">{{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</span>
+              <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">{{ current_user.role | title }}</span>
+            </div>
+            <div class="relative">
+              <img src="https://ui-avatars.com/api/?name={{ current_user.username | urlencode }}&background=eef2ff&color=4f46e5&rounded=true&size=128&bold=true"
+                   alt="Profile" class="w-9 h-9 rounded-lg object-cover ring-2 ring-white shadow-md group-hover:scale-105 transition-transform"/>
+              <div class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
+            </div>
+          </button>
+          
+          <!-- Profile Dropdown Card -->
+          <div id="profileDropdown" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-xl border border-zinc-100 py-3 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+            <!-- User Info Summary -->
+            <div class="px-4 py-3 border-b border-zinc-50">
+              <p class="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">My Account</p>
+              <p class="text-sm font-bold text-zinc-800 leading-snug truncate" id="dropdown-display-name">
+                {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}
+              </p>
+              <p class="text-xs text-zinc-500 truncate mt-0.5" id="dropdown-username">
+                {{ current_user.username }}
+              </p>
+            </div>
+            
+            <!-- Details List -->
+            <div class="px-4 py-3 space-y-2.5 text-xs border-b border-zinc-50">
+              <div>
+                <span class="font-bold text-zinc-400 uppercase tracking-widest block text-[9px] mb-0.5">WhatsApp Phone</span>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <span class="text-zinc-700 font-medium truncate" id="dropdown-phone">
+                    {{ current_user.phone_number or 'Not added' }}
+                  </span>
+                  <span id="dropdown-phone-badge-verified" class="{% if not current_user.phone_verified %}hidden{% endif %} flex items-center gap-0.5 text-[8px] font-extrabold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full border border-emerald-100 flex-shrink-0">
+                    Verified
+                  </span>
+                  <span id="dropdown-phone-badge-pending" class="{% if current_user.phone_verified or not current_user.phone_number %}hidden{% endif %} flex items-center gap-0.5 text-[8px] font-extrabold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-full border border-amber-100 flex-shrink-0">
+                    Pending
+                  </span>
+                </div>
+              </div>
+              <div>
+                <span class="font-bold text-zinc-400 uppercase tracking-widest block text-[9px] mb-0.5">UPI ID</span>
+                <span class="text-zinc-700 font-medium block truncate mt-0.5" id="dropdown-upi">
+                  {{ current_user.upi_id or 'Not added' }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="px-2 pt-2 pb-1 space-y-1">
+              <button type="button" id="btnOpenEditProfileModal" class="w-full flex items-center gap-2.5 px-3 py-2 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 rounded-lg text-xs font-semibold transition-colors text-left">
+                <span class="material-symbols-outlined text-[18px]">manage_accounts</span>
+                Edit Profile Details
+              </button>
+              <button type="button" id="btnOpenChangePasswordModal" class="w-full flex items-center gap-2.5 px-3 py-2 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 rounded-lg text-xs font-semibold transition-colors text-left">
+                <span class="material-symbols-outlined text-[18px]">lock_reset</span>
+                Change Password
+              </button>
+              {% if current_user.role == 'teacher' %}
+              <a href="{{ url_for('pages.settings') }}" class="w-full flex items-center gap-2.5 px-3 py-2 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 rounded-lg text-xs font-semibold transition-colors text-left">
+                <span class="material-symbols-outlined text-[18px]">settings</span>
+                Academy Settings
+              </a>
+              {% endif %}
+              <a href="{{ url_for('auth.logout') }}" class="w-full flex items-center gap-2.5 px-3 py-2 text-rose-600 hover:bg-rose-50 hover:text-rose-700 rounded-lg text-xs font-semibold transition-colors text-left border-t border-zinc-50 pt-2 mt-1">
+                <span class="material-symbols-outlined text-[18px]">logout</span>
+                Logout
+              </a>
+            </div>
           </div>
-          <div class="relative group">
-            {% if current_user.is_authenticated %}
-            <img src="https://ui-avatars.com/api/?name={{ current_user.username | urlencode }}&background=eef2ff&color=4f46e5&rounded=true&size=128&bold=true"
-                 alt="Profile" class="w-9 h-9 rounded-lg object-cover ring-2 ring-white shadow-md group-hover:scale-105 transition-transform cursor-pointer"/>
-            <div class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
-            {% else %}
+          {% else %}
+          <!-- Guest Avatar -->
+          <div class="flex items-center gap-3">
+            <div class="flex flex-col items-end hidden sm:flex">
+              <span class="text-sm font-bold text-zinc-900 leading-none">Guest</span>
+              <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">Visitor</span>
+            </div>
             <img src="https://ui-avatars.com/api/?name=Guest&background=f4f4f5&color=71717a&rounded=true&size=128&bold=true"
-                 alt="Profile" class="w-9 h-9 rounded-lg object-cover ring-2 ring-white shadow-md group-hover:scale-105 transition-transform cursor-pointer"/>
-            {% endif %}
+                 alt="Profile" class="w-9 h-9 rounded-lg object-cover ring-2 ring-white shadow-md"/>
           </div>
+          {% endif %}
         </div>
       </div>
     </div>
@@ -507,13 +572,6 @@
     <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Fees</span>
   </a>
   {% endif %}
-  <a href="{{ url_for('pages.settings') }}"
-     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
-            {% if request.endpoint == 'settings' %}text-cta-glow{% else %}text-white/40{% endif %}
-            transition-colors">
-    <span class="material-symbols-outlined" style="font-size: 22px;">settings</span>
-    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Settings</span>
-  </a>
   <a href="{{ url_for('auth.logout') }}"
      class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl text-white/40 transition-colors">
     <span class="material-symbols-outlined" style="font-size: 22px;">logout</span>
@@ -933,6 +991,562 @@ document.addEventListener("DOMContentLoaded", () => {
     console.warn("Motion library failed to load, using fallback visibility.");
   }
 </script>
+{% if current_user.is_authenticated %}
+<!-- Edit Profile Modal -->
+<div id="editProfileModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
+  style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
+  <div class="bg-white rounded-2xl p-7 w-full max-w-lg shadow-2xl border border-zinc-200 max-h-[90vh] overflow-y-auto no-scrollbar">
+    <div class="flex items-center justify-between mb-5">
+      <div>
+        <h3 class="text-h2 text-zinc-900">Edit Profile Details</h3>
+        <p class="text-xs text-zinc-500">Update your generic account bio and settings.</p>
+      </div>
+      <button id="btnCloseEditProfileModal"
+        class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
+        <span class="material-symbols-outlined text-zinc-400">close</span>
+      </button>
+    </div>
+    
+    <form id="editProfileForm" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Display Name</label>
+        <input type="text" name="display_name" value="{{ current_user.display_name or '' }}" placeholder="e.g. Priya Menon"
+          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Email Address</label>
+        <input type="email" name="email" value="{{ current_user.username or '' }}" placeholder="e.g. name@example.com" required
+          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">UPI ID</label>
+        <input type="text" name="upi_id" value="{{ current_user.upi_id or '' }}" placeholder="e.g. name@okaxis"
+          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
+      </div>
+
+      <!-- WhatsApp phone verification block -->
+      <div class="border-t border-zinc-100 pt-4 mt-2">
+        <div class="flex items-center justify-between mb-2">
+          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest">WhatsApp Phone</label>
+          <span id="modal-verification-badge" class="{% if not current_user.phone_verified %}hidden{% endif %} flex items-center gap-1 text-[9px] font-extrabold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+            Verified
+          </span>
+        </div>
+        <div class="flex gap-2">
+          <input type="tel" id="modal-phone-input" name="phone_number" value="{{ current_user.phone_number or '' }}" placeholder="e.g. +919876543210"
+            {% if current_user.phone_verified %}readonly{% endif %}
+            class="flex-1 h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium read-only:bg-zinc-100 read-only:text-zinc-500" />
+          <button type="button" id="modal-send-otp-btn" {% if current_user.phone_verified %}disabled{% endif %}
+            class="h-11 px-4 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-xl transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none flex-shrink-0">
+            Send OTP
+          </button>
+        </div>
+
+        <!-- Inline OTP inputs -->
+        <div id="modal-otp-input-group" class="hidden space-y-3 pt-3 mt-3 border-t border-zinc-100 animate-in fade-in duration-200">
+          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest">Enter 6-Digit OTP</label>
+          <div class="flex gap-2">
+            <input type="text" id="modal-otp-code-input" placeholder="------" maxlength="6" pattern="[0-9]{6}"
+              class="flex-1 h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm text-center font-mono tracking-[0.5em]" />
+            <button type="button" id="modal-verify-otp-btn"
+              class="h-11 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all active:scale-[0.98] flex-shrink-0">
+              Verify
+            </button>
+          </div>
+          <div class="flex justify-between items-center text-[10px] font-semibold mt-1">
+            <button type="button" id="modal-resend-otp-link" class="text-primary hover:underline disabled:text-zinc-400" disabled>
+              Resend Code <span id="modal-cooldown-timer"></span>
+            </button>
+            <button type="button" id="modal-change-phone-link" class="text-zinc-500 hover:underline">
+              Change Number
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-zinc-100">
+        <button type="submit"
+          class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
+          SAVE CHANGES
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Change Password Modal -->
+<div id="changePasswordModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
+  style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
+  <div class="bg-white rounded-2xl p-7 w-full max-w-md shadow-2xl border border-zinc-200">
+    <div class="flex items-center justify-between mb-5">
+      <div>
+        <h3 class="text-h2 text-zinc-900">Change Password</h3>
+        <p class="text-xs text-zinc-500">Update your login security credentials.</p>
+      </div>
+      <button id="btnCloseChangePasswordModal"
+        class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
+        <span class="material-symbols-outlined text-zinc-400">close</span>
+      </button>
+    </div>
+
+    {% if current_user.app_metadata.get('provider') == 'google' %}
+    <div class="mb-4 p-3.5 bg-primary-light border border-primary/10 rounded-xl flex items-start gap-2.5">
+      <span class="material-symbols-outlined text-primary text-[18px] mt-0.5">info</span>
+      <p class="text-xs font-semibold text-primary-dark leading-normal">
+        You are currently using Google Login. Setting a password will enable manual email login.
+      </p>
+    </div>
+    {% endif %}
+
+    <form id="changePasswordFormModal" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      {% if current_user.app_metadata.get('provider') != 'google' %}
+      <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Current Password</label>
+        <div class="relative">
+          <input type="password" id="modal_current_password" name="current_password" required placeholder="Your current password"
+            class="w-full h-11 pl-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
+          <button type="button" id="btn-modal-eye0" class="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-600">
+            <span id="modal-eye0" class="material-symbols-outlined" style="font-size:18px;">visibility</span>
+          </button>
+        </div>
+      </div>
+      {% endif %}
+
+      <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">New Password</label>
+        <div class="relative">
+          <input type="password" id="modal_new_password" name="new_password" required minlength="10" placeholder="Minimum 10 characters"
+            class="w-full h-11 pl-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
+          <button type="button" id="btn-modal-eye1" class="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-600">
+            <span id="modal-eye1" class="material-symbols-outlined" style="font-size:18px;">visibility</span>
+          </button>
+        </div>
+        <!-- Strength bar -->
+        <div class="mt-2 h-1 rounded-full bg-zinc-100 overflow-hidden">
+          <div id="modalStrengthBar" class="h-full rounded-full transition-all duration-300" style="width:0%;"></div>
+        </div>
+        <p id="modalStrengthLabel" class="text-[10px] mt-1 font-semibold text-zinc-400"></p>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Confirm New Password</label>
+        <div class="relative">
+          <input type="password" id="modal_confirm_password" name="confirm_password" required minlength="10" placeholder="Re-enter new password"
+            class="w-full h-11 pl-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
+          <button type="button" id="btn-modal-eye2" class="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-600">
+            <span id="modal-eye2" class="material-symbols-outlined" style="font-size:18px;">visibility</span>
+          </button>
+        </div>
+        <p id="modalMatchError" class="mt-1 text-[11px] font-semibold hidden" style="color:#ef4444;">Passwords do not match.</p>
+      </div>
+
+      <button type="submit" id="modalChangePwBtn"
+        class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
+        UPDATE PASSWORD
+      </button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<script nonce="{{ csp_nonce() }}">
+  // ── Profile Dropdown and Modals Event Handlers ───────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    const dropdownBtn = document.getElementById('profileDropdownBtn');
+    const dropdown = document.getElementById('profileDropdown');
+
+    if (dropdownBtn && dropdown) {
+      dropdownBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dropdown.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!dropdown.contains(e.target) && !dropdownBtn.contains(e.target)) {
+          dropdown.classList.add('hidden');
+        }
+      });
+    }
+
+    const editProfileModal = document.getElementById('editProfileModal');
+    const btnOpenEditProfile = document.getElementById('btnOpenEditProfileModal');
+    const btnCloseEditProfile = document.getElementById('btnCloseEditProfileModal');
+
+    if (btnOpenEditProfile && editProfileModal) {
+      btnOpenEditProfile.addEventListener('click', () => {
+        if (dropdown) dropdown.classList.add('hidden');
+        editProfileModal.classList.remove('hidden');
+      });
+    }
+    if (btnCloseEditProfile && editProfileModal) {
+      btnCloseEditProfile.addEventListener('click', () => {
+        editProfileModal.classList.add('hidden');
+      });
+    }
+
+    const changePasswordModal = document.getElementById('changePasswordModal');
+    const btnOpenChangePassword = document.getElementById('btnOpenChangePasswordModal');
+    const btnCloseChangePassword = document.getElementById('btnCloseChangePasswordModal');
+
+    if (btnOpenChangePassword && changePasswordModal) {
+      btnOpenChangePassword.addEventListener('click', () => {
+        if (dropdown) dropdown.classList.add('hidden');
+        changePasswordModal.classList.remove('hidden');
+      });
+    }
+    if (btnCloseChangePassword && changePasswordModal) {
+      btnCloseChangePassword.addEventListener('click', () => {
+        changePasswordModal.classList.add('hidden');
+      });
+    }
+
+    // Modal Close on click outside
+    if (editProfileModal) {
+      editProfileModal.addEventListener('click', (e) => {
+        if (e.target === editProfileModal) editProfileModal.classList.add('hidden');
+      });
+    }
+    if (changePasswordModal) {
+      changePasswordModal.addEventListener('click', (e) => {
+        if (e.target === changePasswordModal) changePasswordModal.classList.add('hidden');
+      });
+    }
+
+    // Password strength & visibility toggles in modal
+    const modalNewPw = document.getElementById('modal_new_password');
+    const modalStrengthBar = document.getElementById('modalStrengthBar');
+    const modalStrengthLabel = document.getElementById('modalStrengthLabel');
+
+    if (modalNewPw) {
+      modalNewPw.addEventListener('input', function() {
+        const pw = this.value;
+        let score = 0;
+        if (pw.length >= 10)  score++;
+        if (pw.length >= 14) score++;
+        if (/[A-Z]/.test(pw)) score++;
+        if (/[0-9]/.test(pw)) score++;
+        if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+        const pct   = (score / 5) * 100;
+        const color = score <= 1 ? '#ef4444' : score <= 3 ? '#f59e0b' : '#10b981';
+        const label = score <= 1 ? 'Weak (Needs min. 10 chars, uppercase, digit)' : score <= 3 ? 'Fair' : score === 4 ? 'Good' : 'Strong';
+
+        if (modalStrengthBar) {
+          modalStrengthBar.style.width = pct + '%';
+          modalStrengthBar.style.background = color;
+        }
+        if (modalStrengthLabel) {
+          modalStrengthLabel.textContent = pw.length ? label : '';
+          modalStrengthLabel.style.color = color;
+        }
+      });
+    }
+
+    const modalConfirmPw = document.getElementById('modal_confirm_password');
+    const modalMatchError = document.getElementById('modalMatchError');
+    const modalChangePwBtn = document.getElementById('modalChangePwBtn');
+
+    function validateModalPwMatch() {
+      if (!modalConfirmPw || !modalNewPw) return;
+      const mismatch = modalConfirmPw.value.length > 0 && modalNewPw.value !== modalConfirmPw.value;
+      if (modalMatchError) modalMatchError.classList.toggle('hidden', !mismatch);
+      if (modalChangePwBtn) modalChangePwBtn.disabled = mismatch;
+    }
+
+    if (modalNewPw) modalNewPw.addEventListener('input', validateModalPwMatch);
+    if (modalConfirmPw) modalConfirmPw.addEventListener('input', validateModalPwMatch);
+
+    function toggleModalPwVis(inputId, iconId) {
+      const input = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
+      if (input && icon) {
+        if (input.type === 'password') {
+          input.type = 'text';
+          icon.textContent = 'visibility_off';
+        } else {
+          input.type = 'password';
+          icon.textContent = 'visibility';
+        }
+      }
+    }
+
+    const eye0Btn = document.getElementById('btn-modal-eye0');
+    if (eye0Btn) eye0Btn.addEventListener('click', () => toggleModalPwVis('modal_current_password', 'modal-eye0'));
+    const eye1Btn = document.getElementById('btn-modal-eye1');
+    if (eye1Btn) eye1Btn.addEventListener('click', () => toggleModalPwVis('modal_new_password', 'modal-eye1'));
+    const eye2Btn = document.getElementById('btn-modal-eye2');
+    if (eye2Btn) eye2Btn.addEventListener('click', () => toggleModalPwVis('modal_confirm_password', 'modal-eye2'));
+
+    // Change Password Form AJAX submit
+    const changePasswordForm = document.getElementById('changePasswordFormModal');
+    if (changePasswordForm) {
+      changePasswordForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('modalChangePwBtn');
+        const currentVal = document.getElementById('modal_current_password')?.value;
+        const newVal = modalNewPw.value;
+        const confirmVal = modalConfirmPw.value;
+
+        btn.disabled = true;
+        const origText = btn.textContent;
+        btn.textContent = 'Updating...';
+
+        try {
+          const response = await fetch('/settings/change-password', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({
+              current_password: currentVal,
+              new_password: newVal,
+              confirm_password: confirmVal
+            })
+          });
+          const data = await response.json();
+          if (response.ok) {
+            window.showToast('Password updated successfully!');
+            changePasswordForm.reset();
+            if (modalStrengthBar) modalStrengthBar.style.width = '0%';
+            if (modalStrengthLabel) modalStrengthLabel.textContent = '';
+            changePasswordModal.classList.add('hidden');
+          } else {
+            window.showToast(data.error || 'Failed to update password.', 'error');
+          }
+        } catch (err) {
+          window.showToast('Network error updating password.', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = origText;
+        }
+      });
+    }
+
+    // Profile Edit Form AJAX submit
+    const editProfileForm = document.getElementById('editProfileForm');
+    if (editProfileForm) {
+      editProfileForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = editProfileForm.querySelector('button[type="submit"]');
+        const origText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Saving...';
+
+        const formData = new FormData(editProfileForm);
+        const postData = {};
+        formData.forEach((val, key) => { postData[key] = val; });
+
+        try {
+          const response = await fetch('/settings/update-profile', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify(postData)
+          });
+          const data = await response.json();
+          if (response.ok) {
+            window.showToast('Profile updated successfully!');
+            
+            // Dynamically update UI
+            const displayNameSpan = document.getElementById('nav-display-name-span');
+            if (displayNameSpan) displayNameSpan.textContent = data.user.display_name || data.user.username.split('@')[0];
+            
+            const dropDisplayName = document.getElementById('dropdown-display-name');
+            if (dropDisplayName) dropDisplayName.textContent = data.user.display_name || data.user.username.split('@')[0];
+            
+            const dropUsername = document.getElementById('dropdown-username');
+            if (dropUsername) dropUsername.textContent = data.user.username;
+            
+            const dropPhone = document.getElementById('dropdown-phone');
+            if (dropPhone) dropPhone.textContent = data.user.phone_number || 'Not added';
+
+            const dropUpi = document.getElementById('dropdown-upi');
+            if (dropUpi) dropUpi.textContent = data.user.upi_id || 'Not added';
+
+            const badgeVerified = document.getElementById('dropdown-phone-badge-verified');
+            const badgePending = document.getElementById('dropdown-phone-badge-pending');
+            const modalBadge = document.getElementById('modal-verification-badge');
+            
+            if (data.user.phone_verified) {
+              badgeVerified?.classList.remove('hidden');
+              badgePending?.classList.add('hidden');
+              modalBadge?.classList.remove('hidden');
+            } else {
+              badgeVerified?.classList.add('hidden');
+              if (data.user.phone_number) {
+                badgePending?.classList.remove('hidden');
+              } else {
+                badgePending?.classList.add('hidden');
+              }
+              modalBadge?.classList.add('hidden');
+            }
+
+            editProfileModal.classList.add('hidden');
+          } else {
+            window.showToast(data.error || 'Failed to update profile.', 'error');
+          }
+        } catch (err) {
+          window.showToast('Network error updating profile.', 'error');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origText;
+        }
+      });
+    }
+
+    // WhatsApp OTP Flow in Modal
+    const modalSendOtpBtn = document.getElementById('modal-send-otp-btn');
+    const modalVerifyOtpBtn = document.getElementById('modal-verify-otp-btn');
+    const modalPhoneInput = document.getElementById('modal-phone-input');
+    const modalOtpInput = document.getElementById('modal-otp-code-input');
+    const modalOtpGroup = document.getElementById('modal-otp-input-group');
+    const modalBadge = document.getElementById('modal-verification-badge');
+    const modalResendLink = document.getElementById('modal-resend-otp-link');
+    const modalChangeLink = document.getElementById('modal-change-phone-link');
+    const modalTimerSpan = document.getElementById('modal-cooldown-timer');
+
+    let modalCooldown = 0;
+    let modalCooldownInterval;
+
+    function startModalCooldown(seconds) {
+      modalCooldown = seconds;
+      if (modalResendLink) modalResendLink.disabled = true;
+      if (modalTimerSpan) modalTimerSpan.textContent = `(${modalCooldown}s)`;
+      clearInterval(modalCooldownInterval);
+      modalCooldownInterval = setInterval(() => {
+        modalCooldown--;
+        if (modalCooldown <= 0) {
+          clearInterval(modalCooldownInterval);
+          if (modalResendLink) modalResendLink.disabled = false;
+          if (modalTimerSpan) modalTimerSpan.textContent = '';
+        } else {
+          if (modalTimerSpan) modalTimerSpan.textContent = `(${modalCooldown}s)`;
+        }
+      }, 1000);
+    }
+
+    if (modalSendOtpBtn) {
+      modalSendOtpBtn.addEventListener('click', async () => {
+        const phone = modalPhoneInput.value.trim();
+        if (!phone) {
+          window.showToast('Please enter a phone number first.', 'error');
+          return;
+        }
+
+        modalSendOtpBtn.disabled = true;
+        modalSendOtpBtn.textContent = 'Sending...';
+
+        try {
+          const response = await fetch('/api/auth/teacher/request-otp', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ phone })
+          });
+          const data = await response.json();
+          if (response.ok) {
+            window.showToast('OTP sent to your WhatsApp number!');
+            if (modalOtpGroup) modalOtpGroup.classList.remove('hidden');
+            if (modalPhoneInput) modalPhoneInput.readOnly = true;
+            startModalCooldown(60);
+          } else {
+            window.showToast(data.error || 'Failed to send OTP.', 'error');
+            modalSendOtpBtn.disabled = false;
+          }
+        } catch (err) {
+          window.showToast('Network error sending OTP.', 'error');
+          modalSendOtpBtn.disabled = false;
+        } finally {
+          modalSendOtpBtn.textContent = 'Send OTP';
+        }
+      });
+    }
+
+    if (modalVerifyOtpBtn) {
+      modalVerifyOtpBtn.addEventListener('click', async () => {
+        const otp = modalOtpInput.value.trim();
+        if (otp.length < 6) {
+          window.showToast('Please enter the 6-digit OTP code.', 'error');
+          return;
+        }
+
+        modalVerifyOtpBtn.disabled = true;
+        modalVerifyOtpBtn.textContent = 'Verifying...';
+
+        try {
+          const response = await fetch('/api/auth/teacher/verify-otp', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ otp })
+          });
+          const data = await response.json();
+          if (response.ok) {
+            window.showToast('Phone number verified successfully!');
+            if (modalBadge) modalBadge.classList.remove('hidden');
+            if (modalOtpGroup) modalOtpGroup.classList.add('hidden');
+            if (modalSendOtpBtn) modalSendOtpBtn.disabled = true;
+            
+            // Sync verify status to phone input readOnly
+            if (modalPhoneInput) modalPhoneInput.readOnly = true;
+            
+            // Dynamically update dropdown Phone Verification badges
+            const badgeVerified = document.getElementById('dropdown-phone-badge-verified');
+            const badgePending = document.getElementById('dropdown-phone-badge-pending');
+            if (badgeVerified) badgeVerified.classList.remove('hidden');
+            if (badgePending) badgePending.classList.add('hidden');
+            
+            // Retrieve actual phone number from input and sync it to dropdown phone label
+            const dropPhone = document.getElementById('dropdown-phone');
+            if (dropPhone) dropPhone.textContent = modalPhoneInput.value.trim();
+          } else {
+            window.showToast(data.error || 'Verification failed.', 'error');
+          }
+        } catch (err) {
+          window.showToast('Network error during verification.', 'error');
+        } finally {
+          modalVerifyOtpBtn.disabled = false;
+          modalVerifyOtpBtn.textContent = 'Verify';
+        }
+      });
+    }
+
+    if (modalResendLink) {
+      modalResendLink.addEventListener('click', () => {
+        modalSendOtpBtn.click();
+      });
+    }
+
+    if (modalChangeLink) {
+      modalChangeLink.addEventListener('click', () => {
+        if (modalOtpGroup) modalOtpGroup.classList.add('hidden');
+        if (modalPhoneInput) modalPhoneInput.readOnly = false;
+        if (modalSendOtpBtn) modalSendOtpBtn.disabled = false;
+        if (modalBadge) modalBadge.classList.add('hidden');
+        
+        const badgeVerified = document.getElementById('dropdown-phone-badge-verified');
+        const badgePending = document.getElementById('dropdown-phone-badge-pending');
+        if (badgeVerified) badgeVerified.classList.add('hidden');
+        if (badgePending) badgePending.classList.add('hidden');
+      });
+    }
+  });
+</script>
+
   {% if current_user.is_authenticated %}
     {% include '_partials/ai_assistant.html' %}
   {% endif %}
