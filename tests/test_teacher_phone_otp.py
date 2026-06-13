@@ -2,7 +2,6 @@
 Unit and integration tests for WhatsApp-based teacher phone OTP verification.
 """
 import datetime
-import pytest
 from werkzeug.security import generate_password_hash
 import app as application
 

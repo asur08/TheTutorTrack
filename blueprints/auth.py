@@ -1176,7 +1176,7 @@ def onboarding():
 @login_required
 def api_teacher_request_otp():
     """Generates and dispatches a WhatsApp OTP to a teacher's phone number."""
-    from app import db, User
+    from app import User
     from blueprints.whatsapp_api import _send_whatsapp_message
     from flask import current_app, jsonify, request
     import re
