@@ -187,7 +187,7 @@ jobs:
             root@${{ secrets.HETZNER_HOST }}:/tmp/diagnostic.py
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no \
             root@${{ secrets.HETZNER_HOST }} \
-            "python3 /tmp/diagnostic.py"
+            "/opt/tutortrack/venv/bin/python3 /tmp/diagnostic.py"
           exit 1
 
       - name: Dump full raw logs on failure
