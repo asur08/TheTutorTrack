@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 import os
-import re
 import psycopg2
 
 def main():
@@ -29,7 +28,7 @@ def main():
     if db_url.startswith('postgres://'):
         db_url = db_url.replace('postgres://', 'postgresql://', 1)
 
-    print(f"Connecting to database...")
+    print("Connecting to database...")
     try:
         conn = psycopg2.connect(db_url)
         cur = conn.cursor()
