@@ -771,17 +771,24 @@
   }
 
   // --- Auto-dismiss flash messages after 10s ---
-  document.addEventListener('DOMContentLoaded', () => {
+  function initFlashMessages() {
     document.querySelectorAll('.js-flash-msg').forEach(el => {
       setTimeout(() => {
         el.style.opacity = '0';
         setTimeout(() => el.remove(), 500);
       }, 10000);
     });
-  });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initFlashMessages);
+  } else {
+    initFlashMessages();
+  }
 
   // --- Global Sidebar Logic (Expand-on-Hover) ---
-  document.addEventListener('DOMContentLoaded', () => {
+  function initSidebar() {
+    if (window.sidebarInitialized) return;
+    window.sidebarInitialized = true;
     const sidebar = document.getElementById('main-sidebar');
     if (!sidebar) return;
 
@@ -855,7 +862,12 @@
         sidebar.addEventListener('mouseenter', expand);
         sidebar.addEventListener('mouseleave', collapse);
     });
-  });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSidebar);
+  } else {
+    initSidebar();
+  }
 
   window.showToast = function(message, type = 'success') {
     Toastify({
@@ -927,7 +939,7 @@
   try {
     const { animate, stagger } = await import("https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm");
 
-document.addEventListener("DOMContentLoaded", () => {
+    const initModuleScripts = () => {
     // ── Staggered entry animations ──
     const elements = document.querySelectorAll('.motion-element');
     elements.forEach((el) => {
@@ -986,7 +998,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             });
         });
-    });
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener("DOMContentLoaded", initModuleScripts);
+    } else {
+        initModuleScripts();
+    }
   } catch (e) {
     console.warn("Motion library failed to load, using fallback visibility.");
   }
@@ -1154,7 +1171,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
 <script nonce="{{ csp_nonce() }}">
   // ── Profile Dropdown and Modals Event Handlers ───────────────────────────
-  document.addEventListener('DOMContentLoaded', () => {
+  function initProfileControls() {
+    if (window.profileControlsInitialized) return;
+    window.profileControlsInitialized = true;
     const dropdownBtn = document.getElementById('profileDropdownBtn');
     const dropdown = document.getElementById('profileDropdown');
 
@@ -1544,7 +1563,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (badgePending) badgePending.classList.add('hidden');
       });
     }
-  });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initProfileControls);
+  } else {
+    initProfileControls();
+  }
 </script>
 
   {% if current_user.is_authenticated %}
