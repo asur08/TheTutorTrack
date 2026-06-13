@@ -2,7 +2,7 @@
   "cookies": [
     {
       "name": "session",
-      "value": ".eJwljjtqQzEQAO-i2sVqV1pJvsxjvyQYEnjProzvHkHKmWKYdznyjOur3J_nK27l-PZyL0IDNSTAEHlquM0ajVZX4UEbSd0WhSQGhuVcHA0nr2yJvJDWTBRyAqnaktin6YLeHczIndsYCO6Nu61M7zKyVeLwnR3EZY-8rjj_b-pGu848nr-P-NkCAYM7UgWtOskxaDkIAqu3TOEKjQSxfP4As6VAKQ.aiwkhA.XJIN6BIeT7uwi197IHYH2NmK11o",
+      "value": ".eJwlzktqQzEMheG9eJyBLcmSnc1cZD1oCbRwbzIK2XsNHf5ncPje5cgzrq9yf56vuJXj28u9KAqs0KgGwGOF22hBOPtSFtyJy21iaEJAWI7JQTB4JiXwBJwjQdGxaluUyD5szdq7VzN0ZxKB6k7cbWZ6V0lqyOH7VpDLhryuOP81baddZx7P30f87IGXWrMhaNmFwJOqpzSwSTVJt0qUOvfy-QPOY0Dg.aizgVA.7sTR5uMY6JyRoj64tupXMN3kfcw",
       "domain": "127.0.0.1",
       "path": "/",
       "expires": -1,
@@ -12,10 +12,10 @@
     },
     {
       "name": "ph_phc_rotated_posthog_key_placeholder_posthog",
-      "value": "%7B%22%24device_id%22%3A%22019ebc6e-ab66-7890-a161-cd432f721792%22%2C%22distinct_id%22%3A%221%22%2C%22%24epp%22%3Atrue%2C%22%24user_state%22%3A%22identified%22%7D",
+      "value": "%7B%22%24device_id%22%3A%22019ebf4c-4fb1-7bee-8c9c-e2e77675a33d%22%2C%22distinct_id%22%3A%221%22%2C%22%24epp%22%3Atrue%2C%22%24user_state%22%3A%22identified%22%7D",
       "domain": "127.0.0.1",
       "path": "/",
-      "expires": 1812813830,
+      "expires": 1812861910,
       "httpOnly": false,
       "secure": false,
       "sameSite": "Lax"
@@ -27,7 +27,7 @@
       "localStorage": [
         {
           "name": "ph_phc_rotated_posthog_key_placeholder_posthog",
-          "value": "{\"$initialization_time\":\"2026-06-12T15:23:49.988Z\",\"$configured_session_timeout_ms\":1800000,\"distinct_id\":\"1\",\"$device_id\":\"019ebc6e-ab66-7890-a161-cd432f721792\",\"$user_state\":\"identified\",\"$epp\":true,\"$user_id\":\"1\",\"$stored_person_properties\":{\"email\":\"\",\"role\":\"teacher\"},\"$autocapture_disabled_server_side\":false}"
+          "value": "{\"$initialization_time\":\"2026-06-13T04:45:09.933Z\",\"$configured_session_timeout_ms\":1800000,\"distinct_id\":\"1\",\"$device_id\":\"019ebf4c-4fb1-7bee-8c9c-e2e77675a33d\",\"$user_state\":\"identified\",\"$epp\":true,\"$user_id\":\"1\",\"$stored_person_properties\":{\"email\":\"\",\"role\":\"teacher\"},\"$autocapture_disabled_server_side\":false}"
         }
       ]
     }

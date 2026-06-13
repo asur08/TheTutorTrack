@@ -84,6 +84,50 @@
         <p class="text-[10px] text-slate-400 mt-1.5 font-medium ml-1">Enables parents to claim fees by paying to your UPI ID directly.</p>
       </div>
 
+      <!-- Phone Verification Widget -->
+      <div class="space-y-4 p-5 rounded-2xl border border-slate-100 bg-slate-50/50" id="phone-verification-container">
+        <div class="flex items-center justify-between">
+          <label class="label-dim mb-0">WhatsApp Phone Number <span class="text-rose-500">*</span></label>
+          <span id="verification-badge" class="{% if not current_user.phone_verified %}hidden{% endif %} flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Verified
+          </span>
+        </div>
+        
+        <div class="flex gap-2">
+          <input type="tel" id="phone-number-input" name="phone_number" class="input-dark font-medium flex-1" placeholder="e.g. +919876543210" required 
+                 value="{% if current_user.phone_number %}{{ current_user.phone_number }}{% endif %}"
+                 {% if current_user.phone_verified %}readonly{% endif %}/>
+          
+          <button type="button" id="send-otp-btn" class="px-4 py-3 rounded-xl bg-orange-600 text-white font-bold text-xs hover:bg-orange-700 active:scale-95 transition-all disabled:opacity-50"
+                  {% if current_user.phone_verified %}disabled{% endif %}>
+            Send OTP
+          </button>
+        </div>
+        <p class="text-[10px] text-slate-400 font-medium ml-1">Must include country code (e.g. +91 for India).</p>
+
+        <!-- OTP inputs -->
+        <div id="otp-input-group" class="hidden space-y-3 pt-2">
+          <label class="label-dim">Enter 6-Digit OTP</label>
+          <div class="flex gap-2">
+            <input type="text" id="otp-code-input" class="input-dark font-medium text-center tracking-[0.5em] text-lg font-mono flex-1" placeholder="------" maxlength="6" pattern="[0-9]{6}"/>
+            <button type="button" id="verify-otp-btn" class="px-5 py-3 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 active:scale-95 transition-all">
+              Verify
+            </button>
+          </div>
+          <div class="flex justify-between items-center text-[11px] font-semibold">
+            <button type="button" id="resend-otp-link" class="text-indigo-600 hover:underline disabled:text-slate-400" disabled>
+              Resend Code <span id="cooldown-timer"></span>
+            </button>
+            <button type="button" id="change-phone-link" class="text-slate-500 hover:underline">
+              Change Number
+            </button>
+          </div>
+        </div>
+        
+        <!-- Hidden input to pass verified state to backend form submission -->
+        <input type="hidden" name="phone_verified" id="phone-verified-hidden" value="{% if current_user.phone_verified %}true{% else %}false{% endif %}">
+      </div>
+
       <!-- Submit -->
       <button type="submit" class="btn-indigo w-full mt-4 py-3 text-sm font-bold tracking-wider">
         Complete Registration
@@ -104,28 +148,175 @@
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
   document.addEventListener('DOMContentLoaded', () => {
+    // Avatar upload preview logic
     const avatarInput = document.getElementById('avatar-input');
     const avatarPreview = document.getElementById('avatar-preview');
     const avatarPlaceholder = document.getElementById('avatar-placeholder');
     
-    avatarInput.addEventListener('change', function(e) {
-      const file = e.target.files[0];
-      if (file) {
-        if (file.size > 2 * 1024 * 1024) {
-          alert("Profile image size exceeds 2MB limit.");
-          avatarInput.value = "";
+    if (avatarInput) {
+      avatarInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+          if (file.size > 2 * 1024 * 1024) {
+            alert("Profile image size exceeds 2MB limit.");
+            avatarInput.value = "";
+            return;
+          }
+          
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            avatarPreview.src = e.target.result;
+            avatarPreview.classList.remove('hidden');
+            avatarPlaceholder.classList.add('hidden');
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+    }
+
+    // Phone & OTP Verification Logic
+    const sendOtpBtn = document.getElementById('send-otp-btn');
+    const verifyOtpBtn = document.getElementById('verify-otp-btn');
+    const phoneInput = document.getElementById('phone-number-input');
+    const otpInput = document.getElementById('otp-code-input');
+    const otpGroup = document.getElementById('otp-input-group');
+    const badge = document.getElementById('verification-badge');
+    const resendLink = document.getElementById('resend-otp-link');
+    const changeLink = document.getElementById('change-phone-link');
+    const timerSpan = document.getElementById('cooldown-timer');
+    const verifiedHidden = document.getElementById('phone-verified-hidden');
+    const form = document.querySelector('form');
+
+    let cooldown = 0;
+    let cooldownInterval;
+
+    function startCooldown(seconds) {
+      cooldown = seconds;
+      resendLink.disabled = true;
+      timerSpan.textContent = `(${cooldown}s)`;
+      clearInterval(cooldownInterval);
+      cooldownInterval = setInterval(() => {
+        cooldown--;
+        if (cooldown <= 0) {
+          clearInterval(cooldownInterval);
+          resendLink.disabled = false;
+          timerSpan.textContent = '';
+        } else {
+          timerSpan.textContent = `(${cooldown}s)`;
+        }
+      }, 1000);
+    }
+
+    if (sendOtpBtn) {
+      sendOtpBtn.addEventListener('click', async () => {
+        const phone = phoneInput.value.trim();
+        if (!phone) {
+          alert('Please enter a phone number first.');
           return;
         }
-        
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          avatarPreview.src = e.target.result;
-          avatarPreview.classList.remove('hidden');
-          avatarPlaceholder.classList.add('hidden');
-        };
-        reader.readAsDataURL(file);
-      }
-    });
+
+        sendOtpBtn.disabled = true;
+        sendOtpBtn.textContent = 'Sending...';
+
+        try {
+          const response = await fetch('/api/auth/teacher/request-otp', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ phone })
+          });
+          const data = await response.json();
+          if (response.ok) {
+            alert('OTP sent to your WhatsApp number!');
+            otpGroup.classList.remove('hidden');
+            phoneInput.readOnly = true;
+            startCooldown(60);
+          } else {
+            alert(data.error || 'Failed to send OTP.');
+            sendOtpBtn.disabled = false;
+          }
+        } catch (err) {
+          alert('Network error. Please try again.');
+          sendOtpBtn.disabled = false;
+        } finally {
+          sendOtpBtn.textContent = 'Send OTP';
+        }
+      });
+    }
+
+    if (verifyOtpBtn) {
+      verifyOtpBtn.addEventListener('click', async () => {
+        const otp = otpInput.value.trim();
+        if (otp.length < 6) {
+          alert('Please enter the 6-digit OTP code.');
+          return;
+        }
+
+        verifyOtpBtn.disabled = true;
+        verifyOtpBtn.textContent = 'Verifying...';
+
+        try {
+          const response = await fetch('/api/auth/teacher/verify-otp', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ otp })
+          });
+          const data = await response.json();
+          if (response.ok) {
+            alert('Phone number verified successfully!');
+            badge.classList.remove('hidden');
+            otpGroup.classList.add('hidden');
+            sendOtpBtn.disabled = true;
+            verifiedHidden.value = 'true';
+            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+          } else {
+            alert(data.error || 'Verification failed.');
+          }
+        } catch (err) {
+          alert('Network error. Please try again.');
+        } finally {
+          verifyOtpBtn.disabled = false;
+          verifyOtpBtn.textContent = 'Verify';
+        }
+      });
+    }
+
+    if (resendLink) {
+      resendLink.addEventListener('click', () => {
+        sendOtpBtn.click();
+      });
+    }
+
+    if (changeLink) {
+      changeLink.addEventListener('click', () => {
+        otpGroup.classList.add('hidden');
+        phoneInput.readOnly = false;
+        sendOtpBtn.disabled = false;
+        verifiedHidden.value = 'false';
+        badge.classList.add('hidden');
+      });
+    }
+
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        if (verifiedHidden.value !== 'true') {
+          e.preventDefault();
+          alert('Please verify your phone number via WhatsApp OTP before completing registration.');
+          // Re-enable submit button since double-tap protection disabled it
+          delete form.dataset.submitting;
+          const submitBtn = form.querySelector('button[type="submit"]');
+          if (submitBtn) {
+            submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            submitBtn.innerText = 'Complete Registration';
+          }
+        }
+      });
+    }
   });
 </script>
 {% endblock %}

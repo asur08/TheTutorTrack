@@ -193,13 +193,13 @@
     50% { transform: translate(-45%, -55%) scale(1.08); }
   }
   #hero .absolute.inset-0.-z-10 > div:nth-child(2) {
-    animation: meshDrift1 18s ease-in-out infinite;
+    animation: liquid-morph-1 22s infinite alternate ease-in-out;
   }
   #hero .absolute.inset-0.-z-10 > div:nth-child(3) {
-    animation: meshDrift2 22s ease-in-out infinite;
+    animation: liquid-morph-2 26s infinite alternate ease-in-out;
   }
   #hero .absolute.inset-0.-z-10 > div:nth-child(4) {
-    animation: meshDrift3 25s ease-in-out infinite;
+    animation: liquid-morph-3 30s infinite alternate ease-in-out;
   }
 
   /* Futuristic grid overlay on hero */
@@ -259,7 +259,7 @@
       <div class="grid lg:grid-cols-2 gap-16 items-center">
         <!-- Content Left -->
         <div class="js-reveal-left">
-          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/80 backdrop-blur border border-sky-200/60 text-primary text-xs font-bold uppercase tracking-wider mb-8 shadow-sm">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full liquid-glass-badge text-primary text-xs font-bold uppercase tracking-wider mb-8">
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
             Kochi's #1 AI Tutoring Platform
           </div>
@@ -270,10 +270,10 @@
             Empower your teaching with AI-driven Quest Maps, automated parent updates, and real-time performance insights.
           </p>
           <div class="flex flex-wrap gap-4 mb-12">
-            <a href="/signup" class="inline-flex items-center gap-3 bg-accent text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-accent-dark transition-all shadow-lg shadow-orange-200/50 no-underline hover:-translate-y-0.5">
+            <a href="/signup" class="inline-flex items-center gap-3 liquid-glass-btn-accent text-white px-8 py-4 rounded-2xl font-bold text-lg no-underline">
               Start Free Trial <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </a>
-            <a href="#features" class="inline-flex items-center gap-3 bg-white/80 backdrop-blur text-slate-700 px-8 py-4 rounded-2xl font-bold text-lg border border-slate-200 hover:border-primary/30 hover:text-primary transition-all no-underline hover:-translate-y-0.5">
+            <a href="#features" class="inline-flex items-center gap-3 liquid-glass-btn-white text-slate-700 px-8 py-4 rounded-2xl font-bold text-lg no-underline">
               <i data-lucide="layers" class="w-5 h-5"></i> Explore Features
             </a>
           </div>
@@ -347,11 +347,16 @@
   </section>
 
   <!-- Roles Section -->
-  <section id="roles" class="py-28 bg-slate-50 relative overflow-hidden">
+  <section id="roles" class="py-28 bg-slate-50/50 relative overflow-hidden">
+    <!-- Liquid morphing backgrounds behind the grid -->
+    <div class="liquid-blob-container opacity-50">
+      <div class="liquid-blob liquid-blob-sky blob-animate-1 -top-12 -left-12"></div>
+      <div class="liquid-blob liquid-blob-coral blob-animate-2 bottom-12 right-12"></div>
+    </div>
     <!-- Subtle texture -->
     <div class="absolute inset-0 opacity-[0.03]" style="background-image: url('data:image/svg+xml,%3Csvg width=&quot;60&quot; height=&quot;60&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;%3E%3Cpath d=&quot;M30 0L60 30L30 60L0 30Z&quot; fill=&quot;none&quot; stroke=&quot;%230F4C81&quot; stroke-width=&quot;0.5&quot;/%3E%3C/svg%3E');"></div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
       <div class="max-w-2xl mb-16 js-reveal-left">
         <p class="text-primary font-bold text-sm uppercase tracking-widest mb-3">Built for everyone</p>
         <h2 class="text-4xl lg:text-5xl font-black text-slate-900 mb-5 tracking-tight">Tailored for the Whole Ecosystem</h2>
@@ -360,7 +365,7 @@
 
       <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
         <!-- Tutor Card (featured - slightly elevated) -->
-        <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full lg:-mt-4 js-reveal-up">
+        <div class="role-card liquid-glass-card rounded-3xl group cursor-default flex flex-col h-full lg:-mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
             <img src="{{ url_for('static', filename='images/feature_cards/Tutor.jpg') }}" alt="Tutor using TutorTrack AI for class management" width="800" height="533" loading="lazy" decoding="async" />
             <div class="role-card-overlay"></div>
@@ -380,7 +385,7 @@
         </div>
 
         <!-- Parent Card -->
-        <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full lg:mt-4 js-reveal-up">
+        <div class="role-card liquid-glass-card rounded-3xl group cursor-default flex flex-col h-full lg:mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
             <img src="{{ url_for('static', filename='images/feature_cards/Parent.jpg') }}" alt="Parent monitoring student progress via TutorTrack AI" width="800" height="542" loading="lazy" decoding="async" />
             <div class="role-card-overlay"></div>
@@ -397,7 +402,7 @@
         </div>
 
         <!-- Student Card -->
-        <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full lg:-mt-4 js-reveal-up">
+        <div class="role-card liquid-glass-card rounded-3xl group cursor-default flex flex-col h-full lg:-mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
             <img src="{{ url_for('static', filename='images/feature_cards/Student.jpg') }}" alt="Student engaging with personalized learning quest on TutorTrack AI" width="800" height="533" loading="lazy" decoding="async" />
             <div class="role-card-overlay"></div>
@@ -414,7 +419,7 @@
         </div>
 
         <!-- Institute Card -->
-        <div class="role-card bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 group cursor-default overflow-hidden flex flex-col h-full lg:mt-4 js-reveal-up">
+        <div class="role-card liquid-glass-card rounded-3xl group cursor-default flex flex-col h-full lg:mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
             <img src="{{ url_for('static', filename='images/feature_cards/Institute.png') }}" alt="Institute owner administering tutor team via TutorTrack AI" width="800" height="533" loading="lazy" decoding="async" />
             <div class="role-card-overlay"></div>
@@ -435,10 +440,15 @@
 
   <!-- Features — Bento Grid -->
   <section id="features" class="py-28 lg:py-36 bg-white relative overflow-hidden">
+    <!-- Liquid morphing backgrounds behind the bento grid -->
+    <div class="liquid-blob-container opacity-40">
+      <div class="liquid-blob liquid-blob-purple blob-animate-3 top-1/4 -right-16"></div>
+      <div class="liquid-blob liquid-blob-primary blob-animate-1 bottom-1/4 -left-20"></div>
+    </div>
     <!-- Subtle grid texture -->
     <div class="absolute inset-0 -z-10 opacity-[0.03]" style="background-image: url('data:image/svg+xml,%3Csvg width=&quot;60&quot; height=&quot;60&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;%3E%3Cpath d=&quot;M60 0H0v60&quot; fill=&quot;none&quot; stroke=&quot;%230F4C81&quot; stroke-width=&quot;0.5&quot;/%3E%3C/svg%3E');"></div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-12 relative z-10">
       <!-- Section header — left-aligned, editorial -->
       <div class="max-w-3xl mb-20 js-reveal-left">
         <p class="text-sm font-bold tracking-[0.2em] uppercase text-accent mb-4">Platform Features</p>
@@ -461,7 +471,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
           <!-- Hero feature — WhatsApp — spans 7 cols -->
-          <div class="md:col-span-7 bg-gradient-to-br from-primary/[0.04] to-sky-50/80 rounded-3xl p-8 lg:p-10 border border-slate-100 group hover:border-primary/20 transition-all duration-300 js-reveal-left">
+          <div class="md:col-span-7 liquid-glass-card rounded-3xl p-8 lg:p-10 group js-reveal-left">
             <div class="flex items-start justify-between mb-6">
               <div class="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/15 transition-colors">
                 <i data-lucide="message-square" class="w-7 h-7 text-primary"></i>
@@ -475,7 +485,7 @@
           </div>
 
           <!-- Fee Ledger — 5 cols -->
-          <div class="md:col-span-5 bg-white rounded-3xl p-8 border border-slate-100 group hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 js-reveal-right">
+          <div class="md:col-span-5 liquid-glass-card rounded-3xl p-8 group js-reveal-right">
             <div class="w-12 h-12 rounded-2xl bg-sky-50 flex items-center justify-center mb-5 group-hover:bg-sky-100 transition-colors">
               <i data-lucide="wallet" class="w-6 h-6 text-primary"></i>
             </div>
@@ -486,7 +496,7 @@
           </div>
 
           <!-- Heatmaps — 5 cols -->
-          <div class="md:col-span-5 bg-white rounded-3xl p-8 border border-slate-100 group hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 js-reveal-left">
+          <div class="md:col-span-5 liquid-glass-card rounded-3xl p-8 group js-reveal-left">
             <div class="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center mb-5 group-hover:bg-orange-100 transition-colors">
               <i data-lucide="bar-chart-3" class="w-6 h-6 text-accent"></i>
             </div>
@@ -497,7 +507,7 @@
           </div>
 
           <!-- AI Reports — 7 cols -->
-          <div class="md:col-span-7 bg-gradient-to-br from-slate-50 to-white rounded-3xl p-8 lg:p-10 border border-slate-100 group hover:border-primary/20 transition-all duration-300 js-reveal-right">
+          <div class="md:col-span-7 liquid-glass-card rounded-3xl p-8 lg:p-10 group js-reveal-right">
             <div class="flex items-start justify-between mb-6">
               <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
                 <i data-lucide="file-text" class="w-7 h-7 text-slate-600 group-hover:text-primary transition-colors"></i>
@@ -523,7 +533,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
           <!-- Real-Time Progress — 5 cols -->
-          <div class="md:col-span-5 bg-white rounded-3xl p-8 border border-slate-100 group hover:border-accent/20 hover:shadow-lg hover:shadow-accent/5 transition-all duration-300 js-reveal-left">
+          <div class="md:col-span-5 liquid-glass-card rounded-3xl p-8 group js-reveal-left">
             <div class="w-12 h-12 rounded-2xl bg-green-50 flex items-center justify-center mb-5 group-hover:bg-green-100 transition-colors">
               <i data-lucide="trending-up" class="w-6 h-6 text-green-600"></i>
             </div>
@@ -534,7 +544,7 @@
           </div>
 
           <!-- Quest Maps — 7 cols hero -->
-          <div class="md:col-span-7 bg-gradient-to-br from-orange-50/60 to-white rounded-3xl p-8 lg:p-10 border border-slate-100 group hover:border-accent/20 transition-all duration-300 js-reveal-right">
+          <div class="md:col-span-7 liquid-glass-card rounded-3xl p-8 lg:p-10 group js-reveal-right">
             <div class="flex items-start justify-between mb-6">
               <div class="w-14 h-14 rounded-2xl bg-accent/10 flex items-center justify-center group-hover:bg-accent/15 transition-colors">
                 <i data-lucide="compass" class="w-7 h-7 text-accent"></i>
@@ -548,7 +558,7 @@
           </div>
 
           <!-- Payments — 7 cols -->
-          <div class="md:col-span-7 bg-gradient-to-br from-sky-50/50 to-white rounded-3xl p-8 lg:p-10 border border-slate-100 group hover:border-accent/20 transition-all duration-300 js-reveal-left">
+          <div class="md:col-span-7 liquid-glass-card rounded-3xl p-8 lg:p-10 group js-reveal-left">
             <div class="flex items-start justify-between mb-6">
               <div class="w-14 h-14 rounded-2xl bg-sky-100 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
                 <i data-lucide="credit-card" class="w-7 h-7 text-primary"></i>
@@ -561,7 +571,7 @@
           </div>
 
           <!-- Study Vault — 5 cols -->
-          <div class="md:col-span-5 bg-white rounded-3xl p-8 border border-slate-100 group hover:border-accent/20 hover:shadow-lg hover:shadow-accent/5 transition-all duration-300 js-reveal-right">
+          <div class="md:col-span-5 liquid-glass-card rounded-3xl p-8 group js-reveal-right">
             <div class="w-12 h-12 rounded-2xl bg-cta-light flex items-center justify-center mb-5 group-hover:bg-cta-light transition-colors">
               <i data-lucide="cloud" class="w-6 h-6 text-cta"></i>
             </div>
@@ -577,10 +587,13 @@
 
   <!-- Pricing Section -->
   <section id="pricing" class="py-28 lg:py-36 bg-sky-50/50 relative overflow-hidden">
+    <div class="liquid-blob-container opacity-35">
+      <div class="liquid-blob liquid-blob-primary blob-animate-2 top-0 left-1/4"></div>
+    </div>
     <!-- Subtle radial glow -->
     <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/[0.03] rounded-full blur-3xl -z-10"></div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-12 relative z-10">
       <!-- Section header — left-aligned editorial -->
       <div class="max-w-3xl mb-16 js-reveal-left">
         <p class="text-sm font-bold tracking-[0.2em] uppercase text-accent mb-4">Pricing</p>
@@ -593,7 +606,7 @@
       </div>
 
       <!-- Pricing CTA Banner -->
-      <div class="bg-gradient-to-br from-slate-900 to-slate-950 rounded-3xl p-8 lg:p-16 relative overflow-hidden shadow-xl shadow-slate-900/10 js-reveal-up">
+      <div class="liquid-glass-card-dark rounded-3xl p-8 lg:p-16 relative overflow-hidden shadow-xl js-reveal-up">
         <!-- Glow accents -->
         <div class="absolute -top-40 -right-40 w-96 h-96 bg-primary/20 rounded-full blur-[100px] pointer-events-none"></div>
         <div class="absolute -bottom-40 -left-40 w-96 h-96 bg-accent/10 rounded-full blur-[100px] pointer-events-none"></div>
@@ -627,10 +640,14 @@
 
   <!-- Testimonials Section -->
   <section id="testimonials" class="py-28 lg:py-36 bg-white relative overflow-hidden">
+    <div class="liquid-blob-container opacity-45">
+      <div class="liquid-blob liquid-blob-sky blob-animate-1 -top-10 right-12"></div>
+      <div class="liquid-blob liquid-blob-primary blob-animate-3 -bottom-10 left-12"></div>
+    </div>
     <!-- Subtle diagonal accent -->
     <div class="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-sky-50/60 via-transparent to-transparent -z-10"></div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-12 relative z-10">
       <!-- Editorial header — left-aligned -->
       <div class="max-w-3xl mb-16 js-reveal-left">
         <p class="text-sm font-bold tracking-[0.2em] uppercase text-accent mb-4">Testimonials</p>
@@ -643,7 +660,7 @@
       <div class="grid lg:grid-cols-5 gap-6 items-stretch">
 
         <!-- Featured testimonial — spans 3 cols, large -->
-        <div class="lg:col-span-3 bg-slate-900 rounded-3xl p-10 lg:p-14 relative overflow-hidden flex flex-col justify-between js-reveal-left">
+        <div class="lg:col-span-3 liquid-glass-card-dark rounded-3xl p-10 lg:p-14 relative overflow-hidden flex flex-col justify-between js-reveal-left">
           <!-- Decorative quote mark -->
           <div class="absolute top-6 right-8 text-[8rem] leading-none font-serif text-white/[0.05] select-none">&ldquo;</div>
           <!-- Glow -->
@@ -676,7 +693,7 @@
         <div class="lg:col-span-2 flex flex-col gap-6">
 
           <!-- Card 2 -->
-          <div class="bg-sky-50 rounded-3xl p-8 flex-1 border border-sky-100 relative overflow-hidden group hover:border-primary/20 transition-all js-reveal-right">
+          <div class="liquid-glass-card rounded-3xl p-8 flex-1 group js-reveal-right">
             <div class="absolute top-4 right-6 text-[5rem] leading-none font-serif text-primary/[0.06] select-none">&ldquo;</div>
             <div class="flex gap-1 mb-4 text-yellow-400">
               <i data-lucide="star" class="w-4 h-4 fill-current"></i>
@@ -700,7 +717,7 @@
           </div>
 
           <!-- Card 3 -->
-          <div class="bg-white rounded-3xl p-8 flex-1 border border-slate-200 relative overflow-hidden group hover:border-primary/20 transition-all js-reveal-right">
+          <div class="liquid-glass-card rounded-3xl p-8 flex-1 group js-reveal-right">
             <div class="absolute top-4 right-6 text-[5rem] leading-none font-serif text-primary/[0.06] select-none">&ldquo;</div>
             <div class="flex gap-1 mb-4 text-yellow-400">
               <i data-lucide="star" class="w-4 h-4 fill-current"></i>
@@ -797,7 +814,7 @@
         <!-- Left info column — 2 cols -->
         <div class="lg:col-span-2 space-y-8 js-reveal-left">
           <!-- Email card -->
-          <div class="bg-white rounded-2xl p-6 border border-slate-200">
+          <div class="liquid-glass-card rounded-2xl p-6">
             <div class="flex items-center gap-4">
               <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
                 <i data-lucide="mail" class="w-6 h-6 text-primary"></i>
@@ -810,7 +827,7 @@
           </div>
 
           <!-- Location card -->
-          <div class="bg-white rounded-2xl p-6 border border-slate-200">
+          <div class="liquid-glass-card rounded-2xl p-6">
             <div class="flex items-center gap-4">
               <div class="w-12 h-12 bg-accent/10 rounded-xl flex items-center justify-center flex-shrink-0">
                 <i data-lucide="map-pin" class="w-6 h-6 text-accent"></i>
@@ -823,7 +840,7 @@
           </div>
 
           <!-- Response time -->
-          <div class="bg-slate-900 rounded-2xl p-6 text-white">
+          <div class="liquid-glass-card-dark rounded-2xl p-6 text-white">
             <div class="flex items-center gap-3 mb-3">
               <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
               <p class="text-sm font-bold text-white/80">Typically replies within 2 hours</p>
@@ -835,7 +852,7 @@
         </div>
 
         <!-- Right form — 3 cols -->
-        <div class="lg:col-span-3 bg-white rounded-3xl p-8 lg:p-10 border border-slate-200 shadow-xl shadow-slate-100/50 js-reveal-right">
+        <div class="lg:col-span-3 liquid-glass-card rounded-3xl p-8 lg:p-10 group js-reveal-right">
           <h3 class="text-xl font-bold text-slate-900 mb-6">Send us a message</h3>
           <form id="contact-form" class="space-y-5">
             <div class="grid sm:grid-cols-2 gap-4">

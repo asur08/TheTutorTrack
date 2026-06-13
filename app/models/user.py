@@ -39,6 +39,14 @@ class User(UserMixin, db.Model):
     has_completed_profile_onboarding = db.Column(db.Boolean, default=False, nullable=False)
     app_metadata_json = db.Column(db.String, nullable=True)
     trial_started_at = db.Column(db.DateTime, nullable=True)
+    
+    # Phone Verification Columns
+    phone_number = db.Column(db.String(20), unique=True, nullable=True)
+    phone_verified = db.Column(db.Boolean, default=False)
+    temp_phone = db.Column(db.String(20), nullable=True)
+    otp_attempts = db.Column(db.Integer, default=0)
+    otp_cooldown_ends_at = db.Column(db.DateTime, nullable=True)
+    
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
     )

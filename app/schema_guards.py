@@ -345,6 +345,11 @@ def _ensure_institute_and_missing_columns(app):
             ('users', 'age', 'INTEGER', 'INTEGER'),
             ('users', 'primary_institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
             ('users', 'institute_admin_of', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),
+            ('users', 'phone_number', 'VARCHAR(20)', 'VARCHAR(20)'),
+            ('users', 'phone_verified', 'BOOLEAN NOT NULL DEFAULT FALSE', 'BOOLEAN NOT NULL DEFAULT 0'),
+            ('users', 'temp_phone', 'VARCHAR(20)', 'VARCHAR(20)'),
+            ('users', 'otp_attempts', 'INTEGER NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'),
+            ('users', 'otp_cooldown_ends_at', 'TIMESTAMP', 'TIMESTAMP'),
 
             # course_classes table
             ('course_classes', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),

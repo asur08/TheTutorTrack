@@ -1102,6 +1102,10 @@ def onboarding():
             flash('Display name is required.', 'error')
             return render_template('onboarding.html')
 
+        if not current_user.phone_verified:
+            flash('Please verify your phone number via WhatsApp OTP before completing registration.', 'error')
+            return render_template('onboarding.html')
+
         current_user.display_name = display_name
         current_user.institute_name = institute_name
         current_user.upi_id = upi_id
@@ -1162,4 +1166,124 @@ def onboarding():
             return redirect(url_for('dashboard'))
 
     return render_template('onboarding.html')
+
+
+# ---------------------------------------------------------------------------
+# Teacher WhatsApp OTP Verification
+# ---------------------------------------------------------------------------
+
+@bp.route('/api/auth/teacher/request-otp', methods=['POST'])
+@login_required
+def api_teacher_request_otp():
+    """Generates and dispatches a WhatsApp OTP to a teacher's phone number."""
+    from app import db, User
+    from blueprints.whatsapp_api import _send_whatsapp_message
+    from flask import current_app, jsonify, request
+    import re
+    import datetime
+    import secrets
+
+    data = request.get_json() or {}
+    phone_input = data.get('phone', '').strip()
+
+    if not phone_input:
+        return jsonify({'error': 'Phone number is required.'}), 400
+
+    # Normalise format: E.164 standard (e.g. +919876543210)
+    cleaned_phone = "+" + re.sub(r'[^0-9]', '', phone_input).lstrip('0')
+    if len(cleaned_phone) < 10:
+         return jsonify({'error': 'Invalid phone number format.'}), 400
+
+    # Check if number already verified by another teacher
+    existing_user = User.query.filter(
+        User.phone_number == cleaned_phone,
+        User.id != current_user.id
+    ).first()
+    if existing_user:
+        return jsonify({'error': 'This phone number is already registered to another account.'}), 409
+
+    # Rate limiting: request cooldown
+    now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+    if current_user.otp_cooldown_ends_at and current_user.otp_cooldown_ends_at > now:
+        remaining = int((current_user.otp_cooldown_ends_at - now).total_seconds())
+        return jsonify({'error': f'Please wait {remaining} seconds before requesting a new OTP.'}), 429
+
+    # Generate 6-digit OTP and set expiry (5 minutes)
+    otp = str(secrets.randbelow(900000) + 100000)
+    current_user.otp_code = otp
+    current_user.otp_expiry = now + datetime.timedelta(minutes=5)
+    current_user.temp_phone = cleaned_phone
+    current_user.otp_attempts = 0
+    current_user.otp_cooldown_ends_at = now + datetime.timedelta(seconds=60) # 60s cooldown
+
+    # In test/sandbox environments, log the OTP for testing
+    current_app.logger.info(f"[WHATSAPP OTP] For teacher {current_user.username}: {otp}")
+
+    from app.helpers import safe_commit
+    if not safe_commit():
+        return jsonify({'error': 'Database error. Please try again.'}), 500
+
+    # Dispatch OTP via WhatsApp
+    try:
+        body = (
+            f"Your TutorTrack verification code is: *{otp}*\n"
+            f"It is valid for 5 minutes. Do not share this code."
+        )
+        sent = _send_whatsapp_message(cleaned_phone, body)
+        if not sent:
+            current_app.logger.info("Mocking WhatsApp OTP delivery.")
+    except Exception as e:
+        current_app.logger.error("WhatsApp OTP dispatch failed: %s", e)
+        return jsonify({'error': 'WhatsApp service is temporarily unavailable.'}), 500
+
+    return jsonify({'success': True, 'message': 'OTP sent via WhatsApp.'}), 200
+
+
+@bp.route('/api/auth/teacher/verify-otp', methods=['POST'])
+@login_required
+def api_teacher_verify_otp():
+    """Verifies WhatsApp OTP and marks the phone as verified."""
+    from app import db
+    from flask import jsonify, request
+    import hmac
+    import datetime
+
+    data = request.get_json() or {}
+    otp_input = data.get('otp', '').strip()
+
+    if not otp_input:
+        return jsonify({'error': 'OTP is required.'}), 400
+
+    if not current_user.otp_code or not current_user.temp_phone:
+        return jsonify({'error': 'No pending OTP verification request found.'}), 400
+
+    # Limit attempts
+    if current_user.otp_attempts >= 3:
+        return jsonify({'error': 'Too many failed attempts. Please request a new OTP.'}), 429
+
+    # Expiry check
+    now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+    if current_user.otp_expiry and current_user.otp_expiry < now:
+        return jsonify({'error': 'OTP has expired. Please request a new one.'}), 400
+
+    # Constant-time comparison
+    if not hmac.compare_digest(current_user.otp_code, otp_input):
+        current_user.otp_attempts = (current_user.otp_attempts or 0) + 1
+        db.session.commit()
+        return jsonify({'error': 'Invalid OTP code. Please check and try again.'}), 401
+
+    # Update phone status
+    current_user.phone_number = current_user.temp_phone
+    current_user.phone_verified = True
+    
+    # Clear OTP columns
+    current_user.otp_code = None
+    current_user.otp_expiry = None
+    current_user.temp_phone = None
+    current_user.otp_attempts = 0
+    current_user.otp_cooldown_ends_at = None
+
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Phone number successfully verified!'}), 200
+
 
