@@ -182,56 +182,12 @@ jobs:
       - name: Run log analysis on server
         id: log_analysis
         run: |
+          scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no \
+            scripts/diagnostic.py \
+            root@${{ secrets.HETZNER_HOST }}:/tmp/diagnostic.py
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no \
             root@${{ secrets.HETZNER_HOST }} \
-            "python3 -c \"
-import os, re
-with open('/opt/tutortrack/.env') as f:
-    env = dict(re.findall(r'^(\\w+)=(.*)\$', f.read(), re.M))
-db_url = env.get('DATABASE_URL')
-if db_url.startswith('postgres://'):
-    db_url = db_url.replace('postgres://', 'postgresql://', 1)
-import psycopg2
-conn = psycopg2.connect(db_url)
-cur = conn.cursor()
-cur.execute('''
-    SELECT pid, age(clock_timestamp(), query_start), usename, state, query
-    FROM pg_stat_activity
-    WHERE state != 'idle' AND query NOT LIKE '%pg_stat_activity%'
-    ORDER BY age DESC
-''')
-print('=== ACTIVE QUERIES ===')
-for row in cur.fetchall():
-    print(row)
-cur.execute('''
-    SELECT
-        blocked_locks.pid     AS blocked_pid,
-        blocked_activity.usename  AS blocked_user,
-        blocking_locks.pid    AS blocking_pid,
-        blocking_activity.usename AS blocking_user,
-        blocked_activity.query    AS blocked_statement,
-        blocking_activity.query   AS blocking_statement
-    FROM  pg_catalog.pg_locks         blocked_locks
-    JOIN pg_catalog.pg_stat_activity blocked_activity ON blocked_activity.pid = blocked_locks.pid
-    JOIN pg_catalog.pg_locks         blocking_locks 
-        ON blocking_locks.locktype = blocked_locks.locktype
-        AND blocking_locks.database IS NOT DISTINCT FROM blocked_locks.database
-        AND blocking_locks.relation IS NOT DISTINCT FROM blocked_locks.relation
-        AND blocking_locks.page IS NOT DISTINCT FROM blocked_locks.page
-        AND blocking_locks.tuple IS NOT DISTINCT FROM blocked_locks.tuple
-        AND blocking_locks.virtualxid IS NOT DISTINCT FROM blocked_locks.virtualxid
-        AND blocking_locks.transactionid IS NOT DISTINCT FROM blocked_locks.transactionid
-        AND blocking_locks.classid IS NOT DISTINCT FROM blocked_locks.classid
-        AND blocking_locks.objid IS NOT DISTINCT FROM blocked_locks.objid
-        AND blocking_locks.objsubid IS NOT DISTINCT FROM blocked_locks.objsubid
-        AND blocking_locks.pid != blocked_locks.pid
-    JOIN pg_catalog.pg_stat_activity blocking_activity ON blocking_activity.pid = blocking_locks.pid
-    WHERE NOT blocked_locks.granted;
-''')
-print('=== BLOCKED LOCKS ===')
-for row in cur.fetchall():
-    print(row)
-\""
+            "python3 /tmp/diagnostic.py"
           exit 1
 
       - name: Dump full raw logs on failure
