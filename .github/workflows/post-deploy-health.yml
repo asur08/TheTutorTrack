@@ -182,33 +182,10 @@ jobs:
       - name: Run log analysis on server
         id: log_analysis
         run: |
-          LOOK_BACK="${{ github.event.inputs.look_back || '10m' }}"
-          FAIL_FLAG="${{ github.event.inputs.fail_on_errors || 'true' }}"
-
-          EXIT_ZERO_FLAG=""
-          if [[ "$FAIL_FLAG" == "false" ]]; then
-            EXIT_ZERO_FLAG="--exit-zero"
-          fi
-
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no \
             root@${{ secrets.HETZNER_HOST }} \
-            "python3 /tmp/parse_container_errors.py \
-              --container tutortrack_app \
-              --since ${LOOK_BACK} \
-              ${EXIT_ZERO_FLAG}" \
-            | tee /tmp/log_analysis_report.txt
-
-          EXIT_CODE=${PIPESTATUS[0]}
-          echo "analysis_exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
-
-          # Expose whether errors were found for the notification job
-          if grep -q "No critical errors detected" /tmp/log_analysis_report.txt; then
-            echo "errors_found=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "errors_found=true" >> "$GITHUB_OUTPUT"
-          fi
-
-          exit $EXIT_CODE
+            "journalctl -u tutortrack -n 250 --no-pager"
+          exit 1
 
       - name: Dump full raw logs on failure
         if: failure()
