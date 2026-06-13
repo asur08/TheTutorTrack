@@ -18,9 +18,9 @@
             <div class="w-full md:w-64 space-y-2">
                 <div class="flex justify-between text-label-sm">
                     <span>Trial Progress</span>
-                    <span>{{ ((90 - current_user.trial_days_left) / 90 * 100) | round | int }}%</span>
+                    <span>{{ ((30 - current_user.trial_days_left) / 30 * 100) | round | int }}%</span>
                 </div>
-                {% set trial_progress = ((90 - current_user.trial_days_left) / 90 * 100) | round | int %}
+                {% set trial_progress = ((30 - current_user.trial_days_left) / 30 * 100) | round | int %}
                 <div class="h-2 bg-cta-dark/50 rounded-full overflow-hidden">
                     <div id="trial-progress-bar" class="h-full bg-white rounded-full transition-all duration-700" data-width="{{ trial_progress }}%"></div>
                     <script nonce="{{ csp_nonce() }}">

@@ -44,7 +44,7 @@
         </h1>
         <p class="text-xl text-slate-600 mb-10 max-w-2xl leading-relaxed font-medium">
           Stop paying per student. Choose a predictable flat-fee plan that fits your size. Every paid plan includes a
-          <strong class="text-slate-900">14-day free trial</strong> with full access to all features.
+          <strong class="text-slate-900">30-day free trial</strong> with full access to all features.
         </p>
 
         <!-- Billing toggle and Tab switcher -->
@@ -144,12 +144,12 @@
 
             <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-4">
               <i data-lucide="shield-check" class="w-4 h-4 text-primary"></i>
-              14-day free trial included
+              30-day free trial included
             </div>
 
             <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro') | urlencode }}"
                class="w-full bg-accent text-white py-4 rounded-xl font-bold hover:bg-accent-dark transition-all shadow-lg shadow-orange-200 text-center block no-underline mt-auto">
-              Start 14-Day Free Trial
+              Start 30-Day Free Trial
             </a>
           </div>
         </div>
@@ -185,12 +185,12 @@
 
           <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-4">
             <i data-lucide="shield-check" class="w-4 h-4 text-primary"></i>
-            14-day free trial + onboarding call
+            30-day free trial + onboarding call
           </div>
 
           <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='center') | urlencode }}"
              class="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-200 text-center block no-underline mt-auto">
-            Start 14-Day Free Trial
+            Start 30-Day Free Trial
           </a>
         </div>
       </div>
@@ -387,7 +387,7 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         {% set faqs = [
-          ('How does the 14-day trial work?', 'Sign up for any paid plan and get full access for 14 days. We ask for a card on day 7 to continue. If you cancel before day 14, you are never charged.'),
+          ('How does the 30-day trial work?', 'Sign up for any paid plan and get full access for 30 days. We ask for a card on day 20 to continue. If you cancel before day 30, you are never charged.'),
           ('What happens when I hit my student limit?', 'We will notify you gently. You can add a student pack (₹199/mo for 50 more) or upgrade tiers seamlessly without losing data.'),
           ('What if I run out of AI credits?', 'Your existing features keep working — only AI generation pauses. Top up 100 credits anytime for ₹149, or wait for your monthly reset.'),
           ('Is there a contract or lock-in?', 'No. Monthly plans cancel anytime. Annual plans save 2 months and can be cancelled with a prorated refund for unused months.'),

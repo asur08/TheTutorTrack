@@ -25,18 +25,26 @@ os.environ.pop('RENDER', None)
 def app():
     """Yields the Flask app with CSRF disabled and a clean SQLite DB."""
     import app as application
+    import tempfile
+    import shutil
 
+    temp_upload_dir = tempfile.mkdtemp()
     application.app.config.update(
         TESTING=True,
         WTF_CSRF_ENABLED=False,
         SQLALCHEMY_DATABASE_URI='sqlite:///:memory:',
         SERVER_NAME=None,
+        UPLOAD_FOLDER=temp_upload_dir,
     )
     with application.app.app_context():
         application.db.create_all()
         yield application.app
         application.db.session.remove()
         application.db.drop_all()
+    try:
+        shutil.rmtree(temp_upload_dir)
+    except Exception:
+        pass
 
 
 @pytest.fixture()

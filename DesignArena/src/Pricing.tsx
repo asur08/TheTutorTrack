@@ -147,7 +147,7 @@ const Pricing = () => {
         { text: 'NCERT Syllabus Maps', locked: false },
         { text: 'CSV Data Export', locked: false },
       ],
-      cta: 'Start 14-Day Free Trial',
+      cta: 'Start 30-Day Free Trial',
       popular: true,
       type: 'pro',
       handler: () => handleSubscription('pro')
@@ -168,7 +168,7 @@ const Pricing = () => {
         { text: '800 AI Credits / mo', locked: false },
         { text: 'Priority Support (24hr)', locked: false },
       ],
-      cta: 'Start 14-Day Free Trial',
+      cta: 'Start 30-Day Free Trial',
       type: 'center',
       handler: () => handleSubscription('center')
     },
@@ -200,7 +200,7 @@ const Pricing = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-20">
           <h2 className="text-4xl font-black text-slate-900 mb-6 tracking-tight">Simple, <span className="text-indigo-600">Transparent</span> Pricing</h2>
-          <p className="text-lg text-slate-600">Stop paying per student. Choose a predictable flat-fee plan that fits your size. Every paid plan includes a 14-day risk-free trial.</p>
+          <p className="text-lg text-slate-600">Stop paying per student. Choose a predictable flat-fee plan that fits your size. Every paid plan includes a 30-day risk-free trial.</p>
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-24 items-stretch">
@@ -261,7 +261,7 @@ const Pricing = () => {
                 {plan.type !== 'starter' && plan.type !== 'enterprise' && (
                   <div className={`mt-4 pt-4 flex items-center gap-2 text-xs font-semibold border-t ${plan.popular ? 'border-indigo-800 text-indigo-300' : 'border-slate-100 text-slate-500'}`}>
                     <ShieldCheck className="w-4 h-4" />
-                    14-day risk-free trial included
+                    30-day risk-free trial included
                   </div>
                 )}
               </div>

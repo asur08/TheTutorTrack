@@ -211,6 +211,15 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 10px; }
   ::-webkit-scrollbar-thumb:hover { background: #d4d4d8; }
+
+  /* Hide scrollbars but keep functionality */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+  }
 </style>
 {% block extra_head %}{% endblock %}
 </head>

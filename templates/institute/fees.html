@@ -56,9 +56,9 @@
   <div class="space-y-4">
     {% for month, data in months %}
     <div class="bg-white rounded-2xl border border-zinc-200/60 shadow-sm overflow-hidden">
-      <div class="flex items-center justify-between px-6 py-4 border-b border-zinc-100">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-6 py-4 border-b border-zinc-100">
         <h3 class="font-bold text-zinc-900">{{ month }}</h3>
-        <div class="flex items-center gap-4 text-sm">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span class="text-emerald-600 font-semibold">₹{{ "{:,.0f}".format(data.confirmed) }} collected</span>
           <span class="text-red-500 font-semibold">₹{{ "{:,.0f}".format(data.unpaid) }} unpaid</span>
           {% if data.claimed_paid > 0 %}
@@ -66,27 +66,29 @@
           {% endif %}
         </div>
       </div>
-      <table class="w-full text-left text-sm">
-        <tbody class="divide-y divide-zinc-50">
-          {% for entry in data.entries %}
-          <tr class="hover:bg-zinc-50/50 transition-colors">
-            <td class="py-3 px-6 font-medium text-zinc-700">
-              {{ entry.student.name if entry.student else 'Unknown Student' }}
-            </td>
-            <td class="py-3 px-6 text-zinc-500">₹{{ "{:,.0f}".format(entry.amount_due) }}</td>
-            <td class="py-3 px-6">
-              {% if entry.status == 'confirmed' %}
-              <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Paid</span>
-              {% elif entry.status == 'claimed_paid' %}
-              <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Claimed</span>
-              {% else %}
-              <span class="text-xs font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded-full">Unpaid</span>
-              {% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="overflow-x-auto w-full">
+        <table class="w-full min-w-[400px] sm:min-w-0 text-left text-sm">
+          <tbody class="divide-y divide-zinc-50">
+            {% for entry in data.entries %}
+            <tr class="hover:bg-zinc-50/50 transition-colors">
+              <td class="py-3 px-6 font-medium text-zinc-700">
+                {{ entry.student.name if entry.student else 'Unknown Student' }}
+              </td>
+              <td class="py-3 px-6 text-zinc-500">₹{{ "{:,.0f}".format(entry.amount_due) }}</td>
+              <td class="py-3 px-6">
+                {% if entry.status == 'confirmed' %}
+                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Paid</span>
+                {% elif entry.status == 'claimed_paid' %}
+                <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Claimed</span>
+                {% else %}
+                <span class="text-xs font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded-full">Unpaid</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
     {% endfor %}
   </div>

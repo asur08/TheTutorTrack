@@ -260,6 +260,16 @@ def upgrade():
             batch_op.add_column(sa.Column('consent_granted', sa.Boolean(), nullable=True))
         if 'consent_timestamp' not in cols:
             batch_op.add_column(sa.Column('consent_timestamp', sa.DateTime(), nullable=True))
+        if 'phone_number' not in cols:
+            batch_op.add_column(sa.Column('phone_number', sa.String(length=20), nullable=True))
+        if 'phone_verified' not in cols:
+            batch_op.add_column(sa.Column('phone_verified', sa.Boolean(), nullable=True))
+        if 'temp_phone' not in cols:
+            batch_op.add_column(sa.Column('temp_phone', sa.String(length=20), nullable=True))
+        if 'otp_attempts' not in cols:
+            batch_op.add_column(sa.Column('otp_attempts', sa.Integer(), nullable=True))
+        if 'otp_cooldown_ends_at' not in cols:
+            batch_op.add_column(sa.Column('otp_cooldown_ends_at', sa.DateTime(), nullable=True))
 
     # --- 3. Constraints the models declare but guards never created ---
     # May fail if production data already violates them; deliberate try/except

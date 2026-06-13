@@ -11,7 +11,7 @@
 
 <div class="max-w-4xl">
   <!-- Summary stats -->
-  <div class="grid grid-cols-3 gap-4 mb-6">
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
     <div class="bg-white rounded-xl border border-outline-variant stripe-shadow px-5 py-4">
       <p class="text-label-sm text-secondary uppercase tracking-wider mb-1">Outstanding</p>
       <p class="text-h2 font-bold text-on-background">₹{{ unpaid_total }}</p>
@@ -42,7 +42,7 @@
       <h2 class="text-h3 font-semibold text-on-background mb-5">Fee Configuration</h2>
       <form action="{{ url_for('teacher_api.save_fee_settings') }}" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="grid grid-cols-2 gap-4 mb-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
           <div class="bg-surface-container-low rounded-xl p-4">
             <label class="block text-label-md text-on-surface-variant mb-2">Your UPI ID</label>
             <input type="text" name="upi_id" value="{{ current_user.upi_id or '' }}"
@@ -70,8 +70,8 @@
 
       <form action="{{ url_for('teacher_api.generate_dues') }}" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="mt-6 p-4 bg-surface-container-low rounded-xl flex gap-4 items-end">
-          <div class="flex-1">
+        <div class="mt-6 p-4 bg-surface-container-low rounded-xl flex flex-col sm:flex-row gap-4 sm:items-end">
+          <div class="flex-1 w-full">
             <label class="block text-label-md text-on-surface-variant mb-2">Generate Dues For</label>
             <select name="class_id" required
               class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
@@ -80,7 +80,7 @@
               {% endfor %}
             </select>
           </div>
-          <button type="submit" class="px-5 py-2.5 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap">
+          <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap">
             Generate Dues for {{ current_month }}
           </button>
         </div>
@@ -93,7 +93,7 @@
       {% if claimed_records %}
       <div class="space-y-2">
         {% for record in claimed_records %}
-        <div class="flex items-center justify-between px-5 py-4 bg-surface-container-low rounded-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 bg-surface-container-low rounded-xl">
           <div class="flex items-center gap-3">
             <div class="h-9 w-9 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 text-label-md font-bold flex-shrink-0">
               {{ record.student_user.username[0]|upper }}
@@ -103,9 +103,9 @@
               <p class="text-label-sm text-secondary">Class {{ record.course.grade_level }} {{ record.course.subject }} · {{ record.month_year }} · ₹{{ record.amount_due }}</p>
             </div>
           </div>
-          <form action="{{ url_for('teacher_api.confirm_payment', ledger_id=record.id) }}" method="POST">
+          <form action="{{ url_for('teacher_api.confirm_payment', ledger_id=record.id) }}" method="POST" class="w-full sm:w-auto">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="px-4 py-2 bg-cta text-white rounded-xl text-label-md hover:bg-cta-dark transition-colors">
+            <button type="submit" class="w-full sm:w-auto px-4 py-2 bg-cta text-white rounded-xl text-label-md hover:bg-cta-dark transition-colors">
               Confirm Payment
             </button>
           </form>
@@ -123,42 +123,44 @@
     <div id="roster" class="ledger-tab-content hidden p-6">
       <h2 class="text-h3 font-semibold text-on-background mb-5">{{ current_month }} — Fee Roster</h2>
       {% if roster %}
-      <table class="w-full">
-        <thead>
-          <tr class="border-b border-outline-variant">
-            <th class="text-left py-3 px-2 text-label-sm text-secondary uppercase tracking-wider">Student</th>
-            <th class="text-left py-3 px-2 text-label-sm text-secondary uppercase tracking-wider">Class</th>
-            <th class="text-left py-3 px-2 text-label-sm text-secondary uppercase tracking-wider">Amount</th>
-            <th class="text-left py-3 px-2 text-label-sm text-secondary uppercase tracking-wider">Status</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-outline-variant/30">
-          {% for record in roster %}
-          <tr class="hover:bg-surface-container-low transition-colors">
-            <td class="py-3.5 px-2 text-body-sm text-on-background">{{ record.student_user.username }}</td>
-            <td class="py-3.5 px-2 text-body-sm text-secondary">Class {{ record.course.grade_level }} {{ record.course.subject }}</td>
-            <td class="py-3.5 px-2 text-body-sm font-semibold text-on-background">₹{{ record.amount_due }}</td>
-            <td class="py-3.5 px-2">
-              {% if record.status == 'unpaid' %}
-              <div class="flex items-center gap-3">
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container text-label-sm">● Due</span>
-                <form action="{{ url_for('teacher_api.remind_fee', ledger_id=record.id) }}" method="POST">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button type="submit" class="text-primary hover:text-primary-container text-label-sm font-semibold transition-colors flex items-center gap-1">
-                    <i class="ph ph-paper-plane-tilt"></i> Remind
-                  </button>
-                </form>
-              </div>
-              {% elif record.status == 'claimed_paid' %}
-              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-label-sm">● Verifying</span>
-              {% elif record.status == 'confirmed' %}
-              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-cta-light text-primary-dark text-label-sm">● Paid</span>
-              {% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="overflow-x-auto w-full">
+        <table class="w-full min-w-[500px] sm:min-w-0">
+          <thead>
+            <tr class="border-b border-outline-variant">
+              <th class="text-left py-3 px-2 text-label-sm text-secondary uppercase tracking-wider">Student</th>
+              <th class="text-left py-3 px-2 text-label-sm text-secondary uppercase tracking-wider">Class</th>
+              <th class="text-left py-3 px-2 text-label-sm text-secondary uppercase tracking-wider">Amount</th>
+              <th class="text-left py-3 px-2 text-label-sm text-secondary uppercase tracking-wider">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant/30">
+            {% for record in roster %}
+            <tr class="hover:bg-surface-container-low transition-colors">
+              <td class="py-3.5 px-2 text-body-sm text-on-background">{{ record.student_user.username }}</td>
+              <td class="py-3.5 px-2 text-body-sm text-secondary">Class {{ record.course.grade_level }} {{ record.course.subject }}</td>
+              <td class="py-3.5 px-2 text-body-sm font-semibold text-on-background">₹{{ record.amount_due }}</td>
+              <td class="py-3.5 px-2">
+                {% if record.status == 'unpaid' %}
+                <div class="flex items-center gap-3">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container text-label-sm">● Due</span>
+                  <form action="{{ url_for('teacher_api.remind_fee', ledger_id=record.id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="text-primary hover:text-primary-container text-label-sm font-semibold transition-colors flex items-center gap-1">
+                      <i class="ph ph-paper-plane-tilt"></i> Remind
+                    </button>
+                  </form>
+                </div>
+                {% elif record.status == 'claimed_paid' %}
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-label-sm">● Verifying</span>
+                {% elif record.status == 'confirmed' %}
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-cta-light text-primary-dark text-label-sm">● Paid</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
       {% else %}
       <div class="text-center py-12 text-secondary">
         <p class="text-body-sm">No dues generated for {{ current_month }} yet. Use the "Fee Setup" tab to generate dues.</p>

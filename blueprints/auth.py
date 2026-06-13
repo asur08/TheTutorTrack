@@ -350,7 +350,7 @@ def signup():
     trial_ends_at = None
     if role == 'teacher':
         trial_started_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
-        trial_ends_at = trial_started_at + datetime.timedelta(days=14)
+        trial_ends_at = trial_started_at + datetime.timedelta(days=30)
 
     new_user = User(
         username=username, password_hash=hashed_password, role=role,
@@ -693,7 +693,7 @@ def auth_google_callback():
             trial_ends_at = None
             if role == 'teacher':
                 trial_started_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
-                trial_ends_at = trial_started_at + datetime.timedelta(days=14)
+                trial_ends_at = trial_started_at + datetime.timedelta(days=30)
 
             user = User(
                 username=email,
