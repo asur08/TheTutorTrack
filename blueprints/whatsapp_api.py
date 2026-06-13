@@ -33,11 +33,17 @@ def _send_whatsapp_message(to_number: str, body: str) -> bool:
     # Strip whatsapp: prefix and + if present — Gupshup expects bare number with country code
     clean_number = to_number.replace('whatsapp:', '').lstrip('+')
 
+    import json
+    message_json = json.dumps({
+        'type': 'text',
+        'text': body
+    })
+
     payload = urllib.parse.urlencode({
         'channel': 'whatsapp',
         'source': os.environ.get('GUPSHUP_SOURCE_NUMBER', ''),
         'destination': clean_number,
-        'message': body,
+        'message': message_json,
         'src.name': app_name,
     }).encode('utf-8')
 
