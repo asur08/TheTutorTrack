@@ -17,11 +17,27 @@ test.describe('Teacher Dashboard - Batch Management', () => {
   const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:5005';
 
   test.beforeEach(async ({ page }) => {
-    // Global Network Guard: Fail and log on non-200 OK responses
+    // Third-party domains that may return non-2xx during tests (analytics, fonts, CDNs)
+    // These are never under our control and should not fail the test.
+    const EXTERNAL_ALLOWLIST = [
+      'posthog.com',
+      'i.posthog.com',
+      'sentry.io',
+      'sentry-cdn.com',
+      'fonts.googleapis.com',
+      'fonts.gstatic.com',
+      'argos-ci.com',
+      'cdn.argos-ci.com',
+    ];
+
+    // Global Network Guard: Fail and log on non-200 OK responses FROM OUR SERVER
     page.on('response', async (response) => {
       const status = response.status();
       const url = response.url();
       
+      // Skip third-party domains
+      if (EXTERNAL_ALLOWLIST.some(domain => url.includes(domain))) return;
+
       // We allow 200 (OK), 204 (No Content), and 302 (Redirect) as standard successful codes
       if (status >= 400) {
         console.error(`[FATAL NETWORK ERROR] URL: ${url} | STATUS: ${status}`);
@@ -41,18 +57,12 @@ test.describe('Teacher Dashboard - Batch Management', () => {
   });
 
   test('User should login and successfully create a new batch', async ({ page }) => {
-    // 1. Navigate to the login page
-    await page.goto(`${BASE_URL}/login`);
-    
-    // 2. Perform Login (Update with valid test credentials)
-    await page.fill('input[name="username"]', 'teacher_demo@example.com'); 
-    await page.fill('input[name="password"]', 'password123');
-    await page.click('button[type="submit"]');
+    // 1. Use the test-only seeded login endpoint — auto-creates teacher + class + batch fixture data
+    await page.goto(`${BASE_URL}/testing/login-as-teacher`);
     await page.waitForLoadState('networkidle');
 
-    // 3. Verify successful redirect to Dashboard
-    // We check for 'dashboard' or 'index' depending on the app's routing
-    await page.waitForURL(/\/(dashboard|index|)/);
+    // 2. Verify successful redirect to Dashboard
+    await page.waitForURL(/\/(dashboard|teacher\/dashboard|index)/);
     
     // 4. Navigate to the Classes page dynamically
     await page.goto(`${BASE_URL}/classes`);
