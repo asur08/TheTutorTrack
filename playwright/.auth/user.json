@@ -2,7 +2,7 @@
   "cookies": [
     {
       "name": "session",
-      "value": ".eJwljkuKAzEMRO_idRa2JMtWLtPI-jBDYAa6k1XI3ccwy1dQVe9djjzj-ir35_mKWzm-vdyL4oAVGtUAeK5wmy0IpS_lgRtxuQmGJgSE5RQOgsmSlMACKDNB0bFqW5TIPm1J7d2rGbozjQHVnbibZHrXkdSQw_fsQC5b5HXF-W_TNtp15vH8fcTPDrLaJKa6K3NJA-77uVkTltnVt5tphwHl8wev-0Aq.ai2WqA.AKq2jYExFGlEwoixFQgErtsDZJ8",
+      "value": ".eJwlzktqQzEMheG9eJyBLcmylc1cZD1oCbRwbzIK2XsNHf5ncPje5cgzrq9yf56vuJXj28u9KA5YoVENgOcKt9mCUPpSHrgTl5tgaEJAWE7hIJgsSQksgDITFB2rtkWJ7NOW1N69mqE70xhQ3Ym7SaZ3HUkNOXzfDuSyIa8rzn9N22nXmcfz9xE_ezAVqU03SmksxhUxybxPaFBRZxgbSsXy-QPJjkCp.ai41dA.ZpKZz3airxStPU8ajr8uul8zNnE",
       "domain": "127.0.0.1",
       "path": "/",
       "expires": -1,
@@ -12,10 +12,10 @@
     },
     {
       "name": "ph_phc_rotated_posthog_key_placeholder_posthog",
-      "value": "%7B%22%24device_id%22%3A%22019ec214-882d-70cd-a787-854854f35401%22%2C%22distinct_id%22%3A%221%22%2C%22%24epp%22%3Atrue%2C%22%24user_state%22%3A%22identified%22%7D",
+      "value": "%7B%22%24device_id%22%3A%22019ec480-d1f1-7294-9535-e21e34e326aa%22%2C%22distinct_id%22%3A%221%22%2C%22%24epp%22%3Atrue%2C%22%24user_state%22%3A%22identified%22%7D",
       "domain": "127.0.0.1",
       "path": "/",
-      "expires": 1812908586,
+      "expires": 1812949238,
       "httpOnly": false,
       "secure": false,
       "sameSite": "Lax"
@@ -27,7 +27,7 @@
       "localStorage": [
         {
           "name": "ph_phc_rotated_posthog_key_placeholder_posthog",
-          "value": "{\"$initialization_time\":\"2026-06-13T17:43:06.027Z\",\"$configured_session_timeout_ms\":1800000,\"distinct_id\":\"1\",\"$device_id\":\"019ec214-882d-70cd-a787-854854f35401\",\"$user_state\":\"identified\",\"$epp\":true,\"$user_id\":\"1\",\"$stored_person_properties\":{\"email\":\"\",\"role\":\"teacher\"},\"$autocapture_disabled_server_side\":false,\"$feature_flag_errors\":[],\"$active_feature_flags\":[],\"$enabled_feature_flags\":{},\"$feature_flag_payloads\":{},\"$feature_flag_details\":{},\"$feature_flag_request_id\":\"3e001099-60d8-468d-84ce-26a6f9244206\",\"$feature_flag_evaluated_at\":1781372586846}"
+          "value": "{\"$initialization_time\":\"2026-06-14T05:00:37.231Z\",\"$configured_session_timeout_ms\":1800000,\"distinct_id\":\"1\",\"$device_id\":\"019ec480-d1f1-7294-9535-e21e34e326aa\",\"$user_state\":\"identified\",\"$epp\":true,\"$user_id\":\"1\",\"$stored_person_properties\":{\"email\":\"\",\"role\":\"teacher\"},\"$feature_flag_errors\":[],\"$active_feature_flags\":[],\"$enabled_feature_flags\":{},\"$feature_flag_payloads\":{},\"$feature_flag_details\":{},\"$feature_flag_request_id\":\"dfb03547-395b-4c61-9c51-ff7c9a57cecc\",\"$feature_flag_evaluated_at\":1781413237878,\"$autocapture_disabled_server_side\":false}"
         }
       ]
     }
