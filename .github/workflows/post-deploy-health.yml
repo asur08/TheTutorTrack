@@ -178,7 +178,6 @@ jobs:
             "docker logs tutortrack_app --since ${LOOK_BACK} 2>&1" \
             > /tmp/container_logs_raw.txt || true
           echo "Fetched $(wc -l < /tmp/container_logs_raw.txt) lines of logs"
-
       - name: Run log analysis on server
         id: log_analysis
         run: |
@@ -188,8 +187,6 @@ jobs:
           ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no \
             root@${{ secrets.HETZNER_HOST }} \
             "/opt/tutortrack/venv/bin/python3 /tmp/diagnostic.py"
-          exit 1
-
       - name: Dump full raw logs on failure
         if: failure()
         run: |
