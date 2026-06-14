@@ -15,12 +15,11 @@ def is_safe_url(target):
            ref_url.netloc == test_url.netloc
 
 def send_smart_email(recipient_email, subject, template_name, **kwargs):
-    from app.extensions import mail
+    from app.helpers import send_email_async
     try:
         html = render_template(f"emails/{template_name}.html", **kwargs)
         msg = Message(subject, recipients=[recipient_email], html=html)
-        mail.send(msg)
-        return True
+        return send_email_async(msg)
     except Exception as e:
         current_app.logger.error(f"Failed to send email to {recipient_email}: {e}")
         return False

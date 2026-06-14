@@ -6,7 +6,7 @@ from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from flask_mail import Message
 
-from app.extensions import db, mail
+from app.extensions import db
 from app.models import Institute
 from app.models.institute import InstituteJoinRequest
 from app.services import InstituteService
@@ -161,7 +161,8 @@ def _notify_admin_of_request(req):
             f"Review and approve/reject here:\n{review_url}\n\n"
             f"— TutorTrack AI"
         )
-        mail.send(msg)
+        from app.helpers import send_email_async
+        send_email_async(msg)
     except Exception as e:
         log.warning("Failed to notify admin of join request: %s", e)
 
@@ -196,6 +197,7 @@ def _notify_teacher_of_decision(req, approved: bool):
                 f"Please contact the institute directly for more information.\n\n"
                 f"— TutorTrack AI"
             )
-        mail.send(msg)
+        from app.helpers import send_email_async
+        send_email_async(msg)
     except Exception as e:
         log.warning("Failed to notify teacher of request decision: %s", e)

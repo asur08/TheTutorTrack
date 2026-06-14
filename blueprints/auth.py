@@ -273,7 +273,7 @@ def _generate_unique_teacher_id():
 @limiter.limit("5 per hour")
 def signup():
     """User registration. Rate-limit attached at blueprint registration."""
-    from app import db, mail, User, _generate_student_code
+    from app import db, User, _generate_student_code, send_email_async
 
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
@@ -372,7 +372,7 @@ def signup():
         msg = Message("Your TutorTrack AI Verification Code",
                       recipients=[username])
         msg.body = f"Your verification code is: {otp}. It expires in 10 minutes."
-        mail.send(msg)
+        send_email_async(msg)
         flash('Verification code sent to your email.', 'success')
     except Exception as e:
         log.warning(f"signup email failed for {username}: {e}")
@@ -392,7 +392,7 @@ def signup():
 @limiter.limit("10 per 10 minutes")
 def verify(user_id):
     """OTP verification. Rate-limit attached at blueprint registration."""
-    from app import mail, User
+    from app import User, send_email_async
 
     user = User.query.get_or_404(user_id)
     if user.is_verified:
@@ -457,7 +457,7 @@ def verify(user_id):
                         f"{url_for('auth.signup', role='parent', _external=True)}\n\n"
                         f"— TutorTrack AI Team"
                     )
-                    mail.send(msg)
+                    send_email_async(msg)
                 except Exception as e:
                     log.warning(f"parent notification email failed: {e}")
 

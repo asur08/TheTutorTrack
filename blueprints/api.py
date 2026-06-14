@@ -236,7 +236,7 @@ def ai_health():
 def contact_submit():
     from flask import current_app
     from flask_mail import Message
-    from app import mail
+    from app import send_email_async
     import re
 
     data = request.get_json() or {}
@@ -260,8 +260,10 @@ def contact_submit():
         
         msg = Message(subject, recipients=recipients)
         msg.body = f"Name: {name}\nEmail: {email}\nRole: {role}\nMessage:\n{message}"
-        mail.send(msg)
-        return jsonify({"success": True, "message": "Message sent successfully!"})
+        if send_email_async(msg):
+            return jsonify({"success": True, "message": "Message sent successfully!"})
+        else:
+            return jsonify({"success": False, "message": "Message could not be sent. Please try again."}), 503
     except Exception as e:
         current_app.logger.error(f"Failed to send contact notification: {e}")
         return jsonify({"success": False, "message": "Message could not be sent. Please try again."}), 503
