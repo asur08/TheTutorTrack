@@ -253,33 +253,12 @@ def test_verify_otp_no_request(client, db):
 # Onboarding Validation Guard
 # ---------------------------------------------------------------------------
 
-def test_onboarding_requires_phone_verification(client, db):
+def test_onboarding_does_not_require_phone_verification(client, db):
     teacher = create_teacher(db, phone_verified=False)
     login_user(client, teacher.id)
 
-    # 1. Unverified teacher tries to complete onboarding
+    # Teacher tries to complete onboarding without phone verification
     response = client.post(
-        '/teacher/onboarding',
-        data={
-            'display_name': 'Teacher Name',
-            'institute_name': 'My Institute',
-            'upi_id': 'teacher@upi'
-        },
-        follow_redirects=True
-    )
-    # It should render onboarding.html again and display the flash error
-    assert response.status_code == 200
-    assert b'Please verify your phone number via WhatsApp OTP' in response.data
-
-    # User profile status should remain incomplete
-    refreshed = db.session.get(application.User, teacher.id)
-    assert refreshed.has_completed_profile_onboarding is False
-
-    # 2. Verified teacher tries to complete onboarding
-    refreshed.phone_verified = True
-    db.session.commit()
-
-    response2 = client.post(
         '/teacher/onboarding',
         data={
             'display_name': 'Teacher Name',
@@ -289,8 +268,8 @@ def test_onboarding_requires_phone_verification(client, db):
         follow_redirects=False
     )
     # It should redirect to dashboard (302)
-    assert response2.status_code == 302
-    assert '/dashboard' in response2.headers.get('Location', '')
+    assert response.status_code == 302
+    assert '/dashboard' in response.headers.get('Location', '')
 
     # User profile status should be completed
     refreshed = db.session.get(application.User, teacher.id)

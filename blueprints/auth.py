@@ -1102,10 +1102,6 @@ def onboarding():
             flash('Display name is required.', 'error')
             return render_template('onboarding.html')
 
-        if not current_user.phone_verified:
-            flash('Please verify your phone number via WhatsApp OTP before completing registration.', 'error')
-            return render_template('onboarding.html')
-
         current_user.display_name = display_name
         current_user.institute_name = institute_name
         current_user.upi_id = upi_id
