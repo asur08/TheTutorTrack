@@ -1,5 +1,4 @@
-import pytest
-from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.security import generate_password_hash
 import app as application
 
 def test_update_profile_success(client, app):
