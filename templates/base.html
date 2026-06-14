@@ -400,12 +400,7 @@
       </div>
   
       <div class="flex items-center gap-4">
-        <button id="btn-calendar-header" class="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-white hover:bg-zinc-50 rounded-lg border border-zinc-100 shadow-sm transition-all duration-200 cursor-pointer">
-          <span class="material-symbols-outlined text-zinc-400 text-[16px]">calendar_today</span>
-          <span class="text-xs font-bold text-zinc-600">{{ current_date }}</span>
-        </button>
-        
-        <div class="h-8 w-px bg-zinc-100 mx-1"></div>
+
   
         <div class="relative pl-2">
           {% if current_user.is_authenticated %}
@@ -884,21 +879,7 @@
       }
     }).showToast();
   }
-  // Calendar Button Event Listener
-  var btnCalendarHeader = document.getElementById('btn-calendar-header');
-  if (btnCalendarHeader) {
-    btnCalendarHeader.addEventListener('click', function() {
-      var timelineWidget = document.getElementById('timeline-widget');
-      if (timelineWidget) {
-        timelineWidget.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      } else {
-        var scheduleModal = document.getElementById('scheduleClassModal');
-        if (scheduleModal) {
-          scheduleModal.classList.remove('hidden');
-        }
-      }
-    });
-  }
+
 
   // Sidebar open/close
   var btnOpenSidebar = document.getElementById('btn-open-sidebar');
