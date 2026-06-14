@@ -6,7 +6,7 @@ from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from flask_mail import Message
 
-from app.extensions import db, mail
+from app.extensions import db
 from app.models import Institute, InstituteTeacher, InstituteInvitation, User
 from app.services import InstituteService
 from app.decorators import institute_admin_required
@@ -177,6 +177,7 @@ def _send_invitation_email(invitation, institute):
             f"If you don't have an account yet, you'll be prompted to create one.\n\n"
             f"— TutorTrack AI"
         )
-        mail.send(msg)
+        from app.helpers import send_email_async
+        send_email_async(msg)
     except Exception as e:
         log.warning("Failed to send invitation email to %s: %s", invitation.email, e)
