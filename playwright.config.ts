@@ -53,6 +53,9 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         // Use prepared auth state
         storageState: 'playwright/.auth/user.json',
+        // bypassCSP: allows Argos screenshot tool to inject its inline helper script
+        // without conflicting with the app's nonce-based Content-Security-Policy.
+        bypassCSP: true,
       },
       dependencies: ['setup'],
     },
@@ -61,6 +64,7 @@ export default defineConfig({
       use: { 
         ...devices['Pixel 5'],
         storageState: 'playwright/.auth/user.json',
+        bypassCSP: true,
       },
       dependencies: ['setup'],
     },
@@ -69,6 +73,7 @@ export default defineConfig({
       use: { 
         ...devices['iPhone 13'],
         storageState: 'playwright/.auth/user.json',
+        bypassCSP: true,
       },
       dependencies: ['setup'],
     },
@@ -77,6 +82,7 @@ export default defineConfig({
       use: { 
         ...devices['Desktop Firefox'],
         storageState: 'playwright/.auth/user.json',
+        bypassCSP: true,
       },
       dependencies: ['setup'],
     },
