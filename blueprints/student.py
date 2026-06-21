@@ -252,15 +252,193 @@ def lesson_success():
 @bp.route('/api/student/quest_data')
 @login_required
 def student_quest_data():
-# Local import removed
-    # Simplified mock/real data for quest map
+    """Return real Quest Map data: chapters with mastery, rank, XP, branches, streak, badges.
+
+    Shape supports both the inline Learning Quest trail (data.courses[].topics) and
+    the sidebar Quest Map widget (data.quest summary block).
+    """
+    from app import StudentProfile, Score, Exam
+    from app.models.assessment import QuizAttempt
+
+    sp_id = session.get('student_profile_id')
+    sp = None
+    if sp_id:
+        sp = db.session.get(StudentProfile, sp_id)
+    elif current_user.is_authenticated and current_user.role == 'student':
+        sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
+
+    if not sp or not sp.batch or not sp.batch.course_class:
+        return jsonify({"courses": [], "quest": _empty_quest_payload()})
+
+    cc = sp.batch.course_class
+    topics = sorted(cc.topics, key=lambda t: t.id)
+
+    topic_quiz_pct = {}
+    if topics:
+        attempts = QuizAttempt.query.filter(QuizAttempt.student_id == sp.id).all()
+        for a in attempts:
+            if not a.quiz or not a.quiz.topic_id or not a.total_marks:
+                continue
+            pct = round((a.score / a.total_marks) * 100, 1)
+            prev = topic_quiz_pct.get(a.quiz.topic_id)
+            if prev is None or pct > prev:
+                topic_quiz_pct[a.quiz.topic_id] = pct
+
+    chapters = []
+    badges = []
+    legendary = rare = common = 0
+    for t in topics:
+        quiz_pct = topic_quiz_pct.get(t.id)
+        mastered = bool(t.is_completed)
+        points = _topic_points(mastered, quiz_pct)
+        if mastered:
+            if points == 100:
+                legendary += 1
+                rarity = "legendary"
+            elif points == 60:
+                rare += 1
+                rarity = "rare"
+            else:
+                common += 1
+                rarity = "common"
+            badges.append({"id": t.id, "name": t.name, "rarity": rarity})
+        chapters.append({
+            "id": t.id,
+            "name": t.name,
+            "branch": cc.subject,
+            "is_mastered": mastered,
+            "quiz_score": quiz_pct,
+            "points": points,
+        })
+
+    branches = {}
+    for ch in chapters:
+        b = branches.setdefault(ch["branch"], {"name": ch["branch"], "mastered": 0, "total": 0})
+        b["total"] += 1
+        if ch["is_mastered"]:
+            b["mastered"] += 1
+    branches_list = sorted(branches.values(), key=lambda b: -b["mastered"])
+
+    exam_scores = (
+        db.session.query(Score.marks_obtained, Exam.total_marks)
+        .join(Exam, Score.exam_id == Exam.id)
+        .filter(Score.student_id == sp.id, Exam.total_marks > 0)
+        .all()
+    )
+    avg_score = (
+        round(sum(s / t * 100 for s, t in exam_scores) / len(exam_scores))
+        if exam_scores else 0
+    )
+
+    streak = _attendance_streak(sp.id)
+    total_points = sum(c["points"] for c in chapters)
+    rank = _rank_from_points(total_points)
+
+    mastered_count = sum(1 for c in chapters if c["is_mastered"])
+    total_count = len(chapters)
+
+    trail_topics = []
+    for idx, ch in enumerate(chapters):
+        if ch["is_mastered"]:
+            status = "completed"
+        elif idx == 0 or chapters[idx - 1]["is_mastered"]:
+            status = "unlocked"
+        else:
+            status = "locked"
+        trail_topics.append({"id": ch["id"], "name": ch["name"], "status": status})
+
     return jsonify({
-        "nodes": [
-            {"id": 1, "type": "attendance", "status": "completed", "label": "First Class"},
-            {"id": 2, "type": "quiz", "status": "active", "label": "Basics Quiz"},
-            {"id": 3, "type": "exam", "status": "locked", "label": "Mid-term"}
-        ]
+        "courses": [{
+            "subject": cc.subject,
+            "grade_level": cc.grade_level,
+            "topics": trail_topics,
+        }],
+        "quest": {
+            "rank": rank,
+            "total_points": total_points,
+            "mastered_count": mastered_count,
+            "total_count": total_count,
+            "mastery_pct": round(mastered_count / total_count * 100) if total_count else 0,
+            "avg_score": avg_score,
+            "streak_days": streak,
+            "branches": branches_list,
+            "badges_recent": badges[-4:][::-1],
+            "rarity_counts": {"legendary": legendary, "rare": rare, "common": common},
+        },
     })
+
+
+_RANK_TIERS = [
+    {"min": 0, "name": "Novice"},
+    {"min": 90, "name": "Apprentice"},
+    {"min": 200, "name": "Adept"},
+    {"min": 360, "name": "Scholar"},
+    {"min": 560, "name": "Master"},
+    {"min": 800, "name": "Grandmaster"},
+]
+
+
+def _topic_points(is_mastered: bool, quiz_pct):
+    if not is_mastered:
+        return 0
+    s = quiz_pct if quiz_pct is not None else 70
+    if s >= 90:
+        return 100
+    if s >= 70:
+        return 60
+    return 30
+
+
+def _rank_from_points(p: int) -> dict:
+    cur, lvl = _RANK_TIERS[0], 0
+    for i, t in enumerate(_RANK_TIERS):
+        if p >= t["min"]:
+            cur, lvl = t, i
+    nxt = _RANK_TIERS[lvl + 1] if lvl + 1 < len(_RANK_TIERS) else None
+    progress_pct = (
+        round((p - cur["min"]) / (nxt["min"] - cur["min"]) * 100) if nxt else 100
+    )
+    return {
+        "name": cur["name"],
+        "level": lvl,
+        "next_name": nxt["name"] if nxt else None,
+        "to_next": (nxt["min"] - p) if nxt else 0,
+        "progress_pct": progress_pct,
+    }
+
+
+def _attendance_streak(student_profile_id: int) -> int:
+    from app import Attendance, ClassSession
+    rows = (
+        db.session.query(Attendance.is_present, ClassSession.date)
+        .join(ClassSession, Attendance.session_id == ClassSession.id)
+        .filter(Attendance.student_id == student_profile_id)
+        .order_by(ClassSession.date.desc())
+        .limit(30)
+        .all()
+    )
+    streak = 0
+    for is_present, _ in rows:
+        if is_present:
+            streak += 1
+        else:
+            break
+    return streak
+
+
+def _empty_quest_payload() -> dict:
+    return {
+        "rank": {"name": "Novice", "level": 0, "next_name": "Apprentice", "to_next": 90, "progress_pct": 0},
+        "total_points": 0,
+        "mastered_count": 0,
+        "total_count": 0,
+        "mastery_pct": 0,
+        "avg_score": 0,
+        "streak_days": 0,
+        "branches": [],
+        "badges_recent": [],
+        "rarity_counts": {"legendary": 0, "rare": 0, "common": 0},
+    }
 
 @bp.route('/payment/<int:ledger_id>')
 def pay_fee(ledger_id):

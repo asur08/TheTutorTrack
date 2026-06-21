@@ -300,10 +300,10 @@
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">home</span>
           <span class="nav-label">Overview</span>
         </a>
-        <a href="#" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold text-zinc-400 cursor-not-allowed">
+        <a href="{{ url_for('student.student_home') }}#quest-trail" id="nav-quest-map" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">map</span>
           <span class="nav-label">Quest Map</span>
-          <span class="ml-auto text-[9px] bg-zinc-100 text-zinc-400 px-1.5 py-0.5 rounded uppercase tracking-widest font-black nav-badge">Soon</span>
+          <span id="nav-quest-rank" class="ml-auto text-[9px] bg-primary/10 text-primary px-1.5 py-0.5 rounded uppercase tracking-widest font-black nav-badge" style="opacity:0;">Lv 0</span>
         </a>
       {% elif current_user.role == 'parent' %}
         <a href="{{ url_for('parent.parent_dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'parent_dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
@@ -337,7 +337,69 @@
     </nav>
 
     <!-- Footer Stats / AI Credits -->
-    <div id="sidebar-footer" class="px-4 py-4 pb-6 mt-auto border-t border-zinc-100/50">
+    <div id="sidebar-footer" class="px-4 py-4 pb-6 mt-auto border-t border-zinc-100/50 space-y-3">
+      {% if current_user.is_authenticated and current_user.role == 'student' %}
+      {# Quest Map sidebar widget — populated from /api/student/quest_data #}
+      <a id="quest-map-block" href="{{ url_for('student.student_home') }}#quest-trail"
+         class="block bg-gradient-to-br from-orange-50 via-white to-amber-50 border border-orange-100 rounded-2xl shadow-sm relative overflow-hidden group cursor-pointer hover:shadow-md hover:border-primary/30 transition-all">
+
+        <!-- Expanded View (hidden by default; revealed when sidebar expands) -->
+        <div id="quest-expanded-view" class="p-4" style="display:none; opacity:0;">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[9px] font-black text-primary uppercase tracking-[0.18em]">Quest Map</span>
+            <span id="quest-rank-chip" class="text-[9px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded uppercase tracking-widest">Novice</span>
+          </div>
+          <div class="flex items-baseline gap-1.5 mb-1">
+            <span id="quest-xp" class="text-2xl font-extrabold text-zinc-900 tracking-tight tabular-nums">0</span>
+            <span class="text-[9px] font-black text-zinc-400 uppercase tracking-widest">XP</span>
+          </div>
+          <p id="quest-rank-sub" class="text-[10px] text-zinc-500 font-medium mb-3 leading-tight">Start mastering chapters to climb the ranks.</p>
+
+          <div class="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden mb-3">
+            <div id="quest-rank-bar" class="h-full bg-gradient-to-r from-primary to-amber-500 rounded-full transition-all duration-700" style="width:0%;"></div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <div class="bg-white/70 rounded-lg p-2 border border-zinc-100">
+              <p class="text-[8px] font-black text-zinc-400 uppercase tracking-widest leading-none">Mastered</p>
+              <p class="text-xs font-extrabold text-zinc-900 mt-1 leading-none tabular-nums"><span id="quest-mastered">0</span><span class="text-zinc-300">/</span><span id="quest-total">0</span></p>
+            </div>
+            <div class="bg-white/70 rounded-lg p-2 border border-zinc-100">
+              <p class="text-[8px] font-black text-zinc-400 uppercase tracking-widest leading-none">Avg</p>
+              <p class="text-xs font-extrabold text-zinc-900 mt-1 leading-none tabular-nums"><span id="quest-avg">0</span>%</p>
+            </div>
+            <div class="bg-white/70 rounded-lg p-2 border border-zinc-100">
+              <p class="text-[8px] font-black text-zinc-400 uppercase tracking-widest leading-none">Streak</p>
+              <p class="text-xs font-extrabold text-zinc-900 mt-1 leading-none tabular-nums"><span id="quest-streak">0</span>d</p>
+            </div>
+          </div>
+
+          <div id="quest-badges" class="grid grid-cols-4 gap-1.5 mb-2"></div>
+          <p class="text-[9px] font-bold text-primary/80 uppercase tracking-widest text-center pt-1 border-t border-orange-100/60 group-hover:text-primary transition-colors">Open Quest Map →</p>
+        </div>
+
+        <!-- Collapsed View (rank ring) -->
+        <div id="quest-collapsed-view" class="p-3 flex items-center justify-center">
+          <div class="relative w-12 h-12 flex items-center justify-center group/qring">
+            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent" class="text-orange-100" />
+              <circle id="quest-collapsed-ring" cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent"
+                      stroke-linecap="round"
+                      stroke-dasharray="125.6"
+                      stroke-dashoffset="125.6"
+                      class="text-primary transition-all duration-700" />
+            </svg>
+            <span class="material-symbols-outlined absolute text-primary text-[18px]">map</span>
+            <!-- Tooltip on hover (collapsed) -->
+            <div class="absolute left-full ml-3 px-2.5 py-1.5 bg-zinc-900 border border-white/10 rounded-lg text-[10px] font-bold text-white whitespace-nowrap opacity-0 group-hover/qring:opacity-100 pointer-events-none transition-all duration-200 -translate-x-2 group-hover/qring:translate-x-0 z-[110] shadow-2xl">
+              <span id="quest-tooltip-rank">Novice</span> · <span id="quest-tooltip-xp">0</span> XP
+              <div class="absolute right-full top-1/2 -translate-y-1/2 w-2 h-2 bg-zinc-900 border-l border-t border-white/10 rotate-[-45deg] -mr-1"></div>
+            </div>
+          </div>
+        </div>
+      </a>
+      {% endif %}
+
       <div id="ai-credits-block" class="bg-zinc-900 rounded-2xl p-4 shadow-xl shadow-zinc-950/20 relative overflow-hidden group cursor-pointer"
            {% if current_user.ai_credits is defined %}data-credits="{{ current_user.ai_credits }}"{% else %}data-credits="50"{% endif %} 
            data-max="50">
@@ -793,6 +855,8 @@
     const navBadges = sidebar.querySelectorAll('.nav-badge');
     const aiExpanded = sidebar.querySelector('#ai-expanded-view');
     const aiCollapsed = sidebar.querySelector('#ai-collapsed-view');
+    const questExpanded = sidebar.querySelector('#quest-expanded-view');
+    const questCollapsed = sidebar.querySelector('#quest-collapsed-view');
 
     // Initial State: Hidden labels on desktop, visible on mobile
     if (window.innerWidth >= 1024) {
@@ -809,6 +873,11 @@
             aiExpanded.style.opacity = '1';
             aiExpanded.style.transform = 'none';
         }
+        if (questCollapsed) questCollapsed.style.display = 'none';
+        if (questExpanded) {
+            questExpanded.style.display = 'block';
+            questExpanded.style.opacity = '1';
+        }
     }
 
     import("https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm").then(({ animate, stagger, spring }) => {
@@ -817,11 +886,11 @@
         const expand = () => {
             if (window.innerWidth < 1024) return; // Skip on mobile
             animate(sidebar, { width: 260 }, sidebarSpring);
-            animate([brandText, brandTagline, ...navLabels, ...navBadges], 
-                { opacity: 1 }, 
+            animate([brandText, brandTagline, ...navLabels, ...navBadges],
+                { opacity: 1 },
                 { delay: stagger(0.04), duration: 0.3 }
             );
-            
+
             // Cross-fade AI Credits
             if (aiCollapsed) {
                 animate(aiCollapsed, { opacity: 0, scale: 0.8 }, { duration: 0.2 }).then(() => {
@@ -832,16 +901,27 @@
                 aiExpanded.style.display = 'block';
                 animate(aiExpanded, { opacity: 1, scale: 1 }, { duration: 0.3 });
             }
+
+            // Cross-fade Quest Map
+            if (questCollapsed) {
+                animate(questCollapsed, { opacity: 0, scale: 0.8 }, { duration: 0.2 }).then(() => {
+                    questCollapsed.style.display = 'none';
+                });
+            }
+            if (questExpanded) {
+                questExpanded.style.display = 'block';
+                animate(questExpanded, { opacity: 1, scale: 1 }, { duration: 0.3 });
+            }
         };
 
         const collapse = () => {
             if (window.innerWidth < 1024) return; // Skip on mobile
             animate(sidebar, { width: 80 }, sidebarSpring);
-            animate([brandText, brandTagline, ...navLabels, ...navBadges], 
-                { opacity: 0 }, 
+            animate([brandText, brandTagline, ...navLabels, ...navBadges],
+                { opacity: 0 },
                 { duration: 0.2 }
             );
-            
+
             // Cross-fade AI Credits
             if (aiExpanded) {
                 animate(aiExpanded, { opacity: 0, scale: 0.8 }, { duration: 0.2 }).then(() => {
@@ -851,6 +931,17 @@
             if (aiCollapsed) {
                 aiCollapsed.style.display = 'flex';
                 animate(aiCollapsed, { opacity: 1, scale: 1 }, { duration: 0.3 });
+            }
+
+            // Cross-fade Quest Map
+            if (questExpanded) {
+                animate(questExpanded, { opacity: 0, scale: 0.8 }, { duration: 0.2 }).then(() => {
+                    questExpanded.style.display = 'none';
+                });
+            }
+            if (questCollapsed) {
+                questCollapsed.style.display = 'flex';
+                animate(questCollapsed, { opacity: 1, scale: 1 }, { duration: 0.3 });
             }
         };
 
@@ -862,6 +953,81 @@
     document.addEventListener('DOMContentLoaded', initSidebar);
   } else {
     initSidebar();
+  }
+
+  // --- Quest Map sidebar widget hydrate ---
+  function initQuestSidebar() {
+    const block = document.getElementById('quest-map-block');
+    if (!block) return;
+    fetch('/api/student/quest_data', { credentials: 'same-origin' })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data || !data.quest) return;
+        const q = data.quest;
+        const rank = q.rank || {};
+        const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setText('quest-xp', q.total_points);
+        setText('quest-mastered', q.mastered_count);
+        setText('quest-total', q.total_count);
+        setText('quest-avg', q.avg_score);
+        setText('quest-streak', q.streak_days);
+        setText('quest-rank-chip', rank.name || 'Novice');
+        setText('quest-tooltip-rank', rank.name || 'Novice');
+        setText('quest-tooltip-xp', q.total_points);
+        const sub = document.getElementById('quest-rank-sub');
+        if (sub) {
+          sub.textContent = rank.next_name
+            ? `${rank.to_next} XP to ${rank.next_name}`
+            : 'Top tier reached — Grandmaster';
+        }
+        const bar = document.getElementById('quest-rank-bar');
+        if (bar) bar.style.width = (rank.progress_pct || 0) + '%';
+
+        const ring = document.getElementById('quest-collapsed-ring');
+        if (ring) {
+          const pct = q.total_count ? (q.mastered_count / q.total_count) : 0;
+          ring.setAttribute('stroke-dashoffset', String(125.6 * (1 - pct)));
+        }
+
+        const navChip = document.getElementById('nav-quest-rank');
+        if (navChip) {
+          navChip.textContent = 'Lv ' + (rank.level || 0);
+          navChip.style.opacity = '';
+        }
+
+        const badgeGrid = document.getElementById('quest-badges');
+        if (badgeGrid) {
+          while (badgeGrid.firstChild) badgeGrid.removeChild(badgeGrid.firstChild);
+          const rarityClass = {
+            legendary: 'aspect-square rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 text-white border border-amber-300 flex items-center justify-center text-[9px] font-black tracking-tight shadow-sm',
+            rare: 'aspect-square rounded-lg bg-gradient-to-br from-indigo-400 to-violet-500 text-white border border-indigo-300 flex items-center justify-center text-[9px] font-black tracking-tight shadow-sm',
+            common: 'aspect-square rounded-lg bg-gradient-to-br from-emerald-300 to-teal-400 text-white border border-emerald-200 flex items-center justify-center text-[9px] font-black tracking-tight shadow-sm',
+          };
+          const recent = q.badges_recent || [];
+          recent.forEach(b => {
+            const cell = document.createElement('div');
+            cell.className = rarityClass[b.rarity] || rarityClass.common;
+            cell.title = b.name || '';
+            cell.textContent = (b.name || '?').slice(0, 2).toUpperCase();
+            badgeGrid.appendChild(cell);
+          });
+          for (let i = recent.length; i < 4; i++) {
+            const empty = document.createElement('div');
+            empty.className = 'aspect-square rounded-lg bg-zinc-50 border border-dashed border-zinc-200 flex items-center justify-center text-zinc-300';
+            const icon = document.createElement('span');
+            icon.className = 'material-symbols-outlined text-[14px]';
+            icon.textContent = 'lock';
+            empty.appendChild(icon);
+            badgeGrid.appendChild(empty);
+          }
+        }
+      })
+      .catch(() => { /* widget stays in default empty state */ });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initQuestSidebar);
+  } else {
+    initQuestSidebar();
   }
 
   window.showToast = function(message, type = 'success') {
