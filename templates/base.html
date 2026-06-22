@@ -146,7 +146,13 @@
 
   .nav-pill {
     position: relative;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .nav-pill:focus-visible,
+  #quest-map-block:focus-visible {
+    outline: 2px solid #ea580c;
+    outline-offset: 2px;
   }
 
   .nav-pill.active {
@@ -341,7 +347,8 @@
       {% if current_user.is_authenticated and current_user.role == 'student' %}
       {# Quest Map sidebar widget — populated from /api/student/quest_data #}
       <a id="quest-map-block" href="{{ url_for('student.student_home') }}#quest-trail"
-         class="block bg-gradient-to-br from-orange-50 via-white to-amber-50 border border-orange-100 rounded-2xl shadow-sm relative overflow-hidden group cursor-pointer hover:shadow-md hover:border-primary/30 transition-all">
+         aria-label="Quest Map — view rank, XP and progress"
+         class="block bg-gradient-to-br from-orange-50 via-white to-amber-50 border border-orange-100 rounded-2xl shadow-sm relative overflow-hidden group cursor-pointer hover:shadow-md hover:border-primary/30 transition-colors transition-shadow">
 
         <!-- Expanded View (hidden by default; revealed when sidebar expands) -->
         <div id="quest-expanded-view" class="p-4" style="display:none; opacity:0;">
@@ -450,8 +457,8 @@
   <header class="sticky top-0 z-40 flex justify-center h-16 w-full bg-white/60 backdrop-blur-xl border-b border-zinc-100">
     <div class="flex justify-between items-center w-full max-w-[1600px] px-6 lg:px-10">
       <div class="flex items-center gap-4 flex-1">
-        <button id="btn-open-sidebar" class="lg:hidden p-2 text-zinc-500 hover:bg-zinc-50 rounded-lg transition-colors">
-          <span class="material-symbols-outlined">menu</span>
+        <button id="btn-open-sidebar" aria-label="Open menu" class="lg:hidden p-2 text-zinc-500 hover:bg-zinc-50 rounded-lg transition-colors">
+          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
         </button>
         <div class="flex lg:hidden items-center gap-2">
           <div class="w-7 h-7 bg-primary rounded-lg flex items-center justify-center shadow-md shadow-primary/20">
@@ -665,7 +672,7 @@
             <option value="" disabled selected>⚠ Could not load classes. Please refresh.</option>
           {% elif all_teacher_courses is undefined %}
             {# Context processor failed to inject (should not normally reach here) #}
-            <option value="" disabled selected>Loading classes...</option>
+            <option value="" disabled selected>Loading classes…</option>
           {% elif all_teacher_courses | length == 0 %}
             {# Teacher has no active classes yet #}
             <option value="" disabled selected>No active classes found. Create a class first.</option>
@@ -1272,8 +1279,8 @@
         <div class="relative">
           <input type="password" id="modal_current_password" name="current_password" required placeholder="Your current password"
             class="w-full h-11 pl-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
-          <button type="button" id="btn-modal-eye0" class="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-600">
-            <span id="modal-eye0" class="material-symbols-outlined" style="font-size:18px;">visibility</span>
+          <button type="button" id="btn-modal-eye0" aria-label="Show password" class="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-600">
+            <span id="modal-eye0" class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">visibility</span>
           </button>
         </div>
       </div>
@@ -1284,8 +1291,8 @@
         <div class="relative">
           <input type="password" id="modal_new_password" name="new_password" required minlength="10" placeholder="Minimum 10 characters"
             class="w-full h-11 pl-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
-          <button type="button" id="btn-modal-eye1" class="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-600">
-            <span id="modal-eye1" class="material-symbols-outlined" style="font-size:18px;">visibility</span>
+          <button type="button" id="btn-modal-eye1" aria-label="Show password" class="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-600">
+            <span id="modal-eye1" class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">visibility</span>
           </button>
         </div>
         <!-- Strength bar -->
@@ -1300,8 +1307,8 @@
         <div class="relative">
           <input type="password" id="modal_confirm_password" name="confirm_password" required minlength="10" placeholder="Re-enter new password"
             class="w-full h-11 pl-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
-          <button type="button" id="btn-modal-eye2" class="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-600">
-            <span id="modal-eye2" class="material-symbols-outlined" style="font-size:18px;">visibility</span>
+          <button type="button" id="btn-modal-eye2" aria-label="Show password" class="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-600">
+            <span id="modal-eye2" class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">visibility</span>
           </button>
         </div>
         <p id="modalMatchError" class="mt-1 text-[11px] font-semibold hidden" style="color:#ef4444;">Passwords do not match.</p>
@@ -1458,7 +1465,7 @@
 
         btn.disabled = true;
         const origText = btn.textContent;
-        btn.textContent = 'Updating...';
+        btn.textContent = 'Updating…';
 
         try {
           const response = await fetch('/settings/change-password', {
@@ -1501,7 +1508,7 @@
         const submitBtn = editProfileForm.querySelector('button[type="submit"]');
         const origText = submitBtn.textContent;
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Saving...';
+        submitBtn.textContent = 'Saving…';
 
         const formData = new FormData(editProfileForm);
         const postData = {};
@@ -1608,7 +1615,7 @@
         }
 
         modalSendOtpBtn.disabled = true;
-        modalSendOtpBtn.textContent = 'Sending...';
+        modalSendOtpBtn.textContent = 'Sending…';
 
         try {
           const response = await fetch('/api/auth/teacher/request-otp', {
@@ -1648,7 +1655,7 @@
         }
 
         modalVerifyOtpBtn.disabled = true;
-        modalVerifyOtpBtn.textContent = 'Verifying...';
+        modalVerifyOtpBtn.textContent = 'Verifying…';
 
         try {
           const response = await fetch('/api/auth/teacher/verify-otp', {
