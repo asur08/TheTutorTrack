@@ -27,7 +27,7 @@
           </div>
           <form action="{{ url_for('student.exit_class') }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to exit this class? This will permanently delete your scores, attendance records, homework status, and earned achievements. This action cannot be undone.');">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="flex items-center gap-2 h-10 px-4 bg-rose-50 hover:bg-rose-100 border border-rose-100 text-rose-600 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer shadow-sm">
+            <button type="submit" class="flex items-center gap-2 h-10 px-4 bg-rose-50 hover:bg-rose-100 border border-rose-100 text-rose-600 rounded-xl text-xs font-black uppercase tracking-widest transition-colors btn-press cursor-pointer shadow-sm">
               <span class="material-symbols-outlined text-[16px]">logout</span>
               Exit Class
             </button>
@@ -80,9 +80,9 @@
           <div class="space-y-3 flex-1 overflow-y-auto custom-scrollbar pr-1">
             {% if homework_statuses %}
               {% for hs in homework_statuses %}
-              <div class="p-3 bg-zinc-50 border border-zinc-100 rounded-xl transition-all group hover:bg-white {% if hs.is_completed %}opacity-60{% endif %}" id="hw-item-{{ hs.id }}">
+              <div class="p-3 bg-zinc-50 border border-zinc-100 rounded-xl transition-colors group hover:bg-white {% if hs.is_completed %}opacity-60{% endif %}" id="hw-item-{{ hs.id }}" style="content-visibility: auto; contain-intrinsic-size: 0 64px;">
                 <div class="flex items-start gap-3">
-                  <button class="js-toggle-hw mt-0.5 w-4 h-4 rounded border-2 flex-shrink-0 flex items-center justify-center transition-colors {% if hs.is_completed %}bg-primary border-primary{% else %}border-zinc-300 hover:border-primary{% endif %}" data-hw-id="{{ hs.id }}" aria-pressed="{{ 'true' if hs.is_completed else 'false' }}" aria-label="Mark '{{ hs.homework.title }}' as {{ 'incomplete' if hs.is_completed else 'complete' }}">
+                  <button class="js-toggle-hw btn-press mt-0.5 w-4 h-4 rounded border-2 flex-shrink-0 flex items-center justify-center transition-colors {% if hs.is_completed %}bg-primary border-primary{% else %}border-zinc-300 hover:border-primary{% endif %}" data-hw-id="{{ hs.id }}" aria-pressed="{{ 'true' if hs.is_completed else 'false' }}" aria-label="Mark '{{ hs.homework.title }}' as {{ 'incomplete' if hs.is_completed else 'complete' }}">
                     <span class="material-symbols-outlined text-white text-[10px] {% if not hs.is_completed %}hidden{% endif %}" id="hw-check-{{ hs.id }}" aria-hidden="true">check</span>
                   </button>
                   <div class="flex-1 min-w-0">
@@ -117,7 +117,7 @@
             {% if student.earned_badges %}
                 {% for sb in student.earned_badges %}
                 <div class="group relative">
-                    <div class="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600 border border-amber-100 transition-all hover:scale-110 hover:shadow-lg">
+                    <div class="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600 border border-amber-100 transition-transform hover:scale-110 hover:shadow-lg">
                         <span class="material-symbols-outlined text-[24px]">{{ sb.badge.icon_name }}</span>
                     </div>
                     <!-- Tooltip -->
@@ -157,7 +157,7 @@
             {% if student.batches %}
                 {% for batch in student.batches %}
                 <a href="{{ url_for('teacher_content.study_lab', class_id=batch.course.id) }}" 
-                   class="flex items-center justify-between p-3 bg-primary/5 hover:bg-primary/10 rounded-xl border border-primary/10 transition-all group">
+                   class="flex items-center justify-between p-3 bg-primary/5 hover:bg-primary/10 rounded-xl border border-primary/10 transition-colors group">
                    <div>
                        <p class="text-[11px] font-bold text-zinc-900">{{ batch.course.subject }}</p>
                        <p class="text-[9px] text-zinc-500">{{ batch.course.grade_level }}</p>
@@ -226,37 +226,55 @@
 
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
+    function applyHomeworkState(statusId, isCompleted) {
+      const item = document.getElementById('hw-item-' + statusId);
+      const title = document.getElementById('hw-title-' + statusId);
+      const check = document.getElementById('hw-check-' + statusId);
+      const btn = document.querySelector('.js-toggle-hw[data-hw-id="' + statusId + '"]');
+      if (!item || !title || !check || !btn) return;
+      const taskName = title.textContent.trim();
+      if (isCompleted) {
+        btn.classList.add('bg-primary', 'border-primary');
+        check.classList.remove('hidden');
+        item.classList.add('opacity-60');
+        title.classList.add('line-through', 'text-zinc-400');
+      } else {
+        btn.classList.remove('bg-primary', 'border-primary');
+        check.classList.add('hidden');
+        item.classList.remove('opacity-60');
+        title.classList.remove('line-through', 'text-zinc-400');
+      }
+      btn.setAttribute('aria-pressed', isCompleted ? 'true' : 'false');
+      btn.setAttribute('aria-label', `Mark '${taskName}' as ${isCompleted ? 'incomplete' : 'complete'}`);
+      const live = document.getElementById('hw-live-region');
+      if (live) live.textContent = `${taskName} marked ${isCompleted ? 'complete' : 'incomplete'}.`;
+    }
+
     async function toggleHomework(statusId, btn) {
       const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+      const wasCompleted = btn.classList.contains('bg-primary');
+      const optimisticNext = !wasCompleted;
+
+      // Optimistic: flip UI immediately, no waiting on network round-trip
+      applyHomeworkState(statusId, optimisticNext);
+      btn.disabled = true;
+
       try {
         const res = await fetch('/homework/' + statusId + '/toggle', {
           method: 'POST',
           headers: { 'X-CSRFToken': csrfToken || '', 'Content-Type': 'application/json' }
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        const item = document.getElementById('hw-item-' + statusId);
-        const title = document.getElementById('hw-title-' + statusId);
-        const check = document.getElementById('hw-check-' + statusId);
-        const live = document.getElementById('hw-live-region');
-        const taskName = title ? title.textContent.trim() : 'Homework';
-        if (data.is_completed) {
-          btn.classList.add('bg-primary', 'border-primary');
-          check.classList.remove('hidden');
-          item.classList.add('opacity-60');
-          title.classList.add('line-through', 'text-zinc-400');
-          btn.setAttribute('aria-pressed', 'true');
-          btn.setAttribute('aria-label', `Mark '${taskName}' as incomplete`);
-        } else {
-          btn.classList.remove('bg-primary', 'border-primary');
-          check.classList.add('hidden');
-          item.classList.remove('opacity-60');
-          title.classList.remove('line-through', 'text-zinc-400');
-          btn.setAttribute('aria-pressed', 'false');
-          btn.setAttribute('aria-label', `Mark '${taskName}' as complete`);
-        }
-        if (live) live.textContent = `${taskName} marked ${data.is_completed ? 'complete' : 'incomplete'}.`;
-      } catch (e) { console.error(e); }
+        if (!res.ok) throw new Error(data.error || 'Failed to update homework');
+        // Reconcile with server truth (covers concurrent updates from another tab)
+        if (data.is_completed !== optimisticNext) applyHomeworkState(statusId, data.is_completed);
+      } catch (e) {
+        console.error(e);
+        applyHomeworkState(statusId, wasCompleted); // rollback
+        if (window.showToast) window.showToast('Could not update homework. Try again.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     async function initQuestMap() {

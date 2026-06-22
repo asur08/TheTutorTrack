@@ -118,6 +118,22 @@
   :root {
     --grid-unit: 8px;
     --sidebar-width: 260px;
+    --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .btn-press {
+    transition: transform 0.15s var(--ease-expo);
+  }
+  .btn-press:active {
+    transform: scale(0.97);
+  }
+
+  @keyframes skeleton-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .skeleton-pulse {
+    animation: skeleton-pulse 1.4s ease-in-out infinite;
   }
   
   body {
@@ -178,7 +194,8 @@
     border: 1px solid rgba(0, 0, 0, 0.06);
     border-radius: 1.25rem;
     padding: 1.5rem;
-    transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    transition: transform 0.3s var(--ease-expo), box-shadow 0.3s var(--ease-expo), border-color 0.3s var(--ease-expo);
   }
 
   .bento-card:hover {
@@ -348,7 +365,7 @@
       {# Quest Map sidebar widget — populated from /api/student/quest_data #}
       <a id="quest-map-block" href="{{ url_for('student.student_home') }}#quest-trail"
          aria-label="Quest Map — view rank, XP and progress"
-         class="block bg-gradient-to-br from-orange-50 via-white to-amber-50 border border-orange-100 rounded-2xl shadow-sm relative overflow-hidden group cursor-pointer hover:shadow-md hover:border-primary/30 transition-colors transition-shadow">
+         class="block bg-gradient-to-br from-orange-50 via-white to-amber-50 border border-orange-100 rounded-2xl shadow-sm relative overflow-hidden group cursor-pointer hover:shadow-md hover:border-primary/30 transition-colors transition-shadow btn-press">
 
         <!-- Expanded View (hidden by default; revealed when sidebar expands) -->
         <div id="quest-expanded-view" class="p-4" style="display:none; opacity:0;">
@@ -421,7 +438,7 @@
             <div class="h-full bg-gradient-to-r from-primary to-cta js-progress-bar" 
                  data-pct="{{ ((current_user.ai_credits or 0) / 50 * 100) | round }}"></div>
           </div>
-          <button class="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-[9px] font-black text-white uppercase tracking-[0.2em] transition-all upgrade-btn">
+          <button class="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-[9px] font-black text-white uppercase tracking-[0.2em] transition-colors btn-press upgrade-btn">
             Upgrade Plan
           </button>
         </div>
@@ -963,21 +980,39 @@
   }
 
   // --- Quest Map sidebar widget hydrate ---
+  function animateCount(id, target, duration) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const start = 0;
+    const startTime = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3); // ease-out cubic
+      el.textContent = Math.round(start + (target - start) * eased);
+      if (t < 1) requestAnimationFrame(tick);
+      else el.textContent = target;
+    };
+    requestAnimationFrame(tick);
+  }
+
   function initQuestSidebar() {
     const block = document.getElementById('quest-map-block');
     if (!block) return;
+    const skeletonIds = ['quest-xp', 'quest-mastered', 'quest-total', 'quest-avg', 'quest-streak', 'quest-rank-chip'];
+    skeletonIds.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('skeleton-pulse'); });
     fetch('/api/student/quest_data', { credentials: 'same-origin' })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
+        skeletonIds.forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('skeleton-pulse'); });
         if (!data || !data.quest) return;
         const q = data.quest;
         const rank = q.rank || {};
         const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-        setText('quest-xp', q.total_points);
-        setText('quest-mastered', q.mastered_count);
+        animateCount('quest-xp', q.total_points || 0, 600);
+        animateCount('quest-mastered', q.mastered_count || 0, 500);
         setText('quest-total', q.total_count);
-        setText('quest-avg', q.avg_score);
-        setText('quest-streak', q.streak_days);
+        animateCount('quest-avg', q.avg_score || 0, 500);
+        animateCount('quest-streak', q.streak_days || 0, 400);
         setText('quest-rank-chip', rank.name || 'Novice');
         setText('quest-tooltip-rank', rank.name || 'Novice');
         setText('quest-tooltip-xp', q.total_points);
