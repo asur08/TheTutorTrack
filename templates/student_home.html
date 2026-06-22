@@ -75,13 +75,15 @@
             {% endif %}
           </div>
 
+          <div id="hw-live-region" class="sr-only" aria-live="polite"></div>
+
           <div class="space-y-3 flex-1 overflow-y-auto custom-scrollbar pr-1">
             {% if homework_statuses %}
               {% for hs in homework_statuses %}
               <div class="p-3 bg-zinc-50 border border-zinc-100 rounded-xl transition-all group hover:bg-white {% if hs.is_completed %}opacity-60{% endif %}" id="hw-item-{{ hs.id }}">
                 <div class="flex items-start gap-3">
-                  <button class="js-toggle-hw mt-0.5 w-4 h-4 rounded border-2 flex-shrink-0 flex items-center justify-center transition-all {% if hs.is_completed %}bg-primary border-primary{% else %}border-zinc-300 hover:border-primary{% endif %}" data-hw-id="{{ hs.id }}">
-                    <span class="material-symbols-outlined text-white text-[10px] {% if not hs.is_completed %}hidden{% endif %}" id="hw-check-{{ hs.id }}">check</span>
+                  <button class="js-toggle-hw mt-0.5 w-4 h-4 rounded border-2 flex-shrink-0 flex items-center justify-center transition-colors {% if hs.is_completed %}bg-primary border-primary{% else %}border-zinc-300 hover:border-primary{% endif %}" data-hw-id="{{ hs.id }}" aria-pressed="{{ 'true' if hs.is_completed else 'false' }}" aria-label="Mark '{{ hs.homework.title }}' as {{ 'incomplete' if hs.is_completed else 'complete' }}">
+                    <span class="material-symbols-outlined text-white text-[10px] {% if not hs.is_completed %}hidden{% endif %}" id="hw-check-{{ hs.id }}" aria-hidden="true">check</span>
                   </button>
                   <div class="flex-1 min-w-0">
                     <p class="text-xs font-bold text-zinc-900 leading-tight {% if hs.is_completed %}line-through text-zinc-400{% endif %}" id="hw-title-{{ hs.id }}">{{ hs.homework.title }}</p>
@@ -236,17 +238,24 @@
         const item = document.getElementById('hw-item-' + statusId);
         const title = document.getElementById('hw-title-' + statusId);
         const check = document.getElementById('hw-check-' + statusId);
+        const live = document.getElementById('hw-live-region');
+        const taskName = title ? title.textContent.trim() : 'Homework';
         if (data.is_completed) {
           btn.classList.add('bg-primary', 'border-primary');
           check.classList.remove('hidden');
           item.classList.add('opacity-60');
           title.classList.add('line-through', 'text-zinc-400');
+          btn.setAttribute('aria-pressed', 'true');
+          btn.setAttribute('aria-label', `Mark '${taskName}' as incomplete`);
         } else {
           btn.classList.remove('bg-primary', 'border-primary');
           check.classList.add('hidden');
           item.classList.remove('opacity-60');
           title.classList.remove('line-through', 'text-zinc-400');
+          btn.setAttribute('aria-pressed', 'false');
+          btn.setAttribute('aria-label', `Mark '${taskName}' as complete`);
         }
+        if (live) live.textContent = `${taskName} marked ${data.is_completed ? 'complete' : 'incomplete'}.`;
       } catch (e) { console.error(e); }
     }
 
