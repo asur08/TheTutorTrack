@@ -159,7 +159,9 @@ def _notify_admin_of_request(req):
             f"{teacher_name} has requested to join {institute.name}.\n\n"
             f"{f'Message: {req.message}' if req.message else ''}\n\n"
             f"Review and approve/reject here:\n{review_url}\n\n"
-            f"— TutorTrack AI"
+            f"— TutorTrack AI\n\n"
+            f"You are receiving this email because you have an account with TheTutorTrack, "
+            f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
         )
         from app.helpers import send_email_async
         send_email_async(msg)
@@ -184,7 +186,9 @@ def _notify_teacher_of_decision(req, approved: bool):
                 f"Hi {teacher.display_name or teacher.username},\n\n"
                 f"Your request to join {institute.name} has been approved.\n"
                 f"Log in to your TutorTrack dashboard to get started.\n\n"
-                f"— TutorTrack AI"
+                f"— TutorTrack AI\n\n"
+                f"You are receiving this email because you have an account with TheTutorTrack, "
+                f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
             )
         else:
             msg = Message(
@@ -195,7 +199,9 @@ def _notify_teacher_of_decision(req, approved: bool):
                 f"Hi {teacher.display_name or teacher.username},\n\n"
                 f"Your request to join {institute.name} was not approved at this time.\n"
                 f"Please contact the institute directly for more information.\n\n"
-                f"— TutorTrack AI"
+                f"— TutorTrack AI\n\n"
+                f"You are receiving this email because you have an account with TheTutorTrack, "
+                f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
             )
         from app.helpers import send_email_async
         send_email_async(msg)

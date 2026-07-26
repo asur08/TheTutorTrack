@@ -175,7 +175,9 @@ def _send_invitation_email(invitation, institute):
             f"{join_url}\n\n"
             f"This invitation expires in 7 days.\n\n"
             f"If you don't have an account yet, you'll be prompted to create one.\n\n"
-            f"— TutorTrack AI"
+            f"— TutorTrack AI\n\n"
+            f"You are receiving this email because you have an account with TheTutorTrack, "
+            f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
         )
         from app.helpers import send_email_async
         send_email_async(msg)

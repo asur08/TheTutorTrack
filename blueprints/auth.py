@@ -371,7 +371,11 @@ def signup():
     try:
         msg = Message("Your TutorTrack AI Verification Code",
                       recipients=[username])
-        msg.body = f"Your verification code is: {otp}. It expires in 10 minutes."
+        msg.body = (
+            f"Your verification code is: {otp}. It expires in 10 minutes.\n\n"
+            f"You are receiving this email because you have an account with TheTutorTrack, "
+            f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
+        )
         send_email_async(msg)
         flash('Verification code sent to your email.', 'success')
     except Exception as e:
@@ -455,7 +459,9 @@ def verify(user_id):
                         f"to a class.\n\n"
                         f"Create a parent account to monitor progress at: "
                         f"{url_for('auth.signup', role='parent', _external=True)}\n\n"
-                        f"— TutorTrack AI Team"
+                        f"— TutorTrack AI Team\n\n"
+                        f"You are receiving this email because you have an account with TheTutorTrack, "
+                        f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
                     )
                     send_email_async(msg)
                 except Exception as e:
@@ -560,7 +566,11 @@ def login():
             from app import send_email_async
             msg = Message(
                 "Your TutorTrack AI Verification Code", recipients=[username])
-            msg.body = f"Your new verification code is: {otp}. It expires in 10 minutes."
+            msg.body = (
+                f"Your new verification code is: {otp}. It expires in 10 minutes.\n\n"
+                f"You are receiving this email because you have an account with TheTutorTrack, "
+                f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
+            )
             send_email_async(msg)
         except Exception as e:
             log.warning(f"login resend OTP email failed: {e}")

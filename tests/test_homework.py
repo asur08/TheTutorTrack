@@ -39,7 +39,7 @@ def test_homework_creation_and_listing(client, db):
             'batch_id': str(batch.id),
             'title': 'Test Problem Solving',
             'description': 'Solve these algebraic equations.',
-            'due_date': '2026-06-01',
+            'due_date': '2026-08-01',
             'topic_name': 'Algebra'
         }
         post_resp = client.post('/homework', data=data, follow_redirects=True)
@@ -51,7 +51,7 @@ def test_homework_creation_and_listing(client, db):
         assert hw is not None
         assert hw.topic_name == 'Algebra'
         assert hw.description == 'Solve these algebraic equations.'
-        assert hw.due_date == datetime.date(2026, 6, 1)
+        assert hw.due_date == datetime.date(2026, 8, 1)
 
         print("All homework and assignments tests passed successfully.")
 
@@ -81,7 +81,7 @@ def test_api_homework_deduplication(client, db):
         'batch_id': str(batch.id),
         'title': 'API Test HW with file',
         'description': 'Solve these API questions.',
-        'due_date': '2026-06-01',
+        'due_date': '2026-08-01',
         'topic_name': 'Calculus',
         'additional_material': (io.BytesIO(test_file_content), 'testfile.pdf')
     }
@@ -95,7 +95,7 @@ def test_api_homework_deduplication(client, db):
         'batch_id': str(batch.id),
         'title': 'API Test HW 2 with same file',
         'description': 'Solve these API questions part 2.',
-        'due_date': '2026-06-02',
+        'due_date': '2026-08-02',
         'topic_name': 'Calculus',
         'additional_material': (io.BytesIO(test_file_content), 'testfile.pdf')
     }

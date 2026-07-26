@@ -480,7 +480,7 @@ const Footer = () => (
         </div>
       </div>
       <div className="pt-12 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-6 text-sm font-bold text-slate-400">
-        <p>© 2026 The Tutor Track · Made with ❤️ in Kochi, God's Own Country.</p>
+        <p>© 2026 TheTutorTrack is a product of Common Man Ventures. Made with ❤️ in Kochi, God's Own Country.</p>
         <div className="flex gap-8">
            <a href="#" className="hover:text-indigo-600 transition-colors">Status</a>
            <a href="#" className="hover:text-indigo-600 transition-colors">Security</a>
