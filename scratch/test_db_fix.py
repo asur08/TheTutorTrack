@@ -15,11 +15,11 @@ with app.app_context():
         query = ClassSchedule.query.filter(ClassSchedule.teacher_id == 1)
         print("SQL for ClassSchedule.teacher_id == 1:")
         print(query.statement.compile(compile_kwargs={"literal_binds": True}))
-        
+
         # Test if casting works (extra safety)
         query_cast = ClassSchedule.query.filter(db.cast(ClassSchedule.teacher_id, db.String) == '1')
         print("\nSQL with explicit cast:")
         print(query_cast.statement.compile(compile_kwargs={"literal_binds": True}))
-        
+
     except Exception as e:
         print(f"Error during simulation: {e}")

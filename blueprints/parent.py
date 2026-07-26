@@ -19,7 +19,7 @@ def parent_dashboard():
 # Local import removed
     if current_user.role not in ('parent', 'admin'):
         abort(403)
-    
+
     children = StudentProfile.query.filter(
         db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
     ).all()
@@ -52,7 +52,7 @@ def parent_dashboard():
                 exam_id=e.id, student_id=child.id).first()
             exam_scores.append(
                 round(sc.marks_obtained / e.total_marks * 100, 1) if sc else None)
-        
+
         pending_hw = HomeworkStatus.query.filter_by(
             student_id=child.id, is_completed=False).all()
         pending_titles = []
@@ -61,14 +61,14 @@ def parent_dashboard():
             if hw:
                 pending_titles.append(
                     {'title': hw.title, 'due': hw.due_date.strftime('%d %b')})
-        
+
         total_sessions = ClassSession.query.filter_by(
             batch_id=child.batch_id).count()
         present_count = Attendance.query.filter_by(
             student_id=child.id, is_present=True).count()
         attendance_rate = round(
             present_count / total_sessions * 100) if total_sessions else None
-        
+
         cc = child.batch.course_class if child.batch else None
         if cc:
             total_topics = len(cc.topics)
@@ -85,7 +85,7 @@ def parent_dashboard():
         cached = session.get(_cache_key)
         prompt = f"Write a brief 1-sentence AI performance analysis for student {child.name}. Syllabus covered: {syllabus_pct}%. Attendance: {attendance_rate if attendance_rate else 0}%."
         ai_narrative = f"{child.name} is making steady progress."
-        
+
         if cached:
             ai_narrative = cached
         else:
@@ -119,7 +119,7 @@ def parent_dashboard():
             'pending_fees_count': pending_fees_count,
             'interactions': interactions,
         })
-        
+
     return render_template('parent_dashboard.html', children_data=children_data)
 
 @bp.route('/parent/unlock-insight/<int:student_id>', methods=['POST'])
@@ -142,26 +142,26 @@ def unlock_insight(student_id):
 def parent_interact(student_id):
     if current_user.role not in ('parent', 'admin'):
         abort(403)
-        
+
     child = StudentProfile.query.filter(
         db.cast(StudentProfile.id, db.String) == str(student_id),
         db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
     ).first()
     if not child:
         abort(404)
-        
+
     category = request.form.get('category', 'general').strip()
     message = request.form.get('message', '').strip()
-    
+
     if not message:
         flash('Message cannot be empty.', 'error')
         return redirect(url_for('parent.parent_dashboard'))
-        
+
     teacher = child.batch.course_class.tutor if (child.batch and child.batch.course_class) else None
     if not teacher:
         flash('No class instructor linked to this student.', 'error')
         return redirect(url_for('parent.parent_dashboard'))
-        
+
     interaction = ParentInteraction(
         student_id=child.id,
         parent_id=current_user.id,
@@ -206,20 +206,20 @@ def parent_radar_data():
 def parent_update_child_avatar(student_id):
     if current_user.role not in ('parent', 'admin'):
         return jsonify({"error": "Unauthorized"}), 403
-        
+
     child = StudentProfile.query.filter(
         db.cast(StudentProfile.id, db.String) == str(student_id),
         db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
     ).first()
-    
+
     if not child:
         return jsonify({"error": "Student profile not found or not linked to parent"}), 404
-        
+
     data = request.get_json() or {}
     avatar = data.get('avatar_emoji', '').strip()
     if not avatar:
         return jsonify({"error": "avatar_emoji is required"}), 400
-        
+
     child.avatar_emoji = avatar
     if not safe_commit():
         return jsonify({"error": "Failed to update avatar."}), 500

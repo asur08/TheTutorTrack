@@ -38,12 +38,12 @@ def schedule_create():
     if isinstance(batch_id, str) and batch_id.startswith('course_'):
         try:
             course_id = int(batch_id.replace('course_', ''))
-            
+
             # Verify ownership of the course class
             course = CourseClass.query.filter_by(id=course_id).first()
             if not course or not DataScopingService.has_resource_access(current_user, CourseClass, course_id):
                 return jsonify({'success': False, 'message': 'Unauthorized. You do not own this course.'}), 403
-                
+
             b = Batch.query.filter_by(course_class_id=course_id).first()
             if not b:
                 b = Batch(name="Default Batch", course_class_id=course_id, institute_id=current_user.primary_institute_id)
@@ -92,7 +92,7 @@ def schedule_create():
     for c in existing_classes:
         if start_utc < c.end_time and end_utc > c.start_time:
             return jsonify({
-                'success': False, 
+                'success': False,
                 'message': f'Scheduling conflict! Overlaps with an existing class: "{c.title}"'
             }), 409
 
@@ -121,10 +121,10 @@ def schedule_create():
 def schedule_upcoming():
 # Local import removed
     now_utc = datetime.datetime.utcnow()
-    
+
     if current_user.role == 'teacher':
         classes = ClassSchedule.query.filter(
-            db.cast(ClassSchedule.teacher_id, db.String) == str(current_user.id), 
+            db.cast(ClassSchedule.teacher_id, db.String) == str(current_user.id),
             ClassSchedule.end_time >= now_utc
         ).order_by(ClassSchedule.start_time.asc()).all()
     else:
@@ -137,7 +137,7 @@ def schedule_upcoming():
         for p in profiles:
             if p.batch_id:
                 batch_ids.add(p.batch_id)
-        
+
         if not batch_ids:
             rosters = StudentRoster.query.filter(db.cast(StudentRoster.student_id, db.String) == str(current_user.id)).all()
             for r in rosters:
@@ -145,10 +145,10 @@ def schedule_upcoming():
                 for tc in teacher_courses:
                     for b in tc.batches:
                         batch_ids.add(b.id)
-                        
+
         if not batch_ids:
             return jsonify({'success': True, 'upcoming_classes': []})
-            
+
         classes = ClassSchedule.query.filter(ClassSchedule.batch_id.in_(list(batch_ids)), ClassSchedule.end_time >= now_utc).order_by(ClassSchedule.start_time.asc()).all()
 
     res = []
@@ -166,7 +166,7 @@ def schedule_upcoming():
             'is_recurring': c.is_recurring,
             'recurrence_pattern': c.recurrence_pattern
         })
-        
+
     return jsonify({'success': True, 'upcoming_classes': res})
 
 @bp.route('/api/teacher/dashboard_stats', methods=['GET'])
@@ -175,14 +175,14 @@ def dashboard_stats_v0():
 # Local import removed
     if current_user.role != 'teacher':
         return jsonify({'error': 'Unauthorized'}), 403
-    
+
     try:
         # Fetch batches for this teacher
         batches = DashboardBatch.query.filter(
             db.cast(DashboardBatch.teacher_id, db.String) == str(current_user.id)
         ).all()
         batch_ids = [b.id for b in batches]
-        
+
         if not batch_ids:
             return jsonify({
                 "kpi_data": {
@@ -195,23 +195,23 @@ def dashboard_stats_v0():
                 "chart_data": [],
                 "active_batches": []
             })
-            
+
         # KPI: Total students (unique names in test_scores)
         students = db.session.query(TestScore.student_name).filter(TestScore.batch_id.in_(batch_ids)).distinct().count()
-        
+
         # KPI: Avg Attendance (Mocked for dashboard since not in new schema, default to 92)
         avg_attendance = 92
-        
+
         # KPI: Syllabus Progress
         topics = SyllabusTopic.query.filter(SyllabusTopic.batch_id.in_(batch_ids)).all()
         total_topics = len(topics)
         completed_topics = sum(1 for t in topics if t.status == 'completed')
         syllabus_progress = round((completed_topics / total_topics) * 100) if total_topics > 0 else 0
-        
+
         # KPI: Avg Test Score
         scores = TestScore.query.filter(TestScore.batch_id.in_(batch_ids)).all()
         avg_test_score = round(sum(s.score for s in scores) / len(scores)) if scores else 0
-        
+
         # Weekly Progress
         weekly_progress = []
         for t in topics:
@@ -220,7 +220,7 @@ def dashboard_stats_v0():
                 "planned": t.planned_hours,
                 "taught": t.taught_hours
             })
-            
+
         # Chart Data (Avg score by month for last 6 months)
         # Group scores by month
         from collections import defaultdict
@@ -229,7 +229,7 @@ def dashboard_stats_v0():
         for s in scores:
             month_name = calendar.month_abbr[s.test_date.month]
             month_scores[month_name].append(s.score)
-            
+
         chart_data = []
         # Hardcode last 6 months order for display purposes based on current date
         for m in ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']:
@@ -240,17 +240,17 @@ def dashboard_stats_v0():
                 })
             else:
                 chart_data.append({"name": m, "score": 0})
-                
+
         # Active Batches
         active_batches = []
         for b in batches:
             batch_topics = [t for t in topics if t.batch_id == b.id]
             batch_completed = sum(1 for t in batch_topics if t.status == 'completed')
             batch_progress = round((batch_completed / len(batch_topics)) * 100) if batch_topics else 0
-            
+
             # Count unique students for this batch
             batch_students = db.session.query(TestScore.student_name).filter(TestScore.batch_id == b.id).distinct().count()
-            
+
             active_batches.append({
                 "id": b.id,
                 "name": b.batch_name,
@@ -258,7 +258,7 @@ def dashboard_stats_v0():
                 "student_count": batch_students,
                 "progress_percentage": batch_progress
             })
-            
+
         return jsonify({
             "kpi_data": {
                 "total_students": students,
@@ -281,16 +281,16 @@ def active_batches():
 # Local import removed
     if current_user.role != 'teacher':
         return jsonify({'error': 'Unauthorized'}), 403
-    
+
 # Local import removed
     courses = DataScopingService.scope_courses(current_user).all()
     batches_data = []
-    
+
     for c in courses:
         total_topics = Topic.query.filter_by(course_id=c.id).count()
         completed_topics = Topic.query.filter_by(course_id=c.id, is_completed=True).count()
         progress = round((completed_topics / total_topics) * 100) if total_topics > 0 else 0
-        
+
         for b in c.batches:
             batches_data.append({
                 "id": b.id,
@@ -299,7 +299,7 @@ def active_batches():
                 "student_count": len(b.students),
                 "progress_percentage": progress
             })
-            
+
     return jsonify(batches_data)
 
 
@@ -362,18 +362,18 @@ def remind_fee(ledger_id):
 # Local import removed
     if current_user.role != 'teacher':
         return "Unauthorized", 403
-    
+
     record = FeeLedger.query.get_or_404(ledger_id)
     # Security check: Does this course belong to this teacher?
     if not DataScopingService.has_resource_access(current_user, CourseClass, record.class_id):
         return "Unauthorized", 403
-        
+
     # Get the parent email
     # Note: record.student_user is the Parent/Student record in FeeLedger.student_id
     parent_email = record.student_user.username # Assuming username is email
-    
+
     payment_url = url_for('student.pay_fee', ledger_id=record.id, _external=True)
-    
+
     success = send_smart_email(
         parent_email,
         f"Fee Reminder: {record.month_year} - TutorTrack AI",
@@ -382,12 +382,12 @@ def remind_fee(ledger_id):
         payment_url=payment_url,
         tutor=current_user
     )
-    
+
     if success:
         flash(f'Reminder sent to {parent_email}.', 'success')
     else:
         flash('Failed to send email. Please check your configuration.', 'error')
-        
+
     return redirect(url_for('teacher_api.teacher_ledger'))
 
 
@@ -474,14 +474,14 @@ def api_remind_fee(fee_id):
     """API version of remind_fee for AJAX calls if needed."""
     if current_user.role != 'teacher':
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
-    
+
     fee = FeeLedger.query.get_or_404(fee_id)
     # C4 FIX: verify teacher owns this course before sending reminders
     if not DataScopingService.has_resource_access(current_user, CourseClass, fee.class_id):
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
     parent_email = fee.student_user.username
     payment_url = url_for('student.pay_fee', ledger_id=fee.id, _external=True)
-    
+
     success = send_smart_email(
         parent_email,
         f"Fee Reminder: {fee.month_year} - TutorTrack AI",

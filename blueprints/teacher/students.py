@@ -235,7 +235,7 @@ def assign_roster_student():
         return jsonify({"error": "Bad Request", "details": "Missing roster_id in payload"}), 400
 
     entry = StudentRoster.query.get_or_404(roster_id)
-    
+
     same_inst = False
     if str(entry.teacher_id) != str(current_user.id):
         from app.models import InstituteTeacher

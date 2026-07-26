@@ -10,14 +10,14 @@ def test_homework_creation_and_listing(client, db):
             teacher = User(username='teacher@test.com', password_hash='hash', role='teacher')
             db.session.add(teacher)
             db.session.commit()
-            
+
         # Create a course
         course = CourseClass.query.filter_by(user_id=teacher.id).first()
         if not course:
             course = CourseClass(grade_level=10, subject='Mathematics', user_id=teacher.id, class_code='TEST01')
             db.session.add(course)
             db.session.commit()
-            
+
         # Create a batch
         batch = Batch.query.filter_by(course_class_id=course.id).first()
         if not batch:

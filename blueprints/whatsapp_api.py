@@ -137,9 +137,9 @@ def invite_parent():
         f"{teacher_name} is using TutorTrack AI this year and wants to invite your child to their class.\n\n"
         f"To get started, please reply with your child's full name."
     )
-    
+
     _send_whatsapp_message(phone_number, msg)
-    
+
     return jsonify({'success': True, 'message': 'Invite sent via WhatsApp!'})
 
 
@@ -165,15 +165,15 @@ def bulk_invite_parents():
     import re
     # Split text by newlines, commas, or semicolons to identify individual inputs
     raw_entries = re.split(r'[\n,;]+', raw_text)
-    
+
     phone_numbers = []
     invalid_entries = []
-    
+
     for entry in raw_entries:
         entry = entry.strip()
         if not entry:
             continue
-            
+
         # Try to extract a potential phone sequence
         match = re.search(r'\+?\d[\d\-\s\(\)]{7,}\d', entry)
         if match:
@@ -188,7 +188,7 @@ def bulk_invite_parents():
                 invalid_entries.append(entry)
         else:
             invalid_entries.append(entry)
-            
+
     if invalid_entries:
         return jsonify({
             'success': False,

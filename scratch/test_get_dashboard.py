@@ -16,7 +16,7 @@ try:
         with client.session_transaction() as sess:
             sess['_user_id'] = str(user.id)
             sess['_fresh'] = True
-        
+
         resp = client.get('/teacher/dashboard')
         print("Response status:", resp.status_code)
         if resp.status_code == 500:

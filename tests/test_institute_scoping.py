@@ -35,7 +35,7 @@ def test_solo_teacher_scoping(client, db):
     # Create course for teacher 1
     course1 = CourseClass(grade_level=10, subject="Math", user_id=teacher1.id)
     db.session.add(course1)
-    
+
     # Create course for teacher 2
     course2 = CourseClass(grade_level=12, subject="Science", user_id=teacher2.id)
     db.session.add(course2)
@@ -66,7 +66,7 @@ def test_shared_institute_access(client, db):
     """Verify that teachers in the same institute can access each other's scoped resources."""
     admin = _make_user(db, "inst_admin")
     inst = InstituteService.create_institute("Shared Inst", admin.id)
-    
+
     # Add another teacher to the same institute
     instructor = _make_user(db, "inst_instructor", primary_institute_id=inst.id)
     membership = InstituteTeacher(institute_id=inst.id, user_id=instructor.id, role="instructor")
@@ -83,7 +83,7 @@ def test_shared_institute_access(client, db):
 
     # Instructor should have access since they are in the same institute
     assert DataScopingService.has_resource_access(instructor, CourseClass, course.id) is True
-    
+
     # Instructor should see course in scoped listing
     inst_courses = DataScopingService.scope_courses(instructor).all()
     assert len(inst_courses) == 1
@@ -99,7 +99,7 @@ def test_cross_institute_isolation_admin1(client, db):
     """Verify that a teacher in Inst 1 cannot access Inst 2 resources."""
     admin1 = _make_user(db, "inst1_admin")
     inst1 = InstituteService.create_institute("Inst 1", admin1.id)
-    
+
     admin2 = _make_user(db, "inst2_admin")
     inst2 = InstituteService.create_institute("Inst 2", admin2.id)
 
@@ -125,7 +125,7 @@ def test_cross_institute_isolation_admin2(client, db):
     """Verify that a teacher in Inst 2 cannot access Inst 1 resources."""
     admin1 = _make_user(db, "inst1_admin")
     inst1 = InstituteService.create_institute("Inst 1", admin1.id)
-    
+
     admin2 = _make_user(db, "inst2_admin")
     inst2 = InstituteService.create_institute("Inst 2", admin2.id)
 
@@ -151,7 +151,7 @@ def test_batch_and_student_scoping(client, db):
     """Verify scoping rules propagate down to Batches and Students."""
     admin1 = _make_user(db, "inst1_admin_batch")
     inst1 = InstituteService.create_institute("Inst 1", admin1.id)
-    
+
     admin2 = _make_user(db, "inst2_admin_batch")
     inst2 = InstituteService.create_institute("Inst 2", admin2.id)
 

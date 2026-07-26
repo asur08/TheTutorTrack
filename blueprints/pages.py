@@ -91,7 +91,7 @@ def update_profile():
                 return jsonify({'error': 'Invalid email format.'}), 400
             flash('Invalid email format.', 'error')
             return redirect(url_for('pages.settings'))
-        
+
         # Check uniqueness
         existing = User.query.filter(User.username == email, User.id != current_user.id).first()
         if existing:
@@ -99,13 +99,13 @@ def update_profile():
                 return jsonify({'error': 'This email is already in use.'}), 409
             flash('This email is already in use.', 'error')
             return redirect(url_for('pages.settings'))
-        
+
         current_user.username = email
 
     # Update display name
     if display_name:
         current_user.display_name = display_name
-    
+
     # Update UPI ID
     current_user.upi_id = upi_id if upi_id else None
 
@@ -118,7 +118,7 @@ def update_profile():
                     return jsonify({'error': 'Invalid phone number format.'}), 400
                 flash('Invalid phone number format.', 'error')
                 return redirect(url_for('pages.settings'))
-            
+
             existing_phone = User.query.filter(User.phone_number == cleaned_phone, User.id != current_user.id).first()
             if existing_phone:
                 if request.is_json or request.headers.get('Accept') == 'application/json':
@@ -184,17 +184,17 @@ def upload_logo():
 
         upload_dir = os.path.join('static', 'uploads', 'logos')
         os.makedirs(upload_dir, exist_ok=True)
-        
+
         # Save as logo_<user_id><ext>
         new_filename = f"logo_{current_user.id}{ext}"
         save_path = os.path.join(upload_dir, new_filename)
         file.save(save_path)
-        
+
         # Update current_user.app_metadata
         metadata = dict(current_user.app_metadata or {})
         metadata['logo_url'] = f"/static/uploads/logos/{new_filename}"
         current_user.app_metadata = metadata
-        
+
         safe_commit('Academy logo uploaded successfully!')
 
     return redirect(url_for('pages.settings'))
@@ -260,7 +260,7 @@ def topup_credits():
 
     if request.is_json or request.headers.get('Accept') == 'application/json':
         return jsonify({"success": True, "credits": current_user.ai_credits}), 200
-        
+
     return redirect(url_for('pages.upgrade_prompt'))
 
 @bp.route('/delete_my_account', methods=['POST'])

@@ -6,28 +6,28 @@ def test_render_template_references():
     """Verify that all template filenames referenced in render_template() calls actually exist on disk."""
     templates_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'templates'))
     project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-    
+
     missing_templates = []
     checked_calls = 0
-    
+
     # Scan app/ and blueprints/ directories
     for dir_name in ['app', 'blueprints']:
         target_dir = os.path.join(project_root, dir_name)
         if not os.path.exists(target_dir):
             continue
-            
+
         for root, _, files in os.walk(target_dir):
             for file in files:
                 if not file.endswith('.py'):
                     continue
                 file_path = os.path.join(root, file)
-                
+
                 with open(file_path, 'r', encoding='utf-8') as f:
                     try:
                         tree = ast.parse(f.read(), filename=file_path)
                     except SyntaxError:
                         continue
-                        
+
                 for node in ast.walk(tree):
                     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'render_template':
                         if len(node.args) > 0:
@@ -39,7 +39,7 @@ def test_render_template_references():
                             elif 'Str' in dir(ast):
                                 if type(first_arg).__name__ == 'Str':
                                     template_name = getattr(first_arg, 's', None)
-                                
+
                             if isinstance(template_name, str):
                                 checked_calls += 1
                                 # Verify existence
@@ -47,7 +47,7 @@ def test_render_template_references():
                                 if not os.path.exists(template_path):
                                     rel_file = os.path.relpath(file_path, project_root)
                                     missing_templates.append((rel_file, node.lineno, template_name))
-                                    
+
     print(f"\nSuccessfully checked {checked_calls} render_template() calls.")
     if missing_templates:
         error_msg = "\n".join(

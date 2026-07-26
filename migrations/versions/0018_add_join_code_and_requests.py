@@ -25,7 +25,7 @@ def upgrade():
     columns = []
     if 'institutes' in existing:
         columns = [c['name'] for c in inspector.get_columns('institutes')]
-        
+
     if 'join_code' not in columns:
         meta = sa.MetaData()
         institutes_table = sa.Table(

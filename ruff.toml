@@ -1,0 +1,23 @@
+# ruff.toml
+# Align with .flake8 configuration
+line-length = 127
+
+# Directories to exclude from linting
+exclude = [
+    ".git",
+    "__pycache__",
+    "venv",
+    ".venv",
+    "node_modules",
+    "frontend/node_modules",
+    "dist",
+    "playwright-report",
+    "test-results",
+]
+
+[lint]
+# Only run Pyflakes (F) and pycodestyle (E, W) rules
+select = ["F", "E", "W"]
+
+# Exclude line length checks if needed, as some files have long lines
+ignore = ["E501"]

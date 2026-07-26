@@ -18,8 +18,8 @@ def seed_dashboard_data():
         if not teacher:
             print("Creating teacher_demo@example.com user...")
             teacher = User(
-                username='teacher_demo@example.com', 
-                password_hash=generate_password_hash('password123', method='pbkdf2:sha256'), 
+                username='teacher_demo@example.com',
+                password_hash=generate_password_hash('password123', method='pbkdf2:sha256'),
                 role='teacher',
                 is_verified=True,
                 is_approved=True,
@@ -34,7 +34,7 @@ def seed_dashboard_data():
             teacher.ai_credits = 10
             teacher.plan_type = 'enterprise'
             db.session.commit()
-        
+
         teacher_id = teacher.id
 
         # Create a course if not exists

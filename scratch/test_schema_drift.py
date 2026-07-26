@@ -12,7 +12,7 @@ if os.path.exists(DB_PATH):
 def setup_drifted_db():
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
-    
+
     # Create users table with only the backup columns
     cur.execute("""
     CREATE TABLE users (
@@ -38,7 +38,7 @@ def setup_drifted_db():
         has_completed_onboarding BOOLEAN DEFAULT 0
     );
     """)
-    
+
     # Create course_classes table with only the backup columns (no institute_id)
     cur.execute("""
     CREATE TABLE course_classes (
@@ -50,7 +50,7 @@ def setup_drifted_db():
         class_code VARCHAR(10)
     );
     """)
-    
+
     # Create batches table with only backup columns
     cur.execute("""
     CREATE TABLE batches (
@@ -59,19 +59,19 @@ def setup_drifted_db():
         name VARCHAR(100)
     );
     """)
-    
+
     # Insert matharcade user
     cur.execute("""
     INSERT INTO users (id, username, password_hash, role, is_verified, is_approved, is_suspended, account_status)
     VALUES (4, 'matharcade2025@gmail.com', 'pbkdf2:sha256:1000000$9CHrt0b4xXLhP8RM$73767154144d88a96b98f93361fe946475e7470fee224956b0062e120661d8f5', 'teacher', 1, 1, 0, 'active');
     """)
-    
+
     # Insert course class
     cur.execute("""
     INSERT INTO course_classes (id, grade_level, subject, user_id, monthly_fee, class_code)
     VALUES (3, 8, 'Math', 4, 0, 'DNTNGC');
     """)
-    
+
     conn.commit()
     conn.close()
 
@@ -99,7 +99,7 @@ with app.app_context():
     client = app.test_client()
     with client.session_transaction() as sess:
         sess["_user_id"] = "4"
-        
+
     try:
         resp = client.get("/teacher/dashboard")
         print(f"Status Code: {resp.status_code}")

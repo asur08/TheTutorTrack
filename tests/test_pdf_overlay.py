@@ -8,20 +8,20 @@ def _generate_mock_canva_template():
     """Generates a dummy PDF acting as our static Canva background template in-memory."""
     buf = io.BytesIO()
     can = canvas.Canvas(buf, pagesize=(595.27, 841.89))  # A4 size in points
-    
+
     # Draw simple Canva background elements
     can.setStrokeColorRGB(0.8, 0.8, 0.8)
     can.setLineWidth(2)
     can.rect(20, 20, 555.27, 801.89)  # Outer border box
-    
+
     can.setFillColorRGB(0.1, 0.1, 0.2)
     can.setFont("Helvetica-Bold", 14)
     can.drawString(50, 800, "[CANVA TEMPLATE HEADER LAYER]")
-    
+
     can.setFillColorRGB(0.5, 0.5, 0.5)
     can.setFont("Helvetica", 9)
     can.drawString(50, 30, "System Page Footer - Private Canva Design")
-    
+
     can.save()
     buf.seek(0)
     return buf.getvalue()
@@ -29,7 +29,7 @@ def _generate_mock_canva_template():
 def test_canva_pdf_overlay_engine(db):
     # 1. Generate mock Canva background
     canva_bg_bytes = _generate_mock_canva_template()
-    
+
     # 2. Setup output path and parameters
     margins = {
         "left": 50,
@@ -37,7 +37,7 @@ def test_canva_pdf_overlay_engine(db):
         "top": 80,
         "bottom": 80
     }
-    
+
     # 3. Define styling payload and story components
     payload = {
         "styles": {
@@ -123,33 +123,33 @@ def test_canva_pdf_overlay_engine(db):
             }
         ]
     }
-    
+
     # 4. Instantiate and execute the overlay engine
     engine = CanvaPDFOverlayUtility(
         template_source=canva_bg_bytes,
         margins=margins
     )
-    
+
     result_stream = engine.render(payload)
     assert isinstance(result_stream, io.BytesIO)
-    
+
     merged_bytes = result_stream.getvalue()
     assert len(merged_bytes) > 0
-    
+
     # 5. Verify the structural merge results page-by-page
     reader = pypdf.PdfReader(io.BytesIO(merged_bytes))
-    
+
     # Since the story has a PageBreak, the output must contain exactly 2 pages
     assert len(reader.pages) == 2
-    
+
     # 6. Extract text to confirm the layers merged successfully
     extracted_text = extract_text_from_pdf(io.BytesIO(merged_bytes))
-    
+
     assert "TutorTrack AI Official Receipt" in extracted_text
     assert "Advanced Agentic Coding" in extracted_text
     assert "REF-889911A02" in extracted_text
     assert "Terms & Syllabus Regulations" in extracted_text
     assert "[CANVA TEMPLATE HEADER LAYER]" in extracted_text
     assert "Private Canva Design" in extracted_text
-    
+
     print("SUCCESS: PDF Overlay Engine matches all design rules and typography bounds.")

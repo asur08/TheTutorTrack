@@ -20,14 +20,14 @@ for bp_name, filepath in BLUEPRINTS.items():
     if not os.path.exists(filepath):
         print(f"[-] Missing: {filepath}")
         continue
-        
+
     with open(filepath, 'r') as f:
         content = f.read()
 
     # Matches @route followed by def function_name(
     pattern = re.compile(r'@\w*\.?route\(.*?\)\s+(?:@[^\n]+\s+)*def\s+([a-zA-Z0-9_]+)\(', re.DOTALL | re.MULTILINE)
     matches = pattern.findall(content)
-    
+
     for func_name in matches:
         endpoint_map[func_name] = f"{bp_name}.{func_name}"
 
@@ -47,9 +47,9 @@ for root_dir in TARGET_DIRS:
         for file in files:
             if not any(file.endswith(ext) for ext in TARGET_EXTS):
                 continue
-                
+
             filepath = os.path.join(subdir, file)
-            
+
             # Skip this script and virtual environments
             if file == 'patch_url_for.py' or 'venv' in filepath or '.venv' in filepath:
                 continue

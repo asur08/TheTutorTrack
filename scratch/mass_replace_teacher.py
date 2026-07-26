@@ -6,7 +6,7 @@ with open(file_path, 'r') as f:
     content = f.read()
 
 # Replace CourseClass.query.filter_by(user_id=current_user.id).all()
-content = content.replace('CourseClass.query.filter_by(user_id=current_user.id).all()', 
+content = content.replace('CourseClass.query.filter_by(user_id=current_user.id).all()',
                           'CourseClass.query.filter(db.cast(CourseClass.user_id, db.String) == str(current_user.id)).all()')
 
 # Replace if course.user_id != current_user.id:

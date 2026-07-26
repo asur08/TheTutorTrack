@@ -222,7 +222,7 @@ class InstituteService:
         """Validate join code and map the teacher directly to the institute."""
         if not join_code:
             return False, "Join code is required."
-        
+
         inst = Institute.query.filter_by(join_code=join_code.strip().upper()).first()
         if not inst:
             return False, "No institute found with that code. Check and try again."

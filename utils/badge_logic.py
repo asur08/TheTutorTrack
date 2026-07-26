@@ -8,15 +8,15 @@ def award_badge(student_profile_id, badge_code):
     badge = Badge.query.filter_by(code=badge_code).first()
     if not badge:
         return False
-        
+
     existing = StudentBadge.query.filter_by(
-        student_profile_id=student_profile_id, 
+        student_profile_id=student_profile_id,
         badge_id=badge.id
     ).first()
-    
+
     if existing:
         return False
-        
+
     new_award = StudentBadge(
         student_profile_id=student_profile_id,
         badge_id=badge.id,
@@ -33,7 +33,7 @@ def check_exam_badges(score_record):
     # Exam Ace: 100% marks
     if score_record.marks >= score_record.exam.total_marks:
         award_badge(score_record.student_id, 'exam_ace')
-    
+
     # Participation badge could also be here
     award_badge(score_record.student_id, 'participation')
 

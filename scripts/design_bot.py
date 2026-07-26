@@ -17,31 +17,31 @@ class DesignBot:
         if not self.api_key:
             print("🚨 FAIL: GEMINI_API_KEY not found in .env")
             sys.exit(1)
-        
+
         self.client = genai.Client(api_key=self.api_key)
         self.base_url = os.getenv("APP_URL", "http://127.0.0.1:5005")
-        
+
     async def capture_screenshots(self, route):
         url = f"{self.base_url}{route}" if route.startswith("/") else route
-        
+
         async with async_playwright() as p:
             browser = await p.chromium.launch()
             page = await browser.new_page()
-            
+
             # Desktop Capture
             await page.set_viewport_size({"width": 1920, "height": 1080})
             await page.goto(url, wait_until="networkidle")
             desktop_path = "tests/screenshots/desktop_last.png"
             os.makedirs("tests/screenshots", exist_ok=True)
             await page.screenshot(path=desktop_path, full_page=True)
-            
+
             # Mobile Capture
             await page.set_viewport_size({"width": 390, "height": 844})
             # Reload or just resize? Reloading is safer for responsive logic
             await page.goto(url, wait_until="networkidle")
             mobile_path = "tests/screenshots/mobile_last.png"
             await page.screenshot(path=mobile_path, full_page=True)
-            
+
             await browser.close()
             return desktop_path, mobile_path
 
@@ -58,7 +58,7 @@ class DesignBot:
         1. Layout breaks (overlapping elements, text overflow, elements cut off).
         2. Responsive issues (sidebar behavior on mobile, horizontal scrolling on mobile, scaling issues).
         3. "Naked" HTML (missing CSS, default blue links/black text on white without any styling, unstyled buttons).
-        
+
         Output ONLY a JSON object with the following structure:
         {
           "status": "PASS" | "WARNING" | "FAIL",
@@ -70,7 +70,7 @@ class DesignBot:
             }
           ]
         }
-        
+
         If there are no issues, status should be PASS and findings should be an empty list.
         """
 
@@ -85,7 +85,7 @@ class DesignBot:
                 response_mime_type="application/json",
             )
         )
-        
+
         try:
             # Handle potential markdown wrappers in response
             text = response.text.strip()
@@ -101,7 +101,7 @@ class DesignBot:
     def report(self, result):
         status = result.get("status", "FAIL")
         findings = result.get("findings", [])
-        
+
         if status == "PASS":
             print("\n✅ PASS: No visual regressions detected.")
         elif status == "WARNING":
@@ -126,6 +126,6 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Usage: python design_bot.py <route_or_url>")
         sys.exit(1)
-    
+
     bot = DesignBot()
     asyncio.run(bot.run_audit(sys.argv[1]))

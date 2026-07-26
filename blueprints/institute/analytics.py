@@ -20,7 +20,7 @@ def analytics():
     scores = Score.query.filter_by(institute_id=inst_id).all()
     avg_score_pct = 0
     total_scores_count = len(scores)
-    
+
     if total_scores_count > 0:
         total_pct = 0
         for s in scores:

@@ -1,7 +1,7 @@
 """add_class_code_to_course_classes
 
 Revision ID: 0001
-Revises: 
+Revises:
 Create Date: 2026-04-27 17:12:53.528164
 
 """

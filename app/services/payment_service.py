@@ -47,7 +47,7 @@ class RazorpayService:
         import time
         # Billing starts after trial_days
         start_at = int(time.time()) + (trial_days * 24 * 60 * 60)
-        
+
         data = {
             "plan_id": plan_id,
             "total_count": 12,  # 1 year for now, or could be unlimited
@@ -56,7 +56,7 @@ class RazorpayService:
             "start_at": start_at,
             "notes": notes or {}
         }
-        
+
         try:
             subscription = self.client.subscription.create(data=data)
             return subscription
@@ -76,7 +76,7 @@ class RazorpayService:
         """
         if not self.client:
             return None
-            
+
         data = {
             "amount": amount,
             "currency": currency,

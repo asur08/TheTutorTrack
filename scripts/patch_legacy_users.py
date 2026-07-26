@@ -8,7 +8,7 @@ from app import app, db, User
 
 def patch_legacy_users():
     print("Starting patch for legacy users...")
-    
+
     with app.app_context():
         # Find users with NULL or missing fields for is_verified, is_approved, is_suspended, account_status
         users = User.query.filter(
@@ -20,32 +20,32 @@ def patch_legacy_users():
                 User.username == "matharcade2025@gmail.com"
             )
         ).all()
-        
+
         count = 0
         for user in users:
             print(f"Patching user: {user.username} (ID: {user.id})")
             if user.is_verified is None:
                 user.is_verified = True
-            
+
             if user.is_approved is None:
                 user.is_approved = True
-                
+
             if user.is_suspended is None:
                 user.is_suspended = False
-                
+
             if user.account_status is None:
                 user.account_status = 'active'
-                
+
             if user.username == "matharcade2025@gmail.com":
                 user.ai_credits = 50
-                
+
             count += 1
-            
+
         if count > 0:
             db.session.commit()
             print(f"Successfully patched {count} legacy users.")
         else:
             print("No legacy users required patching.")
-            
+
 if __name__ == "__main__":
     patch_legacy_users()

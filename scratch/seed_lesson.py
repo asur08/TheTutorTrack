@@ -93,10 +93,10 @@ def seed_lesson():
 
         db.session.commit()
         print(f"Seeded lesson with ID: {lesson.id}")
-        
+
         all_users = User.query.all()
         print(f"DEBUG: All users in DB: {[(u.id, u.username) for u in all_users]}")
-        
+
         # Verify
         student_count = User.query.filter_by(role='student').count()
         print(f"Total students in DB: {student_count}")

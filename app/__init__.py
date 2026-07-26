@@ -111,10 +111,10 @@ def __getattr__(name):
 
 def create_app(test_config=None):
     root_path = os.path.dirname(os.path.abspath(__file__))
-    app = Flask(__name__, 
-                static_folder=os.path.join(root_path, '..', 'static'), 
+    app = Flask(__name__,
+                static_folder=os.path.join(root_path, '..', 'static'),
                 template_folder=os.path.join(root_path, '..', 'templates'))
-    
+
     # --- Configuration ---
     # I2: declarative defaults come from Config; only env-divergent logic
     # (secret/DB checks with side effects) stays inline below.
@@ -154,7 +154,7 @@ def create_app(test_config=None):
         app.config['TESTING'] = True
         app.config['RATELIMIT_ENABLED'] = False
         app.config['WTF_CSRF_ENABLED'] = False
-    
+
     db_url = os.environ.get('DATABASE_URL')
     if db_url:
         if db_url.startswith('postgres://'):
@@ -170,7 +170,7 @@ def create_app(test_config=None):
         # Force absolute path to the root database to avoid instance/ confusion
         root_db = os.path.abspath(os.path.join(app.root_path, '..', 'tutortrack.db'))
         app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{root_db}'
-    
+
     # S18 DEBUG: Print DB URI to console
     db_path = app.config['SQLALCHEMY_DATABASE_URI']
     if db_path.startswith('sqlite:///'):
@@ -180,7 +180,7 @@ def create_app(test_config=None):
         print(f" * Using Database: {db_path} (Absolute: {abs_path}, Size: {file_size} bytes)")
     else:
         print(f" * Using Database: {db_path}")
-    
+
 
     # C2: Connection-pool hardening for Postgres. pool_pre_ping revalidates
     # connections dropped by the server/pgbouncer; pool_recycle stays under
@@ -210,7 +210,7 @@ def create_app(test_config=None):
 
     # --- Extensions ---
     db.init_app(app)
-    
+
     # Auto-create tables in testing env to ensure CI stability
     if os.environ.get('APP_ENV') == 'testing':
         with app.app_context():
@@ -292,7 +292,7 @@ def create_app(test_config=None):
         app.logger.warning("[security] flask-talisman not installed; security headers OFF")
 
     # --- Clients ---
-    
+
     init_gemini_client(app)
 
     supa_url = os.environ.get("SUPABASE_URL")
@@ -306,7 +306,7 @@ def create_app(test_config=None):
     # --- Login Manager ---
     login_manager.login_view = 'auth.login'
     login_manager.login_message_category = 'info'
-    
+
     @login_manager.user_loader
     def load_user(user_id):
         return db.session.get(User, int(user_id))
@@ -314,28 +314,28 @@ def create_app(test_config=None):
     # --- Blueprints ---
     from blueprints.auth import bp as auth_bp
     app.register_blueprint(auth_bp)
-    
+
     from blueprints.admin import bp as admin_bp
     app.register_blueprint(admin_bp)
-    
+
     from blueprints.teacher import bp as teacher_bp
     app.register_blueprint(teacher_bp)
-    
+
     from blueprints.teacher_content import bp as teacher_content_bp
     app.register_blueprint(teacher_content_bp)
-    
+
     from blueprints.teacher_api import bp as teacher_api_bp
     app.register_blueprint(teacher_api_bp)
-    
+
     from blueprints.student import bp as student_bp
     app.register_blueprint(student_bp)
-    
+
     from blueprints.parent import bp as parent_bp
     app.register_blueprint(parent_bp)
-    
+
     from blueprints.pages import bp as pages_bp
     app.register_blueprint(pages_bp)
-    
+
     from blueprints.api import bp as api_bp
     app.register_blueprint(api_bp)
 
@@ -345,7 +345,7 @@ def create_app(test_config=None):
     if app.config.get('TESTING') or os.environ.get('APP_ENV') == 'development':
         from blueprints.testing import bp as testing_bp
         app.register_blueprint(testing_bp)
-    
+
     from blueprints.whatsapp_api import bp as whatsapp_api_bp
     app.register_blueprint(whatsapp_api_bp)
     csrf.exempt(whatsapp_api_bp)  # Gupshup webhook POSTs have no CSRF token
@@ -363,7 +363,7 @@ def create_app(test_config=None):
         from flask_login import current_user, login_user
         from app.models.user import User
         import jwt
-        
+
         # Only attempt JWT auth if the current session/user is not authenticated
         if not current_user.is_authenticated:
             # Check cookie or Authorization header
@@ -372,7 +372,7 @@ def create_app(test_config=None):
                 auth_header = request.headers.get('Authorization', '')
                 if auth_header.startswith('Bearer '):
                     token = auth_header.split(' ', 1)[1]
-            
+
             if token:
                 try:
                     secret_key = app.config['SECRET_KEY']
@@ -380,10 +380,10 @@ def create_app(test_config=None):
                     if payload.get('role') == 'student':
                         student_profile_id = payload.get('student_profile_id')
                         student_user_id = payload.get('user_id')
-                        
+
                         sp = db.session.get(StudentProfile, student_profile_id)
                         user = db.session.get(User, student_user_id)
-                        
+
                         if sp and user:
                             # Safely propagate to standard Flask session and log in the user
                             session['student_profile_id'] = sp.id
@@ -460,13 +460,13 @@ def create_app(test_config=None):
     def index():
         from flask import render_template, redirect, url_for
         import os
-        
+
         # Get hero carousel images
         hero_dir = os.path.join(app.static_folder, 'images', 'hero_carousel')
         carousel_images = []
         if os.path.exists(hero_dir):
             carousel_images = sorted([f for f in os.listdir(hero_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))])
-            
+
         if current_user.is_authenticated:
             app.logger.debug(
                 "[auth] index redirecting authenticated user %s to dashboard",
