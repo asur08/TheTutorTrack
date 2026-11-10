@@ -1,7 +1,8 @@
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash, abort, current_app
-
 from flask_login import login_required, current_user
 from app.services.payment_service import payment_service
+from app.extensions import csrf, limiter
+import razorpay
 import os
 
 bp = Blueprint('payment', __name__, url_prefix='/payment')
@@ -40,6 +41,166 @@ def _fire_fee_event_webhook(
     except Exception as exc:
         logger.warning("_fire_fee_event_webhook: failed to build/send payload: %s", exc)
 
+def handle_create_order():
+    """
+    Core handler for creating a Razorpay order.
+    POST /api/create-order
+    Expected JSON: { "amount": <paise: int>, "currency": "INR", "receipt": str }
+    """
+    data = request.get_json(silent=True) or {}
+    amount = data.get("amount")
+
+    if amount is None:
+        return jsonify({"error": "Amount is required"}), 400
+
+    try:
+        amount = int(amount)
+    except (ValueError, TypeError):
+        return jsonify({"error": "Amount must be an integer (in paise)"}), 400
+
+    if amount < 100:
+        return jsonify({"error": "Amount must be at least 100 paise"}), 400
+
+    currency = data.get("currency", "INR")
+    receipt = data.get("receipt")
+    if not receipt:
+        import time, secrets
+        receipt = f"rcpt_{int(time.time())}_{secrets.token_hex(4)}"
+    notes = data.get("notes") or {}
+
+    if not payment_service.is_configured:
+        logger.error("Razorpay keys not configured.")
+        return jsonify({"error": "Razorpay service not configured"}), 500
+
+    try:
+        order = payment_service.create_order(
+            amount=amount,
+            currency=currency,
+            receipt=receipt,
+            notes=notes
+        )
+        if not order:
+            return jsonify({"error": "Failed to create Razorpay order"}), 500
+
+        return jsonify({
+            "order_id": order["id"],
+            "amount": order["amount"],
+            "currency": order["currency"],
+            "key_id": payment_service.key_id
+        }), 200
+
+    except razorpay.errors.BadRequestError as e:
+        err_str = str(e).lower()
+        if "auth" in err_str or "unauthorized" in err_str:
+            logger.error("Razorpay authentication failed: %s", e)
+            return jsonify({"error": "Razorpay authentication failed"}), 401
+        logger.error("Razorpay BadRequestError: %s", e)
+        return jsonify({"error": str(e)}), 400
+
+    except (razorpay.errors.ServerError, razorpay.errors.GatewayError) as e:
+        logger.error("Razorpay server error: %s", e)
+        return jsonify({"error": "Razorpay server error"}), 500
+
+    except Exception as e:
+        err_str = str(e).lower()
+        if "auth" in err_str or "unauthorized" in err_str:
+            logger.error("Razorpay authentication failed: %s", e)
+            return jsonify({"error": "Razorpay authentication failed"}), 401
+        logger.error("Razorpay order creation error: %s", e, exc_info=True)
+        return jsonify({"error": "Failed to create order"}), 500
+
+
+def handle_verify_payment():
+    """
+    Core handler for verifying Razorpay payment signature.
+    POST /api/verify-payment
+    Expected JSON: { "razorpay_order_id": str, "razorpay_payment_id": str, "razorpay_signature": str }
+    """
+    data = request.get_json(silent=True) or {}
+    order_id = data.get("razorpay_order_id") or data.get("order_id")
+    payment_id = data.get("razorpay_payment_id") or data.get("payment_id")
+    signature = data.get("razorpay_signature") or data.get("signature")
+
+    if not order_id or not payment_id or not signature:
+        return jsonify({
+            "status": "failure",
+            "error": "Missing required fields: razorpay_order_id, razorpay_payment_id, and razorpay_signature are required."
+        }), 400
+
+    if not payment_service.key_secret:
+        logger.error("Razorpay key secret not configured.")
+        return jsonify({"status": "failure", "error": "Razorpay service not configured"}), 500
+
+    is_valid = payment_service.verify_payment_signature(order_id, payment_id, signature)
+    if not is_valid:
+        logger.warning(
+            "[SECURITY] Razorpay payment signature mismatch for order=%s, payment=%s",
+            order_id, payment_id
+        )
+        return jsonify({
+            "status": "failure",
+            "error": "Signature mismatch"
+        }), 400
+
+    # Business logic fulfillment for internal flows if notes exist
+    try:
+        if payment_service.client:
+            try:
+                order = payment_service.client.order.fetch(order_id)
+                notes = order.get("notes") if isinstance(order, dict) else {}
+                if not isinstance(notes, dict):
+                    notes = {}
+                payment_type = notes.get("payment_type")
+                item_id = notes.get("item_id")
+
+                if payment_type == "premium_insight" and item_id:
+                    child = db.session.get(StudentProfile, item_id)
+                    if child:
+                        child.has_deep_insight = True
+                        safe_commit()
+
+                elif payment_type == "student_fee" and item_id:
+                    ledger = db.session.get(FeeLedger, item_id)
+                    if ledger:
+                        ledger.status = "confirmed"
+                        if safe_commit():
+                            _fire_fee_event_webhook(ledger, payment_id, event="fee_paid")
+            except Exception as meta_err:
+                logger.warning("Optional metadata fulfillment non-fatal error: %s", meta_err)
+    except Exception as e:
+        logger.error("Error in post-verification handling: %s", e)
+
+    return jsonify({
+        "status": "success",
+        "message": "Payment verified successfully",
+        "order_id": order_id,
+        "payment_id": payment_id
+    }), 200
+
+
+@bp.route('/checkout', methods=['GET'])
+def standard_checkout():
+    """
+    Standard Razorpay web checkout page.
+    Accepts optional ?amount=500, ?title=..., ?description=...
+    """
+    amount_inr = request.args.get('amount', default=500.0, type=float)
+    title = request.args.get('title', default='TutorTrack Checkout')
+    description = request.args.get('description', default='Secure payment via Razorpay')
+
+    return render_template(
+        'payment/checkout.html',
+        amount_inr=amount_inr,
+        amount_paise=int(amount_inr * 100),
+        title=title,
+        description=description,
+        key_id=payment_service.key_id or current_app.config.get('RAZORPAY_KEY_ID', ''),
+        user=current_user if current_user.is_authenticated else None,
+        payment_type='standard',
+        order=None
+    )
+
+
 @bp.route('/checkout/<string:payment_type>/<int:item_id>')
 @login_required
 def checkout(payment_type, item_id):
@@ -70,17 +231,35 @@ def checkout(payment_type, item_id):
         flash("Invalid payment type.", "error")
         return redirect(url_for('parent.parent_dashboard'))
 
-    order = payment_service.create_order(amount, receipt=receipt, notes=notes)
+    try:
+        order = payment_service.create_order(amount, receipt=receipt, notes=notes)
+    except Exception as e:
+        logger.error("Failed to initialize payment: %s", e)
+        order = None
     
     if not order:
         flash("Failed to initialize payment. Please try again later.", "error")
         return redirect(url_for('parent.parent_dashboard'))
 
-    return render_template('payment/checkout.html', 
-                                order=order, 
-                                key_id=payment_service.key_id,
-                                user=current_user,
-                                payment_type=payment_type)
+    return render_template('payment/checkout.html',
+                            order=order,
+                            amount_inr=amount / 100,
+                            amount_paise=amount,
+                            key_id=payment_service.key_id,
+                            user=current_user,
+                            payment_type=payment_type)
+
+
+@bp.route('/api/create-order', methods=['POST'])
+@csrf.exempt
+def payment_api_create_order():
+    return handle_create_order()
+
+
+@bp.route('/verify-payment', methods=['POST'])
+@csrf.exempt
+def payment_api_verify_payment():
+    return handle_verify_payment()
 
 @bp.route('/verify', methods=['POST'])
 @login_required
@@ -101,7 +280,9 @@ def verify():
         try:
             # Fetch the order from Razorpay to get the notes
             order = payment_service.client.order.fetch(order_id)
-            notes = order.get('notes', {})
+            notes = order.get('notes') if isinstance(order, dict) else {}
+            if not isinstance(notes, dict):
+                notes = {}
             payment_type = notes.get('payment_type')
             item_id = notes.get('item_id')
             

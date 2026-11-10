@@ -1,0 +1,158 @@
+"""
+Automated tests for Razorpay Standard Web Checkout Integration.
+Tests order creation, signature verification, error handling, and checkout page.
+"""
+import hashlib
+import hmac
+import pytest
+from unittest.mock import MagicMock, patch
+import razorpay.errors
+
+
+def test_create_order_missing_amount(client):
+    """POST /api/create-order with missing amount returns 400 Bad Request."""
+    resp = client.post("/api/create-order", json={})
+    assert resp.status_code == 400
+    data = resp.get_json()
+    assert "error" in data
+    assert "Amount is required" in data["error"]
+
+
+def test_create_order_below_minimum_amount(client):
+    """POST /api/create-order with amount < 100 paise returns 400."""
+    resp = client.post("/api/create-order", json={"amount": 99})
+    assert resp.status_code == 400
+    data = resp.get_json()
+    assert "error" in data
+    assert "at least 100 paise" in data["error"]
+
+
+def test_create_order_invalid_amount_type(client):
+    """POST /api/create-order with non-numeric amount returns 400."""
+    resp = client.post("/api/create-order", json={"amount": "invalid_num"})
+    assert resp.status_code == 400
+    data = resp.get_json()
+    assert "error" in data
+    assert "must be an integer" in data["error"]
+
+
+def test_create_order_success(client):
+    """POST /api/create-order creates an order and returns order_id, amount, currency."""
+    resp = client.post("/api/create-order", json={"amount": 50000, "currency": "INR"})
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert "order_id" in data
+    assert data["order_id"].startswith("order_")
+    assert data["amount"] == 50000
+    assert data["currency"] == "INR"
+    assert "key_id" in data
+
+
+def test_create_order_razorpay_auth_failure(client, monkeypatch):
+    """Simulate Razorpay API authentication failure (returns 401)."""
+    from app.services.payment_service import payment_service
+
+    def mock_create(*args, **kwargs):
+        raise razorpay.errors.BadRequestError("Authentication failed")
+
+    mock_client = MagicMock()
+    mock_client.order.create = mock_create
+    monkeypatch.setattr(payment_service, "_cached_client", mock_client)
+    monkeypatch.setattr(payment_service, "_cached_keys", (payment_service.key_id, payment_service.key_secret))
+
+    resp = client.post("/api/create-order", json={"amount": 50000})
+    assert resp.status_code == 401
+    data = resp.get_json()
+    assert "authentication failed" in data["error"].lower()
+
+
+def test_create_order_razorpay_server_error(client, monkeypatch):
+    """Simulate Razorpay API 500 ServerError (returns 500)."""
+    from app.services.payment_service import payment_service
+
+    def mock_create(*args, **kwargs):
+        raise razorpay.errors.ServerError("Gateway Timeout")
+
+    mock_client = MagicMock()
+    mock_client.order.create = mock_create
+    monkeypatch.setattr(payment_service, "_cached_client", mock_client)
+    monkeypatch.setattr(payment_service, "_cached_keys", (payment_service.key_id, payment_service.key_secret))
+
+    resp = client.post("/api/create-order", json={"amount": 50000})
+    assert resp.status_code == 500
+    data = resp.get_json()
+    assert "server error" in data["error"].lower()
+
+
+def test_verify_payment_missing_fields(client):
+    """POST /api/verify-payment with missing fields returns 400."""
+    resp = client.post("/api/verify-payment", json={"order_id": "order_123"})
+    assert resp.status_code == 400
+    data = resp.get_json()
+    assert data["status"] == "failure"
+    assert "Missing required fields" in data["error"]
+
+
+def test_verify_payment_invalid_signature(client, app):
+    """POST /api/verify-payment with mismatched signature returns 400 failure."""
+    resp = client.post("/api/verify-payment", json={
+        "razorpay_order_id": "order_test_123",
+        "razorpay_payment_id": "pay_test_456",
+        "razorpay_signature": "0000000000000000000000000000000000000000000000000000000000000000"
+    })
+    assert resp.status_code == 400
+    data = resp.get_json()
+    assert data["status"] == "failure"
+    assert "Signature mismatch" in data["error"]
+
+
+def test_verify_payment_valid_signature(client, app):
+    """POST /api/verify-payment with mathematically valid HMAC-SHA256 signature returns 200 success."""
+    order_id = "order_test_valid_999"
+    payment_id = "pay_test_valid_888"
+    secret = app.config.get("RAZORPAY_KEY_SECRET", "test_secret")
+
+    msg = f"{order_id}|{payment_id}".encode("utf-8")
+    valid_signature = hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+
+    resp = client.post("/api/verify-payment", json={
+        "razorpay_order_id": order_id,
+        "razorpay_payment_id": payment_id,
+        "razorpay_signature": valid_signature
+    })
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert data["status"] == "success"
+    assert data["order_id"] == order_id
+    assert data["payment_id"] == payment_id
+
+
+def test_checkout_page_renders_with_razorpay_sdk(client):
+    """GET /payment/checkout renders the checkout UI and includes Razorpay script."""
+    resp = client.get("/payment/checkout")
+    assert resp.status_code == 200
+    html = resp.get_data(as_text=True)
+    assert "https://checkout.razorpay.com/v1/checkout.js" in html
+    assert "rzp-button" in html
+    assert "Pay ₹" in html
+    assert "Powered by Razorpay" in html
+
+
+def test_payment_blueprint_aliases(client, app):
+    """Verify that both /payment/api/create-order and /payment/verify-payment work as aliases."""
+    resp = client.post("/payment/api/create-order", json={"amount": 25000})
+    assert resp.status_code == 200
+    order_id = resp.get_json()["order_id"]
+
+    payment_id = "pay_alias_test"
+    secret = app.config.get("RAZORPAY_KEY_SECRET")
+    msg = f"{order_id}|{payment_id}".encode("utf-8")
+    sig = hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+
+    verify_resp = client.post("/payment/verify-payment", json={
+        "razorpay_order_id": order_id,
+        "razorpay_payment_id": payment_id,
+        "razorpay_signature": sig
+    })
+    assert verify_resp.status_code == 200
+    assert verify_resp.get_json()["status"] == "success"

@@ -99,7 +99,7 @@ class TestInstituteService:
         assert inv.email == "invited@test.com"
         
         # Accept invitation
-        invitee = _make_user(db, "invitee_test")
+        invitee = _make_user(db, "invited@test.com")
         success, msg = InstituteService.accept_invitation(inv.token, invitee.id)
         assert success is True
         assert msg == "Invitation accepted successfully"
@@ -120,7 +120,7 @@ class TestInstituteService:
         inv.expires_at = datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=1)
         db.session.commit()
         
-        invitee = _make_user(db, "expires_invitee")
+        invitee = _make_user(db, "expires@test.com")
         success, msg = InstituteService.accept_invitation(inv.token, invitee.id)
         assert success is False
         assert msg == "Invitation expired"

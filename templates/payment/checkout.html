@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Checkout — TutorTrack AI{% endblock %}
+{% block title %}{{ title or "Checkout" }} — TutorTrack{% endblock %}
 
 {% block content %}
 <div class="max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
@@ -14,8 +14,10 @@
                     AI Deep Dive
                 {% elif payment_type == 'student_fee' %}
                     Monthly Fees
+                {% elif payment_type == 'subscription_upgrade' %}
+                    TutorTrack Pro Upgrade
                 {% else %}
-                    TutorTrack Pro
+                    {{ title or 'Standard Checkout' }}
                 {% endif %}
             </h2>
             
@@ -36,35 +38,50 @@
                     </li>
                     <li class="flex items-center gap-3 text-zinc-600 font-medium">
                         <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
-                        Instant Confirmation
+                        Instant Confirmation Receipt
                     </li>
                 {% else %}
                     <li class="flex items-center gap-3 text-zinc-600 font-medium">
                         <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
-                        All Premium Features
+                        Instant Secure Payment
+                    </li>
+                    <li class="flex items-center gap-3 text-zinc-600 font-medium">
+                        <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
+                        UPI, Cards, Netbanking & Wallets
+                    </li>
+                    <li class="flex items-center gap-3 text-zinc-600 font-medium">
+                        <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
+                        End-to-end 256-bit Encryption
                     </li>
                 {% endif %}
             </ul>
             
             <div class="pt-6 border-t border-zinc-200">
                 <div class="flex justify-between items-center">
-                    <span class="text-zinc-500 font-bold">Total Amount</span>
-                    <span class="text-2xl font-black text-zinc-900">₹{{ order.amount / 100 }}</span>
+                    <span class="text-zinc-500 font-bold">Total Payable</span>
+                    <span id="display-amount" class="text-2xl font-black text-zinc-900">
+                        ₹{{ "%.2f"|format(amount_inr if amount_inr is defined else ((order.amount / 100) if order else 500.0)) }}
+                    </span>
                 </div>
             </div>
         </div>
 
-        <!-- Right Side: Action -->
+        <!-- Right Side: Action & Razorpay Checkout -->
         <div class="p-8 md:p-12 md:w-1/2 flex flex-col justify-center items-center text-center">
             <div class="w-20 h-20 bg-cta-light text-primary rounded-2xl flex items-center justify-center mb-6">
                 <span class="material-symbols-outlined text-[40px]">account_balance_wallet</span>
             </div>
             <h3 class="text-2xl font-extrabold text-zinc-900 mb-2">Secure Checkout</h3>
-            <p class="text-zinc-500 mb-8 max-w-xs mx-auto">Complete your payment securely via Razorpay. We support UPI, Cards, and Netbanking.</p>
+            <p class="text-zinc-500 mb-6 max-w-xs mx-auto">
+                {{ description or "Complete your payment safely using Razorpay standard checkout." }}
+            </p>
+
+            <!-- Status & Alert Messages -->
+            <div id="payment-alert" class="w-full mb-6 hidden rounded-xl p-4 text-sm font-semibold text-left transition-all"></div>
             
-            <button id="rzp-button" class="w-full h-14 bg-primary hover:bg-primary-dark text-white rounded-2xl text-lg font-bold transition-all shadow-xl shadow-primary/20 flex items-center justify-center gap-3 active:scale-[0.98]">
-                Pay ₹{{ order.amount / 100 }} Now
-                <span class="material-symbols-outlined">arrow_forward</span>
+            <button id="rzp-button" type="button" class="w-full h-14 bg-primary hover:bg-primary-dark text-white rounded-2xl text-lg font-bold transition-all shadow-xl shadow-primary/20 flex items-center justify-center gap-3 active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                <span id="btn-text">Pay ₹{{ "%.2f"|format(amount_inr if amount_inr is defined else ((order.amount / 100) if order else 500.0)) }} Now</span>
+                <span id="btn-icon" class="material-symbols-outlined">arrow_forward</span>
             </button>
             
             <div class="mt-8 flex items-center justify-center gap-2 opacity-50 grayscale">
@@ -76,54 +93,157 @@
     </div>
 </div>
 
+<!-- Razorpay Standard Web Checkout SDK -->
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script nonce="{{ csp_nonce() }}">
-const options = {
-    "key": "{{ key_id }}",
-    "amount": "{{ order.amount }}",
-    "currency": "{{ order.currency }}",
-    "name": "TutorTrack AI",
-    "description": "{% if payment_type == 'premium_insight' %}AI Deep Dive Unlock{% else %}Fee Payment{% endif %}",
-    "order_id": "{{ order.id }}",
-    "handler": function (response){
-        fetch("{{ url_for('payment.verify') }}", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": "{{ csrf_token() }}"
-            },
-            body: JSON.stringify({
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature
-            })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if(data.status === "success") {
-                window.location.href = data.redirect || "{{ url_for('parent.parent_dashboard') }}?payment=success";
-            } else {
-                alert("Payment verification failed: " + (data.message || "Unknown error"));
-            }
-        })
-        .catch(err => {
-            console.error("Verification error:", err);
-            alert("An error occurred during verification.");
-        });
-    },
-    "prefill": {
-        "name": "{{ user.display_name or user.username }}",
-        "email": "{{ user.username }}"
-    },
-    "theme": {
-        "color": "#4F46E5"
-    }
-};
-const rzp1 = new Razorpay(options);
-document.getElementById('rzp-button').onclick = function(e){
-    rzp1.open();
-    e.preventDefault();
-}
-</script>
+(function() {
+    const payBtn = document.getElementById('rzp-button');
+    const btnText = document.getElementById('btn-text');
+    const btnIcon = document.getElementById('btn-icon');
+    const alertBox = document.getElementById('payment-alert');
 
+    const defaultAmountPaise = {{ amount_paise if amount_paise is defined else ((order.amount) if order else 50000) }};
+    const existingOrderId = {{ ('"' + order.id + '"')|safe if (order and order.id) else 'null' }};
+    const keyId = "{{ key_id or '' }}";
+    const userName = "{{ (user.display_name or user.username) if user else '' }}";
+    const userEmail = "{{ (user.username or user.email) if user else '' }}";
+
+    function showAlert(message, type) {
+        alertBox.className = "w-full mb-6 rounded-xl p-4 text-sm font-semibold text-left transition-all " +
+            (type === 'error' ? 'bg-red-50 text-red-700 border border-red-200' :
+             type === 'warning' ? 'bg-amber-50 text-amber-800 border border-amber-200' :
+             type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' :
+             'bg-blue-50 text-blue-800 border border-blue-200');
+        alertBox.textContent = message;
+        alertBox.classList.remove('hidden');
+    }
+
+    function resetButton() {
+        payBtn.disabled = false;
+        btnText.textContent = "Pay ₹" + (defaultAmountPaise / 100).toFixed(2) + " Now";
+        btnIcon.classList.remove('hidden');
+    }
+
+    payBtn.addEventListener('click', async function(e) {
+        e.preventDefault();
+        payBtn.disabled = true;
+        btnText.textContent = "Preparing Checkout...";
+        btnIcon.classList.add('hidden');
+        alertBox.classList.add('hidden');
+
+        try {
+            let orderId = existingOrderId;
+            let currentKeyId = keyId;
+            let orderAmount = defaultAmountPaise;
+            let orderCurrency = "INR";
+
+            // If order was not pre-created on server, create order via POST /api/create-order
+            if (!orderId) {
+                btnText.textContent = "Creating Order...";
+                const createResp = await fetch("/api/create-order", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        amount: defaultAmountPaise,
+                        currency: "INR",
+                        receipt: "rcpt_" + Date.now()
+                    })
+                });
+
+                const createData = await createResp.json();
+                if (!createResp.ok || !createData.order_id) {
+                    throw new Error(createData.error || "Failed to initialize order with Razorpay.");
+                }
+
+                orderId = createData.order_id;
+                orderAmount = createData.amount;
+                orderCurrency = createData.currency || "INR";
+                if (createData.key_id) {
+                    currentKeyId = createData.key_id;
+                }
+            }
+
+            btnText.textContent = "Opening Razorpay...";
+
+            // Configure Razorpay Standard Checkout options
+            const options = {
+                "key": currentKeyId,
+                "amount": orderAmount,
+                "currency": orderCurrency,
+                "name": "TutorTrack",
+                "description": "{{ description or 'Payment' }}",
+                "order_id": orderId,
+                "image": "/static/images/logo_v9_orange.png",
+                "handler": async function(response) {
+                    // On payment success: verify signature via POST /api/verify-payment
+                    btnText.textContent = "Verifying Payment...";
+                    showAlert("Payment received by Razorpay. Verifying cryptographic signature...", "info");
+
+                    try {
+                        const verifyResp = await fetch("/api/verify-payment", {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                razorpay_order_id: response.razorpay_order_id,
+                                razorpay_payment_id: response.razorpay_payment_id,
+                                razorpay_signature: response.razorpay_signature
+                            })
+                        });
+
+                        const verifyData = await verifyResp.json();
+                        if (verifyResp.ok && verifyData.status === "success") {
+                            showAlert("Payment Verified Successfully! Reference: " + response.razorpay_payment_id, "success");
+                            btnText.textContent = "Payment Successful";
+                            setTimeout(() => {
+                                window.location.href = verifyData.redirect || "/payment/checkout?payment=success";
+                            }, 2000);
+                        } else {
+                            showAlert("Signature verification failed: " + (verifyData.error || verifyData.message || "Invalid signature"), "error");
+                            resetButton();
+                        }
+                    } catch (verifyErr) {
+                        console.error("Verification error:", verifyErr);
+                        showAlert("Network error during payment verification. Please contact support with payment ID: " + response.razorpay_payment_id, "error");
+                        resetButton();
+                    }
+                },
+                "prefill": {
+                    "name": userName,
+                    "email": userEmail
+                },
+                "theme": {
+                    "color": "#EA580C"
+                },
+                "modal": {
+                    "ondismiss": function() {
+                        showAlert("Payment cancelled. You closed the Razorpay checkout window.", "warning");
+                        resetButton();
+                    }
+                }
+            };
+
+            const rzp = new Razorpay(options);
+
+            // Handle payment failure event
+            rzp.on('payment.failed', function(failureResponse) {
+                console.error("Razorpay Payment Failed:", failureResponse.error);
+                const desc = failureResponse.error.description || failureResponse.error.reason || "Payment could not be processed.";
+                showAlert("Payment Failed: " + desc, "error");
+                resetButton();
+            });
+
+            rzp.open();
+
+        } catch (err) {
+            console.error("Checkout initiation error:", err);
+            showAlert("Could not start checkout: " + (err.message || "Unknown error"), "error");
+            resetButton();
+        }
+    });
+})();
+</script>
 {% endblock %}

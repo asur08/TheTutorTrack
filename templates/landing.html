@@ -854,7 +854,7 @@
         <!-- Right form — 3 cols -->
         <div class="lg:col-span-3 liquid-glass-card rounded-3xl p-8 lg:p-10 group js-reveal-right">
           <h3 class="text-xl font-bold text-slate-900 mb-6">Send us a message</h3>
-          <form id="contact-form" class="space-y-5">
+          <form id="contact-form" class="space-y-5" onsubmit="submitContactForm(event)">
             <div class="grid sm:grid-cols-2 gap-4">
               <div class="space-y-2">
                 <label class="text-sm font-semibold text-slate-700">Name</label>
@@ -981,22 +981,28 @@
 
 
   async function submitContactForm(event) {
-    event.preventDefault();
-    // ... existing contact form logic ...
+    if (event) event.preventDefault();
     const btn = document.getElementById('contact-submit-btn');
     const statusBox = document.getElementById('contact-status');
-    btn.disabled = true;
-    btn.textContent = 'Sending...';
-    statusBox.classList.add('hidden');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+    }
+
+    const statusClasses = ['bg-primary/10', 'text-primary', 'border-primary/20', 'bg-red-500/10', 'text-red-400', 'border-red-500/20', 'bg-blue-500/10', 'text-blue-600', 'border-blue-500/20', 'border'];
+
+    if (statusBox) {
+      statusBox.classList.remove('hidden', ...statusClasses);
+      statusBox.textContent = 'Sending message...';
+      statusBox.classList.add('bg-blue-500/10', 'text-blue-600', 'border', 'border-blue-500/20');
+    }
 
     const formData = {
-      name: document.getElementById('contact-name').value,
-      email: document.getElementById('contact-email').value,
-      role: document.getElementById('contact-role').value,
-      message: document.getElementById('contact-message').value
+      name: document.getElementById('contact-name')?.value || '',
+      email: document.getElementById('contact-email')?.value || '',
+      role: document.getElementById('contact-role')?.value || 'Teacher',
+      message: document.getElementById('contact-message')?.value || ''
     };
-
-    const statusClasses = ['bg-primary/10', 'text-primary', 'border-primary/20', 'bg-red-500/10', 'text-red-400', 'border-red-500/20', 'border'];
 
     try {
       const response = await fetch('/api/contact', {
@@ -1008,22 +1014,28 @@
         body: JSON.stringify(formData)
       });
       const data = await response.json();
-      statusBox.classList.remove(...statusClasses, 'hidden');
-      if (data.success) {
-        statusBox.textContent = data.message || 'Message sent successfully!';
-        statusBox.classList.add('bg-primary/10', 'text-primary', 'border', 'border-primary/20');
-        document.getElementById('contact-form').reset();
-      } else {
-        statusBox.textContent = data.error || 'Something went wrong.';
-        statusBox.classList.add('bg-red-500/10', 'text-red-400', 'border', 'border-red-500/20');
+      if (statusBox) {
+        statusBox.classList.remove(...statusClasses, 'hidden');
+        if (data.success) {
+          statusBox.textContent = data.message || 'Message sent successfully!';
+          statusBox.classList.add('bg-primary/10', 'text-primary', 'border', 'border-primary/20');
+          document.getElementById('contact-form')?.reset();
+        } else {
+          statusBox.textContent = data.error || data.message || 'Something went wrong.';
+          statusBox.classList.add('bg-red-500/10', 'text-red-400', 'border', 'border-red-500/20');
+        }
       }
     } catch (err) {
-      statusBox.classList.remove(...statusClasses, 'hidden');
-      statusBox.textContent = 'Failed to send message.';
-      statusBox.classList.add('bg-red-500/10', 'text-red-400', 'border', 'border-red-500/20');
+      if (statusBox) {
+        statusBox.classList.remove(...statusClasses, 'hidden');
+        statusBox.textContent = 'Failed to send message.';
+        statusBox.classList.add('bg-red-500/10', 'text-red-400', 'border', 'border-red-500/20');
+      }
     } finally {
-      btn.disabled = false;
-      btn.textContent = 'Send Message';
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Send Message';
+      }
     }
   }
   var landingContactForm = document.getElementById('contact-form');

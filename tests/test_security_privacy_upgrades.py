@@ -29,11 +29,11 @@ def _make_user(role="teacher", username=None, is_verified=True, consent_granted=
 
 
 def _login(client, user):
+    from flask import g
+    g.pop('_login_user', None)
     with client.session_transaction() as sess:
-        print("SESS BEFORE:", dict(sess))
         sess.clear()
         sess["_user_id"] = str(user.id)
-        print("SESS AFTER:", dict(sess))
 
 
 def test_user_email_property():
@@ -101,7 +101,6 @@ def test_parent_child_isolation_preserved_on_student_dob_login(app, client):
     assert student.student_user_id is not None
     assert student.student_user_id != parent.id
 
-    print(f"DEBUG: teacher.id={teacher.id}, parent.id={parent.id}, parent.role={parent.role}, student_user_id={student.student_user_id}")
     # 3. Verify Parent can STILL see the child in parent_dashboard on parent's session
     _login(client, parent)
     dash_resp = client.get("/parent/dashboard")

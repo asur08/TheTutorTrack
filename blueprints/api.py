@@ -5,7 +5,7 @@ from flask import (
     Blueprint, request, jsonify, current_app
 )
 from flask_login import login_required, current_user
-from app.extensions import limiter
+from app.extensions import limiter, csrf
 
 from app.helpers import safe_commit  # noqa: E402
 from services.ai_service import (
@@ -307,4 +307,29 @@ def ai_insight(student_id):
         current_app.logger.error(f"Gemini error in ai_insight: {e}")
         return jsonify({"error": "Failed to generate insight. Please try again."}), 500
 
+
+# ---------------------------------------------------------------------------
+# Razorpay Standard Web Checkout Endpoints
+# ---------------------------------------------------------------------------
+
+@bp.route('/api/create-order', methods=['POST'])
+@csrf.exempt
+def api_create_order():
+    """
+    Razorpay standard checkout order creation endpoint.
+    POST /api/create-order
+    """
+    from blueprints.payment import handle_create_order
+    return handle_create_order()
+
+
+@bp.route('/api/verify-payment', methods=['POST'])
+@csrf.exempt
+def api_verify_payment():
+    """
+    Razorpay standard checkout signature verification endpoint.
+    POST /api/verify-payment
+    """
+    from blueprints.payment import handle_verify_payment
+    return handle_verify_payment()
 

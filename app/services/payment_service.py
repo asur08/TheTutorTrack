@@ -10,28 +10,45 @@ logger = logging.getLogger(__name__)
 
 class RazorpayService:
     def __init__(self):
-        # Prefer config from current_app if within request context, else fallback to env
-        try:
-            self.key_id = current_app.config.get('RAZORPAY_KEY_ID') or os.environ.get('RAZORPAY_KEY_ID')
-            self.key_secret = current_app.config.get('RAZORPAY_KEY_SECRET') or os.environ.get('RAZORPAY_KEY_SECRET')
-        except RuntimeError:
-            # Outside of application context
-            self.key_id = os.environ.get('RAZORPAY_KEY_ID')
-            self.key_secret = os.environ.get('RAZORPAY_KEY_SECRET')
+        self._cached_client = None
+        self._cached_keys = None
 
-        self.client = None
-        if not self.key_id or not self.key_secret:
+    @property
+    def key_id(self) -> str | None:
+        try:
+            return current_app.config.get('RAZORPAY_KEY_ID') or os.environ.get('RAZORPAY_KEY_ID')
+        except RuntimeError:
+            return os.environ.get('RAZORPAY_KEY_ID')
+
+    @property
+    def key_secret(self) -> str | None:
+        try:
+            return current_app.config.get('RAZORPAY_KEY_SECRET') or os.environ.get('RAZORPAY_KEY_SECRET')
+        except RuntimeError:
+            return os.environ.get('RAZORPAY_KEY_SECRET')
+
+    @property
+    def is_configured(self) -> bool:
+        return bool(self.key_id and self.key_secret)
+
+    @property
+    def client(self) -> razorpay.Client | None:
+        kid = self.key_id
+        ksec = self.key_secret
+        if not kid or not ksec:
             logger.error(
                 "Razorpay keys not configured. Set RAZORPAY_KEY_ID and "
-                "RAZORPAY_KEY_SECRET in environment or app config. "
-                "Payment features will be disabled."
+                "RAZORPAY_KEY_SECRET in environment or app config."
             )
-            return
-
-        try:
-            self.client = razorpay.Client(auth=(self.key_id, self.key_secret))
-        except Exception as e:
-            logger.error("Failed to initialize Razorpay client: %s", e)
+            return None
+        if self._cached_client is None or self._cached_keys != (kid, ksec):
+            try:
+                self._cached_client = razorpay.Client(auth=(kid, ksec))
+                self._cached_keys = (kid, ksec)
+            except Exception as e:
+                logger.error("Failed to initialize Razorpay client: %s", e)
+                return None
+        return self._cached_client
 
     def create_subscription(self, plan_id: str, notes: dict | None = None, trial_days: int = 60):
         """
@@ -83,30 +100,26 @@ class RazorpayService:
             "receipt": receipt,
             "notes": notes or {}
         }
-        try:
-            order = self.client.order.create(data=data)
-            return order
-        except Exception as e:
-            logger.error("Razorpay order creation error: %s", e)
-            return None
+        return self.client.order.create(data=data)
 
     def verify_payment_signature(self, order_id: str, payment_id: str, signature: str) -> bool:
         """
-        Verifies the payment signature sent by the frontend.
+        Verifies the payment signature sent by the frontend using HMAC-SHA256(order_id + '|' + payment_id, KEY_SECRET).
         """
-        if not self.client:
+        secret = self.key_secret
+        if not secret or not order_id or not payment_id or not signature:
             return False
 
-        params_dict = {
-            'razorpay_order_id': order_id,
-            'razorpay_payment_id': payment_id,
-            'razorpay_signature': signature
-        }
         try:
-            self.client.utility.verify_payment_signature(params_dict)
-            return True
+            body = f"{order_id}|{payment_id}".encode("utf-8")
+            generated_signature = hmac.new(
+                secret.encode("utf-8"),
+                body,
+                hashlib.sha256
+            ).hexdigest()
+            return hmac.compare_digest(generated_signature, str(signature))
         except Exception as e:
-            logger.error(f"Razorpay payment verification error: {e}")
+            logger.error("Razorpay signature verification error: %s", e)
             return False
 
     def verify_subscription_signature(

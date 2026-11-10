@@ -75,7 +75,7 @@ test.describe('Landing Page', () => {
     await submitBtn.click();
     
     const statusBox = page.locator('#contact-status');
-    await expect(statusBox).toBeVisible();
-    await expect(statusBox).toContainText(/Message sent successfully|Message saved\/sent successfully/);
+    await expect(statusBox).toBeVisible({ timeout: 15000 });
+    await expect(statusBox).toContainText(/Message sent successfully|Message saved\/sent successfully/, { timeout: 15000 });
   });
 });

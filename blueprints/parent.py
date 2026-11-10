@@ -18,7 +18,7 @@ bp = Blueprint('parent', __name__)
 @login_required
 def parent_dashboard():
 # Local import removed
-    print("DEBUG PARENT DASHBOARD: user=", current_user, "auth=", current_user.is_authenticated, "role=", getattr(current_user, 'role', None))
+
     if current_user.role not in ('parent', 'admin'):
         abort(403)
     
