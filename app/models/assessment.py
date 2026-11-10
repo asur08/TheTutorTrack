@@ -9,6 +9,7 @@ from app.extensions import db
 
 class TestRecord(db.Model):
     __tablename__ = "test_records"
+    __test__ = False
 
     id = db.Column(db.Integer, primary_key=True)
     student_id = db.Column(
@@ -22,6 +23,7 @@ class TestRecord(db.Model):
 
 class TestScore(db.Model):
     __tablename__ = "test_scores"
+    __test__ = False
 
     id = db.Column(db.Integer, primary_key=True)
     batch_id = db.Column(

@@ -189,19 +189,60 @@
 
       <!-- Form 4: Institute Login -->
       <div id="form-institute" class="hidden space-y-6">
-        <form action="{{ url_for('auth.login', next=next) }}" method="POST" class="space-y-4">
+        
+        <!-- Institute Join Code Banner & Lookup Section -->
+        <div class="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="institute_join_code" class="block text-[10px] font-extrabold text-slate-500 uppercase tracking-widest">
+              Institute Access Code <span class="font-normal text-slate-400 lowercase">(optional for faculty)</span>
+            </label>
+            <span id="code-status-pill" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full"></span>
+          </div>
+          
+          <div class="relative">
+            <input type="text" id="institute_join_code" maxlength="20"
+              class="w-full input-refined tracking-wider uppercase font-semibold text-slate-800"
+              placeholder="e.g. ANG-4K7M"
+              autocomplete="off" spellcheck="false" />
+            <button type="button" id="btn-clear-code" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+          </div>
+
+          <!-- Verified Institute Badge Card -->
+          <div id="verified-institute-card" class="hidden p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs flex-shrink-0" id="verified-inst-icon">
+              🏢
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <p id="verified-inst-name" class="text-xs font-bold text-emerald-950 truncate">Institute Name</p>
+                <span class="material-symbols-outlined text-[14px] text-emerald-600">verified</span>
+              </div>
+              <p id="verified-inst-address" class="text-[11px] text-emerald-700/80 truncate">Verified Campus</p>
+            </div>
+          </div>
+
+          <p id="institute-code-hint" class="text-[11px] text-slate-400 leading-snug">
+            Joining faculty? Enter your center's code to automatically link your classes. Coaching owners can leave blank to access their admin account.
+          </p>
+        </div>
+
+        <form action="{{ url_for('auth.login', next=next) }}" method="POST" class="space-y-4" id="form-institute-credentials">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="login_type" value="institute">
+          <input type="hidden" name="join_code" id="institute_hidden_join_code" value="">
+
           <div>
-            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Institute Admin Email</label>
-            <input type="email" name="username" class="w-full input-refined" placeholder="admin@institute.com" required/>
+            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1" id="label-institute-email">Admin or Faculty Email</label>
+            <input type="email" name="username" id="institute_username" class="w-full input-refined" placeholder="you@institute.com" required/>
           </div>
           <div>
             <div class="flex items-center justify-between mb-1.5 ml-1">
               <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Password</label>
               <a href="{{ url_for('auth.forgot_password') }}" class="text-[10px] font-bold text-primary hover:text-primary-dark">Forgot?</a>
             </div>
-            <input type="password" name="password" class="w-full input-refined" placeholder="••••••••" required/>
+            <input type="password" name="password" id="institute_password" class="w-full input-refined" placeholder="••••••••" required/>
           </div>
           <button type="submit" id="btn-login-institute" class="w-full btn-primary-refined mt-2">
             Sign In to Institute
@@ -225,7 +266,7 @@
         </a>
 
         <p class="text-center text-xs text-slate-500 mt-8">
-          Need an institute account? 
+          Setting up a coaching center or tuition academy? 
           <a href="{{ url_for('auth.signup', role='teacher', type='institute') }}" class="font-bold text-primary hover:underline">Register Center</a>
         </p>
       </div>
@@ -505,6 +546,108 @@ document.addEventListener('DOMContentLoaded', () => {
     switchTab('parent');
   } else if (activeTab === 'student') {
     switchTab('student');
+  }
+
+  // ── Institute Join Code Lookup & Branding flow ────────────────────────────
+  const instCodeInput = document.getElementById('institute_join_code');
+  const codeStatusPill = document.getElementById('code-status-pill');
+  const verifiedCard = document.getElementById('verified-institute-card');
+  const verifiedName = document.getElementById('verified-inst-name');
+  const verifiedAddr = document.getElementById('verified-inst-address');
+  const verifiedIcon = document.getElementById('verified-inst-icon');
+  const clearCodeBtn = document.getElementById('btn-clear-code');
+  const hiddenJoinCode = document.getElementById('institute_hidden_join_code');
+  const googleInstLink = document.getElementById('btn-google-institute');
+  const labelInstEmail = document.getElementById('label-institute-email');
+  const baseGoogleInstHref = googleInstLink ? googleInstLink.getAttribute('href') : '';
+
+  let lookupTimeout = null;
+
+  async function performInstituteLookup(code) {
+    code = (code || '').trim().toUpperCase();
+    if (!code) {
+      if (codeStatusPill) codeStatusPill.classList.add('hidden');
+      if (verifiedCard) verifiedCard.classList.add('hidden');
+      if (clearCodeBtn) clearCodeBtn.classList.add('hidden');
+      if (hiddenJoinCode) hiddenJoinCode.value = '';
+      if (googleInstLink) googleInstLink.setAttribute('href', baseGoogleInstHref);
+      if (labelInstEmail) labelInstEmail.textContent = 'Admin or Faculty Email';
+      return;
+    }
+
+    if (clearCodeBtn) clearCodeBtn.classList.remove('hidden');
+
+    try {
+      const res = await fetch(`/api/auth/institute/lookup?code=${encodeURIComponent(code)}`);
+      const data = await res.json();
+      if (res.ok && data.success && data.institute) {
+        if (codeStatusPill) {
+          codeStatusPill.textContent = 'Verified Center';
+          codeStatusPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+          codeStatusPill.classList.remove('hidden');
+        }
+        if (verifiedCard) {
+          if (verifiedName) verifiedName.textContent = data.institute.name;
+          if (verifiedAddr) verifiedAddr.textContent = data.institute.address || 'Active Verified Campus';
+          if (verifiedIcon) {
+            if (data.institute.logo_url) {
+              verifiedIcon.innerHTML = `<img src="${data.institute.logo_url}" class="w-full h-full object-cover rounded-lg" alt="Logo">`;
+            } else {
+              verifiedIcon.textContent = '🏢';
+            }
+          }
+          verifiedCard.classList.remove('hidden');
+        }
+        if (hiddenJoinCode) hiddenJoinCode.value = data.institute.join_code;
+        if (googleInstLink) {
+          const sep = baseGoogleInstHref.includes('?') ? '&' : '?';
+          googleInstLink.setAttribute('href', `${baseGoogleInstHref}${sep}join_code=${encodeURIComponent(data.institute.join_code)}`);
+        }
+        if (labelInstEmail) labelInstEmail.textContent = `Faculty Email (${data.institute.name})`;
+      } else {
+        if (codeStatusPill) {
+          codeStatusPill.textContent = 'Code Not Found';
+          codeStatusPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700';
+          codeStatusPill.classList.remove('hidden');
+        }
+        if (verifiedCard) verifiedCard.classList.add('hidden');
+        if (hiddenJoinCode) hiddenJoinCode.value = '';
+        if (googleInstLink) googleInstLink.setAttribute('href', baseGoogleInstHref);
+        if (labelInstEmail) labelInstEmail.textContent = 'Admin or Faculty Email';
+      }
+    } catch (e) {
+      console.warn('Institute lookup error:', e);
+    }
+  }
+
+  if (instCodeInput) {
+    instCodeInput.addEventListener('input', (e) => {
+      const val = e.target.value.toUpperCase();
+      e.target.value = val;
+      clearTimeout(lookupTimeout);
+      if (!val) {
+        performInstituteLookup('');
+      } else {
+        lookupTimeout = setTimeout(() => performInstituteLookup(val), 350);
+      }
+    });
+  }
+
+  if (clearCodeBtn) {
+    clearCodeBtn.addEventListener('click', () => {
+      if (instCodeInput) instCodeInput.value = '';
+      performInstituteLookup('');
+    });
+  }
+
+  // Auto-fill and switch tab if URL contains code, inst, or join_code
+  const initialCode = queryParams.get('code') || queryParams.get('inst') || queryParams.get('join_code');
+  if (initialCode) {
+    switchTab('institute');
+    if (instCodeInput) {
+      instCodeInput.value = initialCode.toUpperCase();
+      performInstituteLookup(initialCode);
+    }
   }
 
   // ── Parent OTP flow ──────────────────────────────────────────────────────

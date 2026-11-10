@@ -111,10 +111,17 @@
             </div>
             <div class="flex items-baseline justify-between border-t border-zinc-100 pt-4 mt-6">
                 <span class="text-lg font-black text-zinc-900">{{ info.price }}</span>
-                <button onclick="alert('Pricing triggers and Razorpay flow will follow in next deployment phases.');"
-                    class="h-9 px-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 text-zinc-700 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all active:scale-95">
+                {% if plan_id == 'enterprise' or info.price == 'Custom Pricing' %}
+                <a href="mailto:hello@thetutortrack.com?subject=TutorTrack%20Enterprise%20Plan%20Inquiry"
+                    class="h-9 px-4 bg-zinc-900 hover:bg-zinc-800 text-white text-[9px] font-black uppercase tracking-widest rounded-lg transition-all inline-flex items-center justify-center no-underline active:scale-95">
+                    Contact Sales
+                </a>
+                {% else %}
+                <a href="{{ url_for('auth.app_pricing', plan=plan_id) }}"
+                    class="h-9 px-4 bg-zinc-900 hover:bg-zinc-800 text-white text-[9px] font-black uppercase tracking-widest rounded-lg transition-all inline-flex items-center justify-center no-underline active:scale-95">
                     Select Plan
-                </button>
+                </a>
+                {% endif %}
             </div>
         </div>
         {% endif %}

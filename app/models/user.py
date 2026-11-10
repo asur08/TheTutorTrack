@@ -67,10 +67,10 @@ class User(UserMixin, db.Model):
 
     # Multi-Tenancy Columns
     primary_institute_id = db.Column(
-        db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL"), nullable=True
+        db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL", use_alter=True), nullable=True
     )
     institute_admin_of = db.Column(
-        db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL"), nullable=True
+        db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL", use_alter=True), nullable=True
     )
 
     # Relationships

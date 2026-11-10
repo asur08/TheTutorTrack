@@ -105,12 +105,30 @@
 
       {% set role = request.args.get('role', 'teacher') %}
       {% set plan = request.args.get('plan', '') %}
+      {% set signup_type = request.args.get('type', '') %}
       
       <!-- Heading -->
       <div class="mb-6">
-        <h2 class="text-2xl font-bold text-slate-900 tracking-tight mb-1">Create account</h2>
-        <p class="text-sm text-slate-500">Start tracking student performance today.</p>
+        <h2 class="text-2xl font-bold text-slate-900 tracking-tight mb-1">
+          {% if signup_type == 'institute' %}Register Institute{% else %}Create account{% endif %}
+        </h2>
+        <p class="text-sm text-slate-500">
+          {% if signup_type == 'institute' %}Set up your coaching center or tuition academy.{% else %}Start tracking student performance today.{% endif %}
+        </p>
       </div>
+
+      <!-- Institute Registration Banner -->
+      {% if signup_type == 'institute' %}
+      <div class="mb-5 p-4 rounded-xl border border-sky-100 bg-sky-50/70 flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-sky-100 flex items-center justify-center flex-shrink-0 text-sky-700">
+          <span class="material-symbols-outlined text-[20px]">corporate_fare</span>
+        </div>
+        <div>
+          <p class="text-xs font-extrabold text-sky-900 uppercase tracking-wider">Coaching Center &amp; Academy Portal</p>
+          <p class="text-[11px] text-sky-700/80 font-medium">Create your administrative hub, invite faculty, and centralize student rosters.</p>
+        </div>
+      </div>
+      {% endif %}
 
       <!-- Plan specific alert banner if coming from pricing -->
       {% if plan %}
@@ -127,6 +145,9 @@
 
       <form action="{{ url_for('auth.signup', plan=plan) }}" method="POST" class="space-y-4" id="signup-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if signup_type == 'institute' %}
+        <input type="hidden" name="is_institute" value="true">
+        {% endif %}
 
         <!-- Full Name -->
         <div>

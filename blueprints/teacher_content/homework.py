@@ -25,6 +25,7 @@ from app import (
     StudentProfile, StudentRoster, db, send_smart_email, supabase_client,
 )
 from app.helpers import safe_commit
+from app.services import DataScopingService
 
 from . import bp, logger
 
@@ -101,35 +102,8 @@ def homework_and_assignments():
     if current_user.role != 'teacher':
         abort(403)
 
-    courses = CourseClass.query.filter(
-        db.cast(CourseClass.user_id, db.String) == str(current_user.id)
-    ).all()
+    courses = DataScopingService.scope_courses(current_user).all()
     batch_ids = [b.id for c in courses for b in c.batches]
-
-    # Auto-cleanup: remove homework older than 30 days
-    from datetime import date, timedelta
-    thirty_days_ago = date.today() - timedelta(days=30)
-    old_hws = Homework.query.filter(Homework.due_date <= thirty_days_ago).all()
-    for old in old_hws:
-        if old.file_hash:
-            other = Homework.query.filter(
-                Homework.file_hash == old.file_hash, Homework.id != old.id
-            ).first()
-            if not other and supabase_client:
-                try:
-                    import re
-                    match = re.search(r'homework-materials/([^?]+)', old.resource_url or '')
-                    if match:
-                        supa_path = match.group(1)
-                        supabase_client.storage.from_(
-                            current_app.config['SUPABASE_HOMEWORK_BUCKET']
-                        ).remove([supa_path])
-                except Exception:
-                    pass
-        HomeworkStatus.query.filter_by(homework_id=old.id).delete()
-        db.session.delete(old)
-    if old_hws:
-        safe_commit()  # non-blocking cleanup
 
     if request.method == 'POST':
         batch_id = request.form.get('batch_id')
@@ -144,7 +118,7 @@ def homework_and_assignments():
 
         batch = Batch.query.get_or_404(batch_id)
         course = CourseClass.query.get_or_404(batch.course_class_id)
-        if str(course.user_id) != str(current_user.id):
+        if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
             abort(403)
 
         try:
@@ -199,7 +173,7 @@ def homework_and_assignments():
 def create_homework(batch_id):
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if str(course.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
         abort(403)
 
     title = request.form.get('title', '').strip()
@@ -275,7 +249,7 @@ def api_create_homework():
 
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if str(course.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
         return jsonify({"error": "Unauthorized"}), 403
 
     try:

@@ -35,11 +35,12 @@ def test_homework_creation_and_listing(client, db):
         assert b'Homework' in resp.data
 
         # POST New Homework
+        target_due_date = datetime.date.today() + datetime.timedelta(days=7)
         data = {
             'batch_id': str(batch.id),
             'title': 'Test Problem Solving',
             'description': 'Solve these algebraic equations.',
-            'due_date': '2026-06-01',
+            'due_date': target_due_date.strftime('%Y-%m-%d'),
             'topic_name': 'Algebra'
         }
         post_resp = client.post('/homework', data=data, follow_redirects=True)
@@ -51,7 +52,7 @@ def test_homework_creation_and_listing(client, db):
         assert hw is not None
         assert hw.topic_name == 'Algebra'
         assert hw.description == 'Solve these algebraic equations.'
-        assert hw.due_date == datetime.date(2026, 6, 1)
+        assert hw.due_date == target_due_date
 
         print("All homework and assignments tests passed successfully.")
 

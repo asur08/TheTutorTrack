@@ -16,9 +16,10 @@ from flask import (
 from flask_login import current_user, login_required
 
 from app import (
-    Attendance, Batch, ClassSession, StudentProfile, Topic, db,
+    Attendance, Batch, ClassSession, CourseClass, StudentProfile, Topic, db,
 )
 from app.helpers import safe_commit, safe_int
+from app.services import DataScopingService
 
 from . import bp
 
@@ -27,7 +28,7 @@ from . import bp
 @login_required
 def create_session(batch_id):
     batch = Batch.query.get_or_404(batch_id)
-    if str(batch.course_class.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, CourseClass, batch.course_class_id):
         abort(403)
 
     date_str = request.form.get('session_date', '').strip()
@@ -55,7 +56,7 @@ def create_session(batch_id):
 def take_attendance(session_id):
     cs = ClassSession.query.get_or_404(session_id)
     batch = cs.batch
-    if str(batch.course_class.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, CourseClass, batch.course_class_id):
         abort(403)
 
     students = (
@@ -114,7 +115,7 @@ def save_attendance():
     cs = ClassSession.query.get_or_404(session_id)
     batch = cs.batch
 
-    if str(batch.course_class.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, CourseClass, batch.course_class_id):
         abort(403)
 
     if topic_id:

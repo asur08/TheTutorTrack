@@ -153,7 +153,8 @@ def create_subscription():
     # Map internal plan types to Razorpay Plan IDs (should be in config/env)
     plan_mapping = {
         "pro": current_app.config.get('RAZORPAY_PLAN_PRO') or os.environ.get('RAZORPAY_PLAN_PRO', 'plan_placeholder_pro'),
-        "center": current_app.config.get('RAZORPAY_PLAN_CENTER') or os.environ.get('RAZORPAY_PLAN_CENTER', 'plan_placeholder_center')
+        "center": current_app.config.get('RAZORPAY_PLAN_CENTER') or os.environ.get('RAZORPAY_PLAN_CENTER', 'plan_placeholder_center'),
+        "institute": current_app.config.get('RAZORPAY_PLAN_INSTITUTE') or os.environ.get('RAZORPAY_PLAN_INSTITUTE', 'plan_placeholder_institute')
     }
     
     plan_id = plan_mapping.get(plan_type)
@@ -166,7 +167,7 @@ def create_subscription():
         "plan_type": plan_type
     }
     
-    subscription = payment_service.create_subscription(plan_id, notes=notes, trial_days=60)
+    subscription = payment_service.create_subscription(plan_id, notes=notes, trial_days=14)
     
     if not subscription:
         return jsonify({"error": "Failed to create subscription"}), 500
@@ -245,6 +246,28 @@ def razorpay_webhook():
         event = request.get_json(force=True) or {}
         event_type = event.get("event")
 
+        # Handle subscription lifecycle events (authenticated, activated, charged)
+        if event_type in ("subscription.authenticated", "subscription.activated", "subscription.charged"):
+            sub_entity = event.get("payload", {}).get("subscription", {}).get("entity", {})
+            sub_id = sub_entity.get("id")
+            notes = sub_entity.get("notes", {})
+            user_id = notes.get("user_id")
+            plan_type = notes.get("plan_type", "pro")
+            if user_id:
+                user = db.session.get(User, int(user_id))
+                if user:
+                    from app.plan_limits import activate_plan
+                    activate_plan(user, plan_type)
+                    user.account_status = 'active'
+                    if safe_commit():
+                        logger.info(
+                            "Razorpay webhook: activated subscription %s for user %s (plan=%s)",
+                            sub_id, user_id, plan_type
+                        )
+                    else:
+                        logger.error("Razorpay webhook: DB commit failed for user subscription %s", user_id)
+            return jsonify({"status": "ok"}), 200
+
         if event_type not in ("payment.captured", "order.paid"):
             # Accept but ignore events we don't handle
             return jsonify({"status": "ok", "reason": f"event {event_type!r} not handled"}), 200
@@ -289,6 +312,18 @@ def razorpay_webhook():
             if child and not child.has_deep_insight:
                 child.has_deep_insight = True
                 safe_commit()
+
+        elif payment_type == "subscription_upgrade":
+            user_id = notes.get("user_id")
+            plan_type = notes.get("plan_type", "pro")
+            if user_id:
+                user = db.session.get(User, int(user_id))
+                if user:
+                    from app.plan_limits import activate_plan
+                    activate_plan(user, plan_type)
+                    user.account_status = 'active'
+                    safe_commit()
+                    logger.info("Razorpay webhook: upgraded plan to %s for user %s", plan_type, user_id)
 
         return jsonify({"status": "ok"}), 200
 

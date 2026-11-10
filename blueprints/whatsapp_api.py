@@ -379,13 +379,13 @@ def whatsapp_webhook():
             f"Perfect! You are all set. 🎉\n\n"
             f"Your parent account has been linked to {email}.\n\n"
             f"Here is {state.student_name}'s Family Access Code: *{family_code}*.\n"
-            f"They can use this code to log in at tutortrack.ai/login.\n\n"
+            f"They can use this code to log in at https://thetutortrack.com/login.\n\n"
             f"If you ever have questions, you can just reply to this chat!"
         )
         return jsonify({'status': 'ok'}), 200
 
     elif state.step == 'COMPLETED':
-        _reply_whatsapp(from_number, "You've already completed the setup! Log in at tutortrack.ai/login to see your dashboard.")
+        _reply_whatsapp(from_number, "You've already completed the setup! Log in at https://thetutortrack.com/login to see your dashboard.")
         return jsonify({'status': 'ok'}), 200
 
     return jsonify({'status': 'ok'}), 200

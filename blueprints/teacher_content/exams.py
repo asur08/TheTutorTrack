@@ -21,6 +21,7 @@ from app import (
 )
 from app.decorators import require_ai_credits as _require_ai_credits
 from app.helpers import safe_commit
+from app.services import DataScopingService
 
 from . import bp
 
@@ -30,7 +31,7 @@ from . import bp
 def create_exam(batch_id):
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if str(course.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
         abort(403)
 
     name = request.form.get('name', '').strip()
@@ -59,7 +60,7 @@ def create_exam(batch_id):
 def grade_exam(batch_id, exam_id):
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if str(course.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
         abort(403)
 
     exam = Exam.query.get_or_404(exam_id)
@@ -117,7 +118,7 @@ def grade_exam(batch_id, exam_id):
 def draft_batch_analysis(batch_id, exam_id):
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if str(course.user_id) != str(current_user.id):
+    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
         abort(403)
 
     exam = Exam.query.get_or_404(exam_id)

@@ -1,63 +1,104 @@
 {% extends "base_public.html" %}
 
-{% block title %}Refund & Cancellation — TutorTrack AI{% endblock %}
+{% block title %}Pricing, Refund & Cancellation Policy — TutorTrack AI{% endblock %}
 
 {% block content %}
 <div class="max-w-4xl mx-auto py-32 md:py-48 px-6">
   <div class="mb-16">
-    <h1 class="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-4">Refund & Cancellation</h1>
-    <p class="text-slate-500 font-medium">Last updated: May 15, 2026</p>
+    <h1 class="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-4">Pricing, Refund &amp; Cancellation Policy</h1>
+    <p class="text-slate-500 font-medium">Last updated: November 8, 2026</p>
   </div>
 
   <div class="prose prose-slate max-w-none space-y-12 text-slate-600 leading-relaxed">
     <section class="space-y-4">
-      <h2 class="text-2xl font-bold text-slate-900">1. Trial Period</h2>
+      <h2 class="text-2xl font-bold text-slate-900">1. Free Tier &amp; 14-Day Free Trial</h2>
       <p>
-        At TutorTrack AI, we want to ensure our platform is the perfect fit for your tutoring business. We offer a <strong>30-Day Free Trial</strong> for all new teacher accounts. During this period, you have full access to all premium features without any billing.
+        At TutorTrack AI, we want to ensure our platform is the perfect fit for your teaching workflow before you pay anything:
       </p>
-    </section>
-
-    <section class="space-y-4">
-      <h2 class="text-2xl font-bold text-slate-900">2. Subscription Billing</h2>
-      <p>
-        After the 30-day trial period, your account will be transitioned to a paid subscription based on your usage. Billing is calculated based on the number of active student enrollments on the 7th of each month.
-      </p>
-    </section>
-
-    <section class="space-y-4">
-      <h2 class="text-2xl font-bold text-slate-900">3. Cancellation Policy</h2>
-      <p>
-        You can cancel your subscription at any time through the billing dashboard. Upon cancellation:
-      </p>
-      <ul class="list-disc pl-6 space-y-2">
-        <li>Your account will remain active until the end of the current billing cycle.</li>
-        <li>No further charges will be applied after the current cycle ends.</li>
-        <li>Your data will be retained for 30 days to allow for export before permanent deletion.</li>
+      <ul class="list-disc pl-6 space-y-2 text-sm">
+        <li><strong>Starter Tier (Free Forever):</strong> Individual tutors with up to 10 students can use TutorTrack AI completely free without time limits or credit card requirements.</li>
+        <li><strong>14-Day Free Trial on Paid Plans:</strong> When upgrading to a Pro, Center, or Institute plan, you receive a 14-day free trial with full access to AI Quest Maps, WhatsApp notifications, and automated reporting.</li>
       </ul>
     </section>
 
     <section class="space-y-4">
-      <h2 class="text-2xl font-bold text-slate-900">4. Refund Policy</h2>
-      <div class="bg-amber-50 p-8 rounded-[2rem] border border-amber-100">
-        <h3 class="font-bold text-slate-900 mb-4 text-xl">Important Note</h3>
-        <p class="text-sm">
-            Given the extended 30-day trial period provided to evaluate the platform, TutorTrack AI <strong>does not offer refunds</strong> for subscription fees once a billing cycle has commenced. 
+      <h2 class="text-2xl font-bold text-slate-900">2. Platform Subscription Pricing</h2>
+      <p>
+        Platform access for educators and institutions is billed on a transparent flat-rate basis (monthly or annual billing) as detailed on our <a href="/pricing" class="text-primary font-bold hover:underline">Pricing Page</a>:
+      </p>
+      <div class="grid sm:grid-cols-3 gap-4 not-prose my-6">
+        <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Pro Plan</p>
+          <p class="text-xl font-extrabold text-slate-900 mt-1">₹499 <span class="text-xs font-normal text-slate-500">/mo</span></p>
+          <p class="text-xs text-slate-500 mt-2">Up to 60 students, unlimited batches, AI Quest reports.</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Center Plan</p>
+          <p class="text-xl font-extrabold text-slate-900 mt-1">₹1,499 <span class="text-xs font-normal text-slate-500">/mo</span></p>
+          <p class="text-xs text-slate-500 mt-2">Up to 250 students, 5 faculty accounts, custom branding.</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Institute Plan</p>
+          <p class="text-xl font-extrabold text-slate-900 mt-1">₹2,999 <span class="text-xs font-normal text-slate-500">/mo</span></p>
+          <p class="text-xs text-slate-500 mt-2">Up to 1,000 students, 20 faculty accounts, priority support.</p>
+        </div>
+      </div>
+      <p class="text-sm text-slate-500">
+        Payments for platform plans and AI credit top-ups are processed securely via UPI, Netbanking, Debit/Credit Cards, or Razorpay.
+      </p>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-2xl font-bold text-slate-900">3. 7-Day Money-Back Guarantee (Refund Policy)</h2>
+      <div class="bg-emerald-50/80 p-8 rounded-3xl border border-emerald-200/80">
+        <h3 class="font-bold text-emerald-950 mb-3 text-lg flex items-center gap-2">
+          <span class="material-symbols-outlined text-emerald-600">verified</span> 7-Day Hassle-Free Refund
+        </h3>
+        <p class="text-sm text-emerald-900/90 leading-relaxed">
+          If you upgrade to any paid TutorTrack AI subscription plan and are not completely satisfied with our service, you are entitled to a <strong>100% full refund</strong> within <strong>7 days</strong> of your initial payment.
         </p>
-        <p class="text-sm mt-4">
-            If you believe there has been a billing error or unauthorized charge, please contact us immediately.
-        </p>
+        <ul class="list-disc pl-6 space-y-1.5 text-xs text-emerald-900/80 mt-4">
+          <li>To request a refund, simply email <a href="mailto:support@thetutortrack.com" class="font-bold underline">support@thetutortrack.com</a> or message our support phone with your registered email and payment ID.</li>
+          <li>Refunds are approved and initiated within <strong>24 to 48 hours</strong>.</li>
+          <li>The refund amount will be credited back to your original payment method (Bank Account, UPI, or Card via Razorpay) within <strong>5 to 7 business days</strong> as per standard banking processing times.</li>
+        </ul>
       </div>
     </section>
 
     <section class="space-y-4">
-      <h2 class="text-2xl font-bold text-slate-900">5. Contact for Support</h2>
+      <h2 class="text-2xl font-bold text-slate-900">4. Cancellation Policy</h2>
       <p>
-        For any questions regarding billing or cancellations, please reach out to our Kochi-based support team at:
-        <br><br>
-        <strong>Email:</strong> <a href="mailto:support@thetutortrack.com" class="text-primary font-bold hover:underline">support@thetutortrack.com</a>
-        <br>
-        <strong>Address:</strong> TutorTrack AI, Infopark Phase 2, Kochi, Kerala, 682030
+        You can cancel your subscription at any time with zero lock-in contracts:
       </p>
+      <ul class="list-disc pl-6 space-y-2 text-sm">
+        <li><strong>Self-Service:</strong> You can cancel directly from your Dashboard under <em>Settings &gt; Billing</em>.</li>
+        <li><strong>Access Retention:</strong> Upon cancellation, your account remains active with full premium features until the end of your prepaid billing period.</li>
+        <li><strong>No Future Charges:</strong> No subsequent renewal charges will ever be made after cancellation.</li>
+        <li><strong>Data Safety:</strong> Your student rosters, quest maps, and attendance data are safely preserved for 30 days after cycle expiry to allow you to re-activate or export your data.</li>
+      </ul>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-2xl font-bold text-slate-900">5. Student Tuition Fees Notice</h2>
+      <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-sm">
+        <p class="font-bold text-slate-900 mb-1">Important Clarification on Tuition Fees:</p>
+        <p class="text-slate-600">
+          Student tuition fees are paid by parents directly to the respective tutor or coaching center via their private UPI ID. TutorTrack AI is a technology management platform and <strong>does not act as an escrow agent or payment intermediary for tuition fees</strong>. Any fee dispute, waiver, or tuition refund is solely governed by the agreement between the parent/student and the tutor/academy.
+        </p>
+      </div>
+    </section>
+
+    <section class="space-y-4 pt-4 border-t border-slate-200">
+      <h2 class="text-2xl font-bold text-slate-900">6. Customer Support &amp; Billing Inquiries</h2>
+      <p class="text-sm">
+        For any billing queries, invoice requests, or refund assistance, contact our dedicated support desk:
+      </p>
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 text-sm space-y-2 not-prose">
+        <p><strong>Entity:</strong> TutorTrack AI (Anand Suresh, MSME Registered)</p>
+        <p><strong>Support Email:</strong> <a href="mailto:support@thetutortrack.com" class="text-primary font-bold hover:underline">support@thetutortrack.com</a></p>
+        <p><strong>Support Phone &amp; WhatsApp:</strong> <a href="tel:+919846000000" class="text-slate-800 font-bold hover:text-primary">+91 98460 00000</a> (Mon–Sat, 9:00 AM – 6:00 PM IST)</p>
+        <p><strong>Operating Address:</strong> TutorTrack AI, Infopark Phase 2, Kakkanad, Kochi, Kerala, 682030, India</p>
+      </div>
     </section>
   </div>
 </div>

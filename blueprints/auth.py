@@ -490,10 +490,32 @@ def verify(user_id):
     return render_template('verify.html', user_id=user_id)
 
 
+@bp.route('/api/auth/institute/lookup', methods=['GET'])
+def api_institute_lookup():
+    """Lookup an active institute by join_code for institutional login branding."""
+    from app.models import Institute
+    code = request.args.get('code', '').strip().upper()
+    if not code:
+        return jsonify({'success': False, 'error': 'Code is required'}), 400
+    inst = Institute.query.filter_by(join_code=code).first()
+    if not inst or not inst.is_active:
+        return jsonify({'success': False, 'error': 'Institute not found or inactive'}), 404
+    return jsonify({
+        'success': True,
+        'institute': {
+            'id': inst.id,
+            'name': inst.name,
+            'logo_url': inst.logo_url,
+            'address': inst.address,
+            'join_code': inst.join_code,
+        }
+    }), 200
+
+
 @bp.route('/login', methods=['GET', 'POST'])
 @limiter.limit("10 per minute")
 def login():
-    """Email/password and student-PIN login. Rate-limits attached at registration."""
+    """Email/password, institute, and student-PIN login. Rate-limits attached at registration."""
     from app import User, StudentProfile, is_safe_url
 
     if current_user.is_authenticated:
@@ -580,6 +602,17 @@ def login():
                 return redirect(url_for('auth.login'))
 
         login_user(user)
+
+        # If join code is provided during login, attach teacher to the institute
+        join_code = request.form.get('join_code', '').strip().upper() or request.args.get('join_code', '').strip().upper()
+        if join_code and user.role in ('teacher', 'admin'):
+            try:
+                from app.services import InstituteService
+                accepted, join_msg = InstituteService.accept_join_code(join_code, user.id)
+                if accepted:
+                    flash(f'Successfully joined institute! {join_msg}', 'success')
+            except Exception as jc_err:
+                log.warning("join_code accept during login failed: %s", jc_err)
     except Exception as e:
         log.error(f"Login session creation failed for user {user.id}: {e}")
         flash('Login failed due to a server error. Please try again.', 'error')
@@ -1013,6 +1046,20 @@ def onboarding():
                         pass
                         
                     current_user.avatar_url = f"/static/uploads/avatars/{new_filename}"
+
+        # If user specified an institute name or registered as institute type, create Institute
+        is_institute_account = request.form.get('is_institute') == 'true' or request.args.get('type') == 'institute'
+        if (is_institute_account or institute_name) and not current_user.institute_admin_of:
+            try:
+                from app.services import InstituteService
+                inst = InstituteService.create_institute(
+                    name=institute_name or f"{current_user.display_name or 'Teacher'}'s Academy",
+                    admin_user_id=current_user.id
+                )
+                current_user.primary_institute_id = inst.id
+                current_user.institute_admin_of = inst.id
+            except Exception as inst_err:
+                log.warning("Institute creation during onboarding: %s", inst_err)
 
         current_user.has_completed_profile_onboarding = True
         

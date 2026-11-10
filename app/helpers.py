@@ -298,22 +298,29 @@ def safe_commit(
     """Wrap ``db.session.commit()`` in try/except with rollback.
 
     Returns ``True`` on success, ``False`` on failure.
-    Flashes *success_msg* (if given) on success and *error_msg* on failure.
+    Flashes *success_msg* (if given) on success and *error_msg* on failure for HTML pages.
     """
     from app import db
-    from flask import flash
+    from flask import flash, has_request_context, request
     import logging as _logging
 
     _log = logger or _logging.getLogger(__name__)
+    should_flash = False
+    if has_request_context():
+        path = getattr(request, 'path', '') or ''
+        is_api = path.startswith('/api/') or path.startswith('/whatsapp') or getattr(request, 'is_json', False)
+        should_flash = not is_api
+
     try:
         db.session.commit()
-        if success_msg:
+        if success_msg and should_flash:
             flash(success_msg, "success")
         return True
     except Exception as exc:
         db.session.rollback()
         _log.exception("DB commit failed: %s", exc)
-        flash(error_msg, "error")
+        if error_msg and should_flash:
+            flash(error_msg, "error")
         return False
 
 

@@ -200,6 +200,12 @@ def create_app(test_config=None):
     app.config['ALLOWED_UPLOAD_EXTENSIONS'] = {'.pdf', '.doc', '.docx', '.ppt', '.pptx',
                                                '.xls', '.xlsx', '.png', '.jpg', '.jpeg',
                                                '.gif', '.webp', '.txt', '.csv', '.zip'}
+    app.config['SUPABASE_HOMEWORK_BUCKET'] = os.environ.get('SUPABASE_HOMEWORK_BUCKET', 'homework-materials')
+    app.config['RATELIMIT_STORAGE_URI'] = (
+        os.environ.get('RATELIMIT_STORAGE_URI')
+        or os.environ.get('REDIS_URL')
+        or 'memory://'
+    )
     app.config['UPLOAD_FOLDER'] = os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         "instance", "uploads"
@@ -243,6 +249,7 @@ def create_app(test_config=None):
                 "https://cdn.jsdelivr.net",
                 "https://us-assets.i.posthog.com",
                 "https://browser.sentry-cdn.com",
+                "https://checkout.razorpay.com",
             ],
             'style-src': [
                 "'self'",
@@ -262,8 +269,15 @@ def create_app(test_config=None):
                 "https://generativelanguage.googleapis.com",
                 "https://us.i.posthog.com",
                 "https://unpkg.com",
+                "https://api.razorpay.com",
+                "https://lumberjack.razorpay.com",
             ],
-            'frame-src': ["'self'", "https://accounts.google.com"],
+            'frame-src': [
+                "'self'",
+                "https://accounts.google.com",
+                "https://api.razorpay.com",
+                "https://checkout.razorpay.com",
+            ],
             'object-src': "'none'",
             'base-uri': "'self'",
         }

@@ -43,3 +43,8 @@ tutortrack.db
 scratch/*.db
 auth_flow.log
 auth_debug.log
+
+# Unrelated local projects
+civilclaim/
+tutortrack.db-shm
+tutortrack.db-wal
