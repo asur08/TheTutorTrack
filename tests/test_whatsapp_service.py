@@ -10,7 +10,10 @@ def test_clean_phone():
     assert svc.clean_phone("+1 (555) 123-4567") == "15551234567"
 
 
-def test_mock_template_dispatch():
+def test_mock_template_dispatch(monkeypatch):
+    monkeypatch.delenv("GUPSHUP_API_KEY", raising=False)
+    monkeypatch.delenv("GUPSHUP_APP_NAME", raising=False)
+    monkeypatch.delenv("GUPSHUP_SOURCE_NUMBER", raising=False)
     svc = WhatsAppService()
     assert svc.is_configured is False
     # In mock mode, should log and return True safely

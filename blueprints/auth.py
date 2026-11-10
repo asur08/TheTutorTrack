@@ -239,6 +239,7 @@ def reset_password(token):
             return redirect(url_for('auth.login'))
         user.password_hash = generate_password_hash(
             new_password, method='pbkdf2:sha256')
+        user.session_token = secrets.token_hex(16)
         if not safe_commit('Password updated successfully. Please sign in.'):
             return render_template('reset_password.html', token=token)
         return redirect(url_for('auth.login'))
@@ -538,6 +539,32 @@ def login():
             session.clear()
             session['student_profile_id'] = sp.id
             session['student_profile_name'] = sp.name
+
+            # Ensure dynamic student user is loaded or initialized so @login_required routes pass
+            student_username = f"student_{sp.id}@thetutortrack.com"
+            student_user = User.query.filter_by(username=student_username).first()
+            if not student_user and sp.student_user_id:
+                student_user = db.session.get(User, sp.student_user_id)
+            if not student_user:
+                import os
+                student_user = User(
+                    username=student_username,
+                    password_hash=generate_password_hash(os.urandom(16).hex()),
+                    role='student',
+                    is_verified=True,
+                    is_approved=True,
+                    display_name=sp.name,
+                    linked_teacher_id=sp.batch.course_class.user_id if sp.batch and sp.batch.course_class else None,
+                    linked_batch_id=sp.batch_id,
+                    student_code=sp.family_access_code,
+                )
+                db.session.add(student_user)
+                safe_commit()
+            if student_user:
+                if sp.student_user_id != student_user.id:
+                    sp.student_user_id = student_user.id
+                    safe_commit()
+                login_user(student_user)
             return redirect(url_for('student.student_home'))
         flash('Invalid family code or PIN.', 'error')
         return redirect(url_for('auth.login'))
@@ -833,6 +860,7 @@ def auth_google_callback():
 # ---------------------------------------------------------------------------
 
 @bp.route('/api/auth/student/login', methods=['POST'])
+@limiter.limit("5 per minute; 20 per hour")
 def api_student_login():
     from app import db, StudentProfile, User
     import jwt
@@ -921,8 +949,8 @@ def api_student_login():
             return jsonify({'error': 'Failed to initialize student session. Please try again.'}), 500
 
     # Ensure profile is linked to this user for standard features
-    if selected_profile.parent_id != student_user.id:
-        selected_profile.parent_id = student_user.id
+    if selected_profile.student_user_id != student_user.id:
+        selected_profile.student_user_id = student_user.id
         if not safe_commit():
             return jsonify({'error': 'Database error linking student profile.'}), 500
 

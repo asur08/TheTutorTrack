@@ -462,3 +462,41 @@ def run_schema_guards(app):
         _ensure_student_access_token(app)
         _ensure_institute_and_missing_columns(app)
         _ensure_profile_onboarding_columns(app)
+        _ensure_student_user_id_and_session_token(app)
+
+
+def _ensure_student_user_id_and_session_token(app):
+    """Idempotent runtime guard: ensure `student_user_id` on `student_profiles` and `session_token` on `users`."""
+    try:
+        from sqlalchemy import inspect, text
+        insp = inspect(db.engine)
+        existing_tables = set(insp.get_table_names())
+        dialect = db.engine.dialect.name
+
+        if 'student_profiles' in existing_tables:
+            cols = {c['name'] for c in insp.get_columns('student_profiles')}
+            if 'student_user_id' not in cols:
+                try:
+                    with db.engine.begin() as conn:
+                        if dialect == 'postgresql':
+                            conn.execute(text("ALTER TABLE student_profiles ADD COLUMN IF NOT EXISTS student_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL"))
+                        else:
+                            conn.execute(text("ALTER TABLE student_profiles ADD COLUMN student_user_id INTEGER"))
+                    app.logger.warning("[schema-guard] Added missing column student_profiles.student_user_id.")
+                except Exception as ddl_err:
+                    app.logger.error("[schema-guard] Failed to add student_profiles.student_user_id: %s", ddl_err)
+
+        if 'users' in existing_tables:
+            cols = {c['name'] for c in insp.get_columns('users')}
+            if 'session_token' not in cols:
+                try:
+                    with db.engine.begin() as conn:
+                        if dialect == 'postgresql':
+                            conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS session_token VARCHAR(64)"))
+                        else:
+                            conn.execute(text("ALTER TABLE users ADD COLUMN session_token VARCHAR(64)"))
+                    app.logger.warning("[schema-guard] Added missing column users.session_token.")
+                except Exception as ddl_err:
+                    app.logger.error("[schema-guard] Failed to add users.session_token: %s", ddl_err)
+    except Exception as e:
+        app.logger.error("[schema-guard] Skipped student_user_id / session_token guard: %s", e)

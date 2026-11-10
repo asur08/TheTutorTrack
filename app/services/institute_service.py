@@ -184,6 +184,16 @@ class InstituteService:
         if not inv:
             return False, "Invitation not found"
 
+        user = db.session.get(User, user_id)
+        if not user:
+            return False, "User not found"
+
+        if user.role not in ("teacher", "admin"):
+            return False, "Only teachers can join an institute."
+
+        if user.username.lower() != inv.email.lower():
+            return False, f"This invitation was issued to {inv.email}, not {user.username}."
+
         now = datetime.datetime.now(datetime.UTC)
         if inv.expires_at.replace(tzinfo=datetime.UTC) < now:
             db.session.delete(inv)
@@ -209,19 +219,26 @@ class InstituteService:
         db.session.add(membership)
 
         # Set user's primary institute if not set
-        user = db.session.get(User, user_id)
-        if user and user.primary_institute_id is None:
+        if user.primary_institute_id is None:
             user.primary_institute_id = inv.institute_id
 
         # Delete invitation
         db.session.delete(inv)
         db.session.commit()
         return True, "Invitation accepted successfully"
+
     @staticmethod
     def accept_join_code(join_code: str, user_id: int) -> tuple[bool, str]:
         """Validate join code and map the teacher directly to the institute."""
         if not join_code:
             return False, "Join code is required."
+
+        user = db.session.get(User, user_id)
+        if not user:
+            return False, "User not found"
+
+        if user.role not in ("teacher", "admin"):
+            return False, "Only teachers can join an institute."
         
         inst = Institute.query.filter_by(join_code=join_code.strip().upper()).first()
         if not inst:
@@ -247,8 +264,7 @@ class InstituteService:
         db.session.add(membership)
 
         # Set user's primary institute if not set
-        user = db.session.get(User, user_id)
-        if user and user.primary_institute_id is None:
+        if user.primary_institute_id is None:
             user.primary_institute_id = inst.id
 
         db.session.commit()

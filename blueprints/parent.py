@@ -9,6 +9,7 @@ from flask_login import login_required, current_user
 
 from app import Attendance, ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, ParentInteraction, db
 from app.helpers import safe_commit  # noqa: E402
+from app.extensions import limiter
 from services.ai_service import call_gemini, AIUnavailableError
 
 bp = Blueprint('parent', __name__)
@@ -17,6 +18,7 @@ bp = Blueprint('parent', __name__)
 @login_required
 def parent_dashboard():
 # Local import removed
+    print("DEBUG PARENT DASHBOARD: user=", current_user, "auth=", current_user.is_authenticated, "role=", getattr(current_user, 'role', None))
     if current_user.role not in ('parent', 'admin'):
         abort(403)
     
@@ -139,6 +141,7 @@ def unlock_insight(student_id):
 
 @bp.route('/parent/student/<int:student_id>/interact', methods=['POST'])
 @login_required
+@limiter.limit("10 per minute; 50 per hour")
 def parent_interact(student_id):
     if current_user.role not in ('parent', 'admin'):
         abort(403)
@@ -180,6 +183,8 @@ def parent_radar_data():
 # Local import removed
     if current_user.role not in ('parent', 'admin'):
         return jsonify({"error": "Unauthorized"}), 403
+    if current_user.role == 'parent' and not getattr(current_user, 'consent_granted', False):
+        return jsonify({"error": "DPDP parental consent required"}), 403
     student_id = request.args.get('student_id', type=int)
     if not student_id:
         return jsonify({"error": "student_id required"}), 400

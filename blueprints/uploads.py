@@ -62,6 +62,14 @@ def _user_may_access(category: str, filename: str) -> bool:
             ).first()
             return enrolled is not None
 
+        if role == "parent":
+            from app.models.student import StudentProfile
+            child = StudentProfile.query.filter(
+                StudentProfile.parent_id == current_user.id,
+                StudentProfile.batch_id == batch.id,
+            ).first()
+            return child is not None
+
     elif category == "study_materials":
         from app.models.course import CourseClass, Enrollment
         from app.models.misc import StudyResource
@@ -86,6 +94,16 @@ def _user_may_access(category: str, filename: str) -> bool:
                 class_id=course.id,
             ).first()
             return enrolled is not None
+
+        if role == "parent":
+            from app.models.student import StudentProfile
+            batch_ids = [b.id for b in course.batches]
+            if batch_ids:
+                child = StudentProfile.query.filter(
+                    StudentProfile.parent_id == current_user.id,
+                    StudentProfile.batch_id.in_(batch_ids),
+                ).first()
+                return child is not None
 
     return False
 

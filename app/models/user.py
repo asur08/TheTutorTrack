@@ -46,6 +46,7 @@ class User(UserMixin, db.Model):
     temp_phone = db.Column(db.String(20), nullable=True)
     otp_attempts = db.Column(db.Integer, default=0)
     otp_cooldown_ends_at = db.Column(db.DateTime, nullable=True)
+    session_token = db.Column(db.String(64), nullable=True)
     
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
@@ -99,6 +100,14 @@ class User(UserMixin, db.Model):
     )
 
     # -- Properties ----------------------------------------------------------
+
+    @property
+    def email(self) -> str:
+        return self.username
+
+    @email.setter
+    def email(self, value: str):
+        self.username = value
 
     @property
     def is_student_linked(self):

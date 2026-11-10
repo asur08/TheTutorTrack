@@ -53,6 +53,9 @@ class StudentProfile(db.Model):
     age = db.Column(db.Integer, nullable=True)
     batch_id = db.Column(db.Integer, db.ForeignKey("batches.id"), nullable=False)
     parent_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    student_user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
     parent_phone = db.Column(db.String(20), nullable=True)
     access_token = db.Column(
         db.String(100),
@@ -74,12 +77,14 @@ class StudentProfile(db.Model):
         db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL"), nullable=True
     )
 
-    parent = db.relationship("User", backref="student_profiles", lazy=True)
+    parent = db.relationship("User", foreign_keys=[parent_id], backref="student_profiles", lazy=True)
+    student_user = db.relationship("User", foreign_keys=[student_user_id], backref="enrolled_student_profiles", lazy=True)
     institute = db.relationship("Institute", backref="student_profiles", lazy=True)
 
     __table_args__ = (
         db.Index("idx_student_batch", "batch_id"),
         db.Index("idx_student_parent", "parent_id"),
+        db.Index("idx_student_user", "student_user_id"),
     )
 
     def check_pin(self, pin):

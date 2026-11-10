@@ -5,7 +5,7 @@ All routes require @login_required or student-profile session.
 """
 from flask import (
     Blueprint, render_template, request, redirect,
-    url_for, flash, jsonify, session, abort, current_app
+    url_for, flash, jsonify, session, abort, current_app, make_response
 )
 from flask_login import login_required, current_user
 
@@ -13,6 +13,7 @@ from werkzeug.security import generate_password_hash
 
 from app import ClassSession, FeeLedger, Homework, HomeworkStatus, StudentProfile, db, generate_qr_url, generate_upi_link
 from app.helpers import safe_commit
+from app.extensions import limiter
 bp = Blueprint('student', __name__)
 
 @bp.before_request
@@ -33,6 +34,7 @@ def enforce_student_role():
         abort(403)
 
 @bp.route('/claim-student', methods=['GET', 'POST'])
+@limiter.limit("5 per minute; 20 per hour")
 def claim_student():
 # Local import removed
     if request.method == 'POST':
@@ -45,16 +47,16 @@ def claim_student():
             return render_template('claim_student.html')
             
         profile = StudentProfile.query.filter_by(family_access_code=fac).first()
-        current_app.logger.debug("DEBUG CLAIM: fac=%s, pin=%s, c_pin=%s, profile=%s", fac, pin, c_pin, profile)
+        current_app.logger.debug("Claim attempt for family code: %s", (fac[:3] + '***') if fac else 'none')
         if not profile:
-            current_app.logger.debug("DEBUG CLAIM: profile not found!")
+            current_app.logger.debug("Profile not found for claim attempt")
             flash('Invalid Family Access Code.', 'error')
             return render_template('claim_student.html')
             
         from werkzeug.security import check_password_hash
         if profile.student_pin:
             is_match = check_password_hash(profile.student_pin, pin)
-            current_app.logger.debug("DEBUG CLAIM: profile.student_pin is set. check_password_hash=%s", is_match)
+            current_app.logger.debug("Profile PIN check evaluated for profile ID %s", profile.id)
             if not is_match:
                 flash('Incorrect Student PIN.', 'error')
                 return render_template('claim_student.html')
@@ -476,6 +478,7 @@ def pay_fee(ledger_id):
 
 
 @bp.route('/portal/p/<access_token>')
+@limiter.limit("30 per minute")
 def public_student_portal(access_token):
     from app import StudentProfile, ClassSession, Attendance, FeeLedger, Exam, Score
     
@@ -535,7 +538,7 @@ def public_student_portal(access_token):
             'total_marks': e.total_marks
         })
         
-    return render_template(
+    resp = make_response(render_template(
         'student_portal_public.html',
         student=student,
         attendance_rate=attendance_rate,
@@ -547,10 +550,13 @@ def public_student_portal(access_token):
         syllabus_pct=syllabus_pct,
         quest_map=quest_map,
         exam_data=exam_data
-    )
+    ))
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+    return resp
 
 
 @bp.route('/api/portal/parent/<access_token>')
+@limiter.limit("30 per minute")
 def api_portal_parent(access_token):
     from app import StudentProfile, ClassSession, Attendance, FeeLedger, Exam, Score
     
@@ -617,7 +623,7 @@ def api_portal_parent(access_token):
             "total_marks": float(e.total_marks)
         })
 
-    return jsonify({
+    resp = jsonify({
         "success": True,
         "student_name": student.name,
         "batch_name": student.batch.name if student.batch else "—",
@@ -630,6 +636,8 @@ def api_portal_parent(access_token):
         "quest_map": quest_map,
         "test_roadmap": test_roadmap
     })
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+    return resp
 
 
 @bp.route('/api/compliance/purge-student', methods=['POST'])
@@ -698,7 +706,9 @@ def exit_class():
 
     sp_id = session.get('student_profile_id')
     if not sp_id:
-        sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
+        sp = StudentProfile.query.filter(
+            (StudentProfile.student_user_id == current_user.id) | (StudentProfile.parent_id == current_user.id)
+        ).first()
     else:
         sp = db.session.get(StudentProfile, sp_id)
 
@@ -706,7 +716,7 @@ def exit_class():
         flash('No class enrollment or student profile found to exit.', 'error')
         return redirect(url_for('student.student_dashboard'))
 
-    if sp.parent_id != current_user.id:
+    if sp.student_user_id != current_user.id and sp.parent_id != current_user.id:
         abort(403)
 
     try:
