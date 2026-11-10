@@ -80,7 +80,7 @@ def test_exit_class_pin_login(client, db):
 
     # Create dynamic PIN login student user
     student_user = User(
-        username=f"student_{profile.id}@tutortrack.ai",
+        username=f"student_{profile.id}@thetutortrack.com",
         password_hash=generate_password_hash("random"),
         role="student",
         is_verified=True,

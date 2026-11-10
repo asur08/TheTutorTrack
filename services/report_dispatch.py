@@ -154,7 +154,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None):
         recipient = (
             student.parent.username
             if student.parent
-            else student.name + "@tutortrack.ai"
+            else student.name + "@thetutortrack.com"
         )
         if recipient and "@" in recipient:
             subject = f"Monthly Report for {student.name} — TutorTrack AI"

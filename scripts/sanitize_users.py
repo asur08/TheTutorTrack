@@ -13,7 +13,7 @@ def sanitize_test_users():
         purged_count = 0
         for u in test_users:
             # Preserve the primary teacher account
-            if u.username == 'test_teacher@tutortrack.ai':
+            if u.username in ('test_teacher@thetutortrack.com', 'test_teacher@tutortrack.ai'):
                 continue
             
             print(f"Deleting test user: {u.username}")

@@ -717,7 +717,10 @@ def exit_class():
         StudentBadge.query.filter_by(student_profile_id=sp.id).delete()
         ParentInteraction.query.filter_by(student_id=sp.id).delete()
 
-        is_pin_login = current_user.username == f"student_{sp.id}@tutortrack.ai"
+        is_pin_login = current_user.username in (
+            f"student_{sp.id}@thetutortrack.com",
+            f"student_{sp.id}@tutortrack.ai"
+        )
 
         # Delete the StudentProfile
         db.session.delete(sp)

@@ -891,8 +891,11 @@ def api_student_login():
         selected_profile = matching_profiles[0]
 
     # Generate secure dynamic student User if it doesn't exist
-    student_username = f"student_{selected_profile.id}@tutortrack.ai"
-    student_user = User.query.filter_by(username=student_username).first()
+    student_username = f"student_{selected_profile.id}@thetutortrack.com"
+    legacy_username = f"student_{selected_profile.id}@tutortrack.ai"
+    student_user = User.query.filter(User.username.in_([student_username, legacy_username])).first()
+    if student_user and student_user.username == legacy_username:
+        student_user.username = student_username
     if not student_user:
         try:
             from werkzeug.security import generate_password_hash
