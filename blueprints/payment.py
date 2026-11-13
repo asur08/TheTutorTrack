@@ -333,7 +333,9 @@ def create_subscription():
     
     # Map internal plan types to Razorpay Plan IDs (should be in config/env)
     plan_mapping = {
-        "pro": current_app.config.get('RAZORPAY_PLAN_PRO') or os.environ.get('RAZORPAY_PLAN_PRO', 'plan_placeholder_pro'),
+        "pro": current_app.config.get('RAZORPAY_PLAN_PRO_LITE') or current_app.config.get('RAZORPAY_PLAN_PRO') or os.environ.get('RAZORPAY_PLAN_PRO_LITE', 'plan_placeholder_pro_lite'),
+        "pro_lite": current_app.config.get('RAZORPAY_PLAN_PRO_LITE') or current_app.config.get('RAZORPAY_PLAN_PRO') or os.environ.get('RAZORPAY_PLAN_PRO_LITE', 'plan_placeholder_pro_lite'),
+        "pro_whatsapp": current_app.config.get('RAZORPAY_PLAN_PRO_WHATSAPP') or os.environ.get('RAZORPAY_PLAN_PRO_WHATSAPP', 'plan_placeholder_pro_whatsapp'),
         "center": current_app.config.get('RAZORPAY_PLAN_CENTER') or os.environ.get('RAZORPAY_PLAN_CENTER', 'plan_placeholder_center'),
         "institute": current_app.config.get('RAZORPAY_PLAN_INSTITUTE') or os.environ.get('RAZORPAY_PLAN_INSTITUTE', 'plan_placeholder_institute')
     }

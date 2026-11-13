@@ -39,3 +39,6 @@ def test_mock_template_dispatch(monkeypatch):
     assert svc.send_monthly_progress_report(
         "9846000000", "Anand", "Rohan", "November 2026", "https://thetutortrack.com/portal/p/token"
     ) is True
+    assert svc.send_document(
+        "9846000000", "https://thetutortrack.com/reports/report_1.pdf", "Report_Rohan.pdf", "Monthly report"
+    ) is True

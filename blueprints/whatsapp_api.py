@@ -62,6 +62,61 @@ def _send_whatsapp_message(to_number: str, body: str) -> bool:
         current_app.logger.error(f"Failed to send Gupshup message: {e}")
         return False
 
+
+def send_whatsapp_document_message(
+    to_number: str,
+    document_url: str,
+    filename: str,
+    caption: str = ""
+) -> bool:
+    """Send a WhatsApp media document message (e.g. PDF report card) via Gupshup API."""
+    api_key = os.environ.get('GUPSHUP_API_KEY')
+    app_name = os.environ.get('GUPSHUP_APP_NAME')
+
+    if not api_key or not app_name or api_key == 'sk_rotated_gupshup_api_key':
+        current_app.logger.warning("Gupshup credentials not found or placeholder key used. Mocking WhatsApp document.")
+        current_app.logger.info(
+            f"[MOCK WHATSAPP DOCUMENT] To: {to_number} | URL: {document_url} | File: {filename} | Caption: {caption}"
+        )
+        return True
+
+    clean_number = to_number.replace('whatsapp:', '').lstrip('+').strip()
+    clean_number = "".join(filter(str.isdigit, clean_number))
+    if len(clean_number) == 10 and clean_number[0] in "6789":
+        clean_number = "91" + clean_number
+
+    import json
+    message_dict = {
+        'type': 'file',
+        'url': document_url,
+        'filename': filename,
+    }
+    if caption:
+        message_dict['caption'] = caption
+
+    payload = urllib.parse.urlencode({
+        'channel': 'whatsapp',
+        'source': os.environ.get('GUPSHUP_SOURCE_NUMBER', ''),
+        'destination': clean_number,
+        'message': json.dumps(message_dict),
+        'src.name': app_name,
+    }).encode('utf-8')
+
+    headers = {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'apikey': api_key,
+    }
+
+    req = urllib.request.Request(GUPSHUP_SEND_URL, data=payload, headers=headers, method='POST')
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            resp_body = resp.read().decode('utf-8')
+            current_app.logger.info(f"Gupshup document sent to {clean_number}: {resp_body}")
+            return True
+    except Exception as e:
+        current_app.logger.error(f"Failed to send Gupshup document to {clean_number}: {e}")
+        return False
+
 @bp.route('/api/whatsapp/invite', methods=['POST'])
 @login_required
 def invite_parent():

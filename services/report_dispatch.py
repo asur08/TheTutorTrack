@@ -150,17 +150,71 @@ def dispatch_monthly_reports_for(teacher, selected_students=None):
             )
             pdf_bytes = None
 
-        # Send email with PDF attachment
+        # Prepare report metadata
+        safe_name = student.name.replace(" ", "_")
+        month_tag = datetime.date.today().strftime("%b_%Y")
+        pdf_filename = f"TutorTrack_Report_{safe_name}_{month_tag}.pdf"
+        report_url = None
+
+        # Upload report PDF to storage for WhatsApp media delivery
+        if pdf_bytes:
+            try:
+                from app.services.file_service import upload_file, compute_file_hash
+                file_hash = compute_file_hash(pdf_bytes)
+                storage_path = f"monthly_reports/{datetime.date.today().year}/{student.id}_{file_hash[:8]}_{pdf_filename}"
+                report_url = upload_file(pdf_bytes, storage_path, content_type="application/pdf")
+            except Exception as upload_err:
+                logger.warning("Failed to upload report PDF to storage: %s", upload_err)
+
+            if not report_url:
+                try:
+                    upload_dir = os.path.join(os.getcwd(), 'public', 'uploads', 'reports')
+                    os.makedirs(upload_dir, exist_ok=True)
+                    local_path = os.path.join(upload_dir, pdf_filename)
+                    with open(local_path, "wb") as f:
+                        f.write(pdf_bytes)
+                    base_domain = os.environ.get('APP_BASE_URL', 'https://thetutortrack.com').rstrip('/')
+                    report_url = f"{base_domain}/uploads/reports/{pdf_filename}"
+                except Exception as local_err:
+                    logger.warning("Failed to save local fallback PDF: %s", local_err)
+
+        # 1. Deliver via WhatsApp Document Message if parent phone is present
+        whatsapp_sent = False
+        parent_phone = student.parent_phone or (student.parent.phone_number if getattr(student, 'parent', None) else None)
+        if parent_phone and report_url:
+            from blueprints.whatsapp_api import send_whatsapp_document_message
+            inst_name = (
+                getattr(teacher, 'institute_name', None)
+                or (teacher.primary_institute.name if getattr(teacher, 'primary_institute', None) else None)
+                or "TutorTrack"
+            )
+            caption = (
+                f"Academic Progress Report for {student.name} ({datetime.date.today().strftime('%B %Y')})\n"
+                f"From: {inst_name}\n\n"
+                f"{ai_narrative}"
+            )
+            try:
+                whatsapp_sent = send_whatsapp_document_message(
+                    to_number=parent_phone,
+                    document_url=report_url,
+                    filename=pdf_filename,
+                    caption=caption
+                )
+                if whatsapp_sent:
+                    logger.info("Dispatched WhatsApp report to parent of %s (%s)", student.name, parent_phone)
+            except Exception as wa_err:
+                logger.error("Failed to send WhatsApp document to %s: %s", parent_phone, wa_err)
+
+        # 2. Deliver via Email with PDF attachment
+        email_sent = False
         recipient = (
             student.parent.username
-            if student.parent
-            else student.name + "@thetutortrack.com"
+            if student.parent and student.parent.username and "@" in student.parent.username
+            else (student.name + "@thetutortrack.com" if not whatsapp_sent else None)
         )
-        if recipient and "@" in recipient:
+        if recipient and "@" in recipient and not recipient.endswith("@thetutortrack.com"):
             subject = f"Monthly Report for {student.name} — TutorTrack AI"
             if pdf_bytes:
-                safe_name = student.name.replace(" ", "_")
-                month_tag = datetime.date.today().strftime("%b_%Y")
                 body_html = (
                     f"<p>Hi,</p>"
                     f"<p>Please find attached the monthly progress report "
@@ -172,15 +226,32 @@ def dispatch_monthly_reports_for(teacher, selected_students=None):
                     subject,
                     body_html,
                     pdf_bytes,
-                    f"TutorTrack_Report_{safe_name}_{month_tag}.pdf",
+                    pdf_filename,
                 )
+                email_sent = True
             else:
-                # Fallback: plain text email if PDF generation fails
                 send_smart_email(
                     recipient, subject, 'homework_assigned',
                     title=f"Monthly Academic Report for {student.name}",
                     description=ai_narrative,
                 )
+                email_sent = True
+        elif recipient and not whatsapp_sent:
+            # Fallback for simulated accounts
+            subject = f"Monthly Report for {student.name} — TutorTrack AI"
+            if pdf_bytes:
+                send_report_email(
+                    recipient, subject, "<p>Report</p>", pdf_bytes, pdf_filename
+                )
+            else:
+                send_smart_email(
+                    recipient, subject, 'homework_assigned',
+                    title=f"Monthly Academic Report for {student.name}",
+                    description=ai_narrative,
+                )
+            email_sent = True
+
+        if whatsapp_sent or email_sent:
             dispatched += 1
 
 

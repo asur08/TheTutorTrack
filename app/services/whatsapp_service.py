@@ -82,6 +82,51 @@ class WhatsAppService:
             logger.error(f"Failed to send Gupshup text message to {clean_dest}: {e}")
             return False
 
+    def send_document(
+        self, to_number: str, document_url: str, filename: str, caption: str = ""
+    ) -> bool:
+        """
+        Send a WhatsApp media document message (e.g., PDF report card) via Gupshup.
+        """
+        clean_dest = self.clean_phone(to_number)
+        if not self.is_configured:
+            logger.info(
+                f"[MOCK WHATSAPP DOCUMENT] To: {clean_dest} | URL: {document_url} | File: {filename} | Caption: {caption}"
+            )
+            return True
+
+        url = f"{GUPSHUP_BASE_URL}/msg"
+        message_payload = {
+            "type": "file",
+            "url": document_url,
+            "filename": filename,
+        }
+        if caption:
+            message_payload["caption"] = caption
+
+        payload = urllib.parse.urlencode({
+            "channel": "whatsapp",
+            "source": self.source_number,
+            "destination": clean_dest,
+            "message": json.dumps(message_payload),
+            "src.name": self.app_name,
+        }).encode("utf-8")
+
+        headers = {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "apikey": self.api_key,
+        }
+
+        try:
+            req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                resp_data = resp.read().decode("utf-8")
+                logger.info(f"Gupshup document sent to {clean_dest}: {resp_data}")
+                return True
+        except Exception as e:
+            logger.error(f"Failed to send Gupshup document to {clean_dest}: {e}")
+            return False
+
     def send_template(self, to_number: str, template_id: str, params: List[str]) -> bool:
         """
         Send a pre-approved Meta Template Message outside the 24-hour service window.

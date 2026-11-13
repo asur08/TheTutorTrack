@@ -18,24 +18,48 @@ PLAN_CONFIG = {
         'max_courses': 1,        # classes / batches
         'max_students': 10,      # total students across all classes
         'ai_credits_monthly': 10,
+        'whatsapp_monthly_quota': 0,
+        'price_inr': 0,
         'display_name': 'Starter',
     },
-    'pro': {
+    'pro': {  # Backwards compatibility alias for Pro Lite
         'max_courses': 3,
-        'max_students': 75,
+        'max_students': 50,
         'ai_credits_monthly': 150,
-        'display_name': 'Pro Tutor',
+        'whatsapp_monthly_quota': 0,
+        'price_inr': 599,
+        'display_name': 'Pro Lite',
+    },
+    'pro_lite': {
+        'max_courses': 3,
+        'max_students': 50,
+        'ai_credits_monthly': 150,
+        'whatsapp_monthly_quota': 0,
+        'price_inr': 599,
+        'display_name': 'Pro Lite',
+    },
+    'pro_whatsapp': {
+        'max_courses': 5,
+        'max_students': 75,
+        'ai_credits_monthly': 300,
+        'whatsapp_monthly_quota': 500,
+        'price_inr': 999,
+        'display_name': 'Pro WhatsApp',
     },
     'center': {
         'max_courses': None,     # unlimited
         'max_students': 300,
-        'ai_credits_monthly': 800,
-        'display_name': 'Center',
+        'ai_credits_monthly': 1000,
+        'whatsapp_monthly_quota': 1500,
+        'price_inr': 1999,
+        'display_name': 'Coaching Center',
     },
     'enterprise': {
         'max_courses': None,
         'max_students': None,    # unlimited
         'ai_credits_monthly': None,  # unlimited
+        'whatsapp_monthly_quota': None,  # unlimited
+        'price_inr': 4999,
         'display_name': 'Enterprise',
     },
 }
@@ -66,6 +90,12 @@ def get_ai_credits_for_plan(plan_type: str) -> int:
     """Return the monthly AI credit allocation for a given plan slug."""
     cfg = PLAN_CONFIG.get(plan_type, PLAN_CONFIG[_DEFAULT_PLAN])
     return cfg['ai_credits_monthly'] or 0
+
+
+def get_whatsapp_quota_for_plan(plan_type: str) -> int:
+    """Return the monthly WhatsApp message allocation for a given plan slug."""
+    cfg = PLAN_CONFIG.get(plan_type, PLAN_CONFIG[_DEFAULT_PLAN])
+    return cfg.get('whatsapp_monthly_quota') or 0
 
 
 # ---------------------------------------------------------------------------

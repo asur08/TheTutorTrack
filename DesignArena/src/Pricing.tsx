@@ -133,63 +133,64 @@ const Pricing = () => {
       handler: () => window.location.href = '/signup?plan=starter'
     },
     {
-      name: 'Pro Tutor',
+      name: 'Pro Lite',
       price: '599',
-      description: 'For independent tutors managing multiple batches.',
+      description: 'For solo tutors managing up to 50 students via email.',
       features: [
-        { text: 'Up to 75 Students', locked: false },
+        { text: 'Up to 50 Students', locked: false },
         { text: '3 Classes / Batches', locked: false },
-        { text: 'AI Report Generation', locked: false },
+        { text: 'AI Monthly Reports (Email)', locked: false },
         { text: 'Parent Portal (read-only)', locked: false },
-        { text: 'WhatsApp Parent Updates', locked: false },
         { text: 'Basic Fee Tracking', locked: false },
         { text: '150 AI Credits / mo', locked: false },
         { text: 'NCERT Syllabus Maps', locked: false },
         { text: 'CSV Data Export', locked: false },
+        { text: 'WhatsApp Automated Delivery', locked: true },
+      ],
+      cta: 'Start 30-Day Free Trial',
+      type: 'pro_lite',
+      handler: () => handleSubscription('pro_lite')
+    },
+    {
+      name: 'Pro WhatsApp',
+      price: '999',
+      description: 'Automate attendance & report cards directly on WhatsApp.',
+      features: [
+        { text: 'Up to 75 Students', locked: false },
+        { text: '5 Classes / Batches', locked: false },
+        { text: '500 WhatsApp Alerts / mo', locked: false },
+        { text: 'WhatsApp PDF Report Cards', locked: false },
+        { text: 'WhatsApp Attendance Alerts', locked: false },
+        { text: 'Interactive Parent Portal', locked: false },
+        { text: 'AI Quizzes + Vision Grading', locked: false },
+        { text: '300 AI Credits / mo', locked: false },
+        { text: 'Full Fee Ledger + Receipts', locked: false },
+        { text: 'Priority 24hr Support', locked: false },
       ],
       cta: 'Start 30-Day Free Trial',
       popular: true,
-      type: 'pro',
-      handler: () => handleSubscription('pro')
+      type: 'pro_whatsapp',
+      handler: () => handleSubscription('pro_whatsapp')
     },
     {
-      name: 'Center',
-      price: '1,499',
+      name: 'Coaching Center',
+      price: '1,999',
       description: 'For coaching academies with multiple tutors.',
       features: [
         { text: 'Up to 300 Students', locked: false },
         { text: 'Up to 8 Tutors', locked: false },
         { text: 'Unlimited Classes', locked: false },
-        { text: 'Interactive Parent Portal', locked: false },
-        { text: 'Full Fee Ledger + Payment Tracking', locked: false },
-        { text: 'AI Quizzes + Vision Grading', locked: false },
+        { text: '1,500 WhatsApp Alerts / mo', locked: false },
         { text: 'WhatsApp Bulk Broadcasts', locked: false },
+        { text: 'Full Fee Ledger & Reconciliation', locked: false },
         { text: 'Branded Reports (your logo)', locked: false },
-        { text: '800 AI Credits / mo', locked: false },
-        { text: 'Priority Support (24hr)', locked: false },
+        { text: '1,000 AI Credits / mo', locked: false },
+        { text: 'Multi-Tutor Analytics', locked: false },
+        { text: 'Dedicated Onboarding', locked: false },
       ],
       cta: 'Start 30-Day Free Trial',
       type: 'center',
       handler: () => handleSubscription('center')
-    },
-    {
-      name: 'Enterprise',
-      price: '4,999',
-      description: 'For coaching chains and large institutions.',
-      features: [
-        { text: 'Unlimited Students', locked: false },
-        { text: 'Unlimited Tutors', locked: false },
-        { text: 'Unlimited AI Credits', locked: false },
-        { text: 'Multi-location Dashboard', locked: false },
-        { text: 'Custom API Access', locked: false },
-        { text: 'SSO + Bulk Onboarding', locked: false },
-        { text: 'White-label Option', locked: false },
-        { text: 'Dedicated Account Manager', locked: false },
-        { text: 'High Availability (best-effort)', locked: false },
-      ],
-      cta: 'Contact Sales',
-      type: 'enterprise',
-      handler: () => window.location.href = 'mailto:enterprise@thetutortrack.com?subject=Enterprise Plan Inquiry'
     }
   ];
 
@@ -288,6 +289,32 @@ const Pricing = () => {
               )}
             </motion.div>
           ))}
+        </div>
+
+        {/* Enterprise & WhatsApp Add-on Banner */}
+        <div className="mb-24 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-8 sm:p-12 text-white flex flex-col md:flex-row items-center justify-between gap-8 border border-slate-800 shadow-xl">
+          <div className="space-y-3 text-center md:text-left max-w-xl">
+            <div className="flex items-center justify-center md:justify-start gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                Enterprise & Coaching Chains
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                Top-up Packs: ₹199 / 500 msgs
+              </span>
+            </div>
+            <h3 className="text-2xl font-bold">Need unlimited scale, multi-branch control, or custom limits?</h3>
+            <p className="text-slate-400 text-sm leading-relaxed">
+              Enterprise plans start at ₹4,999/mo with unlimited tutors, dedicated account manager, SSO, and custom API access. Need extra WhatsApp capacity? Top-up 500 alerts anytime for ₹199 without upgrading your plan.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+            <a
+              href="mailto:enterprise@thetutortrack.com?subject=Enterprise Plan Inquiry"
+              className="px-6 py-3.5 rounded-xl bg-white text-slate-900 font-bold hover:bg-slate-100 transition-all text-center text-sm shadow-md"
+            >
+              Contact Enterprise Sales
+            </a>
+          </div>
         </div>
 
         {/* Feature Grid */}
