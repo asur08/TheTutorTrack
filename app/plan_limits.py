@@ -40,7 +40,7 @@ PLAN_CONFIG = {
     },
     'pro_whatsapp': {
         'max_courses': 5,
-        'max_students': 75,
+        'max_students': 100,
         'ai_credits_monthly': 300,
         'whatsapp_monthly_quota': 500,
         'price_inr': 999,

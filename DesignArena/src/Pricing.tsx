@@ -156,7 +156,7 @@ const Pricing = () => {
       price: '999',
       description: 'Automate attendance & report cards directly on WhatsApp.',
       features: [
-        { text: 'Up to 75 Students', locked: false },
+        { text: 'Up to 100 Students', locked: false },
         { text: '5 Classes / Batches', locked: false },
         { text: '500 WhatsApp Alerts / mo', locked: false },
         { text: 'WhatsApp PDF Report Cards', locked: false },
