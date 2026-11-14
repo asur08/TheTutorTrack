@@ -41,7 +41,7 @@
     </div>
 
     <!-- 1. Individual Tutors Grid -->
-    <div id="grid-individual" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16 max-w-6xl mx-auto">
+    <div id="grid-individual" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16 max-w-7xl mx-auto">
 
         <!-- Starter (Free) -->
         <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col hover:border-slate-300 hover:shadow-md transition-all">
@@ -88,7 +88,69 @@
             {% endif %}
         </div>
 
-        <!-- Pro (Most Popular) -->
+        <!-- Pro Lite -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col hover:border-slate-300 hover:shadow-md transition-all">
+            <div class="mb-4">
+                <h3 class="text-lg font-bold mb-1" style="color: #1F2937;">Pro Lite</h3>
+                <p class="text-xs" style="color: #6B7280;">For solo tutors managing up to 50 students via email</p>
+            </div>
+            <div class="mb-6">
+                <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="599" data-annual="5999">&#8377;599</span>
+                <span class="text-sm period-display" style="color: #6B7280;">/mo</span>
+                <div class="annual-savings hidden mt-1">
+                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: #ECFDF5; color: #059669;">Save &#8377;1,189/year</span>
+                </div>
+            </div>
+            <div class="space-y-3 flex-1 mb-6">
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-600 mb-1">
+                    <span class="material-symbols-outlined text-sm">stars</span>
+                    Everything in Starter, plus:
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Up to 50 Students</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">3 Classes / Batches</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">AI Monthly Reports (Email)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Parent Portal (read-only)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Basic Fee Tracking</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">150 AI Credits/month</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">NCERT Syllabus Maps</span>
+                </div>
+            </div>
+            {% if (current_user.plan_type or 'starter') in ['pro', 'pro_lite'] %}
+            <div class="w-full py-3 text-center rounded-xl font-bold text-sm"
+                 style="background-color: #F1F5F9; color: #6B7280; border: 1px solid #E2E8F0;">
+                Current Plan
+            </div>
+            {% else %}
+            <button id="btn-subscribe-pro-lite"
+                    class="subscribe-btn w-full py-3 text-center rounded-xl font-bold text-sm cursor-pointer transition-all"
+                    style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.3);"
+                    data-plan="pro_lite">
+                Start 30-Day Free Trial
+            </button>
+            {% endif %}
+        </div>
+
+        <!-- Pro WhatsApp (Most Popular) -->
         <div class="relative border-2 rounded-2xl p-6 shadow-lg flex flex-col hover:shadow-xl transition-all"
              style="border-color: #7C3AED; background: linear-gradient(135deg, #1E1B4B 0%, #312E81 100%);">
             <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-white"
@@ -96,82 +158,90 @@
                 Most Popular
             </div>
             <div class="mb-4">
-                <h3 class="text-lg font-bold text-white mb-1">Pro</h3>
-                <p class="text-xs" style="color: #C4B5FD;">For growing tutoring businesses</p>
+                <h3 class="text-lg font-bold text-white mb-1">Pro WhatsApp</h3>
+                <p class="text-xs" style="color: #C4B5FD;">Automate attendance & reports via WhatsApp</p>
             </div>
             <div class="mb-6">
-                <span class="text-4xl font-extrabold text-white price-display" data-monthly="599" data-annual="5999">&#8377;599</span>
+                <span class="text-4xl font-extrabold text-white price-display" data-monthly="999" data-annual="9999">&#8377;999</span>
                 <span class="text-sm period-display" style="color: #C4B5FD;">/mo</span>
                 <div class="annual-savings hidden mt-1">
-                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: rgba(16,185,129,0.2); color: #34D399;">Save &#8377;1,189/year</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: rgba(16,185,129,0.2); color: #34D399;">Save &#8377;1,989/year</span>
                 </div>
             </div>
             <div class="space-y-3 flex-1 mb-6">
-                <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">3 Classes / Batches</span>
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider mb-1" style="color: #A78BFA;">
+                    <span class="material-symbols-outlined text-sm">stars</span>
+                    Everything in Pro Lite, plus:
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">Up to 75 Students</span>
+                    <span class="text-sm text-white">Up to 100 Students</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">AI Report Generation</span>
+                    <span class="text-sm text-white">5 Classes / Batches</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">Parent Portal (read-only)</span>
+                    <span class="text-sm text-white">500 WhatsApp Alerts / mo</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">WhatsApp Parent Updates</span>
+                    <span class="text-sm text-white">WhatsApp PDF Report Cards</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">Basic Fee Tracking</span>
+                    <span class="text-sm text-white">WhatsApp Attendance Alerts</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">150 AI Credits/month</span>
+                    <span class="text-sm text-white">Interactive Parent Portal</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">NCERT Syllabus Maps</span>
+                    <span class="text-sm text-white">AI Quizzes + Vision Grading</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
+                    <span class="text-sm text-white">300 AI Credits / mo</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
+                    <span class="text-sm text-white">Priority 24hr Support</span>
                 </div>
             </div>
-            {% if (current_user.plan_type or 'starter') == 'pro' %}
+            {% if (current_user.plan_type or 'starter') == 'pro_whatsapp' %}
             <div class="w-full py-3 text-center rounded-xl font-bold text-sm text-white"
                  style="background-color: rgba(124,58,237,0.4); border: 1px solid #7C3AED;">
                 Current Plan
             </div>
             {% else %}
-            <button id="btn-subscribe-pro"
+            <button id="btn-subscribe-pro-whatsapp"
                     class="subscribe-btn w-full py-3 text-center rounded-xl font-bold text-sm cursor-pointer transition-all"
                     style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.5);"
-                    data-plan="pro">
+                    data-plan="pro_whatsapp">
                 Start 30-Day Free Trial
             </button>
             {% endif %}
         </div>
 
-        <!-- Center -->
+        <!-- Coaching Center -->
         <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col hover:border-slate-300 hover:shadow-md transition-all">
             <div class="mb-4">
-                <h3 class="text-lg font-bold mb-1" style="color: #1F2937;">Center</h3>
-                <p class="text-xs" style="color: #6B7280;">For high-volume solo tutors</p>
+                <h3 class="text-lg font-bold mb-1" style="color: #1F2937;">Coaching Center</h3>
+                <p class="text-xs" style="color: #6B7280;">For coaching academies with multiple tutors</p>
             </div>
             <div class="mb-6">
-                <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="1499" data-annual="14999">&#8377;1,499</span>
+                <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="1999" data-annual="19999">&#8377;1,999</span>
                 <span class="text-sm period-display" style="color: #6B7280;">/mo</span>
                 <div class="annual-savings hidden mt-1">
-                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: #ECFDF5; color: #059669;">Save &#8377;2,989/year</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: #ECFDF5; color: #059669;">Save &#8377;3,989/year</span>
                 </div>
             </div>
             <div class="space-y-3 flex-1 mb-6">
                 <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-600 mb-1">
                     <span class="material-symbols-outlined text-sm">stars</span>
-                    Everything in Pro, plus:
+                    Everything in Pro WhatsApp, plus:
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
@@ -179,15 +249,15 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Up to 8 Tutors / Teachers</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
                     <span class="text-sm" style="color: #374151;">Unlimited Classes / Batches</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Interactive Parent Portal</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Full Fee Ledger + Payment Tracking</span>
+                    <span class="text-sm" style="color: #374151;">1,500 WhatsApp Alerts / mo</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
@@ -195,15 +265,19 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">Full Fee Ledger & Reconciliation</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
                     <span class="text-sm" style="color: #374151;">Branded Reports (your logo)</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">800 AI Credits / mo</span>
+                    <span class="text-sm" style="color: #374151;">1,000 AI Credits / mo</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Priority Support (24hr)</span>
+                    <span class="text-sm" style="color: #374151;">Multi-Tutor Analytics & Roles</span>
                 </div>
             </div>
             {% if (current_user.plan_type or 'starter') == 'center' %}
@@ -492,6 +566,18 @@
         tabInstitution.addEventListener('click', function () { switchTab('institution'); });
     }
 
+    var btnSubProLite = document.getElementById('btn-subscribe-pro-lite');
+    if (btnSubProLite) {
+        btnSubProLite.addEventListener('click', function() { subscribe('pro_lite'); });
+        btnSubProLite.addEventListener('mouseover', function() { this.style.backgroundColor = '#6D28D9'; });
+        btnSubProLite.addEventListener('mouseout', function() { this.style.backgroundColor = '#7C3AED'; });
+    }
+    var btnSubProWA = document.getElementById('btn-subscribe-pro-whatsapp');
+    if (btnSubProWA) {
+        btnSubProWA.addEventListener('click', function() { subscribe('pro_whatsapp'); });
+        btnSubProWA.addEventListener('mouseover', function() { this.style.backgroundColor = '#6D28D9'; });
+        btnSubProWA.addEventListener('mouseout', function() { this.style.backgroundColor = '#7C3AED'; });
+    }
     var btnSubPro = document.getElementById('btn-subscribe-pro');
     if (btnSubPro) {
         btnSubPro.addEventListener('click', function() { subscribe('pro'); });
@@ -506,7 +592,7 @@
     }
 
     // Auto-trigger if plan param present
-    {% if requested_plan and requested_plan in ['pro', 'center'] %}
+    {% if requested_plan and requested_plan in ['pro', 'pro_lite', 'pro_whatsapp', 'center'] %}
     document.addEventListener('DOMContentLoaded', function() {
         setTimeout(function() { subscribe('{{ requested_plan }}'); }, 500);
     });

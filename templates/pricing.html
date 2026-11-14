@@ -72,7 +72,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-12">
 
       <!-- 1. Individual Tutors Grid -->
-      <div id="grid-individual" class="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
+      <div id="grid-individual" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
         
         <!-- Starter (Free) -->
         <div class="bg-white rounded-3xl border border-slate-200 p-8 flex flex-col h-full hover:border-slate-300 hover:shadow-lg hover:shadow-slate-200/40 transition-all">
@@ -94,7 +94,7 @@
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Attendance Tracking</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Basic Progress Notes</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">10 AI Credits / mo</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="lock" class="w-5 h-5 text-slate-300 flex-shrink-0"></i><span class="text-sm font-medium line-through text-slate-400">AI Reports</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="lock" class="w-5 h-5 text-slate-300 flex-shrink-0"></i><span class="text-sm font-medium line-through text-slate-400">AI Monthly Reports</span></li>
             <li class="flex items-center gap-3"><i data-lucide="lock" class="w-5 h-5 text-slate-300 flex-shrink-0"></i><span class="text-sm font-medium line-through text-slate-400">Parent Portal</span></li>
             <li class="flex items-center gap-3"><i data-lucide="lock" class="w-5 h-5 text-slate-300 flex-shrink-0"></i><span class="text-sm font-medium line-through text-slate-400">WhatsApp Updates</span></li>
           </ul>
@@ -106,7 +106,47 @@
           <p class="text-center text-xs mt-3 font-medium text-slate-500">No credit card required</p>
         </div>
 
-        <!-- Pro Tutor -->
+        <!-- Pro Lite -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-8 flex flex-col h-full hover:border-slate-300 hover:shadow-lg hover:shadow-slate-200/40 transition-all">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center">
+              <i data-lucide="mail" class="w-5 h-5 text-primary"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Pro Lite</h3>
+          </div>
+          <div class="flex items-baseline gap-1 mb-1">
+            <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="599" data-annual="5999">₹599</span>
+            <span class="text-slate-400 font-medium period-display">/mo</span>
+          </div>
+          <p class="text-sm text-slate-500 font-medium mb-6 h-10">For solo tutors managing up to 50 students via email.</p>
+
+          <ul class="space-y-3 mb-8 flex-1">
+            <li class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100">
+              <i data-lucide="layers" class="w-4 h-4 text-primary"></i>
+              <span class="text-xs font-bold uppercase tracking-wider text-primary">Everything in Starter, plus:</span>
+            </li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 50 Students</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">3 Classes / Batches</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">AI Monthly Reports (Email)</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Parent Portal (read-only)</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Basic Fee Tracking</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">150 AI Credits / mo</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">NCERT Syllabus Maps</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="lock" class="w-5 h-5 text-slate-300 flex-shrink-0"></i><span class="text-sm font-medium line-through text-slate-400">WhatsApp Delivery</span></li>
+          </ul>
+
+          <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-4">
+            <i data-lucide="shield-check" class="w-4 h-4 text-primary"></i>
+            30-day free trial included
+          </div>
+
+          <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro_lite') | urlencode }}"
+             class="w-full bg-slate-100 text-slate-900 py-4 rounded-xl font-bold hover:bg-slate-200 transition-all text-center block no-underline mt-auto">
+            Start 30-Day Free Trial
+          </a>
+        </div>
+
+        <!-- Pro WhatsApp (Hero / Most Popular) -->
         <div class="bg-white rounded-3xl border-2 border-primary p-8 shadow-2xl shadow-primary/10 relative overflow-hidden flex flex-col h-full lg:-my-4 z-10">
           <div class="absolute -top-20 -right-20 w-40 h-40 bg-accent/10 rounded-full blur-2xl"></div>
           <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-primary to-accent"></div>
@@ -115,31 +155,33 @@
             <div class="flex items-center justify-between mb-6">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <i data-lucide="zap" class="w-5 h-5 text-primary"></i>
+                  <i data-lucide="message-square" class="w-5 h-5 text-primary"></i>
                 </div>
-                <h3 class="text-lg font-bold text-slate-900">Pro Tutor</h3>
+                <h3 class="text-lg font-bold text-slate-900">Pro WhatsApp</h3>
               </div>
               <span class="text-[10px] font-bold tracking-widest uppercase text-white bg-primary px-3 py-1.5 rounded-full">Most Popular</span>
             </div>
             <div class="flex items-baseline gap-1 mb-1">
-              <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="599" data-annual="5999">₹599</span>
+              <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="999" data-annual="9999">₹999</span>
               <span class="text-slate-400 font-medium period-display">/mo</span>
             </div>
-            <p class="text-sm text-primary font-bold mb-6 h-10">For independent tutors managing multiple batches.</p>
+            <p class="text-sm text-primary font-bold mb-6 h-10">Automate attendance & report cards directly on WhatsApp.</p>
 
             <ul class="space-y-3 mb-8 flex-1">
               <li class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100">
                 <i data-lucide="layers" class="w-4 h-4 text-primary"></i>
-                <span class="text-xs font-bold uppercase tracking-wider text-primary">Everything in Starter, plus:</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-primary">Everything in Pro Lite, plus:</span>
               </li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 75 Students</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">3 Classes / Batches</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">AI Report Generation</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Parent Portal (read-only)</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">WhatsApp Parent Updates</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Basic Fee Tracking</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">150 AI Credits / mo</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">NCERT Syllabus Maps</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 100 Students</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">5 Classes / Batches</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">500 WhatsApp Alerts / mo</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">WhatsApp PDF Report Cards</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">WhatsApp Attendance Alerts</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Interactive Parent Portal</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">AI Quizzes + Vision Grading</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">300 AI Credits / mo</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Full Fee Ledger + Receipts</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Priority 24hr Support</span></li>
             </ul>
 
             <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-4">
@@ -147,40 +189,42 @@
               30-day free trial included
             </div>
 
-            <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro') | urlencode }}"
+            <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro_whatsapp') | urlencode }}"
                class="w-full bg-accent text-white py-4 rounded-xl font-bold hover:bg-accent-dark transition-all shadow-lg shadow-orange-200 text-center block no-underline mt-auto">
               Start 30-Day Free Trial
             </a>
           </div>
         </div>
 
-        <!-- Center (Solo Growth Plan) -->
+        <!-- Coaching Center -->
         <div class="bg-white rounded-3xl border border-slate-200 p-8 flex flex-col h-full hover:border-slate-300 hover:shadow-lg hover:shadow-slate-200/40 transition-all">
           <div class="flex items-center gap-3 mb-6">
             <div class="w-10 h-10 rounded-xl bg-sky-50 flex items-center justify-center">
               <i data-lucide="building-2" class="w-5 h-5 text-primary"></i>
             </div>
-            <h3 class="text-lg font-bold text-slate-900">Center</h3>
+            <h3 class="text-lg font-bold text-slate-900">Coaching Center</h3>
           </div>
           <div class="flex items-baseline gap-1 mb-1">
-            <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="1499" data-annual="14999">₹1,499</span>
+            <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="1999" data-annual="19999">₹1,999</span>
             <span class="text-slate-400 font-medium period-display">/mo</span>
           </div>
-          <p class="text-sm text-slate-500 font-medium mb-6 h-10">For larger independent tutors with high student volumes.</p>
+          <p class="text-sm text-slate-500 font-medium mb-6 h-10">For coaching academies with multiple tutors.</p>
 
           <ul class="space-y-3 mb-8 flex-1">
             <li class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100">
               <i data-lucide="layers" class="w-4 h-4 text-primary"></i>
-              <span class="text-xs font-bold uppercase tracking-wider text-primary">Everything in Pro Tutor, plus:</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-primary">Everything in Pro WhatsApp, plus:</span>
             </li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 300 Students</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 8 Tutors / Teachers</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Unlimited Classes / Batches</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Interactive Parent Portal</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Full Fee Ledger + Payment Tracking</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">1,500 WhatsApp Alerts / mo</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">WhatsApp Bulk Broadcasts</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Full Fee Ledger & Reconciliation</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Branded Reports (your logo)</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">800 AI Credits / mo</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Priority Support (24hr)</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">1,000 AI Credits / mo</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Multi-Tutor Analytics & Roles</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Dedicated Onboarding Call</span></li>
           </ul>
 
           <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-4">
