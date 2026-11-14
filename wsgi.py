@@ -13,6 +13,10 @@ from dotenv import load_dotenv
 # Load environment variables early
 load_dotenv()
 
+# Allow HTTP transport for OAuth only in local development
+if os.environ.get('APP_ENV') != 'production' and not os.environ.get('HETZNER') and not os.environ.get('RENDER'):
+    os.environ.setdefault('AUTHLIB_INSECURE_TRANSPORT', '1')
+
 # Bound EVERY outbound socket (SMTP, Supabase, Google OAuth, Gemini) process-wide.
 # Root cause of the production 524s: these third-party clients (Flask-Mail/smtplib,
 # Authlib, supabase) expose no timeout, so a stalled external service on Hetzner's

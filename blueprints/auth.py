@@ -714,6 +714,13 @@ def auth_google():
 def auth_google_callback():
     from app import db, google_oauth, User, is_safe_url
 
+    if request.args.get('error'):
+        error_name = request.args.get('error')
+        error_desc = request.args.get('error_description', '')
+        log.warning(f"Google OAuth callback returned error: {error_name} ({error_desc})")
+        flash(f'Google sign-in was not completed: {error_desc or error_name}', 'error')
+        return redirect(url_for('auth.login'))
+
     try:
         token = google_oauth.authorize_access_token()
         user_info = token.get('userinfo') or google_oauth.userinfo()
@@ -858,7 +865,13 @@ def auth_google_callback():
         return redirect(url_for('dashboard'))
     except Exception as e:
         log.error(f"Google OAuth callback failed: {e}", exc_info=True)
-        flash('Google sign-in failed. Please try again.', 'error')
+        err_msg = str(e).lower()
+        if 'invalid_client' in err_msg or 'client_secret' in err_msg or 'secret' in err_msg:
+            flash('Google OAuth client secret is invalid or mismatched on the server. Please verify GOOGLE_CLIENT_SECRET in .env.', 'error')
+        elif 'mismatch' in err_msg or 'redirect_uri' in err_msg:
+            flash('Google OAuth redirect URI mismatch. Please verify Authorized Redirect URIs in Google Cloud Console.', 'error')
+        else:
+            flash('Google sign-in failed. Please try again or use your password.', 'error')
         return redirect(url_for('auth.login'))
 
 
