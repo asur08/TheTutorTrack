@@ -10,59 +10,298 @@ import datetime
 from flask_login import current_user
 
 # ---------------------------------------------------------------------------
-# Plan configuration table
+# Plan configuration table (Single Source of Truth)
 # ---------------------------------------------------------------------------
 
 PLAN_CONFIG = {
     'starter': {
+        'id': 'starter',
+        'display_name': 'Starter',
+        'price_inr': 0,
+        'price_display': '₹0',
+        'period_display': '/forever',
+        'annual_price_inr': 0,
+        'annual_price_display': '₹0',
+        'annual_savings_inr': 0,
         'max_courses': 1,        # classes / batches
         'max_students': 10,      # total students across all classes
+        'max_tutors': 1,
         'ai_credits_monthly': 10,
         'whatsapp_monthly_quota': 0,
-        'price_inr': 0,
-        'display_name': 'Starter',
-    },
-    'pro': {  # Backwards compatibility alias for Pro Lite
-        'max_courses': 3,
-        'max_students': 50,
-        'ai_credits_monthly': 150,
-        'whatsapp_monthly_quota': 0,
-        'price_inr': 599,
-        'display_name': 'Pro Lite',
+        'trial_days': 0,
+        'trial_badge': 'No credit card required',
+        'tagline': 'Try the platform with a small batch. No time limit.',
+        'is_popular': False,
+        'is_seat_based': False,
+        'target_audience': 'individual',
+        'features': [
+            'Up to 10 Students',
+            '1 Class / Batch',
+            'Attendance Tracking',
+            'Basic Progress Notes',
+            '10 AI Credits / mo',
+        ],
     },
     'pro_lite': {
+        'id': 'pro_lite',
+        'display_name': 'Pro Lite',
+        'price_inr': 599,
+        'price_display': '₹599',
+        'period_display': '/mo',
+        'annual_price_inr': 5999,
+        'annual_price_display': '₹5,999',
+        'annual_savings_inr': 1189,
         'max_courses': 3,
         'max_students': 50,
+        'max_tutors': 1,
         'ai_credits_monthly': 150,
         'whatsapp_monthly_quota': 0,
-        'price_inr': 599,
+        'trial_days': 30,
+        'trial_badge': '30-day free trial included',
+        'tagline': 'For solo tutors managing up to 50 students via email.',
+        'is_popular': False,
+        'is_seat_based': False,
+        'target_audience': 'individual',
+        'features': [
+            'Up to 50 Students',
+            '3 Classes / Batches',
+            'AI Monthly Reports (Email)',
+            'Parent Portal (read-only)',
+            'Basic Fee Tracking',
+            '150 AI Credits / mo',
+            'NCERT Syllabus Maps',
+        ],
+    },
+    'pro': {  # Backwards compatibility alias for Pro Lite
+        'id': 'pro_lite',
         'display_name': 'Pro Lite',
+        'price_inr': 599,
+        'price_display': '₹599',
+        'period_display': '/mo',
+        'annual_price_inr': 5999,
+        'annual_price_display': '₹5,999',
+        'annual_savings_inr': 1189,
+        'max_courses': 3,
+        'max_students': 50,
+        'max_tutors': 1,
+        'ai_credits_monthly': 150,
+        'whatsapp_monthly_quota': 0,
+        'trial_days': 30,
+        'trial_badge': '30-day free trial included',
+        'tagline': 'For solo tutors managing up to 50 students via email.',
+        'is_popular': False,
+        'is_seat_based': False,
+        'target_audience': 'individual',
+        'features': [
+            'Up to 50 Students',
+            '3 Classes / Batches',
+            'AI Monthly Reports (Email)',
+            'Parent Portal (read-only)',
+            'Basic Fee Tracking',
+            '150 AI Credits / mo',
+            'NCERT Syllabus Maps',
+        ],
     },
     'pro_whatsapp': {
+        'id': 'pro_whatsapp',
+        'display_name': 'Pro WhatsApp',
+        'price_inr': 999,
+        'price_display': '₹999',
+        'period_display': '/mo',
+        'annual_price_inr': 9999,
+        'annual_price_display': '₹9,999',
+        'annual_savings_inr': 1989,
         'max_courses': 5,
         'max_students': 100,
+        'max_tutors': 1,
         'ai_credits_monthly': 300,
         'whatsapp_monthly_quota': 500,
-        'price_inr': 999,
-        'display_name': 'Pro WhatsApp',
+        'trial_days': 30,
+        'trial_badge': '30-day free trial included',
+        'tagline': 'Automate attendance & report cards directly on WhatsApp.',
+        'is_popular': True,
+        'is_seat_based': False,
+        'target_audience': 'individual',
+        'features': [
+            'Up to 100 Students',
+            '5 Classes / Batches',
+            '500 WhatsApp Alerts / mo',
+            'WhatsApp PDF Report Cards',
+            'WhatsApp Attendance Alerts',
+            'Interactive Parent Portal',
+            'AI Quizzes + Vision Grading',
+            '300 AI Credits / mo',
+            'Full Fee Ledger + Receipts',
+            'Priority 24hr Support',
+        ],
     },
     'center': {
+        'id': 'center',
+        'display_name': 'Coaching Center',
+        'price_inr': 1999,
+        'price_display': '₹1,999',
+        'period_display': '/mo',
+        'annual_price_inr': 19999,
+        'annual_price_display': '₹19,999',
+        'annual_savings_inr': 3989,
         'max_courses': None,     # unlimited
         'max_students': 300,
+        'max_tutors': 8,
         'ai_credits_monthly': 1000,
         'whatsapp_monthly_quota': 1500,
-        'price_inr': 1999,
-        'display_name': 'Coaching Center',
+        'trial_days': 30,
+        'trial_badge': '30-day free trial + onboarding call',
+        'tagline': 'For coaching academies with multiple tutors.',
+        'is_popular': False,
+        'is_seat_based': False,
+        'target_audience': 'individual',
+        'features': [
+            'Up to 300 Students',
+            'Up to 8 Tutors / Teachers',
+            'Unlimited Classes / Batches',
+            '1,500 WhatsApp Alerts / mo',
+            'WhatsApp Bulk Broadcasts',
+            'Full Fee Ledger & Reconciliation',
+            'Branded Reports (your logo)',
+            '1,000 AI Credits / mo',
+            'Multi-Tutor Analytics & Roles',
+            'Dedicated Onboarding Call',
+        ],
+    },
+    'institute': {
+        'id': 'institute',
+        'display_name': 'Institutions',
+        'price_inr': 2000,
+        'price_display': '₹2,000',
+        'period_display': '/tutor/mo',
+        'annual_price_inr': 19999,
+        'annual_price_display': '₹19,999',
+        'annual_savings_inr': 4001,
+        'max_courses': None,     # unlimited
+        'max_students': 1000,
+        'max_tutors': 8,
+        'ai_credits_monthly': 1000,
+        'whatsapp_monthly_quota': 1500,
+        'trial_days': 30,
+        'trial_badge': 'Consolidated single invoice billing',
+        'tagline': 'Centralized payment and governance for tutoring centers.',
+        'is_popular': False,
+        'is_seat_based': True,
+        'target_audience': 'institution',
+        'features': [
+            'Centralized Admin Dashboard',
+            'Consolidated timetables & schedules',
+            'Up to 8 Tutors / Teachers',
+            'Shared parent/student portal across classes',
+            'Centralized billing (owner pays for all seats)',
+            'Role-Based Access (Admin vs Instructor)',
+            '1,000 AI Credits per tutor / mo',
+            'Standard SLA & Onboarding call',
+        ],
     },
     'enterprise': {
-        'max_courses': None,
+        'id': 'enterprise',
+        'display_name': 'Enterprise',
+        'price_inr': 0,
+        'price_display': 'Custom',
+        'period_display': 'pricing',
+        'annual_price_inr': None,
+        'annual_price_display': 'Custom',
+        'annual_savings_inr': 0,
+        'max_courses': None,     # unlimited
         'max_students': None,    # unlimited
+        'max_tutors': None,      # unlimited
         'ai_credits_monthly': None,  # unlimited
         'whatsapp_monthly_quota': None,  # unlimited
-        'price_inr': 4999,
-        'display_name': 'Enterprise',
+        'trial_days': 30,
+        'trial_badge': 'Dedicated server deployment options',
+        'tagline': 'Tailored quote based on scale, SLA, and onboarding needs.',
+        'is_popular': False,
+        'is_seat_based': False,
+        'target_audience': 'institution',
+        'features': [
+            'Unlimited Students',
+            'Unlimited Tutors / Instructors',
+            'Multi-location / Franchise Panel',
+            'White-label Option (custom domain)',
+            'Custom API Access & Integrations',
+            'SSO + Bulk Onboarding',
+            'Dedicated Account Manager',
+            'Guaranteed High Availability SLA',
+        ],
     },
 }
+
+# ---------------------------------------------------------------------------
+# Add-on configuration table
+# ---------------------------------------------------------------------------
+
+ADDON_CONFIG = [
+    {
+        'id': 'ai_credits_100',
+        'title': '100 AI Credits',
+        'price_inr': 149,
+        'price_display': '₹149',
+        'period': 'One-time top-up',
+        'tagline': 'Pay only for what you generate without tier jumps.',
+        'icon': 'sparkles',
+    },
+    {
+        'id': 'students_50',
+        'title': '+50 Students',
+        'price_inr': 199,
+        'price_display': '₹199',
+        'period': '/mo',
+        'tagline': 'Grow without tier jump.',
+        'icon': 'users',
+    },
+    {
+        'id': 'sms_pack',
+        'title': 'SMS Pack',
+        'price_inr': 99,
+        'price_display': '₹99',
+        'period': '/mo',
+        'tagline': 'For parents without WhatsApp.',
+        'icon': 'message-circle',
+    },
+    {
+        'id': 'priority_support',
+        'title': 'Priority Support',
+        'price_inr': 299,
+        'price_display': '₹299',
+        'period': '/mo',
+        'tagline': '24hr dedicated response time.',
+        'icon': 'headphones',
+    },
+]
+
+
+def get_public_individual_plans() -> list[dict]:
+    """Return ordered list of plans for individual tutors."""
+    return [
+        PLAN_CONFIG['starter'],
+        PLAN_CONFIG['pro_lite'],
+        PLAN_CONFIG['pro_whatsapp'],
+        PLAN_CONFIG['center'],
+    ]
+
+
+def get_public_institution_plans() -> list[dict]:
+    """Return ordered list of plans for institutions."""
+    return [
+        PLAN_CONFIG['institute'],
+        PLAN_CONFIG['enterprise'],
+    ]
+
+
+def get_pricing_tiers_for_refund() -> list[dict]:
+    """Return representative plans to display on refund policy."""
+    return [
+        PLAN_CONFIG['pro_lite'],
+        PLAN_CONFIG['pro_whatsapp'],
+        PLAN_CONFIG['center'],
+        PLAN_CONFIG['institute'],
+    ]
 
 # Fallback when plan_type is NULL (old accounts created before this feature)
 _DEFAULT_PLAN = 'starter'

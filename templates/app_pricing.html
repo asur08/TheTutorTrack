@@ -95,10 +95,10 @@
                 <p class="text-xs" style="color: #6B7280;">For solo tutors managing up to 50 students via email</p>
             </div>
             <div class="mb-6">
-                <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="599" data-annual="5999">&#8377;599</span>
-                <span class="text-sm period-display" style="color: #6B7280;">/mo</span>
+                <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="{{ PLANS.pro_lite.price_inr }}" data-annual="{{ PLANS.pro_lite.annual_price_inr }}">{{ PLANS.pro_lite.price_display }}</span>
+                <span class="text-sm period-display" style="color: #6B7280;">{{ PLANS.pro_lite.period_display }}</span>
                 <div class="annual-savings hidden mt-1">
-                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: #ECFDF5; color: #059669;">Save &#8377;1,189/year</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: #ECFDF5; color: #059669;">Save &#8377;{{ "{:,}".format(PLANS.pro_lite.annual_savings_inr) }}/year</span>
                 </div>
             </div>
             <div class="space-y-3 flex-1 mb-6">
@@ -162,10 +162,10 @@
                 <p class="text-xs" style="color: #C4B5FD;">Automate attendance & reports via WhatsApp</p>
             </div>
             <div class="mb-6">
-                <span class="text-4xl font-extrabold text-white price-display" data-monthly="999" data-annual="9999">&#8377;999</span>
-                <span class="text-sm period-display" style="color: #C4B5FD;">/mo</span>
+                <span class="text-4xl font-extrabold text-white price-display" data-monthly="{{ PLANS.pro_whatsapp.price_inr }}" data-annual="{{ PLANS.pro_whatsapp.annual_price_inr }}">{{ PLANS.pro_whatsapp.price_display }}</span>
+                <span class="text-sm period-display" style="color: #C4B5FD;">{{ PLANS.pro_whatsapp.period_display }}</span>
                 <div class="annual-savings hidden mt-1">
-                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: rgba(16,185,129,0.2); color: #34D399;">Save &#8377;1,989/year</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: rgba(16,185,129,0.2); color: #34D399;">Save &#8377;{{ "{:,}".format(PLANS.pro_whatsapp.annual_savings_inr) }}/year</span>
                 </div>
             </div>
             <div class="space-y-3 flex-1 mb-6">
@@ -232,10 +232,10 @@
                 <p class="text-xs" style="color: #6B7280;">For coaching academies with multiple tutors</p>
             </div>
             <div class="mb-6">
-                <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="1999" data-annual="19999">&#8377;1,999</span>
-                <span class="text-sm period-display" style="color: #6B7280;">/mo</span>
+                <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="{{ PLANS.center.price_inr }}" data-annual="{{ PLANS.center.annual_price_inr }}">{{ PLANS.center.price_display }}</span>
+                <span class="text-sm period-display" style="color: #6B7280;">{{ PLANS.center.period_display }}</span>
                 <div class="annual-savings hidden mt-1">
-                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: #ECFDF5; color: #059669;">Save &#8377;3,989/year</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: #ECFDF5; color: #059669;">Save &#8377;{{ "{:,}".format(PLANS.center.annual_savings_inr) }}/year</span>
                 </div>
             </div>
             <div class="space-y-3 flex-1 mb-6">
@@ -310,10 +310,10 @@
                 <p class="text-xs mt-1" style="color: #6B7280;">Centralized system for coaching centers</p>
             </div>
             <div class="mb-6">
-                <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="2000" data-annual="19999">&#8377;2,000</span>
-                <span class="text-sm period-display" style="color: #6B7280;">/tutor/mo</span>
+                <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="{{ PLANS.institute.price_inr }}" data-annual="{{ PLANS.institute.annual_price_inr }}">{{ PLANS.institute.price_display }}</span>
+                <span class="text-sm period-display" style="color: #6B7280;">{{ PLANS.institute.period_display }}</span>
                 <div class="annual-savings hidden mt-1">
-                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: #ECFDF5; color: #059669;">Save &#8377;4,001/tutor/year</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: #ECFDF5; color: #059669;">Save &#8377;{{ "{:,}".format(PLANS.institute.annual_savings_inr) }}/tutor/year</span>
                 </div>
             </div>
             <div class="space-y-3 flex-1 mb-6">

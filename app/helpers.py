@@ -191,12 +191,18 @@ def generate_qr_url(data: str) -> str:
 # ---------------------------------------------------------------------------
 
 def calculate_teacher_bill(teacher) -> dict:
-    """Calculate monthly bill for a teacher based on active students."""
+    """Calculate monthly bill for a teacher based on their active plan."""
     # Lazy imports to avoid circular dependency at module level.
     from app.models.course import CourseClass
+    from app.plan_limits import get_plan_config
 
     now = datetime.datetime.utcnow()
     billing_month = now.strftime("%B %Y")
+
+    plan_cfg = get_plan_config(teacher)
+    plan_name = plan_cfg.get('display_name', 'Starter')
+    plan_price = plan_cfg.get('price_inr', 0)
+    price_display = plan_cfg.get('price_display', f'₹{plan_price}')
 
     students_billed = 0
     student_breakdown: list[dict] = []
@@ -208,21 +214,7 @@ def calculate_teacher_bill(teacher) -> dict:
                 if student.account_status != "active":
                     continue
 
-                is_billable = True
-                reason = "Enrolled before 7th"
-
-                if student.created_at:
-                    if (
-                        student.created_at.month == now.month
-                        and student.created_at.year == now.year
-                    ):
-                        if student.created_at.day > 7:
-                            is_billable = False
-                            reason = "Counts next month"
-
-                if is_billable:
-                    students_billed += 1
-
+                students_billed += 1
                 student_breakdown.append(
                     {
                         "name": student.name,
@@ -231,14 +223,12 @@ def calculate_teacher_bill(teacher) -> dict:
                         "enrolled_on": (
                             student.created_at.date() if student.created_at else None
                         ),
-                        "billable": is_billable,
-                        "reason": reason,
+                        "billable": True,
+                        "reason": "Active student",
                     }
                 )
 
-    rate_per_student = 75
-    total_due = students_billed * rate_per_student
-
+    total_due = plan_price
     if teacher.is_trial_active:
         total_due = 0
 
@@ -247,7 +237,10 @@ def calculate_teacher_bill(teacher) -> dict:
         "teacher_email": teacher.username,
         "billing_month": billing_month,
         "students_billed": students_billed,
-        "rate_per_student": rate_per_student,
+        "plan_name": plan_name,
+        "plan_price": plan_price,
+        "price_display": price_display,
+        "rate_per_student": plan_price,
         "total_due": total_due,
         "student_breakdown": student_breakdown,
     }

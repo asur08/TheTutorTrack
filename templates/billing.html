@@ -59,7 +59,7 @@
                     <p class="text-h2">{{ bill.billing_month }}</p>
                 </div>
                 <div class="bg-primary/10 text-primary px-3 py-1 rounded-full text-label-sm font-bold">
-                    ₹75 / student
+                    {{ bill.plan_name }} ({{ bill.price_display }}/mo)
                 </div>
             </div>
             
@@ -106,7 +106,7 @@
                 </a>
             </div>
             <p class="text-body-xs text-secondary mt-6 text-center leading-relaxed">
-                Billing is calculated on the 7th of every month. Payments are non-refundable.
+                Subscriptions renew monthly. Covered by our 7-day money-back guarantee under our <a href="{{ url_for('pages.refund') }}" class="underline hover:text-primary">Refund Policy</a>.
             </p>
         </div>
     </div>

@@ -83,10 +83,10 @@
             <h3 class="text-lg font-bold text-slate-900">Starter</h3>
           </div>
           <div class="flex items-baseline gap-1 mb-1">
-            <span class="text-4xl font-extrabold text-slate-900">₹0</span>
-            <span class="text-slate-400 font-medium">/forever</span>
+            <span class="text-4xl font-extrabold text-slate-900">{{ PLANS.starter.price_display }}</span>
+            <span class="text-slate-400 font-medium">{{ PLANS.starter.period_display }}</span>
           </div>
-          <p class="text-sm text-slate-500 font-medium mb-6 h-10">Try the platform with a small batch. No time limit.</p>
+          <p class="text-sm text-slate-500 font-medium mb-6 h-10">{{ PLANS.starter.tagline }}</p>
 
           <ul class="space-y-3 mb-8 flex-1">
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 10 Students</span></li>
@@ -115,10 +115,10 @@
             <h3 class="text-lg font-bold text-slate-900">Pro Lite</h3>
           </div>
           <div class="flex items-baseline gap-1 mb-1">
-            <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="599" data-annual="5999">₹599</span>
-            <span class="text-slate-400 font-medium period-display">/mo</span>
+            <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="{{ PLANS.pro_lite.price_inr }}" data-annual="{{ PLANS.pro_lite.annual_price_inr }}">{{ PLANS.pro_lite.price_display }}</span>
+            <span class="text-slate-400 font-medium period-display">{{ PLANS.pro_lite.period_display }}</span>
           </div>
-          <p class="text-sm text-slate-500 font-medium mb-6 h-10">For solo tutors managing up to 50 students via email.</p>
+          <p class="text-sm text-slate-500 font-medium mb-6 h-10">{{ PLANS.pro_lite.tagline }}</p>
 
           <ul class="space-y-3 mb-8 flex-1">
             <li class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100">
@@ -162,10 +162,10 @@
               <span class="text-[10px] font-bold tracking-widest uppercase text-white bg-primary px-3 py-1.5 rounded-full">Most Popular</span>
             </div>
             <div class="flex items-baseline gap-1 mb-1">
-              <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="999" data-annual="9999">₹999</span>
-              <span class="text-slate-400 font-medium period-display">/mo</span>
+              <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="{{ PLANS.pro_whatsapp.price_inr }}" data-annual="{{ PLANS.pro_whatsapp.annual_price_inr }}">{{ PLANS.pro_whatsapp.price_display }}</span>
+              <span class="text-slate-400 font-medium period-display">{{ PLANS.pro_whatsapp.period_display }}</span>
             </div>
-            <p class="text-sm text-primary font-bold mb-6 h-10">Automate attendance & report cards directly on WhatsApp.</p>
+            <p class="text-sm text-primary font-bold mb-6 h-10">{{ PLANS.pro_whatsapp.tagline }}</p>
 
             <ul class="space-y-3 mb-8 flex-1">
               <li class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100">
@@ -205,10 +205,10 @@
             <h3 class="text-lg font-bold text-slate-900">Coaching Center</h3>
           </div>
           <div class="flex items-baseline gap-1 mb-1">
-            <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="1999" data-annual="19999">₹1,999</span>
-            <span class="text-slate-400 font-medium period-display">/mo</span>
+            <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="{{ PLANS.center.price_inr }}" data-annual="{{ PLANS.center.annual_price_inr }}">{{ PLANS.center.price_display }}</span>
+            <span class="text-slate-400 font-medium period-display">{{ PLANS.center.period_display }}</span>
           </div>
-          <p class="text-sm text-slate-500 font-medium mb-6 h-10">For coaching academies with multiple tutors.</p>
+          <p class="text-sm text-slate-500 font-medium mb-6 h-10">{{ PLANS.center.tagline }}</p>
 
           <ul class="space-y-3 mb-8 flex-1">
             <li class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100">
@@ -258,10 +258,10 @@
               <span class="text-[10px] font-bold tracking-widest uppercase text-white bg-slate-900 px-3 py-1.5 rounded-full">Seat-Based</span>
             </div>
             <div class="flex items-baseline gap-1 mb-1">
-              <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="2000" data-annual="19999">₹2,000</span>
-              <span class="text-slate-400 font-medium period-display">/tutor/mo</span>
+              <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="{{ PLANS.institute.price_inr }}" data-annual="{{ PLANS.institute.annual_price_inr }}">{{ PLANS.institute.price_display }}</span>
+              <span class="text-slate-400 font-medium period-display">{{ PLANS.institute.period_display }}</span>
             </div>
-            <p class="text-sm text-slate-600 font-bold mb-6 h-10">Centralized payment and governance for tutoring centers.</p>
+            <p class="text-sm text-slate-600 font-bold mb-6 h-10">{{ PLANS.institute.tagline }}</p>
 
             <ul class="space-y-3 mb-8 flex-1">
               <li class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100">
@@ -346,38 +346,16 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {% for addon in ADDONS %}
         <div class="p-6 bg-gradient-to-br from-orange-50/60 to-white rounded-3xl border border-slate-100 hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all">
           <div class="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center mb-5">
-            <i data-lucide="sparkles" class="w-6 h-6 text-accent"></i>
+            <i data-lucide="{{ addon.icon }}" class="w-6 h-6 text-accent"></i>
           </div>
-          <h4 class="font-bold text-slate-900 mb-2">100 AI Credits</h4>
-          <p class="text-2xl font-extrabold text-primary mb-1">₹149</p>
-          <p class="text-xs text-slate-500 font-medium">One-time top-up</p>
+          <h4 class="font-bold text-slate-900 mb-2">{{ addon.title }}</h4>
+          <p class="text-2xl font-extrabold text-primary mb-1">{{ addon.price_display }}{% if addon.period != 'One-time top-up' %}<span class="text-sm font-medium text-slate-500">{{ addon.period }}</span>{% endif %}</p>
+          <p class="text-xs text-slate-500 font-medium">{{ addon.tagline }}</p>
         </div>
-        <div class="p-6 bg-gradient-to-br from-sky-50/60 to-white rounded-3xl border border-slate-100 hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all">
-          <div class="w-12 h-12 rounded-2xl bg-sky-50 flex items-center justify-center mb-5">
-            <i data-lucide="users" class="w-6 h-6 text-primary"></i>
-          </div>
-          <h4 class="font-bold text-slate-900 mb-2">+50 Students</h4>
-          <p class="text-2xl font-extrabold text-primary mb-1">₹199<span class="text-sm font-medium text-slate-500">/mo</span></p>
-          <p class="text-xs text-slate-500 font-medium">Grow without tier jump</p>
-        </div>
-        <div class="p-6 bg-gradient-to-br from-orange-50/60 to-white rounded-3xl border border-slate-100 hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all">
-          <div class="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center mb-5">
-            <i data-lucide="message-circle" class="w-6 h-6 text-accent"></i>
-          </div>
-          <h4 class="font-bold text-slate-900 mb-2">SMS Pack</h4>
-          <p class="text-2xl font-extrabold text-primary mb-1">₹99<span class="text-sm font-medium text-slate-500">/mo</span></p>
-          <p class="text-xs text-slate-500 font-medium">Parents without WhatsApp</p>
-        </div>
-        <div class="p-6 bg-gradient-to-br from-sky-50/60 to-white rounded-3xl border border-slate-100 hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all">
-          <div class="w-12 h-12 rounded-2xl bg-sky-50 flex items-center justify-center mb-5">
-            <i data-lucide="headphones" class="w-6 h-6 text-primary"></i>
-          </div>
-          <h4 class="font-bold text-slate-900 mb-2">Priority Support</h4>
-          <p class="text-2xl font-extrabold text-primary mb-1">₹299<span class="text-sm font-medium text-slate-500">/mo</span></p>
-          <p class="text-xs text-slate-500 font-medium">24hr email response</p>
-        </div>
+        {% endfor %}
       </div>
     </div>
   </section>
@@ -432,8 +410,8 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         {% set faqs = [
           ('How does the 30-day trial work?', 'Sign up for any paid plan and get full access for 30 days. We ask for a card on day 20 to continue. If you cancel before day 30, you are never charged.'),
-          ('What happens when I hit my student limit?', 'We will notify you gently. You can add a student pack (₹199/mo for 50 more) or upgrade tiers seamlessly without losing data.'),
-          ('What if I run out of AI credits?', 'Your existing features keep working — only AI generation pauses. Top up 100 credits anytime for ₹149, or wait for your monthly reset.'),
+          ('What happens when I hit my student limit?', 'We will notify you gently. You can add a student pack (' ~ ADDONS[1].price_display ~ ADDONS[1].period ~ ' for 50 more) or upgrade tiers seamlessly without losing data.'),
+          ('What if I run out of AI credits?', 'Your existing features keep working — only AI generation pauses. Top up 100 credits anytime for ' ~ ADDONS[0].price_display ~ ', or wait for your monthly reset.'),
           ('Is there a contract or lock-in?', 'No. Monthly plans cancel anytime. Annual plans save 2 months and can be cancelled with a prorated refund for unused months.'),
           ('Do parents or students pay anything?', 'Never. The Parent Portal and Student Portal are completely free for your clients, on every plan, forever.'),
           ('Can I export my data?', 'Pro and above include CSV export. Your data is always yours — we never lock you in.'),

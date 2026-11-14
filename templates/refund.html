@@ -11,13 +11,13 @@
 
   <div class="prose prose-slate max-w-none space-y-12 text-slate-600 leading-relaxed">
     <section class="space-y-4">
-      <h2 class="text-2xl font-bold text-slate-900">1. Free Tier &amp; 14-Day Free Trial</h2>
+      <h2 class="text-2xl font-bold text-slate-900">1. Free Tier &amp; 30-Day Free Trial</h2>
       <p>
         At TutorTrack AI, we want to ensure our platform is the perfect fit for your teaching workflow before you pay anything:
       </p>
       <ul class="list-disc pl-6 space-y-2 text-sm">
-        <li><strong>Starter Tier (Free Forever):</strong> Individual tutors with up to 10 students can use TutorTrack AI completely free without time limits or credit card requirements.</li>
-        <li><strong>14-Day Free Trial on Paid Plans:</strong> When upgrading to a Pro, Center, or Institute plan, you receive a 14-day free trial with full access to AI Quest Maps, WhatsApp notifications, and automated reporting.</li>
+        <li><strong>Starter Tier (Free Forever):</strong> Individual tutors with up to {{ PLANS.starter.max_students }} students can use TutorTrack AI completely free without time limits or credit card requirements.</li>
+        <li><strong>30-Day Free Trial on Paid Plans:</strong> When upgrading to any paid plan (such as {{ PLANS.pro_lite.display_name }}, {{ PLANS.pro_whatsapp.display_name }}, {{ PLANS.center.display_name }}, or {{ PLANS.institute.display_name }}), you receive a 30-day free trial with full access to all features.</li>
       </ul>
     </section>
 
@@ -26,22 +26,17 @@
       <p>
         Platform access for educators and institutions is billed on a transparent flat-rate basis (monthly or annual billing) as detailed on our <a href="/pricing" class="text-primary font-bold hover:underline">Pricing Page</a>:
       </p>
-      <div class="grid sm:grid-cols-3 gap-4 not-prose my-6">
-        <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
-          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Pro Plan</p>
-          <p class="text-xl font-extrabold text-slate-900 mt-1">₹499 <span class="text-xs font-normal text-slate-500">/mo</span></p>
-          <p class="text-xs text-slate-500 mt-2">Up to 60 students, unlimited batches, AI Quest reports.</p>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 not-prose my-6">
+        {% for plan in REFUND_PLANS %}
+        <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">{{ plan.display_name }}</p>
+            <p class="text-xl font-extrabold text-slate-900 mt-1">{{ plan.price_display }} <span class="text-xs font-normal text-slate-500">{{ plan.period_display }}</span></p>
+            <p class="text-xs text-slate-500 mt-2">{{ plan.tagline }}</p>
+          </div>
+          <p class="text-[11px] font-semibold text-primary mt-3">{{ plan.trial_badge }}</p>
         </div>
-        <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
-          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Center Plan</p>
-          <p class="text-xl font-extrabold text-slate-900 mt-1">₹1,499 <span class="text-xs font-normal text-slate-500">/mo</span></p>
-          <p class="text-xs text-slate-500 mt-2">Up to 250 students, 5 faculty accounts, custom branding.</p>
-        </div>
-        <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
-          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Institute Plan</p>
-          <p class="text-xl font-extrabold text-slate-900 mt-1">₹2,999 <span class="text-xs font-normal text-slate-500">/mo</span></p>
-          <p class="text-xs text-slate-500 mt-2">Up to 1,000 students, 20 faculty accounts, priority support.</p>
-        </div>
+        {% endfor %}
       </div>
       <p class="text-sm text-slate-500">
         Payments for platform plans and AI credit top-ups are processed securely via UPI, Netbanking, Debit/Credit Cards, or Razorpay.

@@ -32,8 +32,8 @@
           TutorTrack AI offers tier-based flat subscription plans for individual teachers and coaching institutions as displayed on our <a href="/pricing" class="text-primary font-bold hover:underline">Pricing Page</a>:
         </p>
         <ul class="list-disc pl-6 space-y-2 text-sm text-slate-600">
-          <li><strong>Starter Plan:</strong> ₹0/forever for individual tutors managing up to 10 students.</li>
-          <li><strong>Paid Plans (Pro, Center, Institute):</strong> Billed monthly or annually with an initial <strong>14-day free trial</strong> with full feature access.</li>
+          <li><strong>Starter Plan:</strong> {{ PLANS.starter.price_display }}{{ PLANS.starter.period_display }} for individual tutors managing up to {{ PLANS.starter.max_students }} students.</li>
+          <li><strong>Paid Plans ({{ PLANS.pro_lite.display_name }}, {{ PLANS.pro_whatsapp.display_name }}, {{ PLANS.center.display_name }}, {{ PLANS.institute.display_name }}):</strong> Billed monthly or annually with an initial <strong>30-day free trial</strong> with full feature access.</li>
           <li><strong>7-Day Refund Guarantee:</strong> First-time paid plan subscriptions are eligible for a 100% full refund within 7 days of initial payment under our <a href="/refund" class="text-primary font-bold hover:underline">Refund Policy</a>.</li>
           <li><strong>Payment Processing:</strong> Platform subscription charges and AI credit top-ups are securely processed via UPI, Cards, Netbanking, or our payment partner Razorpay.</li>
         </ul>

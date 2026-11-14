@@ -219,9 +219,28 @@ def check_teacher_onboarding(user) -> None:
         )
 
 
+def inject_pricing() -> dict:
+    """Inject canonical plans and add-on pricing into all templates."""
+    from app.plan_limits import (
+        PLAN_CONFIG,
+        ADDON_CONFIG,
+        get_public_individual_plans,
+        get_public_institution_plans,
+        get_pricing_tiers_for_refund,
+    )
+    return {
+        "PLANS": PLAN_CONFIG,
+        "ADDONS": ADDON_CONFIG,
+        "INDIVIDUAL_PLANS": get_public_individual_plans(),
+        "INSTITUTION_PLANS": get_public_institution_plans(),
+        "REFUND_PLANS": get_pricing_tiers_for_refund(),
+    }
+
+
 def register_context_processors(app) -> None:
     """Attach all context processors to *app*."""
     app.context_processor(inject_globals)
     app.context_processor(inject_pending_approvals)
     app.context_processor(inject_teacher_courses)
     app.context_processor(inject_teacher_notifications)
+    app.context_processor(inject_pricing)

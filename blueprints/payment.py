@@ -350,7 +350,11 @@ def create_subscription():
         "plan_type": plan_type
     }
     
-    subscription = payment_service.create_subscription(plan_id, notes=notes, trial_days=14)
+    from app.plan_limits import PLAN_CONFIG
+    plan_cfg = PLAN_CONFIG.get(plan_type, {})
+    trial_days = plan_cfg.get('trial_days', 30)
+
+    subscription = payment_service.create_subscription(plan_id, notes=notes, trial_days=trial_days)
     
     if not subscription:
         return jsonify({"error": "Failed to create subscription"}), 500

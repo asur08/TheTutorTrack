@@ -16,32 +16,37 @@ def billing():
     inst_id = current_user.primary_institute_id
     institute = db.session.get(Institute, inst_id)
 
-    # Basic metadata regarding pricing tiers for the UI
-    plans_info = {
-        'starter': {
-            'name': 'Starter Plan',
-            'limit_desc': 'Up to 1 course, 5 students, 50 AI credits/mo',
-            'price': 'Free'
-        },
-        'pro': {
-            'name': 'Pro Plan',
-            'limit_desc': 'Up to 5 courses, 30 students, 200 AI credits/mo',
-            'price': '₹499/mo'
-        },
-        'center': {
-            'name': 'Center Plan',
-            'limit_desc': 'Up to 8 teachers, 300 students, 800 AI credits/mo',
-            'price': '₹2,499/mo'
-        },
-        'enterprise': {
-            'name': 'Enterprise Plan',
-            'limit_desc': 'Unlimited teachers, students, and customized AI limits',
-            'price': 'Custom Pricing'
-        }
-    }
+    # Derive tier metadata directly from canonical PLAN_CONFIG
+    from app.plan_limits import PLAN_CONFIG
 
-    current_plan_details = plans_info.get(institute.subscription_plan, {
-        'name': institute.subscription_plan.title() if institute.subscription_plan else 'Unknown',
+    plans_info = {}
+    for plan_key in ['starter', 'pro_lite', 'center', 'institute', 'enterprise']:
+        cfg = PLAN_CONFIG.get(plan_key)
+        if not cfg:
+            continue
+        courses_str = f"Up to {cfg['max_courses']} courses" if cfg['max_courses'] else "Unlimited courses"
+        students_str = f"{cfg['max_students']} students" if cfg['max_students'] else "unlimited students"
+        credits_str = f"{cfg['ai_credits_monthly']} AI credits/mo" if cfg['ai_credits_monthly'] else "customized AI limits"
+        
+        if cfg['price_inr'] == 0 and plan_key == 'starter':
+            price_str = 'Free'
+        elif plan_key == 'enterprise':
+            price_str = 'Custom Pricing'
+        else:
+            price_str = f"{cfg['price_display']}{cfg['period_display']}"
+
+        plans_info[plan_key] = {
+            'name': cfg['display_name'],
+            'limit_desc': f"{courses_str}, {students_str}, {credits_str}",
+            'price': price_str,
+        }
+
+    current_key = institute.subscription_plan or 'starter'
+    if current_key == 'pro':
+        current_key = 'pro_lite'
+
+    current_plan_details = plans_info.get(current_key, {
+        'name': current_key.title() if current_key else 'Unknown',
         'limit_desc': 'Standard limits apply',
         'price': 'N/A'
     })
