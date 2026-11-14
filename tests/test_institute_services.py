@@ -153,7 +153,7 @@ class TestSubscriptionService:
         assert inst.subscription_plan == "center"
         assert inst.razorpay_subscription_id == "sub_12345"
         assert admin.plan_type == "center"
-        assert admin.ai_credits == 800  # Center plan default
+        assert admin.ai_credits == 1000  # Center plan default
 
 
 class TestPlanLimits:
