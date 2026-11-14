@@ -17,7 +17,7 @@ Routes still in app.py (pending migration):
 """
 from flask import (
     Blueprint, render_template, request, redirect,
-    url_for, flash, jsonify, abort, session,
+    url_for, flash, jsonify, abort, session, current_app,
 )
 from flask_login import login_required, current_user, login_user, logout_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -676,6 +676,13 @@ def login():
 @bp.route('/auth/google')
 def auth_google():
     from app import google_oauth, is_safe_url
+
+    client_id = current_app.config.get('GOOGLE_CLIENT_ID')
+    client_secret = current_app.config.get('GOOGLE_CLIENT_SECRET')
+    if not client_id or not client_secret or str(client_id).strip() in ('', 'None', 'your_google_client_id_here'):
+        log.error("Google OAuth attempted, but GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is missing or invalid in server configuration.")
+        flash('Google sign-in is not configured yet on this server. Please use your email and password, or contact support.', 'error')
+        return redirect(url_for('auth.login'))
 
     role = request.args.get('role', 'teacher')
     if role not in ('teacher', 'parent', 'student'):

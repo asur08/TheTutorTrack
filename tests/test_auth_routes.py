@@ -208,3 +208,22 @@ def test_google_oauth_redirect_failure_handling(client, monkeypatch):
         assert any('Google sign-in is currently unavailable' in msg for category, msg in flashes)
 
 
+def test_google_oauth_missing_credentials_handling(client, monkeypatch):
+    """
+    Test that if GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is missing,
+    the application cleanly redirects back to login with a friendly error flash
+    instead of sending the user to Google with client_id=None.
+    """
+    import app as application
+    monkeypatch.setitem(application.app.config, "GOOGLE_CLIENT_ID", None)
+
+    resp = client.get('/auth/google?role=teacher')
+    assert resp.status_code == 302
+    assert '/login' in resp.headers.get('Location', '')
+
+    with client.session_transaction() as sess:
+        flashes = sess.get('_flashes', [])
+        assert any('Google sign-in is not configured' in msg for category, msg in flashes)
+
+
+
