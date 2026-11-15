@@ -1,14 +1,15 @@
 [Unit]
-Description=TutorTrack AI
+Description=TutorTrack Gunicorn Service
 After=network.target
 Wants=network.target
 
 [Service]
-User=root
-Group=root
-WorkingDirectory=/opt/tutortrack
-EnvironmentFile=/opt/tutortrack/.env
-ExecStart=/opt/tutortrack/venv/bin/gunicorn -c gunicorn_config.py wsgi:app
+User=ubuntu
+Group=www-data
+WorkingDirectory=/var/www/html
+Environment="PATH=/var/www/html/venv/bin"
+EnvironmentFile=-/var/www/html/.env
+ExecStart=/var/www/html/venv/bin/gunicorn -c gunicorn_config.py wsgi:app
 ExecReload=/bin/kill -s HUP $MAINPID
 KillMode=mixed
 TimeoutStopSec=30
