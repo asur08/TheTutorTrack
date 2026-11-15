@@ -29,7 +29,7 @@ def test_pricing_config_integrity():
     assert PLAN_CONFIG['pro_lite']['price_inr'] == 599
     assert PLAN_CONFIG['pro']['price_inr'] == 599
     assert PLAN_CONFIG['pro_whatsapp']['price_inr'] == 999
-    assert PLAN_CONFIG['center']['price_inr'] == 1999
+    assert PLAN_CONFIG['center']['price_inr'] == 4999
     assert PLAN_CONFIG['institute']['price_inr'] == 2000
 
     # Addons integrity
@@ -53,7 +53,7 @@ def test_public_pricing_pages_consistency(client):
     pricing_html = resp_pricing.get_data(as_text=True)
     assert '₹599' in pricing_html
     assert '₹999' in pricing_html
-    assert '₹1,999' in pricing_html
+    assert '₹4,999' in pricing_html
     assert '₹2,000' in pricing_html
     assert '₹149' in pricing_html
     assert '30-day free trial' in pricing_html.lower()
@@ -66,7 +66,7 @@ def test_public_pricing_pages_consistency(client):
     assert '14-Day Free Trial' not in refund_html
     assert '₹599' in refund_html
     assert '₹999' in refund_html
-    assert '₹1,999' in refund_html
+    assert '₹4,999' in refund_html
     assert '₹499' not in refund_html
     assert '₹1,499' not in refund_html
     assert '₹2,999' not in refund_html
@@ -107,7 +107,7 @@ def test_authenticated_pricing_and_billing(client, db):
     app_html = resp_app_pricing.get_data(as_text=True)
     assert '₹599' in app_html
     assert '₹999' in app_html
-    assert '₹1,999' in app_html
+    assert '₹4,999' in app_html
     assert '₹2,000' in app_html
 
     # Billing page

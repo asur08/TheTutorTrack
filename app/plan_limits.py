@@ -138,12 +138,12 @@ PLAN_CONFIG = {
     'center': {
         'id': 'center',
         'display_name': 'Coaching Center',
-        'price_inr': 1999,
-        'price_display': '₹1,999',
+        'price_inr': 4999,
+        'price_display': '₹4,999',
         'period_display': '/mo',
-        'annual_price_inr': 19999,
-        'annual_price_display': '₹19,999',
-        'annual_savings_inr': 3989,
+        'annual_price_inr': 49999,
+        'annual_price_display': '₹49,999',
+        'annual_savings_inr': 9989,
         'max_courses': None,     # unlimited
         'max_students': 300,
         'max_tutors': 8,
