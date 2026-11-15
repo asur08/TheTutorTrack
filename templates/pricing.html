@@ -99,10 +99,22 @@
             <li class="flex items-center gap-3"><i data-lucide="lock" class="w-5 h-5 text-slate-300 flex-shrink-0"></i><span class="text-sm font-medium line-through text-slate-400">WhatsApp Updates</span></li>
           </ul>
 
+          {% if current_user.is_authenticated %}
+            {% if (current_user.plan_type or 'starter') == 'starter' %}
+            <div class="w-full bg-slate-100 text-slate-500 py-4 rounded-xl font-bold text-center block mt-auto">
+              Current Plan
+            </div>
+            {% else %}
+            <div class="w-full bg-slate-100 text-slate-500 py-4 rounded-xl font-bold text-center block mt-auto">
+              Free Tier
+            </div>
+            {% endif %}
+          {% else %}
           <a href="{{ url_for('auth.signup', role='teacher') }}?plan=starter"
              class="w-full bg-slate-100 text-slate-900 py-4 rounded-xl font-bold hover:bg-slate-200 transition-all text-center block no-underline mt-auto">
             Get Started Free
           </a>
+          {% endif %}
           <p class="text-center text-xs mt-3 font-medium text-slate-500">No credit card required</p>
         </div>
 
@@ -140,10 +152,23 @@
             30-day free trial included
           </div>
 
+          {% if current_user.is_authenticated %}
+            {% if current_user.plan_type in ['pro_lite', 'pro'] %}
+            <div class="w-full bg-slate-100 text-slate-500 py-4 rounded-xl font-bold text-center block mt-auto">
+              Current Plan
+            </div>
+            {% else %}
+            <a href="{{ url_for('auth.app_pricing', plan='pro_lite') }}"
+               class="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-all text-center block no-underline mt-auto">
+              Upgrade to Pro Lite
+            </a>
+            {% endif %}
+          {% else %}
           <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro_lite') | urlencode }}"
              class="w-full bg-slate-100 text-slate-900 py-4 rounded-xl font-bold hover:bg-slate-200 transition-all text-center block no-underline mt-auto">
             Start 30-Day Free Trial
           </a>
+          {% endif %}
         </div>
 
         <!-- Pro WhatsApp (Hero / Most Popular) -->
@@ -189,10 +214,23 @@
               30-day free trial included
             </div>
 
+            {% if current_user.is_authenticated %}
+              {% if current_user.plan_type == 'pro_whatsapp' %}
+              <div class="w-full bg-slate-100 text-slate-500 py-4 rounded-xl font-bold text-center block mt-auto">
+                Current Plan
+              </div>
+              {% else %}
+              <a href="{{ url_for('auth.app_pricing', plan='pro_whatsapp') }}"
+                 class="w-full bg-accent text-white py-4 rounded-xl font-bold hover:bg-accent-dark transition-all shadow-lg shadow-orange-200 text-center block no-underline mt-auto">
+                Upgrade to Pro WhatsApp
+              </a>
+              {% endif %}
+            {% else %}
             <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro_whatsapp') | urlencode }}"
                class="w-full bg-accent text-white py-4 rounded-xl font-bold hover:bg-accent-dark transition-all shadow-lg shadow-orange-200 text-center block no-underline mt-auto">
               Start 30-Day Free Trial
             </a>
+            {% endif %}
           </div>
         </div>
 
@@ -232,10 +270,23 @@
             30-day free trial + onboarding call
           </div>
 
+          {% if current_user.is_authenticated %}
+            {% if current_user.plan_type == 'center' %}
+            <div class="w-full bg-slate-100 text-slate-500 py-4 rounded-xl font-bold text-center block mt-auto">
+              Current Plan
+            </div>
+            {% else %}
+            <a href="{{ url_for('auth.app_pricing', plan='center') }}"
+               class="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-200 text-center block no-underline mt-auto">
+              Upgrade to Center
+            </a>
+            {% endif %}
+          {% else %}
           <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='center') | urlencode }}"
              class="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-200 text-center block no-underline mt-auto">
             Start 30-Day Free Trial
           </a>
+          {% endif %}
         </div>
       </div>
 
@@ -448,6 +499,17 @@
         </p>
 
         <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+          {% if current_user.is_authenticated %}
+          <a href="{{ url_for('auth.app_pricing') }}"
+             class="inline-flex items-center gap-3 bg-accent text-white px-10 py-5 rounded-2xl font-bold text-lg hover:bg-accent-dark transition-all shadow-xl shadow-accent/20 no-underline group">
+            Upgrade Your Plan
+            <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+          </a>
+          <a href="{{ url_for('dashboard') }}"
+             class="inline-flex items-center gap-3 bg-white/10 backdrop-blur text-white px-10 py-5 rounded-2xl font-bold text-lg border border-white/20 hover:bg-white/20 transition-all no-underline">
+            Go to Dashboard
+          </a>
+          {% else %}
           <a href="{{ url_for('auth.signup', role='teacher') }}?plan=starter"
              class="inline-flex items-center gap-3 bg-accent text-white px-10 py-5 rounded-2xl font-bold text-lg hover:bg-accent-dark transition-all shadow-xl shadow-accent/20 no-underline group">
             Get Started Free
@@ -457,6 +519,7 @@
              class="inline-flex items-center gap-3 bg-white/10 backdrop-blur text-white px-10 py-5 rounded-2xl font-bold text-lg border border-white/20 hover:bg-white/20 transition-all no-underline">
             Start Pro Trial
           </a>
+          {% endif %}
         </div>
 
         <!-- Trust indicators -->

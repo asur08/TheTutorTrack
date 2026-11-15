@@ -450,81 +450,116 @@
         });
     }
 
-    // Razorpay subscription checkout
+    // Razorpay standard checkout for plan purchase & upgrade
+    const planPrices = {
+        'pro_lite': { monthly: 59900, annual: 599900, name: 'Pro Lite' },
+        'pro': { monthly: 59900, annual: 599900, name: 'Pro Lite' },
+        'pro_whatsapp': { monthly: 99900, annual: 999900, name: 'Pro WhatsApp' },
+        'center': { monthly: 199900, annual: 1999900, name: 'Coaching Center' },
+        'institute': { monthly: 200000, annual: 1999900, name: 'Institutions' }
+    };
+
     function subscribe(planType) {
-        const btn = document.querySelector('[data-plan="' + planType + '"]');
+        const btn = document.querySelector('[data-plan="' + planType + '"]') ||
+                    document.getElementById('btn-subscribe-' + planType.replace('_', '-'));
+        const originalText = btn ? btn.textContent : 'Upgrade';
         if (btn) {
             btn.disabled = true;
-            btn.textContent = 'Processing...';
+            btn.textContent = 'Preparing Checkout...';
         }
 
-        fetch("{{ url_for('payment.create_subscription') }}", {
+        const info = planPrices[planType] || { monthly: 59900, annual: 599900, name: planType };
+        const amountPaise = isAnnual ? info.annual : info.monthly;
+        const billingCycle = isAnnual ? 'annual' : 'monthly';
+
+        fetch("/api/create-order", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({ plan_type: planType })
+            body: JSON.stringify({
+                amount: amountPaise,
+                currency: "INR",
+                receipt: "plan_" + planType + "_" + Date.now(),
+                notes: {
+                    payment_type: "plan_upgrade",
+                    plan_type: planType,
+                    billing_cycle: billingCycle,
+                    user_id: "{{ current_user.id }}"
+                }
+            })
         })
         .then(res => res.json())
         .then(data => {
-            if (data.error) {
-                alert("Error: " + data.error);
-                if (btn) { btn.disabled = false; btn.textContent = 'Start 30-Day Free Trial'; }
+            if (!data.order_id) {
+                alert("Error initializing checkout: " + (data.error || "Please try again."));
+                if (btn) { btn.disabled = false; btn.textContent = originalText; }
                 return;
             }
 
+            if (btn) { btn.textContent = 'Opening Razorpay...'; }
+
             const options = {
                 "key": data.key_id,
-                "subscription_id": data.subscription_id,
+                "amount": data.amount,
+                "currency": data.currency || "INR",
                 "name": "TutorTrack AI",
-                "description": planType.charAt(0).toUpperCase() + planType.slice(1) + " Plan Subscription",
+                "description": info.name + " Plan (" + (isAnnual ? "Annual" : "Monthly") + ")",
+                "order_id": data.order_id,
                 "prefill": {
-                    "email": data.email,
-                    "contact": data.contact || ""
+                    "name": "{{ (current_user.display_name or current_user.username) if current_user else '' }}",
+                    "email": "{{ current_user.username if current_user else '' }}",
+                    "contact": "{{ current_user.phone_number if (current_user and current_user.phone_number) else '' }}"
                 },
                 "theme": { "color": "#7C3AED" },
                 "handler": function(response) {
-                    // C-03 FIX: POST with cryptographic Razorpay subscription signature verification
-                    fetch("{{ url_for('payment.verify_subscription') }}", {
+                    if (btn) { btn.textContent = 'Verifying Payment...'; }
+                    fetch("/api/verify-payment", {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json"
                         },
                         body: JSON.stringify({
+                            razorpay_order_id: response.razorpay_order_id,
                             razorpay_payment_id: response.razorpay_payment_id,
-                            razorpay_subscription_id: response.razorpay_subscription_id,
                             razorpay_signature: response.razorpay_signature
                         })
                     })
                     .then(res => res.json())
                     .then(verifyData => {
                         if (verifyData.status === 'success') {
+                            alert("Payment Successful! Welcome to TutorTrack " + info.name + ".");
                             window.location.href = verifyData.redirect || "{{ url_for('dashboard') }}";
                         } else {
-                            alert("Verification failed: " + verifyData.message);
-                            if (btn) { btn.disabled = false; btn.textContent = 'Start 30-Day Free Trial'; }
+                            alert("Verification failed: " + (verifyData.error || verifyData.message || "Invalid signature"));
+                            if (btn) { btn.disabled = false; btn.textContent = originalText; }
                         }
                     })
                     .catch(err => {
                         console.error("Verification error:", err);
-                        alert("Something went wrong during verification.");
-                        if (btn) { btn.disabled = false; btn.textContent = 'Start 30-Day Free Trial'; }
+                        alert("Network error during payment verification. Please contact support.");
+                        if (btn) { btn.disabled = false; btn.textContent = originalText; }
                     });
                 },
                 "modal": {
                     "ondismiss": function() {
-                        if (btn) { btn.disabled = false; btn.textContent = 'Start 30-Day Free Trial'; }
+                        if (btn) { btn.disabled = false; btn.textContent = originalText; }
                     }
                 }
             };
 
             const rzp = new Razorpay(options);
+            rzp.on('payment.failed', function(failureResponse) {
+                console.error("Payment failed:", failureResponse.error);
+                alert("Payment failed: " + (failureResponse.error.description || "Transaction declined"));
+                if (btn) { btn.disabled = false; btn.textContent = originalText; }
+            });
             rzp.open();
         })
         .catch(err => {
-            console.error("Subscription error:", err);
-            alert("Something went wrong. Please try again.");
-            if (btn) { btn.disabled = false; btn.textContent = 'Start 30-Day Free Trial'; }
+            console.error("Order creation error:", err);
+            alert("Something went wrong initializing checkout. Please try again.");
+            if (btn) { btn.disabled = false; btn.textContent = originalText; }
         });
     }
 

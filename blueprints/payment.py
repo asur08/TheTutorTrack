@@ -4,6 +4,7 @@ from app.services.payment_service import payment_service
 from app.extensions import csrf, limiter
 import razorpay
 import os
+import datetime
 
 bp = Blueprint('payment', __name__, url_prefix='/payment')
 
@@ -47,7 +48,7 @@ def handle_create_order():
     POST /api/create-order
     Expected JSON: { "amount": <paise: int>, "currency": "INR", "receipt": str }
     """
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True) or (request.form.to_dict() if request.form else {})
     amount = data.get("amount")
 
     if amount is None:
@@ -116,7 +117,7 @@ def handle_verify_payment():
     POST /api/verify-payment
     Expected JSON: { "razorpay_order_id": str, "razorpay_payment_id": str, "razorpay_signature": str }
     """
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True) or (request.form.to_dict() if request.form else {})
     order_id = data.get("razorpay_order_id") or data.get("order_id")
     payment_id = data.get("razorpay_payment_id") or data.get("payment_id")
     signature = data.get("razorpay_signature") or data.get("signature")
@@ -143,39 +144,80 @@ def handle_verify_payment():
         }), 400
 
     # Business logic fulfillment for internal flows if notes exist
+    redirect_url = None
     try:
+        notes = {}
         if payment_service.client:
             try:
                 order = payment_service.client.order.fetch(order_id)
-                notes = order.get("notes") if isinstance(order, dict) else {}
-                if not isinstance(notes, dict):
-                    notes = {}
-                payment_type = notes.get("payment_type")
-                item_id = notes.get("item_id")
-
-                if payment_type == "premium_insight" and item_id:
-                    child = db.session.get(StudentProfile, item_id)
-                    if child:
-                        child.has_deep_insight = True
-                        safe_commit()
-
-                elif payment_type == "student_fee" and item_id:
-                    ledger = db.session.get(FeeLedger, item_id)
-                    if ledger:
-                        ledger.status = "confirmed"
-                        if safe_commit():
-                            _fire_fee_event_webhook(ledger, payment_id, event="fee_paid")
+                if isinstance(order, dict) and isinstance(order.get("notes"), dict):
+                    notes = order.get("notes")
             except Exception as meta_err:
-                logger.warning("Optional metadata fulfillment non-fatal error: %s", meta_err)
+                logger.warning("Optional metadata fulfillment fetch warning: %s", meta_err)
+
+        if not notes and isinstance(data.get("notes"), dict):
+            notes = data.get("notes")
+
+        payment_type = notes.get("payment_type")
+        item_id = notes.get("item_id")
+
+        if payment_type == "premium_insight" and item_id:
+            child = db.session.get(StudentProfile, item_id)
+            if child:
+                child.has_deep_insight = True
+                safe_commit()
+            redirect_url = url_for('parent.parent_dashboard')
+
+        elif payment_type == "student_fee" and item_id:
+            ledger = db.session.get(FeeLedger, item_id)
+            if ledger:
+                ledger.status = "confirmed"
+                if safe_commit():
+                    _fire_fee_event_webhook(ledger, payment_id, event="fee_paid")
+            redirect_url = url_for('parent.parent_dashboard')
+
+        elif payment_type == "plan_upgrade":
+            target_user_id = notes.get("user_id") or (current_user.id if getattr(current_user, 'is_authenticated', False) else None)
+            target_plan = notes.get("plan_type")
+            billing_cycle = notes.get("billing_cycle", "monthly")
+
+            if target_user_id and target_plan:
+                user = db.session.get(User, int(target_user_id))
+                if user:
+                    from app.plan_limits import activate_plan
+                    activate_plan(user, target_plan)
+                    user.is_trial = False
+                    user.account_status = 'active'
+                    days = 365 if billing_cycle == 'annual' else 30
+                    user.trial_ends_at = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=days)
+                    safe_commit()
+                    logger.info("Activated plan %s for user %s via Razorpay order %s", target_plan, user.id, order_id)
+            redirect_url = url_for('dashboard')
+
+        elif payment_type == "ai_credits_topup":
+            target_user_id = notes.get("user_id") or (current_user.id if getattr(current_user, 'is_authenticated', False) else None)
+            credits_to_add = int(notes.get("credits", 100))
+            if target_user_id:
+                user = db.session.get(User, int(target_user_id))
+                if user:
+                    user.ai_credits = (user.ai_credits or 0) + credits_to_add
+                    safe_commit()
+                    logger.info("Added %s AI credits for user %s via Razorpay order %s", credits_to_add, user.id, order_id)
+            redirect_url = url_for('dashboard')
+
     except Exception as e:
         logger.error("Error in post-verification handling: %s", e)
 
-    return jsonify({
+    resp_data = {
         "status": "success",
         "message": "Payment verified successfully",
         "order_id": order_id,
         "payment_id": payment_id
-    }), 200
+    }
+    if redirect_url:
+        resp_data["redirect"] = redirect_url
+
+    return jsonify(resp_data), 200
 
 
 @bp.route('/checkout', methods=['GET'])

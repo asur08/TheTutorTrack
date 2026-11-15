@@ -318,6 +318,12 @@
           <span class="nav-label">Join Institute</span>
         </a>
         {% endif %}
+        {% if current_user.role == 'teacher' %}
+        <a href="{{ url_for('auth.app_pricing') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'auth.app_pricing' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
+          <span class="material-symbols-outlined text-[20px] flex-shrink-0 text-primary">workspace_premium</span>
+          <span class="nav-label">Plans & Billing</span>
+        </a>
+        {% endif %}
       {% elif current_user.role == 'student' %}
         <a href="{{ url_for('dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">home</span>
@@ -438,13 +444,13 @@
             <div class="h-full bg-gradient-to-r from-primary to-cta js-progress-bar" 
                  data-pct="{{ ((current_user.ai_credits or 0) / 50 * 100) | round }}"></div>
           </div>
-          <button class="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-[9px] font-black text-white uppercase tracking-[0.2em] transition-colors btn-press upgrade-btn">
+          <a href="{{ url_for('auth.app_pricing') }}" class="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-[9px] font-black text-white uppercase tracking-[0.2em] transition-colors btn-press upgrade-btn text-center block no-underline">
             Upgrade Plan
-          </button>
+          </a>
         </div>
 
         <!-- Collapsed View (Circular Ring) — visible by default (sidebar starts collapsed) -->
-        <div id="ai-collapsed-view" class="absolute inset-0 flex items-center justify-center">
+        <a href="{{ url_for('auth.app_pricing') }}" id="ai-collapsed-view" class="absolute inset-0 flex items-center justify-center no-underline" aria-label="Upgrade Plan and view AI Credits">
           <div class="relative w-12 h-12 flex items-center justify-center group/ring">
             <svg class="w-full h-full transform -rotate-90">
               <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent" class="text-white/5" />
@@ -457,11 +463,11 @@
             
             <!-- Tooltip -->
             <div class="absolute left-full ml-4 px-2.5 py-1.5 bg-zinc-900 border border-white/10 rounded-lg text-[10px] font-bold text-white whitespace-nowrap opacity-0 group-hover/ring:opacity-100 pointer-events-none transition-all duration-200 translate-x-[-10px] group-hover/ring:translate-x-0 z-[110] shadow-2xl">
-              AI Energy: {{ current_user.ai_credits or 0 }}/50
+              AI Energy: {{ current_user.ai_credits or 0 }}/50 · Click to upgrade
               <div class="absolute right-full top-1/2 -translate-y-1/2 w-2 h-2 bg-zinc-900 border-l border-t border-white/10 rotate-[-45deg] -mr-1"></div>
             </div>
           </div>
-        </div>
+        </a>
       </div>
     </div>
   </aside>
@@ -551,6 +557,10 @@
                 Change Password
               </button>
               {% if current_user.role == 'teacher' %}
+              <a href="{{ url_for('auth.app_pricing') }}" class="w-full flex items-center gap-2.5 px-3 py-2 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 rounded-lg text-xs font-semibold transition-colors text-left">
+                <span class="material-symbols-outlined text-[18px] text-primary">workspace_premium</span>
+                Plans & Upgrade
+              </a>
               <a href="{{ url_for('pages.settings') }}" class="w-full flex items-center gap-2.5 px-3 py-2 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 rounded-lg text-xs font-semibold transition-colors text-left">
                 <span class="material-symbols-outlined text-[18px]">settings</span>
                 Academy Settings
