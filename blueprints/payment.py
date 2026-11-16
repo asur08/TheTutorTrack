@@ -526,7 +526,9 @@ def verify_subscription():
         return jsonify({"status": "error", "message": "Verification failed. Contact support."}), 500
 
 
+@bp.route('/webhook', methods=['POST'])
 @bp.route('/razorpay-webhook', methods=['POST'])
+@csrf.exempt
 def razorpay_webhook():
     """
     Server-side Razorpay webhook — called directly by Razorpay after payment capture.
