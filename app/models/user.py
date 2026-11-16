@@ -114,6 +114,22 @@ class User(UserMixin, db.Model):
         return self.linked_teacher_id is not None
 
     @property
+    def is_trial_eligible(self):
+        """Check if the user is eligible for a 30-day free trial on any plan.
+        Once a user has started a trial, completed a trial, or subscribed to any plan,
+        they are permanently ineligible for another free trial.
+        """
+        if not self.is_trial:
+            return False
+        if self.trial_started_at is not None:
+            return False
+        if self.trial_ends_at:
+            now = datetime.datetime.utcnow()
+            if now >= self.trial_ends_at:
+                return False
+        return True
+
+    @property
     def is_trial_active(self):
         if not self.trial_ends_at:
             return False

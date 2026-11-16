@@ -16,6 +16,11 @@ def create():
         flash('Only teachers can create an institute.', 'error')
         return redirect(url_for('teacher.teacher_dashboard'))
 
+    # Monetization guard: creating an institute requires a Coaching Center ('center') or Institution ('institute') plan
+    if getattr(current_user, 'plan_type', 'starter') not in ('center', 'institute') and not getattr(current_user, 'is_superadmin', False):
+        flash('Creating an institute requires an active Coaching Center or Institution subscription plan. Please select a plan to proceed.', 'info')
+        return redirect(url_for('auth.app_pricing', plan='center'))
+
     if current_user.institute_admin_of:
         flash('You already administer an institute.', 'info')
         return redirect(url_for('institute.dashboard'))

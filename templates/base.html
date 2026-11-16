@@ -309,10 +309,6 @@
           <span class="nav-label">Join Requests</span>
         </a>
         {% elif current_user.role == 'teacher' and not current_user.primary_institute_id %}
-        <a href="{{ url_for('institute.create') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">add_business</span>
-          <span class="nav-label">Create Institute</span>
-        </a>
         <a href="{{ url_for('institute.join_by_code') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900">
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">login</span>
           <span class="nav-label">Join Institute</span>
