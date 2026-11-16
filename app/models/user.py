@@ -23,7 +23,7 @@ class User(UserMixin, db.Model):
     trial_ends_at = db.Column(db.DateTime, nullable=True)
     referral_code = db.Column(db.String(50), unique=True, nullable=True)
     referred_by = db.Column(db.String(50), nullable=True)
-    is_approved = db.Column(db.Boolean, default=False)
+    is_approved = db.Column(db.Boolean, default=True)
     is_suspended = db.Column(db.Boolean, default=False)
     account_status = db.Column(db.String(20), default="active")
     upi_id = db.Column(db.String(100), nullable=True)

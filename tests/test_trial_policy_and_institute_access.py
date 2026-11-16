@@ -204,3 +204,78 @@ def test_favicon_route_returns_logo_image(client):
 def test_session_lifetime_configured(app):
     """Verify PERMANENT_SESSION_LIFETIME is configured for 30 days."""
     assert app.config["PERMANENT_SESSION_LIFETIME"] == datetime.timedelta(days=30)
+
+
+def test_new_teacher_is_auto_approved_on_signup_and_otp(client, db):
+    """Verify new teachers are auto-approved without requiring manual admin approval."""
+    signup_data = {
+        "username": "instant_teacher@gmail.com",
+        "password": "ValidPassword123!",
+        "role": "teacher",
+        "display_name": "Instant Teacher",
+    }
+    resp = client.post("/signup", data=signup_data, follow_redirects=False)
+    assert resp.status_code == 302
+    assert "/verify/" in resp.headers["Location"]
+
+    teacher = User.query.filter_by(username="instant_teacher@gmail.com").first()
+    assert teacher is not None
+    assert teacher.role == "teacher"
+    # Teacher should already be marked approved from the moment of registration
+    assert teacher.is_approved is True
+
+    # Complete OTP verification
+    otp_resp = client.post(
+        f"/verify/{teacher.id}",
+        data={"otp": teacher.otp_code},
+        follow_redirects=False,
+    )
+    assert otp_resp.status_code == 302
+
+    db.session.refresh(teacher)
+    assert teacher.is_verified is True
+    assert teacher.is_approved is True
+
+    # Log in as the verified teacher
+    login_resp = client.post(
+        "/login",
+        data={"username": "instant_teacher@gmail.com", "password": "ValidPassword123!"},
+        follow_redirects=False,
+    )
+    assert login_resp.status_code == 302
+
+    dash_resp = client.get("/teacher/dashboard")
+    assert dash_resp.status_code == 200, f"Redirected to: {dash_resp.headers.get('Location')}"
+    assert b"Account Pending" not in dash_resp.data
+    assert b"Your teacher account is under review" not in dash_resp.data
+
+
+def test_admin_approvals_clear_for_auto_approved_teachers(client, db):
+    """Verify that auto-approved teachers do not clog the admin pending approvals queue."""
+    admin_user = User(
+        username="superadmin@thetutortrack.com",
+        password_hash=generate_password_hash("AdminPass123!"),
+        role="admin",
+        is_superadmin=True,
+        is_verified=True,
+        is_approved=True,
+    )
+    teacher = User(
+        username="self_served_teacher@gmail.com",
+        password_hash=generate_password_hash("Pass123!"),
+        role="teacher",
+        is_verified=True,
+        is_approved=True,
+    )
+    db.session.add_all([admin_user, teacher])
+    db.session.commit()
+
+    with client.session_transaction() as sess:
+        sess["_user_id"] = str(admin_user.id)
+
+    resp = client.get("/admin/dashboard")
+    assert resp.status_code == 200
+    assert b"Approvals Clear" in resp.data
+    assert b"No manual approvals pending" in resp.data
+
+

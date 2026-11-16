@@ -320,7 +320,6 @@ def signup():
     display_name = request.form.get('display_name')
 
     if role == 'teacher':
-        is_approved = False
         referral_code = _generate_unique_referral_code()
         teacher_id = _generate_unique_teacher_id()
 
@@ -431,9 +430,8 @@ def verify(user_id):
                     meta['verification_reasoning'] = vr['reasoning']
                     user.app_metadata = meta
                     user.account_status = vr['assigned_status'].lower()
-                    # Auto-approve only Verified teachers; Sandbox stays pending
-                    if vr['assigned_status'] == 'Verified':
-                        user.is_approved = True
+                    # Auto-approve teachers upon completing email OTP verification
+                    user.is_approved = True
                     safe_commit()
                     log.info(
                         "UserVerification[email/otp]: user=%s status=%s risk=%s",
@@ -749,7 +747,6 @@ def auth_google_callback():
                 is_superadmin = True
 
             if role == 'teacher':
-                is_approved = False
                 referral_code = _generate_unique_referral_code()
                 teacher_id = _generate_unique_teacher_id()
             elif role == 'student':
@@ -813,9 +810,8 @@ def auth_google_callback():
                     meta['verification_reasoning'] = vr['reasoning']
                     user.app_metadata = meta
                     user.account_status = vr['assigned_status'].lower()
-                    # Auto-approve Verified teachers (custom/trusted domain via OAuth)
-                    if vr['assigned_status'] == 'Verified':
-                        user.is_approved = True
+                    # Auto-approve teachers registering via Google OAuth
+                    user.is_approved = True
                     safe_commit()
                     log.info(
                         "UserVerification[google-oauth]: user=%s status=%s risk=%s",
