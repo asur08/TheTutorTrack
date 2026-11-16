@@ -22,42 +22,60 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       FLASK_SECRET_KEY: ci-test-key-not-for-prod
       SCHEMATHESIS_BASE_URL: http://127.0.0.1:5005
       PYTHONPATH: .
       WTF_CSRF_ENABLED: false
       APP_ENV: testing
+      DATABASE_URL: sqlite:///tutortrack.db
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_branch || github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.event.workflow_run.head_branch || github.sha }}
           repository: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
 
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: 'pip'
 
       - name: Install deps
-        run: pip install --no-cache-dir -r requirements.txt
-
-      - name: Boot Flask app
         run: |
-          python -m flask --app app run --host 0.0.0.0 --port 5005 &
-          for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:5005/healthz >/dev/null; then
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "Flask did not come up" >&2
-          exit 1
+          python -m pip install --upgrade pip
+          pip install --no-cache-dir -r requirements.txt
 
-      - name: Run Schemathesis property tests (via pytest)
+      - name: Initialize database
+        run: |
+          rm -f tutortrack.db
+          flask db upgrade
+
+      - name: Run Schemathesis property tests against live server
         env:
           HYPOTHESIS_DEADLINE: 5000
           HYPOTHESIS_MAX_EXAMPLES: 25
         run: |
+          lsof -ti:5005 | xargs kill -9 2>/dev/null || fuser -k 5005/tcp 2>/dev/null || true
+          python wsgi.py &
+          SERVER_PID=$!
+
+          SERVER_UP=0
+          for _ in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5005/healthz >/dev/null 2>&1; then
+              SERVER_UP=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$SERVER_UP" -ne 1 ]; then
+            echo "::error::Flask application did not come up on port 5005 within 30 seconds" >&2
+            kill "$SERVER_PID" 2>/dev/null || true
+            exit 1
+          fi
+
+          echo "✅ Flask application is up (PID: $SERVER_PID). Running Schemathesis..."
           pytest -v tests/test_schemathesis.py
+          TEST_EXIT_CODE=$?
 
-
+          kill "$SERVER_PID" 2>/dev/null || true
+          exit $TEST_EXIT_CODE

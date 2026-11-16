@@ -185,3 +185,11 @@ class TestParseResultAPI:
         result = analyse(log, "tutortrack_app", "5m")
         assert result.has_critical
         assert result.findings[0].line_number > 0
+
+    def test_file_parsing(self, tmp_path):
+        log_file = tmp_path / "test.log"
+        log_file.write_text("AttributeError: fatal crash\n")
+        logs = log_file.read_text()
+        result = analyse(logs, log_file.name, "5m")
+        assert result.has_critical
+        assert result.findings[0].reason == "AttributeError crash"

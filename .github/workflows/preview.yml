@@ -33,13 +33,11 @@ jobs:
           fi
 
       # ── CREATE PREVIEW ──────────────────────────────────────────
-      # Sync host deploy scripts to latest PR branch before running preview-create/destroy.
-      # Otherwise host runs stale script from main checkout.
       - name: Checkout repository code
         if: steps.mode.outputs.action == 'create'
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_branch }}
+          ref: ${{ github.event.workflow_run.head_sha || github.event.workflow_run.head_branch }}
           repository: ${{ github.event.workflow_run.head_repository.full_name }}
 
       - name: Compute safe branch name
@@ -59,12 +57,23 @@ jobs:
 
       - name: Sync codebase to Hetzner VPS preview directory
         if: steps.mode.outputs.action == 'create'
+        id: sync
+        env:
+          HETZNER_HOST: ${{ secrets.HETZNER_HOST }}
+          HETZNER_KEY: ${{ secrets.HETZNER_SSH_KEY }}
+          SAFE_NAME: ${{ steps.slug.outputs.safe_name }}
         run: |
+          if [ -z "$HETZNER_HOST" ] || [ -z "$HETZNER_KEY" ]; then
+            echo "::warning::Hetzner SSH credentials not configured. Skipping preview sync."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
           mkdir -p ~/.ssh
-          echo "${{ secrets.HETZNER_SSH_KEY }}" > ~/.ssh/id_ed25519
+          printf '%s\n' "$HETZNER_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -p 22 "${{ secrets.HETZNER_HOST }}" >> ~/.ssh/known_hosts
-          rsync -avz -e "ssh -i ~/.ssh/id_ed25519" \
+          ssh-keyscan -p 22 "$HETZNER_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          rsync -avz -e "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no" \
             --delete \
             --exclude '.git/' \
             --exclude 'venv/' \
@@ -73,10 +82,10 @@ jobs:
             --exclude 'instance/' \
             --exclude '*.db' \
             --exclude '*.log' \
-            ./ root@${{ secrets.HETZNER_HOST }}:/opt/previews/${{ steps.slug.outputs.safe_name }}/
+            ./ root@"$HETZNER_HOST":/opt/previews/"$SAFE_NAME"/
 
       - name: Create preview instance
-        if: steps.mode.outputs.action == 'create'
+        if: steps.mode.outputs.action == 'create' && steps.sync.outputs.configured == 'true'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.HETZNER_HOST }}
@@ -90,7 +99,7 @@ jobs:
           BRANCH_REF: ${{ github.event.workflow_run.head_branch }}
 
       - name: Post preview URL on PR
-        if: steps.mode.outputs.action == 'create'
+        if: steps.mode.outputs.action == 'create' && steps.sync.outputs.configured == 'true'
         uses: actions/github-script@v7
         with:
           script: |
@@ -103,12 +112,26 @@ jobs:
               `_Destroyed automatically when this PR is closed._`
             ].join('\n');
 
-            const prs = context.payload.workflow_run.pull_requests;
-            if (!prs || prs.length === 0) {
-              console.log("No PRs associated with this workflow run");
+            let issue_number = null;
+            const prs = context.payload.workflow_run ? context.payload.workflow_run.pull_requests : null;
+            if (prs && prs.length > 0) {
+              issue_number = prs[0].number;
+            } else if (context.payload.workflow_run && context.payload.workflow_run.head_branch) {
+              const { data: prList } = await github.rest.pulls.list({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                head: `${context.repo.owner}:${context.payload.workflow_run.head_branch}`,
+                state: 'open'
+              });
+              if (prList.length > 0) {
+                issue_number = prList[0].number;
+              }
+            }
+
+            if (!issue_number) {
+              console.log("No open PR could be associated with this run; skipping comment.");
               return;
             }
-            const issue_number = prs[0].number;
 
             const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,
@@ -147,6 +170,14 @@ jobs:
           port: 22
           command_timeout: 2m
           envs: BRANCH_REF
-          script: bash /opt/tutortrack/app-src/deploy/preview-destroy.sh "$BRANCH_REF"
+          script: |
+            SAFE=$(echo "$BRANCH_REF" | tr '[:upper:]' '[:lower:]' | tr '/' '-' | tr '_' '-' | sed 's/[^a-z0-9-]//g' | cut -c1-40 | sed 's/-*$//')
+            if [ -f "/opt/previews/$SAFE/deploy/preview-destroy.sh" ]; then
+              bash "/opt/previews/$SAFE/deploy/preview-destroy.sh" "$BRANCH_REF"
+            elif [ -f "/opt/tutortrack/app-src/deploy/preview-destroy.sh" ]; then
+              bash /opt/tutortrack/app-src/deploy/preview-destroy.sh "$BRANCH_REF"
+            else
+              echo "Preview directory /opt/previews/$SAFE not found; nothing to destroy."
+            fi
         env:
           BRANCH_REF: ${{ github.event.pull_request.head.ref }}

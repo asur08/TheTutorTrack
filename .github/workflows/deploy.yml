@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_branch || github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.event.workflow_run.head_branch || github.sha }}
           repository: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
 
       - uses: actions/setup-python@v5
@@ -39,18 +39,23 @@ jobs:
       - name: Checkout repository code
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_branch || github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.event.workflow_run.head_branch || github.sha }}
           repository: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
 
       - name: Sync codebase to Lightsail VPS
         env:
           DEPLOY_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY || secrets.HETZNER_SSH_KEY }}
           DEPLOY_HOST: ${{ secrets.LIGHTSAIL_HOST || secrets.HETZNER_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'ubuntu' }}
         run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::Deployment host or SSH key secret not configured."
+            exit 1
+          fi
           mkdir -p ~/.ssh
-          echo "$DEPLOY_KEY" > ~/.ssh/id_rsa
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -p 22 "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          ssh-keyscan -p 22 "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
           rsync -avz -e "ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no" \
             --delete \
             --exclude '.git/' \
@@ -62,13 +67,13 @@ jobs:
             --exclude 'instance/' \
             --exclude '*.db*' \
             --exclude '*.log' \
-            ./ ubuntu@"$DEPLOY_HOST":/var/www/html/app-src/
+            ./ "$DEPLOY_USER"@"$DEPLOY_HOST":/var/www/html/app-src/
 
       - name: Execute remote deployment
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.LIGHTSAIL_HOST || secrets.HETZNER_HOST }}
-          username: ubuntu
+          username: ${{ secrets.DEPLOY_USER || 'ubuntu' }}
           key: ${{ secrets.LIGHTSAIL_SSH_KEY || secrets.HETZNER_SSH_KEY }}
           port: 22
           command_timeout: 5m
@@ -87,7 +92,8 @@ jobs:
           N8N_SECRET: ${{ secrets.N8N_DEPLOY_SECRET }}
           LINT_STATUS: ${{ needs.lint.result }}
           DEPLOY_STATUS: ${{ needs.deploy.result }}
-          COMMIT_SHA: ${{ github.sha }}
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          REF_NAME: ${{ github.event.workflow_run.head_branch || github.ref_name }}
         run: |
           if [ -z "$N8N_URL" ]; then
             echo "N8N_DEPLOY_WEBHOOK_URL not set, skipping notification."
@@ -104,4 +110,4 @@ jobs:
           curl -sf -X POST "$N8N_URL" \
             -H "Content-Type: application/json" \
             -H "X-Deploy-Secret: $N8N_SECRET" \
-            -d "{\"status\": \"$STATUS\", \"commit\": \"$COMMIT_SHA\", \"ref\": \"main\", \"repo\": \"${{ github.repository }}\"}"
+            -d "{\"status\": \"$STATUS\", \"commit\": \"$COMMIT_SHA\", \"ref\": \"$REF_NAME\", \"repo\": \"${{ github.repository }}\"}"

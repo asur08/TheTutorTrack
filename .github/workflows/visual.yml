@@ -28,13 +28,13 @@ jobs:
     # Skip forks (they cannot read secrets anyway) and untrusted PRs.
     if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository) }}
     env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       FLASK_SECRET_KEY: ci-test-key-not-for-prod
       APP_ENV: testing
+      DATABASE_URL: sqlite:///tutortrack.db
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_branch || github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.event.workflow_run.head_branch || github.sha }}
           repository: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
           fetch-depth: 0   # Argos needs git history for baseline lookup
 
@@ -45,6 +45,7 @@ jobs:
         run: |
           if [ -z "$ARGOS_TOKEN" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "ARGOS_TOKEN is not set; skipping visual regression job."
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
@@ -53,38 +54,41 @@ jobs:
         if: steps.gate.outputs.skip != 'true'
         with:
           python-version: '3.11'
+          cache: 'pip'
 
       - uses: actions/setup-node@v4
         if: steps.gate.outputs.skip != 'true'
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Install Python deps
         if: steps.gate.outputs.skip != 'true'
-        run: pip install --no-cache-dir -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install --no-cache-dir -r requirements.txt
 
       - name: Install Node deps
         if: steps.gate.outputs.skip != 'true'
         run: |
           npm ci || npm install
-          npm --prefix dashboard ci || npm --prefix dashboard install
+          if [ -d "dashboard" ] && [ -f "dashboard/package.json" ]; then
+            npm --prefix dashboard ci || npm --prefix dashboard install
+          fi
+
+      - name: Initialize database
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          rm -f tutortrack.db
+          flask db upgrade
+
+      - name: Cleanup port 5005
+        if: steps.gate.outputs.skip != 'true'
+        run: lsof -ti:5005 | xargs kill -9 2>/dev/null || fuser -k 5005/tcp 2>/dev/null || true
 
       - name: Install Playwright browser
         if: steps.gate.outputs.skip != 'true'
         run: npx playwright install --with-deps chromium
-
-      - name: Boot Flask app
-        if: steps.gate.outputs.skip != 'true'
-        run: |
-          python -m flask --app app run --host 0.0.0.0 --port 5005 &
-          for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:5005/healthz >/dev/null; then
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "Flask did not come up" >&2
-          exit 1
 
       - name: Run visual-regression spec
         if: steps.gate.outputs.skip != 'true'

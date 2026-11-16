@@ -31,7 +31,7 @@ import secrets
 import string
 
 from app.helpers import safe_commit, validate_password_strength
-from app.extensions import limiter
+from app.extensions import db, limiter
 
 log = logging.getLogger(__name__)
 

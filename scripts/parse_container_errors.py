@@ -192,14 +192,27 @@ def main() -> None:
                         help="Docker --since duration (default: 5m)")
     parser.add_argument("--container", default=os.environ.get("CONTAINER_NAME", "tutortrack_app"),
                         help="Docker container name (default: tutortrack_app)")
+    parser.add_argument("--file",      default=None,
+                        help="Path to log file to analyse instead of running docker")
     parser.add_argument("--exit-zero", action="store_true",
                         help="Always exit 0 (report only, never fail CI)")
     args = parser.parse_args()
 
-    print(f"📋 Fetching logs for container '{args.container}' (last {args.since})…")
-    logs = fetch_logs(args.container, args.since)
+    if args.file:
+        print(f"📋 Reading logs from file '{args.file}'…")
+        try:
+            with open(args.file, "r", encoding="utf-8", errors="replace") as f:
+                logs = f.read()
+        except Exception as e:
+            print(f"ERROR: Could not read log file {args.file}: {e}", file=sys.stderr)
+            sys.exit(2)
+        container_label = os.path.basename(args.file)
+    else:
+        print(f"📋 Fetching logs for container '{args.container}' (last {args.since})…")
+        logs = fetch_logs(args.container, args.since)
+        container_label = args.container
 
-    result = analyse(logs, args.container, args.since)
+    result = analyse(logs, container_label, args.since)
     print_report(result)
 
     if result.has_critical and not args.exit_zero:

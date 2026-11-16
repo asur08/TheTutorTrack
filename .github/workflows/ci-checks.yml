@@ -33,35 +33,35 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: 'pip' # Cache pip dependencies to speed up consecutive runs
+          cache: 'pip'
 
       - name: Upgrade pip and install dependencies
         run: |
           python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then
+          if [ -f requirements-dev.txt ]; then
+            pip install -r requirements-dev.txt
+          elif [ -f requirements.txt ]; then
             pip install -r requirements.txt
+            pip install ruff
           fi
-          pip install ruff
 
       - name: Run Ruff Linter
-        # Ruff check runs critical static analysis and syntax/logic checks (including unused imports/undefined vars)
         run: ruff check .
 
       - name: Validate Database Migrations (Compile & Apply)
         # Verify that all Alembic migrations run and compile successfully from scratch
         run: |
-          touch tutortrack.db
+          rm -f tutortrack.db
           flask db upgrade
 
       - name: Check Database Schema Parity (Drift Detection)
         # Enforce that there is no drift between SQLAlchemy code models and Alembic migration scripts
-        run: flask db check
+        run: |
+          flask db check
+          rm -f tutortrack.db
 
       - name: Run Log Parser Unit Tests
-        # Verify the post-deploy log analyser correctly identifies real errors
-        # and suppresses benign startup noise — without needing a live server.
         run: pytest tests/test_log_parser.py -v
 
       - name: Run Automated Pytest Suite
-        # Execute all unit, integration, and smoke tests (including template compiler and CSP checks)
         run: pytest

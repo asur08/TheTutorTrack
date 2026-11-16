@@ -1,5 +1,5 @@
 """Unit tests for WhatsAppService and Gupshup template dispatching."""
-from app.services.whatsapp_service import WhatsAppService, whatsapp_service
+from app.services.whatsapp_service import WhatsAppService
 
 
 def test_clean_phone():

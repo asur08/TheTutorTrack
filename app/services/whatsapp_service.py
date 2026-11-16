@@ -17,7 +17,7 @@ import logging
 import os
 import urllib.parse
 import urllib.request
-from typing import List, Optional
+from typing import List
 
 logger = logging.getLogger(__name__)
 

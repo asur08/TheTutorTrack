@@ -459,10 +459,10 @@ def run_schema_guards(app):
         _ensure_file_hash_columns(app)
         _ensure_plan_columns(app)
         _ensure_consent_columns(app)
+        _ensure_student_user_id_and_session_token(app)
         _ensure_student_access_token(app)
         _ensure_institute_and_missing_columns(app)
         _ensure_profile_onboarding_columns(app)
-        _ensure_student_user_id_and_session_token(app)
 
 
 def _ensure_student_user_id_and_session_token(app):

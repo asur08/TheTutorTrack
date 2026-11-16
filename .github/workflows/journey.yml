@@ -19,47 +19,60 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       FLASK_SECRET_KEY: ci-test-key-not-for-prod
       APP_ENV: testing
+      DATABASE_URL: sqlite:///tutortrack.db
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_branch || github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.event.workflow_run.head_branch || github.sha }}
           repository: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
 
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: 'pip'
 
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Install Python deps
-        run: pip install --no-cache-dir -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install --no-cache-dir -r requirements.txt
 
       - name: Install Node deps
         run: |
           npm ci || npm install
-          npm --prefix dashboard ci || npm --prefix dashboard install
+          if [ -d "dashboard" ] && [ -f "dashboard/package.json" ]; then
+            npm --prefix dashboard ci || npm --prefix dashboard install
+          fi
 
       - name: Initialize database
         run: |
+          rm -f tutortrack.db
+          flask db upgrade
           python scripts/seed_dashboard_data.py
           python scratch/seed_lesson.py
 
       - name: Cleanup port 5005
-        run: fuser -k 5005/tcp || true
+        run: lsof -ti:5005 | xargs kill -9 2>/dev/null || fuser -k 5005/tcp 2>/dev/null || true
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
       - name: Supabase RLS Security Audit
-        run: node scripts/verify-rls.js
         env:
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "Supabase credentials not configured in repository secrets; skipping RLS audit."
+          else
+            node scripts/verify-rls.js
+          fi
 
       - name: Run journey spec
         run: npx playwright test tests/journey-onboarding.spec.ts tests/journey-core.spec.ts tests/sentinel-crawler.spec.ts tests/sentinel-mobile.spec.ts --project=chromium

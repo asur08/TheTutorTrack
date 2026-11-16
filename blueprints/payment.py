@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash, abort, current_app
 from flask_login import login_required, current_user
 from app.services.payment_service import payment_service
-from app.extensions import csrf, limiter
+from app.extensions import csrf
 import razorpay
 import os
 import datetime
@@ -65,7 +65,8 @@ def handle_create_order():
     currency = data.get("currency", "INR")
     receipt = data.get("receipt")
     if not receipt:
-        import time, secrets
+        import secrets
+        import time
         receipt = f"rcpt_{int(time.time())}_{secrets.token_hex(4)}"
     notes = data.get("notes") or {}
 
