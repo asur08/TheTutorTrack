@@ -10,9 +10,11 @@ import os
 import urllib.parse
 import urllib.request
 
-from app import db, User, CourseClass, Batch
+from app import db, User, CourseClass, Batch, StudentProfile, ClassSession, Attendance, Exam, Score, FeeLedger
 from app.models.student import WhatsAppOnboardingState
+from app.models.misc import ParentInteraction
 from app.helpers import safe_commit
+from app.services.whatsapp_service import whatsapp_service
 from services.enrollment_service import create_whatsapp_student_profile
 
 bp = Blueprint('whatsapp_api', __name__)
@@ -187,13 +189,21 @@ def invite_parent():
         return jsonify({'success': False, 'message': 'Failed to save onboarding state.'}), 500
 
     teacher_name = current_user.display_name or "Your teacher"
-    msg = (
-        f"Hi there! 👋\n\n"
-        f"{teacher_name} is using TutorTrack AI this year and wants to invite your child to their class.\n\n"
-        f"To get started, please reply with your child's full name."
+    base_url = os.environ.get('BASE_APP_URL', 'https://thetutortrack.com')
+    sent = whatsapp_service.send_parent_class_invite(
+        to_number=phone_number,
+        parent_name="Parent",
+        teacher_name=teacher_name,
+        student_name="your child",
+        invite_code_or_link=f"{base_url}/login",
     )
-    
-    _send_whatsapp_message(phone_number, msg)
+    if not sent:
+        msg = (
+            f"Hi there! 👋\n\n"
+            f"{teacher_name} is using TutorTrack AI this year and wants to invite your child to their class.\n\n"
+            f"To get started, please reply with your child's full name."
+        )
+        _send_whatsapp_message(phone_number, msg)
     
     return jsonify({'success': True, 'message': 'Invite sent via WhatsApp!'})
 
@@ -282,6 +292,7 @@ def bulk_invite_parents():
 
     sent_count = 0
     teacher_name = current_user.display_name or "Your teacher"
+    base_url = os.environ.get('BASE_APP_URL', 'https://thetutortrack.com')
     msg = (
         f"Hi there! 👋\n\n"
         f"{teacher_name} is using TutorTrack AI this year and wants to invite your child to their class.\n\n"
@@ -311,7 +322,15 @@ def bulk_invite_parents():
         if not safe_commit():
             continue  # skip this number, try next
 
-        success = _send_whatsapp_message(phone_number, msg)
+        success = whatsapp_service.send_parent_class_invite(
+            to_number=phone_number,
+            parent_name="Parent",
+            teacher_name=teacher_name,
+            student_name="your child",
+            invite_code_or_link=f"{base_url}/login",
+        )
+        if not success:
+            success = _send_whatsapp_message(phone_number, msg)
         if success:
             sent_count += 1
 
@@ -377,14 +396,8 @@ def whatsapp_webhook():
 
     state = WhatsAppOnboardingState.query.filter_by(phone_number=db_phone_number).first()
 
-    if not state:
-        _reply_whatsapp(
-            from_number,
-            "Sorry, I don't have an active invitation for this number. Please ask your teacher to send a new invite."
-        )
-        return jsonify({'status': 'ok'}), 200
-
-    if state.step == 'AWAITING_STUDENT_NAME':
+    # If in active onboarding state machine, process onboarding steps
+    if state and state.step == 'AWAITING_STUDENT_NAME':
         if len(incoming_msg) < 2:
             _reply_whatsapp(from_number, "That name looks a bit short. Could you try typing your child's full name again?")
             return jsonify({'status': 'ok'}), 200
@@ -400,7 +413,7 @@ def whatsapp_webhook():
         )
         return jsonify({'status': 'ok'}), 200
 
-    elif state.step == 'AWAITING_PARENT_EMAIL':
+    elif state and state.step == 'AWAITING_PARENT_EMAIL':
         email = incoming_msg.lower()
         if '@' not in email or '.' not in email:
             _reply_whatsapp(from_number, "Hmm, that doesn't look like an email address. Could you try typing it one more time?")
@@ -418,29 +431,249 @@ def whatsapp_webhook():
             db.session.add(parent)
             db.session.flush()
 
-        # 2. Create the student profile
+        # 2. Create the student profile with phone and frictionless token
         student, family_code = create_whatsapp_student_profile(
             batch_id=state.batch_id,
             student_name=state.student_name,
             parent_id=parent.id,
+            parent_phone=db_phone_number,
         )
 
         # 3. Mark state as completed
         state.step = 'COMPLETED'
         safe_commit()
 
+        portal_url = (
+            f"https://thetutortrack.com/portal/p/{student.access_token}"
+            if student.access_token
+            else "https://thetutortrack.com/login"
+        )
+
         _reply_whatsapp(
             from_number,
             f"Perfect! You are all set. 🎉\n\n"
             f"Your parent account has been linked to {email}.\n\n"
-            f"Here is {state.student_name}'s Family Access Code: *{family_code}*.\n"
-            f"They can use this code to log in at https://thetutortrack.com/login.\n\n"
-            f"If you ever have questions, you can just reply to this chat!"
+            f"• Student: *{state.student_name}*\n"
+            f"• Family Access Code: *{family_code}*\n\n"
+            f"View live attendance, test results, and syllabus progress anytime without passwords:\n"
+            f"{portal_url}\n\n"
+            f"💡 Reply *MENU* anytime to this chat to check attendance, marks, fees, or message the teacher!"
         )
         return jsonify({'status': 'ok'}), 200
 
-    elif state.step == 'COMPLETED':
-        _reply_whatsapp(from_number, "You've already completed the setup! Log in at https://thetutortrack.com/login to see your dashboard.")
+    # ---------------------------------------------------------------------------
+    # Conversational Parent Concierge (Active Parent Self-Service)
+    # ---------------------------------------------------------------------------
+    # Find students linked to this phone number
+    clean_digits = "".join(filter(str.isdigit, from_number))
+    ten_digit = clean_digits[-10:] if len(clean_digits) >= 10 else clean_digits
+    phone_candidates = {
+        db_phone_number,
+        from_number,
+        f"+{clean_digits}",
+        f"+91{ten_digit}",
+        ten_digit,
+    }
+
+    linked_students = StudentProfile.query.filter(
+        StudentProfile.parent_phone.in_(phone_candidates)
+    ).all()
+
+    if not linked_students:
+        # Check if parent account exists via User email or state
+        if state and state.student_name:
+            linked_students = StudentProfile.query.filter_by(
+                name=state.student_name, batch_id=state.batch_id
+            ).all()
+
+    if not linked_students:
+        _reply_whatsapp(
+            from_number,
+            "Welcome to TutorTrack AI! 👋\n\n"
+            "We could not find an active student enrollment linked to this phone number. "
+            "Please ask your tuition teacher or institute to send an invite to your number to get started!"
+        )
         return jsonify({'status': 'ok'}), 200
 
-    return jsonify({'status': 'ok'}), 200
+    student = linked_students[0]
+    upper_msg = incoming_msg.strip().upper()
+
+    # 1. Menu & Help Options
+    if upper_msg in ('MENU', 'HELP', 'HI', 'HELLO', 'HEY', 'START', 'INFO', 'OPTIONS', '?') or not upper_msg:
+        batch_name = student.batch.name if student.batch else "Main Batch"
+        subject = (
+            student.batch.course_class.subject
+            if (student.batch and student.batch.course_class)
+            else "Class"
+        )
+        menu_text = (
+            f"👋 Hello! TutorTrack Parent Concierge for *{student.name}* ({subject} — {batch_name}).\n\n"
+            f"Reply with a number or keyword:\n"
+            f"1️⃣ *ATTENDANCE* — Check attendance rate & recent classes\n"
+            f"2️⃣ *SCORES* — View recent test marks & grades\n"
+            f"3️⃣ *FEES* — Check fee dues & get 1-click UPI pay link\n"
+            f"4️⃣ *REPORT* — View monthly academic progress card\n"
+            f"5️⃣ *ASK <message>* — Send a query directly to your teacher"
+        )
+        _reply_whatsapp(from_number, menu_text)
+        return jsonify({'status': 'ok'}), 200
+
+    # 2. Attendance Summary
+    elif upper_msg in ('1', 'ATTENDANCE', 'ATTEND', 'PRESENT', 'ABSENT'):
+        total_sessions = ClassSession.query.filter_by(batch_id=student.batch_id).count()
+        present_count = Attendance.query.filter_by(student_id=student.id, is_present=True).count()
+        att_rate = round(present_count / total_sessions * 100) if total_sessions else 100
+
+        recent_sessions = (
+            ClassSession.query.filter_by(batch_id=student.batch_id)
+            .order_by(ClassSession.date.desc())
+            .limit(3)
+            .all()
+        )
+        history_lines = []
+        for s in recent_sessions:
+            att = Attendance.query.filter_by(student_id=student.id, session_id=s.id).first()
+            status_icon = "✅ Present" if (att and att.is_present) else "❌ Absent"
+            date_str = s.date.strftime("%d %b") if s.date else "Session"
+            history_lines.append(f"• {date_str} ({s.label or 'Class'}): {status_icon}")
+
+        history_text = "\n".join(history_lines) if history_lines else "No recent sessions logged yet."
+        resp_text = (
+            f"📊 *Attendance Summary for {student.name}:*\n\n"
+            f"• Overall Attendance: *{att_rate}%* ({present_count}/{total_sessions} classes attended)\n\n"
+            f"*Recent Sessions:*\n{history_text}\n\n"
+            f"Reply *MENU* to view other options."
+        )
+        _reply_whatsapp(from_number, resp_text)
+        return jsonify({'status': 'ok'}), 200
+
+    # 3. Test & Exam Scores
+    elif upper_msg in ('2', 'SCORES', 'SCORE', 'MARKS', 'EXAM', 'EXAMS', 'TEST', 'TESTS'):
+        exams = Exam.query.filter_by(batch_id=student.batch_id).order_by(Exam.date.desc()).limit(3).all()
+        score_lines = []
+        for e in exams:
+            sc = Score.query.filter_by(exam_id=e.id, student_id=student.id).first()
+            if sc and e.total_marks:
+                pct = round(sc.marks_obtained / e.total_marks * 100, 1)
+                marks_str = f"{sc.marks_obtained:g}"
+                total_str = f"{e.total_marks:g}"
+                score_lines.append(f"• *{e.name}*: {marks_str}/{total_str} ({pct}%)")
+            elif sc:
+                marks_str = f"{sc.marks_obtained:g}"
+                score_lines.append(f"• *{e.name}*: {marks_str} marks")
+
+        if score_lines:
+            scores_text = "\n".join(score_lines)
+            resp_text = (
+                f"📝 *Recent Exam Scores for {student.name}:*\n\n"
+                f"{scores_text}\n\n"
+                f"Reply *MENU* for other options."
+            )
+        else:
+            resp_text = f"📝 No exam scores recorded yet for {student.name}.\n\nReply *MENU* for options."
+        _reply_whatsapp(from_number, resp_text)
+        return jsonify({'status': 'ok'}), 200
+
+    # 4. Fee Status & UPI Pay Link
+    elif upper_msg in ('3', 'FEES', 'FEE', 'PAY', 'DUE', 'BALANCE'):
+        unpaid_fees = FeeLedger.query.filter(
+            FeeLedger.student_id == student.id,
+            FeeLedger.status != 'confirmed'
+        ).order_by(FeeLedger.created_at.desc()).all()
+
+        if not unpaid_fees:
+            resp_text = (
+                f"🎉 All tuition fees for *{student.name}* are fully paid!\n\n"
+                f"No pending dues. Reply *MENU* for other options."
+            )
+        else:
+            total_due = sum(f.amount_due for f in unpaid_fees if f.amount_due) / 100
+            latest_month = unpaid_fees[0].month_year or "Current Term"
+            teacher = (
+                student.batch.course_class.tutor
+                if (student.batch and student.batch.course_class)
+                else None
+            )
+            inst = getattr(teacher, 'primary_institute', None) if teacher else None
+            upi_id = getattr(inst, 'upi_id', None) or "payments@tutortrack"
+            inst_name = getattr(inst, 'name', None) or "TutorTrack"
+            safe_student_name = student.name.replace(' ', '_')
+            upi_link = (
+                f"upi://pay?pa={upi_id}&pn={urllib.parse.quote(inst_name)}"
+                f"&am={total_due}&cu=INR&tn=TutorTrack_{safe_student_name}"
+            )
+            portal_link = (
+                f"https://thetutortrack.com/portal/p/{student.access_token}"
+                if student.access_token
+                else "https://thetutortrack.com/login"
+            )
+
+            resp_text = (
+                f"💳 *Fee Status for {student.name}:*\n\n"
+                f"• Pending Amount: *₹{total_due:.2f}* ({latest_month})\n"
+                f"• Records: {len(unpaid_fees)} pending invoice(s)\n\n"
+                f"🔗 *1-Click UPI Pay Link:*\n{upi_link}\n\n"
+                f"Or view breakdown & digital receipts:\n{portal_link}\n\n"
+                f"Reply *MENU* for other options."
+            )
+        _reply_whatsapp(from_number, resp_text)
+        return jsonify({'status': 'ok'}), 200
+
+    # 5. Monthly Report Card
+    elif upper_msg in ('4', 'REPORT', 'REPORTS', 'CARD', 'PROGRESS'):
+        portal_link = (
+            f"https://thetutortrack.com/portal/p/{student.access_token}"
+            if student.access_token
+            else "https://thetutortrack.com/login"
+        )
+        resp_text = (
+            f"📊 *Monthly Academic Progress for {student.name}:*\n\n"
+            f"Access your child's live performance roadmap, topic breakdown, and monthly report card here:\n"
+            f"{portal_link}\n\n"
+            f"No password or login required.\n"
+            f"Reply *MENU* for other options."
+        )
+        _reply_whatsapp(from_number, resp_text)
+        return jsonify({'status': 'ok'}), 200
+
+    # 6. Ask Teacher / Conversational Inquiries
+    else:
+        question_text = incoming_msg
+        if upper_msg.startswith('5 '):
+            question_text = incoming_msg[2:].strip()
+        elif upper_msg.startswith('ASK '):
+            question_text = incoming_msg[4:].strip()
+
+        teacher = (
+            student.batch.course_class.tutor
+            if (student.batch and student.batch.course_class)
+            else None
+        )
+        teacher_name = getattr(teacher, 'display_name', None) or "Your teacher"
+
+        if teacher:
+            interaction = ParentInteraction(
+                student_id=student.id,
+                parent_id=student.parent_id or teacher.id,
+                teacher_id=teacher.id,
+                category='whatsapp',
+                message=question_text,
+                is_resolved=False,
+            )
+            db.session.add(interaction)
+            safe_commit()
+
+            resp_text = (
+                f"📨 Your query has been forwarded to *{teacher_name}*:\n"
+                f'"{question_text}"\n\n'
+                f"The instructor has been alerted in their TutorTrack dashboard. "
+                f"You will receive their reply directly here on WhatsApp! 👍"
+            )
+        else:
+            resp_text = (
+                f"Thank you for your message! Our team has noted your query:\n"
+                f'"{question_text}"\n\n'
+                f"Reply *MENU* to view your dashboard options."
+            )
+        _reply_whatsapp(from_number, resp_text)
+        return jsonify({'status': 'ok'}), 200

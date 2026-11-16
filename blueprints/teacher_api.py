@@ -456,6 +456,29 @@ def confirm_payment(ledger_id):
         flash('Failed to confirm payment.', 'error')
         return redirect(url_for('teacher_api.teacher_ledger'))
 
+    # Dispatch WhatsApp payment confirmation if student's parent phone is found
+    try:
+        from app.services.whatsapp_service import whatsapp_service
+        sp = StudentProfile.query.filter(
+            db.or_(
+                StudentProfile.student_user_id == record.student_id,
+                StudentProfile.parent_id == record.student_id,
+            )
+        ).first()
+        parent_phone = sp.parent_phone if sp else None
+        student_name = sp.name if sp else (record.student_user.display_name or record.student_user.username if record.student_user else "Student")
+        if parent_phone:
+            whatsapp_service.send_fee_payment_confirmed(
+                to_number=parent_phone,
+                parent_name="Parent",
+                student_name=student_name,
+                amount=str(record.amount_due / 100 if record.amount_due else 0),
+                month_year=record.month_year or "Current Month",
+                receipt_id=f"REC-{record.id}",
+            )
+    except Exception as wa_err:
+        current_app.logger.warning("Failed to dispatch WhatsApp fee confirmation: %s", wa_err)
+
     # Award Early Bird badge if applicable
     try:
         from utils.badge_logic import check_fee_badges
@@ -490,6 +513,30 @@ def api_remind_fee(fee_id):
         tutor=current_user,
         payment_url=payment_url
     )
+
+    # Dispatch WhatsApp fee reminder as well
+    try:
+        from app.services.whatsapp_service import whatsapp_service
+        sp = StudentProfile.query.filter(
+            db.or_(
+                StudentProfile.student_user_id == fee.student_id,
+                StudentProfile.parent_id == fee.student_id,
+            )
+        ).first()
+        parent_phone = sp.parent_phone if sp else None
+        student_name = sp.name if sp else (fee.student_user.display_name or fee.student_user.username if fee.student_user else "Student")
+        if parent_phone:
+            whatsapp_service.send_fee_payment_reminder(
+                to_number=parent_phone,
+                parent_name="Parent",
+                student_name=student_name,
+                amount=str(fee.amount_due / 100 if fee.amount_due else 0),
+                month_year=fee.month_year or "Current Month",
+                upi_pay_link=payment_url,
+            )
+    except Exception as wa_err:
+        current_app.logger.warning("Failed to dispatch WhatsApp fee reminder: %s", wa_err)
+
     return jsonify({'success': success, 'message': 'Reminder sent' if success else 'Failed to send'})
 
 @bp.route('/api/v1/reports/dispatch-monthly', methods=['POST'])

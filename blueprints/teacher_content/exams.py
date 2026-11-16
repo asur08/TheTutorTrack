@@ -66,6 +66,7 @@ def grade_exam(batch_id, exam_id):
     exam = Exam.query.get_or_404(exam_id)
 
     if request.method == 'POST':
+        scored_students = []
         for student in batch.students:
             raw = request.form.get(f'marks_{student.id}', '').strip()
             if raw == '':
@@ -74,6 +75,7 @@ def grade_exam(batch_id, exam_id):
                 marks = float(raw)
             except ValueError:
                 continue
+            scored_students.append((student, marks))
             existing = Score.query.filter_by(exam_id=exam_id, student_id=student.id).first()
             if existing:
                 existing.marks_obtained = marks
@@ -86,6 +88,26 @@ def grade_exam(batch_id, exam_id):
             flash('Failed to save scores.', 'error')
             return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
+        # Dispatch WhatsApp exam results to parents
+        if scored_students:
+            from app.services.whatsapp_service import whatsapp_service
+            for student, marks in scored_students:
+                if student.parent_phone:
+                    try:
+                        pct = round(marks / exam.total_marks * 100, 1) if exam.total_marks else 0
+                        whatsapp_service.send_exam_result_published(
+                            to_number=student.parent_phone,
+                            parent_name="Parent",
+                            student_name=student.name,
+                            exam_title=exam.name,
+                            marks_obtained=str(marks),
+                            total_marks=str(exam.total_marks),
+                            percentage=str(pct),
+                            remark_or_link=f"Score: {marks}/{exam.total_marks} ({pct}%)",
+                        )
+                    except Exception as wa_err:
+                        current_app.logger.warning("Failed to dispatch WhatsApp score alert for %s: %s", student.name, wa_err)
+
         try:
             from utils.badge_logic import check_exam_badges
             scores = Score.query.filter_by(exam_id=exam_id).all()
@@ -95,7 +117,7 @@ def grade_exam(batch_id, exam_id):
             current_app.logger.error(f"Exam badge check failed: {e}")
 
         check_teacher_onboarding(current_user)
-        flash('Scores saved.', 'success')
+        flash('Scores saved and WhatsApp updates sent.', 'success')
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
     score_rows = Score.query.filter_by(exam_id=exam_id).all()

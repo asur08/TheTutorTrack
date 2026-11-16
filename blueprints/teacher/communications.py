@@ -85,4 +85,26 @@ def reply_to_interaction(interaction_id):
     interaction.resolved_at = datetime.datetime.now(datetime.UTC)
     if not safe_commit('Response recorded and conversation marked resolved successfully!'):
         return redirect(url_for('teacher.teacher_inbox'))
+
+    # Dispatch reply to parent via WhatsApp if parent phone is present
+    try:
+        student = interaction.student or StudentProfile.query.get(interaction.student_id)
+        if student and student.parent_phone:
+            from app.services.whatsapp_service import whatsapp_service
+            parent_name = "Parent"
+            if interaction.parent and getattr(interaction.parent, 'display_name', None):
+                parent_name = interaction.parent.display_name
+            teacher_name = getattr(current_user, 'display_name', None) or "Your teacher"
+            whatsapp_service.send_teacher_interaction_reply(
+                to_number=student.parent_phone,
+                parent_name=parent_name,
+                student_name=student.name,
+                teacher_name=teacher_name,
+                reply_text=reply,
+            )
+    except Exception as e:
+        # Don't let WhatsApp delivery failure block the teacher UI
+        import logging
+        logging.getLogger(__name__).warning("Failed to dispatch WhatsApp reply to parent: %s", e)
+
     return redirect(url_for('teacher.teacher_inbox'))

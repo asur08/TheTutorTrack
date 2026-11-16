@@ -69,14 +69,14 @@ def take_attendance(session_id):
         present_ids = set(
             v for v in (safe_int(x) for x in request.form.getlist('present')) if v is not None
         )
-        absent_student_names = []
+        absent_students = []
         for student in students:
             existing = Attendance.query.filter_by(
                 session_id=session_id, student_id=student.id
             ).first()
             is_present = student.id in present_ids
             if not is_present:
-                absent_student_names.append(student.name)
+                absent_students.append(student)
             if existing:
                 existing.is_present = is_present
             else:
@@ -86,8 +86,33 @@ def take_attendance(session_id):
 
         if not safe_commit('Attendance saved.'):
             return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
-        for name in absent_student_names:
-            flash(f'Notification sent to {name}', 'info')
+
+        # Dispatch WhatsApp absent alerts to parents of absent students
+        if absent_students:
+            from app.services.whatsapp_service import whatsapp_service
+            date_str = cs.date.strftime("%d %b %Y") if cs.date else datetime.date.today().strftime("%d %b %Y")
+            class_name = batch.course_class.subject if (batch and batch.course_class) else "Class"
+            teacher_name = getattr(current_user, 'display_name', None) or "TutorTrack"
+
+            notified_names = []
+            for s in absent_students:
+                if s.parent_phone:
+                    try:
+                        whatsapp_service.send_attendance_absent_alert(
+                            to_number=s.parent_phone,
+                            parent_name="Parent",
+                            student_name=s.name,
+                            date_str=date_str,
+                            class_name=class_name,
+                            teacher_or_institute=teacher_name,
+                        )
+                        notified_names.append(s.name)
+                    except Exception as wa_err:
+                        import logging
+                        logging.getLogger(__name__).warning("Failed to dispatch WhatsApp absent alert for %s: %s", s.name, wa_err)
+
+            if notified_names:
+                flash(f'WhatsApp absence alerts dispatched for: {", ".join(notified_names)}', 'info')
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
     existing_records = {a.student_id: a.is_present for a in cs.attendance}

@@ -11,6 +11,10 @@ Templates configured for Meta WhatsApp Business:
   6. homework_due_alert           — Proactive alert for homework due in next 24 hours
   7. upcoming_exam_reminder       — Reminder 24 hours before a scheduled exam
   8. monthly_student_progress_report — Link/alert for the monthly academic progress card
+  9. attendance_absent_alert      — Immediate alert when a student is marked absent
+  10. exam_result_published       — Instant score, grade, and feedback update upon exam grading
+  11. teacher_interaction_reply   — Teacher reply to a parent inquiry submitted via WhatsApp
+  12. urgent_class_notice         — Urgent class notice, cancellation, or schedule change
 """
 import json
 import logging
@@ -125,6 +129,57 @@ class WhatsAppService:
                 return True
         except Exception as e:
             logger.error(f"Failed to send Gupshup document to {clean_dest}: {e}")
+            return False
+
+    def send_quick_reply_buttons(
+        self, to_number: str, text: str, button_titles: List[str]
+    ) -> bool:
+        """
+        Send an interactive quick reply button message within a 24-hour customer window.
+        WhatsApp supports up to 3 buttons, each max 20 characters.
+        """
+        clean_dest = self.clean_phone(to_number)
+        if not self.is_configured:
+            logger.info(
+                f"[MOCK WHATSAPP QUICK REPLIES] To: {clean_dest} | Text: {text} | Buttons: {button_titles}"
+            )
+            return True
+
+        url = f"{GUPSHUP_BASE_URL}/msg"
+        options = [
+            {"type": "text", "title": str(btn)[:20]}
+            for btn in button_titles[:3]
+        ]
+        message_payload = {
+            "type": "quick_reply",
+            "content": {
+                "type": "text",
+                "text": text,
+                "options": options,
+            },
+        }
+
+        payload = urllib.parse.urlencode({
+            "channel": "whatsapp",
+            "source": self.source_number,
+            "destination": clean_dest,
+            "message": json.dumps(message_payload),
+            "src.name": self.app_name,
+        }).encode("utf-8")
+
+        headers = {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "apikey": self.api_key,
+        }
+
+        try:
+            req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                resp_data = resp.read().decode("utf-8")
+                logger.info(f"Gupshup quick replies sent to {clean_dest}: {resp_data}")
+                return True
+        except Exception as e:
+            logger.error(f"Failed to send Gupshup quick replies to {clean_dest}: {e}")
             return False
 
     def send_template(self, to_number: str, template_id: str, params: List[str]) -> bool:
@@ -290,6 +345,96 @@ class WhatsAppService:
             to_number=to_number,
             template_id=os.environ.get("GUPSHUP_TEMPLATE_MONTHLY_REPORT", "monthly_student_progress_report"),
             params=[parent_name or "Parent", student_name, month_year, report_url],
+        )
+
+    def send_attendance_absent_alert(
+        self,
+        to_number: str,
+        parent_name: str,
+        student_name: str,
+        date_str: str,
+        class_name: str,
+        teacher_or_institute: str,
+    ) -> bool:
+        """Template 9: attendance_absent_alert (Utility)"""
+        return self.send_template(
+            to_number=to_number,
+            template_id=os.environ.get("GUPSHUP_TEMPLATE_ABSENT_ALERT", "attendance_absent_alert"),
+            params=[
+                parent_name or "Parent",
+                student_name,
+                date_str,
+                class_name,
+                teacher_or_institute or "TutorTrack",
+            ],
+        )
+
+    def send_exam_result_published(
+        self,
+        to_number: str,
+        parent_name: str,
+        student_name: str,
+        exam_title: str,
+        marks_obtained: str,
+        total_marks: str,
+        percentage: str,
+        remark_or_link: str = "",
+    ) -> bool:
+        """Template 10: exam_result_published (Utility)"""
+        return self.send_template(
+            to_number=to_number,
+            template_id=os.environ.get("GUPSHUP_TEMPLATE_EXAM_RESULT", "exam_result_published"),
+            params=[
+                parent_name or "Parent",
+                student_name,
+                exam_title,
+                str(marks_obtained),
+                str(total_marks),
+                str(percentage),
+                remark_or_link or "Great effort!",
+            ],
+        )
+
+    def send_teacher_interaction_reply(
+        self,
+        to_number: str,
+        parent_name: str,
+        student_name: str,
+        teacher_name: str,
+        reply_text: str,
+    ) -> bool:
+        """Template 11: teacher_interaction_reply (Utility)"""
+        return self.send_template(
+            to_number=to_number,
+            template_id=os.environ.get("GUPSHUP_TEMPLATE_TEACHER_REPLY", "teacher_interaction_reply"),
+            params=[
+                parent_name or "Parent",
+                student_name,
+                teacher_name or "Instructor",
+                reply_text[:160],
+            ],
+        )
+
+    def send_urgent_class_notice(
+        self,
+        to_number: str,
+        parent_name: str,
+        student_name: str,
+        class_name: str,
+        notice_text: str,
+        next_session_str: str = "TBD",
+    ) -> bool:
+        """Template 12: urgent_class_notice (Utility)"""
+        return self.send_template(
+            to_number=to_number,
+            template_id=os.environ.get("GUPSHUP_TEMPLATE_CLASS_NOTICE", "urgent_class_notice"),
+            params=[
+                parent_name or "Parent",
+                student_name,
+                class_name,
+                notice_text,
+                next_session_str,
+            ],
         )
 
 
