@@ -79,8 +79,8 @@ def _upload_homework_file(file):
                     current_app.config['SUPABASE_HOMEWORK_BUCKET']
                 ).get_public_url(supabase_path)
                 resource_url = res_pub if isinstance(res_pub, str) else res_pub.get("publicURL")
-        except Exception:
-            logger.exception("Supabase upload failed for homework file %s", filename)
+        except Exception as exc:
+            logger.warning("Supabase upload failed for homework file %s; falling back to local storage: %s", filename, exc)
 
     if not resource_url:
         upload_dir = os.path.join(current_app.config['UPLOAD_FOLDER'], 'homework')

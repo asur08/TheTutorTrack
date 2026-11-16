@@ -10,7 +10,7 @@ from flask_login import login_required, current_user
 from app import Attendance, ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, ParentInteraction, db
 from app.helpers import safe_commit  # noqa: E402
 from app.extensions import limiter
-from services.ai_service import call_gemini, AIUnavailableError
+from services.ai_service import call_gemini, AIUnavailableError, AIResponseError
 
 bp = Blueprint('parent', __name__)
 
@@ -94,10 +94,10 @@ def parent_dashboard():
             try:
                 ai_narrative = call_gemini(current_user, prompt)
                 session[_cache_key] = ai_narrative
-            except AIUnavailableError:
+            except (AIUnavailableError, AIResponseError):
                 pass
             except Exception as e:
-                current_app.logger.error(f"Gemini error in parent dashboard: {e}")
+                current_app.logger.warning(f"Gemini insight unavailable in parent dashboard: {e}")
 
         # Fetch fee information
         fee_records = FeeLedger.query.filter_by(student_id=child.id).order_by(FeeLedger.created_at.desc()).all()

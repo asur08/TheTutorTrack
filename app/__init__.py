@@ -1,4 +1,5 @@
 import os
+import sys
 import logging
 import sentry_sdk
 from dotenv import load_dotenv
@@ -64,12 +65,51 @@ def _set_sqlite_pragma(dbapi_connection, connection_record):  # noqa: ANN001
 # Initialized before the app is created so it captures ALL errors,
 # including startup failures. Silently disabled if SENTRY_DSN is not set.
 _sentry_dsn = os.environ.get('SENTRY_DSN')
-if _sentry_dsn:
+_app_env = os.environ.get('APP_ENV', 'development')
+_is_testing = (
+    _app_env == 'testing'
+    or 'pytest' in sys.modules
+    or bool(os.environ.get('PYTEST_CURRENT_TEST'))
+)
+
+def _sentry_before_send(event, hint):
+    """Filter out benign operational client errors and CLI warnings from polluting Sentry."""
+    logger_name = event.get('logger', '')
+    if logger_name == 'flask_migrate':
+        return None
+
+    # Check log message
+    logentry = event.get('logentry', {})
+    msg_text = str(logentry.get('message', '') or event.get('message', '')).lower()
+    if 'target database is not up to date' in msg_text:
+        return None
+    if 'failed to backfill student access tokens' in msg_text or 'schema-guard' in msg_text:
+        return None
+
+    if 'exc_info' in hint:
+        exc_type, exc_value, _ = hint['exc_info']
+        if exc_type is not None:
+            type_name = getattr(exc_type, '__name__', '')
+            msg = str(exc_value).lower()
+            # MismatchingStateError from OAuth back button/expired tab
+            if type_name == 'MismatchingStateError' or 'mismatching_state' in msg:
+                return None
+            # Depleted Gemini API quota warnings
+            if 'prepayment credits are depleted' in msg or '402' in msg or 'resource_exhausted' in msg:
+                return None
+            # Connection errors to external OAuth/identity providers
+            if 'connection error to google openid endpoint' in msg:
+                return None
+    return event
+
+if _sentry_dsn and not _is_testing:
     sentry_sdk.init(
         dsn=_sentry_dsn,
+        environment=_app_env,
+        before_send=_sentry_before_send,
         send_default_pii=False,         # never send PII to Sentry
-        traces_sample_rate=1.0,         # 100% of transactions for performance monitoring
-        profiles_sample_rate=1.0,       # profiling (tune down in high-traffic prod)
+        traces_sample_rate=1.0 if _app_env == 'production' else 0.1,
+        profiles_sample_rate=1.0 if _app_env == 'production' else 0.1,
     )
 
 # Global logger for blueprints

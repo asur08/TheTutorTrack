@@ -17,8 +17,10 @@ os.environ.setdefault('FLASK_SECRET_KEY', 'test-secret-key-not-for-prod')
 os.environ.setdefault('WTF_CSRF_ENABLED', '0')
 # Use SQLite in-memory so tests are hermetic.
 os.environ['DATABASE_URL'] = 'sqlite://'
+os.environ['APP_ENV'] = 'testing'
 os.environ.pop('FLASK_ENV', None)
 os.environ.pop('RENDER', None)
+os.environ.pop('SENTRY_DSN', None)
 
 
 @pytest.fixture()

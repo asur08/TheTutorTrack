@@ -82,11 +82,13 @@ def format_ist_date(dt_obj) -> Optional[str]:
 def _deliver_async(app, msg) -> None:
     """Run inside a daemon thread with its own app context. Best-effort: SMTP
     failures are logged, never raised, so they cannot surface to the request."""
+    if app.config.get('TESTING') or app.config.get('MAIL_SUPPRESS_SEND'):
+        return
     with app.app_context():
         try:
             mail.send(msg)
         except Exception as e:  # noqa: BLE001
-            app.logger.error(f"[email] background send failed to {msg.recipients}: {e}")
+            app.logger.warning(f"[email] background send failed to {msg.recipients}: {e}")
 
 
 def send_email_async(msg) -> bool:

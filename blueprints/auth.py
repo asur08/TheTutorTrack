@@ -32,6 +32,7 @@ import string
 
 from app.helpers import safe_commit, validate_password_strength
 from app.extensions import db, limiter
+from authlib.integrations.base_client.errors import MismatchingStateError
 
 log = logging.getLogger(__name__)
 
@@ -678,7 +679,7 @@ def auth_google():
     client_id = current_app.config.get('GOOGLE_CLIENT_ID')
     client_secret = current_app.config.get('GOOGLE_CLIENT_SECRET')
     if not client_id or not client_secret or str(client_id).strip() in ('', 'None', 'your_google_client_id_here'):
-        log.error("Google OAuth attempted, but GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is missing or invalid in server configuration.")
+        log.warning("Google OAuth attempted, but GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is missing or invalid in server configuration.")
         flash('Google sign-in is not configured yet on this server. Please use your email and password, or contact support.', 'error')
         return redirect(url_for('auth.login'))
 
@@ -859,6 +860,10 @@ def auth_google_callback():
         if user.role == 'parent':
             return redirect(url_for('parent.parent_dashboard'))
         return redirect(url_for('dashboard'))
+    except MismatchingStateError as e:
+        log.warning(f"Google OAuth session state mismatch or expired: {e}")
+        flash('Google sign-in session expired or was interrupted. Please try again.', 'warning')
+        return redirect(url_for('auth.login'))
     except Exception as e:
         log.error(f"Google OAuth callback failed: {e}", exc_info=True)
         err_msg = str(e).lower()

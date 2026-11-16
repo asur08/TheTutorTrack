@@ -94,19 +94,19 @@ def handle_create_order():
     except razorpay.errors.BadRequestError as e:
         err_str = str(e).lower()
         if "auth" in err_str or "unauthorized" in err_str:
-            logger.error("Razorpay authentication failed: %s", e)
+            logger.warning("Razorpay authentication failed: %s", e)
             return jsonify({"error": "Razorpay authentication failed"}), 401
-        logger.error("Razorpay BadRequestError: %s", e)
+        logger.warning("Razorpay BadRequestError: %s", e)
         return jsonify({"error": str(e)}), 400
 
     except (razorpay.errors.ServerError, razorpay.errors.GatewayError) as e:
-        logger.error("Razorpay server error: %s", e)
+        logger.warning("Razorpay server error: %s", e)
         return jsonify({"error": "Razorpay server error"}), 500
 
     except Exception as e:
         err_str = str(e).lower()
         if "auth" in err_str or "unauthorized" in err_str:
-            logger.error("Razorpay authentication failed: %s", e)
+            logger.warning("Razorpay authentication failed: %s", e)
             return jsonify({"error": "Razorpay authentication failed"}), 401
         logger.error("Razorpay order creation error: %s", e, exc_info=True)
         return jsonify({"error": "Failed to create order"}), 500

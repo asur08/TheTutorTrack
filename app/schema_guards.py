@@ -300,21 +300,21 @@ def _ensure_student_access_token(app):
                 app.logger.error("[schema-guard] Failed to add student_profiles.avatar_emoji: %s", ddl_err)
 
                 
-        # Backfill any existing students with missing tokens
+        # Backfill any existing students with missing tokens using raw SQL to avoid column mismatches
         try:
-            with app.app_context():
-                from app.models.student import StudentProfile
-                null_students = StudentProfile.query.filter(
-                    (StudentProfile.access_token.is_(None)) | (StudentProfile.access_token == '')
-                ).all()
-                if null_students:
-                    for s in null_students:
-                        s.access_token = str(uuid.uuid4())
-                    db.session.commit()
-                    app.logger.info("[schema-guard] Backfilled %d empty student access tokens.", len(null_students))
+            with db.engine.begin() as conn:
+                rows = conn.execute(text(
+                    "SELECT id FROM student_profiles WHERE access_token IS NULL OR access_token = ''"
+                )).fetchall()
+                if rows:
+                    for (sid,) in rows:
+                        conn.execute(
+                            text("UPDATE student_profiles SET access_token = :tok WHERE id = :id"),
+                            {"tok": str(uuid.uuid4()), "id": sid}
+                        )
+                    app.logger.info("[schema-guard] Backfilled %d empty student access tokens.", len(rows))
         except Exception as fill_err:
-            db.session.rollback()
-            app.logger.error("[schema-guard] Failed to backfill student access tokens: %s", fill_err)
+            app.logger.warning("[schema-guard] Skipped student access token backfill: %s", fill_err)
             
     except Exception as e:
         app.logger.error("[schema-guard] Student token check skipped: %s", e)
