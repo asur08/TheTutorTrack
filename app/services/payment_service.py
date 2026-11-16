@@ -184,5 +184,41 @@ class RazorpayService:
             logger.warning("n8n fee webhook failed (non-fatal): %s", exc)
             return False
 
+    def fire_n8n_plan_event(self, payload: dict) -> bool:
+        """
+        POST a plan purchase / subscription event to n8n webhook for Odoo invoice generation & emailing.
+        Non-blocking best-effort — never raises.
+        Set N8N_PLAN_INVOICE_WEBHOOK (or fallback N8N_FEE_WEBHOOK) in env.
+
+        payload structure:
+          - "event": "plan_purchased"
+          - "user_id": int
+          - "teacher_name": str
+          - "teacher_email": str
+          - "teacher_phone": Optional[str]
+          - "plan_type": str
+          - "plan_title": str
+          - "billing_cycle": str ("monthly" | "annual")
+          - "amount_inr": float
+          - "payment_id": Optional[str]
+          - "order_id": Optional[str]
+          - "purchased_at": str (ISO 8601 UTC)
+        """
+        webhook_url = os.environ.get("N8N_PLAN_INVOICE_WEBHOOK") or os.environ.get("N8N_FEE_WEBHOOK")
+        if not webhook_url:
+            logger.debug(
+                "Neither N8N_PLAN_INVOICE_WEBHOOK nor N8N_FEE_WEBHOOK configured — skipping n8n plan event"
+            )
+            return False
+        try:
+            import requests
+            resp = requests.post(webhook_url, json=payload, timeout=5)
+            if not resp.ok:
+                logger.warning("n8n plan invoice webhook returned HTTP %s", resp.status_code)
+            return resp.ok
+        except Exception as exc:
+            logger.warning("n8n plan invoice webhook failed (non-fatal): %s", exc)
+            return False
+
 
 payment_service = RazorpayService()

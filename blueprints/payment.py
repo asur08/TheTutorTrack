@@ -5,6 +5,7 @@ from app.extensions import csrf
 import razorpay
 import os
 import datetime
+from typing import Optional
 
 bp = Blueprint('payment', __name__, url_prefix='/payment')
 
@@ -41,6 +42,50 @@ def _fire_fee_event_webhook(
         payment_service.fire_n8n_fee_event(payload)
     except Exception as exc:
         logger.warning("_fire_fee_event_webhook: failed to build/send payload: %s", exc)
+
+
+def _fire_plan_purchase_event_webhook(
+    user: "User",
+    plan_type: str,
+    billing_cycle: str = "monthly",
+    payment_id: Optional[str] = None,
+    order_id: Optional[str] = None,
+    amount_inr: Optional[float] = None,
+) -> None:
+    """Build plan purchase event payload and fire to n8n for Odoo invoice generation & emailing.
+    Never raises — best-effort only.
+    """
+    try:
+        if not user:
+            return
+        from app.plan_limits import PLAN_CONFIG
+
+        plan_cfg = PLAN_CONFIG.get(plan_type, {})
+        plan_title = plan_cfg.get("display_name", plan_type.title())
+        if amount_inr is None:
+            if billing_cycle == "annual":
+                amount_inr = float(plan_cfg.get("annual_price_inr", 0))
+            else:
+                amount_inr = float(plan_cfg.get("price_inr", 0))
+
+        teacher_email = getattr(user, "email", None) or user.username
+        payload = {
+            "event": "plan_purchased",
+            "user_id": user.id,
+            "teacher_name": (user.display_name or user.username or "Teacher"),
+            "teacher_email": teacher_email,
+            "teacher_phone": getattr(user, "phone_number", None) or getattr(user, "phone", None),
+            "plan_type": plan_type,
+            "plan_title": plan_title,
+            "billing_cycle": billing_cycle,
+            "amount_inr": amount_inr,
+            "payment_id": payment_id,
+            "order_id": order_id,
+            "purchased_at": datetime.datetime.now(datetime.UTC).isoformat(),
+        }
+        payment_service.fire_n8n_plan_event(payload)
+    except Exception as exc:
+        logger.warning("_fire_plan_purchase_event_webhook: failed to build/send payload: %s", exc)
 
 def handle_create_order():
     """
@@ -191,8 +236,16 @@ def handle_verify_payment():
                     user.account_status = 'active'
                     days = 365 if billing_cycle == 'annual' else 30
                     user.trial_ends_at = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=days)
-                    safe_commit()
-                    logger.info("Activated plan %s for user %s via Razorpay order %s", target_plan, user.id, order_id)
+                    if safe_commit():
+                        logger.info("Activated plan %s for user %s via Razorpay order %s", target_plan, user.id, order_id)
+                        _fire_plan_purchase_event_webhook(
+                            user=user,
+                            plan_type=target_plan,
+                            billing_cycle=billing_cycle,
+                            payment_id=payment_id,
+                            order_id=order_id,
+                            amount_inr=float(notes.get("amount_inr")) if notes.get("amount_inr") else None,
+                        )
             redirect_url = url_for('dashboard')
 
         elif payment_type == "ai_credits_topup":
@@ -350,10 +403,19 @@ def verify():
             elif payment_type == "subscription_upgrade":
                 # Teacher upgraded their plan via a one-time order payment
                 new_plan = notes.get('plan_type', 'pro')
+                billing_cycle = notes.get('billing_cycle', 'monthly')
                 from app.plan_limits import activate_plan
                 activate_plan(current_user, new_plan)
                 if not safe_commit(f'Your plan has been upgraded to {new_plan.title()}!'):
                     return jsonify({"status": "error", "message": "Failed to upgrade plan."}), 500
+                _fire_plan_purchase_event_webhook(
+                    user=current_user,
+                    plan_type=new_plan,
+                    billing_cycle=billing_cycle,
+                    payment_id=payment_id,
+                    order_id=order_id,
+                    amount_inr=float(notes.get("amount_inr")) if notes.get("amount_inr") else None,
+                )
                 return jsonify({"status": "success", "redirect": url_for('dashboard')})
 
             return jsonify({"status": "success", "message": "Payment verified but no action taken."})
@@ -438,6 +500,16 @@ def verify_subscription():
             if not safe_commit():
                 return jsonify({"status": "error", "message": "Failed to activate subscription."}), 500
 
+            sub_notes = subscription.get('notes', {}) if isinstance(subscription, dict) else {}
+            _fire_plan_purchase_event_webhook(
+                user=current_user,
+                plan_type=plan_type,
+                billing_cycle=sub_notes.get('billing_cycle', 'monthly'),
+                payment_id=payment_id,
+                order_id=subscription_id,
+                amount_inr=float(sub_notes.get("amount_inr")) if sub_notes.get("amount_inr") else None,
+            )
+
             return jsonify({
                 "status": "success",
                 "redirect": url_for('dashboard'),
@@ -493,6 +565,14 @@ def razorpay_webhook():
                         logger.info(
                             "Razorpay webhook: activated subscription %s for user %s (plan=%s)",
                             sub_id, user_id, plan_type
+                        )
+                        _fire_plan_purchase_event_webhook(
+                            user=user,
+                            plan_type=plan_type,
+                            billing_cycle=notes.get('billing_cycle', 'monthly'),
+                            payment_id=event.get("payload", {}).get("payment", {}).get("entity", {}).get("id"),
+                            order_id=sub_id,
+                            amount_inr=float(notes.get("amount_inr")) if notes.get("amount_inr") else None,
                         )
                     else:
                         logger.error("Razorpay webhook: DB commit failed for user subscription %s", user_id)
@@ -552,8 +632,16 @@ def razorpay_webhook():
                     from app.plan_limits import activate_plan
                     activate_plan(user, plan_type)
                     user.account_status = 'active'
-                    safe_commit()
-                    logger.info("Razorpay webhook: upgraded plan to %s for user %s", plan_type, user_id)
+                    if safe_commit():
+                        logger.info("Razorpay webhook: upgraded plan to %s for user %s", plan_type, user_id)
+                        _fire_plan_purchase_event_webhook(
+                            user=user,
+                            plan_type=plan_type,
+                            billing_cycle=notes.get('billing_cycle', 'monthly'),
+                            payment_id=payment_id,
+                            order_id=order_id,
+                            amount_inr=float(notes.get("amount_inr")) if notes.get("amount_inr") else None,
+                        )
 
         return jsonify({"status": "ok"}), 200
 

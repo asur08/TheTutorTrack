@@ -1,6 +1,6 @@
 # TutorTrack n8n Workflows
 
-10 importable workflows. Import each via **n8n UI → top-right menu → Import workflow → paste JSON**.
+11 importable workflows. Import each via **n8n UI → top-right menu → Import workflow → paste JSON**.
 
 All polling workflows (04–14) require `N8N_INTERNAL_SECRET` on the Flask server and the same value set as
 `REPLACE_WITH_N8N_INTERNAL_SECRET` in the HTTP Request node header. See the **Internal Token Setup** section below.
@@ -233,6 +233,52 @@ Alerts teachers about students with no attendance records in the past 7 days (ex
 2. Set `X-N8N-Internal-Token` header value
 3. Set SMTP credential
 4. Activate
+
+---
+
+## Workflow 15 — Plan Purchase Odoo Invoice & Email (`15_plan_odoo_invoice.json`)
+
+**Trigger:** Webhook from TutorTrack (`POST /webhook/tutortrack-plan-invoice`)
+
+When a teacher purchases or upgrades a plan (via standard checkout or server-side Razorpay webhook), TutorTrack dispatches a `plan_purchased` event. This workflow:
+1. Searches or creates the customer (`res.partner`) in Odoo.
+2. Creates a customer tax invoice (`account.move` with `move_type='out_invoice'`).
+3. Confirms/posts the invoice (`action_post`).
+4. Downloads the official invoice PDF report from Odoo.
+5. Sends an email to the teacher's inbox with the PDF invoice attached.
+
+**Setup:**
+1. Import `docs/n8n-workflows/15_plan_odoo_invoice.json` into n8n.
+2. In n8n, create an **Odoo Account Credential** (**Credentials → New → Odoo API**):
+   - **URL**: Your Odoo instance URL (e.g. `https://mycompany.odoo.com` or self-hosted)
+   - **Database**: Your Odoo DB name
+   - **Username**: API username / email
+   - **API Key / Password**: Your Odoo API key
+3. Select this Odoo credential in all Odoo nodes (`Search Customer`, `Create Customer`, `Create Invoice`, `Confirm Invoice`).
+4. In the **Download Invoice PDF** node, replace `REPLACE_WITH_ODOO_DOMAIN` with your Odoo domain.
+5. In the **Send Invoice Email to Teacher** node, select your existing **SMTP** credential.
+6. **Activate** the workflow.
+7. Copy the webhook URL and set it in your server's `.env`:
+   ```bash
+   N8N_PLAN_INVOICE_WEBHOOK=https://n8n.thetutortrack.com/webhook/tutortrack-plan-invoice
+   ```
+8. Restart application: `sudo systemctl restart tutortrack`
+
+**Payload fields received from TutorTrack:**
+| Field | Example |
+|---|---|
+| `event` | `plan_purchased` |
+| `user_id` | `12` |
+| `teacher_name` | `Ms. Priya` |
+| `teacher_email` | `priya@example.com` |
+| `teacher_phone` | `+919876543210` |
+| `plan_type` | `pro_lite` |
+| `plan_title` | `Pro Lite` |
+| `billing_cycle` | `monthly` or `annual` |
+| `amount_inr` | `599.0` |
+| `payment_id` | `pay_XXXXXXXXXXXXXX` |
+| `order_id` | `order_XXXXXXXXXXXXXX` or `sub_XXXXXXXXXXXXXX` |
+| `purchased_at` | `2026-11-16T12:00:00.000000+00:00` |
 
 ---
 

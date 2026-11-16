@@ -1,0 +1,425 @@
+{
+  "name": "15 — Plan Purchase Odoo Invoice & Email",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tutortrack-plan-invoice",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-15-01",
+      "name": "Plan Invoice Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "tutortrack-plan-invoice"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"status\": \"received\" }",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "node-15-02",
+      "name": "Respond 200 Immediately",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [460, 180]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-user-id",
+              "name": "user_id",
+              "value": "={{ $json.body.user_id }}",
+              "type": "number"
+            },
+            {
+              "id": "set-name",
+              "name": "teacher_name",
+              "value": "={{ $json.body.teacher_name }}",
+              "type": "string"
+            },
+            {
+              "id": "set-email",
+              "name": "teacher_email",
+              "value": "={{ $json.body.teacher_email }}",
+              "type": "string"
+            },
+            {
+              "id": "set-phone",
+              "name": "teacher_phone",
+              "value": "={{ $json.body.teacher_phone || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "set-plan",
+              "name": "plan_type",
+              "value": "={{ $json.body.plan_type }}",
+              "type": "string"
+            },
+            {
+              "id": "set-plan-title",
+              "name": "plan_title",
+              "value": "={{ $json.body.plan_title }}",
+              "type": "string"
+            },
+            {
+              "id": "set-cycle",
+              "name": "billing_cycle",
+              "value": "={{ $json.body.billing_cycle || 'monthly' }}",
+              "type": "string"
+            },
+            {
+              "id": "set-amount",
+              "name": "amount_inr",
+              "value": "={{ $json.body.amount_inr }}",
+              "type": "number"
+            },
+            {
+              "id": "set-payment-id",
+              "name": "payment_id",
+              "value": "={{ $json.body.payment_id || 'N/A' }}",
+              "type": "string"
+            },
+            {
+              "id": "set-order-id",
+              "name": "order_id",
+              "value": "={{ $json.body.order_id || 'N/A' }}",
+              "type": "string"
+            },
+            {
+              "id": "set-purchased-at",
+              "name": "purchased_at",
+              "value": "={{ $json.body.purchased_at || $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-15-03",
+      "name": "Extract Plan & Teacher Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 420]
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": "res.partner",
+        "operation": "getAll",
+        "options": {
+          "fields": ["id", "name", "email"]
+        },
+        "filters": {
+          "filter": [
+            {
+              "field": "email",
+              "value": "={{ $json.teacher_email }}"
+            }
+          ]
+        }
+      },
+      "id": "node-15-04",
+      "name": "Odoo — Search Customer (res.partner)",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [680, 420],
+      "credentials": {
+        "odooApi": {
+          "id": "REPLACE_WITH_ODOO_CREDENTIAL_ID",
+          "name": "Odoo — replace with your credential"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-partner-found",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-15-05",
+      "name": "Partner Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [900, 420]
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": "res.partner",
+        "operation": "create",
+        "fields": {
+          "name": "={{ $('Extract Plan & Teacher Data').item.json.teacher_name }}",
+          "email": "={{ $('Extract Plan & Teacher Data').item.json.teacher_email }}",
+          "phone": "={{ $('Extract Plan & Teacher Data').item.json.teacher_phone }}"
+        }
+      },
+      "id": "node-15-06",
+      "name": "Odoo — Create Customer (res.partner)",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [1120, 520],
+      "credentials": {
+        "odooApi": {
+          "id": "REPLACE_WITH_ODOO_CREDENTIAL_ID",
+          "name": "Odoo — replace with your credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-partner-id",
+              "name": "partner_id",
+              "value": "={{ $json.id || $('Odoo — Search Customer (res.partner)').item.json.id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-15-07",
+      "name": "Set Partner ID",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1340, 420]
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": "account.move",
+        "operation": "create",
+        "fields": {
+          "move_type": "out_invoice",
+          "partner_id": "={{ $json.partner_id }}",
+          "ref": "=TutorTrack {{ $('Extract Plan & Teacher Data').item.json.plan_title }} (Razorpay Pay ID: {{ $('Extract Plan & Teacher Data').item.json.payment_id }})",
+          "invoice_line_ids": "={{ [[0, 0, { 'name': 'TutorTrack ' + $('Extract Plan & Teacher Data').item.json.plan_title + ' (' + $('Extract Plan & Teacher Data').item.json.billing_cycle + ')', 'quantity': 1, 'price_unit': $('Extract Plan & Teacher Data').item.json.amount_inr }]] }}"
+        }
+      },
+      "id": "node-15-08",
+      "name": "Odoo — Create Invoice (account.move)",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [1560, 420],
+      "credentials": {
+        "odooApi": {
+          "id": "REPLACE_WITH_ODOO_CREDENTIAL_ID",
+          "name": "Odoo — replace with your credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": "account.move",
+        "operation": "update",
+        "id": "={{ $json.id }}",
+        "options": {
+          "action": "action_post"
+        }
+      },
+      "id": "node-15-09",
+      "name": "Odoo — Confirm Invoice (action_post)",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [1780, 420],
+      "credentials": {
+        "odooApi": {
+          "id": "REPLACE_WITH_ODOO_CREDENTIAL_ID",
+          "name": "Odoo — replace with your credential"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://REPLACE_WITH_ODOO_DOMAIN/report/pdf/account.report_invoice/{{ $('Odoo — Create Invoice (account.move)').item.json.id }}",
+        "responseFormat": "file",
+        "outputPropertyName": "data",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "node-15-10",
+      "name": "Odoo — Download Invoice PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [2000, 420],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "billing@thetutortrack.com",
+        "toEmail": "={{ $('Extract Plan & Teacher Data').item.json.teacher_email }}",
+        "subject": "=🧾 Your TutorTrack Invoice — {{ $('Extract Plan & Teacher Data').item.json.plan_title }} Plan Purchase",
+        "emailType": "html",
+        "html": "=<div style=\"font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 8px;\">\n  <h2 style=\"color: #4f46e5; margin-top: 0;\">Thank you for your purchase!</h2>\n  <p>Hi <strong>{{ $('Extract Plan & Teacher Data').item.json.teacher_name }}</strong>,</p>\n  <p>Your subscription to <strong>TutorTrack {{ $('Extract Plan & Teacher Data').item.json.plan_title }}</strong> has been successfully activated.</p>\n  \n  <div style=\"background: #f9fafb; border-radius: 6px; padding: 16px; margin: 20px 0;\">\n    <table style=\"width: 100%; border-collapse: collapse; font-size: 14px;\">\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Plan:</td><td style=\"padding: 6px 0; font-weight: 600;\">{{ $('Extract Plan & Teacher Data').item.json.plan_title }}</td></tr>\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Billing Cycle:</td><td style=\"padding: 6px 0; text-transform: capitalize;\">{{ $('Extract Plan & Teacher Data').item.json.billing_cycle }}</td></tr>\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Amount Paid:</td><td style=\"padding: 6px 0; font-weight: 600; color: #16a34a;\">₹{{ $('Extract Plan & Teacher Data').item.json.amount_inr }}</td></tr>\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Payment ID:</td><td style=\"padding: 6px 0; font-family: monospace;\">{{ $('Extract Plan & Teacher Data').item.json.payment_id }}</td></tr>\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Date:</td><td style=\"padding: 6px 0;\">{{ $('Extract Plan & Teacher Data').item.json.purchased_at }}</td></tr>\n    </table>\n  </div>\n\n  <p>Your official tax invoice generated via Odoo is attached to this email for your accounting records.</p>\n  <p style=\"margin-top: 24px; font-size: 13px; color: #6b7280;\">— Team TutorTrack AI<br><a href=\"https://thetutortrack.com/dashboard\" style=\"color: #4f46e5;\">Go to Teacher Dashboard</a></p>\n</div>",
+        "options": {
+          "attachments": "data"
+        }
+      },
+      "id": "node-15-11",
+      "name": "Send Invoice Email to Teacher",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [2220, 420],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
+          "name": "SMTP — replace with your credential"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Plan Invoice Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 Immediately",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extract Plan & Teacher Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Plan & Teacher Data": {
+      "main": [
+        [
+          {
+            "node": "Odoo — Search Customer (res.partner)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo — Search Customer (res.partner)": {
+      "main": [
+        [
+          {
+            "node": "Partner Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Partner Exists?": {
+      "main": [
+        [
+          {
+            "node": "Set Partner ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odoo — Create Customer (res.partner)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo — Create Customer (res.partner)": {
+      "main": [
+        [
+          {
+            "node": "Set Partner ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Partner ID": {
+      "main": [
+        [
+          {
+            "node": "Odoo — Create Invoice (account.move)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo — Create Invoice (account.move)": {
+      "main": [
+        [
+          {
+            "node": "Odoo — Confirm Invoice (action_post)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo — Confirm Invoice (action_post)": {
+      "main": [
+        [
+          {
+            "node": "Odoo — Download Invoice PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo — Download Invoice PDF": {
+      "main": [
+        [
+          {
+            "node": "Send Invoice Email to Teacher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": [
+    {
+      "id": "tag-tutortrack",
+      "name": "tutortrack"
+    }
+  ]
+}
