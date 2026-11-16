@@ -508,6 +508,8 @@ def create_app(test_config=None):
         try:
             if role == 'teacher':
                 return redirect(url_for('teacher.teacher_dashboard'))
+            elif role == 'institute':
+                return redirect(url_for('institute.dashboard'))
             elif role == 'student':
                 return redirect(url_for('student.student_dashboard'))
             elif role == 'parent':
@@ -520,6 +522,16 @@ def create_app(test_config=None):
 
         app.logger.warning("[auth] dashboard falling through to index for role=%s", role)
         return redirect(url_for('index'))
+
+    @app.route('/favicon.ico')
+    def favicon():
+        import os
+        from flask import send_from_directory
+        return send_from_directory(
+            os.path.join(app.static_folder, 'images'),
+            'logo_v7.png',
+            mimetype='image/png'
+        )
 
     @app.route('/healthz')
     def healthz():

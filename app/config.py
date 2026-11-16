@@ -6,6 +6,7 @@ development-friendly fallbacks exist for local dev convenience.
 """
 from __future__ import annotations
 
+import datetime
 import logging
 import os
 import sys
@@ -128,6 +129,7 @@ class Config:
     SESSION_COOKIE_SECURE: bool = IS_PRODUCTION
     SESSION_COOKIE_HTTPONLY: bool = True
     SESSION_COOKIE_SAMESITE: str = "Lax"
+    PERMANENT_SESSION_LIFETIME: datetime.timedelta = datetime.timedelta(days=30)
 
     # --- Database ---
     SQLALCHEMY_DATABASE_URI: str = _resolve_db_uri()

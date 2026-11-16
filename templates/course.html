@@ -1183,7 +1183,7 @@ document.addEventListener('click', function(e) {
 
 var btnUpgrade = document.getElementById('btn-upgrade-plan');
 if (btnUpgrade) btnUpgrade.addEventListener('click', function() {
-  window.location.href = '/payment/checkout?title=Unlock+Analytics+Pro&amount=499&description=Upgrade+to+TutorTrack+Pro+for+Full+Analytics';
+  window.location.href = "{{ url_for('auth.app_pricing') }}";
 });
 
 var btnOpenTicket = document.getElementById('btn-open-ticket-modal');

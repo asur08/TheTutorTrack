@@ -168,3 +168,39 @@ def test_institute_create_accessible_by_coaching_center_plan(client, db):
     resp = client.get("/institute/create")
     assert resp.status_code == 200
     assert "Create Institute" in resp.get_data(as_text=True)
+
+
+def test_institute_role_dashboard_dispatch(client, db):
+    """Verify that a user with role='institute' is redirected to institute.dashboard from /dashboard."""
+    inst_user = User.query.filter_by(username="inst_admin@test.com").first()
+    if not inst_user:
+        inst_user = User(
+            username="inst_admin@test.com",
+            password_hash=generate_password_hash("pass1234"),
+            role="institute",
+            is_verified=True,
+            is_approved=True,
+            has_completed_profile_onboarding=True,
+            plan_type="institute",
+        )
+        db.session.add(inst_user)
+        db.session.commit()
+
+    with client.session_transaction() as sess:
+        sess["_user_id"] = str(inst_user.id)
+
+    resp = client.get("/dashboard", follow_redirects=False)
+    assert resp.status_code == 302
+    assert "/institute/dashboard" in resp.headers["Location"]
+
+
+def test_favicon_route_returns_logo_image(client):
+    """Verify that GET /favicon.ico returns HTTP 200 with image mimetype."""
+    resp = client.get("/favicon.ico")
+    assert resp.status_code == 200
+    assert "image/" in resp.content_type
+
+
+def test_session_lifetime_configured(app):
+    """Verify PERMANENT_SESSION_LIFETIME is configured for 30 days."""
+    assert app.config["PERMANENT_SESSION_LIFETIME"] == datetime.timedelta(days=30)
