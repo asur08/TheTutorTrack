@@ -67,3 +67,104 @@ def test_parent_portal_public_and_api(client, db):
     # 5. Access parent JSON API with invalid token -> 404
     resp_api_invalid = client.get("/api/portal/parent/invalid-token-xyz")
     assert resp_api_invalid.status_code == 404
+
+
+def test_parent_magic_link_request_success(client, db):
+    """Test parent requesting magic access link via mobile number."""
+    teacher = _make_teacher(db, username="teacher_ml@test.com")
+    course = CourseClass(grade_level=10, subject="Science", user_id=teacher.id)
+    db.session.add(course)
+    db.session.flush()
+
+    batch = Batch(name="Batch 10A", course_class_id=course.id)
+    db.session.add(batch)
+    db.session.flush()
+
+    student = StudentProfile(
+        name="Rohan Verma",
+        age=15,
+        batch_id=batch.id,
+        parent_phone="+919876543210",
+        family_access_code="STU-776655",
+        account_status="active"
+    )
+    db.session.add(student)
+    db.session.commit()
+
+    # 1. Request access link using raw 10-digit phone
+    resp = client.post("/api/auth/parent/request-otp", json={"phone": "9876543210"})
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert data["success"] is True
+    assert data["student_name"] == "Rohan Verma"
+    assert "/portal/p/" in data["portal_url"]
+    assert data["multiple"] is False
+
+    # 2. Verify token was auto-generated and portal loads successfully
+    db.session.refresh(student)
+    assert student.access_token is not None
+    assert student.access_token in data["portal_url"]
+
+    # 3. Access portal directly via returned URL
+    portal_resp = client.get(data["portal_url"])
+    assert portal_resp.status_code == 200
+    assert b"Rohan Verma" in portal_resp.data
+
+
+def test_parent_magic_link_multiple_siblings(client, db):
+    """Test parent requesting link with multiple enrolled children (siblings)."""
+    teacher = _make_teacher(db, username="teacher_sibs@test.com")
+    course = CourseClass(grade_level=9, subject="English", user_id=teacher.id)
+    db.session.add(course)
+    db.session.flush()
+
+    batch = Batch(name="Batch 9B", course_class_id=course.id)
+    db.session.add(batch)
+    db.session.flush()
+
+    s1 = StudentProfile(
+        name="Aarav Gupta",
+        age=14,
+        batch_id=batch.id,
+        parent_phone="+919988776655",
+        family_access_code="STU-112233",
+        account_status="active"
+    )
+    s2 = StudentProfile(
+        name="Diya Gupta",
+        age=12,
+        batch_id=batch.id,
+        parent_phone="+919988776655",
+        family_access_code="STU-445566",
+        account_status="active"
+    )
+    db.session.add_all([s1, s2])
+    db.session.commit()
+
+    resp = client.post("/api/auth/parent/request-link", json={"phone": "+91 99887 76655"})
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert data["success"] is True
+    assert data["multiple"] is True
+    assert len(data["students"]) == 2
+    names = [s["name"] for s in data["students"]]
+    assert "Aarav Gupta" in names
+    assert "Diya Gupta" in names
+
+
+def test_parent_magic_link_validations(client, db):
+    """Test phone validation edge cases and 404 for un-enrolled numbers."""
+    # Empty phone
+    resp_empty = client.post("/api/auth/parent/request-otp", json={"phone": ""})
+    assert resp_empty.status_code == 400
+    assert "Please enter your mobile number" in resp_empty.get_json()["error"]
+
+    # Invalid length
+    resp_short = client.post("/api/auth/parent/request-otp", json={"phone": "123"})
+    assert resp_short.status_code == 400
+
+    # Number not linked to any student
+    resp_not_found = client.post("/api/auth/parent/request-otp", json={"phone": "9999999999"})
+    assert resp_not_found.status_code == 404
+    assert "No enrolled student found" in resp_not_found.get_json()["error"]
+
