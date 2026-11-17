@@ -294,34 +294,41 @@
           <p id="parent-phone-error" class="hidden text-xs text-red-500 text-center font-medium"></p>
         </div>
 
-        <!-- Step 2: Success & Direct Link -->
+        <!-- Step 2: Confirmation Screen (Strict out-of-band delivery) -->
         <div id="parent-step-success" class="hidden space-y-4">
-          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center">
-            <div class="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-2">
-              <span class="material-symbols-outlined text-[20px]">check_circle</span>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-center shadow-sm">
+            <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3 shadow-inner">
+              <span class="material-symbols-outlined text-[26px]">mark_chat_read</span>
             </div>
-            <h4 class="text-sm font-bold text-slate-900" id="parent-success-student-name">Student Account Found!</h4>
-            <p class="text-xs text-slate-600 mt-1">Your secure portal link is ready and sent to your WhatsApp.</p>
+            <h4 class="text-base font-bold text-slate-900">Check Your WhatsApp!</h4>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              We've dispatched a private, one-click access link to your registered WhatsApp number:
+            </p>
+            <div class="mt-2.5 inline-block px-3 py-1 bg-white border border-emerald-200 rounded-lg text-xs font-mono font-bold text-emerald-800" id="parent-masked-phone">
+              +91 ••••• ••••
+            </div>
           </div>
 
-          <div id="parent-single-child" class="space-y-2">
-            <a id="btn-parent-open-portal" href="#" class="w-full py-3 px-4 bg-primary text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-primary-dark transition-all shadow-md">
-              <span>Open Portal Now</span>
-              <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex items-start gap-3 text-left">
+            <span class="material-symbols-outlined text-slate-500 text-[18px] flex-shrink-0 mt-0.5">verified_user</span>
+            <p class="text-[11px] text-slate-600 leading-normal">
+              <strong class="text-slate-800 font-semibold block">Privacy First:</strong>
+              To protect student performance and fee data, direct portal links are delivered exclusively to your private WhatsApp and cannot be viewed on this public browser screen.
+            </p>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <a href="https://web.whatsapp.com" target="_blank" rel="noopener noreferrer"
+               class="w-full py-3 px-4 bg-[#25D366] text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 hover:bg-[#20ba5a] transition-all shadow-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-whatsapp" viewBox="0 0 16 16">
+                <path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.949h.004c4.368 0 7.926-3.558 7.93-7.93a7.9 7.9 0 0 0-2.327-5.601zM7.995 14.566a6.5 6.5 0 0 1-3.23-.854l-.232-.138-2.404.63.64-2.34-.15-.24a6.5 6.5 0 0 1-1.002-3.502c.002-3.582 2.923-6.503 6.507-6.503a6.5 6.5 0 0 1 4.59 1.916 6.5 6.5 0 0 1 1.918 4.593c-.004 3.582-2.926 6.505-6.51 6.505m3.456-4.701c-.19-.094-1.125-.556-1.3-.62-.174-.063-.3-.094-.427.094-.127.188-.49.62-.6.73-.11.114-.218.126-.407.031-.19-.095-.8-.295-1.52-.938-.56-.5-1.002-1.118-1.11-1.3-.11-.18-.01-.277.08-.367.08-.08.19-.219.284-.33.095-.11.127-.188.19-.313.063-.125.032-.234-.015-.328-.047-.094-.427-1.03-.583-1.41-.153-.37-.308-.32-.427-.326-.11-.006-.24-.006-.37-.006-.13 0-.34.049-.517.242-.178.194-.678.662-.678 1.615s.698 1.87 1.796 2.015c1.098.145 2.164.838 2.576 1.074.412.236.634.341.868.326.234-.015.753-.308.86-.607.106-.299.106-.556.074-.607-.03-.053-.114-.094-.304-.19"/>
+              </svg>
+              <span>Open WhatsApp Web</span>
             </a>
-            <a id="btn-parent-open-whatsapp" href="#" target="_blank" class="w-full py-2.5 px-4 bg-[#25D366] text-white rounded-xl font-semibold text-xs flex items-center justify-center gap-2 hover:bg-[#20ba5a] transition-all">
-              <span>Open Link in WhatsApp</span>
-            </a>
+            <button type="button" id="btn-parent-switch-number" class="w-full text-xs text-slate-400 hover:text-primary font-semibold py-2 transition-colors text-center">
+              ← Try another mobile number
+            </button>
           </div>
-
-          <div id="parent-multi-children" class="hidden space-y-2">
-            <p class="text-xs font-semibold text-slate-500">Select child to view:</p>
-            <div id="parent-children-list" class="space-y-2"></div>
-          </div>
-
-          <button type="button" id="btn-parent-switch-number" class="w-full text-xs text-slate-400 hover:text-primary font-semibold py-1 transition-colors text-center">
-            ← Use another mobile number
-          </button>
         </div>
 
       </div>
@@ -688,7 +695,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.disabled = true;
     btn.innerHTML = `
       <span class="inline-block animate-spin mr-1">⏳</span>
-      <span>Finding Account...</span>
+      <span>Dispatching WhatsApp Link...</span>
     `;
     try {
       const csrf = document.querySelector('input[name="csrf_token"]').value;
@@ -705,53 +712,20 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      // Success: transition to result view
+      // If verified via secret Family Access Code, open portal directly
+      if (data.is_code && data.portal_url) {
+        window.location.href = data.portal_url;
+        return;
+      }
+
+      // Success via phone number (Solution A): transition strictly to private confirmation screen
       document.getElementById('parent-step-phone').classList.add('hidden');
       const successStep = document.getElementById('parent-step-success');
       successStep.classList.remove('hidden');
 
-      const nameEl = document.getElementById('parent-success-student-name');
-      const singleChildSec = document.getElementById('parent-single-child');
-      const multiChildrenSec = document.getElementById('parent-multi-children');
-      const childrenList = document.getElementById('parent-children-list');
-
-      if (data.multiple && data.students && data.students.length > 1) {
-        nameEl.textContent = `${data.students.length} Students Linked`;
-        singleChildSec.classList.add('hidden');
-        multiChildrenSec.classList.remove('hidden');
-        childrenList.innerHTML = '';
-        data.students.forEach(st => {
-          const row = document.createElement('a');
-          row.href = st.portal_url;
-          row.className = "w-full p-3.5 border border-slate-200 hover:border-primary hover:bg-primary/5 rounded-xl flex items-center justify-between text-left transition-all font-semibold text-slate-800 text-sm";
-          row.innerHTML = `
-            <div>
-              <div class="font-bold text-slate-900">${st.name}</div>
-              <div class="text-[11px] text-slate-500 font-normal">${st.batch || 'Enrolled Student'}</div>
-            </div>
-            <span class="material-symbols-outlined text-[18px] text-primary">arrow_forward</span>
-          `;
-          childrenList.appendChild(row);
-        });
-      } else {
-        nameEl.textContent = `Student Found: ${data.student_name}`;
-        singleChildSec.classList.remove('hidden');
-        multiChildrenSec.classList.add('hidden');
-        const openBtn = document.getElementById('btn-parent-open-portal');
-        openBtn.href = data.portal_url;
-        const waBtn = document.getElementById('btn-parent-open-whatsapp');
-        if (data.wa_url) {
-          waBtn.href = data.wa_url;
-          waBtn.classList.remove('hidden');
-        } else {
-          waBtn.classList.add('hidden');
-        }
-        // Auto-navigate to portal after 1.5 seconds for instant frictionless access
-        setTimeout(() => {
-          if (window.location.pathname.includes('/login')) {
-            window.location.href = data.portal_url;
-          }
-        }, 1500);
+      const maskedPhoneEl = document.getElementById('parent-masked-phone');
+      if (maskedPhoneEl) {
+        maskedPhoneEl.textContent = data.masked_phone || phone;
       }
     } catch (err) {
       parentShowError('parent-phone-error', 'Network error. Please try again.');

@@ -1012,8 +1012,12 @@ def api_student_login():
 @limiter.limit("20 per minute")
 def api_parent_request_otp():
     """Look up student profile(s) by parent's mobile number or Family Access Code,
-    auto-generate secure access token(s), dispatch WhatsApp notification, and return
-    the direct frictionless portal link.
+    auto-generate secure access token(s), and dispatch private WhatsApp notification.
+
+    SECURITY (Solution A): When looked up via phone number, access tokens and portal
+    URLs are NEVER returned in the HTTP response to prevent unauthorized callers from
+    viewing a child's records with just a phone number. Delivery is strictly out-of-band via WhatsApp.
+    Only when the secret Family Access Code (STU-XXXXXX) is provided is direct web access granted.
     """
     import re
     import urllib.parse
@@ -1030,6 +1034,7 @@ def api_parent_request_otp():
         return jsonify({'error': 'Please enter your mobile number or Family Access Code.'}), 400
 
     matching_profiles = []
+    is_code_login = False
 
     # 1. Check if input directly matches a Family Access Code (case-insensitive)
     code_candidate = phone_input.upper().strip()
@@ -1038,6 +1043,7 @@ def api_parent_request_otp():
     ).first()
     if profile_by_code:
         matching_profiles.append(profile_by_code)
+        is_code_login = True
 
     # 2. Check if input matches legacy student roll_number
     if not matching_profiles:
@@ -1046,6 +1052,7 @@ def api_parent_request_otp():
         ).all()
         for ls in legacy_by_roll:
             matching_profiles.append(ls)
+            is_code_login = True
 
     # 3. If not matched by code, match by phone number
     clean_10 = ""
@@ -1123,29 +1130,30 @@ def api_parent_request_otp():
     base_url = (os.environ.get('BASE_APP_URL') or request.host_url).rstrip('/')
     students_data = []
 
-    # Find or create a parent user account for authenticated session state
-    first_profile = resolved_profiles[0]
-    p_digits = re.sub(r'[^0-9]', '', first_profile.parent_phone or '')
-    phone_tag = clean_10 or (p_digits[-10:] if len(p_digits) >= 7 else (first_profile.family_access_code or str(first_profile.id)).lower())
-    parent_username = f"parent_{phone_tag}@tutortrack.local"
+    # If user provided a secret Family Access Code, establish an authenticated parent session
+    if is_code_login:
+        first_profile = resolved_profiles[0]
+        p_digits = re.sub(r'[^0-9]', '', first_profile.parent_phone or '')
+        phone_tag = clean_10 or (p_digits[-10:] if len(p_digits) >= 7 else (first_profile.family_access_code or str(first_profile.id)).lower())
+        parent_username = f"parent_{phone_tag}@tutortrack.local"
 
-    parent_user = User.query.filter_by(username=parent_username).first()
-    if not parent_user:
-        parent_user = User(
-            username=parent_username,
-            password_hash=generate_password_hash(secrets.token_hex(16)),
-            role='parent',
-            is_verified=True,
-            is_approved=True,
-            consent_granted=True,
-            display_name='Parent',
-        )
-        db.session.add(parent_user)
-        safe_commit()
-    else:
-        if not parent_user.consent_granted:
-            parent_user.consent_granted = True
+        parent_user = User.query.filter_by(username=parent_username).first()
+        if not parent_user:
+            parent_user = User(
+                username=parent_username,
+                password_hash=generate_password_hash(secrets.token_hex(16)),
+                role='parent',
+                is_verified=True,
+                is_approved=True,
+                consent_granted=True,
+                display_name='Parent',
+            )
+            db.session.add(parent_user)
             safe_commit()
+        else:
+            if not parent_user.consent_granted:
+                parent_user.consent_granted = True
+                safe_commit()
 
     for p in resolved_profiles:
         # Ensure secure access token exists
@@ -1158,8 +1166,7 @@ def api_parent_request_otp():
             p.family_access_code = _generate_family_code()
             safe_commit()
 
-        # Link parent ID
-        if not p.parent_id:
+        if is_code_login and not p.parent_id:
             p.parent_id = parent_user.id
             safe_commit()
 
@@ -1208,23 +1215,36 @@ def api_parent_request_otp():
             'wa_url': wa_url
         })
 
-    # Log in parent session
-    try:
-        login_user(parent_user)
-    except Exception as e:
-        log.warning(f"Parent session login error: {e}")
+    # Case 1: Family Access Code provided -> Direct Web Authentication allowed
+    if is_code_login:
+        try:
+            login_user(parent_user)
+        except Exception as e:
+            log.warning(f"Parent session login error: {e}")
 
-    primary = students_data[0]
+        primary = students_data[0]
+        return jsonify({
+            'success': True,
+            'is_code': True,
+            'message': f"Verified with Family Access Code! Opening {primary['name']}'s portal.",
+            'redirect': primary['portal_url'],
+            'portal_url': primary['portal_url'],
+            'wa_url': primary['wa_url'],
+            'family_access_code': primary['family_access_code'],
+            'student_name': primary['name'],
+            'multiple': len(students_data) > 1,
+            'students': students_data
+        }), 200
+
+    # Case 2 (Solution A): Phone number only -> Zero knowledge web response.
+    # Portal URLs and student details are delivered strictly out-of-band to the parent's phone.
+    masked_phone = f"+91 {clean_10[:2]}*** ***{clean_10[-2:]}" if len(clean_10) == 10 else f"{clean_10[:2]}***{clean_10[-2:]}"
+
     return jsonify({
         'success': True,
-        'message': f"Student account found for {primary['name']}! Direct link dispatched to WhatsApp.",
-        'redirect': primary['portal_url'],
-        'portal_url': primary['portal_url'],
-        'wa_url': primary['wa_url'],
-        'family_access_code': primary['family_access_code'],
-        'student_name': primary['name'],
-        'multiple': len(students_data) > 1,
-        'students': students_data
+        'is_code': False,
+        'message': f"A secure access link has been sent to your WhatsApp on {masked_phone}.",
+        'masked_phone': masked_phone
     }), 200
 
 

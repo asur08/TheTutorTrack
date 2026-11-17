@@ -70,7 +70,11 @@ def test_parent_portal_public_and_api(client, db):
 
 
 def test_parent_magic_link_request_success(client, db):
-    """Test parent requesting magic access link via mobile number."""
+    """Test parent requesting magic access link via mobile number (Solution A).
+
+    Verifies strict zero-knowledge response: portal_url and access_token are NEVER
+    returned in the HTTP response to protect student privacy from snooping.
+    """
     teacher = _make_teacher(db, username="teacher_ml@test.com")
     course = CourseClass(grade_level=10, subject="Science", user_id=teacher.id)
     db.session.add(course)
@@ -96,23 +100,28 @@ def test_parent_magic_link_request_success(client, db):
     assert resp.status_code == 200
     data = resp.get_json()
     assert data["success"] is True
-    assert data["student_name"] == "Rohan Verma"
-    assert "/portal/p/" in data["portal_url"]
-    assert data["multiple"] is False
 
-    # 2. Verify token was auto-generated and portal loads successfully
+    # Critical privacy assertion: portal_url and access_token MUST NOT be leaked to public browser
+    assert "portal_url" not in data
+    assert "access_token" not in data
+    assert "student_name" not in data
+    assert data["masked_phone"] == "+91 98*** ***10"
+
+    # 2. Verify token was auto-generated in DB for WhatsApp delivery
     db.session.refresh(student)
     assert student.access_token is not None
-    assert student.access_token in data["portal_url"]
 
-    # 3. Access portal directly via returned URL
-    portal_resp = client.get(data["portal_url"])
+    # 3. Access portal via the privately delivered token URL (out-of-band via WhatsApp)
+    portal_resp = client.get(f"/portal/p/{student.access_token}")
     assert portal_resp.status_code == 200
     assert b"Rohan Verma" in portal_resp.data
 
 
 def test_parent_magic_link_multiple_siblings(client, db):
-    """Test parent requesting link with multiple enrolled children (siblings)."""
+    """Test parent requesting link with multiple enrolled children (siblings).
+
+    Verifies student identities remain private and unexposed to public HTTP callers.
+    """
     teacher = _make_teacher(db, username="teacher_sibs@test.com")
     course = CourseClass(grade_level=9, subject="English", user_id=teacher.id)
     db.session.add(course)
@@ -145,11 +154,15 @@ def test_parent_magic_link_multiple_siblings(client, db):
     assert resp.status_code == 200
     data = resp.get_json()
     assert data["success"] is True
-    assert data["multiple"] is True
-    assert len(data["students"]) == 2
-    names = [s["name"] for s in data["students"]]
-    assert "Aarav Gupta" in names
-    assert "Diya Gupta" in names
+    assert "portal_url" not in data
+    assert "students" not in data
+    assert data["masked_phone"] == "+91 99*** ***55"
+
+    # Both students in DB have access tokens ready for WhatsApp dispatch
+    db.session.refresh(s1)
+    db.session.refresh(s2)
+    assert s1.access_token is not None
+    assert s2.access_token is not None
 
 
 def test_parent_magic_link_validations(client, db):
@@ -229,12 +242,19 @@ def test_parent_login_legacy_student_resolution(client, db):
     db.session.add(legacy_student)
     db.session.commit()
 
-    # Try logging in with the legacy student's phone number
+    # Try requesting access link with the legacy student's phone number (Solution A)
     resp = client.post("/api/auth/parent/request-otp", json={"phone": "9811223344"})
     assert resp.status_code == 200
     data = resp.get_json()
     assert data["success"] is True
-    assert data["student_name"] == "Karan Patel"
-    assert "/portal/p/" in data["portal_url"]
+    assert data["masked_phone"] == "+91 98*** ***44"
+    assert "student_name" not in data
+    # Verify StudentProfile was resolved and access token generated
+    sp = StudentProfile.query.filter_by(name="Karan Patel").first()
+    assert sp is not None
+    assert sp.access_token is not None
+    portal_resp = client.get(f"/portal/p/{sp.access_token}")
+    assert portal_resp.status_code == 200
+    assert b"Karan Patel" in portal_resp.data
 
 
