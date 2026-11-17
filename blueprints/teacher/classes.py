@@ -136,6 +136,15 @@ def create_course():
     db.session.add(new_course)
     db.session.flush()
 
+    # Automatically create default batch for student enrollments & family access codes
+    default_batch = Batch(
+        name="Main Batch",
+        course_class_id=new_course.id,
+        institute_id=current_user.primary_institute_id
+    )
+    db.session.add(default_batch)
+    db.session.flush()
+
     # Auto-populate syllabus for 2026-27 by default
     topics = MasterSyllabus.query.filter_by(grade_level=grade_level, subject=subject).all()
     if not topics:
@@ -154,7 +163,7 @@ def create_course():
             new_topic = Topic(name=t.topic_name, course_id=new_course.id, is_custom=False)
             db.session.add(new_topic)
 
-    if not safe_commit():
+    if not safe_commit(f"Class {grade_level} {subject} created with Class Code {code}. Default batch ready for student enrollments."):
         return redirect(url_for('dashboard'))
     return redirect(url_for('dashboard'))
 
@@ -193,6 +202,32 @@ def view_course(course_id):
 
     batch_id = request.args.get('batch_id', type=int)
     active_batch = None
+
+    # Ensure at least one default batch exists for the course
+    if not course.batches:
+        default_batch = Batch(
+            name="Main Batch",
+            course_class_id=course.id,
+            institute_id=course.institute_id or current_user.primary_institute_id,
+        )
+        db.session.add(default_batch)
+        db.session.flush()
+        # Mirror any legacy students to student profiles so they have family access codes
+        for ls in course.students:
+            sp_check = StudentProfile.query.filter_by(name=ls.name, batch_id=default_batch.id).first()
+            if not sp_check:
+                from app.helpers import _generate_family_code
+                db.session.add(StudentProfile(
+                    name=ls.name,
+                    batch_id=default_batch.id,
+                    parent_phone=ls.parent_phone or None,
+                    access_token=secrets.token_urlsafe(24),
+                    family_access_code=_generate_family_code(),
+                    account_status="pending",
+                    institute_id=course.institute_id or current_user.primary_institute_id,
+                ))
+        safe_commit()
+
     rendered_batches = course.batches
 
     if batch_id:
@@ -215,7 +250,12 @@ def view_course(course_id):
                 is_custom=False
             ))
     else:
-        students = course.students
+        if course.batches:
+            active_batch = course.batches[0]
+            batch_students = StudentProfile.query.filter_by(batch_id=active_batch.id).all()
+            students = batch_students if batch_students else course.students
+        else:
+            students = course.students
         topics = course.topics
 
     pending_topics = [t for t in topics if not t.is_completed]

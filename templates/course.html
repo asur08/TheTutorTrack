@@ -206,12 +206,20 @@
                 <div class="h-9 w-9 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant text-label-md font-bold flex-shrink-0">
                   {{ student.name[0]|upper }}
                 </div>
-                <p class="text-body-sm font-semibold text-on-background">
-                  {{ student.name }}
-                  {% if student.roll_number %}
-                  <span class="text-label-sm text-secondary font-normal ml-1">{{ student.roll_number }}</span>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <p class="text-body-sm font-semibold text-on-background">
+                    {{ student.name }}
+                    {% if student.roll_number and student.roll_number != student.family_access_code %}
+                    <span class="text-label-sm text-secondary font-normal ml-1">{{ student.roll_number }}</span>
+                    {% endif %}
+                  </p>
+                  {% if student.family_access_code %}
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-zinc-100 text-zinc-700 border border-zinc-200/80 shadow-xs" title="Family Access Code for Parent Login">
+                    <span class="material-symbols-outlined text-[13px] text-zinc-500">key</span>
+                    {{ student.family_access_code }}
+                  </span>
                   {% endif %}
-                </p>
+                </div>
               </div>
               <div class="flex items-center gap-2">
                 <span class="px-2.5 py-1 rounded-full text-label-sm font-semibold
@@ -232,6 +240,7 @@
                   data-student-name="{{ student.name|e }}"
                   data-parent-phone="{{ student.parent_phone|e }}"
                   data-access-token="{{ student.access_token or '' }}"
+                  data-family-code="{{ student.family_access_code or '' }}"
                   data-teacher-name="{{ current_user.display_name or current_user.username or 'Your Teacher' }}"
                   title="Send WhatsApp Access Link">
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-whatsapp flex-shrink-0" viewBox="0 0 16 16">
@@ -849,6 +858,7 @@ async function handleWhatsAppInviteClick(btn) {
   const studentName = btn.dataset.studentName || 'Student';
   const parentPhone = btn.dataset.parentPhone || '';
   const teacherName = btn.dataset.teacherName || 'Your Teacher';
+  const familyCode = btn.dataset.familyCode || '';
   const originalHtml = btn.innerHTML;
 
   btn.disabled = true;
@@ -873,6 +883,13 @@ async function handleWhatsAppInviteClick(btn) {
     const data = await resp.json();
 
     if (resp.ok && data.success) {
+      if (data.family_access_code) {
+        btn.dataset.familyCode = data.family_access_code;
+      }
+      if (data.access_token) {
+        btn.dataset.accessToken = data.access_token;
+      }
+
       btn.innerHTML = `
         <span>✅</span>
         <span class="hidden sm:inline">Sent to WhatsApp!</span>
@@ -896,7 +913,7 @@ async function handleWhatsAppInviteClick(btn) {
     }
   } catch (err) {
     console.warn('API send failed or mocked, opening direct WhatsApp link:', err);
-    sendParentPortalInvite(teacherName, studentName, btn.dataset.accessToken, parentPhone);
+    sendParentPortalInvite(teacherName, studentName, btn.dataset.accessToken, parentPhone, btn.dataset.familyCode || familyCode);
     btn.innerHTML = `
       <span>✅</span>
       <span class="hidden sm:inline">WhatsApp Opened</span>
@@ -908,16 +925,27 @@ async function handleWhatsAppInviteClick(btn) {
   }
 }
 
-function sendParentPortalInvite(teacherName, childName, accessToken, parentPhone) {
+function sendParentPortalInvite(teacherName, childName, accessToken, parentPhone, familyCode) {
   const cleanDigits = (parentPhone || '').replace(/\D/g, '');
   const cleanPhone = (cleanDigits.length === 10 && ['6','7','8','9'].includes(cleanDigits[0])) ? '91' + cleanDigits : cleanDigits;
   const portalUrl = accessToken ? `https://thetutortrack.com/portal/p/${accessToken}` : 'https://thetutortrack.com/login';
   
+  let codeSnippet = '';
+  if (familyCode) {
+    codeSnippet = `🔑 *Family Access Code:* *${familyCode}*\n\n`;
+  }
+  let loginSnippet = '';
+  if (familyCode) {
+    loginSnippet = `You can also log in anytime at https://thetutortrack.com/login using your Family Access Code *${familyCode}*.\n\n`;
+  }
+
   const message = `📊 *Quick Update from ${teacherName}’s Classes*\n\n` +
     `Dear Parent,\n\n` +
-    `We have partnered with *TutorTrack AI* to eliminate manual paperwork and give you instant, live insights into *${childName}*'s academic journey.\n\n` +
+    `We have partnered with *TutorTrack AI* to provide you with instant, live insights into *${childName}*'s academic journey.\n\n` +
+    codeSnippet +
     `Tap the unique, secure link below to see your child's attendance and our newly updated visual learning roadmap:\n\n` +
     `🔗 ${portalUrl}\n\n` +
+    loginSnippet +
     `*(Note: Secure link generated exclusively for your family. No sign-up required.)*`;
 
   window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`, '_blank');

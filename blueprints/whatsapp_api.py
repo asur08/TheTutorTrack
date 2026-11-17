@@ -149,19 +149,56 @@ def send_student_access_link():
             return jsonify({'success': False, 'message': 'Unauthorized to access this student'}), 403
         student_name = sp.name
         phone_number = raw_phone or sp.parent_phone or ''
-        # Ensure access token exists
+        # Ensure access token and family access code exist
+        need_commit = False
         if not sp.access_token:
             import secrets
             sp.access_token = secrets.token_urlsafe(24)
+            need_commit = True
+        if not sp.family_access_code:
+            from app.helpers import _generate_family_code
+            sp.family_access_code = _generate_family_code()
+            need_commit = True
+        if need_commit:
             safe_commit()
         access_token = sp.access_token
+        family_code = sp.family_access_code
+        course = sp.batch.course_class if sp.batch else None
     else:
         course = db.session.get(CourseClass, legacy_student.course_id)
         if not course or not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
             return jsonify({'success': False, 'message': 'Unauthorized to access this student'}), 403
         student_name = legacy_student.name
         phone_number = raw_phone or legacy_student.parent_phone or ''
-        access_token = None
+
+        # Ensure a linked StudentProfile exists with family_access_code and access_token
+        sp = StudentProfile.query.filter_by(name=legacy_student.name).join(Batch).filter(Batch.course_class_id == course.id).first()
+        if not sp:
+            batch = course.batches[0] if course.batches else None
+            if not batch:
+                batch = Batch(
+                    name="Main Batch",
+                    course_class_id=course.id,
+                    institute_id=current_user.primary_institute_id
+                )
+                db.session.add(batch)
+                db.session.flush()
+            import secrets
+            from app.helpers import _generate_family_code
+            sp = StudentProfile(
+                name=legacy_student.name,
+                batch_id=batch.id,
+                parent_phone=phone_number or None,
+                access_token=secrets.token_urlsafe(24),
+                family_access_code=_generate_family_code(),
+                account_status="pending",
+                institute_id=current_user.primary_institute_id,
+            )
+            db.session.add(sp)
+            safe_commit()
+
+        access_token = sp.access_token
+        family_code = sp.family_access_code
 
     if not phone_number:
         return jsonify({'success': False, 'message': 'Parent phone number is missing'}), 400
@@ -175,6 +212,7 @@ def send_student_access_link():
         safe_commit()
 
     teacher_name = getattr(current_user, 'display_name', None) or current_user.username or "Your Teacher"
+    course_name = f"Class {course.grade_level} {course.subject}" if course else f"{teacher_name}’s Classes"
     base_url = os.environ.get('BASE_APP_URL', 'https://thetutortrack.com').rstrip('/')
     portal_url = f"{base_url}/portal/p/{access_token}" if access_token else f"{base_url}/login"
 
@@ -187,13 +225,18 @@ def send_student_access_link():
         invite_code_or_link=portal_url,
     )
 
-    # 2. Build pre-filled wa.me text for direct WhatsApp Web opening
+    # 2. Build pre-filled wa.me text with Family Access Code
+    family_code_line = f"🔑 *Family Access Code:* *{family_code}*\n\n" if family_code else ""
+    login_line = f"You can also log in anytime at {base_url}/login with your Family Access Code *{family_code}*.\n\n" if family_code else ""
+
     wa_msg = (
-        f"📊 *Quick Update from {teacher_name}’s Classes*\n\n"
+        f"📊 *Quick Update from {course_name}*\n\n"
         f"Dear Parent,\n\n"
         f"We have partnered with *TutorTrack AI* to give you instant, live insights into *{student_name}*'s academic journey.\n\n"
+        f"{family_code_line}"
         f"Tap the unique, secure link below to see your child's attendance and newly updated visual learning roadmap:\n\n"
         f"🔗 {portal_url}\n\n"
+        f"{login_line}"
         f"*(Note: Secure link generated exclusively for your family. No password required.)*"
     )
     wa_url = f"https://wa.me/{clean_dest}?text={urllib.parse.quote(wa_msg)}"
@@ -204,6 +247,8 @@ def send_student_access_link():
         'phone': clean_dest,
         'wa_url': wa_url,
         'access_token': access_token,
+        'family_access_code': family_code,
+        'portal_url': portal_url,
         'api_dispatched': invite_sent
     })
 

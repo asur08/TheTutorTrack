@@ -45,6 +45,7 @@ def create_student_api():
         return jsonify({"error": "Bad Request", "message": "Missing required field: classId or student details"}), 400
 
     # Ensure context exists
+    import secrets
     from app import Batch, CourseClass, Student, StudentProfile, db, _generate_family_code
 
     batch = db.session.get(Batch, class_id)
@@ -68,20 +69,25 @@ def create_student_api():
 
     # Save to roster database
     try:
+        family_code = _generate_family_code()
+        access_token = secrets.token_urlsafe(24)
+
         if batch:
             # Check duplicate enrollment in batch
             existing_sp = StudentProfile.query.filter_by(batch_id=batch.id, name=name).first()
             if existing_sp:
                 return jsonify({"error": "Conflict", "message": f'Student "{name}" is already enrolled in this batch.'}), 409
 
-            family_code = _generate_family_code()
             age = data.get('age')
             sp = StudentProfile(
                 name=name,
                 age=int(age) if age else None,
                 batch_id=batch.id,
+                parent_phone=parent_phone or None,
+                access_token=access_token,
                 family_access_code=family_code,
-                account_status='pending'
+                account_status='pending',
+                institute_id=current_user.primary_institute_id,
             )
             db.session.add(sp)
             db.session.flush()
@@ -92,6 +98,17 @@ def create_student_api():
             if existing_s:
                 return jsonify({"error": "Conflict", "message": f'Student "{name}" is already enrolled in this class.'}), 409
 
+            # Ensure default batch exists for course
+            batch = course.batches[0] if course.batches else None
+            if not batch:
+                batch = Batch(
+                    name="Main Batch",
+                    course_class_id=course.id,
+                    institute_id=current_user.primary_institute_id,
+                )
+                db.session.add(batch)
+                db.session.flush()
+
             new_student = Student(
                 name=name,
                 roll_number=roll_number,
@@ -99,12 +116,32 @@ def create_student_api():
                 course_id=course.id
             )
             db.session.add(new_student)
+
+            sp = StudentProfile(
+                name=name,
+                batch_id=batch.id,
+                parent_phone=parent_phone or None,
+                access_token=access_token,
+                family_access_code=family_code,
+                account_status='pending',
+                institute_id=current_user.primary_institute_id,
+            )
+            db.session.add(sp)
             db.session.flush()
             student_id = new_student.id
 
         if not safe_commit():
             return jsonify({"error": "Internal Server Error", "message": "Failed to register student."}), 500
-        return jsonify({"success": True, "id": student_id}), 201
+
+        base_url = request.host_url.rstrip('/')
+        portal_url = f"{base_url}/portal/p/{access_token}" if access_token else ""
+        return jsonify({
+            "success": True,
+            "id": student_id,
+            "family_access_code": family_code,
+            "access_token": access_token,
+            "portal_url": portal_url,
+        }), 201
 
     except Exception as e:
         db.session.rollback()

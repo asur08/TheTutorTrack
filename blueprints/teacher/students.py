@@ -72,10 +72,16 @@ def student_records():
                 status = 403 if "limit" in msg.lower() or "plan" in msg.lower() else 400
                 return jsonify({"error": "Bad Request", "message": msg}), status
 
+            base_url = request.host_url.rstrip('/')
+            portal_url = f"{base_url}/portal/p/{sp.access_token}" if sp.access_token else ""
+
             return jsonify({
                 "success": True,
-                "message": f"Student '{student_name}' enrolled successfully",
-                "student_id": sp.id
+                "message": f"Student '{student_name}' enrolled successfully. Family Code: {family_code}",
+                "student_id": sp.id,
+                "family_access_code": family_code,
+                "access_token": sp.access_token,
+                "portal_url": portal_url,
             }), 200
 
         except Exception as e:
@@ -104,8 +110,10 @@ def add_student(course_id):
     parent_phone = request.form.get('parent_phone', '')
 
     try:
-        enroll_student_to_course(current_user, course, name,
-                                 roll_number=roll_number, parent_phone=parent_phone)
+        student, family_code = enroll_student_to_course(
+            current_user, course, name, roll_number=roll_number, parent_phone=parent_phone
+        )
+        flash(f'Student "{name}" enrolled successfully! Family Access Code: {family_code}', 'success')
     except ValueError as exc:
         flash(str(exc), 'error')
     return redirect(url_for('teacher.view_course', course_id=course_id))
@@ -126,8 +134,10 @@ def add_student_to_batch(batch_id):
     age = int(age_raw) if age_raw.isdigit() else None
 
     try:
-        enroll_student_to_batch(current_user, batch, name,
-                                age=age, parent_phone=parent_phone or None)
+        sp, family_code = enroll_student_to_batch(
+            current_user, batch, name, age=age, parent_phone=parent_phone or None
+        )
+        flash(f'Student "{name}" added successfully! Family Access Code: {family_code}', 'success')
     except ValueError as exc:
         flash(str(exc), 'error')
     return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))

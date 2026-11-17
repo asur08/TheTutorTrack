@@ -35,6 +35,18 @@ class Student(db.Model):
         )
         return total_perc / len(self.test_records) if len(self.test_records) > 0 else 0.0
 
+    @property
+    def family_access_code(self):
+        from app.models.course import Batch
+        sp = StudentProfile.query.filter_by(name=self.name).join(Batch).filter(Batch.course_class_id == self.course_id).first()
+        return sp.family_access_code if sp else None
+
+    @property
+    def access_token(self):
+        from app.models.course import Batch
+        sp = StudentProfile.query.filter_by(name=self.name).join(Batch).filter(Batch.course_class_id == self.course_id).first()
+        return sp.access_token if sp else None
+
 
 class SimpleRecord:
     def __init__(self, id, topic_name, marks_obtained, total_marks, test_date):

@@ -102,12 +102,14 @@ def enroll_student_to_course(
     name: str,
     roll_number: str = "",
     parent_phone: str = "",
-) -> Student:
+) -> tuple[Student, str]:
     """
-    Create a new Student in the legacy *course* model on behalf of *teacher*.
+    Create a new Student in the legacy *course* model on behalf of *teacher*,
+    and ensure a corresponding StudentProfile with family_access_code and
+    access_token is created in the class batch.
 
     Returns:
-        Student on success.
+        (Student, family_code) on success.
 
     Raises:
         ValueError: plan limit hit, duplicate name, or DB commit failure.
@@ -124,6 +126,17 @@ def enroll_student_to_course(
     if existing:
         raise ValueError(f'Student "{name}" is already enrolled in this class.')
 
+    # Ensure a batch exists for the course to link the modern StudentProfile
+    batch = course.batches[0] if course.batches else None
+    if not batch:
+        batch = Batch(
+            name="Main Batch",
+            course_class_id=course.id,
+            institute_id=teacher.primary_institute_id,
+        )
+        db.session.add(batch)
+        db.session.flush()
+
     student = Student(
         name=name,
         roll_number=roll_number,
@@ -132,10 +145,23 @@ def enroll_student_to_course(
     )
     db.session.add(student)
 
-    if not safe_commit():
+    family_code = _generate_family_code()
+    access_token = secrets.token_urlsafe(24)
+    sp = StudentProfile(
+        name=name,
+        batch_id=batch.id,
+        parent_phone=parent_phone or None,
+        access_token=access_token,
+        family_access_code=family_code,
+        account_status="pending",
+        institute_id=teacher.primary_institute_id,
+    )
+    db.session.add(sp)
+
+    if not safe_commit(f'Student "{name}" added. Share Family Code: {family_code}'):
         raise ValueError("Database error while saving student. Please try again.")
 
-    return student
+    return student, family_code
 
 
 # ---------------------------------------------------------------------------
