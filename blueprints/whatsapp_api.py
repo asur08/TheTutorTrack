@@ -10,10 +10,11 @@ import os
 import urllib.parse
 import urllib.request
 
-from app import db, User, CourseClass, Batch, StudentProfile, ClassSession, Attendance, Exam, Score, FeeLedger
+from app import db, User, CourseClass, Batch, Student, StudentProfile, ClassSession, Attendance, Exam, Score, FeeLedger
 from app.models.student import WhatsAppOnboardingState
 from app.models.misc import ParentInteraction
 from app.helpers import safe_commit
+from app.services import DataScopingService
 from app.services.whatsapp_service import whatsapp_service
 from services.enrollment_service import create_whatsapp_student_profile
 
@@ -118,6 +119,94 @@ def send_whatsapp_document_message(
     except Exception as e:
         current_app.logger.error(f"Failed to send Gupshup document to {clean_number}: {e}")
         return False
+
+
+@bp.route('/api/whatsapp/send_access_link', methods=['POST'])
+@login_required
+def send_student_access_link():
+    """Triggered by teacher from class roster to send WhatsApp access link to parent."""
+    if current_user.role not in ('teacher', 'admin'):
+        return jsonify({'success': False, 'message': 'Unauthorized'}), 403
+
+    data = request.get_json(silent=True) or {}
+    student_id = data.get('student_id')
+    raw_phone = (data.get('phone_number') or '').strip()
+
+    if not student_id:
+        return jsonify({'success': False, 'message': 'Student ID is required'}), 400
+
+    # Look up StudentProfile first, then legacy Student
+    sp = db.session.get(StudentProfile, student_id)
+    legacy_student = None
+    if not sp:
+        legacy_student = db.session.get(Student, student_id)
+        if not legacy_student:
+            return jsonify({'success': False, 'message': 'Student not found'}), 404
+
+    # Check authorization and extract details
+    if sp:
+        if not DataScopingService.has_resource_access(current_user, StudentProfile, sp.id):
+            return jsonify({'success': False, 'message': 'Unauthorized to access this student'}), 403
+        student_name = sp.name
+        phone_number = raw_phone or sp.parent_phone or ''
+        # Ensure access token exists
+        if not sp.access_token:
+            import secrets
+            sp.access_token = secrets.token_urlsafe(24)
+            safe_commit()
+        access_token = sp.access_token
+    else:
+        course = db.session.get(CourseClass, legacy_student.course_id)
+        if not course or not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+            return jsonify({'success': False, 'message': 'Unauthorized to access this student'}), 403
+        student_name = legacy_student.name
+        phone_number = raw_phone or legacy_student.parent_phone or ''
+        access_token = None
+
+    if not phone_number:
+        return jsonify({'success': False, 'message': 'Parent phone number is missing'}), 400
+
+    clean_dest = whatsapp_service.clean_phone(phone_number)
+    formatted_dest = f"+{clean_dest}" if not phone_number.startswith('+') else phone_number
+
+    # Update parent_phone on profile if it was missing or updated
+    if sp and (not sp.parent_phone or sp.parent_phone != formatted_dest):
+        sp.parent_phone = formatted_dest
+        safe_commit()
+
+    teacher_name = getattr(current_user, 'display_name', None) or current_user.username or "Your Teacher"
+    base_url = os.environ.get('BASE_APP_URL', 'https://thetutortrack.com').rstrip('/')
+    portal_url = f"{base_url}/portal/p/{access_token}" if access_token else f"{base_url}/login"
+
+    # 1. Dispatch Gupshup WhatsApp template
+    invite_sent = whatsapp_service.send_parent_class_invite(
+        to_number=clean_dest,
+        parent_name="Parent",
+        teacher_name=teacher_name,
+        student_name=student_name,
+        invite_code_or_link=portal_url,
+    )
+
+    # 2. Build pre-filled wa.me text for direct WhatsApp Web opening
+    wa_msg = (
+        f"📊 *Quick Update from {teacher_name}’s Classes*\n\n"
+        f"Dear Parent,\n\n"
+        f"We have partnered with *TutorTrack AI* to give you instant, live insights into *{student_name}*'s academic journey.\n\n"
+        f"Tap the unique, secure link below to see your child's attendance and newly updated visual learning roadmap:\n\n"
+        f"🔗 {portal_url}\n\n"
+        f"*(Note: Secure link generated exclusively for your family. No password required.)*"
+    )
+    wa_url = f"https://wa.me/{clean_dest}?text={urllib.parse.quote(wa_msg)}"
+
+    return jsonify({
+        'success': True,
+        'message': f'WhatsApp access link sent to {formatted_dest}!',
+        'phone': clean_dest,
+        'wa_url': wa_url,
+        'access_token': access_token,
+        'api_dispatched': invite_sent
+    })
+
 
 @bp.route('/api/whatsapp/invite', methods=['POST'])
 @login_required

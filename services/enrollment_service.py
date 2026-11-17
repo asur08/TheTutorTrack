@@ -73,11 +73,13 @@ def enroll_student_to_batch(
         raise ValueError(f'Student "{name}" is already enrolled in this batch.')
 
     family_code = _generate_family_code()
+    access_token = secrets.token_urlsafe(24)
     sp = StudentProfile(
         name=name,
         age=age,
         batch_id=batch.id,
         parent_phone=parent_phone or None,
+        access_token=access_token,
         family_access_code=family_code,
         account_status="pending",
         institute_id=teacher.primary_institute_id,

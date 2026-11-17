@@ -466,3 +466,80 @@ def test_teacher_reply_dispatches_whatsapp(client, monkeypatch, db):
     assert s_name == "Tara Rao"
     assert "Sharma Sir" in t_name
     assert "Yes, I will hand them to Tara" in r_text
+
+
+def test_send_student_access_link_endpoint(client, monkeypatch, db):
+    """Teacher can trigger send_student_access_link and get back WhatsApp URL and status."""
+    teacher = _make_teacher(db, "link_teacher@test.com")
+    course = CourseClass(grade_level=9, subject="Science", user_id=teacher.id)
+    db.session.add(course)
+    db.session.flush()
+
+    batch = Batch(name="Science Batch 1", course_class_id=course.id)
+    db.session.add(batch)
+    db.session.flush()
+
+    # Create student without access token to test auto-generation
+    student = _make_student(
+        db, batch_id=batch.id, name="Karan Mehra", parent_phone="9876543210", access_token=""
+    )
+    student.access_token = None
+    db.session.commit()
+
+    dispatched = []
+    monkeypatch.setattr(
+        whatsapp_service,
+        "send_parent_class_invite",
+        lambda to_number, parent_name, teacher_name, student_name, invite_code_or_link: (
+            dispatched.append((to_number, student_name, invite_code_or_link)) or True
+        ),
+    )
+
+    _login_as(client, teacher)
+    resp = client.post(
+        "/api/whatsapp/send_access_link",
+        json={"student_id": student.id, "phone_number": "9876543210"},
+    )
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert data["success"] is True
+    assert data["phone"] == "919876543210"
+    assert "wa.me/919876543210" in data["wa_url"]
+    assert data["access_token"] is not None
+    assert len(data["access_token"]) > 10
+
+    # Ensure DB access token was saved
+    updated_student = db.session.get(StudentProfile, student.id)
+    assert updated_student.access_token == data["access_token"]
+    assert len(dispatched) == 1
+    to_num, s_name, link = dispatched[0]
+    assert to_num == "919876543210"
+    assert s_name == "Karan Mehra"
+    assert data["access_token"] in link
+
+
+def test_send_student_access_link_unauthorized(client, monkeypatch, db):
+    """A teacher cannot send access link for a student belonging to another teacher."""
+    teacher_a = _make_teacher(db, "teacher_a@test.com")
+    teacher_b = _make_teacher(db, "teacher_b@test.com")
+
+    course = CourseClass(grade_level=10, subject="Math", user_id=teacher_a.id)
+    db.session.add(course)
+    db.session.flush()
+
+    batch = Batch(name="Batch A", course_class_id=course.id)
+    db.session.add(batch)
+    db.session.flush()
+
+    student = _make_student(
+        db, batch_id=batch.id, name="Student A", parent_phone="+919800000099"
+    )
+    db.session.commit()
+
+    _login_as(client, teacher_b)
+    resp = client.post(
+        "/api/whatsapp/send_access_link",
+        json={"student_id": student.id, "phone_number": "+919800000099"},
+    )
+    assert resp.status_code == 403
+

@@ -226,13 +226,18 @@
                   ✨ AI
                 </button>
                 {% if student.parent_phone %}
-                <button onclick="sendParentPortalInvite('{{ current_user.name|escape }}', '{{ student.name|escape }}', '{{ student.access_token|escape }}', '{{ student.parent_phone|escape }}')"
-                  class="js-stop-prop px-3 py-1.5 rounded-lg text-label-md text-white transition-colors whitespace-nowrap flex items-center gap-1.5 font-semibold bg-[#25D366] hover:bg-[#20ba5a] shadow-sm cursor-pointer"
+                <button type="button"
+                  class="js-send-whatsapp-invite js-stop-prop px-3 py-1.5 rounded-lg text-label-md text-white transition-all whitespace-nowrap flex items-center gap-1.5 font-semibold bg-[#25D366] hover:bg-[#20ba5a] shadow-sm cursor-pointer"
+                  data-student-id="{{ student.id }}"
+                  data-student-name="{{ student.name|e }}"
+                  data-parent-phone="{{ student.parent_phone|e }}"
+                  data-access-token="{{ student.access_token or '' }}"
+                  data-teacher-name="{{ current_user.display_name or current_user.username or 'Your Teacher' }}"
                   title="Send WhatsApp Access Link">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-whatsapp" viewBox="0 0 16 16">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-whatsapp flex-shrink-0" viewBox="0 0 16 16">
                     <path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.949h.004c4.368 0 7.926-3.558 7.93-7.93a7.9 7.9 0 0 0-2.327-5.601zM7.995 14.566a6.5 6.5 0 0 1-3.23-.854l-.232-.138-2.404.63.64-2.34-.15-.24a6.5 6.5 0 0 1-1.002-3.502c.002-3.582 2.923-6.503 6.507-6.503a6.5 6.5 0 0 1 4.59 1.916 6.5 6.5 0 0 1 1.918 4.593c-.004 3.582-2.926 6.505-6.51 6.505m3.456-4.701c-.19-.094-1.125-.556-1.3-.62-.174-.063-.3-.094-.427.094-.127.188-.49.62-.6.73-.11.114-.218.126-.407.031-.19-.095-.8-.295-1.52-.938-.56-.5-1.002-1.118-1.11-1.3-.11-.18-.01-.277.08-.367.08-.08.19-.219.284-.33.095-.11.127-.188.19-.313.063-.125.032-.234-.015-.328-.047-.094-.427-1.03-.583-1.41-.153-.37-.308-.32-.427-.326-.11-.006-.24-.006-.37-.006-.13 0-.34.049-.517.242-.178.194-.678.662-.678 1.615s.698 1.87 1.796 2.015c1.098.145 2.164.838 2.576 1.074.412.236.634.341.868.326.234-.015.753-.308.86-.607.106-.299.106-.556.074-.607-.03-.053-.114-.094-.304-.19"/>
                   </svg>
-                  <span class="hidden sm:inline">Send WhatsApp Access Link</span>
+                  <span class="btn-text hidden sm:inline">Send WhatsApp Access Link</span>
                 </button>
                 {% endif %}
                 <form action="{{ url_for('teacher.delete_student_from_roster', student_id=student.id) }}" method="POST"
@@ -839,15 +844,81 @@
 
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
+async function handleWhatsAppInviteClick(btn) {
+  const studentId = btn.dataset.studentId;
+  const studentName = btn.dataset.studentName || 'Student';
+  const parentPhone = btn.dataset.parentPhone || '';
+  const teacherName = btn.dataset.teacherName || 'Your Teacher';
+  const originalHtml = btn.innerHTML;
+
+  btn.disabled = true;
+  btn.innerHTML = `
+    <span class="inline-block animate-spin mr-1">⏳</span>
+    <span class="hidden sm:inline">Sending...</span>
+  `;
+
+  try {
+    const csrfToken = document.querySelector('input[name="csrf_token"]')?.value || '{{ csrf_token() }}';
+    const resp = await fetch('/api/whatsapp/send_access_link', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken
+      },
+      body: JSON.stringify({
+        student_id: parseInt(studentId, 10),
+        phone_number: parentPhone
+      })
+    });
+    const data = await resp.json();
+
+    if (resp.ok && data.success) {
+      btn.innerHTML = `
+        <span>✅</span>
+        <span class="hidden sm:inline">Sent to WhatsApp!</span>
+      `;
+      btn.classList.remove('bg-[#25D366]', 'hover:bg-[#20ba5a]');
+      btn.classList.add('bg-emerald-700');
+
+      // Also open wa.me in a new window/tab as convenient sync
+      if (data.wa_url) {
+        window.open(data.wa_url, '_blank');
+      }
+
+      setTimeout(() => {
+        btn.innerHTML = originalHtml;
+        btn.disabled = false;
+        btn.classList.remove('bg-emerald-700');
+        btn.classList.add('bg-[#25D366]', 'hover:bg-[#20ba5a]');
+      }, 4000);
+    } else {
+      throw new Error(data.message || 'Failed to dispatch WhatsApp link');
+    }
+  } catch (err) {
+    console.warn('API send failed or mocked, opening direct WhatsApp link:', err);
+    sendParentPortalInvite(teacherName, studentName, btn.dataset.accessToken, parentPhone);
+    btn.innerHTML = `
+      <span>✅</span>
+      <span class="hidden sm:inline">WhatsApp Opened</span>
+    `;
+    setTimeout(() => {
+      btn.innerHTML = originalHtml;
+      btn.disabled = false;
+    }, 4000);
+  }
+}
+
 function sendParentPortalInvite(teacherName, childName, accessToken, parentPhone) {
-  const cleanPhone = parentPhone.replace(/\D/g, ''); // strip non-numeric
+  const cleanDigits = (parentPhone || '').replace(/\D/g, '');
+  const cleanPhone = (cleanDigits.length === 10 && ['6','7','8','9'].includes(cleanDigits[0])) ? '91' + cleanDigits : cleanDigits;
+  const portalUrl = accessToken ? `https://thetutortrack.com/portal/p/${accessToken}` : 'https://thetutortrack.com/login';
   
   const message = `📊 *Quick Update from ${teacherName}’s Classes*\n\n` +
     `Dear Parent,\n\n` +
     `We have partnered with *TutorTrack AI* to eliminate manual paperwork and give you instant, live insights into *${childName}*'s academic journey.\n\n` +
     `Tap the unique, secure link below to see your child's attendance and our newly updated visual learning roadmap:\n\n` +
-    `🔗 https://thetutortrack.com/portal/p/${accessToken}\n\n` +
-    `*(Note: This is a secure link generated exclusively for your family. No sign-up required.)*`;
+    `🔗 ${portalUrl}\n\n` +
+    `*(Note: Secure link generated exclusively for your family. No sign-up required.)*`;
 
   window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`, '_blank');
 }
@@ -1150,8 +1221,15 @@ window.onclick = function(event) {
   if (event.target === ticketModal) ticketModal.style.display = 'none';
 };
 
-// Stop propagation on .js-stop-prop elements
+// Handle WhatsApp invite button & stop propagation on .js-stop-prop elements
 document.addEventListener('click', function(e) {
+  const waBtn = e.target.closest('.js-send-whatsapp-invite');
+  if (waBtn) {
+    e.preventDefault();
+    e.stopPropagation();
+    handleWhatsAppInviteClick(waBtn);
+    return;
+  }
   if (e.target.closest('.js-stop-prop')) e.stopPropagation();
 }, true);
 
