@@ -33,11 +33,12 @@ def test_pricing_config_integrity():
     assert PLAN_CONFIG['institute']['price_inr'] == 2000
 
     # Addons integrity
-    assert len(ADDON_CONFIG) == 4
+    assert len(ADDON_CONFIG) == 5
     assert ADDON_CONFIG[0]['price_inr'] == 149
     assert ADDON_CONFIG[1]['price_inr'] == 199
     assert ADDON_CONFIG[2]['price_inr'] == 99
     assert ADDON_CONFIG[3]['price_inr'] == 299
+    assert ADDON_CONFIG[4]['price_inr'] == 249
 
     # Helpers
     assert len(get_public_individual_plans()) == 4

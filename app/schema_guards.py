@@ -348,6 +348,9 @@ def _ensure_institute_and_missing_columns(app):
             ('users', 'temp_phone', 'VARCHAR(20)', 'VARCHAR(20)'),
             ('users', 'otp_attempts', 'INTEGER NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'),
             ('users', 'otp_cooldown_ends_at', 'TIMESTAMP', 'TIMESTAMP'),
+            ('users', 'whatsapp_usage_count', 'INTEGER NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'),
+            ('users', 'whatsapp_extra_credits', 'INTEGER NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'),
+            ('users', 'whatsapp_reset_at', 'TIMESTAMP', 'TIMESTAMP'),
 
             # course_classes table
             ('course_classes', 'institute_id', 'INTEGER REFERENCES institutes(id) ON DELETE SET NULL', 'INTEGER'),

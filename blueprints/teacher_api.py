@@ -514,9 +514,10 @@ def api_remind_fee(fee_id):
         payment_url=payment_url
     )
 
-    # Dispatch WhatsApp fee reminder as well
+    # Dispatch WhatsApp fee reminder if quota available
     try:
         from app.services.whatsapp_service import whatsapp_service
+        from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
         sp = StudentProfile.query.filter(
             db.or_(
                 StudentProfile.student_user_id == fee.student_id,
@@ -526,14 +527,23 @@ def api_remind_fee(fee_id):
         parent_phone = sp.parent_phone if sp else None
         student_name = sp.name if sp else (fee.student_user.display_name or fee.student_user.username if fee.student_user else "Student")
         if parent_phone:
-            whatsapp_service.send_fee_payment_reminder(
-                to_number=parent_phone,
-                parent_name="Parent",
-                student_name=student_name,
-                amount=str(fee.amount_due / 100 if fee.amount_due else 0),
-                month_year=fee.month_year or "Current Month",
-                upi_pay_link=payment_url,
-            )
+            wa_status = get_user_whatsapp_status(current_user)
+            if wa_status["can_send"]:
+                wa_ok = whatsapp_service.send_fee_payment_reminder(
+                    to_number=parent_phone,
+                    parent_name="Parent",
+                    student_name=student_name,
+                    amount=str(fee.amount_due / 100 if fee.amount_due else 0),
+                    month_year=fee.month_year or "Current Month",
+                    upi_pay_link=payment_url,
+                )
+                if wa_ok:
+                    record_whatsapp_dispatch(current_user)
+            else:
+                current_app.logger.info(
+                    "WhatsApp fee reminder skipped for user %s: quota exceeded. Email reminder was dispatched.",
+                    current_user.id,
+                )
     except Exception as wa_err:
         current_app.logger.warning("Failed to dispatch WhatsApp fee reminder: %s", wa_err)
 

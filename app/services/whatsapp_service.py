@@ -317,7 +317,6 @@ class WhatsAppService:
           {{1}} -> Teacher Name
           {{2}} -> Class/Subject Name
         """
-        p_name = parent_name or "Parent"
         t_name = teacher_name or "Your teacher"
         c_name = class_name or "tuition"
         fallback_text = (

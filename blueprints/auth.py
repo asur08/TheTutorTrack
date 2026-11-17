@@ -151,13 +151,22 @@ def auth_reconcile():
 @login_required
 def billing():
     from app import calculate_teacher_bill
+    from services.whatsapp_quota_service import get_user_whatsapp_status
+    from app.services.payment_service import payment_service
 
     if current_user.role != 'teacher':
         flash('Only teachers can access the billing dashboard.', 'error')
         return redirect(url_for('dashboard'))
 
     bill_data = calculate_teacher_bill(current_user)
-    return render_template('billing.html', bill=bill_data)
+    whatsapp_status = get_user_whatsapp_status(current_user)
+    razorpay_key_id = payment_service.key_id or current_app.config.get('RAZORPAY_KEY_ID', '')
+    return render_template(
+        'billing.html',
+        bill=bill_data,
+        whatsapp_status=whatsapp_status,
+        razorpay_key_id=razorpay_key_id,
+    )
 
 
 @bp.route('/pricing')
@@ -1183,13 +1192,8 @@ def api_parent_request_otp():
         portal_url = f"{base_url}/portal/p/{p.access_token}"
 
         batch_name = ""
-        teacher_name = "Your Teacher"
         if p.batch:
             batch_name = p.batch.name
-            if p.batch.course_class and p.batch.course_class.user_id:
-                teacher = db.session.get(User, p.batch.course_class.user_id)
-                if teacher:
-                    teacher_name = teacher.display_name or teacher.username
 
         phone_to_notify = p.parent_phone or (phone_input if re.sub(r'[^0-9]', '', phone_input) else None)
         wa_url = ""

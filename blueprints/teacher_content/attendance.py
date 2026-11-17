@@ -87,32 +87,76 @@ def take_attendance(session_id):
         if not safe_commit('Attendance saved.'):
             return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
-        # Dispatch WhatsApp absent alerts to parents of absent students
+        # Dispatch WhatsApp absent alerts or fallback to email
         if absent_students:
             from app.services.whatsapp_service import whatsapp_service
+            from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
+            from app.helpers import send_smart_email
+
             date_str = cs.date.strftime("%d %b %Y") if cs.date else datetime.date.today().strftime("%d %b %Y")
             class_name = batch.course_class.subject if (batch and batch.course_class) else "Class"
-            teacher_name = getattr(current_user, 'display_name', None) or "TutorTrack"
+            teacher_name = getattr(current_user, 'display_name', None) or current_user.username or "TutorTrack"
 
-            notified_names = []
+            wa_status = get_user_whatsapp_status(current_user)
+            wa_notified = []
+            email_notified = []
+            quota_exhausted_during_run = False
+
             for s in absent_students:
+                wa_sent = False
                 if s.parent_phone:
-                    try:
-                        whatsapp_service.send_attendance_absent_alert(
-                            to_number=s.parent_phone,
-                            parent_name="Parent",
-                            student_name=s.name,
-                            date_str=date_str,
-                            class_name=class_name,
-                            teacher_or_institute=teacher_name,
-                        )
-                        notified_names.append(s.name)
-                    except Exception as wa_err:
-                        import logging
-                        logging.getLogger(__name__).warning("Failed to dispatch WhatsApp absent alert for %s: %s", s.name, wa_err)
+                    if wa_status["can_send"]:
+                        try:
+                            wa_success = whatsapp_service.send_attendance_absent_alert(
+                                to_number=s.parent_phone,
+                                parent_name="Parent",
+                                student_name=s.name,
+                                date_str=date_str,
+                                class_name=class_name,
+                                teacher_or_institute=teacher_name,
+                            )
+                            if wa_success and record_whatsapp_dispatch(current_user):
+                                wa_notified.append(s.name)
+                                wa_sent = True
+                                # Refresh quota status after recording dispatch
+                                wa_status = get_user_whatsapp_status(current_user)
+                        except Exception as wa_err:
+                            import logging
+                            logging.getLogger(__name__).warning("Failed to dispatch WhatsApp absent alert for %s: %s", s.name, wa_err)
+                    else:
+                        quota_exhausted_during_run = True
 
-            if notified_names:
-                flash(f'WhatsApp absence alerts dispatched for: {", ".join(notified_names)}', 'info')
+                # Fallback to email if WhatsApp not sent
+                if not wa_sent:
+                    parent_email = None
+                    if getattr(s, 'parent', None) and getattr(s.parent, 'username', None):
+                        parent_email = s.parent.username
+                    elif getattr(s, 'student_user', None) and getattr(s.student_user, 'username', None):
+                        parent_email = s.student_user.username
+
+                    if parent_email:
+                        try:
+                            email_sent = send_smart_email(
+                                recipient_email=parent_email,
+                                subject=f"Absence Notice: {s.name} - {class_name}",
+                                template_name="absent_alert",
+                                student_name=s.name,
+                                class_name=class_name,
+                                date_str=date_str,
+                                tutor_name=teacher_name,
+                            )
+                            if email_sent:
+                                email_notified.append(s.name)
+                        except Exception as mail_err:
+                            import logging
+                            logging.getLogger(__name__).warning("Failed to send absence email fallback for %s: %s", s.name, mail_err)
+
+            if wa_notified:
+                flash(f'WhatsApp absence alerts dispatched for: {", ".join(wa_notified)}', 'info')
+            if email_notified:
+                flash(f'Email absence alerts dispatched for: {", ".join(email_notified)}', 'info')
+            if quota_exhausted_during_run and not wa_notified:
+                flash('WhatsApp monthly quota reached. Alerts were delivered via email fallback. Upgrade or top-up in Billing to resume WhatsApp.', 'warning')
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
     existing_records = {a.student_id: a.is_present for a in cs.attendance}

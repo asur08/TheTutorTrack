@@ -186,6 +186,9 @@ def send_student_access_link():
         student_name=student_name,
         invite_code_or_link=portal_url,
     )
+    if invite_sent:
+        from services.whatsapp_quota_service import record_whatsapp_dispatch
+        record_whatsapp_dispatch(current_user)
 
     # 2. Build pre-filled wa.me text with Family Access Code
     family_code_line = f"🔑 *Family Access Code:* *{family_code}*\n\n" if family_code else ""
@@ -233,6 +236,15 @@ def invite_parent():
 
     if not phone_number:
         return jsonify({'success': False, 'message': 'Phone number is required'}), 400
+
+    from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
+    wa_status = get_user_whatsapp_status(current_user)
+    if not wa_status["can_send"]:
+        return jsonify({
+            'success': False,
+            'quota_exceeded': True,
+            'message': 'WhatsApp monthly quota reached. Upgrade your plan or purchase a top-up pack in Billing.'
+        }), 403
 
     if not batch_id:
         # Create a default class and batch for the teacher if none provided
@@ -308,7 +320,9 @@ def invite_parent():
             f"{teacher_name} is using TutorTrack AI this year and wants to invite your child to their class.\n\n"
             f"To get started, please reply with your child's full name."
         )
-        _send_whatsapp_message(phone_number, msg)
+        sent = _send_whatsapp_message(phone_number, msg)
+    if sent:
+        record_whatsapp_dispatch(current_user)
     return jsonify({'success': True, 'message': 'Invite sent via WhatsApp!'})
 
 
@@ -371,6 +385,15 @@ def bulk_invite_parents():
             unique_phone_numbers.append(num)
     phone_numbers = unique_phone_numbers
 
+    from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
+    wa_status = get_user_whatsapp_status(current_user)
+    if not wa_status["can_send"]:
+        return jsonify({
+            'success': False,
+            'quota_exceeded': True,
+            'message': 'WhatsApp monthly quota reached. Upgrade your plan or purchase a top-up pack in Billing.'
+        }), 403
+
     if not batch_id:
         # Create a default class and batch for the teacher if none provided
         import secrets
@@ -426,6 +449,10 @@ def bulk_invite_parents():
         if not safe_commit():
             continue  # skip this number, try next
 
+        wa_status = get_user_whatsapp_status(current_user)
+        if not wa_status["can_send"]:
+            break
+
         success = whatsapp_service.send_parent_class_invite(
             to_number=phone_number,
             parent_name="Parent",
@@ -435,7 +462,7 @@ def bulk_invite_parents():
         )
         if not success:
             success = _send_whatsapp_message(phone_number, msg)
-        if success:
+        if success and record_whatsapp_dispatch(current_user):
             sent_count += 1
 
     return jsonify({'success': True, 'message': f'Extracted and sent invites to {sent_count} unique valid phone numbers!'})

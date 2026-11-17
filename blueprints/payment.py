@@ -259,6 +259,17 @@ def handle_verify_payment():
                     logger.info("Added %s AI credits for user %s via Razorpay order %s", credits_to_add, user.id, order_id)
             redirect_url = url_for('dashboard')
 
+        elif payment_type in ("whatsapp_topup", "whatsapp_credits_topup"):
+            target_user_id = notes.get("user_id") or (current_user.id if getattr(current_user, 'is_authenticated', False) else None)
+            credits_to_add = int(notes.get("whatsapp_credits", 1000))
+            if target_user_id:
+                user = db.session.get(User, int(target_user_id))
+                if user:
+                    user.whatsapp_extra_credits = (user.whatsapp_extra_credits or 0) + credits_to_add
+                    safe_commit()
+                    logger.info("Added %s WhatsApp extra credits for user %s via Razorpay order %s", credits_to_add, user.id, order_id)
+            redirect_url = url_for('auth.billing')
+
     except Exception as e:
         logger.error("Error in post-verification handling: %s", e)
 
@@ -417,6 +428,14 @@ def verify():
                     amount_inr=float(notes.get("amount_inr")) if notes.get("amount_inr") else None,
                 )
                 return jsonify({"status": "success", "redirect": url_for('dashboard')})
+
+            elif payment_type in ("whatsapp_topup", "whatsapp_credits_topup"):
+                credits_to_add = int(notes.get("whatsapp_credits", 1000))
+                current_user.whatsapp_extra_credits = (current_user.whatsapp_extra_credits or 0) + credits_to_add
+                if not safe_commit():
+                    return jsonify({"status": "error", "message": "Failed to add WhatsApp credits."}), 500
+                logger.info("Added %s WhatsApp extra credits for user %s via verify", credits_to_add, current_user.id)
+                return jsonify({"status": "success", "redirect": url_for('auth.billing')})
 
             return jsonify({"status": "success", "message": "Payment verified but no action taken."})
 
@@ -642,6 +661,16 @@ def razorpay_webhook():
                             order_id=order_id,
                             amount_inr=float(notes.get("amount_inr")) if notes.get("amount_inr") else None,
                         )
+
+        elif payment_type in ("whatsapp_topup", "whatsapp_credits_topup"):
+            user_id = notes.get("user_id")
+            credits_to_add = int(notes.get("whatsapp_credits", 1000))
+            if user_id:
+                user = db.session.get(User, int(user_id))
+                if user:
+                    user.whatsapp_extra_credits = (user.whatsapp_extra_credits or 0) + credits_to_add
+                    safe_commit()
+                    logger.info("Razorpay webhook: added %s WhatsApp extra credits for user %s", credits_to_add, user_id)
 
         return jsonify({"status": "ok"}), 200
 

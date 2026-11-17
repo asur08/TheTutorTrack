@@ -273,6 +273,16 @@ ADDON_CONFIG = [
         'tagline': '24hr dedicated response time.',
         'icon': 'headphones',
     },
+    {
+        'id': 'whatsapp_1000',
+        'title': '1,000 WhatsApp Alerts',
+        'price_inr': 249,
+        'price_display': '₹249',
+        'period': 'One-time top-up',
+        'tagline': 'Never pause parent alerts. Carries forward indefinitely.',
+        'icon': 'message-square',
+        'whatsapp_credits': 1000,
+    },
 ]
 
 
