@@ -1186,12 +1186,12 @@ def api_parent_request_otp():
         if phone_to_notify:
             clean_dest = whatsapp_service.clean_phone(phone_to_notify)
             try:
-                whatsapp_service.send_parent_class_invite(
+                whatsapp_service.send_student_family_code_welcome(
                     to_number=clean_dest,
                     parent_name="Parent",
-                    teacher_name=teacher_name,
                     student_name=p.name,
-                    invite_code_or_link=portal_url,
+                    family_code=p.family_access_code,
+                    login_url=portal_url,
                 )
             except Exception as e:
                 log.warning(f"Failed to dispatch WhatsApp template to {clean_dest}: {e}")

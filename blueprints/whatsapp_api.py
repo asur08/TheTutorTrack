@@ -25,45 +25,7 @@ GUPSHUP_SEND_URL = "https://api.gupshup.io/wa/api/v1/msg"
 
 def _send_whatsapp_message(to_number: str, body: str) -> bool:
     """Send a WhatsApp message via Gupshup API."""
-    api_key = os.environ.get('GUPSHUP_API_KEY')
-    app_name = os.environ.get('GUPSHUP_APP_NAME')
-
-    if not api_key or not app_name or api_key == 'sk_rotated_gupshup_api_key':
-        current_app.logger.warning("Gupshup credentials not found or placeholder key used. Mocking WhatsApp message.")
-        current_app.logger.info(f"[MOCK WHATSAPP] To: {to_number} | Body: {body}")
-        return True
-
-    # Strip whatsapp: prefix and + if present — Gupshup expects bare number with country code
-    clean_number = to_number.replace('whatsapp:', '').lstrip('+')
-
-    import json
-    message_json = json.dumps({
-        'type': 'text',
-        'text': body
-    })
-
-    payload = urllib.parse.urlencode({
-        'channel': 'whatsapp',
-        'source': os.environ.get('GUPSHUP_SOURCE_NUMBER', ''),
-        'destination': clean_number,
-        'message': message_json,
-        'src.name': app_name,
-    }).encode('utf-8')
-
-    headers = {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'apikey': api_key,
-    }
-
-    req = urllib.request.Request(GUPSHUP_SEND_URL, data=payload, headers=headers, method='POST')
-    try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            resp_body = resp.read().decode('utf-8')
-            current_app.logger.info(f"Gupshup message sent to {clean_number}: {resp_body}")
-            return True
-    except Exception as e:
-        current_app.logger.error(f"Failed to send Gupshup message: {e}")
-        return False
+    return whatsapp_service.send_text(to_number=to_number, message=body)
 
 
 def send_whatsapp_document_message(
@@ -526,6 +488,10 @@ def whatsapp_webhook():
     msg_payload = payload.get('payload', {})
 
     event_type = data.get('type', '')
+
+    current_app.logger.info(
+        f"[GUPSHUP WEBHOOK] type={event_type} payload_type={payload.get('type')} source={payload.get('source')} text={msg_payload.get('text')}"
+    )
 
     # Only process inbound message events
     if event_type != 'message':
