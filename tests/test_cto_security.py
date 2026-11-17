@@ -49,7 +49,7 @@ def _login_as(client, user):
 def test_blueprint_student_role_gate(client, db):
     """Enforce that non-student accounts are strictly rejected with 403 on student portal pages."""
     teacher = _make_teacher(db)
-    
+
     # Authenticate as a teacher and try to hit student dashboard pages
     _login_as(client, teacher)
     resp = client.get("/student/fees")
@@ -59,16 +59,16 @@ def test_dpdp_parent_consent_log_generation(client, db):
     """Granting consent must log an immutable ConsentAuditLog record with IP and user agent."""
     parent = _make_parent(db)
     _login_as(client, parent)
-    
+
     # Post consent grant
     resp = client.post("/api/parent/grant-consent", headers={"User-Agent": "TestCTOAgent"})
     assert resp.status_code == 200
-    
+
     # Reload parent and check state
     db.session.refresh(parent)
     assert parent.consent_granted is True
     assert parent.consent_timestamp is not None
-    
+
     # Assert immutable log entry exists
     log = ConsentAuditLog.query.filter_by(parent_id=parent.id).first()
     assert log is not None
@@ -82,17 +82,17 @@ def test_sibling_resolving_avatar_payload(client, db):
     course = CourseClass(grade_level=9, subject="Science", user_id=teacher.id)
     db.session.add(course)
     db.session.flush()
-    
+
     batch = Batch(name="Physics Class", course_class_id=course.id)
     db.session.add(batch)
     db.session.flush()
-    
+
     # Create two students with identical DOB and parent phone (siblings/twins)
     s1 = _make_student_profile(db, "Tommy Twin", "2012-05-10", "9876543210", batch.id)
     _make_student_profile(db, "Timmy Twin", "2012-05-10", "9876543210", batch.id)
     s1.avatar_emoji = "🐯"
     db.session.commit()
-    
+
     # Call student login with twin parameters to trigger selection payload
     payload = {
         "parent_phone": "9876543210",
@@ -101,10 +101,10 @@ def test_sibling_resolving_avatar_payload(client, db):
     resp = client.post("/api/auth/student/login", json=payload)
     assert resp.status_code == 200
     data = resp.get_json()
-    
+
     assert data["requires_name_selection"] is True
     assert len(data["students"]) == 2
-    
+
     # Confirm emojis are passed down
     student_map = {s["name"]: s["avatar_emoji"] for s in data["students"]}
     assert student_map["Tommy Twin"] == "🐯"
@@ -117,21 +117,21 @@ def test_parent_update_child_avatar(client, db):
     course = CourseClass(grade_level=9, subject="Science", user_id=teacher.id)
     db.session.add(course)
     db.session.flush()
-    
+
     batch = Batch(name="Class A", course_class_id=course.id)
     db.session.add(batch)
     db.session.flush()
-    
+
     # Link child to parent
     child = _make_student_profile(db, "Child Profile", "2012-05-10", "9876543210", batch.id, parent_id=parent.id)
     db.session.commit()
-    
+
     _login_as(client, parent)
-    
+
     # Post custom avatar emoji
     payload = {"avatar_emoji": "🦁"}
     resp = client.post(f"/api/parent/student/{child.id}/avatar", json=payload)
     assert resp.status_code == 200
-    
+
     db.session.refresh(child)
     assert child.avatar_emoji == "🦁"

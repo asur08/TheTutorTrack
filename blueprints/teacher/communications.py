@@ -71,7 +71,7 @@ def reply_to_interaction(interaction_id):
         return "Unauthorized", 403
 
     interaction = ParentInteraction.query.get_or_404(interaction_id)
-    if not (str(interaction.teacher_id) == str(current_user.id) or 
+    if not (str(interaction.teacher_id) == str(current_user.id) or
             DataScopingService.has_resource_access(current_user, StudentProfile, interaction.student_id)):
         return "Unauthorized", 403
 

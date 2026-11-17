@@ -9,7 +9,7 @@ def convert_to_webp(directory):
             if file.lower().endswith(('.png', '.jpg', '.jpeg')) and not file.lower().endswith('.webp'):
                 input_path = os.path.join(root, file)
                 output_path = os.path.splitext(input_path)[0] + '.webp'
-                
+
                 # Check if webp already exists and is newer
                 if os.path.exists(output_path):
                     continue

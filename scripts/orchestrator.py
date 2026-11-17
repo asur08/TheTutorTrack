@@ -37,15 +37,15 @@ class TutorTrackOrchestrator:
                 text=True,
                 bufsize=1
             )
-            
+
             for line in process.stdout:
                 print(f"[{bot_name}] {line}", end="")
-                
+
             process.wait()
-            
+
             if process.returncode == 0:
                 print(f"Orchestrator: {bot_name.upper()} Bot completed successfully.")
-                
+
                 # Trigger Design Bot Audit
                 self.trigger_design_audit(bot_name)
                 return True
@@ -64,7 +64,7 @@ class TutorTrackOrchestrator:
 
             with open(self.state_path, "r") as f:
                 state = json.load(f)
-            
+
             last_url = state.get("last_url")
             if not last_url:
                 print(f"Orchestrator: No 'last_url' found for {bot_name} audit.")
@@ -75,7 +75,7 @@ class TutorTrackOrchestrator:
             # Use the venv python
             python_path = os.path.join("venv", "bin", "python")
             design_script = os.path.join("scripts", "design_bot.py")
-            
+
             # Start web server in background
             server_process = subprocess.Popen(
                 [python_path, "wsgi.py"],
@@ -85,19 +85,19 @@ class TutorTrackOrchestrator:
             )
             import time
             time.sleep(3) # Wait for server to start
-            
+
             try:
                 subprocess.run([python_path, design_script, last_url], check=False)
             finally:
                 server_process.terminate()
                 server_process.wait()
-            
+
         except Exception as e:
             print(f"Orchestrator: Design Audit failed: {e}")
 
     def execute_command(self, command):
         command = command.lower()
-        
+
         if "full system check" in command:
             self.clear_state()
             # Order matters: Admin -> Teacher -> Student -> Parent
@@ -109,7 +109,7 @@ class TutorTrackOrchestrator:
                 if not success:
                     print(f"Orchestrator: Sequence halted due to failure in '{bot}'.")
                     break
-        
+
         elif "run onboarding" in command:
             # Specific flow for linking a new student
             self.clear_state()
@@ -118,13 +118,13 @@ class TutorTrackOrchestrator:
                 success = self.run_bot(bot)
                 if not success:
                     break
-        
+
         elif "check admin" in command:
             self.run_bot("admin")
-        
+
         elif "check teacher" in command:
             self.run_bot("teacher")
-            
+
         else:
             print(f"Orchestrator: Unknown command '{command}'")
 
@@ -132,6 +132,6 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Usage: python orchestrator.py \"[command]\"")
         sys.exit(1)
-    
+
     orchestrator = TutorTrackOrchestrator()
     orchestrator.execute_command(sys.argv[1])

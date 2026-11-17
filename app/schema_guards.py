@@ -237,10 +237,10 @@ def _ensure_student_access_token(app):
         insp = inspect(db.engine)
         existing_tables = set(insp.get_table_names())
         dialect = db.engine.dialect.name
-        
+
         if 'student_profiles' not in existing_tables:
             return
-            
+
         # Enable uuid-ossp extension in PostgreSQL if needed
         if dialect == 'postgresql':
             try:
@@ -250,7 +250,7 @@ def _ensure_student_access_token(app):
                 app.logger.error("[schema-guard] Failed to create uuid-ossp extension: %s", ext_err)
 
         cols = {c['name'] for c in insp.get_columns('student_profiles')}
-        
+
         # Add access_token column if missing
         if 'access_token' not in cols:
             try:
@@ -282,7 +282,7 @@ def _ensure_student_access_token(app):
                 app.logger.warning("[schema-guard] Added missing column student_profiles.parent_phone.")
             except Exception as ddl_err:
                 app.logger.error("[schema-guard] Failed to add student_profiles.parent_phone: %s", ddl_err)
-                
+
         # Add avatar_emoji column if missing
         if 'avatar_emoji' not in cols:
             try:
@@ -299,7 +299,6 @@ def _ensure_student_access_token(app):
             except Exception as ddl_err:
                 app.logger.error("[schema-guard] Failed to add student_profiles.avatar_emoji: %s", ddl_err)
 
-                
         # Backfill any existing students with missing tokens using raw SQL to avoid column mismatches
         try:
             with db.engine.begin() as conn:
@@ -315,13 +314,12 @@ def _ensure_student_access_token(app):
                     app.logger.info("[schema-guard] Backfilled %d empty student access tokens.", len(rows))
         except Exception as fill_err:
             app.logger.warning("[schema-guard] Skipped student access token backfill: %s", fill_err)
-            
     except Exception as e:
         app.logger.error("[schema-guard] Student token check skipped: %s", e)
 
 
 def _ensure_institute_and_missing_columns(app):
-    """Idempotent runtime guard: ensure all new multi-tenancy/institute columns 
+    """Idempotent runtime guard: ensure all new multi-tenancy/institute columns
     and other missing columns exist on existing tables.
     """
     try:

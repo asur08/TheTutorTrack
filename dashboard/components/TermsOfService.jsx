@@ -18,8 +18,11 @@ export default function TermsOfService() {
             <h2 className="text-xl font-bold mb-3 text-zinc-900 dark:text-white">
               1. Agreement to Terms
             </h2>
-            <p className="leading-relaxed">
+            <p className="leading-relaxed mb-2">
               By accessing or using <strong className="text-zinc-900 dark:text-white">thetutortrack.com</strong> and its intelligent management platform, you agree to comply with and be bound by these Terms of Service. If you do not agree to these terms, please discontinue using the service immediately.
+            </p>
+            <p className="leading-relaxed">
+              TheTutorTrack is owned, operated, and maintained by <strong>Common Man Ventures</strong>, headquartered in Kochi, Kerala, India. All customer data collected through this application is managed by Common Man Ventures as the data controller. For privacy policy information, please refer to the parent company <a href="https://commonmanventures.com/privacy-policy.html" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 hover:underline font-bold">Common Man Ventures Privacy Policy</a>.
             </p>
           </section>
 

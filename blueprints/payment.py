@@ -306,14 +306,14 @@ def checkout(payment_type, item_id):
     amount = 0
     receipt = f"rcpt_{payment_type}_{item_id}"
     notes = {"payment_type": payment_type, "item_id": item_id}
-    
+
     if payment_type == "premium_insight":
         amount = 9900  # ₹99
         child = StudentProfile.query.get_or_404(item_id)
         if str(child.parent_id) != str(current_user.id):
             abort(403)
         notes["student_name"] = child.name
-        
+
     elif payment_type == "student_fee":
         ledger = FeeLedger.query.get_or_404(item_id)
         # C-02 FIX: Verify caller owns this student's ledger
@@ -367,11 +367,11 @@ def verify():
     order_id = data.get('razorpay_order_id')
     payment_id = data.get('razorpay_payment_id')
     signature = data.get('razorpay_signature')
-    
+
     # We should also get the metadata from the order (server-side is safer)
     # But for now, let's assume we can trust the metadata if the signature matches
     # Razorpay verification ensures the order_id and payment_id are linked.
-    
+
     if payment_service.verify_payment_signature(order_id, payment_id, signature):
         try:
             # Fetch the order from Razorpay to get the notes
@@ -381,7 +381,7 @@ def verify():
                 notes = {}
             payment_type = notes.get('payment_type')
             item_id = notes.get('item_id')
-            
+
             if payment_type == "premium_insight":
                 child = db.session.get(StudentProfile, item_id)
                 if child:
@@ -389,7 +389,7 @@ def verify():
                     if not safe_commit():
                         return jsonify({"status": "error", "message": "Failed to update insight status."}), 500
                     return jsonify({"status": "success", "redirect": url_for('parent.parent_dashboard')})
-                    
+
             elif payment_type == "student_fee":
                 ledger = db.session.get(FeeLedger, item_id)
                 if ledger:
@@ -399,7 +399,7 @@ def verify():
                     # Notify teacher via n8n (non-blocking — never fails the response)
                     _fire_fee_event_webhook(ledger, payment_id, event="fee_paid")
                     return jsonify({"status": "success", "redirect": url_for('parent.parent_dashboard')})
-            
+
             elif payment_type == "subscription_upgrade":
                 # Teacher upgraded their plan via a one-time order payment
                 new_plan = notes.get('plan_type', 'pro')
@@ -419,7 +419,7 @@ def verify():
                 return jsonify({"status": "success", "redirect": url_for('dashboard')})
 
             return jsonify({"status": "success", "message": "Payment verified but no action taken."})
-            
+
         except Exception as e:
             logger.error("Error updating DB after payment: %s", e, exc_info=True)
             return jsonify({"status": "error", "message": "Internal error updating records."}), 500
@@ -435,7 +435,7 @@ def create_subscription():
     """
     data = request.json or {}
     plan_type = data.get('plan_type')
-    
+
     # Map internal plan types to Razorpay Plan IDs (should be in config/env)
     plan_mapping = {
         "pro": current_app.config.get('RAZORPAY_PLAN_PRO_LITE') or current_app.config.get('RAZORPAY_PLAN_PRO') or os.environ.get('RAZORPAY_PLAN_PRO_LITE', 'plan_placeholder_pro_lite'),
@@ -444,26 +444,24 @@ def create_subscription():
         "center": current_app.config.get('RAZORPAY_PLAN_CENTER') or os.environ.get('RAZORPAY_PLAN_CENTER', 'plan_placeholder_center'),
         "institute": current_app.config.get('RAZORPAY_PLAN_INSTITUTE') or os.environ.get('RAZORPAY_PLAN_INSTITUTE', 'plan_placeholder_institute')
     }
-    
+
     plan_id = plan_mapping.get(plan_type)
     if not plan_id:
         return jsonify({"error": "Invalid plan type"}), 400
-        
+
     notes = {
         "user_id": current_user.id,
         "email": current_user.email,
         "plan_type": plan_type
     }
-    
     from app.plan_limits import PLAN_CONFIG
     plan_cfg = PLAN_CONFIG.get(plan_type, {})
     trial_days = plan_cfg.get('trial_days', 30)
 
     subscription = payment_service.create_subscription(plan_id, notes=notes, trial_days=trial_days)
-    
     if not subscription:
         return jsonify({"error": "Failed to create subscription"}), 500
-        
+
     return jsonify({
         "subscription_id": subscription['id'],
         "key_id": payment_service.key_id,

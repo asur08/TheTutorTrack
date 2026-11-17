@@ -99,7 +99,7 @@ def test_exit_class_pin_login(client, db):
     # Add child records to test cascading deletes
     score = Score(exam_id=exam.id, student_id=profile.id, marks_obtained=90)
     db.session.add(score)
-    
+
     attendance = Attendance(session_id=session_obj.id, student_id=profile.id, is_present=True)
     db.session.add(attendance)
     db.session.commit()
@@ -168,7 +168,7 @@ def test_exit_class_self_registered(client, db):
 
     # Verify changes
     assert db.session.get(StudentProfile, profile.id) is None
-    
+
     # User object should not be deleted, but linked fields should be reset
     refreshed_user = db.session.get(User, student_user.id)
     assert refreshed_user is not None
@@ -181,7 +181,7 @@ def test_teacher_signup_with_join_code_auto_maps(client, db):
     # Setup institute, teacher to get join code
     admin = _make_teacher(db, "admin_join@test.com")
     inst = InstituteService.create_institute("Join Code Inst", admin.id)
-    
+
     join_code = inst.join_code
     assert join_code is not None
 
@@ -243,7 +243,7 @@ def test_teacher_google_oauth_with_join_code_auto_maps(client, db, monkeypatch):
             'name': 'OAuth Teacher'
         }
     }
-    
+
     monkeypatch.setattr(application, "google_oauth", mock_oauth)
 
     # Call google callback endpoint

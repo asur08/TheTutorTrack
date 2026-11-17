@@ -29,7 +29,7 @@ def enforce_student_role():
     ]
     if request.endpoint in exempt_endpoints:
         return
-        
+
     if current_user.is_authenticated and current_user.role != 'student':
         abort(403)
 
@@ -41,18 +41,18 @@ def claim_student():
         fac = request.form.get('family_access_code')
         pin = request.form.get('student_pin')
         c_pin = request.form.get('confirm_pin')
-        
+
         if pin != c_pin:
             flash('PINs do not match.', 'error')
             return render_template('claim_student.html')
-            
+
         profile = StudentProfile.query.filter_by(family_access_code=fac).first()
         current_app.logger.debug("Claim attempt for family code: %s", (fac[:3] + '***') if fac else 'none')
         if not profile:
             current_app.logger.debug("Profile not found for claim attempt")
             flash('Invalid Family Access Code.', 'error')
             return render_template('claim_student.html')
-            
+
         from werkzeug.security import check_password_hash
         if profile.student_pin:
             is_match = check_password_hash(profile.student_pin, pin)
@@ -62,18 +62,18 @@ def claim_student():
                 return render_template('claim_student.html')
         else:
             profile.student_pin = generate_password_hash(pin)
-            
+
         profile.account_status = 'active'
         if current_user.is_authenticated and current_user.role == 'parent':
             profile.parent_id = current_user.id
             if not safe_commit('Child linked successfully!'):
                 return redirect(url_for('student.claim_student'))
             return redirect(url_for('parent.parent_dashboard'))
-            
+
         if not safe_commit('Account activated! You can now log in using your Family Code and PIN.'):
             return redirect(url_for('student.claim_student'))
         return redirect(url_for('auth.login'))
-        
+
     return render_template('claim_student.html')
 
 @bp.route('/student-dashboard')
@@ -82,14 +82,14 @@ def student_dashboard():
 # Local import removed
     if current_user.role != 'student':
         return redirect(url_for('dashboard'))
-    
+
     if current_user.is_student_linked:
         sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
         if sp:
             session['student_profile_id'] = sp.id
             session['student_profile_name'] = sp.name
         return redirect(url_for('student.student_home'))
-        
+
     return render_template('student_dashboard.html')
 
 @bp.route('/student-home')
@@ -114,7 +114,7 @@ def student_fees():
 # Local import removed
     if current_user.role != 'student':
         return redirect(url_for('dashboard'))
-    
+
     sp_id = session.get('student_profile_id')
     if not sp_id and current_user.is_authenticated and current_user.role == 'student':
         sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
@@ -122,7 +122,7 @@ def student_fees():
             sp_id = sp.id
             session['student_profile_id'] = sp.id
             session['student_profile_name'] = sp.name
-            
+
     if sp_id:
         sp = db.session.get(StudentProfile, sp_id)
         target_student_id = sp.parent_id if (sp and sp.parent_id) else current_user.id
@@ -141,7 +141,7 @@ def claim_paid(ledger_id):
     if current_user.role != 'student':
         return "Unauthorized", 403
     record = FeeLedger.query.get_or_404(ledger_id)
-    
+
     sp_id = session.get('student_profile_id')
     if not sp_id and current_user.is_authenticated and current_user.role == 'student':
         sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
@@ -149,7 +149,7 @@ def claim_paid(ledger_id):
             sp_id = sp.id
             session['student_profile_id'] = sp.id
             session['student_profile_name'] = sp.name
-            
+
     if sp_id:
         sp = db.session.get(StudentProfile, sp_id)
         target_student_id = sp.parent_id if (sp and sp.parent_id) else current_user.id
@@ -159,9 +159,9 @@ def claim_paid(ledger_id):
     if record.student_id != target_student_id:
         return "Unauthorized", 403
 
-    
-    # VULN-04 FIX: enforce state machine. A student can only claim payment 
-    # if the status is 'unpaid'. This prevents double-claiming or 
+
+    # VULN-04 FIX: enforce state machine. A student can only claim payment
+    # if the status is 'unpaid'. This prevents double-claiming or
     # overwriting a 'confirmed' status.
     if record.status != 'unpaid':
         flash('Only unpaid fees can be claimed as paid.', 'error')
@@ -446,22 +446,22 @@ def _empty_quest_payload() -> dict:
 def pay_fee(ledger_id):
     if not current_user.is_authenticated:
         return jsonify({"error": "Unauthenticated"}), 401
-        
+
     record = FeeLedger.query.get_or_404(ledger_id)
-    
+
     is_student_owner = str(record.student_id) == str(current_user.id)
     is_teacher_owner = str(record.course.user_id) == str(current_user.id)
     is_parent_of_student = StudentProfile.query.filter_by(
         parent_id=current_user.id, batch_id=record.course.batches[0].id if record.course.batches else -1
     ).first() is not None if current_user.role == 'parent' else False
-    
+
     if not (is_student_owner or is_teacher_owner or is_parent_of_student or current_user.is_superadmin):
         abort(403)
-        
+
     tutor = record.course.tutor
     if not tutor.upi_id:
         return "Payments not configured by the tutor.", 400
-        
+
     upi_link = generate_upi_link(
         tutor.upi_id,
         tutor.display_name or tutor.username,
@@ -469,11 +469,11 @@ def pay_fee(ledger_id):
         f"Fees {record.month_year} {record.student_user.username}"
     )
     qr_url = generate_qr_url(upi_link)
-    
-    return render_template('payment_page.html', 
-                           record=record, 
-                           tutor=tutor, 
-                           upi_link=upi_link, 
+
+    return render_template('payment_page.html',
+                           record=record,
+                           tutor=tutor,
+                           upi_link=upi_link,
                            qr_url=qr_url)
 
 
@@ -481,10 +481,10 @@ def pay_fee(ledger_id):
 @limiter.limit("30 per minute")
 def public_student_portal(access_token):
     from app import StudentProfile, ClassSession, Attendance, FeeLedger, Exam, Score
-    
+
     if not access_token:
         abort(404)
-        
+
     student = StudentProfile.query.filter_by(access_token=access_token).first()
     if not student:
         student = StudentProfile.query.filter(
@@ -497,12 +497,12 @@ def public_student_portal(access_token):
             student = legacy.profile
     if not student:
         abort(404)
-        
+
     # Attendance metrics
     total_sessions = ClassSession.query.filter_by(batch_id=student.batch_id).count()
     present_count = Attendance.query.filter_by(student_id=student.id, is_present=True).count()
     attendance_rate = round(present_count / total_sessions * 100) if total_sessions else 0
-    
+
     attendance_logs = []
     # Get last 10 sessions
     sessions = ClassSession.query.filter_by(batch_id=student.batch_id).order_by(ClassSession.date.desc()).limit(10).all()
@@ -514,11 +514,11 @@ def public_student_portal(access_token):
             "date": s.date.strftime('%Y-%m-%d') if s.date else "—",
             "status": status
         })
-        
+
     # Fee records
     fee_records = FeeLedger.query.filter_by(student_id=student.id).order_by(FeeLedger.created_at.desc()).all()
     pending_fees_count = sum(1 for f in fee_records if f.status != 'confirmed')
-    
+
     # Syllabus progression (active Quest Maps)
     cc = student.batch.course_class if student.batch else None
     quest_map = []
@@ -532,7 +532,7 @@ def public_student_portal(access_token):
                 "name": t.name,
                 "is_completed": t.is_completed
             })
-        
+
     # Exams progress (visual learning roadmap)
     exams = Exam.query.filter_by(batch_id=student.batch_id).order_by(Exam.date).all()
     exam_data = []
@@ -546,7 +546,6 @@ def public_student_portal(access_token):
             'marks_obtained': sc.marks_obtained if sc else 0,
             'total_marks': e.total_marks
         })
-        
     resp = make_response(render_template(
         'student_portal_public.html',
         student=student,
@@ -568,10 +567,10 @@ def public_student_portal(access_token):
 @limiter.limit("30 per minute")
 def api_portal_parent(access_token):
     from app import StudentProfile, ClassSession, Attendance, FeeLedger, Exam, Score
-    
+
     if not access_token:
         abort(404)
-        
+
     student = StudentProfile.query.filter_by(access_token=access_token).first()
     if not student:
         student = StudentProfile.query.filter(
@@ -584,12 +583,12 @@ def api_portal_parent(access_token):
             student = legacy.profile
     if not student:
         abort(404)
-        
+
     # Read-only lookup of attendance logs
     total_sessions = ClassSession.query.filter_by(batch_id=student.batch_id).count()
     present_count = Attendance.query.filter_by(student_id=student.id, is_present=True).count()
     attendance_rate = round(present_count / total_sessions * 100) if total_sessions else 0
-    
+
     attendance_logs = []
     sessions = ClassSession.query.filter_by(batch_id=student.batch_id).order_by(ClassSession.date.desc()).limit(10).all()
     for s in sessions:
@@ -600,7 +599,7 @@ def api_portal_parent(access_token):
             "date": s.date.strftime('%Y-%m-%d') if s.date else "—",
             "status": status
         })
-        
+
     # Read-only lookup of pending balance ledger states
     fee_records = FeeLedger.query.filter_by(student_id=student.id).order_by(FeeLedger.created_at.desc()).all()
     pending_balance_ledger = []
@@ -612,7 +611,7 @@ def api_portal_parent(access_token):
             "status": f.status,
             "due_date": f.due_date.strftime('%Y-%m-%d') if f.due_date else "—"
         })
-        
+
     # Read-only lookup of active Quest Maps
     cc = student.batch.course_class if student.batch else None
     quest_map = []
@@ -626,7 +625,7 @@ def api_portal_parent(access_token):
                 "name": t.name,
                 "is_completed": t.is_completed
             })
-            
+
     # Visual learning roadmap (Exams)
     exams = Exam.query.filter_by(batch_id=student.batch_id).order_by(Exam.date).all()
     test_roadmap = []
@@ -662,19 +661,19 @@ def api_portal_parent(access_token):
 @login_required
 def purge_student_compliance():
     from app import StudentProfile, Score, Attendance, HomeworkStatus, StudentBadge, ParentInteraction
-    
+
     data = request.get_json() or {}
     student_id = data.get('student_id')
-    
+
     if not student_id:
         return jsonify({"success": False, "message": "student_id is required."}), 400
-        
+
     student = StudentProfile.query.get_or_404(student_id)
-    
+
     # Verify authorization (Must be either the student's parent or the course's teacher)
     is_teacher = False
     is_parent = False
-    
+
     if current_user.role == 'teacher':
         # Check if the student belongs to a batch/course owned by this teacher
         if student.batch and student.batch.course_class and str(student.batch.course_class.user_id) == str(current_user.id):
@@ -686,10 +685,10 @@ def purge_student_compliance():
     elif current_user.is_superadmin:
         # Admins always have access
         is_teacher = True
-        
+
     if not (is_teacher or is_parent):
         return jsonify({"success": False, "message": "Unauthorized compliance request."}), 403
-        
+
     try:
         # Cascade Delete: permanently purge all related active DB arrays
         Score.query.filter_by(student_id=student.id).delete()
@@ -697,7 +696,7 @@ def purge_student_compliance():
         HomeworkStatus.query.filter_by(student_id=student.id).delete()
         StudentBadge.query.filter_by(student_profile_id=student.id).delete()
         ParentInteraction.query.filter_by(student_id=student.id).delete()
-        
+
         # Delete the profile itself
         db.session.delete(student)
         if not safe_commit():
@@ -757,7 +756,7 @@ def exit_class():
             # Delete the dynamic User
             db.session.delete(current_user)
             db.session.commit()
-            
+
             logout_user()
             session.clear()
             flash('Successfully exited class. Your profile and records have been deleted.', 'success')

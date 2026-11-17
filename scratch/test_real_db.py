@@ -8,22 +8,22 @@ from app.models import User
 
 def run_debug():
     app = create_app()
-    
+
     with app.app_context():
         # Let's find matharcade user
         user = User.query.filter_by(username="matharcade2025@gmail.com").first()
         if not user:
             print("User matharcade2025@gmail.com not found in the DB!")
             return
-        
+
         print(f"Found user: {user.username} (ID: {user.id})")
         print(f"Role: {user.role}, Approved: {user.is_approved}, Suspended: {user.is_suspended}, Status: {user.account_status}")
-        
+
         # Request dashboard via test client
         client = app.test_client()
         with client.session_transaction() as sess:
             sess["_user_id"] = str(user.id)
-            
+
         print("Sending GET to /teacher/dashboard...")
         try:
             resp = client.get("/teacher/dashboard")

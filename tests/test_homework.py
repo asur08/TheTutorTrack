@@ -10,14 +10,14 @@ def test_homework_creation_and_listing(client, db):
             teacher = User(username='teacher@test.com', password_hash='hash', role='teacher')
             db.session.add(teacher)
             db.session.commit()
-            
+
         # Create a course
         course = CourseClass.query.filter_by(user_id=teacher.id).first()
         if not course:
             course = CourseClass(grade_level=10, subject='Mathematics', user_id=teacher.id, class_code='TEST01')
             db.session.add(course)
             db.session.commit()
-            
+
         # Create a batch
         batch = Batch.query.filter_by(course_class_id=course.id).first()
         if not batch:
@@ -82,7 +82,7 @@ def test_api_homework_deduplication(client, db):
         'batch_id': str(batch.id),
         'title': 'API Test HW with file',
         'description': 'Solve these API questions.',
-        'due_date': '2026-06-01',
+        'due_date': '2026-08-01',
         'topic_name': 'Calculus',
         'additional_material': (io.BytesIO(test_file_content), 'testfile.pdf')
     }
@@ -96,7 +96,7 @@ def test_api_homework_deduplication(client, db):
         'batch_id': str(batch.id),
         'title': 'API Test HW 2 with same file',
         'description': 'Solve these API questions part 2.',
-        'due_date': '2026-06-02',
+        'due_date': '2026-08-02',
         'topic_name': 'Calculus',
         'additional_material': (io.BytesIO(test_file_content), 'testfile.pdf')
     }

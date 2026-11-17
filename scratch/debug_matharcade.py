@@ -8,10 +8,10 @@ from app.models import User, CourseClass
 
 def run_debug():
     app = create_app({'TESTING': True, 'WTF_CSRF_ENABLED': False, 'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:'})
-    
+
     with app.app_context():
         db.create_all()
-        
+
         # 1. Insert matharcade user
         user = User(
             id=4,
@@ -28,7 +28,7 @@ def run_debug():
             has_completed_onboarding=False
         )
         db.session.add(user)
-        
+
         # 2. Insert course class
         course = CourseClass(
             id=3,
@@ -40,12 +40,12 @@ def run_debug():
         )
         db.session.add(course)
         db.session.commit()
-        
+
         # 3. Request dashboard via test client
         client = app.test_client()
         with client.session_transaction() as sess:
             sess["_user_id"] = "4"
-            
+
         print("Sending GET to /teacher/dashboard...")
         try:
             resp = client.get("/teacher/dashboard")

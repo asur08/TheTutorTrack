@@ -10,7 +10,7 @@ def main():
 
     with open(env_path) as f:
         content = f.read()
-    
+
     env = {}
     for line in content.splitlines():
         line = line.strip()
@@ -32,7 +32,7 @@ def main():
     try:
         conn = psycopg2.connect(db_url)
         cur = conn.cursor()
-        
+
         # 1. Active Queries
         cur.execute('''
             SELECT pid, age(clock_timestamp(), query_start), usename, state, query
@@ -60,7 +60,7 @@ def main():
                 blocking_activity.query   AS blocking_statement
             FROM  pg_catalog.pg_locks         blocked_locks
             JOIN pg_catalog.pg_stat_activity blocked_activity ON blocked_activity.pid = blocked_locks.pid
-            JOIN pg_catalog.pg_locks         blocking_locks 
+            JOIN pg_catalog.pg_locks         blocking_locks
                 ON blocking_locks.locktype = blocked_locks.locktype
                 AND blocking_locks.database IS NOT DISTINCT FROM blocked_locks.database
                 AND blocking_locks.relation IS NOT DISTINCT FROM blocked_locks.relation

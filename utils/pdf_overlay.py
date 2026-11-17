@@ -56,7 +56,7 @@ class CanvaPDFOverlayUtility:
         # 1. Read Canva template and retrieve its page dimensions
         template_bytes = self._read_source_bytes(self.template_source)
         template_reader = pypdf.PdfReader(io.BytesIO(template_bytes))
-        
+
         if len(template_reader.pages) == 0:
             raise ValueError("Template PDF contains no pages.")
 
@@ -69,7 +69,7 @@ class CanvaPDFOverlayUtility:
 
         # 2. Build transparent ReportLab text layer flowables in-memory
         transparent_pdf_buffer = io.BytesIO()
-        
+
         # Configure layout document template
         doc = SimpleDocTemplate(
             transparent_pdf_buffer,
@@ -119,11 +119,11 @@ class CanvaPDFOverlayUtility:
                 can.setStrokeColorRGB(124/255, 58/255, 237/255)  # Brand Amethyst #7C3AED
                 can.setLineWidth(1.5)
                 can.rect(25, 25, 545.27, 791.89)  # Outer boundary
-                
+
                 can.setStrokeColorRGB(229/255, 231/255, 235/255)  # Light gray inner spacer
                 can.setLineWidth(0.5)
                 can.rect(28, 28, 539.27, 785.89)
-                
+
                 can.save()
                 buf.seek(0)
                 return buf.getvalue()
@@ -137,7 +137,7 @@ class CanvaPDFOverlayUtility:
     def _create_styles(self, custom_styles=None):
         """Build and return custom styles mapping, programmatically enforcing typography rules."""
         styles_map = getSampleStyleSheet()
-        
+
         # Enforce typography line spacing on default styles first
         for key in list(styles_map.byName.keys()):
             style = styles_map[key]
@@ -151,7 +151,7 @@ class CanvaPDFOverlayUtility:
         for name, config in custom_styles.items():
             font_name = config.get("font_name", "Helvetica")
             font_size = config.get("font_size", 10)
-            
+
             # Programmatically enforce vertical line-spacing (20% to 25% larger than size)
             leading = config.get("leading")
             if leading is None:
@@ -205,7 +205,7 @@ class CanvaPDFOverlayUtility:
             elif el_type == "table":
                 raw_data = element.get("data", [])
                 col_widths = element.get("col_widths")
-                
+
                 # Check for explicit styling configs
                 table_style_config = element.get("style", {})
 
@@ -246,7 +246,7 @@ class CanvaPDFOverlayUtility:
                 # Exact color branding layout alignments
                 if "header_bg" in table_style_config:
                     t_styles.append(('BACKGROUND', (0, 0), (-1, 0), colors.HexColor(table_style_config["header_bg"])))
-                
+
                 grid_color_hex = table_style_config.get("grid_color")
                 if grid_color_hex:
                     t_styles.append(('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor(grid_color_hex)))
@@ -282,7 +282,7 @@ class CanvaPDFOverlayUtility:
             if idx < num_template_pages:
                 # Layer on top of corresponding static Canva page
                 bg_page = template_reader.pages[idx]
-                
+
                 # Copy properties to retain Canva design bytes completely unchanged
                 new_page = pypdf.PageObject.create_blank_page(
                     width=page_size[0],

@@ -15,11 +15,11 @@ def sanitize_test_users():
             # Preserve the primary teacher account
             if u.username in ('test_teacher@thetutortrack.com', 'test_teacher@tutortrack.ai'):
                 continue
-            
+
             print(f"Deleting test user: {u.username}")
             db.session.delete(u)
             purged_count += 1
-        
+
         db.session.commit()
         print(f"Sanitization complete! Purged {purged_count} test users.")
 

@@ -11,7 +11,7 @@ if os.path.exists(DB_PATH):
 def setup_drifted_db():
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
-    
+
     # Create users table with VARCHAR user_id in course_classes (which represents the drift)
     # Wait, the drift is course_classes.user_id is VARCHAR(36) in PostgreSQL.
     # In SQLite, we can create course_classes.user_id as VARCHAR(36).
@@ -39,7 +39,7 @@ def setup_drifted_db():
         has_completed_onboarding BOOLEAN DEFAULT 0
     );
     """)
-    
+
     # Here is the drifted column: user_id is VARCHAR(36)
     cur.execute("""
     CREATE TABLE course_classes (
@@ -51,7 +51,7 @@ def setup_drifted_db():
         class_code VARCHAR(10)
     );
     """)
-    
+
     cur.execute("""
     CREATE TABLE batches (
         id INTEGER PRIMARY KEY,
@@ -59,20 +59,20 @@ def setup_drifted_db():
         name VARCHAR(100)
     );
     """)
-    
+
     # Insert matharcade user
     cur.execute("""
     INSERT INTO users (id, username, password_hash, role, is_verified, is_approved, is_suspended, account_status)
     VALUES (4, 'matharcade2025@gmail.com', 'pbkdf2:sha256:1000000$9CHrt0b4xXLhP8RM$73767154144d88a96b98f93361fe946475e7470fee224956b0062e120661d8f5', 'teacher', 1, 1, 0, 'active');
     """)
-    
+
     # Insert course class with user_id as string '4' (Postgres matches) or int 4
     # Wait, in the production DB it has VARCHAR(36) which holds string representation of user_id.
     cur.execute("""
     INSERT INTO course_classes (id, grade_level, subject, user_id, monthly_fee, class_code)
     VALUES (3, 8, 'Math', '4', 0, 'DNTNGC');
     """)
-    
+
     conn.commit()
     conn.close()
 

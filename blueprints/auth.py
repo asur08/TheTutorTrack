@@ -46,7 +46,7 @@ def is_admin_email(email):
     admin_emails = os.environ.get('ADMIN_EMAILS', '').lower().split(',')
     # Clean up whitespace and empty strings
     admin_emails = [e.strip() for e in admin_emails if e.strip()]
-    
+
     # L3 FIX: removed hardcoded admin email fallback — all admins must
     # be declared via the ADMIN_EMAILS env var.
     return email.lower() in admin_emails
@@ -131,10 +131,10 @@ def auth_reconcile():
     # Input Validation
     if not email or not uuid:
         return jsonify({'error': 'Missing email or uuid'}), 400
-    
+
     if not re.match(r"[^@]+@[^@]+\.[^@]+", email):
         return jsonify({'error': 'Invalid email format'}), 400
-    
+
     if len(uuid) < 8: # Basic length check for UUID/Provider IDs
         return jsonify({'error': 'Invalid uuid format'}), 400
 
@@ -372,7 +372,11 @@ def signup():
     try:
         msg = Message("Your TutorTrack AI Verification Code",
                       recipients=[username])
-        msg.body = f"Your verification code is: {otp}. It expires in 10 minutes."
+        msg.body = (
+            f"Your verification code is: {otp}. It expires in 10 minutes.\n\n"
+            f"You are receiving this email because you have an account with TheTutorTrack, "
+            f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
+        )
         send_email_async(msg)
         flash('Verification code sent to your email.', 'success')
     except Exception as e:
@@ -455,7 +459,9 @@ def verify(user_id):
                         f"to a class.\n\n"
                         f"Create a parent account to monitor progress at: "
                         f"{url_for('auth.signup', role='parent', _external=True)}\n\n"
-                        f"— TutorTrack AI Team"
+                        f"— TutorTrack AI Team\n\n"
+                        f"You are receiving this email because you have an account with TheTutorTrack, "
+                        f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
                     )
                     send_email_async(msg)
                 except Exception as e:
@@ -608,7 +614,11 @@ def login():
             from app import send_email_async
             msg = Message(
                 "Your TutorTrack AI Verification Code", recipients=[username])
-            msg.body = f"Your new verification code is: {otp}. It expires in 10 minutes."
+            msg.body = (
+                f"Your new verification code is: {otp}. It expires in 10 minutes.\n\n"
+                f"You are receiving this email because you have an account with TheTutorTrack, "
+                f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
+            )
             send_email_async(msg)
         except Exception as e:
             log.warning(f"login resend OTP email failed: {e}")
@@ -617,7 +627,7 @@ def login():
 
     try:
         session.clear()
-        
+
         # S1 FIX: Automatically promote existing users to admin if their email is in ADMIN_EMAILS
         if is_admin_email(user.username):
             user.is_superadmin = True
@@ -658,7 +668,7 @@ def login():
         if user.role not in ('teacher', 'admin'):
             flash('Only teachers or administrators can manage an institute.', 'error')
             return redirect(url_for('auth.login', tab='institute'))
-        
+
         if user.institute_admin_of is not None:
             return redirect(url_for('institute.dashboard'))
         else:
@@ -724,7 +734,7 @@ def auth_google_callback():
         token = google_oauth.authorize_access_token()
         user_info = token.get('userinfo') or google_oauth.userinfo()
         email = user_info.get('email', '').lower().strip()
-        
+
         log.info(f"Google OAuth callback received for email: {email}")
 
         if not email:
@@ -736,7 +746,7 @@ def auth_google_callback():
         if not user:
             role = session.pop('oauth_role', 'teacher')
             log.info(f"Creating new user via Google OAuth: {email} with role: {role}")
-            
+
             is_superadmin = False
             is_approved = True
             referral_code = None
@@ -827,7 +837,7 @@ def auth_google_callback():
                 meta['provider'] = 'google'
                 user.app_metadata = meta
                 safe_commit()  # non-critical metadata update
-                
+
             # Promotion for existing users via Google OAuth as well
             if is_admin_email(email):
                 user.is_superadmin = True
@@ -1261,15 +1271,15 @@ def parent_grant_consent():
     from app.models.user import ConsentAuditLog
     if current_user.role not in ('parent', 'admin'):
         return jsonify({'error': 'Unauthorized'}), 403
-    
+
     current_user.consent_granted = True
     current_user.consent_timestamp = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
-    
+
     # Log explicit consent audit trail (handling potential proxy headers)
     ip_addr = request.headers.get('X-Forwarded-For', request.remote_addr or '127.0.0.1').split(',')[0].strip()
     u_agent = request.headers.get('User-Agent') or (request.user_agent.string if request.user_agent else "Unknown")
 
-    
+
     audit = ConsentAuditLog(
         parent_id=current_user.id,
         consent_type="DPDP_2023_PARENTAL_CONSENT",
@@ -1323,7 +1333,7 @@ def onboarding():
                     new_filename = f"avatar_{current_user.id}{ext}"
                     save_path = os.path.join(upload_dir, new_filename)
                     file.save(save_path)
-                    
+
                     # Try to resize/crop manually if pillow is installed (optional fallback)
                     try:
                         from PIL import Image
@@ -1332,7 +1342,7 @@ def onboarding():
                         im.save(save_path)
                     except Exception:
                         pass
-                        
+
                     current_user.avatar_url = f"/static/uploads/avatars/{new_filename}"
 
         # If user specified an institute name or registered as institute type, create Institute
@@ -1350,7 +1360,7 @@ def onboarding():
                 log.warning("Institute creation during onboarding: %s", inst_err)
 
         current_user.has_completed_profile_onboarding = True
-        
+
         if safe_commit('Profile onboarding completed successfully!'):
             # Send welcome email from founder@thetutortrack.com
             send_smart_email(
@@ -1490,7 +1500,7 @@ def api_teacher_verify_otp():
     # Update phone status
     current_user.phone_number = current_user.temp_phone
     current_user.phone_verified = True
-    
+
     # Clear OTP columns
     current_user.otp_code = None
     current_user.otp_expiry = None

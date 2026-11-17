@@ -165,7 +165,9 @@ def send_reset_email(user) -> None:
             f"Click the link below to reset your password (valid for 1 hour):\n"
             f"{reset_url}\n\n"
             f"If you did not request this, you can safely ignore this email.\n\n"
-            f"— TutorTrack AI Team"
+            f"— TutorTrack AI Team\n\n"
+            f"You are receiving this email because you have an account with TheTutorTrack, "
+            f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
         ),
     )
     send_email_async(msg)

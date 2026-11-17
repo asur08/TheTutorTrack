@@ -13,8 +13,11 @@ export default function PrivacyPolicy() {
       <div className="border-t border-zinc-800 pt-6 space-y-8 leading-relaxed">
         <section>
           <h2 className="text-xl font-bold mb-3 text-white">1. Introduction</h2>
-          <p>
+          <p className="mb-2">
             Welcome to <strong>TutorTrack</strong>. We are committed to protecting your personal information and your right to privacy. This Privacy Policy explains how we collect, use, and safeguard your data when you use our platform.
+          </p>
+          <p>
+            TheTutorTrack is owned, operated, and maintained by <strong>Common Man Ventures</strong>, headquartered in Kochi, Kerala, India. All customer data collected through this application is managed by Common Man Ventures as the data controller. For more information, please refer to the parent company <a href="https://commonmanventures.com/privacy-policy.html" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline font-bold">Common Man Ventures Privacy Policy</a>.
           </p>
         </section>
 

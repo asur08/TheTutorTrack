@@ -39,7 +39,7 @@ class User(UserMixin, db.Model):
     has_completed_profile_onboarding = db.Column(db.Boolean, default=False, nullable=False)
     app_metadata_json = db.Column(db.String, nullable=True)
     trial_started_at = db.Column(db.DateTime, nullable=True)
-    
+
     # Phone Verification Columns
     phone_number = db.Column(db.String(20), unique=True, nullable=True)
     phone_verified = db.Column(db.Boolean, default=False)
@@ -47,7 +47,6 @@ class User(UserMixin, db.Model):
     otp_attempts = db.Column(db.Integer, default=0)
     otp_cooldown_ends_at = db.Column(db.DateTime, nullable=True)
     session_token = db.Column(db.String(64), nullable=True)
-    
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
     )
@@ -208,7 +207,7 @@ class Plan(db.Model):
 
 class ConsentAuditLog(db.Model):
     __tablename__ = "consent_audit_logs"
-    
+
     id = db.Column(db.Integer, primary_key=True)
     parent_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete="CASCADE"), nullable=False)
     consent_type = db.Column(db.String(50), default="DPDP_2023_PARENTAL_CONSENT")
@@ -216,7 +215,7 @@ class ConsentAuditLog(db.Model):
     ip_address = db.Column(db.String(45), nullable=False)
     user_agent = db.Column(db.Text, nullable=False)
     timestamp = db.Column(db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC))
-    
+
     parent = db.relationship("User", backref="consent_logs", lazy=True)
 
 

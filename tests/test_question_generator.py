@@ -6,7 +6,7 @@ def test_ai_question_generator_flow(client, db, monkeypatch):
     # 1. Setup mock Gemini client
     mock_gemini = MagicMock()
     mock_response_generate = MagicMock()
-    
+
     # Mocking questions response JSON matching the schema
     mock_response_generate.text = json.dumps({
         "questions": [
@@ -28,9 +28,9 @@ def test_ai_question_generator_flow(client, db, monkeypatch):
             }
         ]
     })
-    
+
     mock_gemini.models.generate_content.return_value = mock_response_generate
-    
+
     import app
     monkeypatch.setattr(app, "gemini_client", mock_gemini)
 
@@ -50,13 +50,13 @@ def test_ai_question_generator_flow(client, db, monkeypatch):
         course = CourseClass(grade_level=10, subject='Mathematics', user_id=teacher.id, class_code='MATH10')
         db.session.add(course)
         db.session.commit()
-        
+
     batch = Batch.query.filter_by(course_class_id=course.id).first()
     if not batch:
         batch = Batch(name='Calculus 101', course_class_id=course.id)
         db.session.add(batch)
         db.session.flush()
-        
+
         db_batch = DashboardBatch(id=batch.id, teacher_id=teacher.id, batch_name='Calculus 101', subject='Mathematics')
         db.session.add(db_batch)
         db.session.commit()
@@ -80,14 +80,14 @@ def test_ai_question_generator_flow(client, db, monkeypatch):
         "difficulty": "medium",
         "cognitive_level": "applying"
     }
-    
+
     resp = client.post('/api/ai/questions/generate', json=payload)
     assert resp.status_code == 200
     data = resp.get_json()
     assert data['success'] is True
     assert len(data['questions']) == 2
     assert data['questions'][0]['prompt'] == "What is the derivative of sin(x)?"
-    
+
     # Check credit deduction (1 credit per question, so 10 - 2 = 8 credits)
     db.session.refresh(teacher)
     assert teacher.ai_credits == 8

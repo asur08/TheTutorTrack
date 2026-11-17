@@ -20,7 +20,7 @@ def test_branded_reports_tier_gating_starter(client):
     # Test Starter tier
     with client.session_transaction() as sess:
         sess['_user_id'] = str(starter_teacher.id)
-    
+
     # Try uploading logo on Starter tier
     resp = client.post(
         '/settings/upload_logo',
@@ -53,7 +53,7 @@ def test_branded_reports_tier_gating_enterprise(client):
     # Test Enterprise tier
     with client.session_transaction() as sess:
         sess['_user_id'] = str(enterprise_teacher.id)
-    
+
     resp = client.post(
         '/settings/upload_logo',
         data={'logo': (io.BytesIO(b"dummy_data"), 'logo.png')},
@@ -103,7 +103,7 @@ def test_bulk_student_onboarding(client):
 
     # Valid CSV content: headers + rows
     csv_data = b"name,age\nAlice Smith,17\nBob Jones,18\nCharlie Brown,16\n"
-    
+
     # Perform bulk onboarding POST
     resp = client.post(
         f'/batch/{batch.id}/bulk_onboard',
@@ -111,9 +111,9 @@ def test_bulk_student_onboarding(client):
         content_type='multipart/form-data',
         follow_redirects=True
     )
-    
+
     assert resp.status_code == 200
-    
+
     # Verify students were created in the database under this batch
     students = StudentProfile.query.filter_by(batch_id=batch.id).all()
     assert len(students) == 3

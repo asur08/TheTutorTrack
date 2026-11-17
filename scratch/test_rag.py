@@ -12,15 +12,15 @@ def test_pdf_extraction():
     can.drawString(100, 690, "Fact: Photosynthesis is the process used by plants to convert light energy into chemical energy.")
     can.save()
     packet.seek(0)
-    
+
     # 2. Extract text
     print("Extracting text from generated PDF...")
     text = extract_text_from_pdf(packet)
-    
+
     print("--- EXTRACTED TEXT ---")
     print(text)
     print("----------------------")
-    
+
     # 3. Verify
     if "Photosynthesis" in text and "Paris" in text:
         print("SUCCESS: Text extraction works correctly.")

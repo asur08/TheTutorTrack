@@ -394,7 +394,7 @@ def can_create_course(user=None) -> tuple[bool, str]:
     limit = cfg['max_courses']
     if limit is None:
         return True, ''
-    
+
     if getattr(u, 'primary_institute_id', None):
         current_count = _count_institute_courses(u.primary_institute_id)
     else:

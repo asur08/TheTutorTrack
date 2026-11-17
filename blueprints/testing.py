@@ -130,7 +130,7 @@ def _ensure_default_teacher_and_batch():
 def login_as_teacher():
     if not current_app.config.get('TESTING') and os.environ.get('APP_ENV') != 'testing':
         return "Not allowed", 403
-        
+
     teacher, _ = _ensure_default_teacher_and_batch()
     login_user(teacher)
     return redirect(url_for('dashboard'))
@@ -139,7 +139,7 @@ def login_as_teacher():
 def login_as_admin():
     if not current_app.config.get('TESTING') and os.environ.get('APP_ENV') != 'testing':
         return "Not allowed", 403
-        
+
     user = User.query.filter_by(username='admin_demo@example.com').first()
     if not user:
         try:
@@ -157,7 +157,7 @@ def login_as_admin():
         except Exception:
             db.session.rollback()
             user = User.query.filter_by(username='admin_demo@example.com').first()
-            
+
     # Force correct admin role and superadmin permissions
     if user:
         user.role = 'admin'
@@ -165,7 +165,7 @@ def login_as_admin():
         user.is_verified = True
         user.is_approved = True
         db.session.commit()
-        
+
     login_user(user)
     return redirect(url_for('dashboard'))
 
@@ -173,12 +173,12 @@ def login_as_admin():
 def login_as_student():
     if not current_app.config.get('TESTING') and os.environ.get('APP_ENV') != 'testing':
         return "Not allowed", 403
-        
+
     teacher, batch = _ensure_default_teacher_and_batch()
     user = User.query.filter_by(username='student_demo@example.com').first()
-    
+
     unlinked = request.args.get('unlinked') == 'true'
-    
+
     if not user:
         try:
             from app.helpers import _generate_student_code
@@ -198,7 +198,7 @@ def login_as_student():
         except Exception:
             db.session.rollback()
             user = User.query.filter_by(username='student_demo@example.com').first()
-            
+
     if user:
         user.role = 'student'
         user.is_verified = True
@@ -213,12 +213,12 @@ def login_as_student():
             from app.helpers import _generate_student_code
             user.student_code = _generate_student_code()
         db.session.commit()
-        
+
     login_user(user)
-    
+
     if unlinked:
         return redirect(url_for('student.student_dashboard'))
-        
+
     # Ensure student profile exists
     sp = StudentProfile.query.filter_by(family_access_code="DEMO-FAM9").first()
     if sp:
@@ -241,7 +241,7 @@ def login_as_student():
         except Exception:
             db.session.rollback()
             sp = StudentProfile.query.filter_by(parent_id=user.id).first()
-        
+
     if sp:
         session['student_profile_id'] = sp.id
         session['student_profile_name'] = sp.name
@@ -251,7 +251,7 @@ def login_as_student():
 def login_as_parent():
     if not current_app.config.get('TESTING') and os.environ.get('APP_ENV') != 'testing':
         return "Not allowed", 403
-        
+
     _ensure_default_teacher_and_batch()
     user = User.query.filter_by(username='parent_demo@example.com').first()
     if not user:
@@ -269,12 +269,12 @@ def login_as_parent():
         except Exception:
             db.session.rollback()
             user = User.query.filter_by(username='parent_demo@example.com').first()
-            
+
     if user:
         user.role = 'parent'
         user.is_verified = True
         user.is_approved = True
         db.session.commit()
-        
+
     login_user(user)
     return redirect(url_for('dashboard'))

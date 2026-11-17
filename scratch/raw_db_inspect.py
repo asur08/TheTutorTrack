@@ -24,7 +24,7 @@ with app.app_context():
             print(f"TeacherID: {row[0]} (Type: {type(row[0])}), Title: {row[1]}")
     except Exception as e:
         print(f"Error fetching schedules: {e}")
-        
+
     print("\n--- RAW COURSE CLASSES ---")
     try:
         result = db.session.execute(text("SELECT user_id, subject FROM course_classes LIMIT 5")).fetchall()

@@ -32,7 +32,7 @@ def dashboard():
     paid_fees = db.session.query(db.func.sum(FeeLedger.amount_due)).filter_by(
         institute_id=inst_id, status='confirmed'
     ).scalar() or 0
-    
+
     unpaid_fees = db.session.query(db.func.sum(FeeLedger.amount_due)).filter_by(
         institute_id=inst_id, status='unpaid'
     ).scalar() or 0

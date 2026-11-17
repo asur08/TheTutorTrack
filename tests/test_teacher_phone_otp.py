@@ -82,7 +82,7 @@ def test_request_otp_invalid_format(client, db):
 def test_request_otp_duplicate_phone(client, db):
     # Create another teacher who is already verified with this phone
     create_teacher(db, username='other@example.com', phone_number='+919876543210', phone_verified=True)
-    
+
     teacher = create_teacher(db)
     login_user(client, teacher.id)
 
@@ -152,7 +152,7 @@ def test_verify_otp_success(client, db):
 
     # Trigger request first to get a code
     client.post('/api/auth/teacher/request-otp', json={'phone': '+919876543210'})
-    
+
     # Get the code from the DB
     refreshed = db.session.get(application.User, teacher.id)
     otp_code = refreshed.otp_code

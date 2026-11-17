@@ -17,20 +17,20 @@ def test_gemini_client():
     if not gemini_api_key:
         print("GEMINI_API_KEY not set. Skipping Gemini connection test.")
         return False
-        
+
     try:
         from google import genai
         from google.genai import types
-        
+
         client = genai.Client(api_key=gemini_api_key)
         print("Successfully initialized Google GenAI client.")
-        
+
         # Test prompt
         prompt = """
         You are verifying connectivity and schema parsing.
         Return a single mock modification to 'scratch/test_generated_file.txt' containing 'Hello from Auto Fixer!'
         """
-        
+
         print("Sending test request to Gemini...")
         response = client.models.generate_content(
             model="gemini-2.5-flash",
@@ -41,11 +41,11 @@ def test_gemini_client():
                 temperature=0.1,
             ),
         )
-        
+
         result = json.loads(response.text)
         print("Parsed response successfully:")
         print(json.dumps(result, indent=2))
-        
+
         # Check generated values
         assert "files" in result
         assert len(result["files"]) > 0

@@ -239,7 +239,6 @@ class InstituteService:
 
         if user.role not in ("teacher", "admin"):
             return False, "Only teachers can join an institute."
-        
         inst = Institute.query.filter_by(join_code=join_code.strip().upper()).first()
         if not inst:
             return False, "No institute found with that code. Check and try again."
