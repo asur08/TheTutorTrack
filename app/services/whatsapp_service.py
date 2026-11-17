@@ -291,23 +291,29 @@ class WhatsAppService:
     def send_parent_class_invite(
         self,
         to_number: str,
-        parent_name: str,
-        teacher_name: str,
-        student_name: str,
+        parent_name: str = "Parent",
+        teacher_name: str = "Your teacher",
+        student_name: str = "your child",
         invite_code_or_link: str = f"{BASE_APP_URL}/login",
+        class_name: str = "tuition",
     ) -> bool:
-        """Template 2: parent_class_invite (Utility)"""
+        """Template 2: parent_class_invite (Utility)
+        Template variables on Gupshup/Meta:
+          {{1}} -> Teacher Name
+          {{2}} -> Class/Subject Name
+        """
         p_name = parent_name or "Parent"
+        t_name = teacher_name or "Your teacher"
+        c_name = class_name or "tuition"
         fallback_text = (
-            f"👋 *Hello {p_name},*\n\n"
-            f"*{teacher_name}* has invited you to view *{student_name}*'s academic progress, attendance, and fee status on TutorTrack AI.\n\n"
-            f"🔗 *Access Portal:*\n{invite_code_or_link}\n\n"
-            f"*(No password or OTP required)*"
+            f"👋 *Welcome to The Tutor Track!*\n\n"
+            f"Your child's teacher, *{t_name}*, is using TheTutorTrack this year and wants to invite your child to their *{c_name}* class.\n\n"
+            f"To get started and link your child's progress dashboard, please reply with your child's full name."
         )
         return self._dispatch_template_or_sandbox_text(
             to_number=to_number,
             template_id=os.environ.get("GUPSHUP_TEMPLATE_CLASS_INVITE", "parent_class_invite"),
-            params=[p_name, teacher_name, student_name, invite_code_or_link],
+            params=[t_name, c_name],
             fallback_text=fallback_text,
         )
 

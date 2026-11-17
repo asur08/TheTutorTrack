@@ -324,12 +324,21 @@ def invite_parent():
 
     teacher_name = current_user.display_name or "Your teacher"
     base_url = os.environ.get('BASE_APP_URL', 'https://thetutortrack.com')
+    class_name = "tuition"
+    if batch_id:
+        batch = Batch.query.get(batch_id)
+        if batch and batch.course_class and batch.course_class.subject:
+            class_name = f"{batch.course_class.subject} ({batch.name})"
+        elif batch:
+            class_name = batch.name
+
     sent = whatsapp_service.send_parent_class_invite(
         to_number=phone_number,
         parent_name="Parent",
         teacher_name=teacher_name,
         student_name="your child",
         invite_code_or_link=f"{base_url}/login",
+        class_name=class_name,
     )
     if not sent:
         msg = (
