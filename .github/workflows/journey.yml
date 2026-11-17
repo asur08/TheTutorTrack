@@ -16,7 +16,7 @@ permissions:
 jobs:
   playwright:
     name: Playwright onboarding journey
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     env:
       FLASK_SECRET_KEY: ci-test-key-not-for-prod

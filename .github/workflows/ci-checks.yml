@@ -17,7 +17,7 @@ permissions:
 jobs:
   ci-checks:
     name: Safety, Linting and Testing Gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     env:
       FLASK_APP: wsgi.py

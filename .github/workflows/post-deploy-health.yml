@@ -25,7 +25,7 @@ permissions:
 jobs:
   check-trigger:
     name: Evaluate trigger condition
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       should_run: ${{ steps.eval.outputs.should_run }}
     steps:
@@ -44,7 +44,7 @@ jobs:
   # ── Job 1: HTTP Smoke Tests ────────────────────────────────────────────────
   smoke-test:
     name: HTTP Smoke Tests (live site)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: check-trigger
     if: needs.check-trigger.outputs.should_run == 'true'
 
@@ -108,7 +108,7 @@ jobs:
   # ── Job 2: Container & Service Log Audit ─────────────────────────────────────
   log-audit:
     name: Service Log Audit (SSH)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: check-trigger
     if: needs.check-trigger.outputs.should_run == 'true'
 
@@ -223,7 +223,7 @@ jobs:
   # ── Job 3: Notify on failure ────────────────────────────────────────────────
   notify-on-failure:
     name: Alert on health check failure
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [smoke-test, log-audit]
     if: always() && (needs.smoke-test.result == 'failure' || needs.log-audit.result == 'failure')
 

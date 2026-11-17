@@ -13,7 +13,7 @@ permissions:
 jobs:
   lint:
     name: Quick lint gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'master')) }}
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +34,7 @@ jobs:
   deploy:
     name: Deploy to Lightsail
     needs: lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository code
         uses: actions/checkout@v4
@@ -82,7 +82,7 @@ jobs:
   notify:
     name: Notify via n8n
     needs: [lint, deploy]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: always()
     steps:
       - name: Send deployment notification
