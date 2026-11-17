@@ -1011,64 +1011,124 @@ def api_student_login():
 @bp.route('/api/auth/parent/magic-link', methods=['POST'])
 @limiter.limit("20 per minute")
 def api_parent_request_otp():
-    """Look up student profile(s) by parent's mobile number, auto-generate
-
-    secure access token(s), dispatch WhatsApp notification, and return
+    """Look up student profile(s) by parent's mobile number or Family Access Code,
+    auto-generate secure access token(s), dispatch WhatsApp notification, and return
     the direct frictionless portal link.
     """
     import re
     import urllib.parse
-    from app.models.student import StudentProfile
+    import secrets
+    from app.models.student import StudentProfile, Student
+    from app.models.course import Batch
     from app.models.user import User
     from app.services.whatsapp_service import whatsapp_service
 
     data = request.get_json(silent=True) or {}
-    phone_input = (data.get('phone') or data.get('phone_number') or '').strip()
+    phone_input = (data.get('phone') or data.get('phone_number') or data.get('code') or data.get('family_access_code') or '').strip()
 
     if not phone_input:
-        return jsonify({'error': 'Please enter your mobile number.'}), 400
-
-    clean_digits = re.sub(r'[^0-9]', '', phone_input)
-    if clean_digits.startswith('91') and len(clean_digits) == 12:
-        clean_10 = clean_digits[2:]
-    elif clean_digits.startswith('0') and len(clean_digits) == 11:
-        clean_10 = clean_digits[1:]
-    else:
-        clean_10 = clean_digits[-10:] if len(clean_digits) >= 10 else clean_digits
-
-    if len(clean_10) < 7:
-        return jsonify({'error': 'Please enter a valid 10-digit mobile number.'}), 400
-
-    # Match against active student profiles
-    all_profiles = StudentProfile.query.filter(
-        StudentProfile.parent_phone.isnot(None)
-    ).all()
+        return jsonify({'error': 'Please enter your mobile number or Family Access Code.'}), 400
 
     matching_profiles = []
-    for p in all_profiles:
-        p_digits = re.sub(r'[^0-9]', '', p.parent_phone or '')
-        if p_digits.endswith(clean_10) or (len(p_digits) >= 10 and clean_10.endswith(p_digits[-10:])):
-            matching_profiles.append(p)
 
+    # 1. Check if input directly matches a Family Access Code (case-insensitive)
+    code_candidate = phone_input.upper().strip()
+    profile_by_code = StudentProfile.query.filter(
+        db.func.upper(StudentProfile.family_access_code) == code_candidate
+    ).first()
+    if profile_by_code:
+        matching_profiles.append(profile_by_code)
+
+    # 2. Check if input matches legacy student roll_number
     if not matching_profiles:
-        # Fallback search on legacy student records
-        from app.models.student import Student
-        legacy_students = Student.query.filter(Student.parent_phone.isnot(None)).all()
-        for s in legacy_students:
-            s_digits = re.sub(r'[^0-9]', '', s.parent_phone or '')
-            if s_digits.endswith(clean_10) or (len(s_digits) >= 10 and clean_10.endswith(s_digits[-10:])):
-                matching_profiles.append(s)
+        legacy_by_roll = Student.query.filter(
+            db.func.upper(Student.roll_number) == code_candidate
+        ).all()
+        for ls in legacy_by_roll:
+            matching_profiles.append(ls)
+
+    # 3. If not matched by code, match by phone number
+    clean_10 = ""
+    if not matching_profiles:
+        clean_digits = re.sub(r'[^0-9]', '', phone_input)
+        if clean_digits.startswith('91') and len(clean_digits) == 12:
+            clean_10 = clean_digits[2:]
+        elif clean_digits.startswith('0') and len(clean_digits) == 11:
+            clean_10 = clean_digits[1:]
+        else:
+            clean_10 = clean_digits[-10:] if len(clean_digits) >= 10 else clean_digits
+
+        if len(clean_10) < 7:
+            return jsonify({'error': 'Please enter a valid 10-digit mobile number or Family Access Code.'}), 400
+
+        all_profiles = StudentProfile.query.filter(
+            StudentProfile.parent_phone.isnot(None)
+        ).all()
+
+        for p in all_profiles:
+            p_digits = re.sub(r'[^0-9]', '', p.parent_phone or '')
+            if p_digits.endswith(clean_10) or (len(p_digits) >= 10 and clean_10.endswith(p_digits[-10:])):
+                matching_profiles.append(p)
+
+        if not matching_profiles:
+            legacy_students = Student.query.filter(Student.parent_phone.isnot(None)).all()
+            for s in legacy_students:
+                s_digits = re.sub(r'[^0-9]', '', s.parent_phone or '')
+                if s_digits.endswith(clean_10) or (len(s_digits) >= 10 and clean_10.endswith(s_digits[-10:])):
+                    matching_profiles.append(s)
 
     if not matching_profiles:
         return jsonify({
-            'error': 'No enrolled student found with this mobile number. Please check the number or contact your teacher.'
+            'error': 'No enrolled student found with this mobile number or Family Access Code. Please check the number or contact your teacher.'
+        }), 404
+
+    # Resolve any legacy Student objects to concrete StudentProfile records with access tokens
+    resolved_profiles = []
+    for item in matching_profiles:
+        if isinstance(item, Student):
+            course = item.course
+            batch = course.batches[0] if course and course.batches else None
+            if not batch and course:
+                batch = Batch(
+                    name="Main Batch",
+                    course_class_id=course.id,
+                    institute_id=course.institute_id
+                )
+                db.session.add(batch)
+                db.session.flush()
+            sp = StudentProfile.query.filter_by(name=item.name, batch_id=batch.id).first() if batch else None
+            if not sp and batch:
+                from app.helpers import _generate_family_code
+                sp = StudentProfile(
+                    name=item.name,
+                    batch_id=batch.id,
+                    parent_phone=item.parent_phone or None,
+                    access_token=secrets.token_urlsafe(24),
+                    family_access_code=_generate_family_code(),
+                    account_status="pending",
+                    institute_id=batch.institute_id,
+                )
+                db.session.add(sp)
+                safe_commit()
+            if sp:
+                resolved_profiles.append(sp)
+        elif isinstance(item, StudentProfile):
+            resolved_profiles.append(item)
+
+    if not resolved_profiles:
+        return jsonify({
+            'error': 'No active student profile found. Please contact your teacher.'
         }), 404
 
     base_url = (os.environ.get('BASE_APP_URL') or request.host_url).rstrip('/')
     students_data = []
 
     # Find or create a parent user account for authenticated session state
-    parent_username = f"parent_{clean_10}@tutortrack.local"
+    first_profile = resolved_profiles[0]
+    p_digits = re.sub(r'[^0-9]', '', first_profile.parent_phone or '')
+    phone_tag = clean_10 or (p_digits[-10:] if len(p_digits) >= 7 else (first_profile.family_access_code or str(first_profile.id)).lower())
+    parent_username = f"parent_{phone_tag}@tutortrack.local"
+
     parent_user = User.query.filter_by(username=parent_username).first()
     if not parent_user:
         parent_user = User(
@@ -1087,14 +1147,19 @@ def api_parent_request_otp():
             parent_user.consent_granted = True
             safe_commit()
 
-    for p in matching_profiles:
+    for p in resolved_profiles:
         # Ensure secure access token exists
-        if not getattr(p, 'access_token', None):
+        if not p.access_token:
             p.access_token = secrets.token_urlsafe(24)
             safe_commit()
 
+        if not p.family_access_code:
+            from app.helpers import _generate_family_code
+            p.family_access_code = _generate_family_code()
+            safe_commit()
+
         # Link parent ID
-        if hasattr(p, 'parent_id') and not p.parent_id:
+        if not p.parent_id:
             p.parent_id = parent_user.id
             safe_commit()
 
@@ -1102,38 +1167,43 @@ def api_parent_request_otp():
 
         batch_name = ""
         teacher_name = "Your Teacher"
-        if hasattr(p, 'batch') and p.batch:
+        if p.batch:
             batch_name = p.batch.name
             if p.batch.course_class and p.batch.course_class.user_id:
                 teacher = db.session.get(User, p.batch.course_class.user_id)
                 if teacher:
                     teacher_name = teacher.display_name or teacher.username
 
-        clean_dest = whatsapp_service.clean_phone(getattr(p, 'parent_phone', None) or phone_input)
-        try:
-            whatsapp_service.send_parent_class_invite(
-                to_number=clean_dest,
-                parent_name="Parent",
-                teacher_name=teacher_name,
-                student_name=p.name,
-                invite_code_or_link=portal_url,
-            )
-        except Exception as e:
-            log.warning(f"Failed to dispatch WhatsApp template to {clean_dest}: {e}")
+        phone_to_notify = p.parent_phone or (phone_input if re.sub(r'[^0-9]', '', phone_input) else None)
+        wa_url = ""
+        if phone_to_notify:
+            clean_dest = whatsapp_service.clean_phone(phone_to_notify)
+            try:
+                whatsapp_service.send_parent_class_invite(
+                    to_number=clean_dest,
+                    parent_name="Parent",
+                    teacher_name=teacher_name,
+                    student_name=p.name,
+                    invite_code_or_link=portal_url,
+                )
+            except Exception as e:
+                log.warning(f"Failed to dispatch WhatsApp template to {clean_dest}: {e}")
 
-        wa_msg = (
-            f"📊 *TutorTrack AI — Parent Portal Access*\n\n"
-            f"Dear Parent,\n\n"
-            f"Here is your secure access link for *{p.name}*:\n"
-            f"🔗 {portal_url}\n\n"
-            f"*(No password or OTP required)*"
-        )
-        wa_url = f"https://wa.me/{clean_dest}?text={urllib.parse.quote(wa_msg)}"
+            wa_msg = (
+                f"📊 *TutorTrack AI — Parent Portal Access*\n\n"
+                f"Dear Parent,\n\n"
+                f"Here is your secure access link for *{p.name}*:\n"
+                f"🔑 *Family Access Code:* *{p.family_access_code}*\n\n"
+                f"🔗 {portal_url}\n\n"
+                f"*(No password or OTP required)*"
+            )
+            wa_url = f"https://wa.me/{clean_dest}?text={urllib.parse.quote(wa_msg)}"
 
         students_data.append({
             'id': p.id,
             'name': p.name,
             'batch': batch_name,
+            'family_access_code': p.family_access_code,
             'portal_url': portal_url,
             'wa_url': wa_url
         })
@@ -1151,6 +1221,7 @@ def api_parent_request_otp():
         'redirect': primary['portal_url'],
         'portal_url': primary['portal_url'],
         'wa_url': primary['wa_url'],
+        'family_access_code': primary['family_access_code'],
         'student_name': primary['name'],
         'multiple': len(students_data) > 1,
         'students': students_data

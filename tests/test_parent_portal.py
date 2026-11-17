@@ -168,3 +168,73 @@ def test_parent_magic_link_validations(client, db):
     assert resp_not_found.status_code == 404
     assert "No enrolled student found" in resp_not_found.get_json()["error"]
 
+
+def test_parent_login_via_family_access_code(client, db):
+    """Test parent login and portal lookup using Family Access Code."""
+    teacher = _make_teacher(db, username="teacher_fac@test.com")
+    course = CourseClass(grade_level=12, subject="Physics", user_id=teacher.id)
+    db.session.add(course)
+    db.session.flush()
+
+    batch = Batch(name="Physics Elite", course_class_id=course.id)
+    db.session.add(batch)
+    db.session.flush()
+
+    code = "B6A058FC"
+    student = StudentProfile(
+        name="Ananya Sharma",
+        age=17,
+        batch_id=batch.id,
+        parent_phone="+919123456789",
+        family_access_code=code,
+        account_status="active"
+    )
+    db.session.add(student)
+    db.session.commit()
+
+    # 1. Login via lowercase family access code in request-otp
+    resp = client.post("/api/auth/parent/request-otp", json={"phone": "b6a058fc"})
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert data["success"] is True
+    assert data["student_name"] == "Ananya Sharma"
+    assert data["family_access_code"] == code
+
+    # 2. Access public portal directly via family access code
+    portal_resp = client.get(f"/portal/p/{code}")
+    assert portal_resp.status_code == 200
+    assert b"Ananya Sharma" in portal_resp.data
+
+    # 3. Access parent API directly via family access code
+    api_resp = client.get(f"/api/portal/parent/{code}")
+    assert api_resp.status_code == 200
+    assert api_resp.get_json()["student_name"] == "Ananya Sharma"
+
+
+def test_parent_login_legacy_student_resolution(client, db):
+    """Test parent login gracefully handles legacy Student records without throwing AttributeError."""
+    from app.models.student import Student
+
+    teacher = _make_teacher(db, username="teacher_legacy@test.com")
+    course = CourseClass(grade_level=8, subject="Math", user_id=teacher.id)
+    db.session.add(course)
+    db.session.flush()
+
+    legacy_student = Student(
+        name="Karan Patel",
+        roll_number="STU-LEGACY-01",
+        course_id=course.id,
+        parent_phone="+919811223344"
+    )
+    db.session.add(legacy_student)
+    db.session.commit()
+
+    # Try logging in with the legacy student's phone number
+    resp = client.post("/api/auth/parent/request-otp", json={"phone": "9811223344"})
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert data["success"] is True
+    assert data["student_name"] == "Karan Patel"
+    assert "/portal/p/" in data["portal_url"]
+
+

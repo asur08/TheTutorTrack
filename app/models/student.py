@@ -41,11 +41,25 @@ class Student(db.Model):
         sp = StudentProfile.query.filter_by(name=self.name).join(Batch).filter(Batch.course_class_id == self.course_id).first()
         return sp.family_access_code if sp else None
 
+    @family_access_code.setter
+    def family_access_code(self, value):
+        from app.models.course import Batch
+        sp = StudentProfile.query.filter_by(name=self.name).join(Batch).filter(Batch.course_class_id == self.course_id).first()
+        if sp:
+            sp.family_access_code = value
+
     @property
     def access_token(self):
         from app.models.course import Batch
         sp = StudentProfile.query.filter_by(name=self.name).join(Batch).filter(Batch.course_class_id == self.course_id).first()
         return sp.access_token if sp else None
+
+    @access_token.setter
+    def access_token(self, value):
+        from app.models.course import Batch
+        sp = StudentProfile.query.filter_by(name=self.name).join(Batch).filter(Batch.course_class_id == self.course_id).first()
+        if sp:
+            sp.access_token = value
 
 
 class SimpleRecord:

@@ -487,6 +487,15 @@ def public_student_portal(access_token):
         
     student = StudentProfile.query.filter_by(access_token=access_token).first()
     if not student:
+        student = StudentProfile.query.filter(
+            db.func.upper(StudentProfile.family_access_code) == access_token.strip().upper()
+        ).first()
+    if not student:
+        from app import Student
+        legacy = Student.query.filter(db.func.upper(Student.roll_number) == access_token.strip().upper()).first()
+        if legacy and legacy.profile:
+            student = legacy.profile
+    if not student:
         abort(404)
         
     # Attendance metrics
@@ -564,6 +573,15 @@ def api_portal_parent(access_token):
         abort(404)
         
     student = StudentProfile.query.filter_by(access_token=access_token).first()
+    if not student:
+        student = StudentProfile.query.filter(
+            db.func.upper(StudentProfile.family_access_code) == access_token.strip().upper()
+        ).first()
+    if not student:
+        from app import Student
+        legacy = Student.query.filter(db.func.upper(Student.roll_number) == access_token.strip().upper()).first()
+        if legacy and legacy.profile:
+            student = legacy.profile
     if not student:
         abort(404)
         

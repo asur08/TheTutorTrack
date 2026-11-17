@@ -280,12 +280,12 @@
             <span class="material-symbols-outlined text-primary text-[20px] flex-shrink-0 mt-0.5">lock_open</span>
             <p class="text-xs text-slate-600 leading-relaxed">
               <strong class="text-slate-900 block font-semibold mb-0.5">Zero-Friction Access</strong>
-              Enter the mobile number provided during enrollment. No password or OTP required—we will locate your student's live portal and send your direct link to WhatsApp.
+              Enter your WhatsApp mobile number or Family Access Code. No password or OTP required—we will locate your student's live portal immediately.
             </p>
           </div>
           <div>
-            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">WhatsApp Mobile Number</label>
-            <input type="tel" id="parent_phone" class="w-full input-refined" placeholder="+91 98765 43210"/>
+            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">WhatsApp Mobile Number or Family Access Code</label>
+            <input type="text" id="parent_phone" class="w-full input-refined" placeholder="e.g. +91 98765 43210 or Family Access Code" autocomplete="off"/>
           </div>
           <button type="button" id="btn-parent-send-otp" class="w-full btn-primary-refined mt-2 flex items-center justify-center gap-2">
             <span>🚀</span>
@@ -699,7 +699,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       const data = await res.json();
       if (!res.ok) {
-        parentShowError('parent-phone-error', data.error || 'Failed to locate student account.');
+        parentShowError('parent-phone-error', data.error || data.message || 'Failed to locate student account.');
         btn.disabled = false;
         btn.innerHTML = `<span>🚀</span><span>Access Student Portal</span>`;
         return;
