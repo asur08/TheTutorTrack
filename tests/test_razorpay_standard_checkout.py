@@ -10,9 +10,16 @@ import razorpay.errors
 
 
 @pytest.fixture(autouse=True)
-def mock_razorpay_client(monkeypatch):
+def mock_razorpay_client(monkeypatch, app):
     """Hermetic Razorpay client mock so automated tests don't fail when sandbox keys rotate."""
     from app.services.payment_service import payment_service
+
+    dummy_key = "rzp_test_mockkeyid123"
+    dummy_secret = "mock_razorpay_secret_12345"
+    monkeypatch.setenv("RAZORPAY_KEY_ID", dummy_key)
+    monkeypatch.setenv("RAZORPAY_KEY_SECRET", dummy_secret)
+    monkeypatch.setitem(app.config, "RAZORPAY_KEY_ID", dummy_key)
+    monkeypatch.setitem(app.config, "RAZORPAY_KEY_SECRET", dummy_secret)
 
     mock_client = MagicMock()
 
@@ -29,7 +36,7 @@ def mock_razorpay_client(monkeypatch):
     mock_client.order.create = fake_create_order
     mock_client.order.fetch = lambda oid: {"id": oid, "status": "paid", "notes": {}}
     monkeypatch.setattr(payment_service, "_cached_client", mock_client)
-    monkeypatch.setattr(payment_service, "_cached_keys", (payment_service.key_id, payment_service.key_secret))
+    monkeypatch.setattr(payment_service, "_cached_keys", (dummy_key, dummy_secret))
     yield mock_client
 
 

@@ -24,6 +24,10 @@ jobs:
       APP_ENV: testing
       FLASK_SECRET_KEY: ci-test-key-not-for-prod
       DATABASE_URL: sqlite:///tutortrack.db
+      RAZORPAY_KEY_ID: rzp_test_mockkeyid123
+      RAZORPAY_KEY_SECRET: mock_razorpay_secret_12345
+      GOOGLE_CLIENT_ID: mock-google-client-id.apps.googleusercontent.com
+      GOOGLE_CLIENT_SECRET: mock-google-client-secret
 
     steps:
       - name: Checkout repository code

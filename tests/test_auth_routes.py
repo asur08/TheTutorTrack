@@ -195,6 +195,9 @@ def test_google_oauth_redirect_failure_handling(client, monkeypatch):
     from unittest.mock import MagicMock
     import app as application
 
+    monkeypatch.setitem(client.application.config, "GOOGLE_CLIENT_ID", "mock-google-client-id.apps.googleusercontent.com")
+    monkeypatch.setitem(client.application.config, "GOOGLE_CLIENT_SECRET", "mock-google-client-secret")
+
     mock_oauth = MagicMock()
     mock_oauth.authorize_redirect.side_effect = Exception("Connection error to Google OpenID endpoint")
     monkeypatch.setattr(application, "google_oauth", mock_oauth)
