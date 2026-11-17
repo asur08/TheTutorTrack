@@ -24,7 +24,7 @@ export default defineConfig({
   reporter: [
     ['list'],
     ['@argos-ci/playwright/reporter', { 
-      uploadToArgos: !!process.env.CI || (!!process.env.ARGOS_TOKEN && !process.env.ARGOS_TOKEN.includes('placeholder')) 
+      uploadToArgos: !!(process.env.ARGOS_TOKEN && !process.env.ARGOS_TOKEN.includes('placeholder')) 
     }],
     ['html']
   ],

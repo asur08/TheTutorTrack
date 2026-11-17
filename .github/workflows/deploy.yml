@@ -110,4 +110,4 @@ jobs:
           curl -sf -X POST "$N8N_URL" \
             -H "Content-Type: application/json" \
             -H "X-Deploy-Secret: $N8N_SECRET" \
-            -d "{\"status\": \"$STATUS\", \"commit\": \"$COMMIT_SHA\", \"ref\": \"$REF_NAME\", \"repo\": \"${{ github.repository }}\"}"
+            -d "{\"status\": \"$STATUS\", \"commit\": \"$COMMIT_SHA\", \"ref\": \"$REF_NAME\", \"repo\": \"${{ github.repository }}\"}" || echo "Warning: Failed to deliver deployment webhook to n8n."

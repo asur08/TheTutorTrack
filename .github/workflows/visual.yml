@@ -31,6 +31,10 @@ jobs:
       FLASK_SECRET_KEY: ci-test-key-not-for-prod
       APP_ENV: testing
       DATABASE_URL: sqlite:///tutortrack.db
+      ENABLE_MOCK_OAUTH: 'true'
+      TEST_SECRET_KEY: super_secret_test_key_2026
+      RAZORPAY_KEY_ID: rzp_test_mockkeyid123
+      RAZORPAY_KEY_SECRET: mock_razorpay_secret_12345
     steps:
       - uses: actions/checkout@v4
         with:
