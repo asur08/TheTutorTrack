@@ -465,51 +465,29 @@ def _reply_whatsapp(to_number: str, text: str) -> None:
     _send_whatsapp_message(formatted, text)
 
 
-@bp.route('/api/whatsapp/webhook', methods=['GET', 'POST'])
-def whatsapp_webhook():
-    """Gupshup hits this endpoint when a parent replies.
-    GET — Gupshup URL verification ping (returns 200 OK).
-    POST — Inbound message processing.
-    """
-    if request.method == 'GET':
-        return "OK", 200
+def _handle_inbound_message(from_number: str, incoming_msg: str) -> None:
+    """Process a single inbound WhatsApp message for onboarding or concierge."""
+    clean_digits = "".join(filter(str.isdigit, from_number))
+    ten_digit = clean_digits[-10:] if len(clean_digits) >= 10 else clean_digits
+    db_phone_number = from_number if from_number.startswith('+') else f"+{clean_digits}"
+    phone_candidates = {
+        db_phone_number,
+        from_number,
+        f"+{clean_digits}",
+        f"+91{ten_digit}",
+        f"+1{ten_digit}",
+        ten_digit,
+    }
 
-    raw_body = request.get_data()
-
-    if not _verify_gupshup_signature(raw_body):
-        current_app.logger.warning("[SECURITY] Invalid Gupshup webhook signature")
-        return "Forbidden", 403
-
-    data = request.get_json(silent=True) or {}
-
-    # Gupshup sends payload wrapped in a 'payload' key for message events
-    payload = data.get('payload', {})
-    msg_payload = payload.get('payload', {})
-
-    event_type = data.get('type', '')
-
-    current_app.logger.info(
-        f"[GUPSHUP WEBHOOK] type={event_type} payload_type={payload.get('type')} source={payload.get('source')} text={msg_payload.get('text')}"
-    )
-
-    # Only process inbound message events
-    if event_type != 'message':
-        return jsonify({'status': 'ignored'}), 200
-
-    incoming_msg = msg_payload.get('text', '').strip()
-    # Gupshup sends sender number in payload.source (bare digits with country code)
-    from_number = payload.get('source', '')
-
-    # Normalize: our DB stores with + prefix
-    db_phone_number = from_number if from_number.startswith('+') else f'+{from_number}'
-
-    state = WhatsAppOnboardingState.query.filter_by(phone_number=db_phone_number).first()
+    state = WhatsAppOnboardingState.query.filter(
+        WhatsAppOnboardingState.phone_number.in_(phone_candidates)
+    ).order_by(WhatsAppOnboardingState.id.desc()).first()
 
     # If in active onboarding state machine, process onboarding steps
     if state and state.step == 'AWAITING_STUDENT_NAME':
         if len(incoming_msg) < 2:
             _reply_whatsapp(from_number, "That name looks a bit short. Could you try typing your child's full name again?")
-            return jsonify({'status': 'ok'}), 200
+            return
 
         state.student_name = incoming_msg
         state.step = 'AWAITING_PARENT_EMAIL'
@@ -520,13 +498,13 @@ def whatsapp_webhook():
             f"Nice to meet you, {incoming_msg}'s parent! \n\n"
             f"To create your dashboard and send you monthly progress reports, please reply with your best email address."
         )
-        return jsonify({'status': 'ok'}), 200
+        return
 
     elif state and state.step == 'AWAITING_PARENT_EMAIL':
         email = incoming_msg.lower()
         if '@' not in email or '.' not in email:
             _reply_whatsapp(from_number, "Hmm, that doesn't look like an email address. Could you try typing it one more time?")
-            return jsonify({'status': 'ok'}), 200
+            return
 
         # 1. Create or find the parent account
         parent = User.query.filter_by(username=email).first()
@@ -568,22 +546,12 @@ def whatsapp_webhook():
             f"{portal_url}\n\n"
             f"💡 Reply *MENU* anytime to this chat to check attendance, marks, fees, or message the teacher!"
         )
-        return jsonify({'status': 'ok'}), 200
+        return
 
     # ---------------------------------------------------------------------------
     # Conversational Parent Concierge (Active Parent Self-Service)
     # ---------------------------------------------------------------------------
     # Find students linked to this phone number
-    clean_digits = "".join(filter(str.isdigit, from_number))
-    ten_digit = clean_digits[-10:] if len(clean_digits) >= 10 else clean_digits
-    phone_candidates = {
-        db_phone_number,
-        from_number,
-        f"+{clean_digits}",
-        f"+91{ten_digit}",
-        ten_digit,
-    }
-
     linked_students = StudentProfile.query.filter(
         StudentProfile.parent_phone.in_(phone_candidates)
     ).all()
@@ -602,7 +570,7 @@ def whatsapp_webhook():
             "We could not find an active student enrollment linked to this phone number. "
             "Please ask your tuition teacher or institute to send an invite to your number to get started!"
         )
-        return jsonify({'status': 'ok'}), 200
+        return
 
     student = linked_students[0]
     upper_msg = incoming_msg.strip().upper()
@@ -625,7 +593,7 @@ def whatsapp_webhook():
             f"5️⃣ *ASK <message>* — Send a query directly to your teacher"
         )
         _reply_whatsapp(from_number, menu_text)
-        return jsonify({'status': 'ok'}), 200
+        return
 
     # 2. Attendance Summary
     elif upper_msg in ('1', 'ATTENDANCE', 'ATTEND', 'PRESENT', 'ABSENT'):
@@ -654,7 +622,7 @@ def whatsapp_webhook():
             f"Reply *MENU* to view other options."
         )
         _reply_whatsapp(from_number, resp_text)
-        return jsonify({'status': 'ok'}), 200
+        return
 
     # 3. Test & Exam Scores
     elif upper_msg in ('2', 'SCORES', 'SCORE', 'MARKS', 'EXAM', 'EXAMS', 'TEST', 'TESTS'):
@@ -681,7 +649,7 @@ def whatsapp_webhook():
         else:
             resp_text = f"📝 No exam scores recorded yet for {student.name}.\n\nReply *MENU* for options."
         _reply_whatsapp(from_number, resp_text)
-        return jsonify({'status': 'ok'}), 200
+        return
 
     # 4. Fee Status & UPI Pay Link
     elif upper_msg in ('3', 'FEES', 'FEE', 'PAY', 'DUE', 'BALANCE'):
@@ -726,7 +694,7 @@ def whatsapp_webhook():
                 f"Reply *MENU* for other options."
             )
         _reply_whatsapp(from_number, resp_text)
-        return jsonify({'status': 'ok'}), 200
+        return
 
     # 5. Monthly Report Card
     elif upper_msg in ('4', 'REPORT', 'REPORTS', 'CARD', 'PROGRESS'):
@@ -743,7 +711,7 @@ def whatsapp_webhook():
             f"Reply *MENU* for other options."
         )
         _reply_whatsapp(from_number, resp_text)
-        return jsonify({'status': 'ok'}), 200
+        return
 
     # 6. Ask Teacher / Conversational Inquiries
     else:
@@ -785,4 +753,73 @@ def whatsapp_webhook():
                 f"Reply *MENU* to view your dashboard options."
             )
         _reply_whatsapp(from_number, resp_text)
-        return jsonify({'status': 'ok'}), 200
+        return
+
+
+@bp.route('/api/whatsapp/webhook', methods=['GET', 'POST'])
+def whatsapp_webhook():
+    """Gupshup hits this endpoint when a parent replies.
+    Supports both Meta WhatsApp Cloud API format (entry -> changes -> value -> messages)
+    and legacy Gupshup format (type='message', payload.source, payload.payload.text).
+    GET — Gupshup URL verification ping (returns 200 OK).
+    POST — Inbound message processing.
+    """
+    if request.method == 'GET':
+        return "OK", 200
+
+    raw_body = request.get_data()
+
+    if not _verify_gupshup_signature(raw_body):
+        current_app.logger.warning("[SECURITY] Invalid Gupshup webhook signature")
+        return "Forbidden", 403
+
+    data = request.get_json(silent=True) or {}
+
+    current_app.logger.warning(
+        f"[GUPSHUP WEBHOOK] raw={raw_body.decode('utf-8', errors='replace')}"
+    )
+
+    # Extract inbound messages supporting both Meta Cloud API and legacy Gupshup payloads
+    inbound_messages = []
+
+    # Format 1: Modern Meta WhatsApp Cloud API / Gupshup Enterprise
+    if 'entry' in data:
+        for entry in data.get('entry', []):
+            for change in entry.get('changes', []):
+                val = change.get('value', {})
+                for msg in val.get('messages', []):
+                    sender = str(msg.get('from', '')).strip()
+                    m_type = msg.get('type', '')
+                    text = ""
+                    if m_type == 'text':
+                        text = msg.get('text', {}).get('body', '').strip()
+                    elif m_type == 'button':
+                        text = msg.get('button', {}).get('text', '').strip()
+                    elif m_type == 'interactive':
+                        inter = msg.get('interactive', {})
+                        text = (
+                            inter.get('button_reply', {}).get('title', '')
+                            or inter.get('list_reply', {}).get('title', '')
+                        ).strip()
+                    if sender and text:
+                        inbound_messages.append((sender, text))
+
+    # Format 2: Legacy Gupshup payload
+    if not inbound_messages:
+        event_type = data.get('type', '')
+        if event_type == 'message':
+            payload = data.get('payload', {})
+            msg_payload = payload.get('payload', {})
+            from_number = str(payload.get('source', '')).strip()
+            text = msg_payload.get('text', '').strip()
+            if from_number and text:
+                inbound_messages.append((from_number, text))
+
+    # If this is a status event (enqueued, sent, delivered, read) or unsupported event, ignore cleanly
+    if not inbound_messages:
+        return jsonify({'status': 'ignored'}), 200
+
+    for from_number, incoming_msg in inbound_messages:
+        _handle_inbound_message(from_number, incoming_msg)
+
+    return jsonify({'status': 'ok'}), 200

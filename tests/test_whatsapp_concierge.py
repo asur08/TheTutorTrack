@@ -136,6 +136,35 @@ def test_gupshup_webhook_concierge_menu(client, monkeypatch, db):
     assert "REPORT" in text
     assert "ASK" in text
 
+    # Also verify modern Meta WhatsApp Cloud API / Gupshup Enterprise payload format
+    captured_replies.clear()
+    meta_payload = {
+        "object": "whatsapp_business_account",
+        "entry": [{
+            "id": "1363781325599149",
+            "changes": [{
+                "field": "messages",
+                "value": {
+                    "messaging_product": "whatsapp",
+                    "messages": [{
+                        "from": "919876543210",
+                        "id": "wamid.HBgMOTE...",
+                        "timestamp": "1794929788",
+                        "text": {"body": "MENU"},
+                        "type": "text",
+                    }]
+                },
+            }],
+        }],
+    }
+    resp2 = _signed_webhook_post(client, meta_payload)
+    assert resp2.status_code == 200
+    assert len(captured_replies) == 1
+    dest2, text2 = captured_replies[0]
+    assert dest2 == "919876543210"
+    assert "Rohan Verma" in text2
+    assert "ATTENDANCE" in text2
+
 
 def test_gupshup_webhook_attendance_query(client, monkeypatch, db):
     """Parent sending '1' or 'ATTENDANCE' receives attendance summary."""

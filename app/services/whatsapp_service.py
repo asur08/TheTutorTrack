@@ -28,6 +28,22 @@ logger = logging.getLogger(__name__)
 GUPSHUP_BASE_URL = "https://api.gupshup.io/wa/api/v1"
 BASE_APP_URL = "https://thetutortrack.com"
 
+# Mapping of Meta Template elementName to Gupshup Template UUID
+GUPSHUP_TEMPLATE_MAP = {
+    "parent_class_invite": "b72ff148-6485-4177-8152-c221b521211b",
+    "student_family_code_welcome": "18768616-14ca-46cd-9465-dfd0203ffb12",
+    "parent_auth_otp": "9f13c467-3c81-4b90-99d3-49f59a2962e2",
+    "fee_payment_reminder": "2d80b2bb-6a42-4087-bd1d-3585c93a6e09",
+    "fee_payment_confirmed": "02ed1bb1-c3ab-4054-8a3c-e1c655ef9379",
+    "homework_due_alert": "1507780d-2745-458d-9a8c-5c1792fe5ce8",
+    "homework_reminder": "1507780d-2745-458d-9a8c-5c1792fe5ce8",
+    "upcoming_exam_reminder": "1757de0f-4211-41ed-ba80-d249a793dc9a",
+    "monthly_student_progress_report": "dae60dc3-6abf-41dd-a36f-0a54e0cb0662",
+    "monthly_learning_progress": "dae60dc3-6abf-41dd-a36f-0a54e0cb0662",
+    "attendance_absent_alert": "7527e4f7-7628-4b10-b3bb-42f151291867",
+    "exam_result_published": "fbbd6d00-4693-40e4-a0c0-6a88034ded2a",
+}
+
 
 class WhatsAppService:
     def __init__(self):
@@ -197,6 +213,7 @@ class WhatsAppService:
     def send_template(self, to_number: str, template_id: str, params: List[str]) -> bool:
         """
         Send a pre-approved Meta Template Message outside the 24-hour service window.
+        Resolves elementName to Gupshup template UUID if known.
         """
         clean_dest = self.clean_phone(to_number)
         if not self.is_configured:
@@ -205,9 +222,10 @@ class WhatsAppService:
             )
             return True
 
+        resolved_template_id = GUPSHUP_TEMPLATE_MAP.get(template_id, template_id)
         url = f"{GUPSHUP_BASE_URL}/template/msg"
         template_payload = {
-            "id": template_id,
+            "id": resolved_template_id,
             "params": [str(p) for p in params],
         }
 
@@ -229,18 +247,18 @@ class WhatsAppService:
             with urllib.request.urlopen(req, timeout=15) as resp:
                 resp_data = resp.read().decode("utf-8")
                 logger.info(
-                    f"Gupshup template '{template_id}' sent to {clean_dest}: {resp_data}"
+                    f"Gupshup template '{template_id}' ({resolved_template_id}) sent to {clean_dest}: {resp_data}"
                 )
                 return True
         except urllib.error.HTTPError as e:
             err_body = e.read().decode("utf-8", errors="replace") if hasattr(e, "read") else ""
             logger.error(
-                f"Failed to send Gupshup template '{template_id}' to {clean_dest}: HTTP {e.code} - {err_body}"
+                f"Failed to send Gupshup template '{template_id}' ({resolved_template_id}) to {clean_dest}: HTTP {e.code} - {err_body}"
             )
             return False
         except Exception as e:
             logger.error(
-                f"Failed to send Gupshup template '{template_id}' to {clean_dest}: {e}"
+                f"Failed to send Gupshup template '{template_id}' ({resolved_template_id}) to {clean_dest}: {e}"
             )
             return False
 
@@ -253,22 +271,19 @@ class WhatsAppService:
     ) -> bool:
         """
         Dispatches a pre-approved Meta Template in production.
-        In sandbox mode (or if template dispatch fails), automatically delivers 
-        direct session text so sandbox testing succeeds.
+        In sandbox mode or when direct session text is needed, tries template first
+        then falls back to direct session text so testing succeeds.
         """
-        if self.sandbox_mode:
-            logger.info(
-                f"[SANDBOX MODE] Dispatching session text for template '{template_id}' to {to_number}"
-            )
-            return self.send_text(to_number=to_number, message=fallback_text)
-
-        success = self.send_template(to_number=to_number, template_id=template_id, params=params)
-        if not success and self.is_configured:
+        # Always try sending the pre-approved template first if configured
+        if self.is_configured:
+            success = self.send_template(to_number=to_number, template_id=template_id, params=params)
+            if success:
+                return True
             logger.warning(
                 f"Template '{template_id}' dispatch failed; falling back to direct session text for {to_number}"
             )
-            return self.send_text(to_number=to_number, message=fallback_text)
-        return success
+
+        return self.send_text(to_number=to_number, message=fallback_text)
 
     # ---------------------------------------------------------------------------
     # Specialized Helpers for the 8 Core TutorTrack AI Meta Templates
