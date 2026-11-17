@@ -8,11 +8,10 @@ import hashlib
 import hmac
 import json
 import uuid
-import pytest
 from werkzeug.security import generate_password_hash
 
 from app import (
-    db, User, CourseClass, Batch, StudentProfile, ClassSession,
+    User, CourseClass, Batch, StudentProfile, ClassSession,
     Attendance, Exam, Score, FeeLedger, _generate_family_code
 )
 from app.models.misc import ParentInteraction
@@ -108,7 +107,7 @@ def test_gupshup_webhook_concierge_menu(client, monkeypatch, db):
     db.session.add(batch)
     db.session.flush()
 
-    student = _make_student(
+    _make_student(
         db,
         batch_id=batch.id,
         name="Rohan Verma",
@@ -342,7 +341,7 @@ def test_attendance_dispatches_whatsapp_absent_alert(client, monkeypatch, db):
     student_present = _make_student(
         db, batch_id=batch.id, name="Aarav Present", parent_phone="+919800000001"
     )
-    student_absent = _make_student(
+    _make_student(
         db, batch_id=batch.id, name="Ishaan Absent", parent_phone="+919800000002"
     )
 
