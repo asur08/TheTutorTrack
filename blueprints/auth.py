@@ -316,7 +316,7 @@ def signup():
     is_superadmin = False
     is_approved = True
     referral_code = None
-    referred_by = request.form.get('referred_by', None)
+    referred_by = (request.form.get('referred_by') or request.args.get('ref') or '').strip() or None
 
     if is_admin_email(username):
         role = 'admin'
@@ -377,6 +377,13 @@ def signup():
     if not safe_commit():
         flash('Registration failed. Please try again.', 'error')
         return redirect(url_for('auth.signup'))
+
+    if role == 'teacher' and referred_by:
+        try:
+            from app.services.referral_service import referral_service
+            referral_service.link_teacher_referral(new_user, referred_by)
+        except Exception as ref_err:
+            log.warning(f"Failed to link teacher referral for user {new_user.id}: {ref_err}")
 
     try:
         msg = Message("Your TutorTrack AI Verification Code",

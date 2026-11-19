@@ -115,6 +115,30 @@ def handle_create_order():
         receipt = f"rcpt_{int(time.time())}_{secrets.token_hex(4)}"
     notes = data.get("notes") or {}
 
+    # 2027 Referral Program: apply 50% discount on individual tutor tiers for eligible referees
+    try:
+        target_user = current_user if (current_user and getattr(current_user, 'is_authenticated', False)) else None
+        if not target_user and notes.get("user_id"):
+            try:
+                target_user = db.session.get(User, int(notes["user_id"]))
+            except Exception:
+                target_user = None
+
+        if target_user and getattr(target_user, 'role', '') == 'teacher':
+            target_plan = notes.get("plan_type")
+            if target_plan:
+                from app.services.referral_service import referral_service
+                amount_rupees = amount / 100.0
+                discounted_rupees, was_discounted = referral_service.get_referral_discount_amount(
+                    target_user, target_plan, amount_rupees
+                )
+                if was_discounted:
+                    amount = int(round(discounted_rupees * 100))
+                    notes["is_referral_discount"] = True
+                    notes["original_amount_paise"] = int(round(amount_rupees * 100))
+    except Exception as disc_err:
+        logger.warning("Referral discount calculation skipped: %s", disc_err)
+
     if not payment_service.is_configured:
         logger.error("Razorpay keys not configured.")
         return jsonify({"error": "Razorpay service not configured"}), 500
@@ -238,6 +262,12 @@ def handle_verify_payment():
                     user.trial_ends_at = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=days)
                     if safe_commit():
                         logger.info("Activated plan %s for user %s via Razorpay order %s", target_plan, user.id, order_id)
+                        try:
+                            from app.services.referral_service import referral_service
+                            referral_service.process_referral_on_paid_conversion(user, target_plan, order_id=order_id)
+                        except Exception as ref_exc:
+                            logger.warning("Referral conversion handling failed: %s", ref_exc)
+
                         _fire_plan_purchase_event_webhook(
                             user=user,
                             plan_type=target_plan,
@@ -419,6 +449,11 @@ def verify():
                 activate_plan(current_user, new_plan)
                 if not safe_commit(f'Your plan has been upgraded to {new_plan.title()}!'):
                     return jsonify({"status": "error", "message": "Failed to upgrade plan."}), 500
+                try:
+                    from app.services.referral_service import referral_service
+                    referral_service.process_referral_on_paid_conversion(current_user, new_plan, order_id=order_id)
+                except Exception as ref_exc:
+                    logger.warning("Referral conversion handling failed: %s", ref_exc)
                 _fire_plan_purchase_event_webhook(
                     user=current_user,
                     plan_type=new_plan,
@@ -517,6 +552,12 @@ def verify_subscription():
             if not safe_commit():
                 return jsonify({"status": "error", "message": "Failed to activate subscription."}), 500
 
+            try:
+                from app.services.referral_service import referral_service
+                referral_service.process_referral_on_paid_conversion(current_user, plan_type, order_id=subscription_id)
+            except Exception as ref_exc:
+                logger.warning("Referral conversion handling failed: %s", ref_exc)
+
             sub_notes = subscription.get('notes', {}) if isinstance(subscription, dict) else {}
             _fire_plan_purchase_event_webhook(
                 user=current_user,
@@ -585,6 +626,12 @@ def razorpay_webhook():
                             "Razorpay webhook: activated subscription %s for user %s (plan=%s)",
                             sub_id, user_id, plan_type
                         )
+                        try:
+                            from app.services.referral_service import referral_service
+                            referral_service.process_referral_on_paid_conversion(user, plan_type, order_id=sub_id)
+                        except Exception as ref_exc:
+                            logger.warning("Webhook referral conversion failed: %s", ref_exc)
+
                         _fire_plan_purchase_event_webhook(
                             user=user,
                             plan_type=plan_type,
@@ -642,7 +689,7 @@ def razorpay_webhook():
                 child.has_deep_insight = True
                 safe_commit()
 
-        elif payment_type == "subscription_upgrade":
+        elif payment_type in ("subscription_upgrade", "plan_upgrade"):
             user_id = notes.get("user_id")
             plan_type = notes.get("plan_type", "pro")
             if user_id:
@@ -653,6 +700,12 @@ def razorpay_webhook():
                     user.account_status = 'active'
                     if safe_commit():
                         logger.info("Razorpay webhook: upgraded plan to %s for user %s", plan_type, user_id)
+                        try:
+                            from app.services.referral_service import referral_service
+                            referral_service.process_referral_on_paid_conversion(user, plan_type, order_id=order_id)
+                        except Exception as ref_exc:
+                            logger.warning("Webhook referral conversion failed: %s", ref_exc)
+
                         _fire_plan_purchase_event_webhook(
                             user=user,
                             plan_type=plan_type,

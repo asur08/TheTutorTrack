@@ -226,7 +226,13 @@
           </label>
           <input type="text" id="referred_by" name="referred_by"
             class="input-dark"
+            value="{{ request.args.get('ref', '') }}"
             placeholder="e.g. TCH-123456"/>
+          {% if request.args.get('ref') %}
+          <p class="text-xs text-emerald-600 font-medium mt-1">
+            ✓ Referral code applied! You will receive 50% off for 3 months on individual tutor plans.
+          </p>
+          {% endif %}
         </div>
 
         <!-- Institute Code Group (Teacher Only) -->
@@ -435,7 +441,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Initial active state from URL params
   var urlParams = new URLSearchParams(window.location.search);
-  var initialRole = urlParams.get('role') || 'student';
+  var initialRole = urlParams.get('role') || (urlParams.get('ref') ? 'teacher' : 'student');
   var initialOpt = document.querySelector('[data-role="' + initialRole + '"]');
 
   if (initialOpt) {

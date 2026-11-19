@@ -27,10 +27,12 @@ from .finance import FeeLedger
 from .misc import MigrationLog, StudyResource, SupportTicket, study_resource_assignments, ParentInteraction
 from .student import Badge, Student, StudentBadge, StudentPost, StudentProfile, StudentRoster
 from .institute import Institute, InstituteTeacher, InstituteInvitation, InstituteJoinRequest
+from .referral import TeacherReferral
 from .user import AuditLog, ConsentAuditLog, Plan, TeacherCode, User
 
 __all__ = [
     "db",
+    "TeacherReferral",
     # institute
     "Institute",
     "InstituteTeacher",

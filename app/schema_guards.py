@@ -465,6 +465,50 @@ def run_schema_guards(app):
         _ensure_institute_and_missing_columns(app)
         _ensure_profile_onboarding_columns(app)
         _ensure_homework_extension_columns(app)
+        _ensure_referral_schema(app)
+
+
+def _ensure_referral_schema(app):
+    """Idempotent runtime guard: ensure `referral_credits_months`, `referral_discount_cycles_remaining`, and `paid_until` on `users`."""
+    try:
+        from sqlalchemy import inspect, text
+        insp = inspect(db.engine)
+        existing_tables = set(insp.get_table_names())
+        dialect = db.engine.dialect.name
+
+        if 'users' in existing_tables:
+            cols = {c['name'] for c in insp.get_columns('users')}
+            with db.engine.begin() as conn:
+                if 'referral_credits_months' not in cols:
+                    if dialect == 'postgresql':
+                        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_credits_months INTEGER DEFAULT 0 NOT NULL"))
+                    else:
+                        conn.execute(text("ALTER TABLE users ADD COLUMN referral_credits_months INTEGER DEFAULT 0 NOT NULL"))
+                    app.logger.warning("[schema-guard] Added missing column users.referral_credits_months.")
+                if 'referral_discount_cycles_remaining' not in cols:
+                    if dialect == 'postgresql':
+                        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_discount_cycles_remaining INTEGER DEFAULT 0 NOT NULL"))
+                    else:
+                        conn.execute(text("ALTER TABLE users ADD COLUMN referral_discount_cycles_remaining INTEGER DEFAULT 0 NOT NULL"))
+                    app.logger.warning("[schema-guard] Added missing column users.referral_discount_cycles_remaining.")
+                if 'paid_until' not in cols:
+                    if dialect == 'postgresql':
+                        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS paid_until TIMESTAMP"))
+                    else:
+                        conn.execute(text("ALTER TABLE users ADD COLUMN paid_until TIMESTAMP"))
+                    app.logger.warning("[schema-guard] Added missing column users.paid_until.")
+
+        if 'teacher_referrals' in existing_tables:
+            ref_cols = {c['name'] for c in insp.get_columns('teacher_referrals')}
+            with db.engine.begin() as conn:
+                if 'last_order_id' not in ref_cols:
+                    if dialect == 'postgresql':
+                        conn.execute(text("ALTER TABLE teacher_referrals ADD COLUMN IF NOT EXISTS last_order_id VARCHAR(100)"))
+                    else:
+                        conn.execute(text("ALTER TABLE teacher_referrals ADD COLUMN last_order_id VARCHAR(100)"))
+                    app.logger.warning("[schema-guard] Added missing column teacher_referrals.last_order_id.")
+    except Exception as e:
+        app.logger.error("[schema-guard] Skipped referral schema check: %s", e)
 
 
 def _ensure_homework_extension_columns(app):

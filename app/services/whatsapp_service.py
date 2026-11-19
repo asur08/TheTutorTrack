@@ -667,6 +667,27 @@ class WhatsAppService:
             fallback_text=fallback_text,
         )
 
+    def send_referral_reward_alert(
+        self,
+        to_number: str,
+        teacher_name: str,
+        colleague_name: str,
+        free_months_banked: int,
+        max_cap: int = 6,
+    ) -> bool:
+        """Send WhatsApp alert when a teacher earns a free month credit from a referred colleague."""
+        t_name = teacher_name or "Teacher"
+        c_name = colleague_name or "A colleague"
+        fallback_text = (
+            f"🎁 *TutorTrack AI — Referral Reward Earned!*\n\n"
+            f"Dear {t_name},\n"
+            f"Great news! Your referred colleague *{c_name}* has subscribed to TutorTrack AI.\n\n"
+            f"🌟 *Reward:* 1 Free Month added to your subscription!\n"
+            f"📊 *Total Free Months Banked:* {free_months_banked}/{max_cap}\n\n"
+            f"Thank you for sharing TutorTrack AI with fellow educators!"
+        )
+        return self.send_text(to_number=to_number, message=fallback_text)
+
     def get_conversational_automation(
         self,
         phone_number_id: str = None,

@@ -2,7 +2,7 @@
 import datetime
 import logging
 
-from flask import render_template, redirect, url_for
+from flask import render_template, redirect, url_for, request
 from flask_login import login_required, current_user
 from sqlalchemy.orm import selectinload
 
@@ -152,6 +152,8 @@ def teacher_dashboard():
         'overall_attendance': f"{overall_attendance}%" if overall_attendance is not None else "0%"
     }
 
+    from app.services.referral_service import referral_service
+    referral_stats = referral_service.get_teacher_referral_stats(current_user, request.host_url)
 
     return render_template('index.html',
                            courses=courses,
@@ -159,4 +161,5 @@ def teacher_dashboard():
                            this_week_sessions=this_week_sessions,
                            summary_metrics=summary_metrics,
                            pending_fees_count=pending_fees_count,
+                           referral_stats=referral_stats,
                            unapproved_teacher=False)

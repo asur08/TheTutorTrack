@@ -22,7 +22,7 @@ from app.models import (  # noqa: E402
     QuizAttempt, Homework, HomeworkStatus, ClassSession,  # noqa: F401
     Attendance, FeeLedger, SupportTicket, MigrationLog,  # noqa: F401
     StudyResource, study_resource_assignments, ParentInteraction,  # noqa: F401
-    AIGeneratedSet, GeneratedQuestion  # noqa: F401
+    AIGeneratedSet, GeneratedQuestion, TeacherReferral  # noqa: F401
 )
 from app.helpers import (  # noqa: E402
     is_safe_url, send_smart_email, send_report_email, send_reset_email, send_email_async,  # noqa: F401
