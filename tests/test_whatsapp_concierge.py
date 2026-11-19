@@ -52,8 +52,12 @@ def _make_student(db, batch_id, name, parent_phone, access_token=None):
 
 
 def _login_as(client, user):
+    from flask import g
+    g.pop('_login_user', None)
     with client.session_transaction() as sess:
+        sess.clear()
         sess["_user_id"] = str(user.id)
+        sess["_fresh"] = True
 
 
 def _signed_webhook_post(client, payload_dict, secret=TEST_SECRET, invalid_sig=False):
@@ -570,4 +574,224 @@ def test_send_student_access_link_unauthorized(client, monkeypatch, db):
         json={"student_id": student.id, "phone_number": "+919800000099"},
     )
     assert resp.status_code == 403
+
+
+def test_conversational_components_slash_commands(client, monkeypatch, db):
+    """WhatsApp slash commands (/attendance, /scores, /fees, /report, /menu) work smoothly."""
+    monkeypatch.setenv("GUPSHUP_WEBHOOK_SECRET", TEST_SECRET)
+    teacher = _make_teacher(db, "slash_teacher@test.com")
+    course = CourseClass(grade_level=10, subject="Biology", user_id=teacher.id)
+    db.session.add(course)
+    db.session.flush()
+
+    batch = Batch(name="Bio Batch 1", course_class_id=course.id)
+    db.session.add(batch)
+    db.session.flush()
+
+    student = _make_student(
+        db,
+        batch_id=batch.id,
+        name="Pooja Hegde",
+        parent_phone="+919988776655",
+        access_token="tok_pooja_999",
+    )
+    s1 = ClassSession(batch_id=batch.id, date=datetime.date(2026, 11, 15), label="Genetics")
+    db.session.add(s1)
+    db.session.flush()
+    att = Attendance(session_id=s1.id, student_id=student.id, is_present=True)
+    db.session.add(att)
+    db.session.commit()
+
+    captured_replies = []
+    from blueprints import whatsapp_api
+    monkeypatch.setattr(whatsapp_api, "_reply_whatsapp", lambda dest, text: captured_replies.append((dest, text)))
+
+    # 1. /attendance
+    resp = _signed_webhook_post(client, {
+        "type": "message",
+        "payload": {"source": "919988776655", "payload": {"text": "/attendance"}},
+    })
+    assert resp.status_code == 200
+    assert any("Attendance Summary for Pooja Hegde" in t[1] for t in captured_replies)
+
+    # 2. /scores
+    captured_replies.clear()
+    resp = _signed_webhook_post(client, {
+        "type": "message",
+        "payload": {"source": "919988776655", "payload": {"text": "/scores"}},
+    })
+    assert resp.status_code == 200
+    assert any("Recent Exam Scores" in t[1] or "No exam scores recorded" in t[1] for t in captured_replies)
+
+    # 3. /fees
+    captured_replies.clear()
+    resp = _signed_webhook_post(client, {
+        "type": "message",
+        "payload": {"source": "919988776655", "payload": {"text": "/fees"}},
+    })
+    assert resp.status_code == 200
+    assert any("Fee Status" in t[1] or "fully paid" in t[1] for t in captured_replies)
+
+    # 4. /report
+    captured_replies.clear()
+    resp = _signed_webhook_post(client, {
+        "type": "message",
+        "payload": {"source": "919988776655", "payload": {"text": "/report"}},
+    })
+    assert resp.status_code == 200
+    assert any("Monthly Academic Progress" in t[1] for t in captured_replies)
+
+    # 5. /menu
+    captured_replies.clear()
+    resp = _signed_webhook_post(client, {
+        "type": "message",
+        "payload": {"source": "919988776655", "payload": {"text": "/menu"}},
+    })
+    assert resp.status_code == 200
+    assert any("TutorTrack Parent Concierge" in t[1] for t in captured_replies)
+
+
+def test_conversational_components_ice_breakers(client, monkeypatch, db):
+    """WhatsApp ice breakers (Check Attendance, View Exam Scores, Check Fee Dues) trigger correct flows."""
+    monkeypatch.setenv("GUPSHUP_WEBHOOK_SECRET", TEST_SECRET)
+    teacher = _make_teacher(db, "ice_teacher@test.com")
+    course = CourseClass(grade_level=11, subject="Economics", user_id=teacher.id)
+    db.session.add(course)
+    db.session.flush()
+
+    batch = Batch(name="Econ Batch", course_class_id=course.id)
+    db.session.add(batch)
+    db.session.flush()
+
+    _make_student(
+        db,
+        batch_id=batch.id,
+        name="Arjun Kapoor",
+        parent_phone="+919123456780",
+        access_token="tok_arjun_888",
+    )
+    db.session.commit()
+
+    captured_replies = []
+    from blueprints import whatsapp_api
+    monkeypatch.setattr(whatsapp_api, "_reply_whatsapp", lambda dest, text: captured_replies.append((dest, text)))
+
+    # Ice Breaker 1: "Check Attendance"
+    resp = _signed_webhook_post(client, {
+        "type": "message",
+        "payload": {"source": "919123456780", "payload": {"text": "Check Attendance"}},
+    })
+    assert resp.status_code == 200
+    assert any("Attendance Summary for Arjun Kapoor" in t[1] for t in captured_replies)
+
+    # Ice Breaker 2: "View Exam Scores"
+    captured_replies.clear()
+    resp = _signed_webhook_post(client, {
+        "type": "message",
+        "payload": {"source": "919123456780", "payload": {"text": "View Exam Scores"}},
+    })
+    assert resp.status_code == 200
+    assert any("exam scores" in t[1].lower() for t in captured_replies)
+
+    # Ice Breaker 3: "Check Fee Dues"
+    captured_replies.clear()
+    resp = _signed_webhook_post(client, {
+        "type": "message",
+        "payload": {"source": "919123456780", "payload": {"text": "Check Fee Dues"}},
+    })
+    assert resp.status_code == 200
+    assert any("Fee Status" in t[1] or "fully paid" in t[1] for t in captured_replies)
+
+    # Ice Breaker 4: "Academic Progress & Menu"
+    captured_replies.clear()
+    resp = _signed_webhook_post(client, {
+        "type": "message",
+        "payload": {"source": "919123456780", "payload": {"text": "Academic Progress & Menu"}},
+    })
+    assert resp.status_code == 200
+    assert any("Monthly Academic Progress" in t[1] for t in captured_replies)
+
+
+def test_conversational_components_ask_and_unknown(client, monkeypatch, db):
+    """Bare /ask explains syntax, /ask <query> forwards to teacher, and unknown /command guides user."""
+    monkeypatch.setenv("GUPSHUP_WEBHOOK_SECRET", TEST_SECRET)
+    teacher = _make_teacher(db, "ask_teacher@test.com")
+    course = CourseClass(grade_level=9, subject="Science", user_id=teacher.id)
+    db.session.add(course)
+    db.session.flush()
+
+    batch = Batch(name="Sci Batch", course_class_id=course.id)
+    db.session.add(batch)
+    db.session.flush()
+
+    _make_student(
+        db,
+        batch_id=batch.id,
+        name="Tara Sutaria",
+        parent_phone="+919555444333",
+        access_token="tok_tara_777",
+    )
+    db.session.commit()
+
+    captured_replies = []
+    from blueprints import whatsapp_api
+    monkeypatch.setattr(whatsapp_api, "_reply_whatsapp", lambda dest, text: captured_replies.append((dest, text)))
+
+    # Bare /ask
+    resp = _signed_webhook_post(client, {
+        "type": "message",
+        "payload": {"source": "919555444333", "payload": {"text": "/ask"}},
+    })
+    assert resp.status_code == 200
+    assert any("To send a question to your instructor" in t[1] for t in captured_replies)
+
+    # /ask with actual question
+    captured_replies.clear()
+    resp = _signed_webhook_post(client, {
+        "type": "message",
+        "payload": {"source": "919555444333", "payload": {"text": "/ask When does the next term start?"}},
+    })
+    assert resp.status_code == 200
+    assert any("When does the next term start?" in t[1] for t in captured_replies)
+
+    # Unknown slash command
+    captured_replies.clear()
+    resp = _signed_webhook_post(client, {
+        "type": "message",
+        "payload": {"source": "919555444333", "payload": {"text": "/nonexistent_action"}},
+    })
+    assert resp.status_code == 200
+    assert any("Unknown command" in t[1] for t in captured_replies)
+
+
+def test_conversational_components_api(client, monkeypatch, db):
+    """Admin API endpoints for getting and setting conversational components."""
+    admin = User(
+        username="admin_wa@test.com",
+        display_name="Admin",
+        password_hash=generate_password_hash("pass1234"),
+        role="admin",
+        is_verified=True,
+        is_approved=True,
+    )
+    teacher = _make_teacher(db, "teacher_wa_comp@test.com")
+    db.session.add(admin)
+    db.session.commit()
+
+    # Teacher can GET components
+    _login_as(client, teacher)
+    get_resp = client.get("/api/whatsapp/conversational_components")
+    assert get_resp.status_code == 200
+    assert get_resp.get_json()["success"] is True
+
+    # Teacher cannot POST (configure) components - 403
+    post_resp = client.post("/api/whatsapp/conversational_components", json={})
+    assert post_resp.status_code == 403
+
+    # Admin can POST
+    _login_as(client, admin)
+    post_resp2 = client.post("/api/whatsapp/conversational_components", json={})
+    assert post_resp2.status_code == 200
+    assert post_resp2.get_json()["success"] is True
+
 

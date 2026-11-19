@@ -57,3 +57,47 @@ def test_mock_template_dispatch(monkeypatch):
     assert svc.send_document(
         "9846000000", "https://thetutortrack.com/reports/report_1.pdf", "Report_Rohan.pdf", "Monthly report"
     ) is True
+
+
+def test_conversational_automation_service(monkeypatch):
+    import pytest
+    from app.services.whatsapp_service import (
+        WhatsAppService,
+        DEFAULT_WHATSAPP_COMMANDS,
+        DEFAULT_WHATSAPP_ICE_BREAKERS,
+        validate_conversational_components,
+    )
+
+    monkeypatch.delenv("META_ACCESS_TOKEN", raising=False)
+    monkeypatch.delenv("WHATSAPP_ACCESS_TOKEN", raising=False)
+    monkeypatch.delenv("META_PHONE_NUMBER_ID", raising=False)
+    monkeypatch.delenv("WHATSAPP_PHONE_NUMBER_ID", raising=False)
+
+    svc = WhatsAppService()
+
+    # In mock / unconfigured mode
+    res = svc.get_conversational_automation()
+    assert res.get("mock") is True
+    assert "conversational_automation" in res
+    assert len(res["conversational_automation"]["prompts"]) == 4
+
+    conf_res = svc.configure_conversational_automation()
+    assert conf_res.get("success") is True
+    assert conf_res.get("mock") is True
+    assert len(conf_res["commands"]) == len(DEFAULT_WHATSAPP_COMMANDS)
+    assert len(conf_res["prompts"]) == len(DEFAULT_WHATSAPP_ICE_BREAKERS)
+
+    # Validation: prompts > 4 must raise ValueError
+    with pytest.raises(ValueError, match="maximum of 4 ice breakers"):
+        validate_conversational_components(prompts=["P1", "P2", "P3", "P4", "P5"])
+
+    # Validation: prompt > 80 chars must raise ValueError
+    with pytest.raises(ValueError, match="exceeds maximum 80 characters"):
+        validate_conversational_components(prompts=["A" * 81])
+
+    # Validation: command > 32 chars must raise ValueError
+    with pytest.raises(ValueError, match="must be between 1 and 32 characters"):
+        validate_conversational_components(
+            commands=[{"command_name": "a" * 33, "command_description": "desc"}]
+        )
+

@@ -44,6 +44,70 @@ GUPSHUP_TEMPLATE_MAP = {
     "exam_result_published": "fbbd6d00-4693-40e4-a0c0-6a88034ded2a",
 }
 
+DEFAULT_WHATSAPP_COMMANDS = [
+    {
+        "command_name": "attendance",
+        "command_description": "Check attendance percentage and recent class records",
+    },
+    {
+        "command_name": "scores",
+        "command_description": "View recent test marks, exams, and grades",
+    },
+    {
+        "command_name": "fees",
+        "command_description": "Check pending fee dues and get 1-click UPI pay link",
+    },
+    {
+        "command_name": "report",
+        "command_description": "View monthly academic progress card and roadmap",
+    },
+    {
+        "command_name": "ask",
+        "command_description": "Send a question or inquiry directly to your teacher",
+    },
+    {
+        "command_name": "menu",
+        "command_description": "Display the main concierge navigation menu and options",
+    },
+    {
+        "command_name": "help",
+        "command_description": "Show assistance on using TutorTrack WhatsApp features",
+    },
+]
+
+DEFAULT_WHATSAPP_ICE_BREAKERS = [
+    "Check Attendance",
+    "View Exam Scores",
+    "Check Fee Dues",
+    "Academic Progress & Menu",
+]
+
+
+def validate_conversational_components(commands: list = None, prompts: list = None) -> None:
+    """Validate WhatsApp Conversational Automation constraints according to Meta documentation."""
+    if prompts is not None:
+        if len(prompts) > 4:
+            raise ValueError(f"WhatsApp allows a maximum of 4 ice breakers/prompts, got {len(prompts)}.")
+        for p in prompts:
+            if not isinstance(p, str):
+                raise ValueError("Each prompt must be a string.")
+            if len(p) > 80:
+                raise ValueError(f"Prompt '{p[:20]}...' exceeds maximum 80 characters ({len(p)}).")
+
+    if commands is not None:
+        if len(commands) > 30:
+            raise ValueError(f"WhatsApp allows a maximum of 30 commands, got {len(commands)}.")
+        for c in commands:
+            if not isinstance(c, dict):
+                raise ValueError("Each command must be a dict with 'command_name' and 'command_description'.")
+            name = c.get("command_name", "").strip()
+            desc = c.get("command_description", "").strip()
+            if not name or len(name) > 32:
+                raise ValueError(f"Command name '{name}' must be between 1 and 32 characters.")
+            if not desc or len(desc) > 256:
+                raise ValueError(f"Command description for '{name}' must be between 1 and 256 characters.")
+
+
 
 class WhatsAppService:
     def __init__(self):
@@ -577,6 +641,112 @@ class WhatsAppService:
             params=[p_name, student_name, class_name, notice_text, next_session_str],
             fallback_text=fallback_text,
         )
+
+    def get_conversational_automation(
+        self,
+        phone_number_id: str = None,
+        access_token: str = None,
+    ) -> dict:
+        """
+        Fetch configured Conversational Components (commands & ice breakers)
+        from Meta Graph API.
+        """
+        pid = (
+            phone_number_id
+            or os.environ.get("META_PHONE_NUMBER_ID")
+            or os.environ.get("WHATSAPP_PHONE_NUMBER_ID")
+            or ""
+        ).strip()
+        token = (
+            access_token
+            or os.environ.get("META_WHATSAPP_ACCESS_TOKEN")
+            or os.environ.get("WHATSAPP_ACCESS_TOKEN")
+            or os.environ.get("META_ACCESS_TOKEN")
+            or ""
+        ).strip()
+
+        if not pid or not token:
+            logger.info("[MOCK CONVERSATIONAL COMPONENTS] Credentials missing; returning default specification.")
+            return {
+                "mock": True,
+                "conversational_automation": {
+                    "commands": DEFAULT_WHATSAPP_COMMANDS,
+                    "prompts": DEFAULT_WHATSAPP_ICE_BREAKERS,
+                },
+                "id": pid or "mock_phone_number_id",
+            }
+
+        url = f"https://graph.facebook.com/v22.0/{pid}?fields=conversational_automation"
+        req = urllib.request.Request(
+            url,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+            },
+            method="GET",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                return data
+        except Exception as e:
+            logger.error(f"Failed to fetch conversational automation from Meta: {e}")
+            return {"error": str(e), "success": False}
+
+    def configure_conversational_automation(
+        self,
+        phone_number_id: str = None,
+        access_token: str = None,
+        commands: list = None,
+        prompts: list = None,
+    ) -> dict:
+        """
+        Configure Conversational Components (commands & ice breakers) on a Meta phone number
+        via Meta Graph API.
+        """
+        pid = (
+            phone_number_id
+            or os.environ.get("META_PHONE_NUMBER_ID")
+            or os.environ.get("WHATSAPP_PHONE_NUMBER_ID")
+            or ""
+        ).strip()
+        token = (
+            access_token
+            or os.environ.get("META_WHATSAPP_ACCESS_TOKEN")
+            or os.environ.get("WHATSAPP_ACCESS_TOKEN")
+            or os.environ.get("META_ACCESS_TOKEN")
+            or ""
+        ).strip()
+
+        cmds = DEFAULT_WHATSAPP_COMMANDS if commands is None else commands
+        pts = DEFAULT_WHATSAPP_ICE_BREAKERS if prompts is None else prompts
+
+        validate_conversational_components(cmds, pts)
+
+        if not pid or not token:
+            logger.info(
+                f"[MOCK CONVERSATIONAL CONFIGURATION] Configured {len(cmds)} commands and {len(pts)} prompts."
+            )
+            return {"mock": True, "success": True, "commands": cmds, "prompts": pts}
+
+        url = f"https://graph.facebook.com/v22.0/{pid}/conversational_automation"
+        body = json.dumps({"commands": cmds, "prompts": pts}).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                return data
+        except Exception as e:
+            logger.error(f"Failed to configure conversational automation with Meta: {e}")
+            return {"error": str(e), "success": False}
 
 
 whatsapp_service = WhatsAppService()

@@ -600,10 +600,20 @@ def _handle_inbound_message(from_number: str, incoming_msg: str) -> None:
         return
 
     student = linked_students[0]
-    upper_msg = incoming_msg.strip().upper()
+    raw_msg = incoming_msg.strip()
+    upper_msg = raw_msg.upper()
+
+    # Normalize slash commands (e.g. /attendance, /scores, /ask <query>)
+    cmd_body = upper_msg[1:].strip() if upper_msg.startswith('/') else upper_msg
+    cmd_token = cmd_body.split()[0] if cmd_body else ""
 
     # 1. Menu & Help Options
-    if upper_msg in ('MENU', 'HELP', 'HI', 'HELLO', 'HEY', 'START', 'INFO', 'OPTIONS', '?') or not upper_msg:
+    if (
+        upper_msg in ('MENU', 'HELP', 'HI', 'HELLO', 'HEY', 'START', 'INFO', 'OPTIONS', '?')
+        or cmd_token in ('MENU', 'HELP', 'START', 'INFO', 'OPTIONS')
+        or upper_msg in ('HELP & MENU', 'CLASS MENU & HELP', 'MAIN MENU', 'OPTIONS & MENU')
+        or not upper_msg
+    ):
         batch_name = student.batch.name if student.batch else "Main Batch"
         subject = (
             student.batch.course_class.subject
@@ -612,18 +622,23 @@ def _handle_inbound_message(from_number: str, incoming_msg: str) -> None:
         )
         menu_text = (
             f"👋 Hello! TutorTrack Parent Concierge for *{student.name}* ({subject} — {batch_name}).\n\n"
-            f"Reply with a number or keyword:\n"
-            f"1️⃣ *ATTENDANCE* — Check attendance rate & recent classes\n"
-            f"2️⃣ *SCORES* — View recent test marks & grades\n"
-            f"3️⃣ *FEES* — Check fee dues & get 1-click UPI pay link\n"
-            f"4️⃣ *REPORT* — View monthly academic progress card\n"
-            f"5️⃣ *ASK <message>* — Send a query directly to your teacher"
+            f"Reply with a keyword or command:\n"
+            f"1️⃣ *ATTENDANCE* (/attendance) — Check attendance rate & recent classes\n"
+            f"2️⃣ *SCORES* (/scores) — View recent test marks & grades\n"
+            f"3️⃣ *FEES* (/fees) — Check fee dues & get 1-click UPI pay link\n"
+            f"4️⃣ *REPORT* (/report) — View monthly academic progress card\n"
+            f"5️⃣ *ASK <message>* (/ask) — Send a query directly to your teacher\n\n"
+            f"💡 *Tip:* Type */* in this chat anytime to view quick commands!"
         )
         _reply_whatsapp(from_number, menu_text)
         return
 
     # 2. Attendance Summary
-    elif upper_msg in ('1', 'ATTENDANCE', 'ATTEND', 'PRESENT', 'ABSENT'):
+    elif (
+        upper_msg in ('1', 'ATTENDANCE', 'ATTEND', 'PRESENT', 'ABSENT')
+        or cmd_token in ('1', 'ATTENDANCE', 'ATTEND', 'PRESENT', 'ABSENT')
+        or upper_msg in ('CHECK ATTENDANCE', 'ATTENDANCE SUMMARY', 'VIEW ATTENDANCE', 'MY ATTENDANCE')
+    ):
         total_sessions = ClassSession.query.filter_by(batch_id=student.batch_id).count()
         present_count = Attendance.query.filter_by(student_id=student.id, is_present=True).count()
         att_rate = round(present_count / total_sessions * 100) if total_sessions else 100
@@ -652,7 +667,11 @@ def _handle_inbound_message(from_number: str, incoming_msg: str) -> None:
         return
 
     # 3. Test & Exam Scores
-    elif upper_msg in ('2', 'SCORES', 'SCORE', 'MARKS', 'EXAM', 'EXAMS', 'TEST', 'TESTS'):
+    elif (
+        upper_msg in ('2', 'SCORES', 'SCORE', 'MARKS', 'EXAM', 'EXAMS', 'TEST', 'TESTS')
+        or cmd_token in ('2', 'SCORES', 'SCORE', 'MARKS', 'EXAM', 'EXAMS', 'TEST', 'TESTS')
+        or upper_msg in ('VIEW EXAM SCORES', 'VIEW EXAM MARKS', 'EXAM SCORES', 'CHECK SCORES', 'CHECK MARKS', 'MY SCORES')
+    ):
         exams = Exam.query.filter_by(batch_id=student.batch_id).order_by(Exam.date.desc()).limit(3).all()
         score_lines = []
         for e in exams:
@@ -679,7 +698,11 @@ def _handle_inbound_message(from_number: str, incoming_msg: str) -> None:
         return
 
     # 4. Fee Status & UPI Pay Link
-    elif upper_msg in ('3', 'FEES', 'FEE', 'PAY', 'DUE', 'BALANCE'):
+    elif (
+        upper_msg in ('3', 'FEES', 'FEE', 'PAY', 'DUE', 'BALANCE')
+        or cmd_token in ('3', 'FEES', 'FEE', 'PAY', 'DUE', 'BALANCE')
+        or upper_msg in ('CHECK FEE DUES', 'CHECK FEES', 'PAY FEES', 'FEE BALANCE', 'PAY TUITION FEES', 'FEE DUES')
+    ):
         unpaid_fees = FeeLedger.query.filter(
             FeeLedger.student_id == student.id,
             FeeLedger.status != 'confirmed'
@@ -724,7 +747,11 @@ def _handle_inbound_message(from_number: str, incoming_msg: str) -> None:
         return
 
     # 5. Monthly Report Card
-    elif upper_msg in ('4', 'REPORT', 'REPORTS', 'CARD', 'PROGRESS'):
+    elif (
+        upper_msg in ('4', 'REPORT', 'REPORTS', 'CARD', 'PROGRESS')
+        or cmd_token in ('4', 'REPORT', 'REPORTS', 'CARD', 'PROGRESS')
+        or upper_msg in ('ACADEMIC PROGRESS & MENU', 'VIEW REPORT CARD', 'PROGRESS REPORT', 'ACADEMIC PROGRESS', 'MONTHLY PROGRESS', 'REPORT CARD')
+    ):
         portal_link = (
             f"https://thetutortrack.com/portal/p/{student.access_token}"
             if student.access_token
@@ -740,13 +767,33 @@ def _handle_inbound_message(from_number: str, incoming_msg: str) -> None:
         _reply_whatsapp(from_number, resp_text)
         return
 
-    # 6. Ask Teacher / Conversational Inquiries
+    # 6. Bare Ask Prompt
+    elif upper_msg in ('5', 'ASK', 'QUESTION') or cmd_body in ('5', 'ASK', 'QUESTION'):
+        _reply_whatsapp(
+            from_number,
+            "💬 *Ask Teacher*\n\n"
+            "To send a question to your instructor, reply with:\n"
+            "*/ask <your message>* or *ASK <your message>*\n\n"
+            "Example: _/ask Will there be an extra revision class this weekend?_"
+        )
+        return
+
+    # 7. Ask Teacher / Conversational Inquiries
     else:
-        question_text = incoming_msg
+        question_text = raw_msg
         if upper_msg.startswith('5 '):
-            question_text = incoming_msg[2:].strip()
+            question_text = raw_msg[2:].strip()
         elif upper_msg.startswith('ASK '):
-            question_text = incoming_msg[4:].strip()
+            question_text = raw_msg[4:].strip()
+        elif upper_msg.startswith('/ASK '):
+            question_text = raw_msg[5:].strip()
+        elif upper_msg.startswith('/'):
+            _reply_whatsapp(
+                from_number,
+                f"Unknown command: *{raw_msg}*.\n\n"
+                f"Type */* in this chat to see available commands, or reply *MENU* to view all options."
+            )
+            return
 
         teacher = (
             student.batch.course_class.tutor
@@ -850,3 +897,38 @@ def whatsapp_webhook():
         _handle_inbound_message(from_number, incoming_msg)
 
     return jsonify({'status': 'ok'}), 200
+
+
+@bp.route('/api/whatsapp/conversational_components', methods=['GET'])
+@login_required
+def get_conversational_components():
+    """Retrieve configured WhatsApp Conversational Components (commands & ice breakers)."""
+    if current_user.role not in ('admin', 'teacher'):
+        return jsonify({'success': False, 'message': 'Unauthorized'}), 403
+
+    config_data = whatsapp_service.get_conversational_automation()
+    return jsonify({'success': True, 'data': config_data})
+
+
+@bp.route('/api/whatsapp/conversational_components', methods=['POST'])
+@login_required
+def configure_conversational_components():
+    """Configure WhatsApp Conversational Components on Meta phone number via API."""
+    if current_user.role != 'admin':
+        return jsonify({'success': False, 'message': 'Unauthorized. Admin access required.'}), 403
+
+    data = request.get_json(silent=True) or {}
+    commands = data.get('commands')
+    prompts = data.get('prompts')
+
+    try:
+        result = whatsapp_service.configure_conversational_automation(
+            commands=commands,
+            prompts=prompts,
+        )
+        return jsonify({'success': True, 'result': result})
+    except ValueError as e:
+        return jsonify({'success': False, 'message': str(e)}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'Failed to configure: {str(e)}'}), 500
+
