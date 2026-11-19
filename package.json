@@ -40,5 +40,8 @@
     "@tailwindcss/vite": "^4.2.4",
     "framer-motion": "^12.38.0",
     "tailwindcss": "^4.2.4"
+  },
+  "optionalDependencies": {
+    "@tailwindcss/oxide-linux-x64-gnu": "^4.3.5"
   }
 }
