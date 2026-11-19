@@ -2,7 +2,6 @@
 Unit and integration tests for Meta WhatsApp Cloud API (v25.0) Interactive List Message,
 Quick Main Menu Reply Button, and Stateful Parent Concierge Bot.
 """
-import datetime
 import hashlib
 import hmac
 import json
@@ -11,19 +10,14 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from app import (
-    User, CourseClass, Batch, StudentProfile, ClassSession,
-    Attendance, Exam, Score, FeeLedger, _generate_family_code
+    User, CourseClass, Batch, StudentProfile, _generate_family_code
 )
-from app.models.course import ClassSchedule
 from app.models.misc import ParentInteraction
 from app.services.whatsapp_service import (
     WhatsAppService,
     ParentConversationStateManager,
     parent_state_manager,
-    send_parent_concierge_menu,
-    send_with_menu_button,
     validate_interactive_list_constraints,
-    validate_interactive_reply_button_constraints,
 )
 from blueprints import whatsapp_api
 
@@ -165,7 +159,7 @@ def test_webhook_interactive_list_and_button_reply(client, monkeypatch, db):
     db.session.add(batch)
     db.session.flush()
 
-    student = _make_student(db, batch.id, "Aarav Sharma", "+919876543210")
+    _make_student(db, batch.id, "Aarav Sharma", "+919876543210")
     db.session.commit()
 
     captured_buttons = []
@@ -456,7 +450,7 @@ def test_switch_student_flow(client, monkeypatch, db):
     db.session.flush()
 
     phone = "+919899001122"
-    student1 = _make_student(db, batch1.id, "Ananya Roy", phone)
+    _make_student(db, batch1.id, "Ananya Roy", phone)
     student2 = _make_student(db, batch2.id, "Arya Roy", phone)
     db.session.commit()
 
