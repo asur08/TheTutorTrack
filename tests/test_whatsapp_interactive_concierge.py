@@ -663,3 +663,24 @@ def test_interactive_dispatch_falls_back_only_on_failure(client, monkeypatch, db
     whatsapp_api._send_with_menu_button("919844455566", "Attendance is 98%")
     assert len(captured_replies) == 1
     assert captured_replies[0][1] == "Attendance is 98%"
+
+
+def test_interactive_methods_return_false_without_meta_credentials(monkeypatch):
+    """Ensure Meta interactive senders return False (never mock True) when credentials are missing."""
+    monkeypatch.delenv("PHONE_NUMBER_ID", raising=False)
+    monkeypatch.delenv("META_PHONE_NUMBER_ID", raising=False)
+    monkeypatch.delenv("WHATSAPP_PHONE_NUMBER_ID", raising=False)
+    monkeypatch.delenv("META_ACCESS_TOKEN", raising=False)
+    monkeypatch.delenv("META_WHATSAPP_ACCESS_TOKEN", raising=False)
+    monkeypatch.delenv("WHATSAPP_ACCESS_TOKEN", raising=False)
+
+    svc = WhatsAppService()
+    # 1. send_parent_concierge_menu must return False
+    assert svc.send_parent_concierge_menu("+919876543210", "Aarav", "Class 10") is False
+
+    # 2. send_with_menu_button must return False
+    assert svc.send_with_menu_button("+919876543210", "Test text") is False
+
+    # 3. send_student_selection_list must return False
+    assert svc.send_student_selection_list("+919876543210", []) is False
+

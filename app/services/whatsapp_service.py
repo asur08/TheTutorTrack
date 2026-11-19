@@ -227,7 +227,8 @@ class WhatsAppService:
         if not pid or not token:
             return False
 
-        url = f"https://graph.facebook.com/v25.0/{pid}/messages"
+        api_version = (os.environ.get("META_API_VERSION") or "v22.0").strip()
+        url = f"https://graph.facebook.com/{api_version}/{pid}/messages"
         payload = {
             "messaging_product": "whatsapp",
             "recipient_type": "individual",
@@ -1064,12 +1065,13 @@ class WhatsAppService:
         ).strip()
 
         if not pid or not token:
-            logger.info(
-                f"[MOCK META INTERACTIVE LIST v25.0] To: {clean_dest} | Payload: {json.dumps(payload)}"
+            logger.warning(
+                f"Meta Cloud API credentials missing (PHONE_NUMBER_ID / META_ACCESS_TOKEN); cannot send interactive list to {clean_dest}."
             )
-            return True
+            return False
 
-        url = f"https://graph.facebook.com/v25.0/{pid}/messages"
+        api_version = (os.environ.get("META_API_VERSION") or "v22.0").strip()
+        url = f"https://graph.facebook.com/{api_version}/{pid}/messages"
         body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
             url,
@@ -1152,12 +1154,13 @@ class WhatsAppService:
         ).strip()
 
         if not pid or not token:
-            logger.info(
-                f"[MOCK META BUTTON REPLY v25.0] To: {clean_dest} | Text: {body_text}"
+            logger.warning(
+                f"Meta Cloud API credentials missing (PHONE_NUMBER_ID / META_ACCESS_TOKEN); cannot send interactive button reply to {clean_dest}."
             )
-            return True
+            return False
 
-        url = f"https://graph.facebook.com/v25.0/{pid}/messages"
+        api_version = (os.environ.get("META_API_VERSION") or "v22.0").strip()
+        url = f"https://graph.facebook.com/{api_version}/{pid}/messages"
         body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
             url,
@@ -1268,12 +1271,13 @@ class WhatsAppService:
         ).strip()
 
         if not pid or not token:
-            logger.info(
-                f"[MOCK META STUDENT SWITCH LIST v25.0] To: {clean_dest} | Payload: {json.dumps(payload)}"
+            logger.warning(
+                f"Meta Cloud API credentials missing (PHONE_NUMBER_ID / META_ACCESS_TOKEN); cannot send interactive student list to {clean_dest}."
             )
-            return True
+            return False
 
-        url = f"https://graph.facebook.com/v25.0/{pid}/messages"
+        api_version = (os.environ.get("META_API_VERSION") or "v22.0").strip()
+        url = f"https://graph.facebook.com/{api_version}/{pid}/messages"
         body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
             url,
