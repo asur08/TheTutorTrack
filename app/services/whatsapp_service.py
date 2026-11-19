@@ -19,9 +19,11 @@ Templates configured for Meta WhatsApp Business:
 import json
 import logging
 import os
+import threading
+import time
 import urllib.parse
 import urllib.request
-from typing import List
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +110,71 @@ def validate_conversational_components(commands: list = None, prompts: list = No
                 raise ValueError(f"Command description for '{name}' must be between 1 and 256 characters.")
 
 
+def validate_interactive_list_constraints(
+    sections: list,
+    button_text: str,
+    header_text: str = "",
+    footer_text: str = "",
+) -> None:
+    """Validate Meta WhatsApp Cloud API constraints for Interactive List Messages:
+    - CTA button: <= 20 chars
+    - Header text: <= 60 chars
+    - Footer text: <= 60 chars
+    - Section titles: <= 24 chars
+    - Row titles: <= 24 chars
+    - Row descriptions: <= 72 chars
+    - Max 10 rows total across all sections
+    """
+    if len(button_text) > 20:
+        raise ValueError(f"Action button text '{button_text}' exceeds 20 characters ({len(button_text)}).")
+    if header_text and len(header_text) > 60:
+        raise ValueError(f"Header text '{header_text}' exceeds 60 characters ({len(header_text)}).")
+    if footer_text and len(footer_text) > 60:
+        raise ValueError(f"Footer text '{footer_text}' exceeds 60 characters ({len(footer_text)}).")
+
+    total_rows = 0
+    for s_idx, sec in enumerate(sections):
+        title = sec.get("title", "")
+        if len(title) > 24:
+            raise ValueError(f"Section {s_idx + 1} title '{title}' exceeds 24 characters ({len(title)}).")
+        rows = sec.get("rows", [])
+        total_rows += len(rows)
+        for r_idx, row in enumerate(rows):
+            r_title = row.get("title", "")
+            r_desc = row.get("description", "")
+            if len(r_title) > 24:
+                raise ValueError(
+                    f"Row '{r_title}' in section '{title}' exceeds 24 characters ({len(r_title)})."
+                )
+            if r_desc and len(r_desc) > 72:
+                raise ValueError(
+                    f"Row description '{r_desc[:25]}...' in row '{r_title}' exceeds 72 characters ({len(r_desc)})."
+                )
+    if total_rows > 10:
+        raise ValueError(f"Interactive List allows a maximum of 10 rows total, got {total_rows}.")
+
+
+def validate_interactive_reply_button_constraints(buttons: list, body_text: str = "") -> None:
+    """Validate Meta WhatsApp Cloud API constraints for Interactive Reply Button Messages:
+    - Up to 3 buttons
+    - Button title: <= 20 chars
+    - Button ID: <= 256 chars
+    - Body text: <= 1024 chars
+    """
+    if len(buttons) > 3:
+        raise ValueError(f"Reply button message allows maximum 3 buttons, got {len(buttons)}.")
+    if body_text and len(body_text) > 1024:
+        raise ValueError(f"Body text exceeds 1024 characters ({len(body_text)}).")
+    for btn in buttons:
+        reply = btn.get("reply", {})
+        title = reply.get("title", "")
+        b_id = reply.get("id", "")
+        if len(title) > 20:
+            raise ValueError(f"Button title '{title}' exceeds 20 characters ({len(title)}).")
+        if len(b_id) > 256:
+            raise ValueError(f"Button id '{b_id}' exceeds 256 characters ({len(b_id)}).")
+
+
 
 class WhatsAppService:
     def __init__(self):
@@ -141,11 +208,68 @@ class WhatsAppService:
             cleaned = "91" + cleaned
         return cleaned
 
+    def send_meta_text(self, to_number: str, message: str) -> bool:
+        """Send free-form text message directly via Meta WhatsApp Cloud API (v25.0)."""
+        clean_dest = self.clean_phone(to_number)
+        pid = (
+            os.environ.get("PHONE_NUMBER_ID")
+            or os.environ.get("META_PHONE_NUMBER_ID")
+            or os.environ.get("WHATSAPP_PHONE_NUMBER_ID")
+            or ""
+        ).strip()
+        token = (
+            os.environ.get("META_ACCESS_TOKEN")
+            or os.environ.get("META_WHATSAPP_ACCESS_TOKEN")
+            or os.environ.get("WHATSAPP_ACCESS_TOKEN")
+            or ""
+        ).strip()
+
+        if not pid or not token:
+            return False
+
+        url = f"https://graph.facebook.com/v25.0/{pid}/messages"
+        payload = {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": clean_dest,
+            "type": "text",
+            "text": {
+                "preview_url": False,
+                "body": message,
+            },
+        }
+        body = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                resp_data = resp.read().decode("utf-8")
+                logger.info(f"Meta text message sent to {clean_dest}: {resp_data}")
+                return True
+        except Exception as e:
+            logger.error(f"Failed to send Meta text message to {clean_dest}: {e}")
+            return False
+
     def send_text(self, to_number: str, message: str) -> bool:
         """
-        Send a free-form session message (only valid within a 24-hour customer window).
+        Send a free-form session message via Meta Cloud API or Gupshup fallback.
         """
         clean_dest = self.clean_phone(to_number)
+        provider = os.environ.get("WHATSAPP_PROVIDER", "meta").lower().strip()
+
+        # If Meta is the primary provider or Meta credentials exist, attempt Meta first
+        if provider == "meta" or os.environ.get("META_ACCESS_TOKEN"):
+            if self.send_meta_text(clean_dest, message):
+                return True
+
+        # Fallback to Gupshup
         if not self.is_configured:
             logger.info(f"[MOCK WHATSAPP TEXT] To: {clean_dest} | Message: {message}")
             return True
@@ -794,5 +918,495 @@ class WhatsAppService:
             logger.error(f"Failed to configure conversational automation with Meta: {e}")
             return {"error": str(e), "success": False}
 
+    # ---------------------------------------------------------------------------
+    # Meta WhatsApp Cloud API v25.0 Interactive List & Reply Button Helpers
+    # ---------------------------------------------------------------------------
 
+    def build_parent_concierge_menu_payload(
+        self,
+        to_phone: str,
+        student_name: str,
+        batch_name: str,
+        has_multiple_students: bool = False,
+    ) -> dict:
+        """Build the JSON payload for Meta WhatsApp Cloud API v25.0 Interactive List Menu."""
+        clean_dest = self.clean_phone(to_phone)
+        header_text = "TutorTrack Parent Concierge"
+        body_text = f"👋 Hello! Viewing records for *{student_name}* ({batch_name}).\n\nTap below to choose an option:"
+        footer_text = "TheTutorTrack • Tracking Simplified"
+        button_text = "Select an Option"
+
+        sections = [
+            {
+                "title": "Academic Tracking",
+                "rows": [
+                    {
+                        "id": "cmd_attendance",
+                        "title": "Attendance",
+                        "description": "Check attendance rate & recent classes",
+                    },
+                    {
+                        "id": "cmd_scores",
+                        "title": "Test Scores",
+                        "description": "View recent test marks & grades",
+                    },
+                    {
+                        "id": "cmd_report",
+                        "title": "Progress Report",
+                        "description": "View monthly academic progress card",
+                    },
+                ],
+            },
+            {
+                "title": "Schedule & Leave",
+                "rows": [
+                    {
+                        "id": "cmd_schedule",
+                        "title": "Class Schedule",
+                        "description": "Next class timing, holidays & extra sessions",
+                    },
+                    {
+                        "id": "cmd_leave",
+                        "title": "Report Absence",
+                        "description": "Inform teacher in advance of a leave",
+                    },
+                ],
+            },
+            {
+                "title": "Fees & Support",
+                "rows": [
+                    {
+                        "id": "cmd_fees",
+                        "title": "Fee Dues & UPI Pay",
+                        "description": "Check pending dues & 1-click UPI pay link",
+                    },
+                    {
+                        "id": "cmd_ask",
+                        "title": "Ask the Teacher",
+                        "description": "Send a direct message to your teacher",
+                    },
+                ],
+            },
+        ]
+
+        if has_multiple_students:
+            sections[2]["rows"].append({
+                "id": "cmd_switch_student",
+                "title": "Switch Student",
+                "description": "Change active child or subject batch",
+            })
+
+        validate_interactive_list_constraints(
+            sections=sections,
+            button_text=button_text,
+            header_text=header_text,
+            footer_text=footer_text,
+        )
+
+        return {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": clean_dest,
+            "type": "interactive",
+            "interactive": {
+                "type": "list",
+                "header": {
+                    "type": "text",
+                    "text": header_text,
+                },
+                "body": {
+                    "text": body_text,
+                },
+                "footer": {
+                    "text": footer_text,
+                },
+                "action": {
+                    "button": button_text,
+                    "sections": sections,
+                },
+            },
+        }
+
+    def send_parent_concierge_menu(
+        self,
+        to_phone: str,
+        student_name: str,
+        batch_name: str,
+        has_multiple_students: bool = False,
+        phone_number_id: str = None,
+        access_token: str = None,
+    ) -> bool:
+        """
+        Sends Meta WhatsApp Cloud API (v25.0) Interactive List Message for Parent Concierge.
+        Endpoint: POST https://graph.facebook.com/v25.0/{PHONE_NUMBER_ID}/messages
+        """
+        clean_dest = self.clean_phone(to_phone)
+        payload = self.build_parent_concierge_menu_payload(
+            to_phone=to_phone,
+            student_name=student_name,
+            batch_name=batch_name,
+            has_multiple_students=has_multiple_students,
+        )
+
+        pid = (
+            phone_number_id
+            or os.environ.get("PHONE_NUMBER_ID")
+            or os.environ.get("META_PHONE_NUMBER_ID")
+            or os.environ.get("WHATSAPP_PHONE_NUMBER_ID")
+            or ""
+        ).strip()
+        token = (
+            access_token
+            or os.environ.get("META_ACCESS_TOKEN")
+            or os.environ.get("META_WHATSAPP_ACCESS_TOKEN")
+            or os.environ.get("WHATSAPP_ACCESS_TOKEN")
+            or ""
+        ).strip()
+
+        if not pid or not token:
+            logger.info(
+                f"[MOCK META INTERACTIVE LIST v25.0] To: {clean_dest} | Payload: {json.dumps(payload)}"
+            )
+            return True
+
+        url = f"https://graph.facebook.com/v25.0/{pid}/messages"
+        body = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                resp_data = resp.read().decode("utf-8")
+                logger.info(f"Meta interactive list sent to {clean_dest}: {resp_data}")
+                return True
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="replace") if hasattr(e, "read") else ""
+            logger.error(f"Failed to send Meta interactive list to {clean_dest}: HTTP {e.code} - {err_body}")
+            return False
+        except Exception as e:
+            logger.error(f"Failed to send Meta interactive list to {clean_dest}: {e}")
+            return False
+
+    def build_with_menu_button_payload(self, to_phone: str, body_text: str) -> dict:
+        """Build the JSON payload for Meta Interactive Reply Button Message containing 'Main Menu'."""
+        clean_dest = self.clean_phone(to_phone)
+        buttons = [
+            {
+                "type": "reply",
+                "reply": {
+                    "id": "cmd_menu",
+                    "title": "Main Menu",
+                },
+            }
+        ]
+        validate_interactive_reply_button_constraints(buttons=buttons, body_text=body_text)
+        return {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": clean_dest,
+            "type": "interactive",
+            "interactive": {
+                "type": "button",
+                "body": {
+                    "text": body_text,
+                },
+                "action": {
+                    "buttons": buttons,
+                },
+            },
+        }
+
+    def send_with_menu_button(
+        self,
+        to_phone: str,
+        body_text: str,
+        phone_number_id: str = None,
+        access_token: str = None,
+    ) -> bool:
+        """
+        Sends Meta WhatsApp Cloud API (v25.0) Interactive Reply Button Message with single 'Main Menu' button.
+        Endpoint: POST https://graph.facebook.com/v25.0/{PHONE_NUMBER_ID}/messages
+        """
+        clean_dest = self.clean_phone(to_phone)
+        payload = self.build_with_menu_button_payload(to_phone=to_phone, body_text=body_text)
+
+        pid = (
+            phone_number_id
+            or os.environ.get("PHONE_NUMBER_ID")
+            or os.environ.get("META_PHONE_NUMBER_ID")
+            or os.environ.get("WHATSAPP_PHONE_NUMBER_ID")
+            or ""
+        ).strip()
+        token = (
+            access_token
+            or os.environ.get("META_ACCESS_TOKEN")
+            or os.environ.get("META_WHATSAPP_ACCESS_TOKEN")
+            or os.environ.get("WHATSAPP_ACCESS_TOKEN")
+            or ""
+        ).strip()
+
+        if not pid or not token:
+            logger.info(
+                f"[MOCK META BUTTON REPLY v25.0] To: {clean_dest} | Text: {body_text}"
+            )
+            return True
+
+        url = f"https://graph.facebook.com/v25.0/{pid}/messages"
+        body = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                resp_data = resp.read().decode("utf-8")
+                logger.info(f"Meta button reply sent to {clean_dest}: {resp_data}")
+                return True
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="replace") if hasattr(e, "read") else ""
+            logger.error(f"Failed to send Meta button reply to {clean_dest}: HTTP {e.code} - {err_body}")
+            return False
+        except Exception as e:
+            logger.error(f"Failed to send Meta button reply to {clean_dest}: {e}")
+            return False
+
+    def build_student_selection_list_payload(
+        self,
+        to_phone: str,
+        students: list,
+    ) -> dict:
+        """Build the JSON payload for Meta Interactive List Message to select/switch student."""
+        clean_dest = self.clean_phone(to_phone)
+        rows = []
+        for s in students[:10]:
+            s_name = getattr(s, "name", "Student")[:24]
+            batch = getattr(s, "batch", None)
+            batch_name = getattr(batch, "name", "Main") if batch else "Main"
+            course_class = getattr(batch, "course_class", None) if batch else None
+            subject = getattr(course_class, "subject", "Class") if course_class else "Class"
+            desc = f"{subject} ({batch_name})"[:72]
+            rows.append({
+                "id": f"select_student_{s.id}",
+                "title": s_name,
+                "description": desc,
+            })
+
+        sections = [
+            {
+                "title": "Your Children",
+                "rows": rows,
+            }
+        ]
+        button_text = "Select Student"
+        header_text = "Switch Student"
+        body_text = "Please choose which student or class batch you would like to view:"
+
+        validate_interactive_list_constraints(
+            sections=sections,
+            button_text=button_text,
+            header_text=header_text,
+        )
+
+        return {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": clean_dest,
+            "type": "interactive",
+            "interactive": {
+                "type": "list",
+                "header": {
+                    "type": "text",
+                    "text": header_text,
+                },
+                "body": {
+                    "text": body_text,
+                },
+                "action": {
+                    "button": button_text,
+                    "sections": sections,
+                },
+            },
+        }
+
+    def send_student_selection_list(
+        self,
+        to_phone: str,
+        students: list,
+        phone_number_id: str = None,
+        access_token: str = None,
+    ) -> bool:
+        """
+        Sends Meta WhatsApp Cloud API (v25.0) Interactive List Message to switch active child.
+        """
+        clean_dest = self.clean_phone(to_phone)
+        payload = self.build_student_selection_list_payload(to_phone=to_phone, students=students)
+
+        pid = (
+            phone_number_id
+            or os.environ.get("PHONE_NUMBER_ID")
+            or os.environ.get("META_PHONE_NUMBER_ID")
+            or os.environ.get("WHATSAPP_PHONE_NUMBER_ID")
+            or ""
+        ).strip()
+        token = (
+            access_token
+            or os.environ.get("META_ACCESS_TOKEN")
+            or os.environ.get("META_WHATSAPP_ACCESS_TOKEN")
+            or os.environ.get("WHATSAPP_ACCESS_TOKEN")
+            or ""
+        ).strip()
+
+        if not pid or not token:
+            logger.info(
+                f"[MOCK META STUDENT SWITCH LIST v25.0] To: {clean_dest} | Payload: {json.dumps(payload)}"
+            )
+            return True
+
+        url = f"https://graph.facebook.com/v25.0/{pid}/messages"
+        body = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                resp_data = resp.read().decode("utf-8")
+                logger.info(f"Meta student switch list sent to {clean_dest}: {resp_data}")
+                return True
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="replace") if hasattr(e, "read") else ""
+            logger.error(f"Failed to send Meta student switch list to {clean_dest}: HTTP {e.code} - {err_body}")
+            return False
+        except Exception as e:
+            logger.error(f"Failed to send Meta student switch list to {clean_dest}: {e}")
+            return False
+
+
+class ParentConversationStateManager:
+    """
+    Thread-safe in-memory conversation state manager with 15-minute TTL keyed by parent wa_id.
+    Manages states: IDLE, AWAITING_TEACHER_QUERY, AWAITING_LEAVE_REASON, and active_student_id.
+    """
+
+    STATE_IDLE = "IDLE"
+    STATE_AWAITING_TEACHER_QUERY = "AWAITING_TEACHER_QUERY"
+    STATE_AWAITING_LEAVE_REASON = "AWAITING_LEAVE_REASON"
+
+    def __init__(self, ttl_seconds: int = 900):  # 15 minutes default
+        self.ttl_seconds = ttl_seconds
+        self._states: Dict[str, dict] = {}
+        self._lock = threading.Lock()
+
+    def _normalize_key(self, wa_id: str) -> str:
+        clean = "".join(filter(str.isdigit, str(wa_id)))
+        return clean or str(wa_id).strip()
+
+    def get_session(self, wa_id: str) -> dict:
+        key = self._normalize_key(wa_id)
+        with self._lock:
+            session = self._states.get(key)
+            if not session:
+                return {
+                    "state": self.STATE_IDLE,
+                    "active_student_id": None,
+                    "updated_at": time.time(),
+                }
+            if time.time() - session.get("updated_at", 0) > self.ttl_seconds:
+                # Expired: reset state to IDLE while keeping session container
+                session["state"] = self.STATE_IDLE
+                session["updated_at"] = time.time()
+            return dict(session)
+
+    def get_state(self, wa_id: str) -> str:
+        return self.get_session(wa_id).get("state", self.STATE_IDLE)
+
+    def get_active_student_id(self, wa_id: str) -> Optional[int]:
+        return self.get_session(wa_id).get("active_student_id")
+
+    def set_state(self, wa_id: str, state: str, active_student_id: Optional[int] = None) -> None:
+        key = self._normalize_key(wa_id)
+        with self._lock:
+            session = self._states.setdefault(
+                key,
+                {
+                    "state": self.STATE_IDLE,
+                    "active_student_id": None,
+                    "updated_at": time.time(),
+                },
+            )
+            session["state"] = state
+            if active_student_id is not None:
+                session["active_student_id"] = active_student_id
+            session["updated_at"] = time.time()
+
+    def set_active_student_id(self, wa_id: str, student_id: int) -> None:
+        key = self._normalize_key(wa_id)
+        with self._lock:
+            session = self._states.setdefault(
+                key,
+                {
+                    "state": self.STATE_IDLE,
+                    "active_student_id": None,
+                    "updated_at": time.time(),
+                },
+            )
+            session["active_student_id"] = student_id
+            session["updated_at"] = time.time()
+
+    def reset(self, wa_id: str) -> None:
+        key = self._normalize_key(wa_id)
+        with self._lock:
+            if key in self._states:
+                self._states[key]["state"] = self.STATE_IDLE
+                self._states[key]["updated_at"] = time.time()
+
+    def clear(self) -> None:
+        with self._lock:
+            self._states.clear()
+
+
+parent_state_manager = ParentConversationStateManager()
 whatsapp_service = WhatsAppService()
+
+
+def send_parent_concierge_menu(
+    to_phone: str,
+    student_name: str,
+    batch_name: str,
+    has_multiple_students: bool = False,
+    **kwargs,
+) -> bool:
+    """Module-level helper to send Meta v25.0 Interactive List Concierge Menu."""
+    return whatsapp_service.send_parent_concierge_menu(
+        to_phone=to_phone,
+        student_name=student_name,
+        batch_name=batch_name,
+        has_multiple_students=has_multiple_students,
+        **kwargs,
+    )
+
+
+def send_with_menu_button(to_phone: str, body_text: str, **kwargs) -> bool:
+    """Module-level helper to send response with quick Main Menu reply button."""
+    return whatsapp_service.send_with_menu_button(to_phone=to_phone, body_text=body_text, **kwargs)
+
+
+def send_student_selection_list(to_phone: str, students: list, **kwargs) -> bool:
+    """Module-level helper to send interactive list of students to switch active child."""
+    return whatsapp_service.send_student_selection_list(to_phone=to_phone, students=students, **kwargs)

@@ -140,8 +140,15 @@ def test_gupshup_webhook_concierge_menu(client, monkeypatch, db):
     assert "REPORT" in text
     assert "ASK" in text
 
-    # Also verify modern Meta WhatsApp Cloud API / Gupshup Enterprise payload format
-    captured_replies.clear()
+    # Also verify modern Meta WhatsApp Cloud API payload format sends interactive concierge menu
+    captured_menus = []
+    monkeypatch.setattr(
+        whatsapp_api.whatsapp_service,
+        "send_parent_concierge_menu",
+        lambda to_phone, student_name, batch_name, has_multiple_students=False, **kwargs: captured_menus.append(
+            (to_phone, student_name)
+        ) or True
+    )
     meta_payload = {
         "object": "whatsapp_business_account",
         "entry": [{
@@ -163,11 +170,10 @@ def test_gupshup_webhook_concierge_menu(client, monkeypatch, db):
     }
     resp2 = _signed_webhook_post(client, meta_payload)
     assert resp2.status_code == 200
-    assert len(captured_replies) == 1
-    dest2, text2 = captured_replies[0]
-    assert dest2 == "919876543210"
-    assert "Rohan Verma" in text2
-    assert "ATTENDANCE" in text2
+    assert len(captured_menus) == 1
+    dest2, name2 = captured_menus[0]
+    assert "9876543210" in dest2
+    assert name2 == "Rohan Verma"
 
 
 def test_gupshup_webhook_attendance_query(client, monkeypatch, db):

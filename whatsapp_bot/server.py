@@ -56,10 +56,11 @@ def verify_meta_signature(raw_body: bytes, signature_header: Optional[str]) -> b
 def generate_concierge_reply(incoming_text: str, sender_number: str) -> str:
     """Generate smart concierge response for inbound commands."""
     raw = incoming_text.strip()
-    upper = raw.upper()
+    clean_raw = raw.replace("*", "").replace("_", "").replace("~", "").strip()
+    upper = clean_raw.upper()
     cmd = upper.lstrip("/").split()[0] if upper.lstrip("/") else ""
 
-    if cmd in ("MENU", "HELP", "HI", "HELLO", "START", "HEY") or not raw:
+    if cmd in ("MENU", "HELP", "HI", "HELLO", "START", "HEY", "", "?", "COMMANDS", "OPTIONS") or not clean_raw:
         return (
             "👋 Hello! Welcome to *The Tutor Track* AI Concierge.\n\n"
             "Quick commands you can type:\n"
@@ -113,7 +114,7 @@ def generate_concierge_reply(incoming_text: str, sender_number: str) -> str:
         return (
             f"👋 Hello! TutorTrack received your message:\n"
             f"\"{raw}\"\n\n"
-            f"💡 Reply *MENU* to view options or type */* to see available commands."
+            f"💡 Reply *MENU* to view all available options."
         )
 
 

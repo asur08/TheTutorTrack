@@ -13,9 +13,17 @@ import urllib.request
 from app import db, User, CourseClass, Batch, Student, StudentProfile, ClassSession, Attendance, Exam, Score, FeeLedger
 from app.models.student import WhatsAppOnboardingState
 from app.models.misc import ParentInteraction
+from app.models.course import ClassSchedule
 from app.helpers import safe_commit
 from app.services import DataScopingService
-from app.services.whatsapp_service import whatsapp_service
+from app.services.whatsapp_service import (
+    whatsapp_service,
+    parent_state_manager,
+    ParentConversationStateManager,
+    send_parent_concierge_menu,
+    send_with_menu_button,
+    send_student_selection_list,
+)
 from services.enrollment_service import create_whatsapp_student_profile
 
 bp = Blueprint('whatsapp_api', __name__)
@@ -468,22 +476,30 @@ def bulk_invite_parents():
     return jsonify({'success': True, 'message': f'Extracted and sent invites to {sent_count} unique valid phone numbers!'})
 
 def _verify_gupshup_signature(payload_bytes: bytes) -> bool:
-    """Verify Gupshup webhook signature using HMAC-SHA256."""
-    webhook_secret = os.environ.get('GUPSHUP_WEBHOOK_SECRET', '')
-    if not webhook_secret:
-        current_app.logger.warning("GUPSHUP_WEBHOOK_SECRET is not configured; skipping signature verification.")
+    """Verify webhook signature using HMAC-SHA256 (supports GUPSHUP_WEBHOOK_SECRET and META_APP_SECRET)."""
+    gupshup_secret = os.environ.get('GUPSHUP_WEBHOOK_SECRET', '').strip()
+    meta_secret = os.environ.get('META_APP_SECRET', '').strip()
+
+    if not gupshup_secret and not meta_secret:
+        current_app.logger.warning("Neither GUPSHUP_WEBHOOK_SECRET nor META_APP_SECRET configured; skipping signature verification.")
         return True
 
     received_sig = request.headers.get('x-hub-signature-256', '')
     if not received_sig:
         return False
 
-    expected_sig = 'sha256=' + hmac.new(
-        webhook_secret.encode('utf-8'),
-        payload_bytes,
-        hashlib.sha256
-    ).hexdigest()
-    return hmac.compare_digest(received_sig, expected_sig)
+    for secret in (gupshup_secret, meta_secret):
+        if not secret:
+            continue
+        expected_sig = 'sha256=' + hmac.new(
+            secret.encode('utf-8'),
+            payload_bytes,
+            hashlib.sha256
+        ).hexdigest()
+        if hmac.compare_digest(received_sig, expected_sig):
+            return True
+
+    return False
 
 
 def _reply_whatsapp(to_number: str, text: str) -> None:
@@ -492,7 +508,67 @@ def _reply_whatsapp(to_number: str, text: str) -> None:
     _send_whatsapp_message(formatted, text)
 
 
-def _handle_inbound_message(from_number: str, incoming_msg: str) -> None:
+def _send_with_menu_button(to_number: str, body_text: str, is_gupshup: bool = False) -> bool:
+    """Send result response with quick Main Menu reply button, falling back to plain text."""
+    if is_gupshup:
+        return _reply_whatsapp(to_number, body_text)
+    success = whatsapp_service.send_with_menu_button(to_phone=to_number, body_text=body_text)
+    if success:
+        return True
+    return _reply_whatsapp(to_number, body_text)
+
+
+def _send_concierge_menu(
+    to_number: str,
+    student,
+    batch_name: str,
+    has_multiple_students: bool = False,
+    is_gupshup: bool = False,
+) -> bool:
+    """Send the Meta v25.0 Interactive List Concierge Menu with text menu fallback."""
+    subject = (
+        student.batch.course_class.subject
+        if (student.batch and student.batch.course_class)
+        else "Class"
+    )
+    menu_text = (
+        f"👋 Hello! TutorTrack Parent Concierge for *{student.name}* ({subject} — {batch_name}).\n\n"
+        f"Reply with a keyword or number to choose an option:\n"
+        f"1️⃣ *ATTENDANCE* (/attendance) — Check attendance rate & recent classes\n"
+        f"2️⃣ *SCORES* (/scores) — View recent test marks & grades\n"
+        f"3️⃣ *FEES* (/fees) — Check fee dues & get 1-click UPI pay link\n"
+        f"4️⃣ *REPORT* (/report) — View monthly academic progress card\n"
+        f"5️⃣ *ASK* (/ask) — Send a direct message to your teacher\n"
+        f"6️⃣ *SCHEDULE* (/schedule) — Next class timing, holidays & extra sessions\n"
+        f"7️⃣ *LEAVE* (/leave) — Inform teacher in advance of a leave"
+    )
+    if has_multiple_students:
+        menu_text += "\n8️⃣ *SWITCH* (/switch) — Change active child or subject batch"
+    menu_text += "\n\n💡 *Tip:* Reply *MENU* anytime to view this menu."
+
+    if is_gupshup:
+        return _reply_whatsapp(to_number, menu_text)
+
+    # 1. Primary for Meta Cloud API: Send Meta WhatsApp Cloud API v25.0 Interactive List Message
+    success = whatsapp_service.send_parent_concierge_menu(
+        to_phone=to_number,
+        student_name=student.name,
+        batch_name=batch_name,
+        has_multiple_students=has_multiple_students,
+    )
+    if success:
+        return True
+
+    # 2. Fallback: Only send numbered text menu if interactive list dispatch failed
+    return _reply_whatsapp(to_number, menu_text)
+
+
+def _handle_inbound_message(
+    from_number: str,
+    incoming_msg: str,
+    interactive_id: str = None,
+    is_gupshup: bool = False,
+) -> None:
     """Process a single inbound WhatsApp message for onboarding or concierge."""
     clean_digits = "".join(filter(str.isdigit, from_number))
     ten_digit = clean_digits[-10:] if len(clean_digits) >= 10 else clean_digits
@@ -599,46 +675,144 @@ def _handle_inbound_message(from_number: str, incoming_msg: str) -> None:
         )
         return
 
-    student = linked_students[0]
-    raw_msg = incoming_msg.strip()
-    upper_msg = raw_msg.upper()
+    # Determine active student (via session state or default to first enrolled child)
+    active_id = parent_state_manager.get_active_student_id(clean_digits)
+    student = None
+    if active_id:
+        for s in linked_students:
+            if s.id == active_id:
+                student = s
+                break
+    if not student:
+        student = linked_students[0]
 
-    # Normalize slash commands (e.g. /attendance, /scores, /ask <query>)
+    has_multiple = len(linked_students) > 1
+    batch_name = student.batch.name if student.batch else "Main Batch"
+    subject = (
+        student.batch.course_class.subject
+        if (student.batch and student.batch.course_class)
+        else "Class"
+    )
+
+    def reply_button(body_text: str) -> bool:
+        return _send_with_menu_button(to_number=from_number, body_text=body_text, is_gupshup=is_gupshup)
+
+    def reply_menu() -> bool:
+        return _send_concierge_menu(
+            from_number,
+            student=student,
+            batch_name=f"{subject} — {batch_name}",
+            has_multiple_students=has_multiple,
+            is_gupshup=is_gupshup,
+        )
+
+    action_id = (interactive_id or "").strip()
+    raw_msg = (incoming_msg or "").strip()
+    # Strip WhatsApp formatting markers (like *bold*, _italics_) for clean matching
+    clean_msg = raw_msg.replace('*', '').replace('_', '').replace('~', '').strip()
+    upper_msg = clean_msg.upper()
+
+    # Normalize slash commands (e.g. /attendance, /scores, /ask <query>, /)
     cmd_body = upper_msg[1:].strip() if upper_msg.startswith('/') else upper_msg
     cmd_token = cmd_body.split()[0] if cmd_body else ""
 
-    # 1. Menu & Help Options
-    if (
-        upper_msg in ('MENU', 'HELP', 'HI', 'HELLO', 'HEY', 'START', 'INFO', 'OPTIONS', '?')
-        or cmd_token in ('MENU', 'HELP', 'START', 'INFO', 'OPTIONS')
+    # Check for Main Menu / Greeting / Slash Trigger / Reset
+    is_menu_cmd = (
+        action_id == 'cmd_menu'
+        or upper_msg in ('', '/', '?', 'HELP', 'MENU', 'HI', 'HELLO', 'HEY', 'START', 'INFO', 'OPTIONS', 'COMMANDS', 'COMMAND')
+        or cmd_token in ('', 'HELP', 'MENU', 'START', 'INFO', 'OPTIONS', 'COMMANDS', 'COMMAND')
         or upper_msg in ('HELP & MENU', 'CLASS MENU & HELP', 'MAIN MENU', 'OPTIONS & MENU')
-        or not upper_msg
-    ):
-        batch_name = student.batch.name if student.batch else "Main Batch"
-        subject = (
-            student.batch.course_class.subject
-            if (student.batch and student.batch.course_class)
-            else "Class"
-        )
-        menu_text = (
-            f"👋 Hello! TutorTrack Parent Concierge for *{student.name}* ({subject} — {batch_name}).\n\n"
-            f"Reply with a keyword or command:\n"
-            f"1️⃣ *ATTENDANCE* (/attendance) — Check attendance rate & recent classes\n"
-            f"2️⃣ *SCORES* (/scores) — View recent test marks & grades\n"
-            f"3️⃣ *FEES* (/fees) — Check fee dues & get 1-click UPI pay link\n"
-            f"4️⃣ *REPORT* (/report) — View monthly academic progress card\n"
-            f"5️⃣ *ASK <message>* (/ask) — Send a query directly to your teacher\n\n"
-            f"💡 *Tip:* Type */* in this chat anytime to view quick commands!"
-        )
-        _reply_whatsapp(from_number, menu_text)
+        or (not upper_msg and not action_id)
+    )
+
+    if is_menu_cmd:
+        parent_state_manager.reset(clean_digits)
+        reply_menu()
         return
 
-    # 2. Attendance Summary
-    elif (
-        upper_msg in ('1', 'ATTENDANCE', 'ATTEND', 'PRESENT', 'ABSENT')
-        or cmd_token in ('1', 'ATTENDANCE', 'ATTEND', 'PRESENT', 'ABSENT')
-        or upper_msg in ('CHECK ATTENDANCE', 'ATTENDANCE SUMMARY', 'VIEW ATTENDANCE', 'MY ATTENDANCE')
-    ):
+    current_state = parent_state_manager.get_state(clean_digits)
+
+    # ---------------------------------------------------------------------------
+    # State Machine Handling: AWAITING_TEACHER_QUERY
+    # ---------------------------------------------------------------------------
+    if current_state == ParentConversationStateManager.STATE_AWAITING_TEACHER_QUERY:
+        teacher = (
+            student.batch.course_class.tutor
+            if (student.batch and student.batch.course_class)
+            else None
+        )
+        teacher_name = getattr(teacher, 'display_name', None) or "Your teacher"
+
+        if teacher:
+            interaction = ParentInteraction(
+                student_id=student.id,
+                parent_id=student.parent_id or teacher.id,
+                teacher_id=teacher.id,
+                category='whatsapp',
+                message=raw_msg,
+                is_resolved=False,
+            )
+            db.session.add(interaction)
+            safe_commit()
+
+            resp_text = (
+                f"📨 Your query has been forwarded to *{teacher_name}*:\n"
+                f'"{raw_msg}"\n\n'
+                f"The instructor has been alerted in their TutorTrack dashboard. "
+                f"You will receive their reply directly here on WhatsApp! 👍"
+            )
+        else:
+            resp_text = (
+                f"Thank you for your message! Our team has noted your query:\n"
+                f'"{raw_msg}"\n\n'
+                f"We will notify your teacher right away."
+            )
+        parent_state_manager.reset(clean_digits)
+        reply_button( resp_text)
+        return
+
+    # ---------------------------------------------------------------------------
+    # State Machine Handling: AWAITING_LEAVE_REASON
+    # ---------------------------------------------------------------------------
+    if current_state == ParentConversationStateManager.STATE_AWAITING_LEAVE_REASON:
+        teacher = (
+            student.batch.course_class.tutor
+            if (student.batch and student.batch.course_class)
+            else None
+        )
+        teacher_name = getattr(teacher, 'display_name', None) or "Your teacher"
+
+        if teacher:
+            interaction = ParentInteraction(
+                student_id=student.id,
+                parent_id=student.parent_id or teacher.id,
+                teacher_id=teacher.id,
+                category='leave',
+                message=f"Absence Notice: {raw_msg}",
+                is_resolved=False,
+            )
+            db.session.add(interaction)
+            safe_commit()
+
+            resp_text = (
+                f"📅 Absence notice for *{student.name}* has been logged and sent to *{teacher_name}*:\n"
+                f'"{raw_msg}"\n\n'
+                f"The teacher has been informed in advance. Thank you!"
+            )
+        else:
+            resp_text = (
+                f"📅 Absence notice for *{student.name}* recorded:\n"
+                f'"{raw_msg}"'
+            )
+        parent_state_manager.reset(clean_digits)
+        reply_button( resp_text)
+        return
+
+    # ---------------------------------------------------------------------------
+    # Direct Interactive Action Routing (from Meta List / Button reply id)
+    # ---------------------------------------------------------------------------
+    if action_id == 'cmd_attendance':
+        parent_state_manager.reset(clean_digits)
         total_sessions = ClassSession.query.filter_by(batch_id=student.batch_id).count()
         present_count = Attendance.query.filter_by(student_id=student.id, is_present=True).count()
         att_rate = round(present_count / total_sessions * 100) if total_sessions else 100
@@ -663,15 +837,11 @@ def _handle_inbound_message(from_number: str, incoming_msg: str) -> None:
             f"*Recent Sessions:*\n{history_text}\n\n"
             f"Reply *MENU* to view other options."
         )
-        _reply_whatsapp(from_number, resp_text)
+        reply_button( resp_text)
         return
 
-    # 3. Test & Exam Scores
-    elif (
-        upper_msg in ('2', 'SCORES', 'SCORE', 'MARKS', 'EXAM', 'EXAMS', 'TEST', 'TESTS')
-        or cmd_token in ('2', 'SCORES', 'SCORE', 'MARKS', 'EXAM', 'EXAMS', 'TEST', 'TESTS')
-        or upper_msg in ('VIEW EXAM SCORES', 'VIEW EXAM MARKS', 'EXAM SCORES', 'CHECK SCORES', 'CHECK MARKS', 'MY SCORES')
-    ):
+    if action_id == 'cmd_scores':
+        parent_state_manager.reset(clean_digits)
         exams = Exam.query.filter_by(batch_id=student.batch_id).order_by(Exam.date.desc()).limit(3).all()
         score_lines = []
         for e in exams:
@@ -694,15 +864,11 @@ def _handle_inbound_message(from_number: str, incoming_msg: str) -> None:
             )
         else:
             resp_text = f"📝 No exam scores recorded yet for {student.name}.\n\nReply *MENU* for options."
-        _reply_whatsapp(from_number, resp_text)
+        reply_button( resp_text)
         return
 
-    # 4. Fee Status & UPI Pay Link
-    elif (
-        upper_msg in ('3', 'FEES', 'FEE', 'PAY', 'DUE', 'BALANCE')
-        or cmd_token in ('3', 'FEES', 'FEE', 'PAY', 'DUE', 'BALANCE')
-        or upper_msg in ('CHECK FEE DUES', 'CHECK FEES', 'PAY FEES', 'FEE BALANCE', 'PAY TUITION FEES', 'FEE DUES')
-    ):
+    if action_id == 'cmd_fees':
+        parent_state_manager.reset(clean_digits)
         unpaid_fees = FeeLedger.query.filter(
             FeeLedger.student_id == student.id,
             FeeLedger.status != 'confirmed'
@@ -743,15 +909,11 @@ def _handle_inbound_message(from_number: str, incoming_msg: str) -> None:
                 f"Or view breakdown & digital receipts:\n{portal_link}\n\n"
                 f"Reply *MENU* for other options."
             )
-        _reply_whatsapp(from_number, resp_text)
+        reply_button( resp_text)
         return
 
-    # 5. Monthly Report Card
-    elif (
-        upper_msg in ('4', 'REPORT', 'REPORTS', 'CARD', 'PROGRESS')
-        or cmd_token in ('4', 'REPORT', 'REPORTS', 'CARD', 'PROGRESS')
-        or upper_msg in ('ACADEMIC PROGRESS & MENU', 'VIEW REPORT CARD', 'PROGRESS REPORT', 'ACADEMIC PROGRESS', 'MONTHLY PROGRESS', 'REPORT CARD')
-    ):
+    if action_id == 'cmd_report':
+        parent_state_manager.reset(clean_digits)
         portal_link = (
             f"https://thetutortrack.com/portal/p/{student.access_token}"
             if student.access_token
@@ -764,99 +926,561 @@ def _handle_inbound_message(from_number: str, incoming_msg: str) -> None:
             f"No password or login required.\n"
             f"Reply *MENU* for other options."
         )
-        _reply_whatsapp(from_number, resp_text)
+        reply_button( resp_text)
         return
 
-    # 6. Bare Ask Prompt
-    elif upper_msg in ('5', 'ASK', 'QUESTION') or cmd_body in ('5', 'ASK', 'QUESTION'):
-        _reply_whatsapp(
-            from_number,
-            "💬 *Ask Teacher*\n\n"
-            "To send a question to your instructor, reply with:\n"
-            "*/ask <your message>* or *ASK <your message>*\n\n"
-            "Example: _/ask Will there be an extra revision class this weekend?_"
-        )
-        return
-
-    # 7. Ask Teacher / Conversational Inquiries
-    else:
-        question_text = raw_msg
-        if upper_msg.startswith('5 '):
-            question_text = raw_msg[2:].strip()
-        elif upper_msg.startswith('ASK '):
-            question_text = raw_msg[4:].strip()
-        elif upper_msg.startswith('/ASK '):
-            question_text = raw_msg[5:].strip()
-        elif upper_msg.startswith('/'):
-            _reply_whatsapp(
-                from_number,
-                f"Unknown command: *{raw_msg}*.\n\n"
-                f"Type */* in this chat to see available commands, or reply *MENU* to view all options."
+    if action_id == 'cmd_schedule':
+        parent_state_manager.reset(clean_digits)
+        now = datetime.datetime.now()
+        schedules = []
+        if student.batch_id:
+            schedules = (
+                ClassSchedule.query.filter(
+                    ClassSchedule.batch_id == student.batch_id,
+                    ClassSchedule.end_time >= now,
+                )
+                .order_by(ClassSchedule.start_time.asc())
+                .limit(3)
+                .all()
             )
-            return
 
-        teacher = (
-            student.batch.course_class.tutor
-            if (student.batch and student.batch.course_class)
-            else None
-        )
-        teacher_name = getattr(teacher, 'display_name', None) or "Your teacher"
+        sched_lines = []
+        for s in schedules:
+            start_fmt = s.start_time.strftime("%a, %d %b %I:%M %p")
+            sched_lines.append(f"• *{s.title}*: {start_fmt}")
 
-        if teacher:
-            interaction = ParentInteraction(
-                student_id=student.id,
-                parent_id=student.parent_id or teacher.id,
-                teacher_id=teacher.id,
-                category='whatsapp',
-                message=question_text,
-                is_resolved=False,
-            )
-            db.session.add(interaction)
-            safe_commit()
-
+        if sched_lines:
+            sched_text = "\n".join(sched_lines)
             resp_text = (
-                f"📨 Your query has been forwarded to *{teacher_name}*:\n"
-                f'"{question_text}"\n\n'
-                f"The instructor has been alerted in their TutorTrack dashboard. "
-                f"You will receive their reply directly here on WhatsApp! 👍"
+                f"🗓️ *Upcoming Class Schedule for {student.name}* ({subject} — {batch_name}):\n\n"
+                f"{sched_text}\n\n"
+                f"Reply *MENU* for other options."
             )
         else:
-            resp_text = (
-                f"Thank you for your message! Our team has noted your query:\n"
-                f'"{question_text}"\n\n'
-                f"Reply *MENU* to view your dashboard options."
+            next_session = (
+                ClassSession.query.filter(
+                    ClassSession.batch_id == student.batch_id,
+                    ClassSession.date >= datetime.date.today(),
+                )
+                .order_by(ClassSession.date.asc())
+                .first()
             )
-        _reply_whatsapp(from_number, resp_text)
+            if next_session:
+                date_str = next_session.date.strftime("%a, %d %b")
+                resp_text = (
+                    f"🗓️ *Class Schedule for {student.name}* ({subject} — {batch_name}):\n\n"
+                    f"• Next Scheduled Session: *{date_str}* ({next_session.label or 'Regular Class'})\n\n"
+                    f"Reply *MENU* for other options."
+                )
+            else:
+                resp_text = (
+                    f"🗓️ *Class Schedule for {student.name}* ({subject} — {batch_name}):\n\n"
+                    f"Regular classes are active as per timetable. No special holidays or extra sessions scheduled.\n\n"
+                    f"Reply *MENU* for other options."
+                )
+        reply_button( resp_text)
         return
+
+    if action_id == 'cmd_leave':
+        parent_state_manager.set_state(
+            clean_digits, ParentConversationStateManager.STATE_AWAITING_LEAVE_REASON
+        )
+        _reply_whatsapp(
+            from_number,
+            "📅 Please reply with the date(s) and reason for absence (e.g., 'Tomorrow - fever').",
+        )
+        return
+
+    if action_id == 'cmd_ask':
+        parent_state_manager.set_state(
+            clean_digits, ParentConversationStateManager.STATE_AWAITING_TEACHER_QUERY
+        )
+        _reply_whatsapp(
+            from_number,
+            "✍️ Type your question or message for the teacher below, and I'll forward it right away.\n\n"
+            "To send a question to your instructor, you can also type: /ask <message>",
+        )
+        return
+
+    if action_id == 'cmd_switch_student':
+        parent_state_manager.reset(clean_digits)
+        if not has_multiple:
+            resp_text = f"ℹ️ You currently have only 1 student (*{student.name}*) linked to this phone number."
+            reply_button( resp_text)
+            return
+
+        sent = whatsapp_service.send_student_selection_list(
+            to_phone=from_number,
+            students=linked_students,
+        )
+        if not sent:
+            opts_lines = [
+                f"• *{s.name}* (Reply *select_student_{s.id}*)"
+                for s in linked_students
+            ]
+            fallback_msg = (
+                "👥 *Switch Student*\n\n"
+                "Please select which child you would like to view:\n"
+                + "\n".join(opts_lines)
+            )
+            _reply_whatsapp(from_number, fallback_msg)
+        return
+
+    if action_id.startswith("select_student_") or upper_msg.startswith("SELECT_STUDENT_"):
+        target_str = (
+            action_id.replace("select_student_", "")
+            if action_id.startswith("select_student_")
+            else upper_msg.replace("SELECT_STUDENT_", "")
+        )
+        try:
+            target_id = int(target_str.strip())
+            for s in linked_students:
+                if s.id == target_id:
+                    student = s
+                    break
+            parent_state_manager.set_active_student_id(clean_digits, student.id)
+            parent_state_manager.reset(clean_digits)
+        except ValueError:
+            pass
+
+        b_name = student.batch.name if student.batch else "Main Batch"
+        subj = (
+            student.batch.course_class.subject
+            if (student.batch and student.batch.course_class)
+            else "Class"
+        )
+        _send_concierge_menu(
+            from_number,
+            student=student,
+            batch_name=f"{subj} — {b_name}",
+            has_multiple_students=has_multiple,
+            is_gupshup=is_gupshup,
+        )
+        return
+
+    # ---------------------------------------------------------------------------
+    # Fallback Text & Keyword Replies Routing (1-8, ATTENDANCE, SCORES, etc.)
+    # ---------------------------------------------------------------------------
+
+    # 1. Switch Student Prompt (Keyword: SWITCH, 8)
+    if (
+        upper_msg in ('8', 'SWITCH', 'SWITCH STUDENT', 'SWITCH_STUDENT')
+        or cmd_token in ('8', 'SWITCH')
+    ):
+        parent_state_manager.reset(clean_digits)
+        if not has_multiple:
+            resp_text = f"ℹ️ You currently have only 1 student (*{student.name}*) linked to this phone number."
+            reply_button( resp_text)
+            return
+
+        sent = whatsapp_service.send_student_selection_list(
+            to_phone=from_number,
+            students=linked_students,
+        )
+        if not sent:
+            opts_lines = [
+                f"• *{s.name}* (Reply *select_student_{s.id}*)"
+                for s in linked_students
+            ]
+            fallback_msg = (
+                "👥 *Switch Student*\n\n"
+                "Please select which child you would like to view:\n"
+                + "\n".join(opts_lines)
+            )
+            _reply_whatsapp(from_number, fallback_msg)
+        return
+
+    # 2. Report Absence (Leave Notice - Keyword: LEAVE, 7, REPORT ABSENCE)
+    if (
+        upper_msg in ('7', 'LEAVE', 'ABSENCE', 'REPORT ABSENCE', 'APPLY LEAVE', 'ABSENT NOTICE', '/LEAVE')
+        or cmd_token in ('7', 'LEAVE', 'ABSENCE')
+        or upper_msg.startswith('LEAVE ')
+        or upper_msg.startswith('/LEAVE ')
+        or upper_msg.startswith('7 ')
+    ):
+        leave_reason = ""
+        if upper_msg.startswith('LEAVE '):
+            leave_reason = raw_msg[6:].strip()
+        elif upper_msg.startswith('/LEAVE '):
+            leave_reason = raw_msg[7:].strip()
+        elif upper_msg.startswith('7 '):
+            leave_reason = raw_msg[2:].strip()
+
+        if leave_reason:
+            teacher = (
+                student.batch.course_class.tutor
+                if (student.batch and student.batch.course_class)
+                else None
+            )
+            teacher_name = getattr(teacher, 'display_name', None) or "Your teacher"
+            if teacher:
+                interaction = ParentInteraction(
+                    student_id=student.id,
+                    parent_id=student.parent_id or teacher.id,
+                    teacher_id=teacher.id,
+                    category='leave',
+                    message=f"Absence Notice: {leave_reason}",
+                    is_resolved=False,
+                )
+                db.session.add(interaction)
+                safe_commit()
+            parent_state_manager.reset(clean_digits)
+            resp_text = (
+                f"📅 Absence notice for *{student.name}* has been logged and sent to *{teacher_name}*:\n"
+                f'"{leave_reason}"\n\n'
+                f"The teacher has been informed in advance. Thank you!"
+            )
+            reply_button( resp_text)
+            return
+
+        # Prompt for reason and set state
+        parent_state_manager.set_state(
+            clean_digits, ParentConversationStateManager.STATE_AWAITING_LEAVE_REASON
+        )
+        _reply_whatsapp(
+            from_number,
+            "📅 Please reply with the date(s) and reason for absence (e.g., 'Tomorrow - fever').",
+        )
+        return
+
+    # 3. Ask Teacher (Keyword: ASK, 5, ASK TEACHER)
+    if (
+        upper_msg in ('5', 'ASK', 'QUESTION', 'ASK THE TEACHER', 'ASK TEACHER', '/ASK')
+        or cmd_token in ('5', 'ASK', 'QUESTION')
+        or upper_msg.startswith('5 ')
+        or upper_msg.startswith('ASK ')
+        or upper_msg.startswith('/ASK ')
+    ):
+        question_text = ""
+        if upper_msg.startswith('5 '):
+            question_text = raw_msg[2:].strip()
+        elif upper_msg.startswith('ASK ') and upper_msg not in ('ASK TEACHER', 'ASK THE TEACHER'):
+            question_text = raw_msg[4:].strip()
+        elif upper_msg.startswith('/ASK ') and upper_msg not in ('/ASK TEACHER', '/ASK THE TEACHER'):
+            question_text = raw_msg[5:].strip()
+
+        if question_text:
+            teacher = (
+                student.batch.course_class.tutor
+                if (student.batch and student.batch.course_class)
+                else None
+            )
+            teacher_name = getattr(teacher, 'display_name', None) or "Your teacher"
+            if teacher:
+                interaction = ParentInteraction(
+                    student_id=student.id,
+                    parent_id=student.parent_id or teacher.id,
+                    teacher_id=teacher.id,
+                    category='whatsapp',
+                    message=question_text,
+                    is_resolved=False,
+                )
+                db.session.add(interaction)
+                safe_commit()
+
+                resp_text = (
+                    f"📨 Your query has been forwarded to *{teacher_name}*:\n"
+                    f'"{question_text}"\n\n'
+                    f"The instructor has been alerted in their TutorTrack dashboard. "
+                    f"You will receive their reply directly here on WhatsApp! 👍"
+                )
+            else:
+                resp_text = (
+                    f"Thank you for your message! Our team has noted your query:\n"
+                    f'"{question_text}"\n\n'
+                    f"Reply *MENU* to view your dashboard options."
+                )
+            parent_state_manager.reset(clean_digits)
+            reply_button( resp_text)
+            return
+
+        # Prompt for query and set state
+        parent_state_manager.set_state(
+            clean_digits, ParentConversationStateManager.STATE_AWAITING_TEACHER_QUERY
+        )
+        _reply_whatsapp(
+            from_number,
+            "✍️ Type your question or message for the teacher below, and I'll forward it right away.\n\n"
+            "To send a question to your instructor, you can also type: /ask <message>",
+        )
+        return
+
+    # 4. Attendance Summary (Keyword: ATTENDANCE, 1)
+    if (
+        upper_msg in ('1', 'ATTENDANCE', 'ATTEND', 'PRESENT', 'ABSENT')
+        or cmd_token in ('1', 'ATTENDANCE', 'ATTEND', 'PRESENT', 'ABSENT')
+        or upper_msg in ('CHECK ATTENDANCE', 'ATTENDANCE SUMMARY', 'VIEW ATTENDANCE', 'MY ATTENDANCE')
+    ):
+        parent_state_manager.reset(clean_digits)
+        total_sessions = ClassSession.query.filter_by(batch_id=student.batch_id).count()
+        present_count = Attendance.query.filter_by(student_id=student.id, is_present=True).count()
+        att_rate = round(present_count / total_sessions * 100) if total_sessions else 100
+
+        recent_sessions = (
+            ClassSession.query.filter_by(batch_id=student.batch_id)
+            .order_by(ClassSession.date.desc())
+            .limit(3)
+            .all()
+        )
+        history_lines = []
+        for s in recent_sessions:
+            att = Attendance.query.filter_by(student_id=student.id, session_id=s.id).first()
+            status_icon = "✅ Present" if (att and att.is_present) else "❌ Absent"
+            date_str = s.date.strftime("%d %b") if s.date else "Session"
+            history_lines.append(f"• {date_str} ({s.label or 'Class'}): {status_icon}")
+
+        history_text = "\n".join(history_lines) if history_lines else "No recent sessions logged yet."
+        resp_text = (
+            f"📊 *Attendance Summary for {student.name}:*\n\n"
+            f"• Overall Attendance: *{att_rate}%* ({present_count}/{total_sessions} classes attended)\n\n"
+            f"*Recent Sessions:*\n{history_text}\n\n"
+            f"Reply *MENU* to view other options."
+        )
+        reply_button( resp_text)
+        return
+
+    # 5. Test & Exam Scores (Keyword: SCORES, 2)
+    if (
+        upper_msg in ('2', 'SCORES', 'SCORE', 'MARKS', 'EXAM', 'EXAMS', 'TEST', 'TESTS')
+        or cmd_token in ('2', 'SCORES', 'SCORE', 'MARKS', 'EXAM', 'EXAMS', 'TEST', 'TESTS')
+        or upper_msg in ('VIEW EXAM SCORES', 'VIEW EXAM MARKS', 'EXAM SCORES', 'CHECK SCORES', 'CHECK MARKS', 'MY SCORES')
+    ):
+        parent_state_manager.reset(clean_digits)
+        exams = Exam.query.filter_by(batch_id=student.batch_id).order_by(Exam.date.desc()).limit(3).all()
+        score_lines = []
+        for e in exams:
+            sc = Score.query.filter_by(exam_id=e.id, student_id=student.id).first()
+            if sc and e.total_marks:
+                pct = round(sc.marks_obtained / e.total_marks * 100, 1)
+                marks_str = f"{sc.marks_obtained:g}"
+                total_str = f"{e.total_marks:g}"
+                score_lines.append(f"• *{e.name}*: {marks_str}/{total_str} ({pct}%)")
+            elif sc:
+                marks_str = f"{sc.marks_obtained:g}"
+                score_lines.append(f"• *{e.name}*: {marks_str} marks")
+
+        if score_lines:
+            scores_text = "\n".join(score_lines)
+            resp_text = (
+                f"📝 *Recent Exam Scores for {student.name}:*\n\n"
+                f"{scores_text}\n\n"
+                f"Reply *MENU* for other options."
+            )
+        else:
+            resp_text = f"📝 No exam scores recorded yet for {student.name}.\n\nReply *MENU* for options."
+        reply_button( resp_text)
+        return
+
+    # 6. Fee Status & UPI Pay Link (Keyword: FEES, 3)
+    if (
+        upper_msg in ('3', 'FEES', 'FEE', 'PAY', 'DUE', 'BALANCE')
+        or cmd_token in ('3', 'FEES', 'FEE', 'PAY', 'DUE', 'BALANCE')
+        or upper_msg in ('CHECK FEE DUES', 'CHECK FEES', 'PAY FEES', 'FEE BALANCE', 'PAY TUITION FEES', 'FEE DUES')
+    ):
+        parent_state_manager.reset(clean_digits)
+        unpaid_fees = FeeLedger.query.filter(
+            FeeLedger.student_id == student.id,
+            FeeLedger.status != 'confirmed'
+        ).order_by(FeeLedger.created_at.desc()).all()
+
+        if not unpaid_fees:
+            resp_text = (
+                f"🎉 All tuition fees for *{student.name}* are fully paid!\n\n"
+                f"No pending dues. Reply *MENU* for other options."
+            )
+        else:
+            total_due = sum(f.amount_due for f in unpaid_fees if f.amount_due) / 100
+            latest_month = unpaid_fees[0].month_year or "Current Term"
+            teacher = (
+                student.batch.course_class.tutor
+                if (student.batch and student.batch.course_class)
+                else None
+            )
+            inst = getattr(teacher, 'primary_institute', None) if teacher else None
+            upi_id = getattr(inst, 'upi_id', None) or "payments@tutortrack"
+            inst_name = getattr(inst, 'name', None) or "TutorTrack"
+            safe_student_name = student.name.replace(' ', '_')
+            upi_link = (
+                f"upi://pay?pa={upi_id}&pn={urllib.parse.quote(inst_name)}"
+                f"&am={total_due}&cu=INR&tn=TutorTrack_{safe_student_name}"
+            )
+            portal_link = (
+                f"https://thetutortrack.com/portal/p/{student.access_token}"
+                if student.access_token
+                else "https://thetutortrack.com/login"
+            )
+
+            resp_text = (
+                f"💳 *Fee Status for {student.name}:*\n\n"
+                f"• Pending Amount: *₹{total_due:.2f}* ({latest_month})\n"
+                f"• Records: {len(unpaid_fees)} pending invoice(s)\n\n"
+                f"🔗 *1-Click UPI Pay Link:*\n{upi_link}\n\n"
+                f"Or view breakdown & digital receipts:\n{portal_link}\n\n"
+                f"Reply *MENU* for other options."
+            )
+        reply_button( resp_text)
+        return
+
+    # 7. Monthly Progress Report (Keyword: REPORT, 4)
+    if (
+        upper_msg in ('4', 'REPORT', 'REPORTS', 'CARD', 'PROGRESS')
+        or cmd_token in ('4', 'REPORT', 'REPORTS', 'CARD', 'PROGRESS')
+        or upper_msg in ('ACADEMIC PROGRESS & MENU', 'VIEW REPORT CARD', 'PROGRESS REPORT', 'ACADEMIC PROGRESS', 'MONTHLY PROGRESS', 'REPORT CARD')
+    ):
+        parent_state_manager.reset(clean_digits)
+        portal_link = (
+            f"https://thetutortrack.com/portal/p/{student.access_token}"
+            if student.access_token
+            else "https://thetutortrack.com/login"
+        )
+        resp_text = (
+            f"📊 *Monthly Academic Progress for {student.name}:*\n\n"
+            f"Access your child's live performance roadmap, topic breakdown, and monthly report card here:\n"
+            f"{portal_link}\n\n"
+            f"No password or login required.\n"
+            f"Reply *MENU* for other options."
+        )
+        reply_button( resp_text)
+        return
+
+    # 8. Class Schedule (Keyword: SCHEDULE, 6)
+    if (
+        upper_msg in ('6', 'SCHEDULE', 'TIMING', 'TIMETABLE', 'CLASSES')
+        or cmd_token in ('6', 'SCHEDULE', 'TIMING', 'TIMETABLE')
+        or upper_msg in ('CLASS SCHEDULE', 'VIEW SCHEDULE', 'CHECK SCHEDULE')
+    ):
+        parent_state_manager.reset(clean_digits)
+        now = datetime.datetime.now()
+        schedules = []
+        if student.batch_id:
+            schedules = (
+                ClassSchedule.query.filter(
+                    ClassSchedule.batch_id == student.batch_id,
+                    ClassSchedule.end_time >= now,
+                )
+                .order_by(ClassSchedule.start_time.asc())
+                .limit(3)
+                .all()
+            )
+
+        sched_lines = []
+        for s in schedules:
+            start_fmt = s.start_time.strftime("%a, %d %b %I:%M %p")
+            sched_lines.append(f"• *{s.title}*: {start_fmt}")
+
+        if sched_lines:
+            sched_text = "\n".join(sched_lines)
+            resp_text = (
+                f"🗓️ *Upcoming Class Schedule for {student.name}* ({subject} — {batch_name}):\n\n"
+                f"{sched_text}\n\n"
+                f"Reply *MENU* for other options."
+            )
+        else:
+            next_session = (
+                ClassSession.query.filter(
+                    ClassSession.batch_id == student.batch_id,
+                    ClassSession.date >= datetime.date.today(),
+                )
+                .order_by(ClassSession.date.asc())
+                .first()
+            )
+            if next_session:
+                date_str = next_session.date.strftime("%a, %d %b")
+                resp_text = (
+                    f"🗓️ *Class Schedule for {student.name}* ({subject} — {batch_name}):\n\n"
+                    f"• Next Scheduled Session: *{date_str}* ({next_session.label or 'Regular Class'})\n\n"
+                    f"Reply *MENU* for other options."
+                )
+            else:
+                resp_text = (
+                    f"🗓️ *Class Schedule for {student.name}* ({subject} — {batch_name}):\n\n"
+                    f"Regular classes are active as per timetable. No special holidays or extra sessions scheduled.\n\n"
+                    f"Reply *MENU* for other options."
+                )
+        reply_button( resp_text)
+        return
+
+    # 9. Unknown Slash Commands
+    if upper_msg.startswith('/') and cmd_token:
+        reply_button(
+            f"Unknown command: *{raw_msg}*.\n\n"
+            f"Tap *Main Menu* below or reply *MENU* to view all available options.",
+        )
+        return
+
+    # 10. Direct Conversational Inquiry Fallback
+    teacher = (
+        student.batch.course_class.tutor
+        if (student.batch and student.batch.course_class)
+        else None
+    )
+    teacher_name = getattr(teacher, 'display_name', None) or "Your teacher"
+
+    if teacher:
+        interaction = ParentInteraction(
+            student_id=student.id,
+            parent_id=student.parent_id or teacher.id,
+            teacher_id=teacher.id,
+            category='whatsapp',
+            message=raw_msg,
+            is_resolved=False,
+        )
+        db.session.add(interaction)
+        safe_commit()
+
+        resp_text = (
+            f"📨 Your query has been forwarded to *{teacher_name}*:\n"
+            f'"{raw_msg}"\n\n'
+            f"The instructor has been alerted in their TutorTrack dashboard. "
+            f"You will receive their reply directly here on WhatsApp! 👍"
+        )
+    else:
+        resp_text = (
+            f"Thank you for your message! Our team has noted your query:\n"
+            f'"{raw_msg}"\n\n'
+            f"Reply *MENU* to view your dashboard options."
+        )
+    parent_state_manager.reset(clean_digits)
+    reply_button( resp_text)
+    return
 
 
 @bp.route('/api/whatsapp/webhook', methods=['GET', 'POST'])
+@bp.route('/webhook', methods=['GET', 'POST'])
 def whatsapp_webhook():
-    """Gupshup hits this endpoint when a parent replies.
-    Supports both Meta WhatsApp Cloud API format (entry -> changes -> value -> messages)
-    and legacy Gupshup format (type='message', payload.source, payload.payload.text).
-    GET — Gupshup URL verification ping (returns 200 OK).
-    POST — Inbound message processing.
+    """WhatsApp webhook endpoint supporting Meta Cloud API (v25.0) and Gupshup.
+    GET — Meta subscription handshake verification or Gupshup URL verification ping.
+    POST — Inbound message & interactive event processing.
     """
     if request.method == 'GET':
+        mode = request.args.get('hub.mode')
+        token = request.args.get('hub.verify_token')
+        challenge = request.args.get('hub.challenge')
+        expected_token = (
+            os.environ.get('VERIFY_TOKEN')
+            or os.environ.get('META_VERIFY_TOKEN')
+            or 'tutortrack_meta_webhook_secret_2026'
+        )
+        if mode == 'subscribe' and token == expected_token:
+            return challenge or "OK", 200
         return "OK", 200
 
     raw_body = request.get_data()
 
     if not _verify_gupshup_signature(raw_body):
-        current_app.logger.warning("[SECURITY] Invalid Gupshup webhook signature")
+        current_app.logger.warning("[SECURITY] Invalid webhook signature")
         return "Forbidden", 403
 
     data = request.get_json(silent=True) or {}
 
     current_app.logger.warning(
-        f"[GUPSHUP WEBHOOK] raw={raw_body.decode('utf-8', errors='replace')}"
+        f"[WHATSAPP WEBHOOK] raw={raw_body.decode('utf-8', errors='replace')}"
     )
 
-    # Extract inbound messages supporting both Meta Cloud API and legacy Gupshup payloads
+    # Extract inbound messages supporting Meta Cloud API and legacy Gupshup payloads
     inbound_messages = []
 
-    # Format 1: Modern Meta WhatsApp Cloud API / Gupshup Enterprise
+    # Format 1: Meta WhatsApp Cloud API / Gupshup Enterprise
     if 'entry' in data:
         for entry in data.get('entry', []):
             for change in entry.get('changes', []):
@@ -865,18 +1489,32 @@ def whatsapp_webhook():
                     sender = str(msg.get('from', '')).strip()
                     m_type = msg.get('type', '')
                     text = ""
+                    action_id = ""
+
                     if m_type == 'text':
                         text = msg.get('text', {}).get('body', '').strip()
                     elif m_type == 'button':
                         text = msg.get('button', {}).get('text', '').strip()
+                        action_id = msg.get('button', {}).get('payload', '').strip()
                     elif m_type == 'interactive':
                         inter = msg.get('interactive', {})
-                        text = (
-                            inter.get('button_reply', {}).get('title', '')
-                            or inter.get('list_reply', {}).get('title', '')
-                        ).strip()
-                    if sender and text:
-                        inbound_messages.append((sender, text))
+                        if 'list_reply' in inter:
+                            action_id = inter['list_reply'].get('id', '').strip()
+                            text = inter['list_reply'].get('title', '').strip()
+                        elif 'button_reply' in inter:
+                            action_id = inter['button_reply'].get('id', '').strip()
+                            text = inter['button_reply'].get('title', '').strip()
+                        elif inter.get('type') == 'list_reply':
+                            list_reply = inter.get('list_reply', {})
+                            action_id = list_reply.get('id', '').strip()
+                            text = list_reply.get('title', '').strip()
+                        elif inter.get('type') == 'button_reply':
+                            button_reply = inter.get('button_reply', {})
+                            action_id = button_reply.get('id', '').strip()
+                            text = button_reply.get('title', '').strip()
+
+                    if sender and (text or action_id):
+                        inbound_messages.append((sender, text, action_id, False))
 
     # Format 2: Legacy Gupshup payload
     if not inbound_messages:
@@ -886,15 +1524,26 @@ def whatsapp_webhook():
             msg_payload = payload.get('payload', {})
             from_number = str(payload.get('source', '')).strip()
             text = msg_payload.get('text', '').strip()
-            if from_number and text:
-                inbound_messages.append((from_number, text))
+            action_id = msg_payload.get('id', '').strip() or msg_payload.get('postbackText', '').strip()
+            if from_number and (text or action_id):
+                inbound_messages.append((from_number, text, action_id, True))
 
     # If this is a status event (enqueued, sent, delivered, read) or unsupported event, ignore cleanly
     if not inbound_messages:
         return jsonify({'status': 'ignored'}), 200
 
-    for from_number, incoming_msg in inbound_messages:
-        _handle_inbound_message(from_number, incoming_msg)
+    for item in inbound_messages:
+        is_gupshup_source = False
+        if len(item) == 4:
+            from_number, incoming_msg, action_id, is_gupshup_source = item
+        elif len(item) == 3:
+            from_number, incoming_msg, action_id = item
+        else:
+            from_number, incoming_msg = item
+            action_id = None
+        _handle_inbound_message(
+            from_number, incoming_msg, interactive_id=action_id, is_gupshup=is_gupshup_source
+        )
 
     return jsonify({'status': 'ok'}), 200
 
