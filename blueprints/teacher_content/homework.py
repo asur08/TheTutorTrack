@@ -411,3 +411,10 @@ def pending_homework_api(student_id):
                         'is_completed': is_completed,
                     })
     return {"pending_homework": pending}
+
+
+@bp.route('/homework/<int:hw_id>/extend', methods=['POST'])
+@login_required
+def extend_homework(hw_id):
+    from blueprints.teacher.assessments import extend_homework as _extend
+    return _extend(hw_id)

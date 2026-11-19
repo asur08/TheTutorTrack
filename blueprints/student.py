@@ -7,11 +7,12 @@ from flask import (
     Blueprint, render_template, request, redirect,
     url_for, flash, jsonify, session, abort, current_app, make_response
 )
+import datetime
 from flask_login import login_required, current_user
 
 from werkzeug.security import generate_password_hash
 
-from app import ClassSession, FeeLedger, Homework, HomeworkStatus, StudentProfile, db, generate_qr_url, generate_upi_link
+from app import ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, db, generate_qr_url, generate_upi_link
 from app.helpers import safe_commit
 from app.extensions import limiter
 bp = Blueprint('student', __name__)
@@ -92,6 +93,196 @@ def student_dashboard():
 
     return render_template('student_dashboard.html')
 
+def _get_student_consolidated_updates(sp_id: int, user):
+    """
+    Build a consolidated update board for the student across all subjects and teachers.
+    Includes:
+    - Homework assignments (with due dates, completion status, extension badge)
+    - Upcoming test announcements
+    - Released test scores and teacher feedback
+    Strictly excludes attendance records.
+    Completed homework whose deadline has passed is excluded from the active feed.
+    """
+    import datetime
+    today = datetime.date.today()
+
+    active_sp = db.session.get(StudentProfile, sp_id) if sp_id else None
+    
+    # Discover all student profiles associated with this student
+    profiles = []
+    if active_sp:
+        profiles.append(active_sp)
+    
+    seen_profile_ids = {p.id for p in profiles}
+
+    if user and user.is_authenticated:
+        linked_profiles = StudentProfile.query.filter(
+            (StudentProfile.student_user_id == user.id) |
+            (StudentProfile.parent_id == user.id)
+        ).all()
+        for p in linked_profiles:
+            if p.id not in seen_profile_ids:
+                profiles.append(p)
+                seen_profile_ids.add(p.id)
+
+    if active_sp and active_sp.family_access_code:
+        fac_profiles = StudentProfile.query.filter_by(family_access_code=active_sp.family_access_code).all()
+        for p in fac_profiles:
+            if p.id not in seen_profile_ids:
+                profiles.append(p)
+                seen_profile_ids.add(p.id)
+
+    updates = []
+    subjects_dict = {}
+    teachers_dict = {}
+
+    for profile in profiles:
+        batch = profile.batch
+        if not batch:
+            continue
+        course = batch.course_class
+        teacher = course.tutor if course else None
+        
+        subject_name = course.subject if course else (batch.name or "Course")
+        subject_key = f"subj-{course.id if course else batch.id}"
+        teacher_name = (
+            teacher.display_name or (teacher.username.split('@')[0].capitalize() if teacher.username else "Teacher")
+        ) if teacher else "Teacher"
+        teacher_key = f"teacher-{teacher.id}" if teacher else "teacher-0"
+
+        subjects_dict[subject_key] = {
+            'key': subject_key,
+            'name': subject_name,
+            'teacher': teacher_name
+        }
+        teachers_dict[teacher_key] = {
+            'key': teacher_key,
+            'name': teacher_name,
+            'subject': subject_name
+        }
+
+        # --- A. Homework ---
+        hw_statuses = (HomeworkStatus.query
+                       .join(Homework)
+                       .filter(HomeworkStatus.student_id == profile.id)
+                       .all())
+        
+        for hs in hw_statuses:
+            hw = hs.homework
+            if not hw or not hw.due_date:
+                continue
+
+            days_left = (hw.due_date - today).days
+
+            # Filter: completed homework whose deadline has passed rolls off active board
+            if hs.is_completed and days_left < 0:
+                continue
+
+            if hs.is_completed:
+                badge_type = "completed"
+                badge_label = "Completed"
+            elif days_left < 0:
+                badge_type = "overdue"
+                badge_label = f"Overdue by {abs(days_left)}d"
+            elif days_left == 0:
+                badge_type = "due_today"
+                badge_label = "Due Today"
+            elif days_left == 1:
+                badge_type = "due_tomorrow"
+                badge_label = "Due Tomorrow"
+            else:
+                badge_type = "due_soon"
+                badge_label = f"Due in {days_left}d"
+
+            updates.append({
+                'type': 'homework',
+                'id': hw.id,
+                'status_id': hs.id,
+                'title': hw.title,
+                'description': hw.description or '',
+                'topic': hw.topic_name,
+                'due_date': hw.due_date,
+                'due_date_formatted': hw.due_date.strftime('%d %b %Y'),
+                'is_completed': hs.is_completed,
+                'is_extended': getattr(hw, 'is_extended', False),
+                'original_due_date': getattr(hw, 'original_due_date', None),
+                'resource_url': hw.resource_url,
+                'subject': subject_name,
+                'subject_key': subject_key,
+                'teacher': teacher_name,
+                'teacher_key': teacher_key,
+                'badge_type': badge_type,
+                'badge_label': badge_label,
+                'event_date': hw.due_date,
+                'is_action_needed': not hs.is_completed,
+                'sort_key': (0 if not hs.is_completed else 1, hw.due_date),
+            })
+
+        # --- B. Exams / Test Announcements & Score Updates ---
+        exams = Exam.query.filter_by(batch_id=batch.id).all()
+        for exam in exams:
+            if not exam.date:
+                continue
+            
+            sc = Score.query.filter_by(exam_id=exam.id, student_id=profile.id).first()
+
+            if sc is not None:
+                # Test Score Released
+                pct = round((sc.marks_obtained / exam.total_marks) * 100, 1) if exam.total_marks else 0
+                marks_val = int(sc.marks_obtained) if sc.marks_obtained == int(sc.marks_obtained) else sc.marks_obtained
+                updates.append({
+                    'type': 'score',
+                    'id': exam.id,
+                    'title': f"{exam.name} — Test Score",
+                    'description': sc.drafted_message or f"Marks: {marks_val}/{exam.total_marks} ({pct}%)",
+                    'marks_obtained': marks_val,
+                    'total_marks': exam.total_marks,
+                    'percentage': pct,
+                    'event_date': exam.date,
+                    'event_date_formatted': exam.date.strftime('%d %b %Y'),
+                    'subject': subject_name,
+                    'subject_key': subject_key,
+                    'teacher': teacher_name,
+                    'teacher_key': teacher_key,
+                    'badge_type': 'score_released',
+                    'badge_label': f"Scored {pct}%",
+                    'is_action_needed': False,
+                    'sort_key': (2, exam.date),
+                })
+            elif exam.date >= today:
+                # Upcoming Test Announcement
+                test_days_left = (exam.date - today).days
+                if test_days_left == 0:
+                    test_badge = "Test Today"
+                elif test_days_left == 1:
+                    test_badge = "Test Tomorrow"
+                else:
+                    test_badge = f"Test in {test_days_left}d"
+
+                updates.append({
+                    'type': 'test_announcement',
+                    'id': exam.id,
+                    'title': f"{exam.name} (Upcoming Test)",
+                    'description': f"Total Marks: {exam.total_marks} • Scheduled by {teacher_name}",
+                    'total_marks': exam.total_marks,
+                    'event_date': exam.date,
+                    'event_date_formatted': exam.date.strftime('%d %b %Y'),
+                    'subject': subject_name,
+                    'subject_key': subject_key,
+                    'teacher': teacher_name,
+                    'teacher_key': teacher_key,
+                    'badge_type': 'upcoming_test',
+                    'badge_label': test_badge,
+                    'is_action_needed': True,
+                    'sort_key': (0, exam.date),
+                })
+
+    # Sort updates: Action items first, then scored exams
+    updates.sort(key=lambda u: (u['sort_key'][0], u['sort_key'][1]))
+
+    return updates, list(subjects_dict.values()), list(teachers_dict.values())
+
+
 @bp.route('/student-home')
 @login_required
 def student_home():
@@ -101,12 +292,26 @@ def student_home():
         flash('Please log in as a student.', 'error')
         return redirect(url_for('auth.login'))
     sp = StudentProfile.query.get_or_404(sp_id)
+    today = datetime.date.today()
     homework_statuses = (HomeworkStatus.query
                          .join(Homework)
                          .filter(HomeworkStatus.student_id == sp_id)
                          .order_by(Homework.due_date)
                          .all())
-    return render_template('student_home.html', student=sp, homework_statuses=homework_statuses)
+    # Keep active until deadline has passed: completed homework whose deadline has passed rolls off
+    active_homework_statuses = [
+        hs for hs in homework_statuses
+        if not (hs.is_completed and hs.homework and hs.homework.due_date and hs.homework.due_date < today)
+    ]
+    updates, filter_subjects, filter_teachers = _get_student_consolidated_updates(sp_id, current_user)
+    return render_template(
+        'student_home.html',
+        student=sp,
+        homework_statuses=active_homework_statuses,
+        updates=updates,
+        filter_subjects=filter_subjects,
+        filter_teachers=filter_teachers,
+    )
 
 @bp.route('/student/fees')
 @login_required

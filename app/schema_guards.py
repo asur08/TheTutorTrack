@@ -464,6 +464,34 @@ def run_schema_guards(app):
         _ensure_student_access_token(app)
         _ensure_institute_and_missing_columns(app)
         _ensure_profile_onboarding_columns(app)
+        _ensure_homework_extension_columns(app)
+
+
+def _ensure_homework_extension_columns(app):
+    """Idempotent runtime guard: ensure `original_due_date` and `is_extended` on `homeworks`."""
+    try:
+        from sqlalchemy import inspect, text
+        insp = inspect(db.engine)
+        existing_tables = set(insp.get_table_names())
+        dialect = db.engine.dialect.name
+
+        if 'homeworks' in existing_tables:
+            cols = {c['name'] for c in insp.get_columns('homeworks')}
+            with db.engine.begin() as conn:
+                if 'original_due_date' not in cols:
+                    if dialect == 'postgresql':
+                        conn.execute(text("ALTER TABLE homeworks ADD COLUMN IF NOT EXISTS original_due_date DATE"))
+                    else:
+                        conn.execute(text("ALTER TABLE homeworks ADD COLUMN original_due_date DATE"))
+                    app.logger.warning("[schema-guard] Added missing column homeworks.original_due_date.")
+                if 'is_extended' not in cols:
+                    if dialect == 'postgresql':
+                        conn.execute(text("ALTER TABLE homeworks ADD COLUMN IF NOT EXISTS is_extended BOOLEAN DEFAULT FALSE"))
+                    else:
+                        conn.execute(text("ALTER TABLE homeworks ADD COLUMN is_extended BOOLEAN DEFAULT 0"))
+                    app.logger.warning("[schema-guard] Added missing column homeworks.is_extended.")
+    except Exception as e:
+        app.logger.error("[schema-guard] Skipped homework extension columns check: %s", e)
 
 
 def _ensure_student_user_id_and_session_token(app):

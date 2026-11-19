@@ -106,3 +106,89 @@ def delete_homework(hw_id):
     if not safe_commit(f'Homework "{title}" deleted.'):
         return redirect(url_for('teacher.view_course', course_id=course_id))
     return redirect(url_for('teacher.view_course', course_id=course_id))
+
+
+@bp.route('/homework/<int:hw_id>/extend', methods=['POST'])
+@login_required
+def extend_homework(hw_id):
+    if current_user.role != 'teacher':
+        abort(403)
+
+    hw = Homework.query.get_or_404(hw_id)
+    batch = Batch.query.get_or_404(hw.batch_id)
+    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+        abort(403)
+
+    if request.is_json:
+        data = request.get_json() or {}
+        new_date_str = data.get('due_date', '').strip()
+        notify_whatsapp = data.get('notify_whatsapp', True)
+    else:
+        new_date_str = request.form.get('due_date', '').strip()
+        notify_val = request.form.get('notify_whatsapp')
+        # If notify_whatsapp was rendered as a checkbox, absence in POST usually means unchecked;
+        # but if omitted in custom call, default to True
+        notify_whatsapp = notify_val in ('on', 'true', '1') if notify_val is not None else False
+
+    if not new_date_str:
+        if request.is_json:
+            return {'error': 'New due date is required.'}, 400
+        flash('New due date is required.', 'error')
+        return redirect(request.referrer or url_for('teacher_content.homework_and_assignments'))
+
+    try:
+        new_due_date = datetime.datetime.strptime(new_date_str, '%Y-%m-%d').date()
+    except ValueError:
+        if request.is_json:
+            return {'error': 'Invalid date format (expected YYYY-MM-DD).'}, 400
+        flash('Invalid date format.', 'error')
+        return redirect(request.referrer or url_for('teacher_content.homework_and_assignments'))
+
+    if not hw.original_due_date:
+        hw.original_due_date = hw.due_date
+    hw.due_date = new_due_date
+    hw.is_extended = True
+
+    # Dispatch WhatsApp alerts if enabled
+    notified_count = 0
+    if notify_whatsapp:
+        try:
+            from app.services.whatsapp_service import whatsapp_service
+            subject_name = batch.course_class.subject if batch.course_class else "Course"
+            formatted_date = new_due_date.strftime('%d %b %Y')
+            for student in batch.students:
+                if student.parent_phone:
+                    parent_name = student.parent.display_name if (student.parent and student.parent.display_name) else "Parent"
+                    success = whatsapp_service.send_homework_extended_alert(
+                        to_number=student.parent_phone,
+                        parent_name=parent_name,
+                        student_name=student.name,
+                        homework_title=hw.title,
+                        new_due_date=formatted_date,
+                        subject=subject_name,
+                    )
+                    if success:
+                        notified_count += 1
+        except Exception as e:
+            current_app.logger.warning(f"Failed to dispatch WhatsApp extension alerts: {e}")
+
+    msg = f'Due date for "{hw.title}" extended to {new_due_date.strftime("%d %b %Y")}.'
+    if notify_whatsapp and notified_count > 0:
+        msg += f' {notified_count} parent(s) notified via WhatsApp.'
+
+    if not safe_commit(msg):
+        if request.is_json:
+            return {'error': 'Failed to save extended due date.'}, 500
+        return redirect(request.referrer or url_for('teacher_content.homework_and_assignments'))
+
+    if request.is_json:
+        return {
+            'success': True,
+            'message': msg,
+            'homework_id': hw.id,
+            'new_due_date': str(new_due_date),
+            'is_extended': True,
+            'notified_count': notified_count
+        }, 200
+
+    return redirect(request.referrer or url_for('teacher_content.homework_and_assignments'))

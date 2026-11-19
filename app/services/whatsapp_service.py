@@ -493,6 +493,31 @@ class WhatsAppService:
             fallback_text=fallback_text,
         )
 
+    def send_homework_extended_alert(
+        self,
+        to_number: str,
+        parent_name: str,
+        student_name: str,
+        homework_title: str,
+        new_due_date: str,
+        subject: str,
+    ) -> bool:
+        """Alert parents/students when a homework due date is extended."""
+        p_name = parent_name or "Parent"
+        fallback_text = (
+            f"📅 *TutorTrack AI — Homework Deadline Extended*\n\n"
+            f"Dear {p_name},\n"
+            f"The deadline for *{student_name}*'s homework in *{subject}* has been extended.\n\n"
+            f"📝 *Assignment:* {homework_title}\n"
+            f"⏰ *New Due Date:* {new_due_date}"
+        )
+        return self._dispatch_template_or_sandbox_text(
+            to_number=to_number,
+            template_id=os.environ.get("GUPSHUP_TEMPLATE_HOMEWORK_EXTENDED", "homework_due_alert"),
+            params=[p_name, student_name, homework_title, new_due_date, subject],
+            fallback_text=fallback_text,
+        )
+
     def send_upcoming_exam_reminder(
         self,
         to_number: str,

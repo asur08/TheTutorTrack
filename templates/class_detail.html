@@ -417,16 +417,25 @@
               <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-white/5 text-zinc-400 border border-white/10">
                 Due {{ hw.due_date.strftime('%b %d') }}
               </span>
+              {% if hw.is_extended %}
+              <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                Extended
+              </span>
+              {% endif %}
             </div>
             {% if hw.description %}
             <p class="text-[11px] text-zinc-500 truncate">{{ hw.description }}</p>
             {% endif %}
           </div>
           <div class="flex items-center gap-2 ml-4">
+            <button type="button" class="text-zinc-500 hover:text-primary transition-colors js-open-extend-hw-modal"
+              data-hw-id="{{ hw.id }}" data-hw-title="{{ hw.title }}" data-hw-due="{{ hw.due_date.strftime('%Y-%m-%d') if hw.due_date else '' }}" title="Extend Due Date">
+              <span class="material-symbols-outlined text-[18px]">edit_calendar</span>
+            </button>
             <form action="{{ url_for('teacher.delete_homework', hw_id=hw.id) }}" method="POST"
                   class="js-delete-homework-form">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="text-zinc-500 hover:text-red-400 transition-colors">
+              <button type="submit" class="text-zinc-500 hover:text-red-400 transition-colors" title="Delete Homework">
                 <span class="material-symbols-outlined text-[18px]">delete</span>
               </button>
             </form>
@@ -475,6 +484,57 @@
         <button type="submit"
           class="flex-1 h-11 bg-cta hover:bg-cta-dark text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-cta/20">
           Create Batch
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Extend Homework Modal -->
+<div id="extendHomeworkModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
+     style="background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);">
+  <div class="rounded-2xl max-w-md w-full p-6 shadow-2xl border border-white/10"
+       style="background: #18181b;">
+    <div class="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+      <div>
+        <h3 class="text-base font-bold text-white">Extend Due Date</h3>
+        <p id="extend-hw-title" class="text-xs text-zinc-400 truncate max-w-[280px]">Assignment</p>
+      </div>
+      <button id="btn-close-extend-top" type="button"
+        class="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center transition-colors text-zinc-400">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+    </div>
+
+    <form id="form-extend-homework" method="POST" action="" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div>
+        <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5">New Due Date</label>
+        <input type="date" id="extend-due-date" name="due_date" required
+          class="w-full h-11 px-4 rounded-xl border border-white/10 focus:border-primary outline-none text-white text-sm font-semibold"
+          style="background: #27272a;" />
+      </div>
+
+      <div class="p-3 rounded-xl border border-white/10" style="background: rgba(255,255,255,0.03);">
+        <label class="flex items-start gap-3 cursor-pointer">
+          <input type="checkbox" name="notify_whatsapp" value="on" checked
+            class="mt-0.5 rounded border-zinc-600 text-primary focus:ring-primary h-4 w-4 bg-zinc-800" />
+          <div>
+            <span class="text-xs font-bold text-white block">Notify via WhatsApp</span>
+            <span class="text-[11px] text-zinc-400 block leading-tight">Send an immediate WhatsApp update to students and parents about the new deadline.</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button type="button" id="btn-close-extend-cancel"
+          class="px-4 py-2.5 rounded-xl border border-white/10 text-zinc-300 text-xs font-bold hover:bg-white/5 transition-colors">
+          Cancel
+        </button>
+        <button type="submit"
+          class="px-5 py-2.5 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-xl shadow-md shadow-primary/20 transition-all active:scale-[0.98]">
+          Save Extension
         </button>
       </div>
     </form>
@@ -612,6 +672,34 @@
   document.querySelectorAll('.js-delete-homework-form').forEach(function(form) {
     form.addEventListener('submit', function(e) {
       if (!confirm('Permanently delete this assignment and all student progress?')) e.preventDefault();
+    });
+  });
+
+  // Extend homework modal
+  var extendHwModal = document.getElementById('extendHomeworkModal');
+  var extendHwForm = document.getElementById('form-extend-homework');
+  var extendHwTitle = document.getElementById('extend-hw-title');
+  var extendHwDueDate = document.getElementById('extend-due-date');
+  var btnCloseExtendTop = document.getElementById('btn-close-extend-top');
+  var btnCloseExtendCancel = document.getElementById('btn-close-extend-cancel');
+
+  function closeExtendHwModal() {
+    if (extendHwModal) extendHwModal.classList.add('hidden');
+  }
+
+  if (btnCloseExtendTop) btnCloseExtendTop.addEventListener('click', closeExtendHwModal);
+  if (btnCloseExtendCancel) btnCloseExtendCancel.addEventListener('click', closeExtendHwModal);
+
+  document.querySelectorAll('.js-open-extend-hw-modal').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var hwId = this.getAttribute('data-hw-id');
+      var hwTitle = this.getAttribute('data-hw-title');
+      var hwDue = this.getAttribute('data-hw-due');
+
+      if (extendHwTitle) extendHwTitle.textContent = hwTitle;
+      if (extendHwDueDate) extendHwDueDate.value = hwDue || '';
+      if (extendHwForm) extendHwForm.action = '/homework/' + hwId + '/extend';
+      if (extendHwModal) extendHwModal.classList.remove('hidden');
     });
   });
 

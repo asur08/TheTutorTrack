@@ -36,6 +36,158 @@
       </div>
     </header>
 
+    <!-- ── Hero: Consolidated Updates & Events Board ───────────────────────── -->
+    <section class="mb-8 motion-element opacity-0" data-delay="0.15">
+      <div class="bento-card !p-6 border border-zinc-200 shadow-sm relative overflow-hidden bg-gradient-to-br from-white via-zinc-50/60 to-primary/5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></span>
+              <p class="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Consolidated Feed</p>
+            </div>
+            <h2 class="text-2xl font-extrabold text-zinc-900 tracking-tight flex items-center gap-2.5 mt-0.5">
+              <span class="material-symbols-outlined text-primary text-[26px]">campaign</span>
+              Teacher Updates & Lined Up Events
+            </h2>
+            <p class="text-xs text-zinc-500 font-medium mt-0.5">Consolidated assignments, scheduled test dates, and scores across all your teachers.</p>
+          </div>
+
+          <!-- Subject & Teacher Filter Pills -->
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" class="js-update-filter px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-zinc-900 text-white shadow-sm" data-filter="all">
+              All Updates
+            </button>
+            {% for subj in filter_subjects %}
+            <button type="button" class="js-update-filter px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-white hover:bg-zinc-100 text-zinc-600 border border-zinc-200" data-filter="{{ subj.key }}">
+              {{ subj.name }} <span class="text-[10px] text-zinc-400 font-normal">({{ subj.teacher }})</span>
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Updates Stream -->
+        {% if updates %}
+        <div id="updates-board-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {% for item in updates %}
+          <div class="js-update-card p-4 rounded-2xl border transition-all hover:shadow-md relative flex flex-col justify-between group
+            {% if item.type == 'homework' and item.badge_type == 'overdue' %}bg-rose-50/60 border-rose-200
+            {% elif item.type == 'homework' and item.is_extended %}bg-amber-50/50 border-amber-200
+            {% elif item.type == 'test_announcement' %}bg-indigo-50/50 border-indigo-200
+            {% elif item.type == 'score' %}bg-emerald-50/50 border-emerald-200
+            {% elif item.is_completed %}bg-zinc-50 border-zinc-200 opacity-60
+            {% else %}bg-white border-zinc-200{% endif %}"
+            id="hero-update-card-{{ item.status_id if item.status_id else item.id }}"
+            data-subject-key="{{ item.subject_key }}"
+            data-teacher-key="{{ item.teacher_key }}">
+
+            <div>
+              <!-- Card Header: Type Badge & Date -->
+              <div class="flex items-start justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  {% if item.type == 'homework' %}
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider
+                      {% if item.badge_type == 'overdue' %}bg-rose-500 text-white
+                      {% elif item.badge_type == 'due_today' %}bg-amber-500 text-white
+                      {% elif item.badge_type == 'completed' %}bg-emerald-500 text-white
+                      {% else %}bg-zinc-800 text-white{% endif %}">
+                      <span class="material-symbols-outlined text-[12px]">assignment</span>
+                      Homework
+                    </span>
+                    {% if item.is_extended %}
+                    <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
+                      <span class="material-symbols-outlined text-[11px]">history_toggle_off</span> Extended
+                    </span>
+                    {% endif %}
+                  {% elif item.type == 'test_announcement' %}
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-indigo-600 text-white">
+                      <span class="material-symbols-outlined text-[12px]">event_upcoming</span>
+                      Test Date
+                    </span>
+                  {% elif item.type == 'score' %}
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-600 text-white">
+                      <span class="material-symbols-outlined text-[12px]">grade</span>
+                      Score Released
+                    </span>
+                  {% endif %}
+                </div>
+
+                <span class="text-[10px] font-black uppercase tracking-wider
+                  {% if item.badge_type == 'overdue' %}text-rose-600 font-extrabold
+                  {% elif item.badge_type == 'due_today' %}text-amber-600 font-extrabold
+                  {% elif item.type == 'test_announcement' %}text-indigo-600 font-extrabold
+                  {% elif item.type == 'score' %}text-emerald-600 font-extrabold
+                  {% else %}text-zinc-500{% endif %}">
+                  {{ item.badge_label }}
+                </span>
+              </div>
+
+              <!-- Title & Subject/Teacher -->
+              <h4 class="text-sm font-bold text-zinc-900 leading-snug line-clamp-2 mb-1 {% if item.is_completed %}line-through text-zinc-400{% endif %}" id="card-hw-title-{{ item.status_id if item.status_id else '' }}">
+                {{ item.title }}
+              </h4>
+
+              <div class="flex items-center gap-2 text-[11px] text-zinc-500 mb-2">
+                <span class="font-bold text-zinc-700">{{ item.subject }}</span>
+                <span>•</span>
+                <span class="truncate">{{ item.teacher }}</span>
+              </div>
+
+              {% if item.description %}
+              <p class="text-xs text-zinc-600 line-clamp-2 leading-relaxed mb-3">
+                {{ item.description }}
+              </p>
+              {% endif %}
+            </div>
+
+            <!-- Card Footer: Actions / Details -->
+            <div class="pt-2 border-t border-zinc-100 flex items-center justify-between mt-1 text-xs">
+              {% if item.type == 'homework' %}
+                <div class="flex items-center gap-2">
+                  <button class="js-toggle-hw btn-press w-5 h-5 rounded border-2 flex items-center justify-center transition-colors {% if item.is_completed %}bg-primary border-primary{% else %}border-zinc-300 hover:border-primary{% endif %}"
+                    data-hw-id="{{ item.status_id }}"
+                    aria-pressed="{{ 'true' if item.is_completed else 'false' }}"
+                    aria-label="Toggle completion">
+                    <span class="material-symbols-outlined text-white text-[12px] {% if not item.is_completed %}hidden{% endif %}" id="hw-hero-check-{{ item.status_id }}">check</span>
+                  </button>
+                  <span class="text-[10px] font-semibold text-zinc-500" id="hero-status-text-{{ item.status_id }}">
+                    {{ 'Completed' if item.is_completed else 'Mark Done' }}
+                  </span>
+                </div>
+                {% if item.resource_url %}
+                <a href="{{ item.resource_url }}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-primary hover:underline flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[13px]">attachment</span> Material
+                </a>
+                {% else %}
+                <span class="text-[10px] font-medium text-zinc-400">Due {{ item.due_date_formatted }}</span>
+                {% endif %}
+              {% elif item.type == 'test_announcement' %}
+                <span class="text-[10px] font-bold text-indigo-700 flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[13px]">calendar_month</span> Date: {{ item.event_date_formatted }}
+                </span>
+                <span class="text-[10px] font-semibold text-zinc-400">Max {{ item.total_marks }} pts</span>
+              {% elif item.type == 'score' %}
+                <span class="text-[10px] font-bold text-emerald-700 flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[13px]">verified</span> Result: {{ item.marks_obtained }}/{{ item.total_marks }}
+                </span>
+                <span class="text-[10px] font-medium text-zinc-400">{{ item.event_date_formatted }}</span>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <!-- Empty State -->
+        <div class="py-10 text-center flex flex-col items-center justify-center">
+          <div class="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-3">
+            <span class="material-symbols-outlined text-3xl">task_alt</span>
+          </div>
+          <h4 class="text-base font-bold text-zinc-800">You're All Caught Up!</h4>
+          <p class="text-xs text-zinc-400 max-w-sm mt-1">No pending homework, upcoming tests, or new test scores across any of your subjects right now.</p>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
     <!-- ── 3-Column Bento Grid ──────────────────────────────────────────── -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20">
       
@@ -227,28 +379,72 @@
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
     function applyHomeworkState(statusId, isCompleted) {
+      // 1. Update all toggle buttons for this statusId
+      document.querySelectorAll('.js-toggle-hw[data-hw-id="' + statusId + '"]').forEach(btn => {
+        if (isCompleted) {
+          btn.classList.add('bg-primary', 'border-primary');
+          btn.classList.remove('border-zinc-300');
+        } else {
+          btn.classList.remove('bg-primary', 'border-primary');
+          btn.classList.add('border-zinc-300');
+        }
+        btn.setAttribute('aria-pressed', isCompleted ? 'true' : 'false');
+      });
+
+      // 2. Update check icons
+      const check1 = document.getElementById('hw-check-' + statusId);
+      if (check1) check1.classList.toggle('hidden', !isCompleted);
+      const check2 = document.getElementById('hw-hero-check-' + statusId);
+      if (check2) check2.classList.toggle('hidden', !isCompleted);
+
+      // 3. Update sidebar checklist item
       const item = document.getElementById('hw-item-' + statusId);
       const title = document.getElementById('hw-title-' + statusId);
-      const check = document.getElementById('hw-check-' + statusId);
-      const btn = document.querySelector('.js-toggle-hw[data-hw-id="' + statusId + '"]');
-      if (!item || !title || !check || !btn) return;
-      const taskName = title.textContent.trim();
-      if (isCompleted) {
-        btn.classList.add('bg-primary', 'border-primary');
-        check.classList.remove('hidden');
-        item.classList.add('opacity-60');
-        title.classList.add('line-through', 'text-zinc-400');
-      } else {
-        btn.classList.remove('bg-primary', 'border-primary');
-        check.classList.add('hidden');
-        item.classList.remove('opacity-60');
-        title.classList.remove('line-through', 'text-zinc-400');
+      if (item) item.classList.toggle('opacity-60', isCompleted);
+      if (title) {
+        title.classList.toggle('line-through', isCompleted);
+        title.classList.toggle('text-zinc-400', isCompleted);
       }
-      btn.setAttribute('aria-pressed', isCompleted ? 'true' : 'false');
-      btn.setAttribute('aria-label', `Mark '${taskName}' as ${isCompleted ? 'incomplete' : 'complete'}`);
+
+      // 4. Update hero card
+      const heroCard = document.getElementById('hero-update-card-' + statusId);
+      const heroTitle = document.getElementById('card-hw-title-' + statusId);
+      const heroStatusText = document.getElementById('hero-status-text-' + statusId);
+      if (heroCard) heroCard.classList.toggle('opacity-60', isCompleted);
+      if (heroTitle) {
+        heroTitle.classList.toggle('line-through', isCompleted);
+        heroTitle.classList.toggle('text-zinc-400', isCompleted);
+      }
+      if (heroStatusText) {
+        heroStatusText.textContent = isCompleted ? 'Completed' : 'Mark Done';
+      }
+
+      const taskName = (title || heroTitle)?.textContent.trim() || 'Homework';
       const live = document.getElementById('hw-live-region');
       if (live) live.textContent = `${taskName} marked ${isCompleted ? 'complete' : 'incomplete'}.`;
     }
+
+    // Filter pills handler for Hero Consolidated Board
+    document.querySelectorAll('.js-update-filter').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var filter = this.getAttribute('data-filter');
+        document.querySelectorAll('.js-update-filter').forEach(function(b) {
+          b.classList.remove('bg-zinc-900', 'text-white', 'shadow-sm');
+          b.classList.add('bg-white', 'text-zinc-600', 'border', 'border-zinc-200');
+        });
+        this.classList.remove('bg-white', 'text-zinc-600', 'border', 'border-zinc-200');
+        this.classList.add('bg-zinc-900', 'text-white', 'shadow-sm');
+
+        var cards = document.querySelectorAll('.js-update-card');
+        cards.forEach(function(card) {
+          if (filter === 'all' || card.getAttribute('data-subject-key') === filter) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
 
     async function toggleHomework(statusId, btn) {
       const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');

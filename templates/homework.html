@@ -26,12 +26,18 @@
         <h4 class="text-base font-bold text-gray-900">{{ hw.title }}</h4>
         <p class="text-xs text-secondary mt-0.5">Topic: {{ hw.topic_name or 'General' }}</p>
       </div>
-      <form action="{{ url_for('teacher.delete_homework', hw_id=hw.id) }}" method="POST" class="inline js-delete-hw-form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="w-8 h-8 rounded-lg hover:bg-red-50 text-red-500 flex items-center justify-center transition-colors">
-          <span class="material-symbols-outlined" style="font-size:18px;">delete</span>
+      <div class="flex items-center gap-1">
+        <button type="button" class="w-8 h-8 rounded-lg hover:bg-primary/10 text-primary flex items-center justify-center transition-colors js-open-extend-modal"
+          data-hw-id="{{ hw.id }}" data-hw-title="{{ hw.title }}" data-hw-due="{{ hw.due_date.strftime('%Y-%m-%d') if hw.due_date else '' }}" title="Extend Due Date">
+          <span class="material-symbols-outlined" style="font-size:18px;">edit_calendar</span>
         </button>
-      </form>
+        <form action="{{ url_for('teacher.delete_homework', hw_id=hw.id) }}" method="POST" class="inline js-delete-hw-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="w-8 h-8 rounded-lg hover:bg-red-50 text-red-500 flex items-center justify-center transition-colors" title="Delete Homework">
+            <span class="material-symbols-outlined" style="font-size:18px;">delete</span>
+          </button>
+        </form>
+      </div>
     </div>
 
     <div class="space-y-3 flex-1 mb-4">
@@ -44,6 +50,11 @@
         <div>
           <span class="text-secondary block font-medium">Due Date</span>
           <span class="text-gray-800 font-semibold">{{ hw.due_date.strftime('%d %b %Y') if hw.due_date else '—' }}</span>
+          {% if hw.is_extended %}
+          <span class="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+            <span class="material-symbols-outlined text-[11px]">history_toggle_off</span> Extended
+          </span>
+          {% endif %}
         </div>
         <div>
           <span class="text-secondary block font-medium">Batch</span>
@@ -148,7 +159,55 @@
         class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] mt-2">
         ASSIGN HOMEWORK
       </button>
-      <p class="text-center text-xs text-zinc-400 mt-2">Note: Homework and attachments are automatically deleted 30 days after the submission date.</p>
+      <p class="text-center text-xs text-zinc-400 mt-2">Homework records are retained for academic tracking and exam revision.</p>
+    </form>
+  </div>
+</div>
+
+<!-- Extend Homework Modal -->
+<div id="extendHomeworkModal" class="fixed inset-0 bg-zinc-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+  <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-zinc-100 motion-element">
+    <div class="flex items-center justify-between mb-4 pb-3 border-b border-zinc-100">
+      <div>
+        <h3 class="text-lg font-bold text-zinc-900">Extend Due Date</h3>
+        <p id="extend-hw-title" class="text-xs text-zinc-500 truncate max-w-[280px]">Assignment</p>
+      </div>
+      <button id="btn-close-extend-modal" type="button"
+        class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
+        <span class="material-symbols-outlined text-zinc-400">close</span>
+      </button>
+    </div>
+
+    <form id="form-extend-homework" method="POST" action="" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div>
+        <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">New Due Date</label>
+        <input type="date" id="extend-due-date" name="due_date" required
+          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-semibold" />
+      </div>
+
+      <div class="p-3 bg-zinc-50 rounded-xl border border-zinc-200">
+        <label class="flex items-start gap-3 cursor-pointer">
+          <input type="checkbox" name="notify_whatsapp" value="on" checked
+            class="mt-0.5 rounded border-zinc-300 text-primary focus:ring-primary h-4 w-4" />
+          <div>
+            <span class="text-xs font-bold text-zinc-900 block">Notify via WhatsApp</span>
+            <span class="text-[11px] text-zinc-500 block leading-tight">Send an immediate WhatsApp update to students and parents about the new deadline.</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button type="button" id="btn-cancel-extend"
+          class="px-4 py-2.5 rounded-xl border border-zinc-200 text-zinc-600 text-xs font-bold hover:bg-zinc-50 transition-colors">
+          Cancel
+        </button>
+        <button type="submit"
+          class="px-5 py-2.5 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-xl shadow-md shadow-primary/20 transition-all active:scale-[0.98]">
+          Save Extension
+        </button>
+      </div>
     </form>
   </div>
 </div>
@@ -164,6 +223,34 @@
   var btnCloseHw = document.getElementById('btn-close-hw-modal');
   if (btnCloseHw) btnCloseHw.addEventListener('click', function() {
     document.getElementById('assignHomeworkModal').classList.add('hidden');
+  });
+
+  // Extend Modal Logic
+  var extendModal = document.getElementById('extendHomeworkModal');
+  var extendForm = document.getElementById('form-extend-homework');
+  var extendTitle = document.getElementById('extend-hw-title');
+  var extendDueDateInput = document.getElementById('extend-due-date');
+  var btnCloseExtend = document.getElementById('btn-close-extend-modal');
+  var btnCancelExtend = document.getElementById('btn-cancel-extend');
+
+  function closeExtendModal() {
+    if (extendModal) extendModal.classList.add('hidden');
+  }
+
+  if (btnCloseExtend) btnCloseExtend.addEventListener('click', closeExtendModal);
+  if (btnCancelExtend) btnCancelExtend.addEventListener('click', closeExtendModal);
+
+  document.querySelectorAll('.js-open-extend-modal').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var hwId = this.getAttribute('data-hw-id');
+      var hwTitle = this.getAttribute('data-hw-title');
+      var hwDue = this.getAttribute('data-hw-due');
+
+      if (extendTitle) extendTitle.textContent = hwTitle;
+      if (extendDueDateInput) extendDueDateInput.value = hwDue || '';
+      if (extendForm) extendForm.action = '/homework/' + hwId + '/extend';
+      if (extendModal) extendModal.classList.remove('hidden');
+    });
   });
   var batchSelect = document.getElementById('batch_id');
   if (batchSelect) batchSelect.addEventListener('change', function() { updateTopics(this); });
