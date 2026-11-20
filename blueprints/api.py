@@ -12,7 +12,6 @@ from services.ai_service import (
     AIUnavailableError,
     InsufficientCreditsError,
     call_gemini,
-    stream_gemini,
 )
 
 bp = Blueprint('api', __name__)

@@ -1,4 +1,3 @@
-from unittest.mock import MagicMock
 from app.models.user import User
 from app.models.misc import SupportTicket
 
