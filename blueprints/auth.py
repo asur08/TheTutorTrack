@@ -590,9 +590,26 @@ def login():
         flash('Invalid family code or PIN.', 'error')
         return redirect(url_for('auth.login'))
 
-    username = request.form.get('username')
+    username = (request.form.get('username') or '').strip()
     password = request.form.get('password')
+    country_code = (request.form.get('country_code') or '').strip()
     user = User.query.filter_by(username=username).first()
+
+    if not user and username:
+        import re
+        clean_digits = re.sub(r'[^0-9]', '', username)
+        if len(clean_digits) >= 10:
+            ten_digit = clean_digits[-10:]
+            user = User.query.filter(
+                (User.username == username) |
+                (User.phone_number.ilike(f"%{ten_digit}"))
+            ).first()
+        elif country_code and clean_digits:
+            combined = f"{country_code}{clean_digits}"
+            user = User.query.filter(
+                (User.phone_number == combined) |
+                (User.phone_number.ilike(f"%{clean_digits}"))
+            ).first()
 
     try:
         password_valid = user and check_password_hash(user.password_hash, password)
@@ -654,6 +671,7 @@ def login():
                 return redirect(url_for('auth.login'))
 
         login_user(user)
+        session['active_persona'] = 'teacher' if user.role in ('teacher', 'admin') else user.role
 
         # If join code is provided during login, attach teacher to the institute
         join_code = request.form.get('join_code', '').strip().upper() or request.args.get('join_code', '').strip().upper()
@@ -691,6 +709,20 @@ def login():
             flash("Welcome! Let's get started by setting up your Institute.", 'success')
             return redirect(url_for('institute.create'))
 
+    return redirect(url_for('dashboard'))
+
+
+@bp.route('/switch-persona/<to>')
+@login_required
+def switch_persona(to):
+    """Switch active persona between teacher and parent views for dual-persona accounts."""
+    if to == 'parent' and getattr(current_user, 'is_parent_account', False):
+        session['active_persona'] = 'parent'
+        return redirect(url_for('parent.parent_dashboard'))
+    elif to == 'teacher' and getattr(current_user, 'is_teacher_account', False):
+        session['active_persona'] = 'teacher'
+        return redirect(url_for('dashboard'))
+    flash('Invalid persona request.', 'error')
     return redirect(url_for('dashboard'))
 
 
@@ -1163,23 +1195,39 @@ def api_parent_request_otp():
         phone_tag = clean_10 or (p_digits[-10:] if len(p_digits) >= 7 else (first_profile.family_access_code or str(first_profile.id)).lower())
         parent_username = f"parent_{phone_tag}@tutortrack.local"
 
-        parent_user = User.query.filter_by(username=parent_username).first()
-        if not parent_user:
-            parent_user = User(
-                username=parent_username,
-                password_hash=generate_password_hash(secrets.token_hex(16)),
-                role='parent',
-                is_verified=True,
-                is_approved=True,
-                consent_granted=True,
-                display_name='Parent',
-            )
-            db.session.add(parent_user)
-            safe_commit()
-        else:
+        existing_parent = None
+        if first_profile.parent_id:
+            existing_parent = db.session.get(User, first_profile.parent_id)
+        if not existing_parent and (clean_10 or p_digits):
+            target_digits = clean_10 or p_digits[-10:]
+            existing_parent = User.query.filter(
+                (User.phone_number.ilike(f"%{target_digits}%")) |
+                (User.username.ilike(f"%{target_digits}%"))
+            ).first()
+
+        if existing_parent:
+            parent_user = existing_parent
             if not parent_user.consent_granted:
                 parent_user.consent_granted = True
                 safe_commit()
+        else:
+            parent_user = User.query.filter_by(username=parent_username).first()
+            if not parent_user:
+                parent_user = User(
+                    username=parent_username,
+                    password_hash=generate_password_hash(secrets.token_hex(16)),
+                    role='parent',
+                    is_verified=True,
+                    is_approved=True,
+                    consent_granted=True,
+                    display_name='Parent',
+                )
+                db.session.add(parent_user)
+                safe_commit()
+            else:
+                if not parent_user.consent_granted:
+                    parent_user.consent_granted = True
+                    safe_commit()
 
     for p in resolved_profiles:
         # Ensure secure access token exists
@@ -1280,7 +1328,7 @@ def api_parent_verify_otp():
 def parent_grant_consent():
     from app import db
     from app.models.user import ConsentAuditLog
-    if current_user.role not in ('parent', 'admin'):
+    if not (current_user.role in ('parent', 'admin') or getattr(current_user, 'is_parent_account', False) or getattr(current_user, 'is_superadmin', False)):
         return jsonify({'error': 'Unauthorized'}), 403
 
     current_user.consent_granted = True

@@ -665,6 +665,18 @@ def _handle_inbound_message(
             ).all()
 
     if not linked_students:
+        # Check if caller is a registered user (e.g. dual-persona Teacher A) with linked children
+        user_match = User.query.filter(
+            (User.phone_number.in_(phone_candidates)) |
+            (User.username.in_(phone_candidates))
+        ).first()
+        if user_match:
+            linked_students = StudentProfile.query.filter(
+                (StudentProfile.parent_id == user_match.id) |
+                (StudentProfile.parent_phone.in_(phone_candidates))
+            ).all()
+
+    if not linked_students:
         _reply_whatsapp(
             from_number,
             "Welcome to TutorTrack AI! 👋\n\n"
@@ -696,10 +708,11 @@ def _handle_inbound_message(
         return _send_with_menu_button(to_number=from_number, body_text=body_text, is_gupshup=is_gupshup)
 
     def reply_menu() -> bool:
+        batch_label = batch_name if (subject and subject.lower() in batch_name.lower()) else f"{subject} — {batch_name}"
         return _send_concierge_menu(
             from_number,
             student=student,
-            batch_name=f"{subject} — {batch_name}",
+            batch_name=batch_label,
             has_multiple_students=has_multiple,
             is_gupshup=is_gupshup,
         )

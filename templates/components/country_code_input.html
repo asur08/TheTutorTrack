@@ -1,0 +1,20 @@
+{# Reusable Country Code Select Macro & Component for International / NRI / Domestic Tutors and Parents #}
+{% macro country_code_select(id="country_code", default="+91", class_extra="") %}
+<div class="relative flex items-center bg-slate-100/90 border border-slate-200 rounded-l-xl px-2.5 transition-colors focus-within:border-primary flex-shrink-0 {{ class_extra }}">
+  <select id="{{ id }}" name="{{ id }}" class="appearance-none bg-transparent pr-4 py-2.5 text-xs font-bold text-slate-700 outline-none cursor-pointer">
+    <option value="+91" {% if default == '+91' %}selected{% endif %}>🇮🇳 +91</option>
+    <option value="+971" {% if default == '+971' %}selected{% endif %}>🇦🇪 +971</option>
+    <option value="+966" {% if default == '+966' %}selected{% endif %}>🇸🇦 +966</option>
+    <option value="+974" {% if default == '+974' %}selected{% endif %}>🇶🇦 +974</option>
+    <option value="+968" {% if default == '+968' %}selected{% endif %}>🇴🇲 +968</option>
+    <option value="+965" {% if default == '+965' %}selected{% endif %}>🇰🇼 +965</option>
+    <option value="+973" {% if default == '+973' %}selected{% endif %}>🇧🇭 +973</option>
+    <option value="+44" {% if default == '+44' %}selected{% endif %}>🇬🇧 +44</option>
+    <option value="+1" {% if default == '+1' %}selected{% endif %}>🇺🇸 +1</option>
+    <option value="+65" {% if default == '+65' %}selected{% endif %}>🇸🇬 +65</option>
+    <option value="+60" {% if default == '+60' %}selected{% endif %}>🇲🇾 +60</option>
+    <option value="+61" {% if default == '+61' %}selected{% endif %}>🇦🇺 +61</option>
+  </select>
+  <span class="pointer-events-none absolute right-1.5 text-slate-400 text-[9px]">▼</span>
+</div>
+{% endmacro %}

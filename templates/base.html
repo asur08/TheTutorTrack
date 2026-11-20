@@ -491,7 +491,24 @@
   
       <div class="flex items-center gap-4">
 
-  
+        {% if current_user.is_authenticated and current_user.has_dual_persona %}
+          {% if session.get('active_persona') == 'parent' %}
+            <a href="{{ url_for('auth.switch_persona', to='teacher') }}" 
+               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-primary border border-orange-200/80 text-xs font-bold transition-all shadow-sm active:scale-95"
+               title="Switch to Teacher Dashboard">
+              <span>📚</span>
+              <span>Switch to Teacher View</span>
+            </a>
+          {% else %}
+            <a href="{{ url_for('auth.switch_persona', to='parent') }}" 
+               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 text-xs font-bold transition-all shadow-sm active:scale-95"
+               title="Switch to Parent Portal">
+              <span>🎒</span>
+              <span>Switch to Parent View</span>
+            </a>
+          {% endif %}
+        {% endif %}
+
         <div class="relative pl-2">
           {% if current_user.is_authenticated %}
           <!-- Dropdown Trigger Button -->
@@ -543,6 +560,23 @@
                 </span>
               </div>
             </div>
+
+            {% if current_user.has_dual_persona %}
+            <div class="px-3 py-2 border-b border-zinc-100 bg-amber-50/60 rounded-lg mx-2 my-1">
+              <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-700 mb-1">Dual Persona Active</div>
+              {% if session.get('active_persona') == 'parent' %}
+                <a href="{{ url_for('auth.switch_persona', to='teacher') }}" class="flex items-center gap-2 text-xs font-bold text-amber-900 hover:text-amber-950 py-1">
+                  <span>📚</span>
+                  <span>Switch to Teacher Dashboard</span>
+                </a>
+              {% else %}
+                <a href="{{ url_for('auth.switch_persona', to='parent') }}" class="flex items-center gap-2 text-xs font-bold text-indigo-900 hover:text-indigo-950 py-1">
+                  <span>🎒</span>
+                  <span>Switch to Parent Portal</span>
+                </a>
+              {% endif %}
+            </div>
+            {% endif %}
 
             <!-- Actions -->
             <div class="px-2 pt-2 pb-1 space-y-1">
@@ -1248,9 +1282,28 @@
           </span>
         </div>
         <div class="flex gap-2">
-          <input type="tel" id="modal-phone-input" name="phone_number" value="{{ current_user.phone_number or '' }}" placeholder="e.g. +919876543210"
-            {% if current_user.phone_verified %}readonly{% endif %}
-            class="flex-1 h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium read-only:bg-zinc-100 read-only:text-zinc-500" />
+          <div class="flex rounded-xl border border-zinc-200 bg-zinc-50 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10 overflow-hidden flex-1">
+            <div class="relative flex items-center bg-white border-r border-zinc-200">
+              <select id="modal_country_code" class="appearance-none bg-transparent pl-3 pr-6 py-2.5 text-xs font-bold text-zinc-700 outline-none cursor-pointer" {% if current_user.phone_verified %}disabled{% endif %}>
+                <option value="+91" selected>🇮🇳 +91</option>
+                <option value="+971">🇦🇪 +971</option>
+                <option value="+966">🇸🇦 +966</option>
+                <option value="+974">🇶🇦 +974</option>
+                <option value="+968">🇴🇲 +968</option>
+                <option value="+965">🇰🇼 +965</option>
+                <option value="+973">🇧🇭 +973</option>
+                <option value="+44">🇬🇧 +44</option>
+                <option value="+1">🇺🇸 +1</option>
+                <option value="+65">🇸🇬 +65</option>
+                <option value="+60">🇲🇾 +60</option>
+                <option value="+61">🇦🇺 +61</option>
+              </select>
+              <span class="pointer-events-none absolute right-2 text-zinc-400 text-[10px]">▼</span>
+            </div>
+            <input type="tel" id="modal-phone-input" name="phone_number" value="{{ current_user.phone_number or '' }}" placeholder="98765 43210"
+              {% if current_user.phone_verified %}readonly{% endif %}
+              class="flex-1 bg-transparent px-3 py-2 text-sm font-medium text-zinc-900 outline-none placeholder:text-zinc-400 read-only:bg-zinc-100 read-only:text-zinc-500" />
+          </div>
           <button type="button" id="modal-send-otp-btn" {% if current_user.phone_verified %}disabled{% endif %}
             class="h-11 px-4 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-xl transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none flex-shrink-0">
             Send OTP
@@ -1622,12 +1675,28 @@
     const modalSendOtpBtn = document.getElementById('modal-send-otp-btn');
     const modalVerifyOtpBtn = document.getElementById('modal-verify-otp-btn');
     const modalPhoneInput = document.getElementById('modal-phone-input');
+    const modalCountryCodeSelect = document.getElementById('modal_country_code');
     const modalOtpInput = document.getElementById('modal-otp-code-input');
     const modalOtpGroup = document.getElementById('modal-otp-input-group');
     const modalBadge = document.getElementById('modal-verification-badge');
     const modalResendLink = document.getElementById('modal-resend-otp-link');
     const modalChangeLink = document.getElementById('modal-change-phone-link');
     const modalTimerSpan = document.getElementById('modal-cooldown-timer');
+
+    // Parse existing country code if already present on modal input
+    if (modalPhoneInput && modalPhoneInput.value && modalCountryCodeSelect) {
+      const val = modalPhoneInput.value.trim();
+      if (val.startsWith('+')) {
+        const knownCodes = ['+971', '+966', '+974', '+968', '+965', '+973', '+91', '+44', '+1', '+65', '+60', '+61'];
+        for (const code of knownCodes) {
+          if (val.startsWith(code)) {
+            modalCountryCodeSelect.value = code;
+            modalPhoneInput.value = val.slice(code.length).trim();
+            break;
+          }
+        }
+      }
+    }
 
     let modalCooldown = 0;
     let modalCooldownInterval;
@@ -1651,10 +1720,16 @@
 
     if (modalSendOtpBtn) {
       modalSendOtpBtn.addEventListener('click', async () => {
-        const phone = modalPhoneInput.value.trim();
+        let phone = modalPhoneInput.value.trim();
         if (!phone) {
           window.showToast('Please enter a phone number first.', 'error');
           return;
+        }
+
+        if (!phone.startsWith('+')) {
+          const prefix = modalCountryCodeSelect ? modalCountryCodeSelect.value : '+91';
+          const clean = phone.replace(/[^0-9]/g, '');
+          phone = `${prefix}${clean}`;
         }
 
         modalSendOtpBtn.disabled = true;
@@ -1728,7 +1803,11 @@
             
             // Retrieve actual phone number from input and sync it to dropdown phone label
             const dropPhone = document.getElementById('dropdown-phone');
-            if (dropPhone) dropPhone.textContent = modalPhoneInput.value.trim();
+            if (dropPhone) {
+              const raw = modalPhoneInput.value.trim();
+              const prefix = modalCountryCodeSelect ? modalCountryCodeSelect.value : '+91';
+              dropPhone.textContent = raw.startsWith('+') ? raw : `${prefix}${raw.replace(/[^0-9]/g, '')}`;
+            }
           } else {
             window.showToast(data.error || 'Verification failed.', 'error');
           }

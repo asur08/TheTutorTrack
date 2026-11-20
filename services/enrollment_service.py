@@ -40,6 +40,22 @@ from app.plan_limits import can_add_student
 logger = logging.getLogger(__name__)
 
 
+def _resolve_parent_user_id(parent_phone: Optional[str]) -> Optional[int]:
+    """Find existing User whose phone matches parent_phone (dual persona linking)."""
+    if not parent_phone:
+        return None
+    import re
+    clean = re.sub(r"[^0-9]", "", parent_phone)
+    ten_digit = clean[-10:] if len(clean) >= 10 else clean
+    if not ten_digit:
+        return None
+    matched_user = User.query.filter(
+        (User.phone_number.ilike(f"%{ten_digit}%")) |
+        (User.username.ilike(f"%{ten_digit}%"))
+    ).first()
+    return matched_user.id if matched_user else None
+
+
 # ---------------------------------------------------------------------------
 # Batch-based enrollment (StudentProfile — newer model)
 # ---------------------------------------------------------------------------
@@ -74,10 +90,12 @@ def enroll_student_to_batch(
 
     family_code = _generate_family_code()
     access_token = secrets.token_urlsafe(24)
+    parent_id = _resolve_parent_user_id(parent_phone)
     sp = StudentProfile(
         name=name,
         age=age,
         batch_id=batch.id,
+        parent_id=parent_id,
         parent_phone=parent_phone or None,
         access_token=access_token,
         family_access_code=family_code,
@@ -147,9 +165,11 @@ def enroll_student_to_course(
 
     family_code = _generate_family_code()
     access_token = secrets.token_urlsafe(24)
+    parent_id = _resolve_parent_user_id(parent_phone)
     sp = StudentProfile(
         name=name,
         batch_id=batch.id,
+        parent_id=parent_id,
         parent_phone=parent_phone or None,
         access_token=access_token,
         family_access_code=family_code,

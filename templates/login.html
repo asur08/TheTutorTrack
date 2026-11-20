@@ -147,18 +147,48 @@
 
       <!-- Form 1: Teacher Login -->
       <div id="form-teacher" class="space-y-6">
-        <form action="{{ url_for('auth.login', next=next) }}" method="POST" class="space-y-4">
+        <form id="teacher-login-form" action="{{ url_for('auth.login', next=next) }}" method="POST" class="space-y-4">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="username" id="teacher_username_hidden" value="">
           <div>
-            <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Email Address</label>
-            <input type="email" name="username" class="w-full input-refined" placeholder="you@example.com" required/>
+            <div class="flex items-center justify-between mb-1.5 ml-1">
+              <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Sign-In Method</label>
+              <div class="flex items-center gap-2 text-[10px] font-bold">
+                <button type="button" id="toggle-teacher-email" class="text-primary font-extrabold">Email</button>
+                <span class="text-slate-300">•</span>
+                <button type="button" id="toggle-teacher-phone" class="text-slate-400 hover:text-primary font-bold">WhatsApp Mobile</button>
+              </div>
+            </div>
+            <div id="teacher-email-container">
+              <input type="email" id="teacher_email_input" class="w-full input-refined" placeholder="you@example.com" />
+            </div>
+            <div id="teacher-phone-container" class="hidden flex rounded-xl border border-slate-200 bg-slate-50 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10 overflow-hidden transition-all">
+              <div class="relative flex items-center bg-white border-r border-slate-200">
+                <select id="teacher_country_code" name="country_code" class="appearance-none bg-transparent pl-3 pr-6 py-2.5 text-xs font-bold text-slate-700 outline-none cursor-pointer">
+                  <option value="+91" selected>🇮🇳 +91</option>
+                  <option value="+971">🇦🇪 +971</option>
+                  <option value="+966">🇸🇦 +966</option>
+                  <option value="+974">🇶🇦 +974</option>
+                  <option value="+968">🇴🇲 +968</option>
+                  <option value="+965">🇰🇼 +965</option>
+                  <option value="+973">🇧🇭 +973</option>
+                  <option value="+44">🇬🇧 +44</option>
+                  <option value="+1">🇺🇸 +1</option>
+                  <option value="+65">🇸🇬 +65</option>
+                  <option value="+60">🇲🇾 +60</option>
+                  <option value="+61">🇦🇺 +61</option>
+                </select>
+                <span class="pointer-events-none absolute right-2 text-slate-400 text-[10px]">▼</span>
+              </div>
+              <input type="tel" id="teacher_phone_input" class="flex-1 bg-transparent px-3 py-2.5 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400" placeholder="98765 43210" autocomplete="tel"/>
+            </div>
           </div>
           <div>
             <div class="flex items-center justify-between mb-1.5 ml-1">
               <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Password</label>
               <a href="{{ url_for('auth.forgot_password') }}" class="text-[10px] font-bold text-primary hover:text-primary-dark">Forgot?</a>
             </div>
-            <input type="password" name="password" class="w-full input-refined" placeholder="••••••••" required/>
+            <input type="password" name="password" id="teacher_password" class="w-full input-refined" placeholder="••••••••" required/>
           </div>
           <button type="submit" id="btn-login-main" class="w-full btn-primary-refined mt-2">
             Sign In
@@ -285,7 +315,26 @@
           </div>
           <div>
             <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">WhatsApp Mobile Number or Family Access Code</label>
-            <input type="text" id="parent_phone" class="w-full input-refined" placeholder="e.g. +91 98765 43210 or Family Access Code" autocomplete="off"/>
+            <div class="flex rounded-xl border border-slate-200 bg-slate-50 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10 overflow-hidden transition-all">
+              <div class="relative flex items-center bg-white border-r border-slate-200">
+                <select id="parent_country_code" class="appearance-none bg-transparent pl-3 pr-6 py-2.5 text-xs font-bold text-slate-700 outline-none cursor-pointer">
+                  <option value="+91" selected>🇮🇳 +91</option>
+                  <option value="+971">🇦🇪 +971</option>
+                  <option value="+966">🇸🇦 +966</option>
+                  <option value="+974">🇶🇦 +974</option>
+                  <option value="+968">🇴🇲 +968</option>
+                  <option value="+965">🇰🇼 +965</option>
+                  <option value="+973">🇧🇭 +973</option>
+                  <option value="+44">🇬🇧 +44</option>
+                  <option value="+1">🇺🇸 +1</option>
+                  <option value="+65">🇸🇬 +65</option>
+                  <option value="+60">🇲🇾 +60</option>
+                  <option value="+61">🇦🇺 +61</option>
+                </select>
+                <span class="pointer-events-none absolute right-2 text-slate-400 text-[10px]">▼</span>
+              </div>
+              <input type="text" id="parent_phone" class="flex-1 bg-transparent px-3 py-2.5 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400" placeholder="98765 43210 or Family Access Code" autocomplete="off"/>
+            </div>
           </div>
           <button type="button" id="btn-parent-send-otp" class="w-full btn-primary-refined mt-2 flex items-center justify-center gap-2">
             <span>🚀</span>
@@ -339,7 +388,26 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div>
             <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Parent's Mobile Number</label>
-            <input type="tel" id="student_parent_phone" class="w-full input-refined" placeholder="Enter Parent's Mobile" required/>
+            <div class="flex rounded-xl border border-slate-200 bg-slate-50 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10 overflow-hidden transition-all">
+              <div class="relative flex items-center bg-white border-r border-slate-200">
+                <select id="student_country_code" class="appearance-none bg-transparent pl-3 pr-6 py-2.5 text-xs font-bold text-slate-700 outline-none cursor-pointer">
+                  <option value="+91" selected>🇮🇳 +91</option>
+                  <option value="+971">🇦🇪 +971</option>
+                  <option value="+966">🇸🇦 +966</option>
+                  <option value="+974">🇶🇦 +974</option>
+                  <option value="+968">🇴🇲 +968</option>
+                  <option value="+965">🇰🇼 +965</option>
+                  <option value="+973">🇧🇭 +973</option>
+                  <option value="+44">🇬🇧 +44</option>
+                  <option value="+1">🇺🇸 +1</option>
+                  <option value="+65">🇸🇬 +65</option>
+                  <option value="+60">🇲🇾 +60</option>
+                  <option value="+61">🇦🇺 +61</option>
+                </select>
+                <span class="pointer-events-none absolute right-2 text-slate-400 text-[10px]">▼</span>
+              </div>
+              <input type="tel" id="student_parent_phone" class="flex-1 bg-transparent px-3 py-2.5 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400" placeholder="98765 43210" required/>
+            </div>
           </div>
           <div>
             <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Student's Date of Birth</label>
@@ -575,6 +643,54 @@ document.addEventListener('DOMContentLoaded', () => {
     switchTab('student');
   }
 
+  // ── Teacher Sign-in Method Toggle (Email vs WhatsApp Mobile with Country Code) ──
+  const toggleTeacherEmail = document.getElementById('toggle-teacher-email');
+  const toggleTeacherPhone = document.getElementById('toggle-teacher-phone');
+  const teacherEmailContainer = document.getElementById('teacher-email-container');
+  const teacherPhoneContainer = document.getElementById('teacher-phone-container');
+  const teacherEmailInput = document.getElementById('teacher_email_input');
+  const teacherPhoneInput = document.getElementById('teacher_phone_input');
+  const teacherCountryCode = document.getElementById('teacher_country_code');
+  const teacherUsernameHidden = document.getElementById('teacher_username_hidden');
+  const teacherForm = document.getElementById('teacher-login-form');
+
+  let teacherMode = 'email';
+
+  if (toggleTeacherEmail && toggleTeacherPhone) {
+    toggleTeacherEmail.addEventListener('click', () => {
+      teacherMode = 'email';
+      toggleTeacherEmail.className = 'text-primary font-extrabold';
+      toggleTeacherPhone.className = 'text-slate-400 hover:text-primary font-bold';
+      teacherEmailContainer.classList.remove('hidden');
+      teacherPhoneContainer.classList.add('hidden');
+      if (teacherEmailInput) teacherEmailInput.focus();
+    });
+
+    toggleTeacherPhone.addEventListener('click', () => {
+      teacherMode = 'phone';
+      toggleTeacherPhone.className = 'text-primary font-extrabold';
+      toggleTeacherEmail.className = 'text-slate-400 hover:text-primary font-bold';
+      teacherPhoneContainer.classList.remove('hidden');
+      teacherEmailContainer.classList.add('hidden');
+      if (teacherPhoneInput) teacherPhoneInput.focus();
+    });
+  }
+
+  if (teacherForm) {
+    teacherForm.addEventListener('submit', () => {
+      if (teacherMode === 'email') {
+        const emailVal = teacherEmailInput ? teacherEmailInput.value.trim() : '';
+        if (teacherUsernameHidden) teacherUsernameHidden.value = emailVal;
+      } else {
+        const rawPhone = teacherPhoneInput ? teacherPhoneInput.value.trim() : '';
+        const code = teacherCountryCode ? teacherCountryCode.value : '+91';
+        const clean = rawPhone.replace(/[^0-9]/g, '');
+        const full = rawPhone.startsWith('+') ? rawPhone : `${code}${clean}`;
+        if (teacherUsernameHidden) teacherUsernameHidden.value = full;
+      }
+    });
+  }
+
   // ── Institute Join Code Lookup & Branding flow ────────────────────────────
   const instCodeInput = document.getElementById('institute_join_code');
   const codeStatusPill = document.getElementById('code-status-pill');
@@ -734,16 +850,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function getParentFullPhone() {
+    let phone = document.getElementById('parent_phone')?.value.trim() || '';
+    if (!phone) return '';
+    const isCode = /^[A-Za-z]/.test(phone);
+    if (!isCode && !phone.startsWith('+')) {
+      const codeEl = document.getElementById('parent_country_code');
+      const prefix = codeEl ? codeEl.value : '+91';
+      const clean = phone.replace(/[^0-9]/g, '');
+      return `${prefix}${clean}`;
+    }
+    return phone;
+  }
+
   document.getElementById('btn-parent-send-otp')?.addEventListener('click', () => {
-    const phone = document.getElementById('parent_phone').value.trim();
-    if (!phone) { parentShowError('parent-phone-error', 'Please enter your mobile number.'); return; }
+    const phone = getParentFullPhone();
+    if (!phone) { parentShowError('parent-phone-error', 'Please enter your mobile number or code.'); return; }
     parentRequestAccess(phone);
   });
 
   document.getElementById('parent_phone')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
-      const phone = document.getElementById('parent_phone').value.trim();
-      if (!phone) { parentShowError('parent-phone-error', 'Please enter your mobile number.'); return; }
+      const phone = getParentFullPhone();
+      if (!phone) { parentShowError('parent-phone-error', 'Please enter your mobile number or code.'); return; }
       parentRequestAccess(phone);
     }
   });
@@ -764,10 +893,12 @@ document.addEventListener('DOMContentLoaded', () => {
   if (studentForm) {
     studentForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const phoneRaw = document.getElementById('student_parent_phone').value;
-      const dob = document.getElementById('student_dob').value;
-      // Strip accidental spaces and leading zeroes
-      const parent_phone = phoneRaw.replace(/[\s\-()]/g, '').replace(/^0+/, '');
+      const phoneRaw = document.getElementById('student_parent_phone')?.value.trim() || '';
+      const dob = document.getElementById('student_dob')?.value || '';
+      const codeEl = document.getElementById('student_country_code');
+      const prefix = codeEl ? codeEl.value : '+91';
+      const cleanDigits = phoneRaw.replace(/[^0-9]/g, '');
+      const parent_phone = phoneRaw.startsWith('+') ? phoneRaw : `${prefix}${cleanDigits}`;
       await executeStudentLogin(parent_phone, dob);
     });
   }

@@ -2,6 +2,7 @@
 
 import datetime
 import json
+import re
 
 from flask_login import UserMixin
 
@@ -113,6 +114,35 @@ class User(UserMixin, db.Model):
     @email.setter
     def email(self, value: str):
         self.username = value
+
+    @property
+    def is_teacher_account(self) -> bool:
+        """True if user registered as a teacher/admin or owns course classes."""
+        return self.role in ("teacher", "admin") or bool(getattr(self, "courses", None))
+
+    @property
+    def is_parent_account(self) -> bool:
+        """True if user has linked children or parent phone matching student profiles."""
+        if self.role == "parent":
+            return True
+        from app.models.student import StudentProfile
+        if getattr(self, "student_profiles", None):
+            return True
+        if self.id and StudentProfile.query.filter_by(parent_id=self.id).first() is not None:
+            return True
+        if self.phone_number:
+            clean = re.sub(r"[^0-9]", "", self.phone_number)
+            ten_digit = clean[-10:] if len(clean) >= 10 else clean
+            if ten_digit and StudentProfile.query.filter(
+                StudentProfile.parent_phone.ilike(f"%{ten_digit}%")
+            ).first() is not None:
+                return True
+        return False
+
+    @property
+    def has_dual_persona(self) -> bool:
+        """True if user is both an active tutor and an enrolled student's parent."""
+        return self.is_teacher_account and self.is_parent_account
 
     @property
     def is_student_linked(self):

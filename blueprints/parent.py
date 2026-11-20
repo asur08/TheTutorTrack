@@ -12,19 +12,45 @@ from app.helpers import safe_commit  # noqa: E402
 from app.extensions import limiter
 from services.ai_service import call_gemini, AIUnavailableError, AIResponseError
 
+import re
+
 bp = Blueprint('parent', __name__)
+
+def _is_parent_authorized(user) -> bool:
+    """True if user has permission to view parent dashboard/actions."""
+    return (
+        user.is_authenticated
+        and (
+            user.role in ('parent', 'admin')
+            or getattr(user, 'is_parent_account', False)
+            or getattr(user, 'is_superadmin', False)
+        )
+    )
 
 @bp.route('/parent/dashboard')
 @login_required
 def parent_dashboard():
 # Local import removed
 
-    if current_user.role not in ('parent', 'admin'):
+    if not _is_parent_authorized(current_user):
         abort(403)
 
     children = StudentProfile.query.filter(
         db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
     ).all()
+    if not children and current_user.phone_number:
+        clean = re.sub(r'[^0-9]', '', current_user.phone_number)
+        ten_digit = clean[-10:] if len(clean) >= 10 else clean
+        if ten_digit:
+            phone_children = StudentProfile.query.filter(
+                StudentProfile.parent_phone.ilike(f"%{ten_digit}%")
+            ).all()
+            if phone_children:
+                children = phone_children
+                for pc in phone_children:
+                    if not pc.parent_id:
+                        pc.parent_id = current_user.id
+                db.session.commit()
     children_data = []
     for child in children:
         # DPDP Gating: structurally withhold child metrics if consent is not granted
@@ -143,7 +169,7 @@ def unlock_insight(student_id):
 @login_required
 @limiter.limit("10 per minute; 50 per hour")
 def parent_interact(student_id):
-    if current_user.role not in ('parent', 'admin'):
+    if not _is_parent_authorized(current_user):
         abort(403)
 
     child = StudentProfile.query.filter(
@@ -181,16 +207,19 @@ def parent_interact(student_id):
 @login_required
 def parent_radar_data():
 # Local import removed
-    if current_user.role not in ('parent', 'admin'):
+    if not _is_parent_authorized(current_user):
         return jsonify({"error": "Unauthorized"}), 403
-    if current_user.role == 'parent' and not getattr(current_user, 'consent_granted', False):
+    if not getattr(current_user, 'consent_granted', False):
         return jsonify({"error": "DPDP parental consent required"}), 403
     student_id = request.args.get('student_id', type=int)
     if not student_id:
         return jsonify({"error": "student_id required"}), 400
     child = StudentProfile.query.filter(
         db.cast(StudentProfile.id, db.String) == str(student_id),
-        db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
+        (
+            (db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)) |
+            (StudentProfile.parent_phone.ilike(f"%{current_user.phone_number[-10:]}%") if current_user.phone_number else False)
+        )
     ).first()
     if not child:
         return jsonify({"error": "Not found"}), 404
@@ -209,12 +238,15 @@ def parent_radar_data():
 @bp.route('/api/parent/student/<int:student_id>/avatar', methods=['POST'])
 @login_required
 def parent_update_child_avatar(student_id):
-    if current_user.role not in ('parent', 'admin'):
+    if not _is_parent_authorized(current_user):
         return jsonify({"error": "Unauthorized"}), 403
 
     child = StudentProfile.query.filter(
         db.cast(StudentProfile.id, db.String) == str(student_id),
-        db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
+        (
+            (db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)) |
+            (StudentProfile.parent_phone.ilike(f"%{current_user.phone_number[-10:]}%") if current_user.phone_number else False)
+        )
     ).first()
 
     if not child:
