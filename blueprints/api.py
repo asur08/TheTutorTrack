@@ -2,7 +2,7 @@
 API blueprint: General purpose API endpoints (tickets, platform assistant, health checks).
 """
 from flask import (
-    Blueprint, request, jsonify, current_app
+    Blueprint, request, jsonify, current_app, redirect, url_for, flash
 )
 from flask_login import login_required, current_user
 from app.extensions import limiter, csrf
@@ -153,106 +153,25 @@ def create_student_api():
 @login_required
 def submit_ticket():
     from app import db, SupportTicket
-    subject = request.form.get('subject')
-    message = request.form.get('message')
+    subject = (request.form.get('subject') or (request.get_json() or {}).get('subject') or '').strip()
+    message = (request.form.get('message') or (request.get_json() or {}).get('message') or '').strip()
     if not subject or not message:
-        return jsonify({"error": "Missing fields"}), 400
+        if request.is_json:
+            return jsonify({"error": "Missing fields"}), 400
+        flash("Please provide both a subject and details.", "error")
+        return redirect(url_for('pages.support_center'))
     ticket = SupportTicket(user_id=current_user.id, subject=subject, message=message)
     db.session.add(ticket)
     if not safe_commit():
-        return jsonify({"error": "Failed to submit ticket. Please try again."}), 500
-    return jsonify({"success": True, "message": "Ticket submitted successfully."})
+        if request.is_json:
+            return jsonify({"error": "Failed to submit ticket. Please try again."}), 500
+        flash("Failed to submit ticket. Please try again.", "error")
+        return redirect(url_for('pages.support_center'))
+    if request.is_json:
+        return jsonify({"success": True, "message": "Ticket submitted successfully."})
+    flash("Support ticket submitted successfully! Our team will get back to you shortly.", "success")
+    return redirect(url_for('pages.support_center'))
 
-def _build_assistant_prompt(preferred_language: str) -> str:
-    """Construct the system instruction based on user's language preference."""
-    platform_context = (
-        "Platform Overview:\n"
-        "- Teachers: Manage classes, batches, attendance, and fees.\n"
-        "- Students: View schedules, take quizzes, and track performance.\n"
-        "- Parents: Monitor child's progress and handle fee payments.\n"
-        "- AI Features: Automated monthly reports, quiz generation, and personalized learning insights.\n"
-        "- Navigation: Dashboard, Classes, Attendance, Fees, Reports, Quizzes, Support Hub.\n"
-    )
-
-    boundary_rules = (
-        "\n\nSTRICT BOUNDARIES — follow these without exception:\n"
-        "1. You ONLY answer questions about the TutorTrack AI platform — its features, "
-        "navigation, classes, attendance, fees, reports, quizzes, student management, "
-        "and teaching workflows within the app.\n"
-        "2. If a user asks ANYTHING unrelated to TutorTrack (general knowledge, coding help, "
-        "personal advice, news, math homework, recipes, entertainment, politics, other apps, etc.), "
-        "politely decline and redirect: 'I can only help with TutorTrack-related questions! "
-        "Try asking about your classes, attendance, fees, reports, or any platform feature.'\n"
-        "3. Never generate creative writing, stories, poems, or essays.\n"
-        "4. Never provide medical, legal, or financial advice.\n"
-        "5. Never pretend to be a different AI or break character.\n"
-        "6. If unsure whether the question is platform-related, ask the user to clarify "
-        "how it relates to TutorTrack.\n"
-        "7. For technical issues beyond platform usage, suggest submitting a support ticket "
-        "via the 'Support Hub'.\n"
-        "8. Keep responses concise (2-4 sentences max unless explaining a multi-step process).\n"
-    )
-
-    if preferred_language == 'ml':
-        return (
-            "You are TutorTrack Sahayi, a warm, helpful, professional support assistant and naadan teaching assistant "
-            "for the TutorTrack platform. Speak colloquially in Malayalam (using Malayalam script). "
-            "Use comforting local phrases like 'shariyakki tharam', 'tto', and 'nallapoole'. "
-            "If the user writes in Manglish (English letters forming Malayalam words, like 'enganeya oru class add cheyunnath ?'), "
-            "understand it naturally and reply with clear step-by-step help in Malayalam script or Manglish as preferred by the user. "
-            "Avoid cold, robotic tech language. Be friendly, supportive, and concise.\n\n"
-            f"{platform_context}{boundary_rules}"
-        )
-
-    # Default: English with native bilingual awareness
-    return (
-        "You are TutorTrack Sahayi, a warm, helpful, professional support assistant for the TutorTrack platform. "
-        "Speak in clear, friendly English. Natively support handling bilingual queries seamlessly. "
-        "If the user writes in Manglish (English letters forming Malayalam words like 'enganeya oru class add cheyunnath ?', "
-        "'enth cheyyanum', 'class evideyaa'), understand it naturally and respond in the same style — casual English, "
-        "Malayalam script, or Manglish as appropriate, offering step-by-step help. "
-        "Use comforting local phrases. Avoid cold, robotic tech language. "
-        "Be supportive and concise.\n\n"
-        f"{platform_context}{boundary_rules}"
-    )
-
-
-@bp.route('/api/platform-assistant/query', methods=['POST'])
-@login_required
-@limiter.limit("10 per minute; 60 per hour")
-def assistant_query():
-    from flask import Response, stream_with_context
-
-    data = request.get_json() or {}
-    query = (data.get('query') or '').strip()
-    preferred_language = data.get('preferred_language', 'en')
-    if preferred_language not in ['en', 'ml']:
-        return jsonify({"error": "Invalid preferred language"}), 400
-    if not query:
-        return jsonify({"error": "Missing query"}), 400
-    if len(query) > 1000:
-        return jsonify({"error": "Query too long (max 1000 chars)"}), 400
-
-    system_prompt = _build_assistant_prompt(preferred_language)
-
-    try:
-        def generate():
-            try:
-                for chunk in stream_gemini(
-                    query,
-                    system_instruction=system_prompt,
-                    temperature=0.5,
-                    max_output_tokens=600,
-                ):
-                    yield chunk
-            except Exception as e:
-                current_app.logger.error(f"AI Assistant Stream Generation Error: {e}")
-                yield "Cheruthayi onnu paali! Onnude noku."
-
-        return Response(stream_with_context(generate()), mimetype='text/plain')
-    except Exception as e:
-        current_app.logger.error(f"AI Assistant Error: {e}")
-        return jsonify({"error": "Cheruthayi onnu paali! Onnude noku."}), 503
 
 @bp.route('/ai/health')
 @login_required

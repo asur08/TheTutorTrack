@@ -244,23 +244,23 @@
   </div>
 
   <!-- Support Hub -->
-  <a href="javascript:void(0)" id="btn-ai-chat-link" class="bento-card motion-element opacity-0 !py-4 bg-zinc-950 border-zinc-800 relative overflow-hidden group hover:scale-[1.02] transition-all block" data-delay="0.6">
+  <a href="{{ url_for('pages.support_center') }}" class="bento-card motion-element opacity-0 !py-4 bg-zinc-950 border-zinc-800 relative overflow-hidden group hover:scale-[1.02] transition-all block" data-delay="0.6">
     <div class="absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,rgba(234,88,12,0.08),transparent)] pointer-events-none"></div>
     <div class="relative z-10 flex flex-col justify-between h-full">
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2">
-          <div class="w-8 h-8 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-primary group-hover:animate-pulse">
-            <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+          <div class="w-8 h-8 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-primary group-hover:scale-105 transition-transform">
+            <span class="material-symbols-outlined text-[18px]">help</span>
           </div>
-          <p class="text-[10px] font-black text-white/40 uppercase tracking-widest">Platform Support</p>
+          <p class="text-[10px] font-black text-white/40 uppercase tracking-widest">Help & Support</p>
         </div>
       </div>
       <div class="flex flex-col gap-1">
         <p class="text-xs text-zinc-400 leading-snug">
-          Need help managing your classes or ledger? Talk to our AI assistant.
+          Need help managing your classes or have questions? Visit our Help Center or submit a ticket.
         </p>
         <div class="mt-4 w-full py-2 bg-white/5 group-hover:bg-white/10 border border-white/10 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] transition-all text-center text-white">
-          LAUNCH ASSISTANT
+          VISIT SUPPORT HUB
         </div>
       </div>
     </div>
@@ -406,9 +406,6 @@
 
     var btnNewClassEmpty = document.getElementById('btn-new-class-empty');
     if (btnNewClassEmpty) btnNewClassEmpty.addEventListener('click', openCreateClassModal);
-
-    var btnAIChat = document.getElementById('btn-ai-chat-link');
-    if (btnAIChat) btnAIChat.addEventListener('click', function(e) { e.preventDefault(); if (typeof toggleAIChat === 'function') toggleAIChat(); });
   });
 </script>
 

@@ -201,7 +201,11 @@ def upload_logo():
 
 @bp.route('/support')
 def support_center():
-    return render_template('support_center.html')
+    tickets = []
+    if current_user.is_authenticated:
+        from app.models.misc import SupportTicket
+        tickets = SupportTicket.query.filter_by(user_id=current_user.id).order_by(SupportTicket.created_at.desc()).all()
+    return render_template('support_center.html', tickets=tickets)
 
 @bp.route('/privacy')
 def privacy():
