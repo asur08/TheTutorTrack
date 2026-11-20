@@ -6,48 +6,48 @@
 {% block content %}
 <header class="mb-7 mt-2 flex items-center justify-between flex-wrap gap-4">
   <div>
-    <h1 class="text-2xl font-bold text-gray-900">My Classes</h1>
-    <p class="text-gray-500 mt-1">Manage all your classes and create new ones.</p>
+    <h1 class="type-display text-2xl text-zinc-900">My Classes</h1>
+    <p class="type-body-dense text-zinc-500 mt-1">Manage curriculum cohorts, student limits, and attendance velocity.</p>
   </div>
   <button id="btn-create-class-header"
-    class="h-10 px-5 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-lg transition-all flex items-center gap-2 btn-glow">
-    <span class="material-symbols-outlined" style="font-size:18px;">add</span>
-    Create New Class
+    class="omar-cta-win text-xs font-bold">
+    <span class="material-symbols-outlined text-[16px]">add_circle</span>
+    + New Class
   </button>
 </header>
 
 <!-- Quick Actions Command Center -->
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10 motion-element opacity-0" data-delay="0.1">
   <button id="btn-create-class-quick"
-    class="flex items-center gap-4 p-5 bg-white border border-zinc-200 rounded-2xl hover:border-primary hover:shadow-xl hover:shadow-primary/5 transition-all group">
-    <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
-      <span class="material-symbols-outlined text-[24px]">add_task</span>
+    class="omar-card flex items-center gap-4 p-5 group text-left cursor-pointer">
+    <div class="w-12 h-12 rounded-xl bg-forest-light text-forest flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-forest/15">
+      <span class="material-symbols-outlined text-[22px]">add_task</span>
     </div>
     <div class="text-left">
-      <p class="text-sm font-bold text-zinc-900">New Class</p>
-      <p class="text-[11px] text-zinc-500">Add a subject group</p>
+      <p class="text-sm font-bold text-zinc-900 group-hover:text-forest transition-colors">New Class</p>
+      <p class="type-body-dense text-[11px] text-zinc-400">Add a subject group</p>
     </div>
   </button>
 
   <button id="btn-schedule-class-quick"
-    class="flex items-center gap-4 p-5 bg-white border border-zinc-200 rounded-2xl hover:border-accent hover:shadow-xl hover:shadow-accent/5 transition-all group">
-    <div class="w-12 h-12 rounded-xl bg-accent/10 text-accent flex items-center justify-center group-hover:bg-accent group-hover:text-white transition-colors">
-      <span class="material-symbols-outlined text-[24px]">calendar_add_on</span>
+    class="omar-card flex items-center gap-4 p-5 group text-left cursor-pointer">
+    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-amber-200/60">
+      <span class="material-symbols-outlined text-[22px]">calendar_add_on</span>
     </div>
     <div class="text-left">
-      <p class="text-sm font-bold text-zinc-900">Schedule Class</p>
-      <p class="text-[11px] text-zinc-500">Set weekly timings</p>
+      <p class="text-sm font-bold text-zinc-900 group-hover:text-amber-700 transition-colors">Schedule Class</p>
+      <p class="type-body-dense text-[11px] text-zinc-400">Set weekly timings</p>
     </div>
   </button>
 
   <a href="{{ url_for('teacher_api.teacher_ledger') }}"
-    class="flex items-center gap-4 p-5 bg-white border border-zinc-200 rounded-2xl hover:border-emerald-600 hover:shadow-xl hover:shadow-emerald-600/5 transition-all group">
-    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-      <span class="material-symbols-outlined text-[24px]">account_balance_wallet</span>
+    class="omar-card flex items-center gap-4 p-5 group text-left no-underline">
+    <div class="w-12 h-12 rounded-xl bg-forest-light text-forest flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-forest/15">
+      <span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
     </div>
     <div class="text-left">
-      <p class="text-sm font-bold text-zinc-900">Fees Tracker</p>
-      <p class="text-[11px] text-zinc-500">Check payments</p>
+      <p class="text-sm font-bold text-zinc-900 group-hover:text-forest transition-colors">Fees Tracker</p>
+      <p class="type-body-dense text-[11px] text-zinc-400">Check payments</p>
     </div>
   </a>
 </div>
@@ -57,56 +57,56 @@
   {% for class_item in unique_classes %}
   {% set progress = class_item.syllabus_pct %}
   
-  <div class="bg-white border border-zinc-200 rounded-[1.5rem] p-6 flex flex-col hover:shadow-2xl hover:shadow-zinc-200/50 transition-all duration-300 motion-element opacity-0" data-delay="{{ 0.2 + (loop.index0 * 0.05) }}" id="class-card-{{ class_item.grade_level }}">
+  <div class="omar-card p-6 flex flex-col transition-all duration-300 motion-element opacity-0" data-delay="{{ 0.2 + (loop.index0 * 0.05) }}" id="class-card-{{ class_item.grade_level }}">
 
     <!-- Header -->
-    <div class="flex items-start justify-between mb-6">
-      <div class="flex items-center gap-4">
-        <div class="w-12 h-12 rounded-2xl bg-cta-light flex items-center justify-center text-primary font-bold text-lg">
-          C
+    <div class="flex items-start justify-between mb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-forest-light border border-forest/15 flex items-center justify-center text-forest font-black text-base shrink-0">
+          C{{ class_item.grade_level }}
         </div>
         <div>
-          <h4 class="text-lg font-extrabold text-zinc-900 tracking-tight">Class {{ class_item.grade_level }}</h4>
-          <p class="text-sm font-medium text-zinc-500">{{ class_item.courses|map(attribute='subject')|join(', ') }}</p>
+          <h4 class="type-display text-zinc-900 text-base">Class {{ class_item.grade_level }}</h4>
+          <p class="type-body-dense text-xs text-zinc-400">{{ class_item.courses|map(attribute='subject')|join(', ') }}</p>
         </div>
       </div>
     </div>
 
     <!-- 4-stat KPI grid -->
-    <div class="grid grid-cols-2 gap-3 mb-6">
-      <div class="p-4 bg-zinc-50 rounded-2xl border border-zinc-100 flex flex-col items-center justify-center group/kpi hover:bg-white hover:border-primary/20 transition-all">
-        <p class="text-xl font-black text-zinc-900 group-hover/kpi:text-primary transition-colors">{{ class_item.student_count }}</p>
-        <p class="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 mt-1">Students</p>
+    <div class="grid grid-cols-2 gap-3 mb-5">
+      <div class="p-3 bg-[#FAF9F5]/80 rounded-xl border border-stone-200/60 flex flex-col items-center justify-center group/kpi hover:bg-white hover:border-forest/30 transition-all">
+        <p class="type-metric text-zinc-900 group-hover/kpi:text-forest transition-colors">{{ class_item.student_count }}</p>
+        <p class="type-label-micro text-zinc-400 mt-1">Students</p>
       </div>
-      <div class="p-4 bg-zinc-50 rounded-2xl border border-zinc-100 flex flex-col items-center justify-center group/kpi hover:bg-white hover:border-primary/20 transition-all">
-        <p class="text-xl font-black text-primary">{{ class_item.syllabus_pct }}%</p>
-        <p class="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 mt-1">Syllabus</p>
+      <div class="p-3 bg-[#FAF9F5]/80 rounded-xl border border-stone-200/60 flex flex-col items-center justify-center group/kpi hover:bg-white hover:border-primary/30 transition-all">
+        <p class="type-metric text-primary">{{ class_item.syllabus_pct }}%</p>
+        <p class="type-label-micro text-zinc-400 mt-1">Syllabus</p>
       </div>
     </div>
 
     <!-- Syllabus progress bar -->
-    <div class="mb-6">
-      <div class="flex justify-between items-end mb-2">
-        <span class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Syllabus GPS</span>
-        <span class="text-sm font-black text-zinc-900">{{ progress }}%</span>
+    <div class="mb-5">
+      <div class="flex justify-between items-end mb-1.5">
+        <span class="type-label-micro text-zinc-400">Syllabus GPS</span>
+        <span class="text-xs font-black text-zinc-900 tabular-nums">{{ progress }}%</span>
       </div>
-      <div class="h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
-        <div class="h-full rounded-full transition-all duration-1000 bg-gradient-to-r from-primary to-accent"
+      <div class="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+        <div class="h-full rounded-full transition-all duration-1000 bg-gradient-to-r from-forest to-primary"
              style="width: {{ progress or 0 }}%"></div>
       </div>
     </div>
 
     <!-- Actions -->
-    <div class="flex gap-3">
+    <div class="flex gap-2">
       <button type="button"
-         class="flex-1 h-12 bg-zinc-900 text-white text-sm font-bold rounded-xl flex items-center justify-center hover:bg-zinc-800 transition-all shadow-lg shadow-zinc-200 active:scale-95 js-open-class-btn"
+         class="flex-1 h-10 bg-forest hover:bg-forest-dark text-white text-xs font-bold rounded-xl flex items-center justify-center transition-all shadow-md shadow-forest/20 active:scale-95 js-open-class-btn"
          data-grade="{{ class_item.grade_level }}">
         Open Class
       </button>
       <form action="{{ url_for('teacher.delete_class', class_id=class_item.primary_course_id) }}" method="POST" class="inline js-delete-class-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="h-12 w-12 bg-white hover:bg-rose-50 text-zinc-400 hover:text-rose-600 border border-zinc-200 hover:border-rose-100 rounded-xl flex items-center justify-center transition-all active:scale-95">
-          <span class="material-symbols-outlined text-[20px]">delete</span>
+        <button type="submit" class="h-10 w-10 bg-white hover:bg-rose-50 text-zinc-400 hover:text-rose-600 border border-zinc-200 hover:border-rose-100 rounded-xl flex items-center justify-center transition-all active:scale-95" title="Delete class">
+          <span class="material-symbols-outlined text-[18px]">delete</span>
         </button>
       </form>
     </div>

@@ -522,6 +522,14 @@
           </div>
           <span class="text-sm font-extrabold text-zinc-900 tracking-tight leading-none">TheTutorTrack</span>
         </div>
+        <!-- Quick ⌘K Search Pill in Global Topbar -->
+        <button type="button" onclick="window.openCommandPalette && window.openCommandPalette()"
+                class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-100/70 hover:bg-stone-200/80 border border-stone-200/70 text-zinc-500 hover:text-zinc-800 transition-all text-xs font-semibold cursor-pointer"
+                title="Open command palette (⌘K)">
+          <span class="material-symbols-outlined text-[16px] text-forest">search</span>
+          <span class="hidden md:inline">Quick command...</span>
+          <kbd class="px-1.5 py-0.5 text-[10px] font-mono font-bold text-zinc-500 bg-white rounded border border-zinc-200 shadow-2xs">⌘K</kbd>
+        </button>
       </div>
   
       <div class="flex items-center gap-4">
@@ -1882,6 +1890,241 @@
   }
 </script>
 
+<!-- ──────────────────────────────────────────────────────────────────────────
+     BUILD WITH OMAR: ⌘K COMMAND PALETTE
+     Global Keyboard-First Command & Search Center
+     ────────────────────────────────────────────────────────────────────────── -->
+<div id="command-palette-modal" class="command-palette-backdrop fixed inset-0 z-[250] hidden flex-col items-center justify-start pt-20 px-4 transition-all duration-200 opacity-0" aria-modal="true" role="dialog">
+  <div id="command-palette-container" class="command-palette-dialog w-full max-w-xl rounded-2xl overflow-hidden shadow-2xl transform scale-95 transition-all duration-200">
+    <!-- Header Input Bar -->
+    <div class="flex items-center px-4 py-3.5 border-b border-forest/10 bg-[#FAF9F5]/70 gap-3">
+      <span class="material-symbols-outlined text-forest text-22px flex-shrink-0">search</span>
+      <input id="command-palette-input" type="text" autocomplete="off" spellcheck="false"
+             placeholder="Search commands, classes, students, or jump to... (Press ↑↓ to navigate)"
+             class="w-full text-sm font-semibold bg-transparent text-sumi placeholder:text-zinc-400 outline-none" />
+      <span class="flex items-center gap-1">
+        <kbd class="px-2 py-0.5 text-[10px] font-mono font-bold text-zinc-500 bg-zinc-100 rounded border border-zinc-200 shadow-2xs">ESC</kbd>
+      </span>
+    </div>
+
+    <!-- Commands & Quick Results -->
+    <div id="command-palette-list" class="max-h-[380px] overflow-y-auto p-2 space-y-1">
+      <!-- Section: Navigation & Workflows -->
+      <div class="px-3 pt-2 pb-1 text-[10px] font-extrabold text-forest uppercase tracking-[0.14em]">Workflows &amp; Actions</div>
+      
+      <a href="{{ url_for('teacher.my_classes') }}" class="command-item group flex items-center justify-between px-3 py-2.5 rounded-xl text-sumi hover:bg-[#EBF6F2] hover:text-forest transition-all text-xs font-bold no-underline">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-mandarin-light text-primary flex items-center justify-center flex-shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
+            <span class="material-symbols-outlined text-[18px]">add_circle</span>
+          </div>
+          <div>
+            <div class="font-bold text-zinc-900 group-hover:text-forest">Create New Class</div>
+            <div class="text-[11px] text-zinc-400 font-medium">Add curriculum, subject, grade, and batch limits</div>
+          </div>
+        </div>
+        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-400 bg-zinc-50 group-hover:bg-white rounded border border-zinc-200">C</kbd>
+      </a>
+
+      <a href="{{ url_for('teacher.my_classes') }}" class="command-item group flex items-center justify-between px-3 py-2.5 rounded-xl text-sumi hover:bg-[#EBF6F2] hover:text-forest transition-all text-xs font-bold no-underline">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-forest-light text-forest flex items-center justify-center flex-shrink-0 group-hover:bg-forest group-hover:text-crest transition-colors">
+            <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+          </div>
+          <div>
+            <div class="font-bold text-zinc-900 group-hover:text-forest">Take Daily Attendance</div>
+            <div class="text-[11px] text-zinc-400 font-medium">Mark present, absent, and auto-dispatch parent alerts</div>
+          </div>
+        </div>
+        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-400 bg-zinc-50 group-hover:bg-white rounded border border-zinc-200">A</kbd>
+      </a>
+
+      <a href="{{ url_for('teacher.teacher_ledger') }}" class="command-item group flex items-center justify-between px-3 py-2.5 rounded-xl text-sumi hover:bg-[#EBF6F2] hover:text-forest transition-all text-xs font-bold no-underline">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center flex-shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-colors">
+            <span class="material-symbols-outlined text-[18px]">payments</span>
+          </div>
+          <div>
+            <div class="font-bold text-zinc-900 group-hover:text-forest">Record Fee Payment</div>
+            <div class="text-[11px] text-zinc-400 font-medium">Issue receipts and update pending balances</div>
+          </div>
+        </div>
+        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-400 bg-zinc-50 group-hover:bg-white rounded border border-zinc-200">F</kbd>
+      </a>
+
+      <a href="{{ url_for('teacher.teacher_inbox') }}" class="command-item group flex items-center justify-between px-3 py-2.5 rounded-xl text-sumi hover:bg-[#EBF6F2] hover:text-forest transition-all text-xs font-bold no-underline">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center flex-shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+            <span class="material-symbols-outlined text-[18px]">chat</span>
+          </div>
+          <div>
+            <div class="font-bold text-zinc-900 group-hover:text-forest">Parent Interaction Desk</div>
+            <div class="text-[11px] text-zinc-400 font-medium">Review queries, progress acknowledgments, and notes</div>
+          </div>
+        </div>
+        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-400 bg-zinc-50 group-hover:bg-white rounded border border-zinc-200">P</kbd>
+      </a>
+
+      <!-- Section: System & Navigation -->
+      <div class="px-3 pt-3 pb-1 text-[10px] font-extrabold text-zinc-400 uppercase tracking-[0.14em]">System &amp; Settings</div>
+
+      <a href="{{ url_for('pages.settings') }}" class="command-item group flex items-center justify-between px-3 py-2 rounded-xl text-sumi hover:bg-[#EBF6F2] hover:text-forest transition-all text-xs font-semibold no-underline">
+        <div class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-[20px] text-zinc-400 group-hover:text-forest">settings</span>
+          <span>Account &amp; Institute Settings</span>
+        </div>
+        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-400 bg-zinc-50 rounded border border-zinc-200">S</kbd>
+      </a>
+
+      <a href="{{ url_for('pages.support_center') }}" class="command-item group flex items-center justify-between px-3 py-2 rounded-xl text-sumi hover:bg-[#EBF6F2] hover:text-forest transition-all text-xs font-semibold no-underline">
+        <div class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-[20px] text-zinc-400 group-hover:text-forest">support_agent</span>
+          <span>Help &amp; Support Hub</span>
+        </div>
+        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-400 bg-zinc-50 rounded border border-zinc-200">H</kbd>
+      </a>
+    </div>
+
+    <!-- Footer Shortcuts Info -->
+    <div class="px-4 py-2.5 bg-[#FAF9F5] border-t border-forest/10 flex items-center justify-between text-[11px] text-zinc-400 font-medium">
+      <div class="flex items-center gap-3">
+        <span><kbd class="px-1.5 py-0.5 bg-white border border-zinc-200 rounded font-mono text-[10px]">↑↓</kbd> to navigate</span>
+        <span><kbd class="px-1.5 py-0.5 bg-white border border-zinc-200 rounded font-mono text-[10px]">↵</kbd> to select</span>
+        <span><kbd class="px-1.5 py-0.5 bg-white border border-zinc-200 rounded font-mono text-[10px]">ESC</kbd> to exit</span>
+      </div>
+      <span class="font-bold text-forest">Build with Omar ⌘K</span>
+    </div>
+  </div>
+</div>
+
+<script nonce="{{ csp_nonce() }}">
+  (function initCommandPalette() {
+    const modal = document.getElementById('command-palette-modal');
+    const container = document.getElementById('command-palette-container');
+    const input = document.getElementById('command-palette-input');
+    const list = document.getElementById('command-palette-list');
+    let selectedIndex = -1;
+
+    function getItems() {
+      return Array.from(list.querySelectorAll('.command-item:not(.hidden)'));
+    }
+
+    function openPalette() {
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => {
+        modal.classList.remove('opacity-0');
+        container.classList.remove('scale-95');
+        container.classList.add('scale-100');
+        if (input) {
+          input.value = '';
+          input.focus();
+        }
+        filterItems('');
+      });
+    }
+
+    function closePalette() {
+      if (!modal) return;
+      modal.classList.add('opacity-0');
+      container.classList.remove('scale-100');
+      container.classList.add('scale-95');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        selectedIndex = -1;
+      }, 200);
+    }
+
+    function updateSelection(items) {
+      items.forEach((item, idx) => {
+        if (idx === selectedIndex) {
+          item.classList.add('is-selected');
+          item.scrollIntoView({ block: 'nearest' });
+        } else {
+          item.classList.remove('is-selected');
+        }
+      });
+    }
+
+    function filterItems(query) {
+      const q = query.toLowerCase().trim();
+      const allItems = Array.from(list.querySelectorAll('.command-item'));
+      allItems.forEach(item => {
+        const text = item.textContent.toLowerCase();
+        if (!q || text.includes(q)) {
+          item.classList.remove('hidden');
+        } else {
+          item.classList.add('hidden');
+        }
+      });
+      const visible = getItems();
+      selectedIndex = visible.length > 0 ? 0 : -1;
+      updateSelection(visible);
+    }
+
+    // Keyboard global listener (⌘K / Ctrl+K / /)
+    window.addEventListener('keydown', (e) => {
+      // ⌘K or Ctrl+K
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (modal.classList.contains('hidden')) {
+          openPalette();
+        } else {
+          closePalette();
+        }
+      }
+      // ESC closes
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+        e.preventDefault();
+        closePalette();
+      }
+    });
+
+    // Arrow keys & Enter inside palette
+    if (input) {
+      input.addEventListener('input', (e) => {
+        filterItems(e.target.value);
+      });
+
+      input.addEventListener('keydown', (e) => {
+        const visible = getItems();
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (visible.length > 0) {
+            selectedIndex = (selectedIndex + 1) % visible.length;
+            updateSelection(visible);
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (visible.length > 0) {
+            selectedIndex = (selectedIndex - 1 + visible.length) % visible.length;
+            updateSelection(visible);
+          }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (selectedIndex >= 0 && selectedIndex < visible.length) {
+            visible[selectedIndex].click();
+            closePalette();
+          }
+        }
+      });
+    }
+
+    // Close on backdrop click
+    if (modal) {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          closePalette();
+        }
+      });
+    }
+
+    // Expose openPalette to window so header buttons can trigger it
+    window.openCommandPalette = openPalette;
+    window.closeCommandPalette = closePalette;
+  })();
+</script>
 
 </body>
 </html>

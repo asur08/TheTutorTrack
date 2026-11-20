@@ -44,32 +44,53 @@
 
 {% elif current_user.is_authenticated %}
 
-<!-- ── Dashboard Header ────────────────────────────────────────────────── -->
-<header class="mb-8 motion-element opacity-0" data-delay="0.1">
-  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-    <div>
-      <p class="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-1">Dashboard Overview</p>
-      <h1 class="text-h1 text-zinc-900">
-        Welcome, <span class="text-primary">
-          {% if current_user.is_authenticated %}
-            {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}
-          {% else %}
-            Educator
-          {% endif %}
-        </span>
-      </h1>
-      <p class="text-body text-zinc-500 font-medium">Your educational ecosystem is performing optimally.</p>
+<!-- ── BUILD WITH OMAR: Executive Top Action Bar (Grouped hierarchy with actions up top) ────────────────────────────────────────────────── -->
+<div class="mb-8 motion-element opacity-0" data-delay="0.05">
+  <div class="omar-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <!-- Left: Context & Status Pulse -->
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-forest-light text-forest border border-forest/20 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[20px]">school</span>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="type-display text-zinc-900 text-lg sm:text-xl">
+            {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}'s Studio
+          </h1>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-forest/10 text-forest border border-forest/20">
+            <span class="w-1.5 h-1.5 rounded-full bg-forest animate-pulse"></span> Live
+          </span>
+        </div>
+        <p class="type-body-dense text-zinc-500 text-xs">
+          Academic Workspace &middot; IST active &middot; <span class="text-zinc-700 font-semibold">{{ courses|length }} Classes</span> enrolled
+        </p>
+      </div>
     </div>
-    
-    <div class="flex flex-wrap items-center gap-2">
-      <button id="btn-new-class" class="h-10 px-4 bg-forest hover:bg-forest-dark text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-forest/20">
-        <span class="material-symbols-outlined text-[16px]">add_circle</span>
-        New Class
-      </button>
 
+    <!-- Center/Search: ⌘K Palette Quick Trigger Button -->
+    <button type="button" onclick="window.openCommandPalette && window.openCommandPalette()"
+            class="hidden md:flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-stone-100/70 hover:bg-stone-200/80 border border-stone-200/70 text-zinc-600 hover:text-zinc-900 transition-all text-xs font-medium cursor-pointer max-w-sm w-full lg:w-72">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[16px] text-forest">search</span>
+        <span>Jump to or search...</span>
+      </div>
+      <kbd class="px-1.5 py-0.5 text-[10px] font-mono font-bold text-zinc-500 bg-white rounded border border-zinc-200 shadow-2xs">⌘K</kbd>
+    </button>
+
+    <!-- Right: High-Impact Grouped Action CTAs -->
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <a href="{{ url_for('teacher.my_classes') }}" class="omar-cta-forest inline-flex items-center gap-2 text-xs font-bold no-underline" title="Quickly record class attendance">
+        <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
+        <span>Take Attendance</span>
+      </a>
+
+      <button id="btn-new-class" class="omar-cta-win inline-flex items-center gap-2 text-xs font-bold" title="Create a new class curriculum">
+        <span class="material-symbols-outlined text-[16px]">add_circle</span>
+        <span>+ New Class</span>
+      </button>
     </div>
   </div>
-</header>
+</div>
 
 {% set ns = namespace(students=0, batches=0) %}
 {% for c in courses %}
@@ -77,57 +98,87 @@
   {% set ns.batches = ns.batches + c.batches|length %}
 {% endfor %}
 
-<!-- ── 4 Stat Cards Skeleton ──────────────────────────────────────────── -->
+<!-- ── BUILD WITH OMAR: 4 Stat Cards with One Card Style & Unified Type Scale ──────────────────────────────────────────── -->
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 motion-element opacity-0" data-delay="0.15">
-  <div class="p-4 bg-white border border-zinc-100 rounded-2xl shadow-sm flex items-center gap-4">
-    <div class="w-10 h-10 rounded-xl bg-forest-light text-forest flex items-center justify-center">
-      <span class="material-symbols-outlined">groups</span>
+  <!-- Card 1: Total Students -->
+  <div class="omar-card p-5 group flex flex-col justify-between">
+    <div class="flex items-center justify-between mb-3">
+      <span class="type-label-micro text-zinc-500">Total Students</span>
+      <div class="w-8 h-8 rounded-lg bg-forest-light text-forest flex items-center justify-center group-hover:scale-105 transition-transform">
+        <span class="material-symbols-outlined text-[18px]">groups</span>
+      </div>
     </div>
     <div>
-      <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Total Students</p>
-      <p class="text-xl font-black text-zinc-900">{{ ns.students }}</p>
+      <div class="type-metric text-zinc-900">{{ ns.students }}</div>
+      <p class="type-body-dense text-zinc-400 text-[11px] mt-1 flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-forest"></span> Across {{ courses|length }} classes
+      </p>
     </div>
   </div>
-  <div class="p-4 bg-white border border-zinc-100 rounded-2xl shadow-sm flex items-center gap-4">
-    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-      <span class="material-symbols-outlined">layers</span>
+
+  <!-- Card 2: Active Batches -->
+  <div class="omar-card p-5 group flex flex-col justify-between">
+    <div class="flex items-center justify-between mb-3">
+      <span class="type-label-micro text-zinc-500">Active Batches</span>
+      <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center group-hover:scale-105 transition-transform">
+        <span class="material-symbols-outlined text-[18px]">layers</span>
+      </div>
     </div>
     <div>
-      <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Active Batches</p>
-      <p class="text-xl font-black text-zinc-900">{{ ns.batches }}</p>
+      <div class="type-metric text-zinc-900">{{ ns.batches }}</div>
+      <p class="type-body-dense text-zinc-400 text-[11px] mt-1 flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live curriculum tracks
+      </p>
     </div>
   </div>
-  <div class="p-4 bg-white border border-zinc-100 rounded-2xl shadow-sm flex items-center gap-4">
-    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-      <span class="material-symbols-outlined">fact_check</span>
+
+  <!-- Card 3: Daily Attendance -->
+  <div class="omar-card p-5 group flex flex-col justify-between">
+    <div class="flex items-center justify-between mb-3">
+      <span class="type-label-micro text-zinc-500">Daily Attendance</span>
+      <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center group-hover:scale-105 transition-transform">
+        <span class="material-symbols-outlined text-[18px]">fact_check</span>
+      </div>
     </div>
     <div>
-      <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Daily Attendance</p>
-      <p class="text-xl font-black text-zinc-900">{{ summary_metrics.overall_attendance if summary_metrics.overall_attendance else '0%' }}</p>
+      <div class="type-metric text-zinc-900">{{ summary_metrics.overall_attendance if summary_metrics.overall_attendance else '0%' }}</div>
+      <p class="type-body-dense text-zinc-400 text-[11px] mt-1 flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> 7-day average rate
+      </p>
     </div>
   </div>
-  <div class="p-4 bg-white border border-zinc-100 rounded-2xl shadow-sm flex items-center gap-4">
-    <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-      <span class="material-symbols-outlined">payments</span>
+
+  <!-- Card 4: Pending Fees -->
+  <div class="omar-card p-5 group flex flex-col justify-between">
+    <div class="flex items-center justify-between mb-3">
+      <span class="type-label-micro text-zinc-500">Pending Fees</span>
+      <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+        <span class="material-symbols-outlined text-[18px]">payments</span>
+      </div>
     </div>
     <div>
-      <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Pending Fees</p>
-      <p class="text-xl font-black text-zinc-900">{{ summary_metrics.unpaid_dues if summary_metrics.unpaid_dues else '₹0' }}</p>
+      <div class="type-metric text-zinc-900">{{ summary_metrics.unpaid_dues if summary_metrics.unpaid_dues else '₹0' }}</div>
+      <p class="type-body-dense text-zinc-400 text-[11px] mt-1 flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Outstanding dues
+      </p>
     </div>
   </div>
 </div>
 
 {% if courses|length > 0 %}
-<!-- ── 3-Column Bento Grid ──────────────────────────────────────────── -->
+<!-- ── BUILD WITH OMAR: 3-Column Bento Grid with One Card Style ──────────────────────────────────────────── -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20">
   
   <!-- Row 1: Analytics & Schedule -->
   <!-- Active Classes Overview (Wide: 2 Cols) -->
   <div class="lg:col-span-2 space-y-6">
-    <div class="bento-card motion-element opacity-0" data-delay="0.2">
+    <div class="omar-card p-6 motion-element opacity-0" data-delay="0.2">
       <div class="flex items-center justify-between mb-6">
-        <h2 class="text-h2 text-zinc-900">Active Learning Streams</h2>
-        <a href="{{ url_for('teacher.my_classes') }}" class="text-[10px] font-black text-forest uppercase tracking-widest flex items-center gap-1 hover:text-primary transition-colors">
+        <div>
+          <h2 class="type-display text-zinc-900 text-base sm:text-lg">Active Learning Streams</h2>
+          <p class="type-body-dense text-zinc-400 text-xs">Curriculum velocity and enrolled capacity</p>
+        </div>
+        <a href="{{ url_for('teacher.my_classes') }}" class="text-[10px] font-black text-forest uppercase tracking-widest flex items-center gap-1 hover:text-primary transition-colors no-underline">
           View All
           <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
         </a>
@@ -136,27 +187,27 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         {% for course in courses[:4] %}
         {% set stats = course_stats[course.id] %}
-        <a href="{{ url_for('teacher.view_course', course_id=course.id) }}" class="p-4 bg-zinc-50 border border-zinc-100 rounded-xl group hover:border-forest/30 transition-all block">
-          <div class="flex justify-between items-start mb-4">
+        <a href="{{ url_for('teacher.view_course', course_id=course.id) }}" class="p-4 bg-[#FAF9F5]/70 hover:bg-white border border-stone-200/60 rounded-xl group hover:border-forest/40 transition-all block no-underline shadow-2xs">
+          <div class="flex justify-between items-start mb-3">
             <div>
-              <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none mb-1">Class {{ course.grade_level }}</p>
-              <h4 class="text-base font-bold text-zinc-900 group-hover:text-forest transition-colors">{{ course.subject }}</h4>
+              <p class="type-label-micro text-zinc-400 mb-1">Class {{ course.grade_level }}</p>
+              <h4 class="text-sm font-bold text-zinc-900 group-hover:text-forest transition-colors">{{ course.subject }}</h4>
             </div>
-            <div class="text-[10px] font-mono font-bold text-zinc-400">{{ course.class_code }}</div>
+            <div class="text-[10px] font-mono font-bold text-zinc-500 bg-white px-2 py-0.5 rounded border border-zinc-200">{{ course.class_code }}</div>
           </div>
           <div class="flex items-center gap-4">
             <div class="flex-1">
-              <div class="flex justify-between text-[9px] font-bold text-zinc-400 uppercase mb-1">
+              <div class="flex justify-between type-label-micro text-zinc-400 mb-1">
                 <span>Progress</span>
                 <span class="text-primary font-bold">{{ stats.syllabus_pct }}%</span>
               </div>
-              <div class="h-1.5 w-full bg-zinc-200 rounded-full overflow-hidden">
+              <div class="h-1.5 w-full bg-zinc-200/80 rounded-full overflow-hidden">
                 <div class="h-full bg-gradient-to-r from-forest to-primary rounded-full transition-all duration-1000 js-progress-bar" data-pct="{{ stats.syllabus_pct }}"></div>
               </div>
             </div>
             <div class="text-right">
-              <p class="text-[9px] font-bold text-zinc-400 uppercase">Enrolled</p>
-              <p class="text-sm font-black text-zinc-900">{{ stats.student_count }}</p>
+              <p class="type-label-micro text-zinc-400">Enrolled</p>
+              <p class="text-sm font-black text-zinc-900 tabular-nums">{{ stats.student_count }}</p>
             </div>
           </div>
         </a>
@@ -167,35 +218,38 @@
 
   <!-- Upcoming Sessions (Single Col) -->
   <div class="lg:col-span-1">
-    <div id="timeline-widget" class="bento-card motion-element opacity-0 h-full flex flex-col" data-delay="0.3">
-      <div class="flex items-center justify-between mb-6">
-        <h2 class="text-h2 text-zinc-900">Timeline</h2>
-        <span class="text-[9px] font-bold text-zinc-400 uppercase bg-zinc-100 px-2 py-0.5 rounded-full">{{ this_week_sessions|length }} sessions</span>
+    <div id="timeline-widget" class="omar-card p-6 motion-element opacity-0 h-full flex flex-col" data-delay="0.3">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="type-display text-zinc-900 text-base sm:text-lg">Timeline</h2>
+          <p class="type-body-dense text-zinc-400 text-xs">Upcoming scheduled lectures</p>
+        </div>
+        <span class="text-[10px] font-bold text-forest uppercase bg-forest-light px-2.5 py-0.5 rounded-full border border-forest/15">{{ this_week_sessions|length }} sessions</span>
       </div>
 
-      <div class="flex-1 space-y-3 overflow-y-auto custom-scrollbar pr-1">
+      <div class="flex-1 space-y-3 overflow-y-auto custom-scrollbar pr-1 max-h-[320px]">
         {% if this_week_sessions %}
           {% for item in this_week_sessions[:5] %}
-          <div class="p-3 bg-zinc-50 border border-zinc-100 rounded-xl hover:bg-white transition-all group flex items-center gap-3">
-            <div class="w-10 h-10 flex flex-col items-center justify-center rounded-lg {% if item.is_today %}bg-primary text-white{% else %}bg-white text-zinc-500 border border-zinc-100{% endif %}">
-              <span class="text-[8px] font-bold uppercase">{{ item.start_time_ist.strftime('%a') }}</span>
-              <span class="text-sm font-black">{{ item.start_time_ist.strftime('%d') }}</span>
+          <div class="p-3 bg-[#FAF9F5]/70 border border-stone-200/60 rounded-xl hover:bg-white hover:border-forest/30 transition-all group flex items-center gap-3 shadow-2xs">
+            <div class="w-10 h-10 flex flex-col items-center justify-center rounded-lg {% if item.is_today %}bg-primary text-white shadow-sm shadow-primary/25{% else %}bg-white text-zinc-600 border border-zinc-200/80{% endif %}">
+              <span class="text-[8px] font-extrabold uppercase leading-none">{{ item.start_time_ist.strftime('%a') }}</span>
+              <span class="text-sm font-black tabular-nums leading-tight mt-0.5">{{ item.start_time_ist.strftime('%d') }}</span>
             </div>
             <div class="flex-1 min-w-0">
               <p class="text-xs font-bold text-zinc-900 truncate">{{ item.course.subject }}</p>
-              <p class="text-[10px] text-zinc-400 truncate">{{ item.batch.name }}</p>
+              <p class="text-[11px] text-zinc-400 truncate">{{ item.batch.name }}</p>
             </div>
             {% if item.is_today %}
-            <a href="{{ url_for('teacher_content.take_attendance', session_id=item.session.id) }}" class="w-8 h-8 bg-primary/10 text-primary rounded-lg flex items-center justify-center hover:bg-primary hover:text-white transition-all">
+            <a href="{{ url_for('teacher_content.take_attendance', session_id=item.session.id) }}" class="w-8 h-8 bg-forest-light text-forest rounded-lg flex items-center justify-center hover:bg-forest hover:text-crest transition-all" title="Mark Attendance">
               <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
             </a>
             {% endif %}
           </div>
           {% endfor %}
         {% else %}
-        <div class="h-full flex flex-col items-center justify-center text-center opacity-40">
-          <span class="material-symbols-outlined text-3xl mb-2">event_busy</span>
-          <p class="text-[10px] font-bold uppercase tracking-widest">No sessions</p>
+        <div class="h-full flex flex-col items-center justify-center text-center opacity-50 py-10">
+          <span class="material-symbols-outlined text-3xl mb-2 text-zinc-400">event_busy</span>
+          <p class="type-label-micro text-zinc-400">No scheduled sessions</p>
         </div>
         {% endif %}
       </div>
@@ -204,63 +258,73 @@
 
   <!-- Row 2: Secondary Insights -->
   <!-- Curriculum Progress -->
-  <div class="bento-card motion-element opacity-0 !py-4" data-delay="0.4">
-    <div class="flex items-center justify-between mb-4">
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 bg-primary/5 rounded-lg flex items-center justify-center text-primary">
-          <span class="material-symbols-outlined text-[18px]">auto_stories</span>
+  <div class="omar-card p-5 motion-element opacity-0 flex flex-col justify-between" data-delay="0.4">
+    <div>
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 bg-forest-light text-forest rounded-lg flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]">auto_stories</span>
+          </div>
+          <span class="type-label-micro text-zinc-500">Curriculum</span>
         </div>
-        <p class="text-metadata uppercase">Curriculum</p>
+        <span class="text-[10px] font-bold text-forest uppercase tracking-wider bg-forest/10 px-2 py-0.5 rounded-full">Syllabus</span>
+      </div>
+      <div class="flex items-baseline gap-1">
+        <h3 class="type-metric text-zinc-900">{{ summary_metrics.overall_syllabus }}</h3>
+        <span class="text-lg text-zinc-400 font-bold">%</span>
       </div>
     </div>
-    <div class="flex items-baseline gap-1">
-      <h3 class="text-3xl font-extrabold text-zinc-900 tracking-tight">{{ summary_metrics.overall_syllabus }}</h3>
-      <span class="text-lg text-zinc-300 font-bold">%</span>
-    </div>
-    <div class="mt-3">
+    <div class="mt-4">
       <div class="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
-        <div class="h-full bg-primary rounded-full js-progress-bar" style="width: 0%;" data-pct="{{ summary_metrics.overall_syllabus }}"></div>
+        <div class="h-full bg-gradient-to-r from-forest to-primary rounded-full js-progress-bar" style="width: 0%;" data-pct="{{ summary_metrics.overall_syllabus }}"></div>
       </div>
+      <p class="type-body-dense text-zinc-400 text-[11px] mt-2">Overall cohort curriculum completed</p>
     </div>
   </div>
 
   <!-- Financials Overview -->
-  <div data-href="{{ url_for('teacher_api.teacher_ledger') }}" class="bento-card motion-element opacity-0 cursor-pointer group !py-4" data-delay="0.5">
-    <div class="flex items-center justify-between mb-4">
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 bg-rose-50 rounded-lg flex items-center justify-center text-rose-600 group-hover:scale-105 transition-transform">
-          <span class="material-symbols-outlined text-[18px]">payments</span>
+  <div data-href="{{ url_for('teacher_api.teacher_ledger') }}" class="omar-card p-5 motion-element opacity-0 cursor-pointer group flex flex-col justify-between" data-delay="0.5">
+    <div>
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 bg-rose-50 rounded-lg flex items-center justify-center text-rose-600 group-hover:scale-105 transition-transform">
+            <span class="material-symbols-outlined text-[18px]">payments</span>
+          </div>
+          <span class="type-label-micro text-zinc-500">Financials</span>
         </div>
-        <p class="text-metadata uppercase">Financials</p>
+        {% if pending_fees_count > 0 %}
+        <span class="bg-rose-500 text-white text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">ACTION</span>
+        {% endif %}
       </div>
-      {% if pending_fees_count > 0 %}
-      <span class="bg-rose-500 text-white text-[8px] px-1.5 py-0.5 rounded-full font-bold">ACTION</span>
-      {% endif %}
+      <div class="flex items-baseline gap-1">
+        <h3 class="type-metric text-zinc-900">{{ summary_metrics.unpaid_dues }}</h3>
+        <span class="text-zinc-400 font-bold text-xs ml-1">Pending</span>
+      </div>
     </div>
-    <div class="flex items-baseline gap-1">
-      <h3 class="text-3xl font-extrabold text-zinc-900 tracking-tight">{{ summary_metrics.unpaid_dues }}</h3>
-      <span class="text-zinc-400 font-bold text-xs">Pending</span>
+    <div class="mt-4 flex items-center justify-between text-[11px] text-zinc-400 border-t border-forest/10 pt-3">
+      <span>Click to view ledger</span>
+      <span class="text-forest font-bold group-hover:translate-x-1 transition-transform flex items-center gap-0.5">Open &rarr;</span>
     </div>
   </div>
 
   <!-- Support Hub -->
-  <a href="{{ url_for('pages.support_center') }}" class="bento-card motion-element opacity-0 !py-4 bg-zinc-950 border-zinc-800 relative overflow-hidden group hover:scale-[1.02] transition-all block" data-delay="0.6">
-    <div class="absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,rgba(234,88,12,0.08),transparent)] pointer-events-none"></div>
+  <a href="{{ url_for('pages.support_center') }}" class="omar-card p-5 motion-element opacity-0 bg-zinc-900/90 text-white border-zinc-800/80 relative overflow-hidden group hover:border-forest/40 transition-all block no-underline flex flex-col justify-between" data-delay="0.6">
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,rgba(253,85,10,0.12),transparent)] pointer-events-none"></div>
     <div class="relative z-10 flex flex-col justify-between h-full">
-      <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
-          <div class="w-8 h-8 bg-white/5 border border-white/10 rounded-lg flex items-center justify-center text-primary group-hover:scale-105 transition-transform">
+          <div class="w-8 h-8 bg-white/10 border border-white/10 rounded-lg flex items-center justify-center text-crest group-hover:scale-105 transition-transform">
             <span class="material-symbols-outlined text-[18px]">help</span>
           </div>
-          <p class="text-[10px] font-black text-white/40 uppercase tracking-widest">Help & Support</p>
+          <p class="type-label-micro text-white/50">Help & Support</p>
         </div>
       </div>
-      <div class="flex flex-col gap-1">
-        <p class="text-xs text-zinc-400 leading-snug">
-          Need help managing your classes or have questions? Visit our Help Center or submit a ticket.
+      <div>
+        <p class="text-xs text-zinc-300 leading-relaxed">
+          Need help managing classes or configuring parents' notifications? Visit our Help Center.
         </p>
-        <div class="mt-4 w-full py-2 bg-white/5 group-hover:bg-white/10 border border-white/10 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] transition-all text-center text-white">
-          VISIT SUPPORT HUB
+        <div class="mt-4 w-full py-2 bg-white/10 group-hover:bg-white/15 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-[0.14em] transition-all text-center text-white">
+          VISIT SUPPORT HUB &rarr;
         </div>
       </div>
     </div>
@@ -268,7 +332,7 @@
 
   <!-- Referral Hub: Invite & Earn -->
   {% if referral_stats and referral_stats.referral_code %}
-  <div class="bento-card motion-element opacity-0 !py-4 bg-white border border-forest/15 hover:border-forest/40 rounded-2xl shadow-sm relative overflow-hidden flex flex-col justify-between transition-all" data-delay="0.7">
+  <div class="omar-card p-5 motion-element opacity-0 relative overflow-hidden flex flex-col justify-between transition-all" data-delay="0.7">
     <div>
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
@@ -276,7 +340,7 @@
             <span class="material-symbols-outlined text-[18px]">card_giftcard</span>
           </div>
           <div>
-            <p class="text-[10px] font-black text-zinc-900 uppercase tracking-widest">Invite & Earn</p>
+            <p class="type-label-micro text-zinc-900">Invite & Earn</p>
             <p class="text-[9px] font-bold text-forest">Teacher Referral Rewards</p>
           </div>
         </div>
@@ -292,7 +356,7 @@
       <!-- Code & Copy Row -->
       <div class="flex items-center gap-2 mb-3 bg-[#FAF9F5] p-2 rounded-xl border border-forest/15">
         <div class="flex-1 min-w-0">
-          <span class="text-[9px] font-bold text-zinc-400 block uppercase tracking-wider">Your Referral Code</span>
+          <span class="type-label-micro text-zinc-400 block">Your Referral Code</span>
           <span class="font-mono font-extrabold text-sm text-forest-dark tracking-wider select-all">{{ referral_stats.referral_code }}</span>
         </div>
         <button type="button" onclick="navigator.clipboard.writeText('{{ referral_stats.share_url }}'); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy Link', 2000);" class="px-2.5 py-1.5 bg-white hover:bg-forest-light border border-forest/20 text-forest text-[10px] font-bold rounded-lg transition-colors flex items-center gap-1 shadow-xs">
@@ -303,7 +367,7 @@
     </div>
 
     <!-- WhatsApp Share CTA -->
-    <a href="https://wa.me/?text={{ referral_stats.whatsapp_share_text | urlencode }}" target="_blank" rel="noopener noreferrer" class="w-full py-2 bg-[#015D47] hover:bg-[#004232] text-white rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-sm">
+    <a href="https://wa.me/?text={{ referral_stats.whatsapp_share_text | urlencode }}" target="_blank" rel="noopener noreferrer" class="omar-cta-forest w-full py-2 text-center text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 no-underline">
       <span class="material-symbols-outlined text-[15px]">share</span>
       Share on WhatsApp
     </a>
@@ -312,25 +376,25 @@
 
 </div>
 {% else %}
-<!-- ── The "Get Started" Hero (Empty State) ──────────────────────────────────────────── -->
-<div class="bg-white border border-zinc-100 rounded-3xl p-10 text-center shadow-sm motion-element opacity-0 mb-8" data-delay="0.2">
-  <div class="w-20 h-20 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto mb-6">
-    <span class="material-symbols-outlined text-[40px]">rocket_launch</span>
+<!-- ── BUILD WITH OMAR: The "Get Started" Hero (Empty State) ──────────────────────────────────────────── -->
+<div class="omar-card p-10 text-center shadow-sm motion-element opacity-0 mb-8 max-w-2xl mx-auto" data-delay="0.2">
+  <div class="w-16 h-16 bg-forest-light text-forest rounded-2xl flex items-center justify-center mx-auto mb-5 border border-forest/20">
+    <span class="material-symbols-outlined text-[32px]">rocket_launch</span>
   </div>
-  <h2 class="text-3xl font-black text-zinc-900 mb-2">Welcome to TutorTrack, {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}!</h2>
-  <p class="text-zinc-500 max-w-md mx-auto mb-8 font-medium">Automate your admin, reclaim your weekends. Let's get your first batch running. Start here:</p>
+  <h2 class="type-display text-zinc-900 text-2xl mb-2">Welcome to TutorTrack, {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</h2>
+  <p class="type-body-dense text-zinc-500 max-w-md mx-auto mb-6">Automate class rosters, send attendance notifications in one click, and reclaim your teaching flow.</p>
   
-  <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-    <button id="btn-new-class-empty" class="px-6 py-3 bg-white border-2 border-zinc-200 hover:border-primary text-zinc-900 rounded-xl font-bold transition-all flex items-center gap-2">
-      <span class="material-symbols-outlined text-[20px]">add</span>
-      + Create Manual Class
+  <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+    <button id="btn-new-class-empty" class="omar-cta-win px-6 py-3 text-xs font-bold flex items-center gap-2">
+      <span class="material-symbols-outlined text-[18px]">add_circle</span>
+      Create First Class
     </button>
   </div>
 </div>
 
 {% if referral_stats and referral_stats.referral_code %}
 <!-- ── Empty State Referral Banner ─────────────────────────────────────────── -->
-<div class="mb-8 p-6 bg-white border border-zinc-200/90 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-4 motion-element opacity-0 shadow-xs" data-delay="0.25">
+<div class="mb-8 p-5 omar-card flex flex-col md:flex-row items-center justify-between gap-4 motion-element opacity-0" data-delay="0.25">
   <div class="flex items-center gap-3">
     <div class="w-12 h-12 bg-forest-light text-forest border border-forest/20 rounded-xl flex items-center justify-center shrink-0 shadow-xs">
       <span class="material-symbols-outlined text-[24px]">card_giftcard</span>
@@ -351,7 +415,7 @@
     <button type="button" onclick="navigator.clipboard.writeText('{{ referral_stats.share_url }}'); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy Link', 2000);" class="px-3 py-2 bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-800 text-xs font-bold rounded-xl transition-all shadow-xs">
       Copy Link
     </button>
-    <a href="https://wa.me/?text={{ referral_stats.whatsapp_share_text | urlencode }}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1 shadow-sm">
+    <a href="https://wa.me/?text={{ referral_stats.whatsapp_share_text | urlencode }}" target="_blank" rel="noopener noreferrer" class="omar-cta-forest px-3 py-2 text-xs font-bold flex items-center gap-1 no-underline">
       <span class="material-symbols-outlined text-[16px]">share</span>
       WhatsApp
     </a>
@@ -361,9 +425,9 @@
 
 <!-- ── Recent Activity Placeholder ──────────────────────────────────────────── -->
 <div class="mb-20 motion-element opacity-0" data-delay="0.3">
-  <h3 class="text-h3 text-zinc-900 mb-4">Recent Activity</h3>
-  <div class="p-8 border-2 border-dashed border-zinc-200 rounded-2xl text-center bg-zinc-50/50">
-    <p class="text-sm font-medium text-zinc-400">Your recent student updates and fee logs will appear here.</p>
+  <h3 class="type-display text-zinc-900 text-base mb-4">Recent Activity</h3>
+  <div class="p-8 omar-card text-center bg-zinc-50/50">
+    <p class="type-body-dense text-xs text-zinc-400">Your recent student updates and fee logs will appear here.</p>
   </div>
 </div>
 {% endif %}

@@ -259,6 +259,169 @@
   box-shadow: 0 2px 10px rgba(224, 245, 52, 0.35);
 }
 
+/* ──────────────────────────────────────────────────────────────────────────
+   BUILD WITH OMAR: DESIGN PHILOSOPHY SYSTEM UTILITIES
+   "A real type scale, one card style, actions up top, winning CTAs, ⌘K"
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* 1. Typographic Scale */
+.type-display {
+  font-size: 1.75rem !important; /* 28px */
+  line-height: 1.15 !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+}
+
+.type-metric {
+  font-size: 1.5rem !important; /* 24px */
+  line-height: 1 !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.02em !important;
+  font-feature-settings: "tnum" on, "lnum" on !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.type-label-micro {
+  font-size: 0.6875rem !important; /* 11px */
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.14em !important;
+}
+
+.type-body-dense {
+  font-size: 0.8125rem !important; /* 13px */
+  line-height: 1.45 !important;
+  font-weight: 500 !important;
+}
+
+/* 2. One Card Style (Consistent Unified Container Architecture) */
+.omar-card {
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(1, 93, 71, 0.10);
+  border-radius: 1.25rem;
+  padding: 1.25rem;
+  box-shadow: 
+    0 4px 20px -2px rgba(1, 93, 71, 0.04), 
+    0 2px 6px -1px rgba(0, 0, 0, 0.02),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), 
+              box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), 
+              border-color 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+}
+
+.omar-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(253, 85, 10, 0.32);
+  box-shadow: 
+    0 16px 32px -6px rgba(1, 93, 71, 0.09),
+    0 0 0 1px rgba(253, 85, 10, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* 3. A CTA That Feels Like a Win When You Hover It */
+.omar-cta-win {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #FD550A 0%, #D64300 100%);
+  color: #ffffff !important;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.625rem 1.25rem;
+  text-decoration: none !important;
+  cursor: pointer;
+  box-shadow: 
+    0 4px 14px rgba(253, 85, 10, 0.30), 
+    inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.omar-cta-win:hover {
+  transform: translateY(-2px) scale(1.02);
+  background: linear-gradient(135deg, #FF6A26 0%, #FD550A 100%);
+  box-shadow: 
+    0 8px 24px rgba(253, 85, 10, 0.45), 
+    0 0 16px rgba(224, 245, 52, 0.25), 
+    inset 0 1px 2px rgba(255, 255, 255, 0.6);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.omar-cta-win:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 2px 8px rgba(253, 85, 10, 0.25);
+}
+
+/* Forest Accent Variant of Winning CTA */
+.omar-cta-forest {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #015D47 0%, #004232 100%);
+  color: #ffffff !important;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.625rem 1.25rem;
+  text-decoration: none !important;
+  cursor: pointer;
+  box-shadow: 
+    0 4px 14px rgba(1, 93, 71, 0.25), 
+    inset 0 1px 1px rgba(255, 255, 255, 0.25);
+  transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border: 1px solid rgba(224, 245, 52, 0.25);
+}
+
+.omar-cta-forest:hover {
+  transform: translateY(-2px) scale(1.02);
+  background: linear-gradient(135deg, #027A5D 0%, #015D47 100%);
+  box-shadow: 
+    0 8px 24px rgba(1, 93, 71, 0.35), 
+    0 0 16px rgba(224, 245, 52, 0.30);
+  border-color: #E0F534;
+}
+
+.omar-cta-forest:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* 4. Command Palette (⌘K) Architecture */
+.command-palette-backdrop {
+  background: rgba(22, 34, 30, 0.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.command-palette-dialog {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  border: 1.5px solid rgba(1, 93, 71, 0.18);
+  box-shadow: 
+    0 25px 60px -15px rgba(1, 93, 71, 0.25),
+    0 0 1px 1px rgba(1, 93, 71, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.command-item {
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.command-item:hover,
+.command-item.is-selected {
+  background: #EBF6F2;
+  color: #015D47;
+  transform: translateX(2px);
+}
+
 /* Background Morphing Liquid Blobs (Japanese Garden Ambience) */
 .liquid-blob-container {
   position: absolute;
