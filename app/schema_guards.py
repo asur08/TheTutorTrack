@@ -498,6 +498,22 @@ def _ensure_referral_schema(app):
                         conn.execute(text("ALTER TABLE users ADD COLUMN paid_until TIMESTAMP"))
                     app.logger.warning("[schema-guard] Added missing column users.paid_until.")
 
+            # Idempotent backfill: ensure all existing teachers have a referral code
+            try:
+                from blueprints.auth import _generate_unique_referral_code
+                from app.models.user import User
+                teachers_without_code = User.query.filter(
+                    User.role == 'teacher',
+                    (User.referral_code.is_(None)) | (User.referral_code == '')
+                ).all()
+                if teachers_without_code:
+                    for t in teachers_without_code:
+                        t.referral_code = _generate_unique_referral_code()
+                    db.session.commit()
+                    app.logger.warning("[schema-guard] Backfilled %d teachers with unique referral codes.", len(teachers_without_code))
+            except Exception as bf_err:
+                app.logger.debug("[schema-guard] Teacher referral backfill check skipped: %s", bf_err)
+
         if 'teacher_referrals' in existing_tables:
             ref_cols = {c['name'] for c in insp.get_columns('teacher_referrals')}
             with db.engine.begin() as conn:

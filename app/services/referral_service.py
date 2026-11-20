@@ -186,7 +186,13 @@ class ReferralService:
             TeacherReferral.status.in_(["qualified", "qualified_cap_reached"])
         ).count()
 
-        code = user.referral_code or ""
+        code = user.referral_code
+        if not code:
+            from blueprints.auth import _generate_unique_referral_code
+            code = _generate_unique_referral_code()
+            user.referral_code = code
+            safe_commit()
+
         share_url = f"{base_url.rstrip('/')}/signup?ref={code}&role=teacher" if code else ""
         wa_share_text = (
             f"Hey! I use TutorTrack AI to manage my classes, track student attendance, and automatically generate report cards. "
