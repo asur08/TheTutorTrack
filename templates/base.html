@@ -1938,7 +1938,7 @@
         <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-400 bg-zinc-50 group-hover:bg-white rounded border border-zinc-200">A</kbd>
       </a>
 
-      <a href="{{ url_for('teacher.teacher_ledger') }}" class="command-item group flex items-center justify-between px-3 py-2.5 rounded-xl text-sumi hover:bg-[#EBF6F2] hover:text-forest transition-all text-xs font-bold no-underline">
+      <a href="{{ url_for('teacher_api.teacher_ledger') }}" class="command-item group flex items-center justify-between px-3 py-2.5 rounded-xl text-sumi hover:bg-[#EBF6F2] hover:text-forest transition-all text-xs font-bold no-underline">
         <div class="flex items-center gap-3">
           <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center flex-shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-colors">
             <span class="material-symbols-outlined text-[18px]">payments</span>
@@ -2125,6 +2125,9 @@
     window.closeCommandPalette = closePalette;
   })();
 </script>
+
+<!-- Build with Omar: Tactile Win Micro-Interactions Engine -->
+<script src="{{ url_for('static', filename='js/win_effects.js') }}" defer></script>
 
 </body>
 </html>

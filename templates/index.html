@@ -92,6 +92,31 @@
   </div>
 </div>
 
+{% set today_sessions = this_week_sessions|selectattr('is_today', 'equalto', true)|list if this_week_sessions else [] %}
+{% if today_sessions|length == 0 %}
+<!-- ── BUILD WITH OMAR: The "Educator Sunset" Zero-Inbox Card ────────────────────────────────────── -->
+<div class="mb-8 omar-card educator-sunset-card p-4 sm:p-5 flex items-center justify-between gap-4 motion-element opacity-0" data-delay="0.08">
+  <div class="flex items-center gap-3.5">
+    <div class="w-10 h-10 rounded-xl bg-orange-100/90 text-primary border border-orange-200/60 flex items-center justify-center shrink-0 shadow-2xs">
+      <span class="material-symbols-outlined text-[22px]">wb_twilight</span>
+    </div>
+    <div>
+      <div class="flex items-center gap-2">
+        <h4 class="text-xs font-bold text-zinc-900 uppercase tracking-wider">Educator Sunset &middot; Zero Pending Admin</h4>
+        <span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200/60">All Clear</span>
+      </div>
+      <p class="type-body-dense text-xs text-zinc-600 mt-0.5">
+        No unrecorded roll calls for today. Your academic schedule is completely caught up! 🌸
+      </p>
+    </div>
+  </div>
+  <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/70 border border-stone-200/60 text-xs font-bold text-forest">
+    <span class="material-symbols-outlined text-[16px]">spa</span>
+    <span>Reclaim your evening</span>
+  </div>
+</div>
+{% endif %}
+
 {% set ns = namespace(students=0, batches=0) %}
 {% for c in courses %}
   {% set ns.students = ns.students + c.students|length %}
@@ -109,7 +134,7 @@
       </div>
     </div>
     <div>
-      <div class="type-metric text-zinc-900">{{ ns.students }}</div>
+      <div id="stat-students-num" class="type-metric text-zinc-900" data-val="{{ ns.students }}">{{ ns.students }}</div>
       <p class="type-body-dense text-zinc-400 text-[11px] mt-1 flex items-center gap-1.5">
         <span class="w-1.5 h-1.5 rounded-full bg-forest"></span> Across {{ courses|length }} classes
       </p>
@@ -125,7 +150,7 @@
       </div>
     </div>
     <div>
-      <div class="type-metric text-zinc-900">{{ ns.batches }}</div>
+      <div id="stat-batches-num" class="type-metric text-zinc-900" data-val="{{ ns.batches }}">{{ ns.batches }}</div>
       <p class="type-body-dense text-zinc-400 text-[11px] mt-1 flex items-center gap-1.5">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live curriculum tracks
       </p>
@@ -464,6 +489,20 @@
     document.querySelectorAll('.js-progress-bar').forEach(function(el) {
       el.style.width = el.dataset.pct + '%';
     });
+
+    // Odometer roll on dashboard load
+    if (window.TutorTrackWin) {
+      const stuEl = document.getElementById('stat-students-num');
+      if (stuEl) {
+        const val = parseInt(stuEl.dataset.val || '0', 10);
+        window.TutorTrackWin.animateOdometer(stuEl, 0, val);
+      }
+      const batchEl = document.getElementById('stat-batches-num');
+      if (batchEl) {
+        const val = parseInt(batchEl.dataset.val || '0', 10);
+        window.TutorTrackWin.animateOdometer(batchEl, 0, val);
+      }
+    }
 
     var btnNewClass = document.getElementById('btn-new-class');
     if (btnNewClass) btnNewClass.addEventListener('click', openCreateClassModal);

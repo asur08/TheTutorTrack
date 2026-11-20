@@ -1,26 +1,30 @@
 <!-- Global Create Class Modal -->
-<div id="createClassModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
-     style="background: rgba(0,0,0,0.45); backdrop-filter: blur(8px);">
-  <div class="bg-white rounded-2xl p-7 w-full max-w-lg shadow-modal border border-zinc-200">
-    <div class="flex items-center justify-between mb-6">
-      <div>
-        <h3 class="text-xl font-bold text-zinc-900 tracking-tight">Create New Class</h3>
-        <p class="text-sm font-medium text-zinc-500 mt-0.5">Define your subject and grade level to start tracking progress.</p>
+<div id="createClassModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 command-palette-backdrop">
+  <div class="omar-card p-6 sm:p-7 w-full max-w-lg shadow-2xl border border-forest/20 animate-in zoom-in-95 duration-200">
+    <div class="flex items-center justify-between mb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-forest-light text-forest border border-forest/15 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]">school</span>
+        </div>
+        <div>
+          <h3 class="type-display text-lg sm:text-xl text-zinc-900">Create New Class</h3>
+          <p class="type-body-dense text-xs text-zinc-400 mt-0.5">Define your curriculum track and grade level</p>
+        </div>
       </div>
-      <button id="btn-close-create-class-modal"
-        class="w-10 h-10 rounded-full hover:bg-zinc-100 flex items-center justify-center transition-colors text-zinc-400">
-        <span class="material-symbols-outlined" style="font-size:20px;">close</span>
+      <button id="btn-close-create-class-modal" type="button"
+        class="w-8 h-8 rounded-lg hover:bg-stone-100 flex items-center justify-center transition-colors text-zinc-400 hover:text-zinc-700 cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">close</span>
       </button>
     </div>
 
-    <form id="createClassForm" action="{{ url_for('teacher.create_course') }}" method="POST" class="space-y-5">
+    <form id="createClassForm" action="{{ url_for('teacher.create_course') }}" method="POST" class="space-y-4">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <div>
-        <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Grade Level</label>
+        <label class="type-label-micro text-zinc-500 block mb-1.5">Grade Level</label>
         <select name="grade_level" id="global_mc_grade_level" required
-          class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-zinc-50 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none text-sm font-bold text-zinc-900 appearance-none cursor-pointer">
-          <option value="" disabled selected>Select a grade</option>
+          class="w-full h-11 px-3.5 rounded-xl border border-stone-200 bg-white focus:border-forest focus:ring-4 focus:ring-forest/10 outline-none text-xs font-bold text-zinc-900 appearance-none cursor-pointer">
+          <option value="" disabled selected>Select grade level</option>
           <option value="8">Class 8</option>
           <option value="9">Class 9</option>
           <option value="10">Class 10</option>
@@ -30,32 +34,33 @@
       </div>
 
       <div>
-        <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Subject</label>
+        <label class="type-label-micro text-zinc-500 block mb-1.5">Subject Track</label>
         <select name="subject" id="global_mc_subject" required
-          class="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-zinc-50 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none text-sm font-bold text-zinc-900 appearance-none cursor-pointer">
+          class="w-full h-11 px-3.5 rounded-xl border border-stone-200 bg-white focus:border-forest focus:ring-4 focus:ring-forest/10 outline-none text-xs font-bold text-zinc-900 appearance-none cursor-pointer">
           <option value="" disabled selected>Select subject</option>
         </select>
       </div>
 
-      <div class="bg-cta-light/50 p-4 rounded-2xl border border-cta-light/50">
+      <div class="bg-[#FAF9F5] p-3.5 rounded-xl border border-stone-200/60">
         <label class="flex items-start gap-3 cursor-pointer group">
           <input type="checkbox" name="import_ncert" checked
-            class="mt-1 w-4 h-4 rounded border-zinc-300 text-primary focus:ring-cta"/>
+            class="mt-0.5 w-4 h-4 rounded border-stone-300 text-forest focus:ring-forest cursor-pointer"/>
           <div class="flex-1">
-            <p class="text-xs font-bold text-primary-dark group-hover:text-primary-dark transition-colors">Import Official NCERT Syllabus</p>
-            <p class="text-[10px] text-primary font-medium mt-0.5">Automatically load chapters and topics for the 2026-27 academic year.</p>
+            <p class="text-xs font-bold text-zinc-900 group-hover:text-forest transition-colors">Import Official NCERT Syllabus</p>
+            <p class="type-body-dense text-[11px] text-zinc-400 mt-0.5">Automatically load chapters and topics for the 2026-27 academic year.</p>
           </div>
         </label>
       </div>
 
-      <div class="flex gap-3 pt-2">
+      <div class="flex gap-2.5 pt-2">
         <button type="button" id="btn-cancel-create-class-modal"
-          class="flex-1 h-12 border border-zinc-200 rounded-xl text-sm font-bold text-zinc-600 hover:bg-zinc-50 transition-all">
+          class="flex-1 h-11 border border-stone-200/80 rounded-xl text-xs font-bold text-zinc-600 hover:bg-stone-50 transition-all cursor-pointer">
           Cancel
         </button>
         <button type="submit" id="createClassSubmitBtn"
-          class="flex-1 h-12 bg-primary hover:bg-primary-dark text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-primary/20">
-          Create Class
+          class="omar-cta-win flex-1 h-11 text-xs font-bold cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">add_circle</span>
+          <span>Launch Class &amp; Track</span>
         </button>
       </div>
     </form>
@@ -122,9 +127,13 @@ document.addEventListener('DOMContentLoaded', function() {
         return false;
       }
 
+      if (window.TutorTrackWin) {
+        window.TutorTrackWin.playWinSound('win');
+        window.TutorTrackWin.triggerWinConfetti();
+      }
       createClassBtn.disabled = true;
-      createClassBtn.textContent = 'Creating…';
-      createClassBtn.classList.add('opacity-60', 'cursor-not-allowed');
+      createClassBtn.innerHTML = '<span>🚀 Launching...</span>';
+      createClassBtn.classList.add('opacity-80', 'cursor-not-allowed');
     });
   }
 

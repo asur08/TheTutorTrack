@@ -6,12 +6,12 @@
 {% block content %}
 <header class="mb-7 mt-2 flex items-center justify-between flex-wrap gap-4">
   <div>
-    <h1 class="text-2xl font-bold text-gray-900">Homework & Assignments</h1>
-    <p class="text-gray-500 mt-1">Manage and assign new homework to your students.</p>
+    <h1 class="type-display text-2xl text-zinc-900">Homework &amp; Assignments</h1>
+    <p class="type-body-dense text-zinc-500 mt-1">Publish problem statements, study materials, and track student submissions.</p>
   </div>
   <button id="btn-assign-hw-open"
-    class="h-10 px-5 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-lg transition-all flex items-center gap-2 btn-glow">
-    <span class="material-symbols-outlined" style="font-size:18px;">add</span>
+    class="omar-cta-win text-xs font-bold cursor-pointer">
+    <span class="material-symbols-outlined text-[16px]">add_task</span>
     Assign New Homework
   </button>
 </header>
@@ -20,52 +20,52 @@
 {% if all_homeworks %}
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
   {% for hw in all_homeworks %}
-  <div class="bg-white border border-outline-variant rounded-xl p-5 flex flex-col card-lift card-reveal relative overflow-hidden">
+  <div class="omar-card p-5 flex flex-col relative overflow-hidden group">
     <div class="flex items-start justify-between mb-3">
       <div>
-        <h4 class="text-base font-bold text-gray-900">{{ hw.title }}</h4>
-        <p class="text-xs text-secondary mt-0.5">Topic: {{ hw.topic_name or 'General' }}</p>
+        <h4 class="text-sm font-bold text-zinc-900 group-hover:text-forest transition-colors">{{ hw.title }}</h4>
+        <p class="type-label-micro text-zinc-400 mt-0.5">Topic: {{ hw.topic_name or 'General' }}</p>
       </div>
       <div class="flex items-center gap-1">
-        <button type="button" class="w-8 h-8 rounded-lg hover:bg-primary/10 text-primary flex items-center justify-center transition-colors js-open-extend-modal"
+        <button type="button" class="w-8 h-8 rounded-lg hover:bg-forest-light text-forest flex items-center justify-center transition-colors js-open-extend-modal cursor-pointer"
           data-hw-id="{{ hw.id }}" data-hw-title="{{ hw.title }}" data-hw-due="{{ hw.due_date.strftime('%Y-%m-%d') if hw.due_date else '' }}" title="Extend Due Date">
-          <span class="material-symbols-outlined" style="font-size:18px;">edit_calendar</span>
+          <span class="material-symbols-outlined text-[18px]">edit_calendar</span>
         </button>
         <form action="{{ url_for('teacher.delete_homework', hw_id=hw.id) }}" method="POST" class="inline js-delete-hw-form">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="w-8 h-8 rounded-lg hover:bg-red-50 text-red-500 flex items-center justify-center transition-colors" title="Delete Homework">
-            <span class="material-symbols-outlined" style="font-size:18px;">delete</span>
+          <button type="submit" class="w-8 h-8 rounded-lg hover:bg-rose-50 text-zinc-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer" title="Delete Homework">
+            <span class="material-symbols-outlined text-[18px]">delete</span>
           </button>
         </form>
       </div>
     </div>
 
     <div class="space-y-3 flex-1 mb-4">
-      <div class="bg-surface-container rounded-lg p-3 border border-outline-variant">
-        <p class="text-xs font-semibold text-secondary uppercase tracking-widest mb-1">Problem Statement</p>
-        <p class="text-sm text-gray-800 leading-relaxed">{{ hw.description or 'No details provided.' }}</p>
+      <div class="bg-[#FAF9F5]/80 rounded-xl p-3 border border-stone-200/60">
+        <p class="type-label-micro text-zinc-400 mb-1">Problem Statement</p>
+        <p class="type-body-dense text-xs text-zinc-800 leading-relaxed">{{ hw.description or 'No details provided.' }}</p>
       </div>
       
       <div class="grid grid-cols-2 gap-2 text-xs">
         <div>
-          <span class="text-secondary block font-medium">Due Date</span>
-          <span class="text-gray-800 font-semibold">{{ hw.due_date.strftime('%d %b %Y') if hw.due_date else '—' }}</span>
+          <span class="type-label-micro text-zinc-400 block">Due Date</span>
+          <span class="text-xs font-bold text-zinc-900">{{ hw.due_date.strftime('%d %b %Y') if hw.due_date else '—' }}</span>
           {% if hw.is_extended %}
-          <span class="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+          <span class="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200/60">
             <span class="material-symbols-outlined text-[11px]">history_toggle_off</span> Extended
           </span>
           {% endif %}
         </div>
         <div>
-          <span class="text-secondary block font-medium">Batch</span>
-          <span class="text-gray-800 font-semibold">{{ hw.batch.name }}</span>
+          <span class="type-label-micro text-zinc-400 block">Batch</span>
+          <span class="text-xs font-bold text-forest">{{ hw.batch.name }}</span>
         </div>
       </div>
 
       {% if hw.resource_url %}
-      <div class="pt-2 border-t border-zinc-100 flex items-center gap-2">
-        <span class="material-symbols-outlined text-[16px] text-primary">attachment</span>
-        <a href="{{ hw.resource_url }}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-primary hover:underline truncate">
+      <div class="pt-2 border-t border-stone-200/50 flex items-center gap-2">
+        <span class="material-symbols-outlined text-[16px] text-forest">attachment</span>
+        <a href="{{ hw.resource_url }}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-forest hover:text-primary transition-colors truncate no-underline">
           View Additional Material
         </a>
       </div>
@@ -75,25 +75,31 @@
   {% endfor %}
 </div>
 {% else %}
-<div class="bg-white border border-outline-variant rounded-xl p-10 text-center text-zinc-500">
-  <span class="material-symbols-outlined text-[48px] text-zinc-300 mb-2">assignment</span>
-  <p class="text-base font-semibold text-zinc-800">No homework created yet</p>
-  <p class="text-xs text-zinc-400 mt-1">Assign your very first homework by clicking the button above.</p>
+<div class="omar-card p-12 text-center text-zinc-500 max-w-md mx-auto">
+  <div class="w-16 h-16 rounded-2xl bg-forest-light text-forest border border-forest/15 flex items-center justify-center mx-auto mb-3">
+    <span class="material-symbols-outlined text-[32px]">assignment</span>
+  </div>
+  <p class="type-display text-base text-zinc-800">No homework created yet</p>
+  <p class="type-body-dense text-xs text-zinc-400 mt-1">Assign homework for your batches to track student practice velocity.</p>
 </div>
 {% endif %}
 
 <!-- Assign Homework Modal -->
-<div id="assignHomeworkModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
-  style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
-  <div class="bg-white rounded-2xl p-7 w-full max-w-md shadow-2xl border border-zinc-200 relative overflow-y-auto max-h-[90vh]">
-    <div class="flex items-center justify-between mb-6">
-      <div>
-        <h3 class="text-xl font-bold text-zinc-900">Assign New Homework</h3>
-        <p class="text-xs text-zinc-500">Add detailed instructions and references for your class.</p>
+<div id="assignHomeworkModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 command-palette-backdrop">
+  <div class="omar-card p-6 sm:p-7 w-full max-w-md shadow-2xl border border-forest/20 relative overflow-y-auto max-h-[90vh]">
+    <div class="flex items-center justify-between mb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-forest-light text-forest border border-forest/15 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]">assignment</span>
+        </div>
+        <div>
+          <h3 class="type-display text-lg sm:text-xl text-zinc-900">Assign Homework</h3>
+          <p class="type-body-dense text-xs text-zinc-400 mt-0.5">Publish exercises and study materials for your batch</p>
+        </div>
       </div>
-      <button id="btn-close-hw-modal"
-        class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
-        <span class="material-symbols-outlined text-zinc-400">close</span>
+      <button id="btn-close-hw-modal" type="button"
+        class="w-8 h-8 rounded-lg hover:bg-stone-100 flex items-center justify-center transition-colors text-zinc-400 hover:text-zinc-700 cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">close</span>
       </button>
     </div>
     
@@ -101,9 +107,9 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       
       <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Select Batch</label>
+        <label class="type-label-micro text-zinc-500 block mb-1.5">Select Batch</label>
         <select id="batch_id" name="batch_id" required
-          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm">
+          class="w-full h-11 px-3.5 rounded-xl border border-stone-200 focus:border-forest focus:ring-4 focus:ring-forest/10 outline-none bg-white text-xs font-bold text-zinc-900 appearance-none cursor-pointer">
           <option value="">Choose a Batch</option>
           {% for course in courses %}
             {% if course.batches %}
@@ -116,15 +122,15 @@
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Homework Title</label>
+        <label class="type-label-micro text-zinc-500 block mb-1.5">Homework Title</label>
         <input type="text" name="title" placeholder="e.g. Quadratic Equations Practice" required
-          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
+          class="w-full h-11 px-3.5 rounded-xl border border-stone-200 focus:border-forest focus:ring-4 focus:ring-forest/10 outline-none bg-white text-xs font-bold text-zinc-900" />
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Topic</label>
+        <label class="type-label-micro text-zinc-500 block mb-1.5">Curriculum Topic</label>
         <input list="topic_list" id="topic_name" name="topic_name" placeholder="Choose or type a topic" required
-          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
+          class="w-full h-11 px-3.5 rounded-xl border border-stone-200 focus:border-forest focus:ring-4 focus:ring-forest/10 outline-none bg-white text-xs text-zinc-900" />
         <datalist id="topic_list">
           {% for course in courses %}
             {% if course.topics %}
@@ -137,29 +143,30 @@
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Problem Statement</label>
+        <label class="type-label-micro text-zinc-500 block mb-1.5">Problem Statement &amp; Instructions</label>
         <textarea name="description" rows="3" placeholder="Enter problem instructions or prompt..." required
-          class="w-full px-4 py-3 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm resize-none"></textarea>
+          class="w-full p-3 rounded-xl border border-stone-200 focus:border-forest focus:ring-4 focus:ring-forest/10 outline-none bg-white text-xs text-zinc-800 resize-none"></textarea>
       </div>
 
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Submission Date</label>
+          <label class="type-label-micro text-zinc-500 block mb-1.5">Submission Date</label>
           <input type="date" name="due_date" required
-            class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
+            class="w-full h-11 px-3.5 rounded-xl border border-stone-200 focus:border-forest focus:ring-4 focus:ring-forest/10 outline-none bg-white text-xs font-mono font-bold text-zinc-900" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Additional Material</label>
+          <label class="type-label-micro text-zinc-500 block mb-1.5">Material (Optional)</label>
           <input type="file" name="additional_material" accept="image/*,.pdf"
-            class="w-full text-xs text-zinc-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:cursor-pointer mt-1" />
+            class="w-full text-[11px] text-zinc-500 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-forest-light file:text-forest hover:file:bg-forest hover:file:text-white file:cursor-pointer mt-1" />
         </div>
       </div>
 
       <button type="submit"
-        class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] mt-2">
-        ASSIGN HOMEWORK
+        class="omar-cta-win w-full h-11 text-xs font-bold cursor-pointer mt-2">
+        <span class="material-symbols-outlined text-[16px]">send</span>
+        <span>Publish Assignment &amp; Notify Students</span>
       </button>
-      <p class="text-center text-xs text-zinc-400 mt-2">Homework records are retained for academic tracking and exam revision.</p>
+      <p class="text-center text-[10px] text-zinc-400 mt-1">Homework records are synchronized to student portals instantly.</p>
     </form>
   </div>
 </div>
@@ -273,7 +280,15 @@
   }
 
   var hwForm = document.getElementById('form-assign-homework');
-  if (hwForm) hwForm.addEventListener('submit', validateHomeworkForm);
+  if (hwForm) {
+    hwForm.addEventListener('submit', function(e) {
+      validateHomeworkForm(e);
+      if (!e.defaultPrevented && window.TutorTrackWin) {
+        window.TutorTrackWin.playWinSound('win');
+        window.TutorTrackWin.triggerWinConfetti();
+      }
+    });
+  }
 
   function updateTopics(selectEl) {
     const opt = selectEl.options[selectEl.selectedIndex];

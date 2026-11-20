@@ -13,33 +13,33 @@
 
 <!-- Overall Metrics KPI Section -->
 <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 motion-element opacity-0" data-delay="0.1">
-  <div class="p-6 bg-white border border-zinc-200 rounded-3xl flex items-center gap-5 shadow-sm">
-    <div class="w-14 h-14 rounded-2xl bg-orange-50 text-primary flex items-center justify-center flex-shrink-0">
-      <span class="material-symbols-outlined text-[28px] fill-primary">menu_book</span>
+  <div class="omar-card p-6 flex items-center gap-5">
+    <div class="w-14 h-14 rounded-2xl bg-forest-light text-forest border border-forest/15 flex items-center justify-center flex-shrink-0">
+      <span class="material-symbols-outlined text-[28px]">menu_book</span>
     </div>
     <div>
-      <p class="text-[11px] font-bold uppercase tracking-[0.15em] text-zinc-400">Overall Coverage</p>
-      <p class="text-3xl font-black text-zinc-900 mt-1">{{ overall_pct }}%</p>
+      <p class="type-label-micro text-zinc-400">Overall Coverage</p>
+      <p id="overall-coverage-pct" class="type-metric text-3xl text-zinc-900 mt-1" data-val="{{ overall_pct }}">{{ overall_pct }}%</p>
     </div>
   </div>
 
-  <div class="p-6 bg-white border border-zinc-200 rounded-3xl flex items-center gap-5 shadow-sm">
-    <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+  <div class="omar-card p-6 flex items-center gap-5">
+    <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center justify-center flex-shrink-0">
       <span class="material-symbols-outlined text-[28px]">done_all</span>
     </div>
     <div>
-      <p class="text-[11px] font-bold uppercase tracking-[0.15em] text-zinc-400">Completed Topics</p>
-      <p class="text-3xl font-black text-zinc-900 mt-1">{{ total_completed }} <span class="text-sm font-medium text-zinc-400">/ {{ total_topics }}</span></p>
+      <p class="type-label-micro text-zinc-400">Completed Topics</p>
+      <p class="type-metric text-3xl text-zinc-900 mt-1">{{ total_completed }} <span class="text-sm font-medium text-zinc-400">/ {{ total_topics }}</span></p>
     </div>
   </div>
 
-  <div class="p-6 bg-white border border-zinc-200 rounded-3xl flex items-center gap-5 shadow-sm">
-    <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+  <div class="omar-card p-6 flex items-center gap-5">
+    <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200/60 flex items-center justify-center flex-shrink-0">
       <span class="material-symbols-outlined text-[28px]">school</span>
     </div>
     <div>
-      <p class="text-[11px] font-bold uppercase tracking-[0.15em] text-zinc-400">Active Batches</p>
-      <p class="text-3xl font-black text-zinc-900 mt-1">{{ courses | length }} <span class="text-sm font-medium text-zinc-400">Classes</span></p>
+      <p class="type-label-micro text-zinc-400">Active Batches</p>
+      <p class="type-metric text-3xl text-zinc-900 mt-1">{{ courses | length }} <span class="text-sm font-medium text-zinc-400">Classes</span></p>
     </div>
   </div>
 </div>
@@ -50,23 +50,32 @@
   {% set course = item.course %}
   {% set progress = item.syllabus_pct %}
   
-  <div class="bg-white border border-zinc-200 rounded-3xl p-6 flex flex-col hover:shadow-xl transition-all duration-300 motion-element opacity-0" data-delay="{{ 0.2 + (loop.index0 * 0.05) }}">
+  <div class="omar-card p-6 flex flex-col relative transition-all duration-300 motion-element opacity-0 group" data-delay="{{ 0.2 + (loop.index0 * 0.05) }}">
+    {% if progress >= 100 %}
+    <!-- Japanese Hanko Wax Stamp: Finished -->
+    <div class="hanko-seal-stamp" title="Course Curriculum Completed!">
+      <div class="hanko-seal-inner">
+        <span class="hanko-seal-text">済</span>
+      </div>
+    </div>
+    {% endif %}
+
     <!-- Course Title & Global Progress -->
-    <div class="flex items-start justify-between border-b border-zinc-100 pb-5 mb-5">
+    <div class="flex items-start justify-between border-b border-stone-200/60 pb-5 mb-5">
       <div>
-        <h4 class="text-lg font-extrabold text-zinc-900 tracking-tight">Class {{ course.grade_level }} · {{ course.subject }}</h4>
-        <p class="text-xs font-semibold text-zinc-400 uppercase tracking-widest mt-1">{{ course.class_code }}</p>
+        <h4 class="type-display text-zinc-900 text-lg">Class {{ course.grade_level }} · {{ course.subject }}</h4>
+        <p class="type-label-micro text-zinc-400 font-mono mt-1">{{ course.class_code }}</p>
       </div>
       <div class="text-right flex flex-col items-end">
-        <span class="text-xl font-black text-primary">{{ progress }}%</span>
-        <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mt-0.5">Syllabus GPS</span>
+        <span class="type-metric text-xl text-forest">{{ progress }}%</span>
+        <span class="type-label-micro text-zinc-400 mt-0.5">Syllabus GPS</span>
       </div>
     </div>
 
     <!-- Syllabus Progress Bar -->
     <div class="mb-6">
       <div class="h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
-        <div class="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all duration-1000 js-progress-bar"
+        <div class="h-full rounded-full bg-gradient-to-r from-forest to-primary transition-all duration-1000 js-progress-bar"
              data-pct="{{ progress }}"
              style="width: 0%"></div>
       </div>
@@ -144,6 +153,12 @@
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
 document.addEventListener('DOMContentLoaded', function() {
+  const coverageEl = document.getElementById('overall-coverage-pct');
+  if (coverageEl && window.TutorTrackWin) {
+    const val = parseInt(coverageEl.dataset.val || '0', 10);
+    window.TutorTrackWin.animateOdometer(coverageEl, 0, val, '', '%');
+  }
+
   // Trigger progress bars animation on page load
   document.querySelectorAll('.js-progress-bar').forEach(el => {
     const pct = el.dataset.pct;

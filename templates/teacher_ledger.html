@@ -12,76 +12,102 @@
 <div class="max-w-4xl">
   <!-- Summary stats -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-    <div class="bg-white rounded-xl border border-outline-variant stripe-shadow px-5 py-4">
-      <p class="text-label-sm text-secondary uppercase tracking-wider mb-1">Outstanding</p>
-      <p class="text-h2 font-bold text-on-background">₹{{ unpaid_total }}</p>
+    <div class="omar-card p-5 group">
+      <div class="flex items-center justify-between mb-2">
+        <span class="type-label-micro text-zinc-500">Outstanding Dues</span>
+        <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]">payments</span>
+        </div>
+      </div>
+      <p id="outstanding-amount-val" class="type-metric text-zinc-900" data-val="{{ unpaid_total }}">₹{{ unpaid_total }}</p>
+      <p class="type-body-dense text-[11px] text-zinc-400 mt-1 flex items-center gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Uncollected balances
+      </p>
     </div>
-    <div class="bg-white rounded-xl border border-outline-variant stripe-shadow px-5 py-4">
-      <p class="text-label-sm text-secondary uppercase tracking-wider mb-1">Pending Verification</p>
-      <p class="text-h2 font-bold text-on-background">{{ claimed_records|length if claimed_records else 0 }}</p>
+
+    <div class="omar-card p-5 group">
+      <div class="flex items-center justify-between mb-2">
+        <span class="type-label-micro text-zinc-500">Verification Queue</span>
+        <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]">fact_check</span>
+        </div>
+      </div>
+      <p class="type-metric text-zinc-900">{{ claimed_records|length if claimed_records else 0 }}</p>
+      <p class="type-body-dense text-[11px] text-zinc-400 mt-1 flex items-center gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Awaiting teacher review
+      </p>
     </div>
-    <div class="bg-white rounded-xl border border-outline-variant stripe-shadow px-5 py-4">
-      <p class="text-label-sm text-secondary uppercase tracking-wider mb-1">Collection Rate</p>
-      <p class="text-h2 font-bold text-on-background">{{ collection_rate }}%</p>
+
+    <div class="omar-card p-5 group">
+      <div class="flex items-center justify-between mb-2">
+        <span class="type-label-micro text-zinc-500">Collection Rate</span>
+        <div class="w-8 h-8 rounded-lg bg-forest-light text-forest flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]">trending_up</span>
+        </div>
+      </div>
+      <p class="type-metric text-forest">{{ collection_rate }}%</p>
+      <p class="type-body-dense text-[11px] text-zinc-400 mt-1 flex items-center gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-forest"></span> Target: 95%+
+      </p>
     </div>
   </div>
 
   <!-- Tabs -->
-  <div class="bg-white rounded-xl border border-outline-variant stripe-shadow overflow-hidden">
-    <div class="flex border-b border-outline-variant px-1">
-      <button class="ledger-tab-btn px-5 py-3.5 text-body-sm font-medium text-primary border-b-2 border-primary -mb-px transition-colors" data-tab="setup">Fee Setup</button>
-      <button class="ledger-tab-btn px-5 py-3.5 text-body-sm font-medium text-secondary border-b-2 border-transparent -mb-px transition-colors hover:text-on-background" data-tab="verify">
-        Verification Queue
-        {% if claimed_records %}<span class="ml-1.5 bg-amber-100 text-amber-700 text-label-sm px-2 py-0.5 rounded-full">{{ claimed_records|length }}</span>{% endif %}
+  <div class="omar-card p-0 overflow-hidden mb-12">
+    <div class="flex border-b border-stone-200/60 px-4 bg-[#FAF9F5]/70 gap-2">
+      <button class="ledger-tab-btn px-4 py-3 text-xs font-bold text-forest border-b-2 border-forest -mb-px transition-colors cursor-pointer" data-tab="setup">Fee Setup</button>
+      <button class="ledger-tab-btn px-4 py-3 text-xs font-bold text-zinc-500 border-b-2 border-transparent -mb-px transition-colors hover:text-zinc-900 cursor-pointer flex items-center gap-1.5" data-tab="verify">
+        <span>Verification Queue</span>
+        {% if claimed_records %}<span class="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded-full font-bold border border-amber-200">{{ claimed_records|length }}</span>{% endif %}
       </button>
-      <button class="ledger-tab-btn px-5 py-3.5 text-body-sm font-medium text-secondary border-b-2 border-transparent -mb-px transition-colors hover:text-on-background" data-tab="roster">Fee Roster</button>
+      <button class="ledger-tab-btn px-4 py-3 text-xs font-bold text-zinc-500 border-b-2 border-transparent -mb-px transition-colors hover:text-zinc-900 cursor-pointer" data-tab="roster">Fee Roster</button>
     </div>
 
     <!-- Fee Setup Tab -->
     <div id="setup" class="ledger-tab-content p-6">
-      <h2 class="text-h3 font-semibold text-on-background mb-5">Fee Configuration</h2>
+      <h2 class="type-display text-zinc-900 text-base mb-4">Fee Configuration</h2>
       <form action="{{ url_for('teacher_api.save_fee_settings') }}" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-          <div class="bg-surface-container-low rounded-xl p-4">
-            <label class="block text-label-md text-on-surface-variant mb-2">Your UPI ID</label>
+          <div class="bg-[#FAF9F5]/70 rounded-xl p-4 border border-stone-200/60">
+            <label class="type-label-micro text-zinc-500 block mb-1.5">Your Direct UPI ID</label>
             <input type="text" name="upi_id" value="{{ current_user.upi_id or '' }}"
               placeholder="e.g. yourname@upi"
-              class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest font-mono">
           </div>
-          <div class="bg-surface-container-low rounded-xl p-4">
-            <label class="block text-label-md text-on-surface-variant mb-2">Monthly Fee for Class</label>
-            <div class="flex gap-3">
+          <div class="bg-[#FAF9F5]/70 rounded-xl p-4 border border-stone-200/60">
+            <label class="type-label-micro text-zinc-500 block mb-1.5">Monthly Fee for Class</label>
+            <div class="flex gap-2">
               <select name="class_id" required
-                class="flex-1 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                class="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest">
                 {% for course in courses %}
                 <option value="{{ course.id }}">Class {{ course.grade_level }} {{ course.subject }} (₹{{ course.monthly_fee }})</option>
                 {% endfor %}
               </select>
               <input type="number" name="monthly_fee" min="0" placeholder="₹ Amount" required
-                class="w-32 px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                class="w-28 px-3 py-2 rounded-xl border border-stone-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest font-bold">
             </div>
           </div>
         </div>
-        <button type="submit" class="px-5 py-2.5 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary-container transition-colors">
+        <button type="submit" class="omar-cta-forest text-xs font-bold">
           Save Settings
         </button>
       </form>
 
       <form action="{{ url_for('teacher_api.generate_dues') }}" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="mt-6 p-4 bg-surface-container-low rounded-xl flex flex-col sm:flex-row gap-4 sm:items-end">
+        <div class="mt-6 p-4 bg-[#FAF9F5] rounded-xl border border-stone-200/60 flex flex-col sm:flex-row gap-4 sm:items-end justify-between">
           <div class="flex-1 w-full">
-            <label class="block text-label-md text-on-surface-variant mb-2">Generate Dues For</label>
+            <label class="type-label-micro text-zinc-500 block mb-1.5">Generate Invoices For</label>
             <select name="class_id" required
-              class="w-full px-3 py-2 rounded-lg border border-outline-variant text-body-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest">
               {% for course in courses %}
               <option value="{{ course.id }}">Class {{ course.grade_level }} {{ course.subject }}</option>
               {% endfor %}
             </select>
           </div>
-          <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap">
-            Generate Dues for {{ current_month }}
+          <button type="submit" class="omar-cta-win text-xs font-bold whitespace-nowrap">
+            Generate Invoices for {{ current_month }}
           </button>
         </div>
       </form>
@@ -89,15 +115,37 @@
 
     <!-- Verification Queue Tab -->
     <div id="verify" class="ledger-tab-content hidden p-6">
-      <h2 class="text-h3 font-semibold text-on-background mb-5">Payments Awaiting Verification</h2>
+      <h2 class="type-display text-zinc-900 text-base mb-4">Payments Awaiting Verification</h2>
       {% if claimed_records %}
-      <div class="space-y-2">
+      <div class="space-y-3">
         {% for record in claimed_records %}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 bg-surface-container-low rounded-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-[#FAF9F5]/70 rounded-xl border border-stone-200/60 hover:bg-white transition-all group">
           <div class="flex items-center gap-3">
-            <div class="h-9 w-9 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 text-label-md font-bold flex-shrink-0">
+            <div class="h-10 w-10 rounded-xl bg-forest-light border border-forest/15 flex items-center justify-center text-forest text-sm font-bold flex-shrink-0">
               {{ record.student_user.username[0]|upper }}
             </div>
+            <div>
+              <p class="text-xs font-bold text-zinc-900">{{ record.student_user.username }}</p>
+              <p class="type-body-dense text-[11px] text-zinc-400">Class {{ record.course.grade_level }} {{ record.course.subject }} · {{ record.month_year }} · <span class="font-extrabold text-zinc-900">₹{{ record.amount_due }}</span></p>
+            </div>
+          </div>
+          <form action="{{ url_for('teacher_api.confirm_payment', ledger_id=record.id) }}" method="POST" class="confirm-payment-form w-full sm:w-auto">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="omar-cta-forest w-full sm:w-auto text-xs font-bold">
+              <span class="material-symbols-outlined text-[16px]">verified</span>
+              <span>Confirm &amp; Issue Receipt</span>
+            </button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-12 text-zinc-400">
+        <span class="material-symbols-outlined text-4xl mb-2 text-forest/40">task_alt</span>
+        <p class="type-body-dense text-xs">All caught up! No payments awaiting verification.</p>
+      </div>
+      {% endif %}
+    </div>
             <div>
               <p class="text-body-sm font-semibold text-on-background">{{ record.student_user.username }}</p>
               <p class="text-label-sm text-secondary">Class {{ record.course.grade_level }} {{ record.course.subject }} · {{ record.month_year }} · ₹{{ record.amount_due }}</p>
@@ -188,6 +236,22 @@ function showLedgerTab(tabId, btn) {
 
 document.querySelectorAll('.ledger-tab-btn').forEach(function(btn) {
   btn.addEventListener('click', function() { showLedgerTab(btn.dataset.tab, btn); });
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  const outstandingEl = document.getElementById('outstanding-amount-val');
+  if (outstandingEl && window.TutorTrackWin) {
+    const val = parseInt(outstandingEl.dataset.val || '0', 10);
+    window.TutorTrackWin.animateOdometer(outstandingEl, 0, val, '₹');
+  }
+
+  document.querySelectorAll('.confirm-payment-form').forEach(form => {
+    form.addEventListener('submit', function() {
+      if (window.TutorTrackWin) {
+        window.TutorTrackWin.playWinSound('coin');
+      }
+    });
+  });
 });
 </script>
 {% endblock %}

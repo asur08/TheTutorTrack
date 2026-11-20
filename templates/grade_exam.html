@@ -32,19 +32,18 @@
   {% endwith %}
 
   <!-- Vision Grading Panel -->
-  <div class="bg-surface-container rounded-2xl border border-outline-variant p-5 mb-6">
+  <div class="omar-card p-5 mb-6">
     <div class="flex items-center justify-between mb-3">
       <div>
-        <h2 class="text-title-sm font-semibold text-on-background flex items-center gap-2">
-          <span class="material-symbols-outlined text-[20px] text-primary"
-            style="font-variation-settings:'FILL' 1;">photo_camera</span>
-          Scan Answer Sheet
+        <h2 class="type-display text-zinc-900 text-base flex items-center gap-2">
+          <span class="material-symbols-outlined text-[20px] text-forest">photo_camera</span>
+          Scan Answer Sheet with AI
         </h2>
-        <p class="text-body-xs text-secondary mt-0.5">Use AI to read marks from a photo of the answer sheet.</p>
+        <p class="type-body-dense text-zinc-400 text-xs mt-0.5">Use computer vision to auto-extract marks from exam answer sheets</p>
       </div>
-      <button id="btn-open-camera"
-        class="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-xl text-body-sm font-semibold transition-all active:scale-95">
-        <span class="material-symbols-outlined text-[18px]">camera_alt</span>
+      <button id="btn-open-camera" type="button"
+        class="omar-cta-forest text-xs font-bold">
+        <span class="material-symbols-outlined text-[16px]">camera_alt</span>
         Open Camera
       </button>
     </div>
@@ -57,11 +56,11 @@
       </div>
       <div class="flex items-center gap-3">
         <button type="button" id="btn-capture-frame"
-          class="flex-1 py-2.5 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary/90 transition-all active:scale-95">
+          class="omar-cta-win flex-1 text-xs font-bold">
           Capture &amp; Scan
         </button>
         <button type="button" id="btn-close-camera"
-          class="px-4 py-2.5 border border-outline-variant rounded-xl text-body-sm text-secondary hover:text-on-background transition-all">
+          class="px-4 py-2 border border-stone-200 rounded-xl text-xs font-bold text-zinc-600 hover:bg-stone-50 transition-all">
           Cancel
         </button>
       </div>
@@ -69,54 +68,74 @@
 
     <!-- Vision result -->
     <div id="vision-result"
-      class="hidden mt-3 px-4 py-3 rounded-xl bg-cta-light border border-cta-light text-body-sm text-primary-dark"></div>
+      class="hidden mt-3 px-4 py-3 rounded-xl bg-forest-light border border-forest/20 text-xs text-forest font-bold"></div>
     <div id="vision-error"
-      class="hidden mt-3 px-4 py-3 rounded-xl bg-red-50 border border-red-100 text-body-sm text-red-700"></div>
+      class="hidden mt-3 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold"></div>
   </div>
 
-  <form action="{{ url_for('teacher_content.grade_exam', batch_id=batch.id, exam_id=exam.id) }}" method="POST">
+  <!-- Live Rapid Grader Bar -->
+  <div class="omar-card p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FAF9F5]/80">
+    <div class="flex items-center gap-3">
+      <div class="streak-fire-badge w-8 h-8 rounded-lg flex items-center justify-center text-white shrink-0">
+        <span class="material-symbols-outlined text-[18px]">local_fire_department</span>
+      </div>
+      <div>
+        <p class="type-label-micro text-zinc-400">Grading Velocity</p>
+        <p class="text-xs font-bold text-zinc-800">
+          <span id="graded-streak-count" class="text-forest font-extrabold text-sm">0</span> / {{ batch.students|length }} Graded
+          <span class="text-zinc-400 font-normal">· Press [↵ Enter] to jump to next student</span>
+        </p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-stone-200/60 shadow-2xs">
+      <span class="type-label-micro text-zinc-400">Class Average:</span>
+      <span id="live-cohort-avg" class="type-metric text-forest text-sm">0%</span>
+    </div>
+  </div>
+
+  <form id="grade-exam-form" action="{{ url_for('teacher_content.grade_exam', batch_id=batch.id, exam_id=exam.id) }}" method="POST">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-    <div class="bg-surface-container rounded-2xl border border-outline-variant overflow-hidden mb-6">
-      <div class="px-6 py-3 bg-surface-variant border-b border-outline-variant grid grid-cols-[1fr_auto] gap-4">
-        <span class="text-label-sm font-semibold text-secondary uppercase tracking-wider">Student</span>
-        <span class="text-label-sm font-semibold text-secondary uppercase tracking-wider text-right w-32">Marks / {{
-          exam.total_marks }}</span>
+    <div class="omar-card p-0 overflow-hidden mb-6">
+      <div class="px-6 py-3 bg-[#FAF9F5] border-b border-stone-200/60 grid grid-cols-[1fr_auto] gap-4">
+        <span class="type-label-micro text-zinc-400">Student</span>
+        <span class="type-label-micro text-zinc-400 text-right w-36">Marks / {{ exam.total_marks }}</span>
       </div>
 
       {% if batch.students %}
-      <ul class="divide-y divide-outline-variant">
+      <ul class="divide-y divide-stone-200/50">
         {% for student in batch.students %}
-        <li class="px-6 py-3 flex items-center justify-between gap-4">
+        <li class="px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-[#FAF9F5]/40 transition-colors">
           <div class="flex items-center gap-3">
             <div
-              class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary">
+              class="w-8 h-8 rounded-xl bg-forest-light border border-forest/15 flex items-center justify-center text-xs font-bold text-forest">
               {{ student.name[0].upper() }}
-  </div>
-            <span class="text-body-sm font-medium text-on-background">{{ student.name }}</span>
+            </div>
+            <span class="text-xs font-bold text-zinc-900">{{ student.name }}</span>
           </div>
           <div class="flex items-center gap-2">
             <input type="number" name="marks_{{ student.id }}" id="marks_{{ student.id }}" value="{{ existing_scores.get(student.id, '') }}" min="0"
-              max="{{ exam.total_marks }}" step="0.5" placeholder="—"
-              class="w-24 px-3 py-1.5 rounded-lg border border-outline-variant text-body-sm text-right bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-            <button type="button" class="js-draft-ai w-8 h-8 flex items-center justify-center rounded-lg border border-outline-variant hover:border-primary hover:text-primary transition-all active:scale-90 group"
+              max="{{ exam.total_marks }}" step="0.5" placeholder="—" data-total="{{ exam.total_marks }}"
+              class="student-marks-input w-24 px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-bold text-right bg-white focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest font-mono">
+            <button type="button" class="js-draft-ai w-8 h-8 flex items-center justify-center rounded-xl border border-stone-200 hover:border-forest hover:text-forest transition-all active:scale-90 group cursor-pointer"
               data-student-id="{{ student.id }}" data-student-name="{{ student.name }}"
-              title="AI Ghostwriter">
-              <span class="material-symbols-outlined text-[18px] group-hover:fill-1">auto_awesome</span>
+              title="AI Ghostwriter Feedback">
+              <span class="material-symbols-outlined text-[16px] group-hover:text-forest">auto_awesome</span>
             </button>
           </div>
         </li>
         {% endfor %}
       </ul>
       {% else %}
-      <div class="px-6 py-8 text-center text-secondary text-body-sm">No students in this batch.</div>
+      <div class="px-6 py-8 text-center text-zinc-400 text-xs font-medium">No students in this batch.</div>
       {% endif %}
     </div>
 
     <div class="flex justify-end">
       <button type="submit"
-        class="px-6 py-2.5 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary/90 transition-all">
-        Save Scores
+        class="omar-cta-win text-xs font-bold">
+        <span class="material-symbols-outlined text-[16px]">save</span>
+        <span>Save Exam Scores &amp; Finish</span>
       </button>
     </div>
   </form>
@@ -360,5 +379,70 @@
     var btn = e.target.closest('.js-copy-wa');
     if (btn) copyWA(btn.dataset.msgId);
   });
+
+  // Rapid Speed-Grader Navigation & Live Average Calculations
+  const marksInputs = Array.from(document.querySelectorAll('.student-marks-input'));
+  const streakCountEl = document.getElementById('graded-streak-count');
+  const liveAvgEl = document.getElementById('live-cohort-avg');
+
+  function updateGradingStats() {
+    let filled = 0;
+    let totalMarks = 0;
+    let maxMarks = 0;
+
+    marksInputs.forEach(input => {
+      const val = parseFloat(input.value);
+      const total = parseFloat(input.dataset.total || '100');
+      if (!isNaN(val) && input.value.trim() !== '') {
+        filled++;
+        totalMarks += val;
+        maxMarks += total;
+      }
+    });
+
+    if (streakCountEl) streakCountEl.textContent = filled;
+    if (liveAvgEl) {
+      if (filled > 0 && maxMarks > 0) {
+        const pct = Math.round((totalMarks / maxMarks) * 100);
+        liveAvgEl.textContent = pct + '%';
+      } else {
+        liveAvgEl.textContent = '0%';
+      }
+    }
+
+    if (filled === marksInputs.length && marksInputs.length > 0) {
+      if (window.TutorTrackWin && !window.__examFinishedTriggered) {
+        window.__examFinishedTriggered = true;
+        window.TutorTrackWin.triggerWinConfetti();
+      }
+    }
+  }
+
+  marksInputs.forEach((input, index) => {
+    input.addEventListener('input', () => {
+      updateGradingStats();
+      if (window.TutorTrackWin && input.value) {
+        window.TutorTrackWin.playWinSound('pop');
+      }
+    });
+
+    // Enter key advances to next student
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const nextInput = marksInputs[index + 1];
+        if (nextInput) {
+          nextInput.focus();
+          nextInput.select();
+        } else {
+          // Reached end! Focus save button
+          const form = document.getElementById('grade-exam-form');
+          if (form) form.querySelector('button[type="submit"]')?.focus();
+        }
+      }
+    });
+  });
+
+  updateGradingStats();
 </script>
 {% endblock %}
