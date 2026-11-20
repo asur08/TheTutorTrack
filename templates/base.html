@@ -79,12 +79,47 @@
       extend: {
         colors: {
           primary: {
-            DEFAULT: '#ea580c',
-            dark: '#c2410c',
-            light: '#fff7ed',
+            DEFAULT: '#FD550A',
+            dark: '#D64300',
+            light: '#FFF4ED',
+          },
+          mandarin: {
+            DEFAULT: '#FD550A',
+            dark: '#D64300',
+            light: '#FFF4ED',
+            50: '#FFF4ED',
+            100: '#FFE6D5',
+            200: '#FED7AA',
+            500: '#FD550A',
+            600: '#E04802',
+            700: '#D64300',
+          },
+          forest: {
+            DEFAULT: '#015D47',
+            dark: '#004232',
+            light: '#EBF6F2',
+            50: '#F2F9F6',
+            100: '#E0F1EB',
+            200: '#BCE0D3',
+            500: '#015D47',
+            600: '#014C3A',
+            700: '#004232',
+          },
+          crest: {
+            DEFAULT: '#E0F534',
+            dark: '#B2C71B',
+            light: '#FAFDDE',
+          },
+          washi: {
+            DEFAULT: '#FAF9F5',
+            surface: '#F5F2EB',
+          },
+          sumi: {
+            DEFAULT: '#16221E',
+            muted: '#4A5A54',
           },
           zinc: {
-            950: '#09090b',
+            950: '#0B1310',
           }
         },
         fontFamily: {
@@ -169,13 +204,13 @@
 
   .nav-pill:focus-visible,
   #quest-map-block:focus-visible {
-    outline: 2px solid #ea580c;
+    outline: 2px solid #FD550A;
     outline-offset: 2px;
   }
 
   .nav-pill.active {
-    background: rgba(234, 88, 12, 0.08);
-    color: #ea580c;
+    background: rgba(1, 93, 71, 0.08);
+    color: #015D47;
   }
 
   .nav-pill.active::before {
@@ -186,24 +221,24 @@
     transform: translateY(-50%);
     height: 60%;
     width: 4px;
-    background: #ea580c;
+    background: #015D47;
     border-radius: 0 4px 4px 0;
-    box-shadow: 0 0 12px rgba(234, 88, 12, 0.5);
+    box-shadow: 0 0 12px rgba(1, 93, 71, 0.5);
   }
 
   .bento-card {
     background: #ffffff;
-    border: 1px solid rgba(0, 0, 0, 0.06);
+    border: 1px solid rgba(1, 93, 71, 0.08);
     border-radius: 1.25rem;
     padding: 1.5rem;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    box-shadow: 0 2px 6px rgba(1, 93, 71, 0.03);
     transition: transform 0.3s var(--ease-expo), box-shadow 0.3s var(--ease-expo), border-color 0.3s var(--ease-expo);
   }
 
   .bento-card:hover {
     transform: translateY(-2px) scale(1.02);
-    border-color: rgba(234, 88, 12, 0.2);
-    box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.08);
+    border-color: rgba(253, 85, 10, 0.35);
+    box-shadow: 0 14px 28px -8px rgba(1, 93, 71, 0.12);
   }
 
   /* Global Typography Scale */
@@ -369,13 +404,13 @@
       {# Quest Map sidebar widget — populated from /api/student/quest_data #}
       <a id="quest-map-block" href="{{ url_for('student.student_home') }}#quest-trail"
          aria-label="Quest Map — view rank, XP and progress"
-         class="block bg-gradient-to-br from-orange-50 via-white to-amber-50 border border-orange-100 rounded-2xl shadow-sm relative overflow-hidden group cursor-pointer hover:shadow-md hover:border-primary/30 transition-colors transition-shadow btn-press">
+         class="block bg-gradient-to-br from-forest-light via-white to-mandarin-light/40 border border-forest/15 rounded-2xl shadow-sm relative overflow-hidden group cursor-pointer hover:shadow-md hover:border-primary/40 transition-colors transition-shadow btn-press">
 
         <!-- Expanded View (hidden by default; revealed when sidebar expands) -->
         <div id="quest-expanded-view" class="p-4" style="display:none; opacity:0;">
           <div class="flex items-center justify-between mb-3">
-            <span class="text-[9px] font-black text-primary uppercase tracking-[0.18em]">Quest Map</span>
-            <span id="quest-rank-chip" class="text-[9px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded uppercase tracking-widest">Novice</span>
+            <span class="text-[9px] font-black text-forest uppercase tracking-[0.18em]">Quest Map</span>
+            <span id="quest-rank-chip" class="text-[9px] font-extrabold text-forest-dark bg-crest/90 border border-crest-dark/30 px-2 py-0.5 rounded-full uppercase tracking-widest shadow-2xs">Novice</span>
           </div>
           <div class="flex items-baseline gap-1.5 mb-1">
             <span id="quest-xp" class="text-2xl font-extrabold text-zinc-900 tracking-tight tabular-nums">0</span>
@@ -384,7 +419,7 @@
           <p id="quest-rank-sub" class="text-[10px] text-zinc-500 font-medium mb-3 leading-tight">Start mastering chapters to climb the ranks.</p>
 
           <div class="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden mb-3">
-            <div id="quest-rank-bar" class="h-full bg-gradient-to-r from-primary to-amber-500 rounded-full transition-all duration-700" style="width:0%;"></div>
+            <div id="quest-rank-bar" class="h-full bg-gradient-to-r from-forest via-primary to-crest rounded-full transition-all duration-700" style="width:0%;"></div>
           </div>
 
           <div class="grid grid-cols-3 gap-2 mb-3">
@@ -403,21 +438,21 @@
           </div>
 
           <div id="quest-badges" class="grid grid-cols-4 gap-1.5 mb-2"></div>
-          <p class="text-[9px] font-bold text-primary/80 uppercase tracking-widest text-center pt-1 border-t border-orange-100/60 group-hover:text-primary transition-colors">Open Quest Map →</p>
+          <p class="text-[9px] font-bold text-forest uppercase tracking-widest text-center pt-1 border-t border-forest/10 group-hover:text-primary transition-colors">Open Quest Map →</p>
         </div>
 
         <!-- Collapsed View (rank ring) -->
         <div id="quest-collapsed-view" class="p-3 flex items-center justify-center">
           <div class="relative w-12 h-12 flex items-center justify-center group/qring">
             <svg class="w-full h-full transform -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
-              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent" class="text-orange-100" />
+              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent" class="text-forest/15" />
               <circle id="quest-collapsed-ring" cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent"
                       stroke-linecap="round"
                       stroke-dasharray="125.6"
                       stroke-dashoffset="125.6"
                       class="text-primary transition-all duration-700" />
             </svg>
-            <span class="material-symbols-outlined absolute text-primary text-[18px]">map</span>
+            <span class="material-symbols-outlined absolute text-forest text-[18px]">map</span>
             <!-- Tooltip on hover (collapsed) -->
             <div class="absolute left-full ml-3 px-2.5 py-1.5 bg-zinc-900 border border-white/10 rounded-lg text-[10px] font-bold text-white whitespace-nowrap opacity-0 group-hover/qring:opacity-100 pointer-events-none transition-all duration-200 -translate-x-2 group-hover/qring:translate-x-0 z-[110] shadow-2xl">
               <span id="quest-tooltip-rank">Novice</span> · <span id="quest-tooltip-xp">0</span> XP

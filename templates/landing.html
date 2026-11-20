@@ -128,24 +128,25 @@
   }
 
   .feature-card-interactive:hover {
-    background-color: #FFF7ED; /* orange-50 */
+    background-color: #FFF4ED; /* mandarin-light (Daidai-iro) */
+    border-color: rgba(1, 93, 71, 0.15); /* forest green touch */
   }
 
   .feature-icon-wrapper {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background-color: #FFEDD5; /* orange-100 */
+    background-color: #EBF6F2; /* forest-light (Tokiwa-iro wash) */
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #EA580C; /* primary orange */
+    color: #015D47; /* forest green */
   }
 
   .feature-audience-header {
     font-size: 0.875rem; /* text-sm */
-    font-weight: 600;
-    color: #EA580C;
+    font-weight: 700;
+    color: #015D47; /* Forest Green Tokiwa */
     text-transform: uppercase;
     letter-spacing: 0.15em; /* tracking-widest */
     margin-bottom: 24px;
@@ -247,12 +248,13 @@
   
   <!-- Hero Section -->
   <section id="hero" class="relative pt-28 lg:pt-40 pb-24 lg:pb-36 overflow-hidden">
-    <!-- Mesh gradient background -->
+    <!-- Mesh gradient background (Japanese Washi + Tokiwa Pine + Daidai Orange + Crest Sparkle) -->
     <div class="absolute inset-0 -z-10">
-      <div class="absolute inset-0 bg-gradient-to-br from-sky-50 via-white to-orange-50/30"></div>
-      <div class="absolute top-0 right-0 w-[600px] h-[600px] bg-sky-100/60 rounded-full blur-[120px] -mr-48 -mt-48"></div>
-      <div class="absolute bottom-0 left-0 w-[500px] h-[500px] bg-orange-100/40 rounded-full blur-[100px] -ml-32 -mb-32"></div>
-      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-sky-50/50 rounded-full blur-[80px]"></div>
+      <div class="absolute inset-0 bg-gradient-to-br from-[#FAF9F5] via-white to-[#FFF4ED]/50"></div>
+      <div class="absolute top-0 right-0 w-[600px] h-[600px] bg-[#EBF6F2]/70 rounded-full blur-[120px] -mr-48 -mt-48"></div>
+      <div class="absolute bottom-0 left-0 w-[550px] h-[550px] bg-[#FFF4ED]/80 rounded-full blur-[110px] -ml-32 -mb-32"></div>
+      <div class="absolute top-1/3 right-1/4 w-[350px] h-[350px] bg-[#E0F534]/15 rounded-full blur-[90px]"></div>
+      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-white/40 rounded-full blur-[80px]"></div>
     </div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-12">
@@ -260,28 +262,29 @@
         <!-- Content Left -->
         <div class="js-reveal-left">
           <div class="flex flex-wrap items-center gap-3 mb-8">
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full liquid-glass-badge text-primary text-xs font-bold uppercase tracking-wider">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full liquid-glass-badge text-forest text-xs font-bold uppercase tracking-wider border border-forest/15">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-crest-dark"></i>
               Kochi's #1 AI Tutoring Platform
+              <span class="inline-block w-2 h-2 rounded-full bg-crest"></span>
             </div>
-            <a href="#referral" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-50/80 border border-orange-200/80 text-orange-950 hover:bg-orange-100 transition-all text-xs font-bold shadow-sm group no-underline">
-              <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-              <span>Teacher Referral: Give 50%, Earn Free Months</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform text-primary"></i>
+            <a href="#referral" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-forest text-crest border border-crest/30 hover:bg-forest-dark transition-all text-xs font-extrabold shadow-sm group no-underline">
+              <span class="w-2 h-2 rounded-full bg-crest animate-pulse"></span>
+              <span class="text-white">Teacher Referral:</span> <span class="text-crest">Give 50%, Earn Free Months</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform text-crest"></i>
             </a>
           </div>
           <h1 class="text-4xl sm:text-5xl lg:text-7xl font-black text-slate-900 leading-[1.08] mb-8 tracking-tighter">
-            The Future of Tutoring in Kochi, <span class="text-accent">Simplified.</span>
+            The Future of Tutoring in Kochi, <span class="text-primary">Simplified.</span>
           </h1>
           <p class="text-xl text-slate-600 mb-10 max-w-xl leading-relaxed font-medium">
             Empower your teaching with AI-driven Quest Maps, automated parent updates, and real-time performance insights.
           </p>
           <div class="flex flex-wrap gap-4 mb-12">
-            <a href="/signup" class="inline-flex items-center gap-3 liquid-glass-btn-accent text-white px-8 py-4 rounded-2xl font-bold text-lg no-underline">
+            <a href="/signup" class="inline-flex items-center gap-3 liquid-glass-btn-accent text-white px-8 py-4 rounded-2xl font-bold text-lg no-underline shadow-lg shadow-primary/25">
               Start Free Trial <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </a>
-            <a href="#features" class="inline-flex items-center gap-3 liquid-glass-btn-white text-slate-700 px-8 py-4 rounded-2xl font-bold text-lg no-underline">
-              <i data-lucide="layers" class="w-5 h-5"></i> Explore Features
+            <a href="#features" class="inline-flex items-center gap-3 liquid-glass-btn-white text-forest-dark hover:text-forest px-8 py-4 rounded-2xl font-bold text-lg no-underline border border-forest/15">
+              <i data-lucide="layers" class="w-5 h-5 text-forest"></i> Explore Features
             </a>
           </div>
 
@@ -298,7 +301,7 @@
             </div>
             <div class="w-px h-8 sm:h-10 bg-slate-200"></div>
             <div>
-              <p class="text-xl sm:text-2xl font-black text-accent">4.9</p>
+              <p class="text-xl sm:text-2xl font-black text-primary">4.9</p>
               <p class="text-xs sm:text-sm text-slate-500 font-medium">Parent Rating</p>
             </div>
           </div>
@@ -308,7 +311,7 @@
         <div class="relative js-reveal-right">
           <div class="relative z-10 transition-transform duration-500 ease-out preserve-3d">
             <!-- Laptop Frame -->
-            <div class="relative bg-slate-800 p-1 lg:p-2 rounded-[2rem] shadow-[0_50px_100px_-20px_rgba(234,88,12,0.2)] border-[8px] border-slate-900">
+            <div class="relative bg-slate-800 p-1 lg:p-2 rounded-[2rem] shadow-[0_50px_100px_-20px_rgba(1,93,71,0.22)] border-[8px] border-slate-900">
               <div class="aspect-[16/10] rounded-xl overflow-hidden bg-slate-100 relative" id="hero-carousel">
                 {% if carousel_images %}
                   {% for image in carousel_images %}
@@ -378,8 +381,8 @@
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-8 lg:p-10 flex flex-col flex-1">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/5 text-primary text-xs font-bold mb-4 w-fit">
-              <i data-lucide="crown" class="w-3.5 h-3.5"></i> Most Popular
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-forest text-crest border border-crest/30 text-xs font-black mb-4 w-fit shadow-xs">
+              <i data-lucide="crown" class="w-3.5 h-3.5 text-crest"></i> Most Popular
             </div>
             <h3 class="text-2xl font-bold text-slate-900 mb-4">I'm a Tutor</h3>
             <p class="text-slate-600 mb-8 leading-relaxed flex-1">
@@ -593,70 +596,74 @@
   </section>
 
   <!-- Teacher Referral Program Section -->
-  <section id="referral" class="py-24 lg:py-32 bg-slate-50/50 relative overflow-hidden">
-    <!-- Ambient subtle warm glow -->
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] bg-orange-100/30 rounded-full blur-[140px] pointer-events-none -z-10"></div>
+  <section id="referral" class="py-24 lg:py-32 bg-[#FAF9F5]/80 relative overflow-hidden">
+    <!-- Ambient Japanese garden glow -->
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] bg-forest-light/60 rounded-full blur-[140px] pointer-events-none -z-10"></div>
+    <div class="absolute top-1/3 right-1/4 w-[350px] h-[350px] bg-mandarin-light/50 rounded-full blur-[100px] pointer-events-none -z-10"></div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-12 relative z-10">
       <!-- Section Header -->
       <div class="max-w-3xl mb-16 js-reveal-left">
-        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full liquid-glass-badge text-primary text-xs font-bold uppercase tracking-wider mb-4">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-accent"></i>
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-forest text-crest border border-crest/30 text-xs font-black uppercase tracking-wider mb-4 shadow-xs">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-crest"></i>
           Teacher Referral Program
         </div>
         <h2 class="text-4xl lg:text-5xl font-black text-slate-900 mb-6 tracking-tight leading-[1.1]">
           Teach together. <span class="text-primary">Earn free months.</span>
         </h2>
         <p class="text-xl text-slate-600 leading-relaxed font-medium">
-          Empower educators in your network. Give your fellow tutors <strong class="text-slate-900">50% off for 3 months</strong>, and teach for free with <strong class="text-primary font-bold">1 free month</strong> for every colleague who subscribes — up to 6 months free per year.
+          Empower educators in your network. Give your fellow tutors <strong class="text-slate-900">50% off for 3 months</strong>, and teach for free with <strong class="text-forest-dark font-bold">1 free month</strong> for every colleague who subscribes — up to 6 months free per year.
         </p>
       </div>
 
       <!-- Bento Grid Cards for Referral Program -->
       <div class="grid lg:grid-cols-3 gap-8 mb-12">
         <!-- Card 1 -->
-        <div class="liquid-glass-card rounded-3xl p-8 lg:p-10 flex flex-col justify-between js-reveal-up border border-slate-200/80 hover:border-primary/40 hover:shadow-xl hover:shadow-orange-500/5 transition-all group">
+        <div class="liquid-glass-card rounded-3xl p-8 lg:p-10 flex flex-col justify-between js-reveal-up border border-forest/15 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 transition-all group">
           <div>
-            <div class="w-14 h-14 rounded-2xl bg-orange-50 text-primary flex items-center justify-center mb-6 group-hover:bg-primary/10 transition-colors">
+            <div class="w-14 h-14 rounded-2xl bg-forest-light text-forest flex items-center justify-center mb-6 group-hover:bg-forest group-hover:text-crest transition-colors">
               <i data-lucide="share-2" class="w-7 h-7"></i>
             </div>
-            <span class="text-[10px] font-bold tracking-widest uppercase text-accent mb-1 block">Step 1</span>
+            <span class="text-[10px] font-bold tracking-widest uppercase text-forest mb-1 block">Step 1</span>
             <h3 class="text-xl font-bold text-slate-900 mb-3">1-Click Sharing</h3>
             <p class="text-sm text-slate-600 leading-relaxed">
               Every registered teacher receives a personal referral link and an instant WhatsApp share button right inside their dashboard. No complex setup or waiting for approvals.
             </p>
           </div>
           <div class="mt-8 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs font-bold text-slate-700">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-primary"></i>
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-forest"></i>
             <span>Instant WhatsApp &amp; link dispatch</span>
           </div>
         </div>
 
-        <!-- Card 2 -->
-        <div class="liquid-glass-card rounded-3xl p-8 lg:p-10 flex flex-col justify-between js-reveal-up border border-slate-200/80 hover:border-primary/40 hover:shadow-xl hover:shadow-orange-500/5 transition-all group">
+        <!-- Card 2 (Elevated Centerpiece) -->
+        <div class="liquid-glass-card rounded-3xl p-8 lg:p-10 flex flex-col justify-between js-reveal-up border-2 border-forest/30 shadow-lg shadow-forest/10 hover:border-forest hover:shadow-xl hover:shadow-forest/15 transition-all group relative bg-white/90">
+          <div class="absolute -top-3 right-6">
+            <span class="bg-forest text-crest text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full border border-crest/40 shadow-xs">High Impact</span>
+          </div>
           <div>
-            <div class="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-6 group-hover:bg-primary/15 transition-colors">
+            <div class="w-14 h-14 rounded-2xl bg-forest text-crest flex items-center justify-center mb-6 shadow-xs">
               <i data-lucide="percent" class="w-7 h-7"></i>
             </div>
-            <span class="text-[10px] font-bold tracking-widest uppercase text-primary mb-1 block">Step 2</span>
+            <span class="text-[10px] font-black tracking-widest uppercase text-forest mb-1 block">Step 2</span>
             <h3 class="text-xl font-bold text-slate-900 mb-3">Colleagues Save 50%</h3>
             <p class="text-sm text-slate-600 leading-relaxed">
               When a colleague signs up with your link, they automatically enjoy <strong class="text-slate-900">50% off for their first 3 billing cycles</strong> across Pro, Pro Lite, and Pro WhatsApp plans.
             </p>
           </div>
-          <div class="mt-8 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs font-bold text-slate-700">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-primary"></i>
+          <div class="mt-8 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs font-bold text-forest-dark">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-forest"></i>
             <span>Guaranteed 3 billing cycles of savings</span>
           </div>
         </div>
 
         <!-- Card 3 -->
-        <div class="liquid-glass-card rounded-3xl p-8 lg:p-10 flex flex-col justify-between js-reveal-up border border-slate-200/80 hover:border-primary/40 hover:shadow-xl hover:shadow-orange-500/5 transition-all group">
+        <div class="liquid-glass-card rounded-3xl p-8 lg:p-10 flex flex-col justify-between js-reveal-up border border-forest/15 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 transition-all group">
           <div>
-            <div class="w-14 h-14 rounded-2xl bg-orange-100/60 text-primary flex items-center justify-center mb-6 group-hover:bg-orange-100 transition-colors">
+            <div class="w-14 h-14 rounded-2xl bg-mandarin-light text-primary flex items-center justify-center mb-6 group-hover:bg-primary group-hover:text-white transition-colors">
               <i data-lucide="award" class="w-7 h-7"></i>
             </div>
-            <span class="text-[10px] font-bold tracking-widest uppercase text-accent mb-1 block">Step 3</span>
+            <span class="text-[10px] font-bold tracking-widest uppercase text-primary mb-1 block">Step 3</span>
             <h3 class="text-xl font-bold text-slate-900 mb-3">You Teach For Free</h3>
             <p class="text-sm text-slate-600 leading-relaxed">
               Each time a referred teacher activates their subscription, you earn <strong class="text-slate-900">1 month completely free</strong>. Stack up to 6 free months every calendar year.

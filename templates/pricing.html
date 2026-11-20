@@ -4,19 +4,20 @@
 
 {% block extra_head %}
 <style nonce="{{ csp_nonce() }}">
-  /* Match landing page body tint */
+  /* Japanese Washi background wash */
   body.bg-white {
-    background-color: transparent !important;
+    background-color: #FAF9F5 !important;
     background-image: linear-gradient(
       to bottom right,
-      rgb(240, 249, 255),     /* sky-50 */
-      rgb(255, 255, 255) 40%,
-      rgba(255, 237, 213, 0.4) /* orange-50/40 */
+      #FAF9F5,
+      rgba(235, 246, 242, 0.6) 35%,
+      #FAF9F5 65%,
+      rgba(255, 244, 237, 0.7) 100%
     ) !important;
     background-attachment: fixed !important;
   }
   #site-header.is-scrolled {
-    background-color: rgba(255, 248, 240, 0.85) !important;
+    background-color: rgba(250, 249, 245, 0.88) !important;
   }
 </style>
 {% endblock %}
@@ -26,21 +27,23 @@
 
   <!-- ══ Hero / Header ════════════════════════════════════════════ -->
   <section class="relative pt-28 lg:pt-40 pb-16 lg:pb-24 overflow-hidden">
-    <!-- Mesh gradient background blobs -->
+    <!-- Mesh gradient background blobs (Japanese garden wash) -->
     <div class="absolute inset-0 -z-10">
-      <div class="absolute top-0 right-0 w-[600px] h-[600px] bg-sky-100/60 rounded-full blur-[120px] -mr-48 -mt-48"></div>
-      <div class="absolute bottom-0 left-0 w-[500px] h-[500px] bg-orange-100/40 rounded-full blur-[100px] -ml-32 -mb-32"></div>
+      <div class="absolute top-0 right-0 w-[600px] h-[600px] bg-forest-light/70 rounded-full blur-[120px] -mr-48 -mt-48"></div>
+      <div class="absolute bottom-0 left-0 w-[500px] h-[500px] bg-mandarin-light/60 rounded-full blur-[100px] -ml-32 -mb-32"></div>
+      <div class="absolute top-1/3 left-1/3 w-[300px] h-[300px] bg-crest/15 rounded-full blur-[80px]"></div>
     </div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-12">
       <div class="max-w-3xl">
-        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/80 backdrop-blur border border-sky-200/60 text-primary text-xs font-bold uppercase tracking-wider mb-8 shadow-sm">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 backdrop-blur border border-forest/20 text-forest text-xs font-bold uppercase tracking-wider mb-8 shadow-sm">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-crest-dark"></i>
           Simple, Transparent Pricing
+          <span class="w-1.5 h-1.5 rounded-full bg-crest"></span>
         </div>
 
         <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-[1.08] mb-8 tracking-tighter">
-          Simple plans that <span class="text-accent">grow with you.</span>
+          Simple plans that <span class="text-primary">grow with you.</span>
         </h1>
         <p class="text-xl text-slate-600 mb-6 max-w-2xl leading-relaxed font-medium">
           Stop paying per student. Choose a predictable flat-fee plan that fits your size. Every paid plan includes a
@@ -48,17 +51,17 @@
         </p>
 
         <!-- Referral discount callout banner -->
-        <div class="mb-8 p-4 bg-orange-50/60 border border-orange-200/80 rounded-2xl flex items-center gap-3 shadow-xs max-w-2xl">
-          <div class="w-10 h-10 rounded-xl bg-orange-100 text-primary flex items-center justify-center shrink-0 shadow-xs">
-            <i data-lucide="gift" class="w-5 h-5"></i>
+        <div class="mb-8 p-4 bg-forest-light/80 border border-forest/20 rounded-2xl flex items-center gap-3 shadow-xs max-w-2xl">
+          <div class="w-10 h-10 rounded-xl bg-forest text-crest flex items-center justify-center shrink-0 shadow-xs">
+            <i data-lucide="gift" class="w-5 h-5 text-crest"></i>
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-900">Teacher Referral Discount</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-orange-100 text-orange-800">50% Off &bull; 3 Cycles</span>
+              <span class="text-xs font-black uppercase tracking-wider text-forest-dark">Teacher Referral Discount</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-crest text-forest-dark border border-crest-dark/30 shadow-2xs">50% Off &bull; 3 Cycles</span>
             </div>
             <p class="text-xs text-slate-600 mt-0.5 leading-snug">
-              Got a link from a colleague? Sign up using their referral code to unlock <strong class="text-slate-900">50% off for 3 months</strong> on Pro Lite, Pro, or Pro WhatsApp.
+              Got a link from a colleague? Sign up using their referral code to unlock <strong class="text-forest-dark font-bold">50% off for 3 months</strong> on Pro Lite, Pro, or Pro WhatsApp.
             </p>
           </div>
         </div>
@@ -66,10 +69,10 @@
         <!-- Billing toggle and Tab switcher -->
         <div class="flex flex-col md:flex-row gap-4 mt-8 items-start md:items-center">
           <!-- Billing toggle -->
-          <div class="flex items-center gap-2 bg-white p-1.5 rounded-full border border-slate-200 shadow-sm w-fit">
-            <button id="toggle-monthly" class="px-6 py-2.5 rounded-full font-bold text-sm bg-primary text-white shadow-sm transition-all">Monthly</button>
-            <button id="toggle-annual" class="px-6 py-2.5 rounded-full font-bold text-sm text-slate-500 hover:text-slate-900 transition-all">
-              Annual <span class="text-accent ml-1 font-extrabold">-20%</span>
+          <div class="flex items-center gap-2 bg-white p-1.5 rounded-full border border-forest/15 shadow-sm w-fit">
+            <button id="toggle-monthly" class="px-6 py-2.5 rounded-full font-bold text-sm bg-forest text-white shadow-sm shadow-forest/20 transition-all">Monthly</button>
+            <button id="toggle-annual" class="px-6 py-2.5 rounded-full font-bold text-sm text-slate-500 hover:text-forest transition-all">
+              Annual <span class="text-primary ml-1 font-extrabold">-20%</span>
             </button>
           </div>
 
@@ -175,58 +178,58 @@
             </div>
             {% else %}
             <a href="{{ url_for('auth.app_pricing', plan='pro_lite') }}"
-               class="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-all text-center block no-underline mt-auto">
+               class="w-full bg-forest text-white py-4 rounded-xl font-bold hover:bg-forest-dark transition-all text-center block no-underline mt-auto shadow-md shadow-forest/20">
               Upgrade to Pro Lite
             </a>
             {% endif %}
           {% else %}
           <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro_lite') | urlencode }}"
-             class="w-full bg-slate-100 text-slate-900 py-4 rounded-xl font-bold hover:bg-slate-200 transition-all text-center block no-underline mt-auto">
+             class="w-full bg-forest-light text-forest-dark border border-forest/20 py-4 rounded-xl font-bold hover:bg-forest hover:text-white transition-all text-center block no-underline mt-auto">
             Start 30-Day Free Trial
           </a>
           {% endif %}
         </div>
 
         <!-- Pro WhatsApp (Hero / Most Popular) -->
-        <div class="bg-white rounded-3xl border-2 border-primary p-8 shadow-2xl shadow-primary/10 relative overflow-hidden flex flex-col h-full lg:-my-4 z-10">
-          <div class="absolute -top-20 -right-20 w-40 h-40 bg-accent/10 rounded-full blur-2xl"></div>
-          <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-primary to-accent"></div>
+        <div class="bg-white rounded-3xl border-2 border-forest p-8 shadow-2xl shadow-forest/10 relative overflow-hidden flex flex-col h-full lg:-my-4 z-10">
+          <div class="absolute -top-20 -right-20 w-40 h-40 bg-crest/20 rounded-full blur-2xl"></div>
+          <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-forest via-primary to-crest"></div>
 
           <div class="relative flex flex-col h-full">
             <div class="flex items-center justify-between mb-6">
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <i data-lucide="message-square" class="w-5 h-5 text-primary"></i>
+                <div class="w-10 h-10 rounded-xl bg-forest-light flex items-center justify-center">
+                  <i data-lucide="message-square" class="w-5 h-5 text-forest"></i>
                 </div>
                 <h3 class="text-lg font-bold text-slate-900">Pro WhatsApp</h3>
               </div>
-              <span class="text-[10px] font-bold tracking-widest uppercase text-white bg-primary px-3 py-1.5 rounded-full">Most Popular</span>
+              <span class="text-[10px] font-black tracking-widest uppercase text-forest-dark bg-crest border border-crest-dark/30 px-3 py-1.5 rounded-full shadow-2xs">Most Popular</span>
             </div>
             <div class="flex items-baseline gap-1 mb-1">
               <span class="text-4xl font-extrabold text-slate-900 price-display" data-monthly="{{ PLANS.pro_whatsapp.price_inr }}" data-annual="{{ PLANS.pro_whatsapp.annual_price_inr }}">{{ PLANS.pro_whatsapp.price_display }}</span>
               <span class="text-slate-400 font-medium period-display">{{ PLANS.pro_whatsapp.period_display }}</span>
             </div>
-            <p class="text-sm text-primary font-bold mb-6 h-10">{{ PLANS.pro_whatsapp.tagline }}</p>
+            <p class="text-sm text-forest font-bold mb-6 h-10">{{ PLANS.pro_whatsapp.tagline }}</p>
 
             <ul class="space-y-3 mb-8 flex-1">
               <li class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100">
-                <i data-lucide="layers" class="w-4 h-4 text-primary"></i>
-                <span class="text-xs font-bold uppercase tracking-wider text-primary">Everything in Pro Lite, plus:</span>
+                <i data-lucide="layers" class="w-4 h-4 text-forest"></i>
+                <span class="text-xs font-bold uppercase tracking-wider text-forest">Everything in Pro Lite, plus:</span>
               </li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 100 Students</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">5 Classes / Batches</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">500 WhatsApp Alerts / mo</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">WhatsApp PDF Report Cards</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">WhatsApp Attendance Alerts</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Interactive Parent Portal</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">AI Quizzes + Vision Grading</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">300 AI Credits / mo</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Full Fee Ledger + Receipts</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-accent flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Priority 24hr Support</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 100 Students</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">5 Classes / Batches</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">500 WhatsApp Alerts / mo</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">WhatsApp PDF Report Cards</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">WhatsApp Attendance Alerts</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Interactive Parent Portal</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">AI Quizzes + Vision Grading</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">300 AI Credits / mo</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Full Fee Ledger + Receipts</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Priority 24hr Support</span></li>
             </ul>
 
             <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-4">
-              <i data-lucide="shield-check" class="w-4 h-4 text-primary"></i>
+              <i data-lucide="shield-check" class="w-4 h-4 text-forest"></i>
               30-day free trial included
             </div>
 
@@ -237,13 +240,13 @@
               </div>
               {% else %}
               <a href="{{ url_for('auth.app_pricing', plan='pro_whatsapp') }}"
-                 class="w-full bg-accent text-white py-4 rounded-xl font-bold hover:bg-accent-dark transition-all shadow-lg shadow-orange-200 text-center block no-underline mt-auto">
+                 class="w-full bg-primary text-white py-4 rounded-xl font-bold hover:bg-primary-dark transition-all shadow-lg shadow-primary/25 text-center block no-underline mt-auto">
                 Upgrade to Pro WhatsApp
               </a>
               {% endif %}
             {% else %}
             <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro_whatsapp') | urlencode }}"
-               class="w-full bg-accent text-white py-4 rounded-xl font-bold hover:bg-accent-dark transition-all shadow-lg shadow-orange-200 text-center block no-underline mt-auto">
+               class="w-full bg-primary text-white py-4 rounded-xl font-bold hover:bg-primary-dark transition-all shadow-lg shadow-primary/25 text-center block no-underline mt-auto">
               Start 30-Day Free Trial
             </a>
             {% endif %}

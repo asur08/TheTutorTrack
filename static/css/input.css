@@ -1,25 +1,54 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #EA580C;
-  --color-primary-dark: #C2410C;
+  /* Mandarin Orange (#FD550A) - Daidai-iro 橙色 */
+  --color-primary: #FD550A;
+  --color-primary-dark: #D64300;
+  --color-primary-light: #FFF4ED;
   --color-primary-200: #FED7AA;
-  --color-accent: #F97316;
-  --color-accent-dark: #EA580C;
-  --color-accent-light: #FFF7ED;
-  --color-cta: #F97316;
-  --color-cta-dark: #EA580C;
-  --color-cta-light: #FFF7ED;
-  --color-primary-light: #FFF7ED;
-  --color-sky-50: #FFF7ED;
-  --color-sky-100: #FFEDD5;
+
+  --color-mandarin: #FD550A;
+  --color-mandarin-dark: #D64300;
+  --color-mandarin-light: #FFF4ED;
+  --color-mandarin-200: #FED7AA;
+
+  /* Forest Green (#015D47) - Tokiwa-iro 常盤色 / Fukamidori 深緑 */
+  --color-forest: #015D47;
+  --color-forest-dark: #004232;
+  --color-forest-light: #EBF6F2;
+  --color-forest-50: #F2F9F6;
+  --color-forest-100: #E0F1EB;
+  --color-forest-200: #BCE0D3;
+  --color-forest-700: #004232;
+
+  /* Crest Yellow (#E0F534) - Kihada 黄檗 / Hiwamoegi 鶸萌黄 */
+  --color-crest: #E0F534;
+  --color-crest-dark: #B2C71B;
+  --color-crest-light: #FAFDDE;
+
+  /* Accent & CTA */
+  --color-accent: #FD550A;
+  --color-accent-dark: #D64300;
+  --color-accent-light: #FFF4ED;
+  --color-cta: #FD550A;
+  --color-cta-dark: #D64300;
+  --color-cta-light: #FFF4ED;
+
+  /* Japanese Washi Paper (#FAF9F5) & Sumi Charcoal (#16221E) */
+  --color-washi: #FAF9F5;
+  --color-washi-surface: #F5F2EB;
+  --color-sumi: #16221E;
+  --color-sumi-muted: #4A5A54;
+
+  --color-sky-50: #FFF4ED;
+  --color-sky-100: #FFE6D5;
   --color-sky-200: #FED7AA;
-  --color-slate-50: #f8fafc;
-  --color-slate-100: #f1f5f9;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1e293b;
-  --color-slate-900: #0f172a;
+  --color-slate-50: #FAF9F5;
+  --color-slate-100: #F1F4F2;
+  --color-slate-600: #4A5A54;
+  --color-slate-700: #33443E;
+  --color-slate-800: #1E2D28;
+  --color-slate-900: #16221E;
 
   --font-sans: 'Poppins', 'Open Sans', 'ui-sans-serif', 'system-ui';
   --font-body: 'Open Sans', ui-sans-serif, system-ui;
@@ -82,23 +111,24 @@
 
 .liquid-glass-card:hover {
   transform: translateY(-6px) scale(1.01);
-  border-color: rgba(255, 255, 255, 0.65);
+  border-color: rgba(253, 85, 10, 0.35);
   box-shadow: 
-    0 20px 40px 0 rgba(234, 88, 12, 0.12),
-    inset 0 4px 18px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -4px 18px 0 rgba(0, 0, 0, 0.02);
+    0 20px 40px 0 rgba(253, 85, 10, 0.15),
+    0 0 25px 0 rgba(224, 245, 52, 0.08),
+    inset 0 4px 18px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -4px 18px 0 rgba(1, 93, 71, 0.04);
 }
 
 /* Liquid Glass Cards - Dark Mode Variant */
 .liquid-glass-card-dark {
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.65) 0%, rgba(15, 23, 42, 0.4) 100%);
+  background: linear-gradient(135deg, rgba(22, 34, 30, 0.75) 0%, rgba(13, 25, 22, 0.55) 100%);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(224, 245, 52, 0.15);
   box-shadow: 
-    0 12px 40px 0 rgba(0, 0, 0, 0.3),
+    0 12px 40px 0 rgba(0, 0, 0, 0.35),
     inset 0 4px 12px 0 rgba(255, 255, 255, 0.08),
-    inset 0 -4px 12px 0 rgba(0, 0, 0, 0.2);
+    inset 0 -4px 12px 0 rgba(1, 93, 71, 0.2);
   transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
   position: relative;
   overflow: hidden;
@@ -133,26 +163,27 @@
 
 .liquid-glass-card-dark:hover {
   transform: translateY(-6px) scale(1.01);
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: rgba(224, 245, 52, 0.35);
   box-shadow: 
-    0 24px 50px 0 rgba(0, 0, 0, 0.45),
+    0 24px 50px 0 rgba(0, 0, 0, 0.5),
+    0 0 25px 0 rgba(224, 245, 52, 0.15),
     inset 0 4px 18px 0 rgba(255, 255, 255, 0.15),
-    inset 0 -4px 18px 0 rgba(0, 0, 0, 0.15);
+    inset 0 -4px 18px 0 rgba(1, 93, 71, 0.3);
 }
 
 /* Liquid Glass Badge */
 .liquid-glass-badge {
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.75);
   backdrop-filter: blur(12px) saturate(180%);
   -webkit-backdrop-filter: blur(12px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(1, 93, 71, 0.15);
+  box-shadow: 0 4px 12px rgba(1, 93, 71, 0.05);
   transition: all 0.3s ease;
 }
 .liquid-glass-badge:hover {
-  background: rgba(255, 255, 255, 0.75);
-  border-color: rgba(255, 255, 255, 0.75);
-  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.1);
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(253, 85, 10, 0.35);
+  box-shadow: 0 6px 16px rgba(253, 85, 10, 0.15);
   transform: translateY(-1px);
 }
 
@@ -162,17 +193,36 @@
   overflow: hidden;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: linear-gradient(135deg, rgba(249, 115, 22, 0.9) 0%, rgba(234, 88, 12, 0.8) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, #FD550A 0%, #D64300 100%);
   transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-  box-shadow: 0 4px 15px rgba(234, 88, 12, 0.2), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 18px rgba(253, 85, 10, 0.3), inset 0 2px 4px rgba(255, 255, 255, 0.35);
 }
 
 .liquid-glass-btn-accent:hover {
   transform: translateY(-2px);
-  background: linear-gradient(135deg, rgba(249, 115, 22, 1) 0%, rgba(234, 88, 12, 0.95) 100%);
-  box-shadow: 0 8px 25px rgba(234, 88, 12, 0.35), inset 0 2px 6px rgba(255, 255, 255, 0.5);
-  border-color: rgba(255, 255, 255, 0.5);
+  background: linear-gradient(135deg, #FF6A26 0%, #FD550A 100%);
+  box-shadow: 0 8px 28px rgba(253, 85, 10, 0.45), 0 0 15px rgba(224, 245, 52, 0.15), inset 0 2px 6px rgba(255, 255, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.liquid-glass-btn-forest {
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(224, 245, 52, 0.25);
+  background: linear-gradient(135deg, #015D47 0%, #004232 100%);
+  color: #ffffff;
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  box-shadow: 0 4px 18px rgba(1, 93, 71, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.2);
+}
+
+.liquid-glass-btn-forest:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #027A5D 0%, #015D47 100%);
+  box-shadow: 0 8px 28px rgba(1, 93, 71, 0.35), 0 0 16px rgba(224, 245, 52, 0.25);
+  border-color: #E0F534;
 }
 
 .liquid-glass-btn-white {
@@ -180,20 +230,36 @@
   overflow: hidden;
   backdrop-filter: blur(12px) saturate(200%);
   -webkit-backdrop-filter: blur(12px) saturate(200%);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(1, 93, 71, 0.15);
+  background: rgba(255, 255, 255, 0.8);
   transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+  box-shadow: 0 4px 12px rgba(1, 93, 71, 0.05), inset 0 2px 4px rgba(255, 255, 255, 0.4);
 }
 
 .liquid-glass-btn-white:hover {
   transform: translateY(-2px);
-  background: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1), inset 0 2px 6px rgba(255, 255, 255, 0.6);
-  border-color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(1, 93, 71, 0.3);
+  box-shadow: 0 8px 20px rgba(1, 93, 71, 0.12), inset 0 2px 6px rgba(255, 255, 255, 0.6);
 }
 
-/* Background Morphing Liquid Blobs */
+/* Japanese Color Dictionary Utilities */
+.crest-pill {
+  background: #015D47;
+  color: #E0F534;
+  border: 1px solid rgba(224, 245, 52, 0.35);
+  box-shadow: 0 2px 8px rgba(1, 93, 71, 0.25);
+}
+
+.crest-badge {
+  background: #E0F534;
+  color: #014232;
+  border: 1px solid #B2C71B;
+  font-weight: 800;
+  box-shadow: 0 2px 10px rgba(224, 245, 52, 0.35);
+}
+
+/* Background Morphing Liquid Blobs (Japanese Garden Ambience) */
 .liquid-blob-container {
   position: absolute;
   inset: 0;
@@ -213,27 +279,39 @@
 }
 
 .liquid-blob-primary {
-  width: 450px;
-  height: 450px;
-  background: radial-gradient(circle, rgba(253, 186, 116, 0.6) 0%, rgba(249, 115, 22, 0.1) 70%);
+  width: 480px;
+  height: 480px;
+  background: radial-gradient(circle, rgba(253, 85, 10, 0.35) 0%, rgba(253, 85, 10, 0.03) 70%);
+}
+
+.liquid-blob-forest {
+  width: 520px;
+  height: 520px;
+  background: radial-gradient(circle, rgba(1, 93, 71, 0.28) 0%, rgba(1, 93, 71, 0.02) 70%);
+}
+
+.liquid-blob-crest {
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(circle, rgba(224, 245, 52, 0.25) 0%, rgba(224, 245, 52, 0.02) 70%);
 }
 
 .liquid-blob-sky {
   width: 500px;
   height: 500px;
-  background: radial-gradient(circle, rgba(186, 230, 253, 0.6) 0%, rgba(14, 165, 233, 0.1) 70%);
+  background: radial-gradient(circle, rgba(235, 246, 242, 0.7) 0%, rgba(1, 93, 71, 0.08) 70%);
 }
 
 .liquid-blob-coral {
   width: 400px;
   height: 400px;
-  background: radial-gradient(circle, rgba(254, 205, 211, 0.65) 0%, rgba(244, 63, 94, 0.1) 70%);
+  background: radial-gradient(circle, rgba(255, 244, 237, 0.8) 0%, rgba(253, 85, 10, 0.1) 70%);
 }
 
 .liquid-blob-purple {
   width: 450px;
   height: 450px;
-  background: radial-gradient(circle, rgba(233, 213, 255, 0.5) 0%, rgba(168, 85, 247, 0.08) 70%);
+  background: radial-gradient(circle, rgba(235, 246, 242, 0.6) 0%, rgba(1, 93, 71, 0.05) 70%);
 }
 
 /* Animations for Blobs */

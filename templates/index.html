@@ -62,7 +62,7 @@
     </div>
     
     <div class="flex flex-wrap items-center gap-2">
-      <button id="btn-new-class" class="h-10 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-primary/20">
+      <button id="btn-new-class" class="h-10 px-4 bg-forest hover:bg-forest-dark text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-forest/20">
         <span class="material-symbols-outlined text-[16px]">add_circle</span>
         New Class
       </button>
@@ -80,7 +80,7 @@
 <!-- ── 4 Stat Cards Skeleton ──────────────────────────────────────────── -->
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 motion-element opacity-0" data-delay="0.15">
   <div class="p-4 bg-white border border-zinc-100 rounded-2xl shadow-sm flex items-center gap-4">
-    <div class="w-10 h-10 rounded-xl bg-cta-light text-primary flex items-center justify-center">
+    <div class="w-10 h-10 rounded-xl bg-forest-light text-forest flex items-center justify-center">
       <span class="material-symbols-outlined">groups</span>
     </div>
     <div>
@@ -127,7 +127,7 @@
     <div class="bento-card motion-element opacity-0" data-delay="0.2">
       <div class="flex items-center justify-between mb-6">
         <h2 class="text-h2 text-zinc-900">Active Learning Streams</h2>
-        <a href="{{ url_for('teacher.my_classes') }}" class="text-[10px] font-black text-primary uppercase tracking-widest flex items-center gap-1 hover:underline">
+        <a href="{{ url_for('teacher.my_classes') }}" class="text-[10px] font-black text-forest uppercase tracking-widest flex items-center gap-1 hover:text-primary transition-colors">
           View All
           <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
         </a>
@@ -136,11 +136,11 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         {% for course in courses[:4] %}
         {% set stats = course_stats[course.id] %}
-        <a href="{{ url_for('teacher.view_course', course_id=course.id) }}" class="p-4 bg-zinc-50 border border-zinc-100 rounded-xl group hover:border-primary/30 transition-all block">
+        <a href="{{ url_for('teacher.view_course', course_id=course.id) }}" class="p-4 bg-zinc-50 border border-zinc-100 rounded-xl group hover:border-forest/30 transition-all block">
           <div class="flex justify-between items-start mb-4">
             <div>
               <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none mb-1">Class {{ course.grade_level }}</p>
-              <h4 class="text-base font-bold text-zinc-900 group-hover:text-primary transition-colors">{{ course.subject }}</h4>
+              <h4 class="text-base font-bold text-zinc-900 group-hover:text-forest transition-colors">{{ course.subject }}</h4>
             </div>
             <div class="text-[10px] font-mono font-bold text-zinc-400">{{ course.class_code }}</div>
           </div>
@@ -148,10 +148,10 @@
             <div class="flex-1">
               <div class="flex justify-between text-[9px] font-bold text-zinc-400 uppercase mb-1">
                 <span>Progress</span>
-                <span class="text-primary">{{ stats.syllabus_pct }}%</span>
+                <span class="text-primary font-bold">{{ stats.syllabus_pct }}%</span>
               </div>
               <div class="h-1.5 w-full bg-zinc-200 rounded-full overflow-hidden">
-                <div class="h-full bg-primary rounded-full transition-all duration-1000 js-progress-bar" data-pct="{{ stats.syllabus_pct }}"></div>
+                <div class="h-full bg-gradient-to-r from-forest to-primary rounded-full transition-all duration-1000 js-progress-bar" data-pct="{{ stats.syllabus_pct }}"></div>
               </div>
             </div>
             <div class="text-right">
@@ -268,34 +268,34 @@
 
   <!-- Referral Hub: Invite & Earn -->
   {% if referral_stats and referral_stats.referral_code %}
-  <div class="bento-card motion-element opacity-0 !py-4 bg-white border border-zinc-200/90 hover:border-orange-300 rounded-2xl shadow-sm relative overflow-hidden flex flex-col justify-between transition-all" data-delay="0.7">
+  <div class="bento-card motion-element opacity-0 !py-4 bg-white border border-forest/15 hover:border-forest/40 rounded-2xl shadow-sm relative overflow-hidden flex flex-col justify-between transition-all" data-delay="0.7">
     <div>
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
-          <div class="w-8 h-8 bg-orange-50 text-primary border border-orange-200/60 rounded-lg flex items-center justify-center shadow-xs">
+          <div class="w-8 h-8 bg-forest-light text-forest border border-forest/20 rounded-lg flex items-center justify-center shadow-xs">
             <span class="material-symbols-outlined text-[18px]">card_giftcard</span>
           </div>
           <div>
             <p class="text-[10px] font-black text-zinc-900 uppercase tracking-widest">Invite & Earn</p>
-            <p class="text-[9px] font-bold text-primary">Teacher Referral Rewards</p>
+            <p class="text-[9px] font-bold text-forest">Teacher Referral Rewards</p>
           </div>
         </div>
-        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold {% if referral_stats.cap_reached %}bg-emerald-50 text-emerald-800 border border-emerald-200/60{% else %}bg-orange-50 text-orange-800 border border-orange-200/60{% endif %}">
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black {% if referral_stats.cap_reached %}bg-emerald-50 text-emerald-800 border border-emerald-200/60{% else %}bg-forest text-crest border border-crest/30{% endif %}">
           {{ referral_stats.free_months_banked }}/{{ referral_stats.max_free_months }} Free Months
         </span>
       </div>
 
       <p class="text-xs text-zinc-600 leading-snug mb-3">
-        Give fellow teachers <strong class="text-zinc-900">50% off for 3 months</strong>. Earn <strong class="text-primary font-bold">1 month free</strong> on their first subscription!
+        Give fellow teachers <strong class="text-zinc-900">50% off for 3 months</strong>. Earn <strong class="text-forest font-bold">1 month free</strong> on their first subscription!
       </p>
 
       <!-- Code & Copy Row -->
-      <div class="flex items-center gap-2 mb-3 bg-zinc-50 p-2 rounded-xl border border-zinc-200/80">
+      <div class="flex items-center gap-2 mb-3 bg-[#FAF9F5] p-2 rounded-xl border border-forest/15">
         <div class="flex-1 min-w-0">
           <span class="text-[9px] font-bold text-zinc-400 block uppercase tracking-wider">Your Referral Code</span>
-          <span class="font-mono font-extrabold text-sm text-zinc-900 tracking-wider select-all">{{ referral_stats.referral_code }}</span>
+          <span class="font-mono font-extrabold text-sm text-forest-dark tracking-wider select-all">{{ referral_stats.referral_code }}</span>
         </div>
-        <button type="button" onclick="navigator.clipboard.writeText('{{ referral_stats.share_url }}'); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy Link', 2000);" class="px-2.5 py-1.5 bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-700 text-[10px] font-bold rounded-lg transition-colors flex items-center gap-1 shadow-xs">
+        <button type="button" onclick="navigator.clipboard.writeText('{{ referral_stats.share_url }}'); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy Link', 2000);" class="px-2.5 py-1.5 bg-white hover:bg-forest-light border border-forest/20 text-forest text-[10px] font-bold rounded-lg transition-colors flex items-center gap-1 shadow-xs">
           <span class="material-symbols-outlined text-[13px]">content_copy</span>
           Copy Link
         </button>
@@ -303,7 +303,7 @@
     </div>
 
     <!-- WhatsApp Share CTA -->
-    <a href="https://wa.me/?text={{ referral_stats.whatsapp_share_text | urlencode }}" target="_blank" rel="noopener noreferrer" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-sm">
+    <a href="https://wa.me/?text={{ referral_stats.whatsapp_share_text | urlencode }}" target="_blank" rel="noopener noreferrer" class="w-full py-2 bg-[#015D47] hover:bg-[#004232] text-white rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-sm">
       <span class="material-symbols-outlined text-[15px]">share</span>
       Share on WhatsApp
     </a>
@@ -332,18 +332,18 @@
 <!-- ── Empty State Referral Banner ─────────────────────────────────────────── -->
 <div class="mb-8 p-6 bg-white border border-zinc-200/90 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-4 motion-element opacity-0 shadow-xs" data-delay="0.25">
   <div class="flex items-center gap-3">
-    <div class="w-12 h-12 bg-orange-50 text-primary border border-orange-200/60 rounded-xl flex items-center justify-center shrink-0 shadow-xs">
+    <div class="w-12 h-12 bg-forest-light text-forest border border-forest/20 rounded-xl flex items-center justify-center shrink-0 shadow-xs">
       <span class="material-symbols-outlined text-[24px]">card_giftcard</span>
     </div>
     <div>
       <div class="flex items-center gap-2">
         <h4 class="text-sm font-bold text-zinc-900">Invite Colleagues &amp; Earn Free Months</h4>
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-orange-50 text-orange-800 border border-orange-200/60">
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-forest text-crest border border-crest/30">
           {{ referral_stats.free_months_banked }}/{{ referral_stats.max_free_months }} Free Months
         </span>
       </div>
       <p class="text-xs text-zinc-600 mt-0.5">
-        Share your referral code <strong class="font-mono text-zinc-900 bg-zinc-100 px-1.5 py-0.5 rounded">{{ referral_stats.referral_code }}</strong> — colleagues get 50% off for 3 months, and you get 1 free month!
+        Share your referral code <strong class="font-mono text-forest-dark bg-forest-light/60 px-1.5 py-0.5 rounded border border-forest/15">{{ referral_stats.referral_code }}</strong> — colleagues get 50% off for 3 months, and you get 1 free month!
       </p>
     </div>
   </div>

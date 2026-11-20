@@ -105,7 +105,7 @@
 </head>
 
 <body
-  class="bg-white min-h-screen text-slate-900 antialiased selection:bg-cta-light selection:text-primary-dark flex flex-col">
+  class="bg-[#FAF9F5] min-h-screen text-slate-900 antialiased selection:bg-crest/40 selection:text-forest-dark flex flex-col">
 
 
 
@@ -120,25 +120,25 @@
       <!-- Desktop Nav Buttons -->
       <div class="hidden md:flex items-center gap-6 pr-8">
         <nav class="flex items-center gap-8 mr-8">
-          <a href="/#features" class="text-sm font-semibold text-slate-600 hover:text-primary transition-colors no-underline">Features</a>
-          <a href="/#referral" class="text-sm font-semibold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-1.5 font-bold">
-            <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+          <a href="/#features" class="text-sm font-semibold text-slate-700 hover:text-forest transition-colors no-underline">Features</a>
+          <a href="/#referral" class="text-sm font-semibold text-slate-700 hover:text-forest transition-colors no-underline flex items-center gap-1.5 font-bold">
+            <span class="w-2 h-2 rounded-full bg-crest border border-forest animate-pulse"></span>
             Refer &amp; Earn
           </a>
-          <a href="/pricing" class="text-sm font-semibold text-slate-600 hover:text-primary transition-colors no-underline">Pricing</a>
-          <a href="/login?tab=institute" class="text-sm font-semibold text-slate-600 hover:text-primary transition-colors no-underline">Institutes</a>
-          <a href="/contact" class="text-sm font-semibold text-slate-600 hover:text-primary transition-colors no-underline">Contact</a>
+          <a href="/pricing" class="text-sm font-semibold text-slate-700 hover:text-forest transition-colors no-underline">Pricing</a>
+          <a href="/login?tab=institute" class="text-sm font-semibold text-slate-700 hover:text-forest transition-colors no-underline">Institutes</a>
+          <a href="/contact" class="text-sm font-semibold text-slate-700 hover:text-forest transition-colors no-underline">Contact</a>
         </nav>
         <div class="flex items-center gap-6 border-l border-slate-200 pl-8">
-          <a href="/login" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline" data-testid="signin-link">Sign In</a>
-          <a href="/signup" class="bg-accent text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-accent-dark hover:shadow-lg hover:shadow-orange-200 transition-all active:scale-95 no-underline" data-testid="get-started-link">
+          <a href="/login" class="text-sm font-bold text-slate-700 hover:text-forest transition-colors no-underline" data-testid="signin-link">Sign In</a>
+          <a href="/signup" class="bg-primary text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-primary-dark hover:shadow-lg hover:shadow-primary/30 transition-all active:scale-95 no-underline flex items-center gap-1.5" data-testid="get-started-link">
             Get Started
           </a>
         </div>
       </div>
 
       <!-- Mobile menu trigger -->
-      <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" class="md:hidden p-2 text-slate-600 hover:text-primary transition">
+      <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" class="md:hidden p-2 text-slate-700 hover:text-forest transition">
         <i data-lucide="menu" class="w-6 h-6"></i>
       </button>
     </div>
@@ -146,19 +146,19 @@
 
   <!-- Mobile Navigation Drawer -->
   <div id="mobile-menu-overlay" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 hidden transition-opacity duration-300 opacity-0 md:hidden"></div>
-  <nav id="mobile-menu" aria-label="Mobile navigation" class="fixed top-0 left-0 right-0 z-50 bg-white shadow-2xl rounded-b-3xl translate-y-[-100%] transition-transform duration-300 ease-out md:hidden">
+  <nav id="mobile-menu" aria-label="Mobile navigation" class="fixed top-0 left-0 right-0 z-50 bg-[#FAF9F5] shadow-2xl rounded-b-3xl translate-y-[-100%] transition-transform duration-300 ease-out md:hidden border-b border-forest/15">
     <div class="px-6 pt-20 pb-8 flex flex-col gap-4">
-      <a href="/#features" class="text-base font-semibold text-slate-700 hover:text-primary py-3 border-b border-slate-100 no-underline">Features</a>
-      <a href="/#referral" class="text-base font-semibold text-slate-700 hover:text-primary py-3 border-b border-slate-100 no-underline flex items-center justify-between">
+      <a href="/#features" class="text-base font-semibold text-slate-700 hover:text-forest py-3 border-b border-slate-200/60 no-underline">Features</a>
+      <a href="/#referral" class="text-base font-semibold text-slate-700 hover:text-forest py-3 border-b border-slate-200/60 no-underline flex items-center justify-between">
         <span>Refer &amp; Earn</span>
-        <span class="text-xs px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-800 border border-orange-200/60 font-bold">50% Off</span>
+        <span class="text-xs px-2.5 py-0.5 rounded-full bg-forest text-crest border border-crest/30 font-black">50% Off</span>
       </a>
-      <a href="/pricing" class="text-base font-semibold text-slate-700 hover:text-primary py-3 border-b border-slate-100 no-underline">Pricing</a>
-      <a href="/login?tab=institute" class="text-base font-semibold text-slate-700 hover:text-primary py-3 border-b border-slate-100 no-underline">Institutes</a>
-      <a href="/contact" class="text-base font-semibold text-slate-700 hover:text-primary py-3 border-b border-slate-100 no-underline">Contact</a>
+      <a href="/pricing" class="text-base font-semibold text-slate-700 hover:text-forest py-3 border-b border-slate-200/60 no-underline">Pricing</a>
+      <a href="/login?tab=institute" class="text-base font-semibold text-slate-700 hover:text-forest py-3 border-b border-slate-200/60 no-underline">Institutes</a>
+      <a href="/contact" class="text-base font-semibold text-slate-700 hover:text-forest py-3 border-b border-slate-200/60 no-underline">Contact</a>
       <div class="flex flex-col gap-3 pt-4">
-        <a href="/login" class="text-center text-base font-bold text-primary py-3 rounded-xl border border-primary/20 no-underline">Sign In</a>
-        <a href="/signup" class="text-center text-base font-bold text-white bg-accent py-3 rounded-xl no-underline hover:bg-accent-dark">Get Started</a>
+        <a href="/login" class="text-center text-base font-bold text-forest py-3 rounded-xl border border-forest/20 no-underline">Sign In</a>
+        <a href="/signup" class="text-center text-base font-bold text-white bg-primary py-3 rounded-xl no-underline hover:bg-primary-dark shadow-md shadow-primary/25">Get Started</a>
       </div>
     </div>
   </nav>

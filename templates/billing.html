@@ -326,7 +326,7 @@
                     email: '{{ current_user.username }}',
                     contact: '{{ current_user.phone_number or "" }}'
                 },
-                theme: { color: '#ea580c' },
+                theme: { color: '#FD550A' },
                 handler: function(response) {
                     topupBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-lg">progress_activity</span> Crediting alerts...';
                     fetch('/payment/verify-payment', {

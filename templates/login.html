@@ -26,13 +26,13 @@
   }
   .input-refined:focus {
     outline: none;
-    border-color: #F97316;
+    border-color: #FD550A;
     background: #FFFFFF;
-    box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.1);
+    box-shadow: 0 0 0 4px rgba(253, 85, 10, 0.12), 0 0 0 1px rgba(1, 93, 71, 0.1);
   }
   .btn-primary-refined {
     height: 40px;
-    background: #F97316;
+    background: #FD550A;
     color: white;
     font-weight: 600;
     font-size: 14px;
@@ -41,11 +41,11 @@
     align-items: center;
     justify-content: center;
     transition: all 0.3s ease;
-    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25);
+    box-shadow: 0 4px 12px rgba(253, 85, 10, 0.25);
   }
   .btn-primary-refined:hover {
-    background: #EA580C;
-    box-shadow: 0 6px 16px rgba(249, 115, 22, 0.35);
+    background: #D64300;
+    box-shadow: 0 6px 16px rgba(253, 85, 10, 0.35);
   }
   .btn-google-refined {
     height: 40px;
@@ -72,15 +72,18 @@
 <div class="flex min-h-screen">
   
   <!-- Left Side: Feature Showcase (60%) -->
-  <div id="showcase-side" class="hidden lg:flex w-3/5 relative overflow-hidden bg-slate-900">
+  <div id="showcase-side" class="hidden lg:flex w-3/5 relative overflow-hidden bg-[#0A1612]">
+    <!-- Ambient Japanese Pine & Mandarin Glow -->
+    <div class="absolute -top-32 -left-32 w-96 h-96 bg-forest/30 rounded-full blur-[120px] pointer-events-none"></div>
+    <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-primary/20 rounded-full blur-[120px] pointer-events-none"></div>
     <!-- Branding Overlay (Fixed to top-left of this side) -->
     <div class="absolute top-8 left-12 z-50 pointer-events-none">
         <div class="flex items-center gap-4">
             <!-- Inline SVG mark — preserves transparency on dark BG (PNG logo has solid white BG and renders as a blank square under filter:invert). -->
             <svg width="56" height="56" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0" aria-label="TutorTrack mark">
                 <path d="M14 50 L14 22 L26 22 L26 50 Z" fill="#FFFFFF" opacity="0.95"/>
-                <path d="M30 50 L30 14 L42 14 L42 50 Z" fill="#F97316"/>
-                <path d="M42 14 L52 24 L46 24 L46 30 L38 30 L38 24 L32 24 Z" fill="#F97316"/>
+                <path d="M30 50 L30 14 L42 14 L42 50 Z" fill="#FD550A"/>
+                <path d="M42 14 L52 24 L46 24 L46 30 L38 30 L38 24 L32 24 Z" fill="#FD550A"/>
             </svg>
             <div class="flex flex-col">
                 <span class="text-2xl font-black text-white tracking-tighter leading-none">TheTutorTrack</span>
@@ -446,7 +449,7 @@
 <style nonce="{{ csp_nonce() }}">
   .tab-active-refined {
     background: white;
-    color: #F97316 !important;
+    color: #FD550A !important;
     box-shadow: 0 4px 12px rgba(0,0,0,0.05);
   }
 </style>
