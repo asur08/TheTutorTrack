@@ -63,6 +63,8 @@ jobs:
             --exclude '.claude/' \
             --exclude 'venv/' \
             --exclude 'node_modules/' \
+            --exclude '__pycache__/' \
+            --exclude '*.pyc' \
             --exclude '.env' \
             --exclude 'instance/' \
             --exclude '*.db*' \

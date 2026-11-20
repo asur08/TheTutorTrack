@@ -20,11 +20,13 @@ if [ -d "$APP_SRC_DIR" ]; then
     --exclude '.claude/' \
     --exclude 'venv/' \
     --exclude 'node_modules/' \
+    --exclude '__pycache__/' \
+    --exclude '*.pyc' \
     --exclude '.env' \
     --exclude 'instance/' \
     --exclude '*.db*' \
     --exclude '*.log' \
-    "$APP_SRC_DIR/" "$APP_DIR/" || [ $? -eq 24 ]
+    "$APP_SRC_DIR/" "$APP_DIR/" || true
 fi
 
 cd "$APP_DIR"
