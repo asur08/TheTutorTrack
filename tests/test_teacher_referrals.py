@@ -240,3 +240,55 @@ def test_api_create_order_applies_referral_discount(client, app, db):
         call_args = mock_order.call_args[1]
         assert call_args["amount"] == 29950
         assert call_args["notes"]["is_referral_discount"] is True
+
+
+def test_founding_coupon_application(app, db):
+    with app.app_context():
+        teacher = _create_teacher(db, "founding_t@test.com", "TCH-FOUND01")
+        assert ReferralService.is_founding_coupon("FOUNDING10") is True
+        assert ReferralService.is_founding_coupon("founding10") is True
+        assert ReferralService.is_founding_coupon("BETA2027") is True
+
+        applied, msg = ReferralService.apply_founding_coupon(teacher)
+        assert applied is True
+        assert "Founding Educator Cohort" in msg
+        assert teacher.plan_type == "pro"
+        assert teacher.is_trial is True
+        assert teacher.trial_ends_at == datetime.datetime(2027, 3, 31, 23, 59, 59)
+        assert teacher.referred_by == "FOUNDING10"
+        assert teacher.app_metadata.get("founding_cohort") is True
+
+
+def test_founding_coupon_cap(app, db):
+    with app.app_context():
+        with patch.object(ReferralService, "get_founding_coupon_claimed_count", return_value=10):
+            late_teacher = _create_teacher(db, "late_t@test.com", "TCH-LATE01")
+            applied, msg = ReferralService.apply_founding_coupon(late_teacher)
+            assert applied is False
+            assert "now full" in msg
+
+
+def test_login_applies_founding_coupon(app, db, client):
+    from werkzeug.security import generate_password_hash
+    with app.app_context():
+        teacher = User(
+            username="login_founding@test.com",
+            password_hash=generate_password_hash("Secret123!"),
+            role="teacher",
+            is_verified=True,
+            is_approved=True,
+        )
+        db.session.add(teacher)
+        db.session.commit()
+
+    resp = client.post("/login", data={
+        "username": "login_founding@test.com",
+        "password": "Secret123!",
+        "referral_code": "FOUNDING10",
+    }, follow_redirects=True)
+    assert resp.status_code == 200
+
+    with app.app_context():
+        updated = User.query.filter_by(username="login_founding@test.com").first()
+        assert updated.plan_type == "pro"
+        assert updated.trial_ends_at == datetime.datetime(2027, 3, 31, 23, 59, 59)

@@ -380,8 +380,11 @@ def signup():
 
     if role == 'teacher' and referred_by:
         try:
-            from app.services.referral_service import referral_service
-            referral_service.link_teacher_referral(new_user, referred_by)
+            from app.services.referral_service import ReferralService
+            if ReferralService.is_founding_coupon(referred_by):
+                ReferralService.apply_founding_coupon(new_user)
+            else:
+                ReferralService.link_teacher_referral(new_user, referred_by)
         except Exception as ref_err:
             log.warning(f"Failed to link teacher referral for user {new_user.id}: {ref_err}")
 
@@ -683,6 +686,23 @@ def login():
                     flash(f'Successfully joined institute! {join_msg}', 'success')
             except Exception as jc_err:
                 log.warning("join_code accept during login failed: %s", jc_err)
+
+        # If referral or promo code (e.g. FOUNDING10) is provided during login
+        ref_code = (request.form.get('referral_code') or request.args.get('ref') or request.args.get('coupon') or request.args.get('code') or '').strip()
+        if ref_code and user.role in ('teacher', 'admin'):
+            try:
+                from app.services.referral_service import ReferralService
+                if ReferralService.is_founding_coupon(ref_code):
+                    applied, msg = ReferralService.apply_founding_coupon(user)
+                    flash(msg, 'success' if applied else 'info')
+                else:
+                    ref = ReferralService.link_teacher_referral(user, ref_code)
+                    if ref:
+                        flash("✓ Referral code linked! You will receive 50% off for your first 3 billing cycles.", 'success')
+                    else:
+                        flash("Referral code was not found or already applied.", 'info')
+            except Exception as ref_err:
+                log.warning("referral_code accept during login failed: %s", ref_err)
     except Exception as e:
         log.error(f"Login session creation failed for user {user.id}: {e}")
         flash('Login failed due to a server error. Please try again.', 'error')

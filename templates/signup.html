@@ -222,15 +222,15 @@
         <!-- Referral Group (Teacher Only) -->
         <div id="referral-group" class="hidden">
           <label for="referred_by" class="label-dim">
-            Referral Code <span style="text-transform:none; font-weight:400; color: #94A3B8;">(optional)</span>
+            Referral or Promo Code <span style="text-transform:none; font-weight:400; color: #94A3B8;">(optional)</span>
           </label>
           <input type="text" id="referred_by" name="referred_by"
-            class="input-dark"
-            value="{{ request.args.get('ref', '') }}"
-            placeholder="e.g. TCH-123456"/>
-          {% if request.args.get('ref') %}
+            class="input-dark uppercase placeholder:normal-case font-mono"
+            value="{{ request.args.get('ref') or request.args.get('coupon') or request.args.get('code') or '' }}"
+            placeholder="e.g. FOUNDING10 or TCH-123456"/>
+          {% if request.args.get('ref') or request.args.get('coupon') or request.args.get('code') %}
           <p class="text-xs text-emerald-600 font-medium mt-1">
-            ✓ Referral code applied! You will receive 50% off for 3 months on individual tutor plans.
+            ✓ Code applied! Eligible educators will receive promotional access or 50% discount on individual tutor plans.
           </p>
           {% endif %}
         </div>

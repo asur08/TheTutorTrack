@@ -16,8 +16,79 @@ REFERRAL_DISCOUNT_PERCENT = 50
 REFERRAL_DISCOUNT_CYCLES = 3
 MAX_REFERRER_FREE_MONTHS = 6
 
+# Founding Cohort Trial (Capped at 10 teachers, valid through March 31, 2027)
+FOUNDING_COUPON_CODE = "FOUNDING10"
+FOUNDING_COUPON_ALIASES = {FOUNDING_COUPON_CODE, "FOUNDER10", "BETA2027"}
+FOUNDING_COUPON_CAP = 10
+FOUNDING_TRIAL_END_DATE = datetime.datetime(2027, 3, 31, 23, 59, 59)
+
 
 class ReferralService:
+    @staticmethod
+    def is_founding_coupon(code: str) -> bool:
+        """Check if code matches the special founding cohort coupon."""
+        if not code:
+            return False
+        return code.strip().upper() in FOUNDING_COUPON_ALIASES
+
+    @staticmethod
+    def get_founding_coupon_claimed_count() -> int:
+        """Return the count of teachers who have claimed the founding cohort promotion."""
+        try:
+            return User.query.filter(
+                User.role == "teacher",
+                (
+                    (User.referred_by == FOUNDING_COUPON_CODE)
+                    | (User.app_metadata_json.like('%"founding_cohort": true%'))
+                    | (User.app_metadata_json.like(f'%"coupon_code": "{FOUNDING_COUPON_CODE}"%'))
+                ),
+            ).count()
+        except Exception as e:
+            logger.warning("Error querying founding coupon claimed count: %s", e)
+            return 0
+
+    @staticmethod
+    def apply_founding_coupon(user: User) -> Tuple[bool, str]:
+        """Apply the Founding Cohort Pro access until March 31, 2027 if within the 10-user limit."""
+        if not user or user.role not in ("teacher", "admin"):
+            return False, "This coupon is reserved exclusively for educators."
+
+        meta = user.app_metadata or {}
+        if meta.get("founding_cohort") or user.referred_by == FOUNDING_COUPON_CODE:
+            return True, "🎉 Your Founding Educator Pro access is already active until March 31, 2027!"
+
+        claimed = ReferralService.get_founding_coupon_claimed_count()
+        if claimed >= FOUNDING_COUPON_CAP:
+            return (
+                False,
+                f"The Founding Educator Cohort is now full (capped at {FOUNDING_COUPON_CAP} teachers). You have access to our standard 30-day Pro trial.",
+            )
+
+        user.plan_type = "pro"
+        user.is_trial = True
+        user.trial_started_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+        user.trial_ends_at = FOUNDING_TRIAL_END_DATE
+        user.ai_credits = max(getattr(user, "ai_credits", 0) or 0, 150)
+        user.referred_by = FOUNDING_COUPON_CODE
+
+        meta["founding_cohort"] = True
+        meta["coupon_code"] = FOUNDING_COUPON_CODE
+        meta["promo_applied_at"] = datetime.datetime.now(datetime.UTC).isoformat()
+        user.app_metadata = meta
+
+        if safe_commit():
+            logger.info(
+                "Founding coupon applied for user %s (%d/%d claimed)",
+                user.id,
+                claimed + 1,
+                FOUNDING_COUPON_CAP,
+            )
+            return (
+                True,
+                "🎉 Promo code applied! Welcome to the Founding Educator Cohort — enjoy Pro tier access completely free until March 31, 2027.",
+            )
+        return False, "Failed to apply promotional code. Please try again."
+
     @staticmethod
     def link_teacher_referral(referee: User, referral_code: str) -> Optional[TeacherReferral]:
         """Validate referral code, check anti-fraud guards, and link referee to referrer."""
