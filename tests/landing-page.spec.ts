@@ -19,7 +19,7 @@ test.describe('Landing Page', () => {
     const heroSection = page.locator('#hero');
     await expect(heroSection).toBeVisible();
     await expect(heroSection).toContainText('Simplified.');
-    await expect(heroSection).toContainText('Kochi');
+    await expect(heroSection).toContainText('India');
   });
 
   test('should have functional CTAs', async ({ page }) => {
