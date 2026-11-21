@@ -208,7 +208,7 @@ def _build_worksheet_pdf_payload(ai_set, batch, due_date_str: str, total_marks: 
 @bp.route('/ai/generate_quiz/<int:topic_id>', methods=['POST'])
 @login_required
 def generate_ai_quiz(topic_id):
-    if current_user.role != 'teacher':
+    if current_user.role not in ('teacher', 'admin'):
         return jsonify({'error': 'Unauthorized'}), 403
 
     topic = Topic.query.get_or_404(topic_id)
@@ -264,7 +264,7 @@ def generate_ai_quiz(topic_id):
 @bp.route('/api/ai/questions/generate', methods=['POST'])
 @login_required
 def generate_ai_questions():
-    if current_user.role != 'teacher':
+    if current_user.role not in ('teacher', 'admin'):
         return jsonify({'error': 'Unauthorized'}), 403
 
     try:
@@ -412,7 +412,7 @@ def generate_ai_questions():
 @bp.route('/api/ai/questions/regenerate-single', methods=['POST'])
 @login_required
 def regenerate_single_question():
-    if current_user.role != 'teacher':
+    if current_user.role not in ('teacher', 'admin'):
         return jsonify({'error': 'Unauthorized'}), 403
 
     try:
@@ -527,7 +527,7 @@ def regenerate_single_question():
 @bp.route('/api/ai/questions/assign', methods=['POST'])
 @login_required
 def assign_ai_questions():
-    if current_user.role != 'teacher':
+    if current_user.role not in ('teacher', 'admin'):
         return jsonify({'error': 'Unauthorized'}), 403
 
     try:

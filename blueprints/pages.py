@@ -176,12 +176,7 @@ def update_profile():
                 from app.services.whatsapp_service import whatsapp_service
                 clean_phone = whatsapp_service.clean_phone(current_user.phone_number)
                 t_name = current_user.display_name or "Educator"
-                wa_msg = (
-                    f"👋 *Welcome to TutorTrack AI, {t_name}!* 🚀\n\n"
-                    f"Your teacher workspace is all set up. You can manage your classes, student attendance, fee collections, and AI worksheets here.\n\n"
-                    f"🔗 Log in anytime at: https://thetutortrack.com/login"
-                )
-                whatsapp_service.send_text(clean_phone, wa_msg)
+                whatsapp_service.send_teacher_welcome(clean_phone, t_name)
             except Exception as wa_err:
                 current_app.logger.warning("Teacher update_profile WhatsApp welcome dispatch: %s", wa_err)
 

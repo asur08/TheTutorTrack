@@ -187,31 +187,45 @@ class DataScopingService:
     @staticmethod
     def has_resource_access(user, resource_model, resource_id) -> bool:
         """Check if user has access to a specific database resource."""
+        if not user or not user.is_authenticated:
+            return False
+
+        if getattr(user, 'role', None) == 'admin' or getattr(user, 'is_superadmin', False):
+            return True
+
         resource = db.session.get(resource_model, resource_id)
         if not resource:
             return False
 
-        # If scoped to institute, check institute matching
-        if hasattr(resource, "institute_id") and resource.institute_id is not None:
-            return resource.institute_id == user.primary_institute_id
+        # Direct user ownership
+        if hasattr(resource, "user_id") and resource.user_id == user.id:
+            return True
 
-        # Otherwise check ownership
-        if hasattr(resource, "user_id"):
-            return resource.user_id == user.id
+        # Course/Batch relationship ownership traversal
+        model_name = getattr(resource_model, '__name__', '')
+        try:
+            if model_name == "Batch" and resource.course_class and resource.course_class.user_id == user.id:
+                return True
+            elif model_name == "StudentProfile" and resource.batch and resource.batch.course_class and resource.batch.course_class.user_id == user.id:
+                return True
+            elif model_name in ("Exam", "Homework") and resource.batch and resource.batch.course_class and resource.batch.course_class.user_id == user.id:
+                return True
+            elif model_name == "Score" and resource.student and resource.student.batch and resource.student.batch.course_class and resource.student.batch.course_class.user_id == user.id:
+                return True
+            elif model_name == "Attendance" and resource.student and resource.student.batch and resource.student.batch.course_class and resource.student.batch.course_class.user_id == user.id:
+                return True
+            elif model_name == "FeeLedger" and resource.course and resource.course.user_id == user.id:
+                return True
+        except Exception:
+            pass
 
-        # Fallback relationship traversal
-        model_name = resource_model.__name__
-        if model_name == "Batch":
-            return resource.course_class.user_id == user.id
-        elif model_name == "StudentProfile":
-            return resource.batch.course_class.user_id == user.id
-        elif model_name in ("Exam", "Homework"):
-            return resource.batch.course_class.user_id == user.id
-        elif model_name == "Score":
-            return resource.student.batch.course_class.user_id == user.id
-        elif model_name == "Attendance":
-            return resource.student.batch.course_class.user_id == user.id
-        elif model_name == "FeeLedger":
-            return resource.course.user_id == user.id
+        # Institute-scoped access fallback
+        if (
+            hasattr(resource, "institute_id")
+            and resource.institute_id is not None
+            and user.primary_institute_id is not None
+            and resource.institute_id == user.primary_institute_id
+        ):
+            return True
 
         return False

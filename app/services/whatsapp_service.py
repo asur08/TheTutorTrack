@@ -544,9 +544,16 @@ class WhatsAppService:
         # When Meta Cloud API is configured, attempt sending pre-approved Meta Template first
         provider = (os.environ.get("WHATSAPP_PROVIDER") or "meta").lower().strip()
         if provider == "meta" or os.environ.get("META_ACCESS_TOKEN"):
-            if self.send_meta_template(to_number=to_number, template_name=template_id, params=params, language_code="en"):
+            # Map canonical template aliases to Meta WABA registered template names
+            meta_name = template_id
+            if meta_name in ("homework_due_alert", "homework_extended_alert"):
+                meta_name = "homework_reminder"
+            elif meta_name == "monthly_student_progress_report":
+                meta_name = "monthly_learning_progress"
+
+            if self.send_meta_template(to_number=to_number, template_name=meta_name, params=params, language_code="en"):
                 return True
-            if self.send_meta_template(to_number=to_number, template_name=template_id, params=params, language_code="en_US"):
+            if self.send_meta_template(to_number=to_number, template_name=meta_name, params=params, language_code="en_US"):
                 return True
 
         # Always try sending the pre-approved template first if Gupshup is configured
@@ -563,6 +570,21 @@ class WhatsAppService:
     # ---------------------------------------------------------------------------
     # Specialized Helpers for the 8 Core TutorTrack AI Meta Templates
     # ---------------------------------------------------------------------------
+
+    def send_teacher_welcome(self, to_number: str, teacher_name: str = "Educator") -> bool:
+        """Template: teacher_welcome (Utility)"""
+        t_name = teacher_name or "Educator"
+        fallback_text = (
+            f"👋 *Welcome to TutorTrack AI, {t_name}!* 🚀\n\n"
+            f"Your teacher workspace is all set up. You can manage your classes, student attendance, fee collections, and AI worksheets directly from your dashboard.\n\n"
+            f"🔗 Log in anytime at: https://thetutortrack.com/login"
+        )
+        return self._dispatch_template_or_sandbox_text(
+            to_number=to_number,
+            template_id="teacher_welcome",
+            params=[t_name],
+            fallback_text=fallback_text,
+        )
 
     def send_parent_auth_otp(self, to_number: str, otp_code: str) -> bool:
         """Template 1: parent_auth_otp (Authentication)"""
@@ -587,7 +609,7 @@ class WhatsAppService:
         invite_code_or_link: str = f"{BASE_APP_URL}/login",
         class_name: str = "tuition",
     ) -> bool:
-        """Template 2: parent_class_invite (Utility)
+        """Template 2: parent_class_invite (Utility/Marketing)
         Template variables on Gupshup/Meta:
           {{1}} -> Teacher Name
           {{2}} -> Class/Subject Name
@@ -613,9 +635,16 @@ class WhatsAppService:
         student_name: str,
         family_code: str,
         login_url: str = f"{BASE_APP_URL}/login",
+        institute_name: str = "TheTutorTrack",
     ) -> bool:
-        """Template 3: student_family_code_welcome (Utility)"""
+        """Template 3: student_family_code_welcome (Utility)
+        Placeholders on Meta:
+          {{1}} -> Institute/Teacher Name
+          {{2}} -> Student Name
+          {{3}} -> Family Access Code
+        """
         p_name = parent_name or "Parent"
+        inst_name = institute_name or "TheTutorTrack"
         fallback_text = (
             f"🎉 *Welcome to TutorTrack AI!*\n\n"
             f"Dear {p_name},\n"
@@ -626,7 +655,7 @@ class WhatsAppService:
         return self._dispatch_template_or_sandbox_text(
             to_number=to_number,
             template_id=os.environ.get("GUPSHUP_TEMPLATE_FAMILY_WELCOME", "student_family_code_welcome"),
-            params=[p_name, student_name, family_code, login_url],
+            params=[inst_name, student_name, family_code],
             fallback_text=fallback_text,
         )
 
@@ -638,8 +667,17 @@ class WhatsAppService:
         amount: str,
         month_year: str,
         upi_pay_link: str,
+        class_name: str = "Class",
+        teacher_upi: str = "our institute UPI",
     ) -> bool:
-        """Template 4: fee_payment_reminder (Utility)"""
+        """Template 4: fee_payment_reminder (Utility)
+        Placeholders on Meta:
+          {{1}} -> Student Name
+          {{2}} -> Month
+          {{3}} -> Class Name
+          {{4}} -> Amount Due
+          {{5}} -> Teacher UPI ID
+        """
         p_name = parent_name or "Parent"
         fallback_text = (
             f"💳 *TutorTrack AI — Fee Payment Reminder*\n\n"
@@ -650,7 +688,7 @@ class WhatsAppService:
         return self._dispatch_template_or_sandbox_text(
             to_number=to_number,
             template_id=os.environ.get("GUPSHUP_TEMPLATE_FEE_REMINDER", "fee_payment_reminder"),
-            params=[p_name, student_name, str(amount), month_year, upi_pay_link],
+            params=[student_name, month_year, class_name, str(amount), teacher_upi],
             fallback_text=fallback_text,
         )
 
@@ -662,8 +700,15 @@ class WhatsAppService:
         amount: str,
         month_year: str,
         receipt_id: str,
+        teacher_name: str = "TutorTrack",
     ) -> bool:
-        """Template 5: fee_payment_confirmed (Utility)"""
+        """Template 5: fee_payment_confirmed (Utility)
+        Placeholders on Meta:
+          {{1}} -> Amount
+          {{2}} -> Student Name
+          {{3}} -> Month
+          {{4}} -> Teacher / Institute Name
+        """
         p_name = parent_name or "Parent"
         fallback_text = (
             f"✅ *TutorTrack AI — Fee Payment Received*\n\n"
@@ -675,7 +720,7 @@ class WhatsAppService:
         return self._dispatch_template_or_sandbox_text(
             to_number=to_number,
             template_id=os.environ.get("GUPSHUP_TEMPLATE_FEE_CONFIRMED", "fee_payment_confirmed"),
-            params=[p_name, student_name, str(amount), month_year, receipt_id],
+            params=[str(amount), student_name, month_year, teacher_name],
             fallback_text=fallback_text,
         )
 
@@ -688,7 +733,13 @@ class WhatsAppService:
         due_date: str,
         subject: str,
     ) -> bool:
-        """Template 6: homework_due_alert (Utility)"""
+        """Template 6: homework_reminder (Utility)
+        Placeholders on Meta:
+          {{1}} -> Student Name
+          {{2}} -> Subject
+          {{3}} -> Homework Title
+          {{4}} -> Due Date
+        """
         p_name = parent_name or "Parent"
         fallback_text = (
             f"📚 *TutorTrack AI — Homework Due Reminder*\n\n"
@@ -699,8 +750,8 @@ class WhatsAppService:
         )
         return self._dispatch_template_or_sandbox_text(
             to_number=to_number,
-            template_id=os.environ.get("GUPSHUP_TEMPLATE_HOMEWORK_DUE", "homework_due_alert"),
-            params=[p_name, student_name, homework_title, due_date, subject],
+            template_id=os.environ.get("GUPSHUP_TEMPLATE_HOMEWORK_DUE", "homework_reminder"),
+            params=[student_name, subject, homework_title, due_date],
             fallback_text=fallback_text,
         )
 
@@ -724,8 +775,8 @@ class WhatsAppService:
         )
         return self._dispatch_template_or_sandbox_text(
             to_number=to_number,
-            template_id=os.environ.get("GUPSHUP_TEMPLATE_HOMEWORK_EXTENDED", "homework_due_alert"),
-            params=[p_name, student_name, homework_title, new_due_date, subject],
+            template_id=os.environ.get("GUPSHUP_TEMPLATE_HOMEWORK_EXTENDED", "homework_reminder"),
+            params=[student_name, subject, homework_title, new_due_date],
             fallback_text=fallback_text,
         )
 
@@ -738,7 +789,13 @@ class WhatsAppService:
         exam_date: str,
         subject: str,
     ) -> bool:
-        """Template 7: upcoming_exam_reminder (Utility)"""
+        """Template 7: upcoming_exam_reminder (Utility)
+        Placeholders on Meta:
+          {{1}} -> Student Name
+          {{2}} -> Subject
+          {{3}} -> Exam/Topic Title
+          {{4}} -> Date
+        """
         p_name = parent_name or "Parent"
         fallback_text = (
             f"🎯 *TutorTrack AI — Exam Reminder*\n\n"
@@ -750,7 +807,7 @@ class WhatsAppService:
         return self._dispatch_template_or_sandbox_text(
             to_number=to_number,
             template_id=os.environ.get("GUPSHUP_TEMPLATE_EXAM_REMINDER", "upcoming_exam_reminder"),
-            params=[p_name, student_name, exam_title, exam_date, subject],
+            params=[student_name, subject, exam_title, exam_date],
             fallback_text=fallback_text,
         )
 
@@ -761,8 +818,19 @@ class WhatsAppService:
         student_name: str,
         month_year: str,
         report_url: str,
+        attendance_pct: str = "95",
+        quest_milestones: str = "Mastery Achieved",
+        teacher_remark: str = "Consistent performance and active class participation.",
     ) -> bool:
-        """Template 8: monthly_student_progress_report (Utility)"""
+        """Template 8: monthly_learning_progress (Utility)
+        Placeholders on Meta:
+          {{1}} -> Student Name
+          {{2}} -> Month
+          {{3}} -> Attendance %
+          {{4}} -> Quest Milestones
+          {{5}} -> Teacher Remark
+          {{6}} -> Report URL
+        """
         p_name = parent_name or "Parent"
         fallback_text = (
             f"📈 *TutorTrack AI — Monthly Progress Report*\n\n"
@@ -772,8 +840,8 @@ class WhatsAppService:
         )
         return self._dispatch_template_or_sandbox_text(
             to_number=to_number,
-            template_id=os.environ.get("GUPSHUP_TEMPLATE_MONTHLY_REPORT", "monthly_student_progress_report"),
-            params=[p_name, student_name, month_year, report_url],
+            template_id=os.environ.get("GUPSHUP_TEMPLATE_MONTHLY_REPORT", "monthly_learning_progress"),
+            params=[student_name, month_year, str(attendance_pct), str(quest_milestones), str(teacher_remark), report_url],
             fallback_text=fallback_text,
         )
 

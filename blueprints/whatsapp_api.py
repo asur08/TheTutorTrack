@@ -184,7 +184,7 @@ def send_student_access_link():
     base_url = os.environ.get('BASE_APP_URL', 'https://thetutortrack.com').rstrip('/')
     portal_url = f"{base_url}/portal/p/{access_token}" if access_token else f"{base_url}/login"
 
-    # 1. Dispatch Gupshup WhatsApp template
+    # 1. Dispatch Gupshup/Meta WhatsApp template
     invite_sent = whatsapp_service.send_parent_class_invite(
         to_number=clean_dest,
         parent_name="Parent",
