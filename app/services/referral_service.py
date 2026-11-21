@@ -17,8 +17,8 @@ REFERRAL_DISCOUNT_CYCLES = 3
 MAX_REFERRER_FREE_MONTHS = 6
 
 # Founding Cohort Trial (Capped at 10 teachers, valid through March 31, 2027)
-FOUNDING_COUPON_CODE = "FOUNDING10"
-FOUNDING_COUPON_ALIASES = {FOUNDING_COUPON_CODE, "FOUNDER10", "BETA2027"}
+FOUNDING_COUPON_CODE = "WELCOME2027"
+FOUNDING_COUPON_ALIASES = {FOUNDING_COUPON_CODE, "FOUNDING10", "FOUNDER10", "BETA2027"}
 FOUNDING_COUPON_CAP = 10
 FOUNDING_TRIAL_END_DATE = datetime.datetime(2027, 3, 31, 23, 59, 59)
 
@@ -38,9 +38,10 @@ class ReferralService:
             return User.query.filter(
                 User.role == "teacher",
                 (
-                    (User.referred_by == FOUNDING_COUPON_CODE)
+                    User.referred_by.in_(FOUNDING_COUPON_ALIASES)
                     | (User.app_metadata_json.like('%"founding_cohort": true%'))
                     | (User.app_metadata_json.like(f'%"coupon_code": "{FOUNDING_COUPON_CODE}"%'))
+                    | (User.app_metadata_json.like('%"coupon_code": "FOUNDING10"%'))
                 ),
             ).count()
         except Exception as e:
@@ -54,7 +55,7 @@ class ReferralService:
             return False, "This coupon is reserved exclusively for educators."
 
         meta = user.app_metadata or {}
-        if meta.get("founding_cohort") or user.referred_by == FOUNDING_COUPON_CODE:
+        if meta.get("founding_cohort") or (user.referred_by and user.referred_by.upper() in FOUNDING_COUPON_ALIASES):
             return True, "🎉 Your Founding Educator Pro access is already active until March 31, 2027!"
 
         claimed = ReferralService.get_founding_coupon_claimed_count()
@@ -85,7 +86,7 @@ class ReferralService:
             )
             return (
                 True,
-                "🎉 Promo code applied! Welcome to the Founding Educator Cohort — enjoy Pro tier access completely free until March 31, 2027.",
+                "🎉 Promo code WELCOME2027 applied! Welcome to the Founding Educator Cohort — enjoy Pro tier access completely free until March 31, 2027.",
             )
         return False, "Failed to apply promotional code. Please try again."
 

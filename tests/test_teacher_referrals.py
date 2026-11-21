@@ -245,17 +245,18 @@ def test_api_create_order_applies_referral_discount(client, app, db):
 def test_founding_coupon_application(app, db):
     with app.app_context():
         teacher = _create_teacher(db, "founding_t@test.com", "TCH-FOUND01")
+        assert ReferralService.is_founding_coupon("WELCOME2027") is True
+        assert ReferralService.is_founding_coupon("welcome2027") is True
         assert ReferralService.is_founding_coupon("FOUNDING10") is True
-        assert ReferralService.is_founding_coupon("founding10") is True
         assert ReferralService.is_founding_coupon("BETA2027") is True
 
         applied, msg = ReferralService.apply_founding_coupon(teacher)
         assert applied is True
-        assert "Founding Educator Cohort" in msg
+        assert "WELCOME2027" in msg
         assert teacher.plan_type == "pro"
         assert teacher.is_trial is True
         assert teacher.trial_ends_at == datetime.datetime(2027, 3, 31, 23, 59, 59)
-        assert teacher.referred_by == "FOUNDING10"
+        assert teacher.referred_by == "WELCOME2027"
         assert teacher.app_metadata.get("founding_cohort") is True
 
 
@@ -268,7 +269,7 @@ def test_founding_coupon_cap(app, db):
             assert "now full" in msg
 
 
-def test_login_applies_founding_coupon(app, db, client):
+def test_login_applies_welcome2027_and_profile_updates(app, db, client):
     from werkzeug.security import generate_password_hash
     with app.app_context():
         teacher = User(
@@ -284,11 +285,16 @@ def test_login_applies_founding_coupon(app, db, client):
     resp = client.post("/login", data={
         "username": "login_founding@test.com",
         "password": "Secret123!",
-        "referral_code": "FOUNDING10",
+        "display_name": "Dr. Ramesh Sharma",
+        "upi_id": "teacher@okhdfcbank",
+        "referral_code": "WELCOME2027",
     }, follow_redirects=True)
     assert resp.status_code == 200
 
     with app.app_context():
         updated = User.query.filter_by(username="login_founding@test.com").first()
+        assert updated.display_name == "Dr. Ramesh Sharma"
+        assert updated.upi_id == "teacher@okhdfcbank"
         assert updated.plan_type == "pro"
         assert updated.trial_ends_at == datetime.datetime(2027, 3, 31, 23, 59, 59)
+        assert updated.referred_by == "WELCOME2027"

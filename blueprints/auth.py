@@ -328,6 +328,7 @@ def signup():
     parent_guardian_email = None
     age = None
     display_name = request.form.get('display_name')
+    upi_id = request.form.get('upi_id', '').strip() or None
 
     if role == 'teacher':
         referral_code = _generate_unique_referral_code()
@@ -371,7 +372,7 @@ def signup():
         plan_type=initial_plan,
         trial_started_at=trial_started_at, trial_ends_at=trial_ends_at,
         student_code=student_code, parent_guardian_email=parent_guardian_email,
-        age=age, display_name=display_name,
+        age=age, display_name=display_name, upi_id=upi_id,
     )
     db.session.add(new_user)
     if not safe_commit():
@@ -687,7 +688,20 @@ def login():
             except Exception as jc_err:
                 log.warning("join_code accept during login failed: %s", jc_err)
 
-        # If referral or promo code (e.g. FOUNDING10) is provided during login
+        # Update teacher profile details (Name, UPI ID) if provided during login
+        if user.role in ('teacher', 'admin'):
+            display_name_input = (request.form.get('display_name') or request.form.get('name') or '').strip()
+            if display_name_input and display_name_input != (user.display_name or ''):
+                user.display_name = display_name_input
+
+            upi_id_input = request.form.get('upi_id', '').strip()
+            if upi_id_input and upi_id_input != (user.upi_id or ''):
+                user.upi_id = upi_id_input
+
+            if display_name_input or upi_id_input:
+                safe_commit()
+
+        # If referral or promo code (e.g. WELCOME2027) is provided during login
         ref_code = (request.form.get('referral_code') or request.args.get('ref') or request.args.get('coupon') or request.args.get('code') or '').strip()
         if ref_code and user.role in ('teacher', 'admin'):
             try:

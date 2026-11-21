@@ -190,26 +190,66 @@
             </div>
             <input type="password" name="password" id="teacher_password" class="w-full input-refined" placeholder="••••••••" required/>
           </div>
-          <div>
-            <div class="flex items-center justify-between mb-1.5 ml-1">
-              <label for="login_referral_code" class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">
-                Referral / Promo Code <span class="font-normal text-slate-400 lowercase">(optional)</span>
-              </label>
+          <!-- Teacher Profile & Offer Setup Card (Optional) -->
+          <div class="p-3.5 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-500">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-accent"></i>
+                Profile &amp; Offer Setup <span class="font-normal text-slate-400 lowercase">(optional)</span>
+              </span>
+              {% if request.args.get('ref') or request.args.get('coupon') or request.args.get('code') %}
+              <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
+                Offer Active
+              </span>
+              {% endif %}
             </div>
-            <div class="relative">
-              <input type="text" id="login_referral_code" name="referral_code" 
-                     value="{{ request.args.get('ref') or request.args.get('coupon') or request.args.get('code') or '' }}"
-                     class="w-full input-refined uppercase placeholder:normal-case font-mono tracking-wider text-sm pr-9" 
-                     placeholder="e.g. FOUNDING10 or TCH-XXXX"/>
-              <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                <i data-lucide="tag" class="w-4 h-4"></i>
+
+            <!-- Full / Educator Name -->
+            <div>
+              <label for="teacher_display_name" class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1 ml-1">
+                Full / Educator Name
+              </label>
+              <div class="relative">
+                <input type="text" id="teacher_display_name" name="display_name" class="w-full input-refined text-xs pr-8" placeholder="e.g. Dr. Ramesh Sharma"/>
+                <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
+                  <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                </div>
               </div>
             </div>
-            {% if request.args.get('ref') or request.args.get('coupon') or request.args.get('code') %}
-            <p class="text-[11px] text-emerald-600 font-semibold mt-1.5 ml-1 flex items-center gap-1">
-              <i data-lucide="check" class="w-3.5 h-3.5"></i> Code detected from link
-            </p>
-            {% endif %}
+
+            <!-- UPI ID for Fee Collection -->
+            <div>
+              <label for="teacher_upi_id" class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1 ml-1">
+                UPI ID <span class="font-normal text-slate-400 lowercase">(for student fee collection)</span>
+              </label>
+              <div class="relative">
+                <input type="text" id="teacher_upi_id" name="upi_id" class="w-full input-refined font-mono text-xs pr-8" placeholder="e.g. yourname@okhdfcbank"/>
+                <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
+                  <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- Referral / Offer Code -->
+            <div>
+              <label for="login_referral_code" class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1 ml-1">
+                Referral or Offer Code <span class="font-normal text-slate-400 lowercase">(e.g. WELCOME2027)</span>
+              </label>
+              <div class="relative">
+                <input type="text" id="login_referral_code" name="referral_code" 
+                       value="{{ request.args.get('ref') or request.args.get('coupon') or request.args.get('code') or '' }}"
+                       class="w-full input-refined uppercase placeholder:normal-case font-mono tracking-wider text-xs pr-8" 
+                       placeholder="e.g. WELCOME2027 or TCH-XXXX"/>
+                <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
+                  <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+                </div>
+              </div>
+              {% if request.args.get('ref') or request.args.get('coupon') or request.args.get('code') %}
+              <p class="text-[10px] text-emerald-600 font-semibold mt-1 ml-1 flex items-center gap-1">
+                <i data-lucide="check" class="w-3 h-3"></i> Code detected from link
+              </p>
+              {% endif %}
+            </div>
           </div>
           <button type="submit" id="btn-login-main" class="w-full btn-primary-refined mt-2">
             Sign In
