@@ -58,14 +58,17 @@
 <div class="flex min-h-screen">
   
   <!-- Left Side: Feature Showcase (60%) -->
-  <div id="showcase-side" class="hidden lg:flex w-3/5 relative overflow-hidden bg-slate-900">
+  <div id="showcase-side" class="hidden lg:flex w-3/5 relative overflow-hidden bg-[#0A1612]">
+    <!-- Ambient Japanese Pine & Mandarin Glow -->
+    <div class="absolute -top-32 -left-32 w-96 h-96 bg-forest/30 rounded-full blur-[120px] pointer-events-none"></div>
+    <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-primary/20 rounded-full blur-[120px] pointer-events-none"></div>
     <!-- Branding Overlay -->
     <div class="absolute top-8 left-12 z-50 pointer-events-none">
         <div class="flex items-center gap-4">
             <svg width="56" height="56" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0" aria-label="TutorTrack mark">
                 <path d="M14 50 L14 22 L26 22 L26 50 Z" fill="#FFFFFF" opacity="0.95"/>
-                <path d="M30 50 L30 14 L42 14 L42 50 Z" fill="#F97316"/>
-                <path d="M42 14 L52 24 L46 24 L46 30 L38 30 L38 24 L32 24 Z" fill="#F97316"/>
+                <path d="M30 50 L30 14 L42 14 L42 50 Z" fill="#FD550A"/>
+                <path d="M42 14 L52 24 L46 24 L46 30 L38 30 L38 24 L32 24 Z" fill="#FD550A"/>
             </svg>
             <div class="flex flex-col">
                 <span class="text-2xl font-black text-white tracking-tighter leading-none">TheTutorTrack</span>
@@ -132,13 +135,13 @@
 
       <!-- Plan specific alert banner if coming from pricing -->
       {% if plan %}
-      <div class="mb-5 p-4 rounded-xl border border-orange-100 bg-orange-50/50 flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center flex-shrink-0 text-orange-600">
+      <div class="mb-5 p-4 rounded-xl border border-forest/20 bg-forest-light/60 flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-forest text-crest flex items-center justify-center flex-shrink-0">
           <span class="material-symbols-outlined text-[20px]">workspace_premium</span>
         </div>
         <div>
-          <p class="text-xs font-extrabold text-orange-800 uppercase tracking-wider">Signing up for {{ plan|title }} Plan</p>
-          <p class="text-[11px] text-orange-600/80 font-medium">Includes a 30-day free trial with full feature access.</p>
+          <p class="text-xs font-black text-forest-dark uppercase tracking-wider">Signing up for {{ plan|title }} Plan</p>
+          <p class="text-[11px] text-forest font-medium">Includes a 30-day free trial with full feature access.</p>
         </div>
       </div>
       {% endif %}
@@ -389,12 +392,12 @@ function setRoleActive(opt) {
     if (label) label.style.color = '#475569';
   });
   if (opt) {
-    opt.style.borderColor = '#F97316';
-    opt.style.backgroundColor = 'rgba(249, 115, 22, 0.05)';
+    opt.style.borderColor = '#FD550A';
+    opt.style.backgroundColor = 'rgba(253, 85, 10, 0.06)';
     var icon = opt.querySelector('.material-symbols-outlined');
     var label = opt.querySelector('span:last-child');
-    if (icon) icon.style.color = '#F97316';
-    if (label) label.style.color = '#0f172a';
+    if (icon) icon.style.color = '#FD550A';
+    if (label) label.style.color = '#16221E';
   }
 }
 

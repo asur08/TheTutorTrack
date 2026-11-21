@@ -3,12 +3,14 @@
 @theme {
   --font-sans: 'Outfit', 'Inter', 'system-ui', '-apple-system', 'sans-serif';
 
-  --color-primary: #4f46e5;
-  --color-primary-hover: #4338ca;
-  --color-accent: #7c3aed;
-  --color-accent-hover: #6d28d9;
-  --color-brand-dark: #312e81;
-  --color-brand-light: #eef2ff;
+  --color-primary: #FD550A;
+  --color-primary-hover: #D64300;
+  --color-forest: #015D47;
+  --color-crest: #E0F534;
+  --color-accent: #015D47;
+  --color-accent-hover: #004232;
+  --color-brand-dark: #004232;
+  --color-brand-light: #EBF6F2;
 
   --animate-bounce-slow: bounce-slow 3s ease-in-out infinite;
 

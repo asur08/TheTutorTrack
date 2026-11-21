@@ -1,25 +1,54 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #EA580C;
-  --color-primary-dark: #C2410C;
+  /* Mandarin Orange (#FD550A) - Daidai-iro 橙色 */
+  --color-primary: #FD550A;
+  --color-primary-dark: #D64300;
+  --color-primary-light: #FFF4ED;
   --color-primary-200: #FED7AA;
-  --color-accent: #F97316;
-  --color-accent-dark: #EA580C;
-  --color-accent-light: #FFF7ED;
-  --color-cta: #F97316;
-  --color-cta-dark: #EA580C;
-  --color-cta-light: #FFF7ED;
-  --color-primary-light: #FFF7ED;
-  --color-sky-50: #FFF7ED;
-  --color-sky-100: #FFEDD5;
+
+  --color-mandarin: #FD550A;
+  --color-mandarin-dark: #D64300;
+  --color-mandarin-light: #FFF4ED;
+  --color-mandarin-200: #FED7AA;
+
+  /* Forest Green (#015D47) - Tokiwa-iro 常盤色 / Fukamidori 深緑 */
+  --color-forest: #015D47;
+  --color-forest-dark: #004232;
+  --color-forest-light: #EBF6F2;
+  --color-forest-50: #F2F9F6;
+  --color-forest-100: #E0F1EB;
+  --color-forest-200: #BCE0D3;
+  --color-forest-700: #004232;
+
+  /* Crest Yellow (#E0F534) - Kihada 黄檗 / Hiwamoegi 鶸萌黄 */
+  --color-crest: #E0F534;
+  --color-crest-dark: #B2C71B;
+  --color-crest-light: #FAFDDE;
+
+  /* Accent & CTA */
+  --color-accent: #FD550A;
+  --color-accent-dark: #D64300;
+  --color-accent-light: #FFF4ED;
+  --color-cta: #FD550A;
+  --color-cta-dark: #D64300;
+  --color-cta-light: #FFF4ED;
+
+  /* Japanese Washi Paper (#FAF9F5) & Sumi Charcoal (#16221E) */
+  --color-washi: #FAF9F5;
+  --color-washi-surface: #F5F2EB;
+  --color-sumi: #16221E;
+  --color-sumi-muted: #4A5A54;
+
+  --color-sky-50: #FFF4ED;
+  --color-sky-100: #FFE6D5;
   --color-sky-200: #FED7AA;
-  --color-slate-50: #f8fafc;
-  --color-slate-100: #f1f5f9;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1e293b;
-  --color-slate-900: #0f172a;
+  --color-slate-50: #FAF9F5;
+  --color-slate-100: #F1F4F2;
+  --color-slate-600: #4A5A54;
+  --color-slate-700: #33443E;
+  --color-slate-800: #1E2D28;
+  --color-slate-900: #16221E;
 
   --font-sans: 'Poppins', 'Open Sans', 'ui-sans-serif', 'system-ui';
   --font-body: 'Open Sans', ui-sans-serif, system-ui;
@@ -82,23 +111,24 @@
 
 .liquid-glass-card:hover {
   transform: translateY(-6px) scale(1.01);
-  border-color: rgba(255, 255, 255, 0.65);
+  border-color: rgba(253, 85, 10, 0.35);
   box-shadow: 
-    0 20px 40px 0 rgba(234, 88, 12, 0.12),
-    inset 0 4px 18px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -4px 18px 0 rgba(0, 0, 0, 0.02);
+    0 20px 40px 0 rgba(253, 85, 10, 0.15),
+    0 0 25px 0 rgba(224, 245, 52, 0.08),
+    inset 0 4px 18px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -4px 18px 0 rgba(1, 93, 71, 0.04);
 }
 
 /* Liquid Glass Cards - Dark Mode Variant */
 .liquid-glass-card-dark {
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.65) 0%, rgba(15, 23, 42, 0.4) 100%);
+  background: linear-gradient(135deg, rgba(22, 34, 30, 0.75) 0%, rgba(13, 25, 22, 0.55) 100%);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(224, 245, 52, 0.15);
   box-shadow: 
-    0 12px 40px 0 rgba(0, 0, 0, 0.3),
+    0 12px 40px 0 rgba(0, 0, 0, 0.35),
     inset 0 4px 12px 0 rgba(255, 255, 255, 0.08),
-    inset 0 -4px 12px 0 rgba(0, 0, 0, 0.2);
+    inset 0 -4px 12px 0 rgba(1, 93, 71, 0.2);
   transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
   position: relative;
   overflow: hidden;
@@ -133,26 +163,27 @@
 
 .liquid-glass-card-dark:hover {
   transform: translateY(-6px) scale(1.01);
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: rgba(224, 245, 52, 0.35);
   box-shadow: 
-    0 24px 50px 0 rgba(0, 0, 0, 0.45),
+    0 24px 50px 0 rgba(0, 0, 0, 0.5),
+    0 0 25px 0 rgba(224, 245, 52, 0.15),
     inset 0 4px 18px 0 rgba(255, 255, 255, 0.15),
-    inset 0 -4px 18px 0 rgba(0, 0, 0, 0.15);
+    inset 0 -4px 18px 0 rgba(1, 93, 71, 0.3);
 }
 
 /* Liquid Glass Badge */
 .liquid-glass-badge {
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.75);
   backdrop-filter: blur(12px) saturate(180%);
   -webkit-backdrop-filter: blur(12px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(1, 93, 71, 0.15);
+  box-shadow: 0 4px 12px rgba(1, 93, 71, 0.05);
   transition: all 0.3s ease;
 }
 .liquid-glass-badge:hover {
-  background: rgba(255, 255, 255, 0.75);
-  border-color: rgba(255, 255, 255, 0.75);
-  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.1);
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(253, 85, 10, 0.35);
+  box-shadow: 0 6px 16px rgba(253, 85, 10, 0.15);
   transform: translateY(-1px);
 }
 
@@ -162,17 +193,36 @@
   overflow: hidden;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: linear-gradient(135deg, rgba(249, 115, 22, 0.9) 0%, rgba(234, 88, 12, 0.8) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, #FD550A 0%, #D64300 100%);
   transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-  box-shadow: 0 4px 15px rgba(234, 88, 12, 0.2), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 18px rgba(253, 85, 10, 0.3), inset 0 2px 4px rgba(255, 255, 255, 0.35);
 }
 
 .liquid-glass-btn-accent:hover {
   transform: translateY(-2px);
-  background: linear-gradient(135deg, rgba(249, 115, 22, 1) 0%, rgba(234, 88, 12, 0.95) 100%);
-  box-shadow: 0 8px 25px rgba(234, 88, 12, 0.35), inset 0 2px 6px rgba(255, 255, 255, 0.5);
-  border-color: rgba(255, 255, 255, 0.5);
+  background: linear-gradient(135deg, #FF6A26 0%, #FD550A 100%);
+  box-shadow: 0 8px 28px rgba(253, 85, 10, 0.45), 0 0 15px rgba(224, 245, 52, 0.15), inset 0 2px 6px rgba(255, 255, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.liquid-glass-btn-forest {
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(224, 245, 52, 0.25);
+  background: linear-gradient(135deg, #015D47 0%, #004232 100%);
+  color: #ffffff;
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  box-shadow: 0 4px 18px rgba(1, 93, 71, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.2);
+}
+
+.liquid-glass-btn-forest:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #027A5D 0%, #015D47 100%);
+  box-shadow: 0 8px 28px rgba(1, 93, 71, 0.35), 0 0 16px rgba(224, 245, 52, 0.25);
+  border-color: #E0F534;
 }
 
 .liquid-glass-btn-white {
@@ -180,20 +230,319 @@
   overflow: hidden;
   backdrop-filter: blur(12px) saturate(200%);
   -webkit-backdrop-filter: blur(12px) saturate(200%);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(1, 93, 71, 0.15);
+  background: rgba(255, 255, 255, 0.8);
   transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+  box-shadow: 0 4px 12px rgba(1, 93, 71, 0.05), inset 0 2px 4px rgba(255, 255, 255, 0.4);
 }
 
 .liquid-glass-btn-white:hover {
   transform: translateY(-2px);
-  background: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1), inset 0 2px 6px rgba(255, 255, 255, 0.6);
-  border-color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(1, 93, 71, 0.3);
+  box-shadow: 0 8px 20px rgba(1, 93, 71, 0.12), inset 0 2px 6px rgba(255, 255, 255, 0.6);
 }
 
-/* Background Morphing Liquid Blobs */
+/* Japanese Color Dictionary Utilities */
+.crest-pill {
+  background: #015D47;
+  color: #E0F534;
+  border: 1px solid rgba(224, 245, 52, 0.35);
+  box-shadow: 0 2px 8px rgba(1, 93, 71, 0.25);
+}
+
+.crest-badge {
+  background: #E0F534;
+  color: #014232;
+  border: 1px solid #B2C71B;
+  font-weight: 800;
+  box-shadow: 0 2px 10px rgba(224, 245, 52, 0.35);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   BUILD WITH OMAR: DESIGN PHILOSOPHY SYSTEM UTILITIES
+   "A real type scale, one card style, actions up top, winning CTAs, ⌘K"
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* 1. Typographic Scale */
+.type-display {
+  font-size: 1.75rem !important; /* 28px */
+  line-height: 1.15 !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+}
+
+.type-metric {
+  font-size: 1.5rem !important; /* 24px */
+  line-height: 1 !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.02em !important;
+  font-feature-settings: "tnum" on, "lnum" on !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.type-label-micro {
+  font-size: 0.6875rem !important; /* 11px */
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.14em !important;
+}
+
+.type-body-dense {
+  font-size: 0.8125rem !important; /* 13px */
+  line-height: 1.45 !important;
+  font-weight: 500 !important;
+}
+
+/* 2. One Card Style (Consistent Unified Container Architecture) */
+.omar-card {
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(1, 93, 71, 0.10);
+  border-radius: 1.25rem;
+  padding: 1.25rem;
+  box-shadow: 
+    0 4px 20px -2px rgba(1, 93, 71, 0.04), 
+    0 2px 6px -1px rgba(0, 0, 0, 0.02),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), 
+              box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), 
+              border-color 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+}
+
+.omar-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(253, 85, 10, 0.32);
+  box-shadow: 
+    0 16px 32px -6px rgba(1, 93, 71, 0.09),
+    0 0 0 1px rgba(253, 85, 10, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* 3. A CTA That Feels Like a Win When You Hover It */
+.omar-cta-win {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #FD550A 0%, #D64300 100%);
+  color: #ffffff !important;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.625rem 1.25rem;
+  text-decoration: none !important;
+  cursor: pointer;
+  box-shadow: 
+    0 4px 14px rgba(253, 85, 10, 0.30), 
+    inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.omar-cta-win:hover {
+  transform: translateY(-2px) scale(1.02);
+  background: linear-gradient(135deg, #FF6A26 0%, #FD550A 100%);
+  box-shadow: 
+    0 8px 24px rgba(253, 85, 10, 0.45), 
+    0 0 16px rgba(224, 245, 52, 0.25), 
+    inset 0 1px 2px rgba(255, 255, 255, 0.6);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.omar-cta-win:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 2px 8px rgba(253, 85, 10, 0.25);
+}
+
+/* Forest Accent Variant of Winning CTA */
+.omar-cta-forest {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #015D47 0%, #004232 100%);
+  color: #ffffff !important;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.625rem 1.25rem;
+  text-decoration: none !important;
+  cursor: pointer;
+  box-shadow: 
+    0 4px 14px rgba(1, 93, 71, 0.25), 
+    inset 0 1px 1px rgba(255, 255, 255, 0.25);
+  transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border: 1px solid rgba(224, 245, 52, 0.25);
+}
+
+.omar-cta-forest:hover {
+  transform: translateY(-2px) scale(1.02);
+  background: linear-gradient(135deg, #027A5D 0%, #015D47 100%);
+  box-shadow: 
+    0 8px 24px rgba(1, 93, 71, 0.35), 
+    0 0 16px rgba(224, 245, 52, 0.30);
+  border-color: #E0F534;
+}
+
+.omar-cta-forest:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* 4. Command Palette (⌘K) Architecture */
+.command-palette-backdrop {
+  background: rgba(22, 34, 30, 0.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.command-palette-dialog {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  border: 1.5px solid rgba(1, 93, 71, 0.18);
+  box-shadow: 
+    0 25px 60px -15px rgba(1, 93, 71, 0.25),
+    0 0 1px 1px rgba(1, 93, 71, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.command-item {
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.command-item:hover,
+.command-item.is-selected {
+  background: #EBF6F2;
+  color: #015D47;
+  transform: translateX(2px);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   BUILD WITH OMAR: "FEEL LIKE A WIN" TASK INTERACTION SUITE
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* 1. Japanese Hanko Stamp Animation (済 - Done) */
+.hanko-seal-stamp {
+  position: absolute;
+  top: 1rem;
+  right: 1.25rem;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 3px double #C23B22; /* Traditional Japanese cinnabar lacquer red */
+  border-radius: 9999px;
+  color: #C23B22;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 20;
+  transform: rotate(var(--hanko-rotation, -6deg)) scale(1);
+  animation: hanko-impact 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  box-shadow: 0 0 0 1px rgba(194, 59, 34, 0.2), inset 0 0 4px rgba(194, 59, 34, 0.25);
+  background: rgba(255, 245, 243, 0.85);
+  backdrop-filter: blur(4px);
+}
+
+.hanko-seal-inner {
+  border: 1px dashed rgba(194, 59, 34, 0.6);
+  border-radius: 9999px;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hanko-seal-text {
+  font-family: serif, 'Noto Serif JP', sans-serif;
+  font-weight: 900;
+  font-size: 1.125rem;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+
+@keyframes hanko-impact {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--hanko-rotation, -6deg) - 25deg)) scale(2.6);
+  }
+  70% {
+    opacity: 1;
+    transform: rotate(var(--hanko-rotation, -6deg)) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(var(--hanko-rotation, -6deg)) scale(1);
+  }
+}
+
+/* 2. Win Pop Bounce for Checklist Items */
+.win-item-pop {
+  animation: win-pop-bounce 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes win-pop-bounce {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+/* 3. Educator Sunset Zero-Inbox Mode Card */
+.educator-sunset-card {
+  background: linear-gradient(135deg, rgba(255, 248, 240, 0.95) 0%, rgba(253, 242, 248, 0.95) 100%);
+  border: 1px solid rgba(253, 85, 10, 0.2);
+  box-shadow: 0 10px 30px -10px rgba(253, 85, 10, 0.15), 0 0 1px 1px rgba(253, 85, 10, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+
+.educator-sunset-card::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -20%;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(253, 85, 10, 0.15) 0%, rgba(224, 245, 52, 0.08) 50%, transparent 70%);
+  pointer-events: none;
+}
+
+/* 4. Rapid Grader Streak Fire Badge */
+.streak-fire-badge {
+  background: linear-gradient(135deg, #FD550A 0%, #D97706 100%);
+  box-shadow: 0 2px 10px rgba(253, 85, 10, 0.35);
+  animation: streak-pulse 1.8s infinite ease-in-out;
+}
+
+@keyframes streak-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 2px 10px rgba(253, 85, 10, 0.35); }
+  50% { transform: scale(1.04); box-shadow: 0 4px 16px rgba(253, 85, 10, 0.55); }
+}
+
+/* 5. 3D Card Birth Flip */
+.card-birth-flip {
+  animation: card-birth-flip-anim 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  perspective: 1000px;
+}
+
+@keyframes card-birth-flip-anim {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) rotateX(-15deg) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotateX(0deg) scale(1);
+  }
+}
+
+/* Background Morphing Liquid Blobs (Japanese Garden Ambience) */
 .liquid-blob-container {
   position: absolute;
   inset: 0;
@@ -213,27 +562,39 @@
 }
 
 .liquid-blob-primary {
-  width: 450px;
-  height: 450px;
-  background: radial-gradient(circle, rgba(253, 186, 116, 0.6) 0%, rgba(249, 115, 22, 0.1) 70%);
+  width: 480px;
+  height: 480px;
+  background: radial-gradient(circle, rgba(253, 85, 10, 0.35) 0%, rgba(253, 85, 10, 0.03) 70%);
+}
+
+.liquid-blob-forest {
+  width: 520px;
+  height: 520px;
+  background: radial-gradient(circle, rgba(1, 93, 71, 0.28) 0%, rgba(1, 93, 71, 0.02) 70%);
+}
+
+.liquid-blob-crest {
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(circle, rgba(224, 245, 52, 0.25) 0%, rgba(224, 245, 52, 0.02) 70%);
 }
 
 .liquid-blob-sky {
   width: 500px;
   height: 500px;
-  background: radial-gradient(circle, rgba(186, 230, 253, 0.6) 0%, rgba(14, 165, 233, 0.1) 70%);
+  background: radial-gradient(circle, rgba(235, 246, 242, 0.7) 0%, rgba(1, 93, 71, 0.08) 70%);
 }
 
 .liquid-blob-coral {
   width: 400px;
   height: 400px;
-  background: radial-gradient(circle, rgba(254, 205, 211, 0.65) 0%, rgba(244, 63, 94, 0.1) 70%);
+  background: radial-gradient(circle, rgba(255, 244, 237, 0.8) 0%, rgba(253, 85, 10, 0.1) 70%);
 }
 
 .liquid-blob-purple {
   width: 450px;
   height: 450px;
-  background: radial-gradient(circle, rgba(233, 213, 255, 0.5) 0%, rgba(168, 85, 247, 0.08) 70%);
+  background: radial-gradient(circle, rgba(235, 246, 242, 0.6) 0%, rgba(1, 93, 71, 0.05) 70%);
 }
 
 /* Animations for Blobs */
