@@ -254,8 +254,86 @@ class WhatsAppService:
                 resp_data = resp.read().decode("utf-8")
                 logger.info(f"Meta text message sent to {clean_dest}: {resp_data}")
                 return True
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="replace") if hasattr(e, "read") else ""
+            logger.error(f"Failed to send Meta text message to {clean_dest}: HTTP {e.code} - {err_body}")
+            return False
         except Exception as e:
             logger.error(f"Failed to send Meta text message to {clean_dest}: {e}")
+            return False
+
+    def send_meta_template(
+        self,
+        to_number: str,
+        template_name: str,
+        params: List[str],
+        language_code: str = "en",
+    ) -> bool:
+        """Send an approved Meta WhatsApp Cloud API template message."""
+        clean_dest = self.clean_phone(to_number)
+        pid = (
+            os.environ.get("PHONE_NUMBER_ID")
+            or os.environ.get("META_PHONE_NUMBER_ID")
+            or os.environ.get("WHATSAPP_PHONE_NUMBER_ID")
+            or ""
+        ).strip()
+        token = (
+            os.environ.get("META_ACCESS_TOKEN")
+            or os.environ.get("META_WHATSAPP_ACCESS_TOKEN")
+            or os.environ.get("WHATSAPP_ACCESS_TOKEN")
+            or ""
+        ).strip()
+
+        if not pid or not token:
+            return False
+
+        api_version = (os.environ.get("META_API_VERSION") or "v22.0").strip()
+        url = f"https://graph.facebook.com/{api_version}/{pid}/messages"
+
+        components = []
+        if params:
+            components.append({
+                "type": "body",
+                "parameters": [{"type": "text", "text": str(p)} for p in params],
+            })
+
+        payload = {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": clean_dest,
+            "type": "template",
+            "template": {
+                "name": template_name,
+                "language": {
+                    "code": language_code,
+                },
+                "components": components,
+            },
+        }
+
+        body = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                resp_data = resp.read().decode("utf-8")
+                logger.info(f"Meta template '{template_name}' sent to {clean_dest}: {resp_data}")
+                return True
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="replace") if hasattr(e, "read") else ""
+            logger.error(
+                f"Failed to send Meta template '{template_name}' to {clean_dest}: HTTP {e.code} - {err_body}"
+            )
+            return False
+        except Exception as e:
+            logger.error(f"Failed to send Meta template '{template_name}' to {clean_dest}: {e}")
             return False
 
     def send_text(self, to_number: str, message: str) -> bool:
@@ -463,7 +541,15 @@ class WhatsAppService:
         In sandbox mode or when direct session text is needed, tries template first
         then falls back to direct session text so testing succeeds.
         """
-        # Always try sending the pre-approved template first if configured
+        # When Meta Cloud API is configured, attempt sending pre-approved Meta Template first
+        provider = (os.environ.get("WHATSAPP_PROVIDER") or "meta").lower().strip()
+        if provider == "meta" or os.environ.get("META_ACCESS_TOKEN"):
+            if self.send_meta_template(to_number=to_number, template_name=template_id, params=params, language_code="en"):
+                return True
+            if self.send_meta_template(to_number=to_number, template_name=template_id, params=params, language_code="en_US"):
+                return True
+
+        # Always try sending the pre-approved template first if Gupshup is configured
         if self.is_configured:
             success = self.send_template(to_number=to_number, template_id=template_id, params=params)
             if success:

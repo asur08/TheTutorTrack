@@ -897,9 +897,12 @@ async function handleWhatsAppInviteClick(btn) {
       btn.classList.remove('bg-[#25D366]', 'hover:bg-[#20ba5a]');
       btn.classList.add('bg-emerald-700');
 
-      // Also open wa.me in a new window/tab as convenient sync
+      // Also open wa.me in a new window/tab as convenient sync (with mobile popup-blocker fallback)
       if (data.wa_url) {
-        window.open(data.wa_url, '_blank');
+        const win = window.open(data.wa_url, '_blank');
+        if (!win || win.closed || typeof win.closed === 'undefined') {
+          window.location.href = data.wa_url;
+        }
       }
 
       setTimeout(() => {
@@ -948,7 +951,11 @@ function sendParentPortalInvite(teacherName, childName, accessToken, parentPhone
     loginSnippet +
     `*(Note: Secure link generated exclusively for your family. No sign-up required.)*`;
 
-  window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`, '_blank');
+  const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+  const win = window.open(waUrl, '_blank');
+  if (!win || win.closed || typeof win.closed === 'undefined') {
+    window.location.href = waUrl;
+  }
 }
 
 function toggleStudent(id) {

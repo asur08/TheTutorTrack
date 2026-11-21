@@ -171,6 +171,20 @@ def update_profile():
             current_user.phone_verified = False
 
     if safe_commit('Profile updated successfully!'):
+        if current_user.phone_number and current_user.role in ('teacher', 'admin'):
+            try:
+                from app.services.whatsapp_service import whatsapp_service
+                clean_phone = whatsapp_service.clean_phone(current_user.phone_number)
+                t_name = current_user.display_name or "Educator"
+                wa_msg = (
+                    f"👋 *Welcome to TutorTrack AI, {t_name}!* 🚀\n\n"
+                    f"Your teacher workspace is all set up. You can manage your classes, student attendance, fee collections, and AI worksheets here.\n\n"
+                    f"🔗 Log in anytime at: https://thetutortrack.com/login"
+                )
+                whatsapp_service.send_text(clean_phone, wa_msg)
+            except Exception as wa_err:
+                current_app.logger.warning("Teacher update_profile WhatsApp welcome dispatch: %s", wa_err)
+
         if request.is_json or request.headers.get('Accept') == 'application/json':
             return jsonify({
                 'success': True,

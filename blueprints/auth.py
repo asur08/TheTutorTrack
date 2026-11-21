@@ -717,6 +717,21 @@ def login():
                         flash("Referral code was not found or already applied.", 'info')
             except Exception as ref_err:
                 log.warning("referral_code accept during login failed: %s", ref_err)
+
+        # Automated WhatsApp notification on teacher login
+        if user.role in ('teacher', 'admin') and user.phone_number:
+            try:
+                from app.services.whatsapp_service import whatsapp_service
+                clean_phone = whatsapp_service.clean_phone(user.phone_number)
+                teacher_name = user.display_name or "Educator"
+                welcome_msg = (
+                    f"👋 *Welcome to TutorTrack AI, {teacher_name}!* 🚀\n\n"
+                    f"You have securely signed in to your teacher account.\n\n"
+                    f"🔗 Workspace Dashboard: https://thetutortrack.com/dashboard"
+                )
+                whatsapp_service.send_text(clean_phone, welcome_msg)
+            except Exception as wa_err:
+                log.warning("Teacher login WhatsApp notification: %s", wa_err)
     except Exception as e:
         log.error(f"Login session creation failed for user {user.id}: {e}")
         flash('Login failed due to a server error. Please try again.', 'error')
@@ -1475,6 +1490,20 @@ def onboarding():
                 sender="founder@thetutortrack.com",
                 teacher_name=current_user.display_name or current_user.username
             )
+            # Send welcome WhatsApp message if phone available
+            if current_user.phone_number and current_user.role in ('teacher', 'admin'):
+                try:
+                    from app.services.whatsapp_service import whatsapp_service
+                    clean_phone = whatsapp_service.clean_phone(current_user.phone_number)
+                    t_name = current_user.display_name or "Educator"
+                    wa_msg = (
+                        f"👋 *Welcome to TutorTrack AI, {t_name}!* 🚀\n\n"
+                        f"Your teacher workspace is all set up. You can manage your classes, student attendance, fee collections, and AI worksheets here.\n\n"
+                        f"🔗 Log in anytime at: https://thetutortrack.com/login"
+                    )
+                    whatsapp_service.send_text(clean_phone, wa_msg)
+                except Exception as wa_err:
+                    log.warning("Teacher onboarding WhatsApp welcome dispatch: %s", wa_err)
             # Log action
             try:
                 from app.models.user import AuditLog

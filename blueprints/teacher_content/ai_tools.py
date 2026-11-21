@@ -22,6 +22,7 @@ from app import (
 )
 from app.helpers import safe_commit
 from app.plan_limits import AI_CREDIT_COSTS
+from app.services.data_scoping_service import DataScopingService
 from services.ai_service import AIUnavailableError, InsufficientCreditsError, call_gemini
 
 from . import bp, logger
@@ -134,12 +135,13 @@ def _build_worksheet_pdf_payload(ai_set, batch, due_date_str: str, total_marks: 
         "text": f"ASSIGNMENT: {ai_set.topic_name.upper()}",
         "style": "worksheet_title",
     })
+    batch_display_name = getattr(batch, 'name', None) or getattr(batch, 'batch_name', 'Main Batch')
     pdf_payload["story"].append({
         "type": "table",
         "col_widths": [85, 160, 75, 175],
         "style": {"cell_style": "meta_value", "show_border": True, "grid_color": "#E5E7EB"},
         "data": [
-            ["Batch Name:", f"{batch.batch_name}", "Due Date:", f"{due_date_str}"],
+            ["Batch Name:", f"{batch_display_name}", "Due Date:", f"{due_date_str}"],
             ["Student Name:", "________________________", "Max Marks:", f"{total_marks} Marks"],
         ],
     })
@@ -280,10 +282,16 @@ def generate_ai_questions():
         if count < 1 or count > 10:
             return jsonify({'error': 'Count must be between 1 and 10'}), 400
 
+        batch = None
         if batch_id:
-            batch = DashboardBatch.query.filter_by(id=batch_id, teacher_id=current_user.id).first()
-            if not batch:
-                return jsonify({'error': 'Batch not found or unauthorized'}), 404
+            batch = Batch.query.get(batch_id)
+            if batch:
+                if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+                    return jsonify({'error': 'Batch not found or unauthorized'}), 403
+            else:
+                batch = DashboardBatch.query.filter_by(id=batch_id, teacher_id=current_user.id).first()
+                if not batch:
+                    return jsonify({'error': 'Batch not found or unauthorized'}), 404
 
         prompt = f"""
         You are an expert NCERT Curriculum Designer and Pedagogical Expert.
@@ -532,9 +540,17 @@ def assign_ai_questions():
         if not set_id or not batch_id or not due_date_str:
             return jsonify({'error': 'set_id, batch_id, and due_date are required'}), 400
 
-        batch = DashboardBatch.query.filter_by(id=batch_id, teacher_id=current_user.id).first()
-        if not batch:
-            return jsonify({'error': 'Batch not found or unauthorized'}), 404
+        batch = Batch.query.get(batch_id)
+        if batch:
+            if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+                return jsonify({'error': 'Batch not found or unauthorized'}), 403
+            real_batch = batch
+        else:
+            db_batch = DashboardBatch.query.filter_by(id=batch_id, teacher_id=current_user.id).first()
+            if not db_batch:
+                return jsonify({'error': 'Batch not found or unauthorized'}), 404
+            batch = db_batch
+            real_batch = Batch.query.filter_by(id=batch_id).first()
 
         ai_set = AIGeneratedSet.query.filter_by(id=set_id, teacher_id=current_user.id).first()
         if not ai_set:
@@ -596,22 +612,25 @@ def assign_ai_questions():
                 logger.exception("Failed to compile or save PDF worksheet")
                 return jsonify({'error': 'PDF compilation failed. Please try again.'}), 500
 
-        # Create Homework record on the real (ORM) batch
-        real_batch = Batch.query.get_or_404(batch_id)
-        hw = Homework(
-            batch_id=real_batch.id,
-            title=f"AI Assignment: {ai_set.topic_name}",
-            description=f"AI Generated homework assignment on topic: {ai_set.topic_name}.",
-            due_date=due_date,
-            resource_url=resource_url,
-            topic_name=ai_set.topic_name,
-            file_hash=file_hash,
-        )
-        db.session.add(hw)
-        db.session.flush()
+        # Create Homework record on the real batch if available
+        if not real_batch:
+            real_batch = Batch.query.get(batch_id)
 
-        for student in real_batch.students:
-            db.session.add(HomeworkStatus(homework_id=hw.id, student_id=student.id))
+        if real_batch:
+            hw = Homework(
+                batch_id=real_batch.id,
+                title=f"AI Assignment: {ai_set.topic_name}",
+                description=f"AI Generated homework assignment on topic: {ai_set.topic_name}.",
+                due_date=due_date,
+                resource_url=resource_url,
+                topic_name=ai_set.topic_name,
+                file_hash=file_hash,
+            )
+            db.session.add(hw)
+            db.session.flush()
+
+            for student in getattr(real_batch, 'students', []):
+                db.session.add(HomeworkStatus(homework_id=hw.id, student_id=student.id))
 
         if not safe_commit():
             return jsonify({'error': 'Failed to assign homework'}), 500
