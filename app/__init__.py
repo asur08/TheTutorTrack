@@ -459,6 +459,8 @@ def create_app(test_config=None):
             and not getattr(current_user, 'has_completed_profile_onboarding', False)
         ):
             exempt_endpoints = [
+                'dashboard',
+                'index',
                 'auth.onboarding',
                 'auth.auth_google_callback',  # Never intercept mid-OAuth
                 'auth.logout',

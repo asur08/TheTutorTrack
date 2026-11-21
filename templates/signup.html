@@ -222,18 +222,28 @@
             placeholder="Repeat password"/>
         </div>
 
+        <!-- UPI ID Group (Teacher Only) -->
+        <div id="upi-group" class="hidden">
+          <label for="upi_id" class="label-dim">
+            UPI ID <span style="text-transform:none; font-weight:400; color: #94A3B8;">(optional, for student fee payments)</span>
+          </label>
+          <input type="text" id="upi_id" name="upi_id"
+            class="input-dark font-mono text-sm"
+            placeholder="e.g. yourname@okhdfcbank"/>
+        </div>
+
         <!-- Referral Group (Teacher Only) -->
         <div id="referral-group" class="hidden">
           <label for="referred_by" class="label-dim">
-            Referral Code <span style="text-transform:none; font-weight:400; color: #94A3B8;">(optional)</span>
+            Referral or Offer Code <span style="text-transform:none; font-weight:400; color: #94A3B8;">(optional)</span>
           </label>
           <input type="text" id="referred_by" name="referred_by"
-            class="input-dark"
-            value="{{ request.args.get('ref', '') }}"
-            placeholder="e.g. TCH-123456"/>
-          {% if request.args.get('ref') %}
+            class="input-dark uppercase placeholder:normal-case font-mono"
+            value="{{ request.args.get('ref') or request.args.get('coupon') or request.args.get('code') or '' }}"
+            placeholder="e.g. WELCOME2027 or TCH-123456"/>
+          {% if request.args.get('ref') or request.args.get('coupon') or request.args.get('code') %}
           <p class="text-xs text-emerald-600 font-medium mt-1">
-            ✓ Referral code applied! You will receive 50% off for 3 months on individual tutor plans.
+            ✓ Code applied! Eligible educators will receive promotional access or 50% discount on individual tutor plans.
           </p>
           {% endif %}
         </div>
@@ -375,6 +385,7 @@ function startTimer() {
 
 // Form Elements Dynamic Toggle
 var roleOptions = document.querySelectorAll('.role-option');
+var upiGroup = document.getElementById('upi-group');
 var referralGroup = document.getElementById('referral-group');
 var instituteCodeGroup = document.getElementById('institute-code-group');
 var studentOnlyFields = document.getElementById('student-only-fields');
@@ -418,12 +429,14 @@ function updateFormFields(role) {
     studentOnlyFields.classList.remove('hidden');
     ageInput.required = true;
     parentEmailInput.required = true;
+    if (upiGroup) upiGroup.classList.add('hidden');
     referralGroup.classList.add('hidden');
     if (instituteCodeGroup) instituteCodeGroup.classList.add('hidden');
   } else {
     studentOnlyFields.classList.add('hidden');
     ageInput.required = false;
     parentEmailInput.required = false;
+    if (upiGroup) upiGroup.classList.remove('hidden');
     referralGroup.classList.remove('hidden');
     if (instituteCodeGroup) instituteCodeGroup.classList.remove('hidden');
   }

@@ -328,6 +328,7 @@ def signup():
     parent_guardian_email = None
     age = None
     display_name = request.form.get('display_name')
+    upi_id = request.form.get('upi_id', '').strip() or None
 
     if role == 'teacher':
         referral_code = _generate_unique_referral_code()
@@ -371,7 +372,7 @@ def signup():
         plan_type=initial_plan,
         trial_started_at=trial_started_at, trial_ends_at=trial_ends_at,
         student_code=student_code, parent_guardian_email=parent_guardian_email,
-        age=age, display_name=display_name,
+        age=age, display_name=display_name, upi_id=upi_id,
     )
     db.session.add(new_user)
     if not safe_commit():
@@ -380,8 +381,11 @@ def signup():
 
     if role == 'teacher' and referred_by:
         try:
-            from app.services.referral_service import referral_service
-            referral_service.link_teacher_referral(new_user, referred_by)
+            from app.services.referral_service import ReferralService
+            if ReferralService.is_founding_coupon(referred_by):
+                ReferralService.apply_founding_coupon(new_user)
+            else:
+                ReferralService.link_teacher_referral(new_user, referred_by)
         except Exception as ref_err:
             log.warning(f"Failed to link teacher referral for user {new_user.id}: {ref_err}")
 
@@ -683,6 +687,36 @@ def login():
                     flash(f'Successfully joined institute! {join_msg}', 'success')
             except Exception as jc_err:
                 log.warning("join_code accept during login failed: %s", jc_err)
+
+        # Update teacher profile details (Name, UPI ID) if provided during login
+        if user.role in ('teacher', 'admin'):
+            display_name_input = (request.form.get('display_name') or request.form.get('name') or '').strip()
+            if display_name_input and display_name_input != (user.display_name or ''):
+                user.display_name = display_name_input
+
+            upi_id_input = request.form.get('upi_id', '').strip()
+            if upi_id_input and upi_id_input != (user.upi_id or ''):
+                user.upi_id = upi_id_input
+
+            if display_name_input or upi_id_input:
+                safe_commit()
+
+        # If referral or promo code (e.g. WELCOME2027) is provided during login
+        ref_code = (request.form.get('referral_code') or request.args.get('ref') or request.args.get('coupon') or request.args.get('code') or '').strip()
+        if ref_code and user.role in ('teacher', 'admin'):
+            try:
+                from app.services.referral_service import ReferralService
+                if ReferralService.is_founding_coupon(ref_code):
+                    applied, msg = ReferralService.apply_founding_coupon(user)
+                    flash(msg, 'success' if applied else 'info')
+                else:
+                    ref = ReferralService.link_teacher_referral(user, ref_code)
+                    if ref:
+                        flash("✓ Referral code linked! You will receive 50% off for your first 3 billing cycles.", 'success')
+                    else:
+                        flash("Referral code was not found or already applied.", 'info')
+            except Exception as ref_err:
+                log.warning("referral_code accept during login failed: %s", ref_err)
     except Exception as e:
         log.error(f"Login session creation failed for user {user.id}: {e}")
         flash('Login failed due to a server error. Please try again.', 'error')
@@ -1417,6 +1451,18 @@ def onboarding():
                 current_user.institute_admin_of = inst.id
             except Exception as inst_err:
                 log.warning("Institute creation during onboarding: %s", inst_err)
+
+        # Handle Referral / Offer Code
+        referral_code = request.form.get('referral_code', '').strip()
+        if referral_code:
+            try:
+                from app.services.referral_service import ReferralService
+                if ReferralService.is_founding_coupon(referral_code):
+                    ReferralService.apply_founding_coupon(current_user)
+                else:
+                    ReferralService.link_teacher_referral(current_user, referral_code)
+            except Exception as ref_err:
+                log.warning("Referral code application in onboarding failed: %s", ref_err)
 
         current_user.has_completed_profile_onboarding = True
 

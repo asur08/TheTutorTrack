@@ -72,14 +72,18 @@ def update_profile():
     if request.is_json or request.headers.get('Accept') == 'application/json':
         data = request.get_json() or {}
         display_name = data.get('display_name', '').strip()
+        institute_name = data.get('institute_name', '').strip()
         email = data.get('email', '').strip()
         upi_id = data.get('upi_id', '').strip()
         phone_number = data.get('phone_number', '').strip()
+        referral_code = data.get('referral_code', '').strip()
     else:
         display_name = request.form.get('display_name', '').strip()
+        institute_name = request.form.get('institute_name', '').strip()
         email = request.form.get('email', '').strip()
         upi_id = request.form.get('upi_id', '').strip()
         phone_number = request.form.get('phone_number', '').strip()
+        referral_code = request.form.get('referral_code', '').strip()
 
     from app.models.user import User
     import re
@@ -106,8 +110,42 @@ def update_profile():
     if display_name:
         current_user.display_name = display_name
 
+    # Update institute name
+    if institute_name:
+        current_user.institute_name = institute_name
+        if not getattr(current_user, 'institute_admin_of', None) and current_user.role in ('teacher', 'admin'):
+            try:
+                from app.services import InstituteService
+                inst = InstituteService.create_institute(
+                    name=institute_name,
+                    admin_user_id=current_user.id
+                )
+                current_user.primary_institute_id = inst.id
+                current_user.institute_admin_of = inst.id
+            except Exception as inst_err:
+                current_app.logger.warning("Institute creation during profile update: %s", inst_err)
+
     # Update UPI ID
     current_user.upi_id = upi_id if upi_id else None
+
+    # Handle Referral / Offer Code
+    promo_message = None
+    if referral_code and current_user.role in ('teacher', 'admin'):
+        try:
+            from app.services.referral_service import ReferralService
+            if ReferralService.is_founding_coupon(referral_code):
+                applied, msg = ReferralService.apply_founding_coupon(current_user)
+                promo_message = msg
+            else:
+                ref = ReferralService.link_teacher_referral(current_user, referral_code)
+                if ref:
+                    promo_message = "✓ Referral code linked! You will receive 50% off for your first 3 billing cycles."
+        except Exception as ref_err:
+            current_app.logger.warning("Referral code application in update_profile failed: %s", ref_err)
+
+    # Mark profile onboarding completed
+    if display_name or upi_id or institute_name:
+        current_user.has_completed_profile_onboarding = True
 
     # Update Phone Number (reset verification if changed)
     if phone_number != (current_user.phone_number or ''):
@@ -136,13 +174,16 @@ def update_profile():
         if request.is_json or request.headers.get('Accept') == 'application/json':
             return jsonify({
                 'success': True,
-                'message': 'Profile updated successfully!',
+                'message': promo_message or 'Profile updated successfully!',
+                'promo_message': promo_message,
                 'user': {
                     'display_name': current_user.display_name,
+                    'institute_name': current_user.institute_name or (current_user.primary_institute.name if current_user.primary_institute else ''),
                     'username': current_user.username,
                     'upi_id': current_user.upi_id,
                     'phone_number': current_user.phone_number,
-                    'phone_verified': current_user.phone_verified
+                    'phone_verified': current_user.phone_verified,
+                    'has_completed_profile_onboarding': current_user.has_completed_profile_onboarding
                 }
             }), 200
         return redirect(url_for('pages.settings'))

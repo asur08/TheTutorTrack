@@ -1311,6 +1311,11 @@
           class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
       </div>
       <div>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Coaching Center / Institute Name</label>
+        <input type="text" name="institute_name" value="{{ current_user.institute_name or (current_user.primary_institute.name if current_user.primary_institute else '') }}" placeholder="e.g. Angle Tuition Center or Apex Academy"
+          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
+      </div>
+      <div>
         <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">UPI ID</label>
         <input type="text" name="upi_id" value="{{ current_user.upi_id or '' }}" placeholder="e.g. name@okaxis"
           class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
@@ -1460,6 +1465,120 @@
     </form>
   </div>
 </div>
+
+<!-- Teacher Onboarding Setup Pop-up Modal (Displayed automatically upon login if setup incomplete) -->
+{% if current_user.role in ('teacher', 'admin') and not current_user.has_completed_profile_onboarding %}
+<div id="onboardingProfileModal" class="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
+  <div class="bg-white rounded-3xl p-6 sm:p-8 w-full max-w-lg shadow-2xl border border-stone-200/80 max-h-[92vh] overflow-y-auto no-scrollbar relative animate-in fade-in zoom-in-95 duration-200">
+    
+    <!-- Header -->
+    <div class="text-center mb-6">
+      <div class="w-14 h-14 bg-forest/10 text-forest rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner border border-forest/15">
+        <i data-lucide="sparkles" class="w-7 h-7 text-forest"></i>
+      </div>
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-light text-forest text-[10px] font-extrabold uppercase tracking-widest mb-2 border border-forest/15">
+        <span>🎉 Welcome to TutorTrack AI</span>
+      </div>
+      <h3 class="text-2xl font-black text-slate-900 tracking-tight">Set Up Your Profile</h3>
+      <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Personalize your classroom, configure direct fee collection, and activate your account benefits.</p>
+    </div>
+
+    <!-- Form -->
+    <form id="onboardingProfileForm" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <!-- Full / Educator Name -->
+      <div>
+        <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1.5 ml-1">
+          Full / Educator Name <span class="text-rose-500">*</span>
+        </label>
+        <div class="relative">
+          <input type="text" name="display_name" id="onboarding_display_name" required
+                 value="{{ current_user.display_name or '' }}"
+                 placeholder="e.g. Dr. Ramesh Sharma"
+                 class="w-full h-11 px-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium transition-all" />
+          <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-zinc-400">
+            <i data-lucide="user" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <p class="text-[10px] text-zinc-400 mt-1 ml-1 font-medium">This is how your students and parents will see your name.</p>
+      </div>
+
+      <!-- Coaching Center / Institute Name -->
+      <div>
+        <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1.5 ml-1">
+          Coaching Center / Institute Name <span class="text-zinc-400 font-normal lowercase">(optional)</span>
+        </label>
+        <div class="relative">
+          <input type="text" name="institute_name" id="onboarding_institute_name"
+                 value="{{ current_user.institute_name or (current_user.primary_institute.name if current_user.primary_institute else '') }}"
+                 placeholder="e.g. Angle Tuition Center or Apex Academy"
+                 class="w-full h-11 px-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium transition-all" />
+          <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-zinc-400">
+            <i data-lucide="building" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <p class="text-[10px] text-zinc-400 mt-1 ml-1 font-medium">Centralize classrooms, invite assistant tutors, and brand reports.</p>
+      </div>
+
+      <!-- UPI ID for Fee Collection -->
+      <div>
+        <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1.5 ml-1">
+          UPI ID for Fee Collection <span class="text-zinc-400 font-normal lowercase">(optional)</span>
+        </label>
+        <div class="relative">
+          <input type="text" name="upi_id" id="onboarding_upi_id"
+                 value="{{ current_user.upi_id or '' }}"
+                 placeholder="e.g. yourname@okhdfcbank"
+                 class="w-full h-11 px-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 font-mono text-sm font-medium transition-all" />
+          <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-zinc-400">
+            <i data-lucide="credit-card" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <p class="text-[10px] text-zinc-400 mt-1 ml-1 font-medium">Parents settle monthly tuition fees directly to your personal UPI.</p>
+      </div>
+
+      <!-- Referral or Promo Code -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5 ml-1">
+          <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest">
+            Referral or Offer Code <span class="text-zinc-400 font-normal lowercase">(e.g. WELCOME2027)</span>
+          </label>
+          {% if request.args.get('ref') or request.args.get('coupon') or request.args.get('code') %}
+          <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
+            Offer Detected
+          </span>
+          {% endif %}
+        </div>
+        <div class="relative">
+          <input type="text" name="referral_code" id="onboarding_referral_code"
+                 value="{{ request.args.get('ref') or request.args.get('coupon') or request.args.get('code') or '' }}"
+                 placeholder="e.g. WELCOME2027 or TCH-XXXX"
+                 class="w-full h-11 px-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 uppercase font-mono text-sm font-medium transition-all" />
+          <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-zinc-400">
+            <i data-lucide="tag" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <p class="text-[10px] text-emerald-700 font-medium mt-1 ml-1">Enter <span class="font-bold">WELCOME2027</span> to activate complimentary Founding Educator Pro access through March 2027.</p>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="pt-2 space-y-2">
+        <button type="submit" id="btn-save-onboarding"
+                class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-extrabold text-sm rounded-xl shadow-lg shadow-primary/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+          <span>Complete Setup & Launch</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+
+        <button type="button" id="btn-skip-onboarding"
+                class="w-full py-2.5 text-xs font-bold text-zinc-400 hover:text-zinc-600 transition-colors text-center">
+          Skip for now (configure in Settings anytime)
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
 {% endif %}
 
 <script nonce="{{ csp_nonce() }}">
@@ -1710,6 +1829,83 @@
         } finally {
           submitBtn.disabled = false;
           submitBtn.textContent = origText;
+        }
+      });
+    }
+
+    // ── Teacher Onboarding Pop-up Form AJAX Submit ──────────────────────
+    const onboardingProfileModal = document.getElementById('onboardingProfileModal');
+    const onboardingProfileForm = document.getElementById('onboardingProfileForm');
+    const btnSkipOnboarding = document.getElementById('btn-skip-onboarding');
+
+    if (btnSkipOnboarding && onboardingProfileModal) {
+      btnSkipOnboarding.addEventListener('click', () => {
+        onboardingProfileModal.classList.add('hidden');
+      });
+    }
+
+    if (onboardingProfileForm && onboardingProfileModal) {
+      onboardingProfileForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById('btn-save-onboarding');
+        const origContent = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="inline-block animate-spin mr-2">⏳</span><span>Saving Profile...</span>';
+
+        const formData = new FormData(onboardingProfileForm);
+        const postData = {};
+        formData.forEach((val, key) => { postData[key] = val; });
+
+        try {
+          const response = await fetch('/settings/update-profile', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify(postData)
+          });
+          const data = await response.json();
+          if (response.ok && data.success) {
+            // Tactile win celebration
+            if (typeof window.fireConfetti === 'function') window.fireConfetti();
+            if (typeof window.playWinChime === 'function') window.playWinChime();
+            if (typeof window.showToast === 'function') {
+              window.showToast(data.message || 'Profile setup complete! Welcome to TutorTrack.');
+            }
+
+            // Dynamically update UI
+            const displayNameSpan = document.getElementById('nav-display-name-span');
+            if (displayNameSpan && data.user.display_name) {
+              displayNameSpan.textContent = data.user.display_name;
+            }
+            const dropDisplayName = document.getElementById('dropdown-display-name');
+            if (dropDisplayName && data.user.display_name) {
+              dropDisplayName.textContent = data.user.display_name;
+            }
+            const dropUpi = document.getElementById('dropdown-upi');
+            if (dropUpi && data.user.upi_id) {
+              dropUpi.textContent = data.user.upi_id;
+            }
+
+            // Close onboarding modal
+            onboardingProfileModal.classList.add('hidden');
+          } else {
+            if (typeof window.showToast === 'function') {
+              window.showToast(data.error || 'Failed to save profile.', 'error');
+            } else {
+              alert(data.error || 'Failed to save profile.');
+            }
+          }
+        } catch (err) {
+          console.error('Onboarding profile submit error:', err);
+          if (typeof window.showToast === 'function') {
+            window.showToast('Network error while saving profile.', 'error');
+          }
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = origContent;
         }
       });
     }

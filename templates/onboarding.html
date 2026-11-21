@@ -125,8 +125,17 @@
       <!-- UPI ID -->
       <div>
         <label class="label-dim">UPI ID for Fee Collection (Optional)</label>
-        <input type="text" name="upi_id" class="input-dark font-medium" placeholder="e.g. name@upi" 
+        <input type="text" name="upi_id" class="input-dark font-medium font-mono" placeholder="e.g. yourname@okhdfcbank" 
                value="{% if current_user.upi_id %}{{ current_user.upi_id }}{% endif %}"/>
+        <p class="text-[10px] text-slate-400 mt-1 font-medium ml-1">Parents pay tuition directly to your personal UPI ID.</p>
+      </div>
+
+      <!-- Referral or Offer Code -->
+      <div>
+        <label class="label-dim">Referral or Offer Code (Optional)</label>
+        <input type="text" name="referral_code" class="input-dark font-medium font-mono uppercase" placeholder="e.g. WELCOME2027" 
+               value="{{ request.args.get('ref') or request.args.get('coupon') or request.args.get('code') or '' }}"/>
+        <p class="text-[10px] text-emerald-600 mt-1 font-semibold ml-1">Use code WELCOME2027 for complimentary Founding Educator Pro access.</p>
       </div>
       
       <!-- Submit -->
