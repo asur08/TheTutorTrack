@@ -617,7 +617,7 @@
       </div>
 
       <!-- Bento Grid Cards for Referral Program -->
-      <div class="grid lg:grid-cols-3 gap-8 mb-12">
+      <div class="grid lg:grid-cols-3 gap-8">
         <!-- Card 1 -->
         <div class="liquid-glass-card rounded-3xl p-8 lg:p-10 flex flex-col justify-between js-reveal-up border border-forest/15 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 transition-all group">
           <div>
@@ -672,115 +672,6 @@
           <div class="mt-8 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs font-bold text-slate-700">
             <i data-lucide="check-circle-2" class="w-4 h-4 text-primary"></i>
             <span>Up to 6 free months every year</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- High-Impact Referral Showcase Banner -->
-      <div class="relative rounded-[2.5rem] p-8 sm:p-10 lg:p-14 overflow-hidden border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 shadow-2xl shadow-slate-950/40 js-reveal-up">
-        <!-- Ambient radial glow accents -->
-        <div class="absolute -top-32 -right-32 w-96 h-96 bg-primary/25 rounded-full blur-[120px] pointer-events-none"></div>
-        <div class="absolute -bottom-32 -left-32 w-80 h-80 bg-amber-500/15 rounded-full blur-[110px] pointer-events-none"></div>
-        <!-- Subtle tech grid pattern overlay -->
-        <div class="absolute inset-0 bg-[linear-gradient(to_right,#ffffff08_1px,transparent_1px),linear-gradient(to_bottom,#ffffff08_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none opacity-40"></div>
-
-        <div class="relative z-10 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <!-- Left Column: Copy & Actions (7 cols) -->
-          <div class="lg:col-span-7 flex flex-col justify-between space-y-6 text-left">
-            <div class="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-orange-500/15 border border-orange-500/30 text-amber-300 text-xs font-bold tracking-wide uppercase shadow-inner">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
-              <span>Teacher Referral Rewards</span>
-            </div>
-
-            <div>
-              <h3 class="text-3xl sm:text-4xl lg:text-[2.75rem] font-black text-white tracking-tight leading-[1.15] mb-4">
-                Ready to invite fellow educators?
-                <span class="block text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-amber-300 to-yellow-200 mt-1">
-                  Teach together with zero software costs.
-                </span>
-              </h3>
-              <p class="text-slate-300 text-base sm:text-lg leading-relaxed max-w-xl font-normal">
-                Create your teacher account or sign in to grab your personalized referral link. Share directly on WhatsApp — your colleagues save 50%, while you stack up to 6 months of Pro free every year.
-              </p>
-            </div>
-
-            <!-- Action buttons -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1">
-              <a href="/signup?role=teacher" class="group inline-flex items-center justify-center gap-2.5 px-7 py-3.5 bg-gradient-to-r from-primary to-orange-500 hover:from-primary-dark hover:to-orange-600 text-white font-bold rounded-xl text-sm transition-all shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 hover:-translate-y-0.5 no-underline text-center">
-                <span>Get Your Referral Code</span>
-                <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
-              </a>
-              <a href="/login?tab=teacher" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-white/10 hover:bg-white/15 text-white border border-white/20 hover:border-white/30 font-bold rounded-xl text-sm transition-all backdrop-blur-sm no-underline text-center">
-                <span>Teacher Sign In</span>
-              </a>
-            </div>
-
-            <!-- Trust micro-chips -->
-            <div class="flex flex-wrap items-center gap-y-2 gap-x-6 pt-4 border-t border-white/10 text-xs font-medium text-slate-400">
-              <span class="inline-flex items-center gap-1.5">
-                <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i> Instant WhatsApp Dispatch
-              </span>
-              <span class="inline-flex items-center gap-1.5">
-                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> Automated Credit Engine
-              </span>
-              <span class="inline-flex items-center gap-1.5">
-                <i data-lucide="gift" class="w-4 h-4 text-orange-400"></i> Up to 6 Free Months/Year
-              </span>
-            </div>
-          </div>
-
-          <!-- Right Column: Interactive WhatsApp & Share Preview Card (5 cols) -->
-          <div class="lg:col-span-5 w-full">
-            <div class="relative rounded-2xl bg-slate-900/90 border border-white/10 p-5 sm:p-6 shadow-2xl backdrop-blur-2xl space-y-4">
-              <!-- Preview Card Header -->
-              <div class="flex items-center justify-between pb-3.5 border-b border-white/10">
-                <div class="flex items-center gap-3">
-                  <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                    <i data-lucide="message-circle" class="w-5 h-5"></i>
-                  </div>
-                  <div>
-                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Share Card Preview</div>
-                    <div class="text-sm font-bold text-white">Instant WhatsApp Invitation</div>
-                  </div>
-                </div>
-                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  Ready to Dispatch
-                </div>
-              </div>
-
-              <!-- Mock WhatsApp Message Bubble -->
-              <div class="rounded-xl bg-slate-800/80 border border-slate-700/60 p-4 space-y-3">
-                <p class="text-xs text-slate-200 leading-relaxed font-sans">
-                  "Hey! I've been using <strong class="text-white font-semibold">TutorTrack AI</strong> to handle batch attendance, auto-track fees, and send AI reports to parents. Use my invite link to get <span class="text-amber-300 font-bold">50% off for 3 months</span>:"
-                </p>
-
-                <!-- Link preview snippet -->
-                <div class="bg-slate-950/90 border border-slate-700/80 rounded-lg p-2.5 flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 overflow-hidden">
-                    <i data-lucide="link-2" class="w-4 h-4 text-primary shrink-0"></i>
-                    <span class="text-xs font-mono text-slate-300 truncate">tutortrack.ai/signup?ref=TCH-9284</span>
-                  </div>
-                  <span class="px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 text-[10px] font-bold shrink-0 border border-orange-500/30">
-                    50% OFF
-                  </span>
-                </div>
-              </div>
-
-              <!-- Dual Reward Bento Chips -->
-              <div class="grid grid-cols-2 gap-3 pt-1">
-                <div class="bg-white/5 border border-white/10 rounded-xl p-3 text-center">
-                  <span class="text-[10px] font-bold tracking-wider uppercase text-slate-400 block mb-1">Colleague Saves</span>
-                  <span class="text-lg font-black text-emerald-400 block leading-tight">50% OFF</span>
-                  <span class="text-[10px] text-slate-400">Guaranteed 3 cycles</span>
-                </div>
-                <div class="bg-white/5 border border-white/10 rounded-xl p-3 text-center">
-                  <span class="text-[10px] font-bold tracking-wider uppercase text-slate-400 block mb-1">You Earn</span>
-                  <span class="text-lg font-black text-amber-400 block leading-tight">1 Mo FREE</span>
-                  <span class="text-[10px] text-slate-400">Stack up to 6 months</span>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
