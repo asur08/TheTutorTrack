@@ -134,3 +134,49 @@ def test_change_password_route(client, app):
     })
     assert r.status_code == 200
     assert r.get_json()['success'] is True
+
+
+def test_onboarding_modal_fields_update(client, app):
+    """Test saving Name, Institute Name, UPI, and Offer Code via /settings/update-profile."""
+    with app.app_context():
+        user = application.User(
+            username='onboarding_modal@example.com',
+            password_hash=generate_password_hash('Password123!'),
+            role='teacher',
+            is_verified=True,
+            is_approved=True,
+            has_completed_profile_onboarding=False
+        )
+        application.db.session.add(user)
+        application.db.session.commit()
+        user_id = user.id
+
+    with client.session_transaction() as sess:
+        sess['_user_id'] = str(user_id)
+        sess['_fresh'] = True
+
+    # Submit the exact fields presented in the post-login onboarding pop-up box
+    r = client.post('/settings/update-profile', json={
+        'display_name': 'Dr. Ramesh Sharma',
+        'institute_name': 'Angle Academy',
+        'upi_id': 'ramesh@okhdfcbank',
+        'referral_code': 'WELCOME2027'
+    })
+
+    assert r.status_code == 200
+    data = r.get_json()
+    assert data['success'] is True
+    assert data['user']['display_name'] == 'Dr. Ramesh Sharma'
+    assert data['user']['institute_name'] == 'Angle Academy'
+    assert data['user']['upi_id'] == 'ramesh@okhdfcbank'
+    assert data['user']['has_completed_profile_onboarding'] is True
+
+    # Verify database state
+    with app.app_context():
+        u = application.db.session.get(application.User, user_id)
+        assert u.display_name == 'Dr. Ramesh Sharma'
+        assert u.institute_name == 'Angle Academy'
+        assert u.upi_id == 'ramesh@okhdfcbank'
+        assert u.has_completed_profile_onboarding is True
+        assert u.referred_by == 'WELCOME2027'
+        assert u.plan_type == 'pro'
