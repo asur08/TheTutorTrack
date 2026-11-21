@@ -146,26 +146,6 @@
       </div>
       {% endif %}
     </div>
-            <div>
-              <p class="text-body-sm font-semibold text-on-background">{{ record.student_user.username }}</p>
-              <p class="text-label-sm text-secondary">Class {{ record.course.grade_level }} {{ record.course.subject }} · {{ record.month_year }} · ₹{{ record.amount_due }}</p>
-            </div>
-          </div>
-          <form action="{{ url_for('teacher_api.confirm_payment', ledger_id=record.id) }}" method="POST" class="w-full sm:w-auto">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="w-full sm:w-auto px-4 py-2 bg-cta text-white rounded-xl text-label-md hover:bg-cta-dark transition-colors">
-              Confirm Payment
-            </button>
-          </form>
-        </div>
-        {% endfor %}
-      </div>
-      {% else %}
-      <div class="text-center py-12 text-secondary">
-        <p class="text-body-sm">No payments awaiting verification.</p>
-      </div>
-      {% endif %}
-    </div>
 
     <!-- Fee Roster Tab -->
     <div id="roster" class="ledger-tab-content hidden p-6">

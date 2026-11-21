@@ -20,6 +20,7 @@ def _login_as(client, user):
 def test_webhook_signature_bypass_gracefully_handles_missing_secret(client, db, monkeypatch):
     """Gupshup webhook signature check must handle missing secret gracefully without raising ValueError."""
     monkeypatch.setenv("GUPSHUP_WEBHOOK_SECRET", "")
+    monkeypatch.setenv("META_APP_SECRET", "")
 
     from blueprints.whatsapp_api import _verify_gupshup_signature
     assert _verify_gupshup_signature(b"test_payload") is True
