@@ -232,6 +232,30 @@ def delete_student_from_roster(student_id):
         return redirect(url_for('dashboard'))
 
 
+@bp.route('/teacher/student/<int:student_id>/toggle_fee', methods=['POST'])
+@login_required
+def toggle_fee(student_id):
+    if current_user.role != 'teacher':
+        if request.is_json:
+            return jsonify({'success': False, 'message': 'Permission denied.'}), 403
+        flash('Permission denied.', 'error')
+        return redirect(url_for('teacher.teacher_dashboard'))
+
+    from app.models.student import Student
+    student = Student.query.get_or_404(student_id)
+    if not DataScopingService.has_resource_access(current_user, CourseClass, student.course_id):
+        abort(403)
+
+    student.fee_status = not bool(student.fee_status)
+    if not safe_commit():
+        flash("Failed to update fee status.", "error")
+    else:
+        status_label = "Paid" if student.fee_status else "Pending"
+        flash(f"Updated fee status for {student.name} to {status_label}.", "success")
+
+    return redirect(request.referrer or url_for('teacher.student_records'))
+
+
 @bp.route('/api/teacher/assign_roster_student', methods=['POST'])
 @login_required
 def assign_roster_student():

@@ -44,7 +44,7 @@
 
     <!-- Join Class Card -->
     <div class="w-full bg-white rounded-xl p-8 stripe-shadow mb-6">
-      <form action="{{ url_for('join_class') }}" method="POST">
+      <form action="{{ url_for('student.claim_student') }}" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="flex flex-col gap-4">
           <div class="flex flex-col gap-2 text-left">
@@ -337,7 +337,7 @@
 
     <!-- Create Post Form -->
     <div class="mb-6 bg-surface-container-low p-4 rounded-xl border border-outline-variant">
-      <form action="{{ url_for('submit_post') }}" method="POST">
+      <form action="#" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="flex flex-col gap-3">
           <label class="text-label-sm font-semibold text-secondary uppercase tracking-widest">Share with your batchmates</label>
