@@ -466,6 +466,7 @@ def run_schema_guards(app):
         _ensure_profile_onboarding_columns(app)
         _ensure_homework_extension_columns(app)
         _ensure_referral_schema(app)
+        _ensure_fee_ledger_reconciliation_columns(app)
 
 
 def _ensure_referral_schema(app):
@@ -589,3 +590,42 @@ def _ensure_student_user_id_and_session_token(app):
                     app.logger.error("[schema-guard] Failed to add users.session_token: %s", ddl_err)
     except Exception as e:
         app.logger.error("[schema-guard] Skipped student_user_id / session_token guard: %s", e)
+
+
+def _ensure_fee_ledger_reconciliation_columns(app):
+    """Idempotent runtime guard: ensure `student_profile_id`, `paid_at`, `payment_method`, `transaction_ref` on `fee_ledger`."""
+    try:
+        from sqlalchemy import inspect, text
+        insp = inspect(db.engine)
+        existing_tables = set(insp.get_table_names())
+        dialect = db.engine.dialect.name
+
+        if 'fee_ledger' in existing_tables:
+            cols = {c['name'] for c in insp.get_columns('fee_ledger')}
+            with db.engine.begin() as conn:
+                if 'student_profile_id' not in cols:
+                    if dialect == 'postgresql':
+                        conn.execute(text("ALTER TABLE fee_ledger ADD COLUMN IF NOT EXISTS student_profile_id INTEGER REFERENCES student_profiles(id) ON DELETE CASCADE"))
+                    else:
+                        conn.execute(text("ALTER TABLE fee_ledger ADD COLUMN student_profile_id INTEGER REFERENCES student_profiles(id) ON DELETE CASCADE"))
+                    app.logger.warning("[schema-guard] Added missing column fee_ledger.student_profile_id.")
+                if 'paid_at' not in cols:
+                    if dialect == 'postgresql':
+                        conn.execute(text("ALTER TABLE fee_ledger ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP"))
+                    else:
+                        conn.execute(text("ALTER TABLE fee_ledger ADD COLUMN paid_at TIMESTAMP"))
+                    app.logger.warning("[schema-guard] Added missing column fee_ledger.paid_at.")
+                if 'payment_method' not in cols:
+                    if dialect == 'postgresql':
+                        conn.execute(text("ALTER TABLE fee_ledger ADD COLUMN IF NOT EXISTS payment_method VARCHAR(30)"))
+                    else:
+                        conn.execute(text("ALTER TABLE fee_ledger ADD COLUMN payment_method VARCHAR(30)"))
+                    app.logger.warning("[schema-guard] Added missing column fee_ledger.payment_method.")
+                if 'transaction_ref' not in cols:
+                    if dialect == 'postgresql':
+                        conn.execute(text("ALTER TABLE fee_ledger ADD COLUMN IF NOT EXISTS transaction_ref VARCHAR(100)"))
+                    else:
+                        conn.execute(text("ALTER TABLE fee_ledger ADD COLUMN transaction_ref VARCHAR(100)"))
+                    app.logger.warning("[schema-guard] Added missing column fee_ledger.transaction_ref.")
+    except Exception as e:
+        app.logger.error("[schema-guard] Skipped fee_ledger reconciliation columns check: %s", e)

@@ -530,3 +530,106 @@ def dispatch_monthly_reports_internal():
                         "message": "no students for this teacher"})
     return jsonify({"success": True, "dispatched": result["dispatched"],
                     "remaining": result["remaining"]})
+
+
+# ---------------------------------------------------------------------------
+# Workflow 15 — Send Plan Invoice via WhatsApp
+# ---------------------------------------------------------------------------
+
+@n8n_internal_bp.route("/send-invoice-whatsapp", methods=["POST"])
+@_require_internal_token
+def send_invoice_whatsapp():
+    """
+    Receives an invoice dispatch request from n8n Workflow 15 and sends the
+    official tax invoice PDF to the teacher via Meta WhatsApp Cloud API (or Gupshup fallback).
+
+    Expected JSON body:
+      - teacher_phone: str (required, e.g. "+919876543210")
+      - teacher_name: str (optional)
+      - plan_title: str (optional, e.g. "Pro Lite")
+      - amount_inr: float | str (optional)
+      - invoice_number: str (optional, e.g. "INV/2026/00001")
+      - pdf_url: str (optional, public/direct download link to PDF)
+      - media_id: str (optional, pre-uploaded Meta Cloud API media id)
+      - payment_id: str (optional, e.g. "pay_XXXXX")
+    """
+    from app.services.whatsapp_service import whatsapp_service
+
+    data = request.get_json(silent=True) or {}
+    teacher_phone = (data.get("teacher_phone") or "").strip()
+    if not teacher_phone:
+        return jsonify({"success": False, "message": "teacher_phone required"}), 400
+
+    teacher_name = data.get("teacher_name") or "Teacher"
+    plan_title = data.get("plan_title") or "Subscription"
+    invoice_number = data.get("invoice_number") or "Invoice"
+    pdf_url = (data.get("pdf_url") or data.get("document_url") or "").strip()
+    media_id = (data.get("media_id") or "").strip()
+    payment_id = (data.get("payment_id") or "").strip()
+
+    try:
+        amount_inr = float(data.get("amount_inr") or 0.0)
+    except (ValueError, TypeError):
+        amount_inr = 0.0
+
+    if not pdf_url and not media_id:
+        return jsonify({"success": False, "message": "Either pdf_url or media_id is required"}), 400
+
+    try:
+        if media_id:
+            caption = (
+                f"🧾 *TutorTrack AI — Subscription Invoice*\n\n"
+                f"Hi {teacher_name}, thank you for your payment!\n\n"
+                f"• Plan: {plan_title}\n"
+                f"• Invoice No: {invoice_number}\n"
+                f"• Amount Paid: ₹{amount_inr:.2f}\n"
+            )
+            if payment_id:
+                caption += f"• Payment ID: {payment_id}\n"
+            caption += "\nYour official tax invoice PDF from Odoo is attached above."
+
+            safe_invoice_name = invoice_number.replace("/", "_").replace(" ", "_")
+            filename = f"Invoice_{safe_invoice_name}.pdf"
+
+            success = whatsapp_service.send_meta_document_media_id(
+                to_number=teacher_phone,
+                media_id=media_id,
+                filename=filename,
+                caption=caption,
+            )
+        else:
+            success = whatsapp_service.send_invoice_document(
+                to_number=teacher_phone,
+                document_url=pdf_url,
+                invoice_number=invoice_number,
+                teacher_name=teacher_name,
+                plan_title=plan_title,
+                amount_inr=amount_inr,
+                payment_id=payment_id,
+            )
+
+        if success:
+            logger.info(
+                "n8n /send-invoice-whatsapp: Successfully dispatched invoice %s to %s",
+                invoice_number,
+                whatsapp_service.clean_phone(teacher_phone),
+            )
+            return jsonify({
+                "success": True,
+                "message": "Invoice sent via WhatsApp",
+                "invoice_number": invoice_number,
+            }), 200
+        else:
+            logger.warning(
+                "n8n /send-invoice-whatsapp: Failed sending invoice %s to %s",
+                invoice_number,
+                teacher_phone,
+            )
+            return jsonify({
+                "success": False,
+                "message": "Failed to send invoice via WhatsApp provider",
+            }), 502
+
+    except Exception as exc:
+        logger.exception("n8n /send-invoice-whatsapp exception: %s", exc)
+        return jsonify({"success": False, "message": str(exc)}), 500

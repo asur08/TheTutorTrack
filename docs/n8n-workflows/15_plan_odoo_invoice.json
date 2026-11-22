@@ -1,5 +1,5 @@
 {
-  "name": "15 — Plan Purchase Odoo Invoice & Email",
+  "name": "15 — Plan Purchase Odoo Invoice, Email & WhatsApp",
   "nodes": [
     {
       "parameters": {
@@ -259,7 +259,7 @@
     },
     {
       "parameters": {
-        "url": "=https://REPLACE_WITH_ODOO_DOMAIN/report/pdf/account.report_invoice/{{ $('Odoo — Create Invoice (account.move)').item.json.id }}",
+        "url": "=https://the-tutor-track.odoo.com/report/pdf/account.report_invoice/{{ $('Odoo — Create Invoice (account.move)').item.json.id }}",
         "responseFormat": "file",
         "outputPropertyName": "data",
         "options": {
@@ -288,13 +288,115 @@
       "name": "Send Invoice Email to Teacher",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [2220, 420],
+      "position": [2260, 320],
       "credentials": {
         "smtp": {
           "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
           "name": "SMTP — replace with your credential"
         }
       }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-has-phone",
+              "leftValue": "={{ $('Extract Plan & Teacher Data').item.json.teacher_phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-15-12",
+      "name": "Has WhatsApp Phone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2260, 520]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v22.0/{{ $env.META_PHONE_NUMBER_ID || $env.PHONE_NUMBER_ID }}/media",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.META_ACCESS_TOKEN || $env.WHATSAPP_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "messaging_product",
+              "value": "whatsapp"
+            },
+            {
+              "name": "type",
+              "value": "application/pdf"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "node-15-13",
+      "name": "Meta Cloud API — Upload Invoice PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [2500, 520],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v22.0/{{ $env.META_PHONE_NUMBER_ID || $env.PHONE_NUMBER_ID }}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.META_ACCESS_TOKEN || $env.WHATSAPP_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"recipient_type\": \"individual\",\n  \"to\": \"{{ $('Extract Plan & Teacher Data').item.json.teacher_phone.replace(/[^0-9]/g, '') }}\",\n  \"type\": \"document\",\n  \"document\": {\n    \"id\": \"{{ $json.id }}\",\n    \"filename\": \"Invoice_{{ ($('Odoo — Create Invoice (account.move)').item.json.name || 'TutorTrack').replace(/[/ ]/g, '_') }}.pdf\",\n    \"caption\": \"🧾 *TutorTrack AI — Subscription Invoice*\\n\\nHi {{ $('Extract Plan & Teacher Data').item.json.teacher_name }},\\nThank you for subscribing to TutorTrack {{ $('Extract Plan & Teacher Data').item.json.plan_title }}!\\n\\n• Plan: {{ $('Extract Plan & Teacher Data').item.json.plan_title }}\\n• Billing: {{ $('Extract Plan & Teacher Data').item.json.billing_cycle }}\\n• Amount: ₹{{ $('Extract Plan & Teacher Data').item.json.amount_inr }}\\n• Payment ID: {{ $('Extract Plan & Teacher Data').item.json.payment_id }}\\n\\nYour official tax invoice PDF from Odoo is attached above.\"\n  }\n}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "node-15-14",
+      "name": "Meta Cloud API — Send WhatsApp Invoice",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [2740, 520],
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -403,6 +505,33 @@
         [
           {
             "node": "Send Invoice Email to Teacher",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has WhatsApp Phone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has WhatsApp Phone?": {
+      "main": [
+        [
+          {
+            "node": "Meta Cloud API — Upload Invoice PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta Cloud API — Upload Invoice PDF": {
+      "main": [
+        [
+          {
+            "node": "Meta Cloud API — Send WhatsApp Invoice",
             "type": "main",
             "index": 0
           }

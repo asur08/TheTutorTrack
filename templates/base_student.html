@@ -10,24 +10,6 @@
 <style nonce="{{ csp_nonce() }}">
 body { font-family: 'Inter', sans-serif; background-color: #ffffff; }
 .stripe-shadow { box-shadow: 0 2px 5px -1px rgba(50,50,93,0.05), 0 1px 3px -1px rgba(0,0,0,0.03); }
-
-.navbar-logo {
-  height: 3.75rem; /* mobile ~60px (50% up from 2.5rem) */
-  width: auto;
-  object-fit: contain;
-  filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.1));
-  flex-shrink: 0;
-  transition: transform 0.3s ease;
-  transform: scale(1.875);
-  transform-origin: left center;
-}
-@media (min-width: 768px) {
-  .navbar-logo {
-    height: 6rem; /* md: ~96px (50% up from 4rem) */
-    transform: scale(2.25);
-  }
-}
-.navbar-logo:hover { transform: scale(2.4); }
 </style>
 {# PostHog behavior tracking disabled for student data privacy compliance under DPDP Act 2023 #}
 {% block extra_head %}{% endblock %}
@@ -36,7 +18,10 @@ body { font-family: 'Inter', sans-serif; background-color: #ffffff; }
 <body class="bg-background text-on-surface">
 
 <!-- Topbar -->
-<header class="bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md flex justify-end items-center h-14 px-6 w-full sticky top-0 z-50 border-b border-zinc-200">
+<header class="bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md flex justify-between items-center h-16 px-6 w-full sticky top-0 z-50 border-b border-zinc-200">
+  <a href="/" class="flex items-center gap-2 hover:opacity-90 transition-opacity">
+    <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack AI" class="h-9 w-auto object-contain">
+  </a>
   <div class="flex items-center gap-3">
     {% block topbar_actions %}{% endblock %}
     {% if current_user.is_authenticated and (current_user.role != 'student' or current_user.is_student_linked) %}
@@ -54,8 +39,6 @@ body { font-family: 'Inter', sans-serif; background-color: #ffffff; }
     {% endif %}
   </div>
 </header>
-
-<div class="h-[100px]"></div>
 
 <!-- Flash messages -->
 {% with messages = get_flashed_messages(with_categories=true) %}
@@ -75,13 +58,7 @@ body { font-family: 'Inter', sans-serif; background-color: #ffffff; }
 {% endwith %}
 
 <!-- Content -->
-{% block content %}
-<div class="px-6 pt-6">
-  <a href="/">
-    <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack Logo" class="navbar-logo">
-  </a>
-</div>
-{% endblock %}
+{% block content %}{% endblock %}
 
 {% block after_main %}{% endblock %}
 {% block extra_scripts %}{% endblock %}

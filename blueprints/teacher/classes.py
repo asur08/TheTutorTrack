@@ -283,12 +283,22 @@ def view_course(course_id):
         if current_user.trial_ends_at < now:
             is_trial_expired = True
 
+    fee_month = request.args.get('fee_month')
+    fee_data = None
+    if current_user.role == 'teacher':
+        from services.class_fee_service import get_classroom_fee_reconciliation
+        fee_data = get_classroom_fee_reconciliation(
+            course=course,
+            month_year=fee_month,
+            batch_id=active_batch.id if active_batch else None
+        )
+
     return render_template('course.html', course=course, students=students,
                            pending_topics=pending_topics, covered_topics=covered_topics,
                            class_average=class_average, top_performers=top_performers,
                            needs_support=needs_support, current_date=current_date,
                            is_trial_expired=is_trial_expired, active_batch=active_batch,
-                           rendered_batches=rendered_batches)
+                           rendered_batches=rendered_batches, fee_data=fee_data)
 
 
 @bp.route('/course/<int:course_id>/add_topic', methods=['POST'])
@@ -447,3 +457,96 @@ def delete_class(class_id):
         flash('Class not found or access denied.', 'error')
 
     return redirect(url_for('teacher.my_classes'))
+
+
+# ---------------------------------------------------------------------------
+# Classroom In-Classroom Fee Reconciliation Routes
+# ---------------------------------------------------------------------------
+
+@bp.route('/course/<int:course_id>/fees/raise-request', methods=['POST'])
+@login_required
+def raise_classroom_fees(course_id):
+    if current_user.role != 'teacher':
+        return jsonify({"error": "Unauthorized"}), 403
+
+    course = CourseClass.query.get_or_404(course_id)
+    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+        flash('Unauthorized access to class.', 'error')
+        return redirect(url_for('teacher.view_course', course_id=course_id))
+
+    month_year = request.form.get('month_year', '').strip()
+    amount_raw = request.form.get('monthly_fee', '').strip()
+    amount_override = int(amount_raw) if amount_raw.isdigit() else None
+
+    # Update course default monthly_fee if provided
+    if amount_override is not None and amount_override > 0:
+        course.monthly_fee = amount_override
+        db.session.flush()
+
+    from services.class_fee_service import raise_classroom_fee_request
+    result = raise_classroom_fee_request(
+        course=course,
+        teacher=current_user,
+        month_year=month_year or None,
+        amount_override=amount_override,
+        send_whatsapp=True,
+    )
+
+    flash(
+        f"Generated fee request for {result['created_count']} student(s) for {result['month_year']}. "
+        f"Dispatched {result['notified_count']} WhatsApp payment link(s) to parents.",
+        "success"
+    )
+    return redirect(url_for('teacher.view_course', course_id=course_id, fee_month=result['month_year'], tab='fees'))
+
+
+@bp.route('/course/<int:course_id>/fees/verify/<int:ledger_id>', methods=['POST'])
+@login_required
+def verify_classroom_fee(course_id, ledger_id):
+    if current_user.role != 'teacher':
+        return jsonify({"error": "Unauthorized"}), 403
+
+    course = CourseClass.query.get_or_404(course_id)
+    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+        return jsonify({"error": "Unauthorized"}), 403
+
+    action = request.form.get('action') or (request.get_json(silent=True) or {}).get('action', 'confirm')
+    payment_method = request.form.get('payment_method') or (request.get_json(silent=True) or {}).get('payment_method', 'cash')
+    transaction_ref = request.form.get('transaction_ref') or (request.get_json(silent=True) or {}).get('transaction_ref', '')
+
+    from services.class_fee_service import verify_or_record_payment
+    ok, msg = verify_or_record_payment(
+        ledger_id=ledger_id,
+        teacher=current_user,
+        action=action,
+        payment_method=payment_method,
+        transaction_ref=transaction_ref,
+    )
+
+    if request.is_json:
+        return jsonify({"success": ok, "message": msg}), (200 if ok else 400)
+
+    flash(msg, "success" if ok else "error")
+    fee_month = request.args.get('fee_month') or request.form.get('fee_month')
+    return redirect(url_for('teacher.view_course', course_id=course_id, fee_month=fee_month, tab='fees'))
+
+
+@bp.route('/course/<int:course_id>/fees/nudge/<int:ledger_id>', methods=['POST'])
+@login_required
+def nudge_classroom_fee(course_id, ledger_id):
+    if current_user.role != 'teacher':
+        return jsonify({"error": "Unauthorized"}), 403
+
+    course = CourseClass.query.get_or_404(course_id)
+    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+        return jsonify({"error": "Unauthorized"}), 403
+
+    from services.class_fee_service import nudge_student_fee
+    ok, msg = nudge_student_fee(ledger_id=ledger_id, teacher=current_user)
+
+    if request.is_json:
+        return jsonify({"success": ok, "message": msg}), (200 if ok else 400)
+
+    flash(msg, "success" if ok else "error")
+    fee_month = request.args.get('fee_month') or request.form.get('fee_month')
+    return redirect(url_for('teacher.view_course', course_id=course_id, fee_month=fee_month, tab='fees'))

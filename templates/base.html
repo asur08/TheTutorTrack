@@ -16,8 +16,6 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..700,0..1,-50..200" />
 <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
 <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
-<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css"/>
-<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css"/>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo_v7.png') }}"/>
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/logo_v7.png') }}"/>
@@ -71,86 +69,6 @@
 </script>
 {% endif %}
 {% endif %}
-<script src="https://cdn.tailwindcss.com"></script>
-<script nonce="{{ csp_nonce() }}">
-  tailwind.config = {
-    darkMode: 'class',
-    theme: {
-      extend: {
-        colors: {
-          primary: {
-            DEFAULT: '#FD550A',
-            dark: '#D64300',
-            light: '#FFF4ED',
-          },
-          mandarin: {
-            DEFAULT: '#FD550A',
-            dark: '#D64300',
-            light: '#FFF4ED',
-            50: '#FFF4ED',
-            100: '#FFE6D5',
-            200: '#FED7AA',
-            500: '#FD550A',
-            600: '#E04802',
-            700: '#D64300',
-          },
-          forest: {
-            DEFAULT: '#015D47',
-            dark: '#004232',
-            light: '#EBF6F2',
-            50: '#F2F9F6',
-            100: '#E0F1EB',
-            200: '#BCE0D3',
-            500: '#015D47',
-            600: '#014C3A',
-            700: '#004232',
-          },
-          crest: {
-            DEFAULT: '#E0F534',
-            dark: '#B2C71B',
-            light: '#FAFDDE',
-          },
-          washi: {
-            DEFAULT: '#FAF9F5',
-            surface: '#F5F2EB',
-          },
-          sumi: {
-            DEFAULT: '#16221E',
-            muted: '#4A5A54',
-          },
-          zinc: {
-            950: '#0B1310',
-          }
-        },
-        fontFamily: {
-          sans: ['"Inter"', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', '"Noto Sans"', 'sans-serif'],
-        },
-        borderRadius: {
-          '2xl': '1rem',
-          '3xl': '1.5rem',
-          '4xl': '2rem',
-        },
-        gridTemplateColumns: {
-          'bento': 'repeat(auto-fit, minmax(240px, 1fr))',
-        },
-        animation: {
-          'float': 'float 6s ease-in-out infinite',
-          'glow': 'glow 2s ease-in-out infinite',
-        },
-        keyframes: {
-          float: {
-            '0%, 100%': { transform: 'translateY(0)' },
-            '50%': { transform: 'translateY(-10px)' },
-          },
-          glow: {
-            '0%, 100%': { opacity: '0.8', transform: 'scale(1)' },
-            '50%': { opacity: '1', transform: 'scale(1.05)' },
-          }
-        }
-      }
-    }
-  }
-</script>
 <style nonce="{{ csp_nonce() }}">
   :root {
     --grid-unit: 8px;
@@ -409,14 +327,16 @@
         <!-- Expanded View (hidden by default; revealed when sidebar expands) -->
         <div id="quest-expanded-view" class="p-4" style="display:none; opacity:0;">
           <div class="flex items-center justify-between mb-3">
-            <span class="text-[9px] font-black text-forest uppercase tracking-[0.18em]">Quest Map</span>
-            <span id="quest-rank-chip" class="text-[9px] font-extrabold text-forest-dark bg-crest/90 border border-crest-dark/30 px-2 py-0.5 rounded-full uppercase tracking-widest shadow-2xs">Novice</span>
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold text-forest uppercase tracking-wider">Quest Map</span>
+            <span id="quest-rank-chip" class="text-xs font-extrabold text-forest-dark bg-crest/90 border border-crest-dark/30 px-2 py-0.5 rounded-full uppercase tracking-wider shadow-2xs">Novice</span>
+          </div>
           </div>
           <div class="flex items-baseline gap-1.5 mb-1">
             <span id="quest-xp" class="text-2xl font-extrabold text-zinc-900 tracking-tight tabular-nums">0</span>
-            <span class="text-[9px] font-black text-zinc-400 uppercase tracking-widest">XP</span>
+            <span class="text-xs font-bold text-zinc-500 uppercase tracking-wider">XP</span>
           </div>
-          <p id="quest-rank-sub" class="text-[10px] text-zinc-500 font-medium mb-3 leading-tight">Start mastering chapters to climb the ranks.</p>
+          <p id="quest-rank-sub" class="text-xs text-zinc-600 font-medium mb-3 leading-snug">Start mastering chapters to climb the ranks.</p>
 
           <div class="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden mb-3">
             <div id="quest-rank-bar" class="h-full bg-gradient-to-r from-forest via-primary to-crest rounded-full transition-all duration-700" style="width:0%;"></div>
@@ -424,21 +344,21 @@
 
           <div class="grid grid-cols-3 gap-2 mb-3">
             <div class="bg-white/70 rounded-lg p-2 border border-zinc-100">
-              <p class="text-[8px] font-black text-zinc-400 uppercase tracking-widest leading-none">Mastered</p>
+              <p class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider leading-none">Mastered</p>
               <p class="text-xs font-extrabold text-zinc-900 mt-1 leading-none tabular-nums"><span id="quest-mastered">0</span><span class="text-zinc-300">/</span><span id="quest-total">0</span></p>
             </div>
             <div class="bg-white/70 rounded-lg p-2 border border-zinc-100">
-              <p class="text-[8px] font-black text-zinc-400 uppercase tracking-widest leading-none">Avg</p>
+              <p class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider leading-none">Avg</p>
               <p class="text-xs font-extrabold text-zinc-900 mt-1 leading-none tabular-nums"><span id="quest-avg">0</span>%</p>
             </div>
             <div class="bg-white/70 rounded-lg p-2 border border-zinc-100">
-              <p class="text-[8px] font-black text-zinc-400 uppercase tracking-widest leading-none">Streak</p>
+              <p class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider leading-none">Streak</p>
               <p class="text-xs font-extrabold text-zinc-900 mt-1 leading-none tabular-nums"><span id="quest-streak">0</span>d</p>
             </div>
           </div>
 
           <div id="quest-badges" class="grid grid-cols-4 gap-1.5 mb-2"></div>
-          <p class="text-[9px] font-bold text-forest uppercase tracking-widest text-center pt-1 border-t border-forest/10 group-hover:text-primary transition-colors">Open Quest Map →</p>
+          <p class="text-xs font-bold text-forest uppercase tracking-wider text-center pt-1 border-t border-forest/10 group-hover:text-primary transition-colors">Open Quest Map →</p>
         </div>
 
         <!-- Collapsed View (rank ring) -->
@@ -454,7 +374,7 @@
             </svg>
             <span class="material-symbols-outlined absolute text-forest text-[18px]">map</span>
             <!-- Tooltip on hover (collapsed) -->
-            <div class="absolute left-full ml-3 px-2.5 py-1.5 bg-zinc-900 border border-white/10 rounded-lg text-[10px] font-bold text-white whitespace-nowrap opacity-0 group-hover/qring:opacity-100 pointer-events-none transition-all duration-200 -translate-x-2 group-hover/qring:translate-x-0 z-[110] shadow-2xl">
+            <div class="absolute left-full ml-3 px-2.5 py-1.5 bg-zinc-900 border border-white/10 rounded-lg text-xs font-semibold text-white whitespace-nowrap opacity-0 group-hover/qring:opacity-100 pointer-events-none transition-all duration-200 -translate-x-2 group-hover/qring:translate-x-0 z-[110] shadow-2xl">
               <span id="quest-tooltip-rank">Novice</span> · <span id="quest-tooltip-xp">0</span> XP
               <div class="absolute right-full top-1/2 -translate-y-1/2 w-2 h-2 bg-zinc-900 border-l border-t border-white/10 rotate-[-45deg] -mr-1"></div>
             </div>
@@ -470,14 +390,14 @@
         <!-- Expanded View (Horizontal Bar) — hidden by default (sidebar starts collapsed) -->
         <div id="ai-expanded-view" class="relative z-10 block-content" style="display:none; opacity:0;">
           <div class="flex items-center justify-between mb-3">
-            <span class="text-[10px] font-bold text-zinc-300 uppercase tracking-widest label">AI Credits</span>
-            <span class="text-[10px] font-bold text-primary">{{ current_user.ai_credits or 0 }}/50</span>
+            <span class="text-xs font-semibold text-zinc-300 uppercase tracking-wider label">AI Credits</span>
+            <span class="text-xs font-bold text-primary">{{ current_user.ai_credits or 0 }}/50</span>
           </div>
           <div class="h-1.5 w-full bg-white/5 rounded-full overflow-hidden mb-4">
             <div class="h-full bg-gradient-to-r from-primary to-cta js-progress-bar" 
                  data-pct="{{ ((current_user.ai_credits or 0) / 50 * 100) | round }}"></div>
           </div>
-          <a href="{{ url_for('auth.app_pricing') }}" class="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-[9px] font-black text-white uppercase tracking-[0.2em] transition-colors btn-press upgrade-btn text-center block no-underline">
+          <a href="{{ url_for('auth.app_pricing') }}" class="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-xs font-bold text-white uppercase tracking-wider transition-colors btn-press upgrade-btn text-center block no-underline">
             Upgrade Plan
           </a>
         </div>
@@ -711,37 +631,37 @@
 </div>
 
 <!-- ═══ Mobile Bottom Nav ════════════════════════════════════════════════ -->
-<nav class="md:hidden fixed bottom-0 inset-x-0 z-30 flex items-center justify-around h-14 px-2"
-     style="background: rgba(11, 14, 20, 0.97); border-top: 0.5px solid rgba(255, 255, 255, 0.08); backdrop-filter: blur(16px);">
+<nav class="md:hidden fixed bottom-0 inset-x-0 z-30 flex items-center justify-around h-16 px-3 shadow-lg"
+     style="background: rgba(11, 14, 20, 0.98); border-top: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(16px);">
   {% if current_user.is_authenticated %}
   <a href="{{ url_for('dashboard') }}"
-     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
-            {% if request.endpoint == 'dashboard' %}text-cta-glow{% else %}text-white/40{% endif %}
+     class="flex flex-col items-center justify-center gap-1 min-w-[56px] py-1.5 rounded-xl
+            {% if request.endpoint == 'dashboard' %}text-primary font-bold{% else %}text-zinc-400 hover:text-white{% endif %}
             transition-colors">
-    <span class="material-symbols-outlined" style="font-size: 22px;">home</span>
-    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Home</span>
+    <span class="material-symbols-outlined text-[22px]">home</span>
+    <span class="text-xs font-semibold">Home</span>
   </a>
   {% if current_user.role == 'teacher' %}
   <a href="{{ url_for('teacher_api.teacher_ledger') }}"
-     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
-            {% if request.endpoint == 'teacher_ledger' %}text-cta-glow{% else %}text-white/40{% endif %}
+     class="flex flex-col items-center justify-center gap-1 min-w-[56px] py-1.5 rounded-xl
+            {% if request.endpoint == 'teacher_ledger' %}text-primary font-bold{% else %}text-zinc-400 hover:text-white{% endif %}
             transition-colors">
-    <span class="material-symbols-outlined" style="font-size: 22px;">account_balance_wallet</span>
-    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Fees</span>
+    <span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
+    <span class="text-xs font-semibold">Fees</span>
   </a>
   {% elif current_user.role == 'parent' %}
   <a href="{{ url_for('student.student_fees') }}"
-     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl
-            {% if request.endpoint == 'student_fees' %}text-cta-glow{% else %}text-white/40{% endif %}
+     class="flex flex-col items-center justify-center gap-1 min-w-[56px] py-1.5 rounded-xl
+            {% if request.endpoint == 'student_fees' %}text-primary font-bold{% else %}text-zinc-400 hover:text-white{% endif %}
             transition-colors">
-    <span class="material-symbols-outlined" style="font-size: 22px;">payments</span>
-    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Fees</span>
+    <span class="material-symbols-outlined text-[22px]">payments</span>
+    <span class="text-xs font-semibold">Fees</span>
   </a>
   {% endif %}
   <a href="{{ url_for('auth.logout') }}"
-     class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl text-white/40 transition-colors">
-    <span class="material-symbols-outlined" style="font-size: 22px;">logout</span>
-    <span style="font-size: 9px; font-weight: 600; letter-spacing: 0.05em;">Logout</span>
+     class="flex flex-col items-center justify-center gap-1 min-w-[56px] py-1.5 rounded-xl text-zinc-400 hover:text-white transition-colors">
+    <span class="material-symbols-outlined text-[22px]">logout</span>
+    <span class="text-xs font-semibold">Logout</span>
   </a>
   {% endif %}
 </nav>

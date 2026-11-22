@@ -21,14 +21,15 @@ def _fire_fee_event_webhook(
 ) -> None:
     """Build fee event payload and fire to n8n. Never raises — best-effort only."""
     try:
-        student = db.session.get(StudentProfile, ledger.student_id)
+        student_id = ledger.student_profile_id or ledger.student_id
+        student = db.session.get(StudentProfile, student_id) if student_id else None
         course = db.session.get(CourseClass, ledger.class_id)
         teacher = db.session.get(User, course.user_id) if course else None
         payload = {
             "event": event,
             "payment_id": payment_id,
             "ledger_id": ledger.id,
-            "student_name": student.name if student else f"Student #{ledger.student_id}",
+            "student_name": student.name if student else f"Student #{student_id}",
             "amount_inr": ledger.amount_due,
             "month_year": ledger.month_year,
             "class_name": (
@@ -242,6 +243,9 @@ def handle_verify_payment():
             ledger = db.session.get(FeeLedger, item_id)
             if ledger:
                 ledger.status = "confirmed"
+                ledger.paid_at = datetime.datetime.now(datetime.UTC)
+                ledger.payment_method = "razorpay"
+                ledger.transaction_ref = payment_id
                 if safe_commit():
                     _fire_fee_event_webhook(ledger, payment_id, event="fee_paid")
             redirect_url = url_for('parent.parent_dashboard')
@@ -435,6 +439,9 @@ def verify():
                 ledger = db.session.get(FeeLedger, item_id)
                 if ledger:
                     ledger.status = "confirmed"
+                    ledger.paid_at = datetime.datetime.now(datetime.UTC)
+                    ledger.payment_method = "razorpay"
+                    ledger.transaction_ref = payment_id
                     if not safe_commit():
                         return jsonify({"status": "error", "message": "Failed to confirm fee payment."}), 500
                     # Notify teacher via n8n (non-blocking — never fails the response)
@@ -674,6 +681,9 @@ def razorpay_webhook():
             ledger = db.session.get(FeeLedger, int(item_id))
             if ledger and ledger.status != "confirmed":
                 ledger.status = "confirmed"
+                ledger.paid_at = datetime.datetime.now(datetime.UTC)
+                ledger.payment_method = "razorpay"
+                ledger.transaction_ref = payment_id
                 if safe_commit():
                     logger.info(
                         "Razorpay webhook: fee ledger %s confirmed via %s",

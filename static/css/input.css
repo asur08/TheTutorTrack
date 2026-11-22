@@ -10,7 +10,12 @@
   --color-mandarin: #FD550A;
   --color-mandarin-dark: #D64300;
   --color-mandarin-light: #FFF4ED;
+  --color-mandarin-50: #FFF4ED;
+  --color-mandarin-100: #FFE6D5;
   --color-mandarin-200: #FED7AA;
+  --color-mandarin-500: #FD550A;
+  --color-mandarin-600: #E04802;
+  --color-mandarin-700: #D64300;
 
   /* Forest Green (#015D47) - Tokiwa-iro 常盤色 / Fukamidori 深緑 */
   --color-forest: #015D47;
@@ -19,6 +24,8 @@
   --color-forest-50: #F2F9F6;
   --color-forest-100: #E0F1EB;
   --color-forest-200: #BCE0D3;
+  --color-forest-500: #015D47;
+  --color-forest-600: #014C3A;
   --color-forest-700: #004232;
 
   /* Crest Yellow (#E0F534) - Kihada 黄檗 / Hiwamoegi 鶸萌黄 */
@@ -33,6 +40,7 @@
   --color-cta: #FD550A;
   --color-cta-dark: #D64300;
   --color-cta-light: #FFF4ED;
+  --color-zinc-950: #09090B;
 
   /* Japanese Washi Paper (#FAF9F5) & Sumi Charcoal (#16221E) */
   --color-washi: #FAF9F5;
@@ -55,10 +63,22 @@
   --font-heading: 'Poppins', ui-sans-serif, system-ui;
 
   --animate-bounce-slow: bounce-slow 3s ease-in-out infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-glow: glow 2s ease-in-out infinite;
 
   @keyframes bounce-slow {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-10px); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  @keyframes glow {
+    0%, 100% { opacity: 0.8; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.05); }
   }
 }
 
@@ -241,6 +261,14 @@
   background: rgba(255, 255, 255, 0.95);
   border-color: rgba(1, 93, 71, 0.3);
   box-shadow: 0 8px 20px rgba(1, 93, 71, 0.12), inset 0 2px 6px rgba(255, 255, 255, 0.6);
+}
+
+/* Tactile Button Feedback */
+.btn-press {
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn-press:active {
+  transform: scale(0.98);
 }
 
 /* Japanese Color Dictionary Utilities */

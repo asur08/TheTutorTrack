@@ -236,7 +236,7 @@ Alerts teachers about students with no attendance records in the past 7 days (ex
 
 ---
 
-## Workflow 15 — Plan Purchase Odoo Invoice & Email (`15_plan_odoo_invoice.json`)
+## Workflow 15 — Plan Purchase Odoo Invoice, Email & WhatsApp (`15_plan_odoo_invoice.json`)
 
 **Trigger:** Webhook from TutorTrack (`POST /webhook/tutortrack-plan-invoice`)
 
@@ -245,18 +245,22 @@ When a teacher purchases or upgrades a plan (via standard checkout or server-sid
 2. Creates a customer tax invoice (`account.move` with `move_type='out_invoice'`).
 3. Confirms/posts the invoice (`action_post`).
 4. Downloads the official invoice PDF report from Odoo.
-5. Sends an email to the teacher's inbox with the PDF invoice attached.
+5. In parallel:
+   - Sends an email to the teacher's inbox with the PDF invoice attached.
+   - If the teacher has a WhatsApp phone number, uploads the PDF to Meta WhatsApp Cloud API and delivers the official invoice document directly to the teacher's WhatsApp!
 
 **Setup:**
 1. Import `docs/n8n-workflows/15_plan_odoo_invoice.json` into n8n.
 2. In n8n, create an **Odoo Account Credential** (**Credentials → New → Odoo API**):
-   - **URL**: Your Odoo instance URL (e.g. `https://mycompany.odoo.com` or self-hosted)
-   - **Database**: Your Odoo DB name
+   - **URL**: `https://the-tutor-track.odoo.com`
+   - **Database**: `the-tutor-track`
    - **Username**: API username / email
-   - **API Key / Password**: Your Odoo API key
+   - **API Key / Password**: `65a998ef0e55f73a9dc6674a25407b3acf19eed5_oak`
 3. Select this Odoo credential in all Odoo nodes (`Search Customer`, `Create Customer`, `Create Invoice`, `Confirm Invoice`).
-4. In the **Download Invoice PDF** node, replace `REPLACE_WITH_ODOO_DOMAIN` with your Odoo domain.
-5. In the **Send Invoice Email to Teacher** node, select your existing **SMTP** credential.
+4. In the **Send Invoice Email to Teacher** node, select your existing **SMTP** credential.
+5. In your n8n environment variables (or node header expressions), ensure Meta WhatsApp Cloud API credentials are set:
+   - `META_PHONE_NUMBER_ID` (or `PHONE_NUMBER_ID`)
+   - `META_ACCESS_TOKEN` (or `WHATSAPP_ACCESS_TOKEN`)
 6. **Activate** the workflow.
 7. Copy the webhook URL and set it in your server's `.env`:
    ```bash

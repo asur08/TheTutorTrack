@@ -8,28 +8,27 @@
 
     <!-- Hero -->
     <div class="text-center mb-16 space-y-4">
-        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-xs font-bold uppercase tracking-wider"
-             style="background-color: #F5F3FF; border-color: #DDD6FE; color: #7C3AED;">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-xs font-bold uppercase tracking-wider bg-orange-50 border-orange-200 text-primary">
             <span class="material-symbols-outlined text-sm">workspace_premium</span>
             Upgrade Your Plan
         </div>
 
-        <h1 class="text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight" style="color: #1F2937;">
+        <h1 class="text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-zinc-900">
             Choose Your Plan
         </h1>
-        <p class="text-lg max-w-xl mx-auto leading-relaxed" style="color: #374151;">
-            You're currently on the <strong class="capitalize" style="color: #7C3AED;">{{ current_user.plan_type or 'starter' }}</strong> plan.
+        <p class="text-base sm:text-lg max-w-xl mx-auto leading-relaxed text-zinc-600">
+            You're currently on the <strong class="capitalize text-primary">{{ current_user.plan_type or 'starter' }}</strong> plan.
             Upgrade to unlock more students, courses, and AI credits.
         </p>        <!-- Billing toggle and Customer type tab switcher -->
         <div class="flex flex-col md:flex-row items-center justify-center gap-6 pt-4">
             <!-- Billing toggle -->
             <div class="flex items-center justify-center gap-4">
-                <span class="text-sm font-bold" style="color: #1F2937;" id="label-monthly">Monthly</span>
-                <button id="billingToggle" class="relative w-14 h-7 rounded-full transition-colors cursor-pointer" style="background-color: #7C3AED;">
+                <span class="text-sm font-bold text-zinc-900" id="label-monthly">Monthly</span>
+                <button id="billingToggle" class="relative w-14 h-7 rounded-full transition-colors cursor-pointer bg-primary" aria-label="Toggle annual billing">
                     <span id="billingDot" class="absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform"></span>
                 </button>
-                <span class="text-sm font-bold" style="color: #6B7280;" id="label-annual">
-                    Annual <span class="text-xs px-2 py-0.5 rounded-full ml-1" style="background-color: #ECFDF5; color: #059669;">Save 20%</span>
+                <span class="text-sm font-bold text-zinc-500" id="label-annual">
+                    Annual <span class="text-xs px-2 py-0.5 rounded-full ml-1 bg-emerald-50 text-emerald-700 font-semibold">Save 20%</span>
                 </span>
             </div>
 
@@ -99,11 +98,11 @@
                 <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="{{ PLANS.pro_lite.price_inr }}" data-annual="{{ PLANS.pro_lite.annual_price_inr }}">{{ PLANS.pro_lite.price_display }}</span>
                 <span class="text-sm period-display" style="color: #6B7280;">{{ PLANS.pro_lite.period_display }}</span>
                 <div class="annual-savings hidden mt-1">
-                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: #ECFDF5; color: #059669;">Save &#8377;{{ "{:,}".format(PLANS.pro_lite.annual_savings_inr) }}/year</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">Save &#8377;{{ "{:,}".format(PLANS.pro_lite.annual_savings_inr) }}/year</span>
                 </div>
             </div>
             <div class="space-y-3 flex-1 mb-6">
-                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-600 mb-1">
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary mb-1">
                     <span class="material-symbols-outlined text-sm">stars</span>
                     Everything in Starter, plus:
                 </div>
@@ -137,14 +136,12 @@
                 </div>
             </div>
             {% if (current_user.plan_type or 'starter') in ['pro', 'pro_lite'] %}
-            <div class="w-full py-3 text-center rounded-xl font-bold text-sm"
-                 style="background-color: #F1F5F9; color: #6B7280; border: 1px solid #E2E8F0;">
+            <div class="w-full py-3 text-center rounded-xl font-bold text-sm bg-slate-100 text-slate-600 border border-slate-200">
                 Current Plan{% if current_user.is_trial and current_user.is_trial_active %} (Trial){% endif %}
             </div>
             {% else %}
             <button id="btn-subscribe-pro-lite"
-                    class="subscribe-btn w-full py-3 text-center rounded-xl font-bold text-sm cursor-pointer transition-all"
-                    style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.3);"
+                    class="subscribe-btn w-full py-3.5 text-center rounded-xl font-bold text-sm cursor-pointer transition-all bg-zinc-900 text-white hover:bg-zinc-800 shadow-sm active:scale-[0.98]"
                     data-plan="pro_lite">
                 {% if can_trial %}Start 30-Day Free Trial{% else %}Subscribe to Pro Lite{% endif %}
             </button>
@@ -152,74 +149,71 @@
         </div>
 
         <!-- Pro WhatsApp (Most Popular) -->
-        <div class="relative border-2 rounded-2xl p-6 shadow-lg flex flex-col hover:shadow-xl transition-all"
-             style="border-color: #7C3AED; background: linear-gradient(135deg, #1E1B4B 0%, #312E81 100%);">
-            <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-white"
-                 style="background-color: #7C3AED;">
+        <div class="relative bg-white border-2 border-primary rounded-3xl p-6 sm:p-7 shadow-xl shadow-primary/10 flex flex-col hover:shadow-2xl transition-all">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary to-accent"></div>
+            <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider text-white bg-primary shadow-sm">
                 Most Popular
             </div>
-            <div class="mb-4">
-                <h3 class="text-lg font-bold text-white mb-1">Pro WhatsApp</h3>
-                <p class="text-xs" style="color: #C4B5FD;">Automate attendance & reports via WhatsApp</p>
+            <div class="mb-4 mt-1">
+                <h3 class="text-xl font-extrabold text-zinc-900 mb-1">Pro WhatsApp</h3>
+                <p class="text-xs text-zinc-500 font-medium">Automate attendance & reports via WhatsApp</p>
             </div>
             <div class="mb-6">
-                <span class="text-4xl font-extrabold text-white price-display" data-monthly="{{ PLANS.pro_whatsapp.price_inr }}" data-annual="{{ PLANS.pro_whatsapp.annual_price_inr }}">{{ PLANS.pro_whatsapp.price_display }}</span>
-                <span class="text-sm period-display" style="color: #C4B5FD;">{{ PLANS.pro_whatsapp.period_display }}</span>
+                <span class="text-4xl font-extrabold text-zinc-900 price-display" data-monthly="{{ PLANS.pro_whatsapp.price_inr }}" data-annual="{{ PLANS.pro_whatsapp.annual_price_inr }}">{{ PLANS.pro_whatsapp.price_display }}</span>
+                <span class="text-sm font-medium text-zinc-500 period-display">{{ PLANS.pro_whatsapp.period_display }}</span>
                 <div class="annual-savings hidden mt-1">
-                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: rgba(16,185,129,0.2); color: #34D399;">Save &#8377;{{ "{:,}".format(PLANS.pro_whatsapp.annual_savings_inr) }}/year</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">Save &#8377;{{ "{:,}".format(PLANS.pro_whatsapp.annual_savings_inr) }}/year</span>
                 </div>
             </div>
             <div class="space-y-3 flex-1 mb-6">
-                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider mb-1" style="color: #A78BFA;">
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary mb-1">
                     <span class="material-symbols-outlined text-sm">stars</span>
                     Everything in Pro Lite, plus:
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">Up to 100 Students</span>
+                    <span class="material-symbols-outlined text-primary text-lg">check_circle</span>
+                    <span class="text-sm text-zinc-700 font-medium">Up to 100 Students</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">5 Classes / Batches</span>
+                    <span class="material-symbols-outlined text-primary text-lg">check_circle</span>
+                    <span class="text-sm text-zinc-700 font-medium">5 Classes / Batches</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">500 WhatsApp Alerts / mo</span>
+                    <span class="material-symbols-outlined text-primary text-lg">check_circle</span>
+                    <span class="text-sm text-zinc-700 font-medium">500 WhatsApp Alerts / mo</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">WhatsApp PDF Report Cards</span>
+                    <span class="material-symbols-outlined text-primary text-lg">check_circle</span>
+                    <span class="text-sm text-zinc-700 font-medium">WhatsApp PDF Report Cards</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">WhatsApp Attendance Alerts</span>
+                    <span class="material-symbols-outlined text-primary text-lg">check_circle</span>
+                    <span class="text-sm text-zinc-700 font-medium">WhatsApp Attendance Alerts</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">Interactive Parent Portal</span>
+                    <span class="material-symbols-outlined text-primary text-lg">check_circle</span>
+                    <span class="text-sm text-zinc-700 font-medium">Interactive Parent Portal</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">AI Quizzes + Vision Grading</span>
+                    <span class="material-symbols-outlined text-primary text-lg">check_circle</span>
+                    <span class="text-sm text-zinc-700 font-medium">AI Quizzes + Vision Grading</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">300 AI Credits / mo</span>
+                    <span class="material-symbols-outlined text-primary text-lg">check_circle</span>
+                    <span class="text-sm text-zinc-700 font-medium">300 AI Credits / mo</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-lg" style="color: #A78BFA;">check_circle</span>
-                    <span class="text-sm text-white">Priority 24hr Support</span>
+                    <span class="material-symbols-outlined text-primary text-lg">check_circle</span>
+                    <span class="text-sm text-zinc-700 font-medium">Priority 24hr Support</span>
                 </div>
             </div>
             {% if (current_user.plan_type or 'starter') == 'pro_whatsapp' %}
-            <div class="w-full py-3 text-center rounded-xl font-bold text-sm text-white"
-                 style="background-color: rgba(124,58,237,0.4); border: 1px solid #7C3AED;">
+            <div class="w-full py-3.5 text-center rounded-xl font-bold text-sm text-primary bg-orange-50 border border-orange-200">
                 Current Plan{% if current_user.is_trial and current_user.is_trial_active %} (Trial){% endif %}
             </div>
             {% else %}
             <button id="btn-subscribe-pro-whatsapp"
-                    class="subscribe-btn w-full py-3 text-center rounded-xl font-bold text-sm cursor-pointer transition-all"
-                    style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.5);"
+                    class="subscribe-btn w-full py-3.5 text-center rounded-xl font-bold text-sm cursor-pointer transition-all bg-primary hover:bg-primary-dark text-white shadow-md shadow-primary/25 active:scale-[0.98]"
                     data-plan="pro_whatsapp">
                 {% if can_trial %}Start 30-Day Free Trial{% else %}Subscribe to Pro WhatsApp{% endif %}
             </button>
@@ -236,11 +230,11 @@
                 <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="{{ PLANS.center.price_inr }}" data-annual="{{ PLANS.center.annual_price_inr }}">{{ PLANS.center.price_display }}</span>
                 <span class="text-sm period-display" style="color: #6B7280;">{{ PLANS.center.period_display }}</span>
                 <div class="annual-savings hidden mt-1">
-                    <span class="text-xs px-2 py-0.5 rounded-full" style="background-color: #ECFDF5; color: #059669;">Save &#8377;{{ "{:,}".format(PLANS.center.annual_savings_inr) }}/year</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">Save &#8377;{{ "{:,}".format(PLANS.center.annual_savings_inr) }}/year</span>
                 </div>
             </div>
             <div class="space-y-3 flex-1 mb-6">
-                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-600 mb-1">
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary mb-1">
                     <span class="material-symbols-outlined text-sm">stars</span>
                     Everything in Pro WhatsApp, plus:
                 </div>
@@ -288,8 +282,7 @@
             </div>
             {% else %}
             <button id="btn-subscribe-center"
-                    class="subscribe-btn w-full py-3 text-center rounded-xl font-bold text-sm cursor-pointer transition-all"
-                    style="background-color: #7C3AED; color: white; box-shadow: 0 4px 20px rgba(124,58,237,0.3);"
+                    class="subscribe-btn w-full py-3.5 text-center rounded-xl font-bold text-sm cursor-pointer transition-all bg-zinc-900 text-white hover:bg-zinc-800 shadow-sm active:scale-[0.98]"
                     data-plan="center">
                 {% if can_trial %}Start 30-Day Free Trial{% else %}Subscribe to Coaching Center{% endif %}
             </button>
@@ -422,12 +415,12 @@
 
         if (isAnnual) {
             dot.style.transform = 'translateX(28px)';
-            toggle.style.backgroundColor = '#059669';
+            toggle.style.backgroundColor = '#047857';
             labelMonthly.style.color = '#6B7280';
             labelAnnual.style.color = '#1F2937';
         } else {
             dot.style.transform = 'translateX(0)';
-            toggle.style.backgroundColor = '#7C3AED';
+            toggle.style.backgroundColor = '#EA580C';
             labelMonthly.style.color = '#1F2937';
             labelAnnual.style.color = '#6B7280';
         }

@@ -199,18 +199,8 @@ class WhatsAppService:
             and self.source_number
         )
 
-    def clean_phone(self, phone_number: str) -> str:
-        """Strip whatsapp: prefix, plus signs, spaces and hyphens."""
-        cleaned = phone_number.replace("whatsapp:", "").lstrip("+").strip()
-        cleaned = "".join(filter(str.isdigit, cleaned))
-        # If 10 digits given without country code, default to Indian country code 91
-        if len(cleaned) == 10 and cleaned[0] in "6789":
-            cleaned = "91" + cleaned
-        return cleaned
-
-    def send_meta_text(self, to_number: str, message: str) -> bool:
-        """Send free-form text message directly via Meta WhatsApp Cloud API (v25.0)."""
-        clean_dest = self.clean_phone(to_number)
+    def _get_meta_config(self) -> tuple[str, str, str]:
+        """Fetch and return Meta WhatsApp Cloud API credentials (phone_number_id, access_token, api_version)."""
         pid = (
             os.environ.get("PHONE_NUMBER_ID")
             or os.environ.get("META_PHONE_NUMBER_ID")
@@ -223,11 +213,32 @@ class WhatsAppService:
             or os.environ.get("WHATSAPP_ACCESS_TOKEN")
             or ""
         ).strip()
+        api_version = (os.environ.get("META_API_VERSION") or "v22.0").strip()
+        return pid, token, api_version
+
+    @property
+    def is_meta_configured(self) -> bool:
+        """Returns True if Meta WhatsApp Cloud API credentials are provided."""
+        pid, token, _ = self._get_meta_config()
+        return bool(pid and token)
+
+    def clean_phone(self, phone_number: str) -> str:
+        """Strip whatsapp: prefix, plus signs, spaces and hyphens."""
+        cleaned = phone_number.replace("whatsapp:", "").lstrip("+").strip()
+        cleaned = "".join(filter(str.isdigit, cleaned))
+        # If 10 digits given without country code, default to Indian country code 91
+        if len(cleaned) == 10 and cleaned[0] in "6789":
+            cleaned = "91" + cleaned
+        return cleaned
+
+    def send_meta_text(self, to_number: str, message: str) -> bool:
+        """Send free-form text message directly via Meta WhatsApp Cloud API."""
+        clean_dest = self.clean_phone(to_number)
+        pid, token, api_version = self._get_meta_config()
 
         if not pid or not token:
             return False
 
-        api_version = (os.environ.get("META_API_VERSION") or "v22.0").strip()
         url = f"https://graph.facebook.com/{api_version}/{pid}/messages"
         payload = {
             "messaging_product": "whatsapp",
@@ -271,23 +282,11 @@ class WhatsAppService:
     ) -> bool:
         """Send an approved Meta WhatsApp Cloud API template message."""
         clean_dest = self.clean_phone(to_number)
-        pid = (
-            os.environ.get("PHONE_NUMBER_ID")
-            or os.environ.get("META_PHONE_NUMBER_ID")
-            or os.environ.get("WHATSAPP_PHONE_NUMBER_ID")
-            or ""
-        ).strip()
-        token = (
-            os.environ.get("META_ACCESS_TOKEN")
-            or os.environ.get("META_WHATSAPP_ACCESS_TOKEN")
-            or os.environ.get("WHATSAPP_ACCESS_TOKEN")
-            or ""
-        ).strip()
+        pid, token, api_version = self._get_meta_config()
 
         if not pid or not token:
             return False
 
-        api_version = (os.environ.get("META_API_VERSION") or "v22.0").strip()
         url = f"https://graph.facebook.com/{api_version}/{pid}/messages"
 
         components = []
@@ -334,6 +333,95 @@ class WhatsAppService:
             return False
         except Exception as e:
             logger.error(f"Failed to send Meta template '{template_name}' to {clean_dest}: {e}")
+            return False
+
+    def send_meta_document(
+        self, to_number: str, document_url: str, filename: str, caption: str = ""
+    ) -> bool:
+        """Send a document message via Meta WhatsApp Cloud API using a downloadable HTTPS link."""
+        clean_dest = self.clean_phone(to_number)
+        pid, token, api_version = self._get_meta_config()
+
+        if not pid or not token:
+            return False
+
+        url = f"https://graph.facebook.com/{api_version}/{pid}/messages"
+        doc_obj: dict = {
+            "link": document_url,
+            "filename": filename,
+        }
+        if caption:
+            doc_obj["caption"] = caption
+
+        payload = {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": clean_dest,
+            "type": "document",
+            "document": doc_obj,
+        }
+        body = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                resp_data = resp.read().decode("utf-8")
+                logger.info(f"Meta document sent to {clean_dest}: {resp_data}")
+                return True
+        except Exception as e:
+            logger.error(f"Failed to send Meta document to {clean_dest}: {e}")
+            return False
+
+    def send_meta_document_media_id(
+        self, to_number: str, media_id: str, filename: str, caption: str = ""
+    ) -> bool:
+        """Send a document message via Meta WhatsApp Cloud API using an uploaded media ID."""
+        clean_dest = self.clean_phone(to_number)
+        pid, token, api_version = self._get_meta_config()
+
+        if not pid or not token:
+            return False
+
+        url = f"https://graph.facebook.com/{api_version}/{pid}/messages"
+        doc_obj: dict = {
+            "id": media_id,
+            "filename": filename,
+        }
+        if caption:
+            doc_obj["caption"] = caption
+
+        payload = {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": clean_dest,
+            "type": "document",
+            "document": doc_obj,
+        }
+        body = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                resp_data = resp.read().decode("utf-8")
+                logger.info(f"Meta document (media_id) sent to {clean_dest}: {resp_data}")
+                return True
+        except Exception as e:
+            logger.error(f"Failed to send Meta document (media_id) to {clean_dest}: {e}")
+            return False
             return False
 
     def send_text(self, to_number: str, message: str) -> bool:
@@ -385,9 +473,16 @@ class WhatsAppService:
         self, to_number: str, document_url: str, filename: str, caption: str = ""
     ) -> bool:
         """
-        Send a WhatsApp media document message (e.g., PDF report card) via Gupshup.
+        Send a WhatsApp media document message (e.g., PDF report card, tax invoice) via Meta Cloud API or Gupshup fallback.
         """
         clean_dest = self.clean_phone(to_number)
+        provider = os.environ.get("WHATSAPP_PROVIDER", "meta").lower().strip()
+
+        # If Meta is the primary provider or Meta credentials exist, attempt Meta first
+        if provider == "meta" or self.is_meta_configured:
+            if self.send_meta_document(clean_dest, document_url, filename, caption):
+                return True
+
         if not self.is_configured:
             logger.info(
                 f"[MOCK WHATSAPP DOCUMENT] To: {clean_dest} | URL: {document_url} | File: {filename} | Caption: {caption}"
@@ -425,6 +520,44 @@ class WhatsAppService:
         except Exception as e:
             logger.error(f"Failed to send Gupshup document to {clean_dest}: {e}")
             return False
+
+    def send_invoice_document(
+        self,
+        to_number: str,
+        document_url: str,
+        invoice_number: str,
+        teacher_name: str,
+        plan_title: str,
+        amount_inr: float,
+        payment_id: str = "",
+    ) -> bool:
+        """
+        Send a subscription tax invoice document to a teacher's WhatsApp number.
+        """
+        if not to_number:
+            logger.warning("send_invoice_document: missing to_number")
+            return False
+
+        caption = (
+            f"🧾 *TutorTrack AI — Subscription Invoice*\n\n"
+            f"Hi {teacher_name or 'Teacher'}, thank you for your payment!\n\n"
+            f"• Plan: {plan_title}\n"
+            f"• Invoice No: {invoice_number}\n"
+            f"• Amount Paid: ₹{amount_inr:.2f}\n"
+        )
+        if payment_id:
+            caption += f"• Payment ID: {payment_id}\n"
+        caption += "\nYour official tax invoice PDF from Odoo is attached above."
+
+        safe_invoice_name = (invoice_number or "invoice").replace("/", "_").replace(" ", "_")
+        filename = f"Invoice_{safe_invoice_name}.pdf"
+
+        return self.send_document(
+            to_number=to_number,
+            document_url=document_url,
+            filename=filename,
+            caption=caption,
+        )
 
     def send_quick_reply_buttons(
         self, to_number: str, text: str, button_titles: List[str]
