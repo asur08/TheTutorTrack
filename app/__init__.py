@@ -409,9 +409,12 @@ def create_app(test_config=None):
 
     # --- Globals & Context Processors ---
     @app.context_processor
-    def inject_now():
+    def inject_globals():
         import datetime
-        return {'now': datetime.datetime.now()}
+        return {
+            'now': datetime.datetime.now(),
+            'asset_version': app.config.get('ASSET_VERSION', '2.2.0'),
+        }
 
     @app.before_request
     def check_student_jwt_auth():

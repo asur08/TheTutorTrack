@@ -20,7 +20,7 @@
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10 motion-element opacity-0" data-delay="0.1">
   <button id="btn-create-class-quick"
     class="omar-card flex items-center gap-4 p-5 group text-left cursor-pointer">
-    <div class="w-12 h-12 rounded-xl bg-forest-light text-forest flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-forest/15">
+    <div class="w-12 h-12 rounded-xl bg-[#EBF6F2] text-[#015D47] flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-[#015D47]/20">
       <span class="material-symbols-outlined text-[22px]">add_task</span>
     </div>
     <div class="text-left">
@@ -31,7 +31,7 @@
 
   <button id="btn-schedule-class-quick"
     class="omar-card flex items-center gap-4 p-5 group text-left cursor-pointer">
-    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-amber-200/60">
+    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-amber-200">
       <span class="material-symbols-outlined text-[22px]">calendar_add_on</span>
     </div>
     <div class="text-left">
@@ -42,7 +42,7 @@
 
   <a href="{{ url_for('teacher_api.teacher_ledger') }}"
     class="omar-card flex items-center gap-4 p-5 group text-left no-underline">
-    <div class="w-12 h-12 rounded-xl bg-forest-light text-forest flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-forest/15">
+    <div class="w-12 h-12 rounded-xl bg-[#EBF6F2] text-[#015D47] flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-[#015D47]/20">
       <span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
     </div>
     <div class="text-left">
@@ -62,7 +62,7 @@
     <!-- Header -->
     <div class="flex items-start justify-between mb-5">
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-forest-light border border-forest/15 flex items-center justify-center text-forest font-black text-base shrink-0">
+        <div class="w-11 h-11 rounded-xl bg-[#EBF6F2] border border-[#015D47]/20 flex items-center justify-center text-[#015D47] font-black text-base shrink-0">
           C{{ class_item.grade_level }}
         </div>
         <div>
@@ -74,11 +74,11 @@
 
     <!-- 4-stat KPI grid -->
     <div class="grid grid-cols-2 gap-3 mb-5">
-      <div class="p-3 bg-[#FAF9F5]/80 rounded-xl border border-stone-200/60 flex flex-col items-center justify-center group/kpi hover:bg-white hover:border-forest/30 transition-all">
+      <div class="p-3 bg-[#FAF9F5] rounded-xl border border-stone-200 flex flex-col items-center justify-center group/kpi hover:bg-white hover:border-[#015D47]/30 transition-all">
         <p class="type-metric text-zinc-900 group-hover/kpi:text-forest transition-colors">{{ class_item.student_count }}</p>
         <p class="type-label-micro text-zinc-400 mt-1">Students</p>
       </div>
-      <div class="p-3 bg-[#FAF9F5]/80 rounded-xl border border-stone-200/60 flex flex-col items-center justify-center group/kpi hover:bg-white hover:border-primary/30 transition-all">
+      <div class="p-3 bg-[#FAF9F5] rounded-xl border border-stone-200 flex flex-col items-center justify-center group/kpi hover:bg-white hover:border-primary/30 transition-all">
         <p class="type-metric text-primary">{{ class_item.syllabus_pct }}%</p>
         <p class="type-label-micro text-zinc-400 mt-1">Syllabus</p>
       </div>
@@ -99,13 +99,13 @@
     <!-- Actions -->
     <div class="flex gap-2">
       <button type="button"
-         class="flex-1 h-10 bg-forest hover:bg-forest-dark text-white text-xs font-bold rounded-xl flex items-center justify-center transition-all shadow-md shadow-forest/20 active:scale-95 js-open-class-btn"
+         class="flex-1 h-10 bg-[#015D47] hover:bg-[#004232] text-white text-xs font-bold rounded-xl flex items-center justify-center transition-all shadow-md shadow-[#015D47]/20 active:scale-95 js-open-class-btn"
          data-grade="{{ class_item.grade_level }}">
         Open Class
       </button>
       <form action="{{ url_for('teacher.delete_class', class_id=class_item.primary_course_id) }}" method="POST" class="inline js-delete-class-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="h-10 w-10 bg-white hover:bg-rose-50 text-zinc-400 hover:text-rose-600 border border-zinc-200 hover:border-rose-100 rounded-xl flex items-center justify-center transition-all active:scale-95" title="Delete class">
+        <button type="submit" class="h-10 w-10 bg-white hover:bg-rose-50 text-zinc-400 hover:text-rose-600 border border-stone-200 hover:border-rose-200 rounded-xl flex items-center justify-center transition-all active:scale-95" title="Delete class">
           <span class="material-symbols-outlined text-[18px]">delete</span>
         </button>
       </form>
@@ -118,13 +118,13 @@
       <div class="grid grid-cols-1 gap-2 mb-4">
         {% for batch in class_item.batches %}
         <a href="{{ url_for('teacher.view_course', course_id=batch.course_class_id) }}?batch_id={{ batch.id }}"
-           class="flex items-center justify-between p-3.5 bg-zinc-50 hover:bg-primary/5 border border-zinc-200/60 hover:border-primary/30 rounded-xl transition-all group js-batch-item-link"
+           class="flex items-center justify-between p-3.5 bg-zinc-50 hover:bg-primary/5 border border-stone-200 hover:border-primary/30 rounded-xl transition-all group js-batch-item-link"
            id="batch-link-{{ batch.id }}">
           <div class="flex items-center gap-2.5">
             <span class="material-symbols-outlined text-zinc-400 group-hover:text-primary transition-colors">layers</span>
             <span class="text-sm font-bold text-zinc-800 group-hover:text-primary transition-colors">{{ batch.name }}</span>
           </div>
-          <span class="text-[11px] font-bold text-zinc-400 bg-white border border-zinc-200 px-2.5 py-1 rounded-full group-hover:border-primary/20 transition-all">
+          <span class="text-[11px] font-bold text-zinc-500 bg-white border border-stone-200 px-2.5 py-1 rounded-full group-hover:border-primary/20 transition-all">
             {{ batch.students|length }} students
           </span>
         </a>
@@ -153,7 +153,7 @@
           <button type="button" class="flex-1 h-9 bg-white border border-zinc-200 text-zinc-600 text-xs font-bold rounded-lg hover:bg-zinc-50 transition-all js-cancel-create-batch" data-grade="{{ class_item.grade_level }}">
             Cancel
           </button>
-          <button type="submit" class="flex-1 h-9 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary-dark transition-all">
+          <button type="submit" class="flex-1 h-9 bg-[#FD550A] hover:bg-[#D64300] text-white text-xs font-bold rounded-lg transition-all shadow-sm">
             Create
           </button>
         </div>

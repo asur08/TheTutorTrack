@@ -6,7 +6,7 @@
 <title>{% block title %}TutorTrack AI{% endblock %}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
 <style nonce="{{ csp_nonce() }}">
 body { font-family: 'Inter', sans-serif; background-color: #ffffff; }
 .stripe-shadow { box-shadow: 0 2px 5px -1px rgba(50,50,93,0.05), 0 1px 3px -1px rgba(0,0,0,0.03); }

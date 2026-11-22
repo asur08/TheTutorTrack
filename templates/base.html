@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..700,0..1,-50..200" />
 <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
 <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo_v7.png') }}"/>
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/logo_v7.png') }}"/>
 <link rel="manifest" href="/static/manifest.json">
@@ -74,6 +74,14 @@
     --grid-unit: 8px;
     --sidebar-width: 260px;
     --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --color-forest: #015D47;
+    --color-forest-dark: #004232;
+    --color-forest-light: #EBF6F2;
+    --color-primary: #FD550A;
+    --color-primary-dark: #D64300;
+    --color-mandarin: #FD550A;
+    --color-crest: #E0F534;
+    --color-sumi: #16221E;
   }
 
   .btn-press {
@@ -443,8 +451,8 @@
           <span class="text-sm font-extrabold text-zinc-900 tracking-tight leading-none">TheTutorTrack</span>
         </div>
         <!-- Quick ⌘K Search Pill in Global Topbar -->
-        <button type="button" onclick="window.openCommandPalette && window.openCommandPalette()"
-                class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-100/70 hover:bg-stone-200/80 border border-stone-200/70 text-zinc-500 hover:text-zinc-800 transition-all text-xs font-semibold cursor-pointer"
+        <button type="button" id="global-search-trigger" onclick="window.openCommandPalette && window.openCommandPalette()"
+                class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-100/70 hover:bg-stone-200/80 border border-stone-200/70 text-zinc-500 hover:text-zinc-800 transition-all text-xs font-semibold cursor-pointer active:scale-95"
                 title="Open command palette (⌘K)">
           <span class="material-symbols-outlined text-[16px] text-forest">search</span>
           <span class="hidden md:inline">Quick command...</span>
@@ -2011,9 +2019,9 @@
      Global Keyboard-First Command & Search Center
      ────────────────────────────────────────────────────────────────────────── -->
 <div id="command-palette-modal" class="command-palette-backdrop fixed inset-0 z-[250] hidden flex-col items-center justify-start pt-20 px-4 transition-all duration-200 opacity-0" aria-modal="true" role="dialog">
-  <div id="command-palette-container" class="command-palette-dialog w-full max-w-xl rounded-2xl overflow-hidden shadow-2xl transform scale-95 transition-all duration-200">
+  <div id="command-palette-container" class="command-palette-dialog bg-white w-full max-w-xl rounded-2xl overflow-hidden shadow-2xl transform scale-95 transition-all duration-200">
     <!-- Header Input Bar -->
-    <div class="flex items-center px-4 py-3.5 border-b border-forest/10 bg-[#FAF9F5]/70 gap-3">
+    <div class="flex items-center px-4 py-3.5 border-b border-stone-200 bg-[#FAF9F5] gap-3">
       <span class="material-symbols-outlined text-forest text-22px flex-shrink-0">search</span>
       <input id="command-palette-input" type="text" autocomplete="off" spellcheck="false"
              placeholder="Search commands, classes, students, or jump to... (Press ↑↓ to navigate)"
@@ -2024,7 +2032,7 @@
     </div>
 
     <!-- Commands & Quick Results -->
-    <div id="command-palette-list" class="max-h-[380px] overflow-y-auto p-2 space-y-1">
+    <div id="command-palette-list" class="max-h-[380px] overflow-y-auto p-2 space-y-1 bg-white">
       <!-- Section: Navigation & Workflows -->
       <div class="px-3 pt-2 pb-1 text-[10px] font-extrabold text-forest uppercase tracking-[0.14em]">Workflows &amp; Actions</div>
       
@@ -2107,7 +2115,7 @@
         <span><kbd class="px-1.5 py-0.5 bg-white border border-zinc-200 rounded font-mono text-[10px]">↵</kbd> to select</span>
         <span><kbd class="px-1.5 py-0.5 bg-white border border-zinc-200 rounded font-mono text-[10px]">ESC</kbd> to exit</span>
       </div>
-      <span class="font-bold text-forest">Build with Omar ⌘K</span>
+      <span class="text-xs font-mono font-bold text-zinc-400">⌘K</span>
     </div>
   </div>
 </div>
@@ -2118,7 +2126,15 @@
     const container = document.getElementById('command-palette-container');
     const input = document.getElementById('command-palette-input');
     const list = document.getElementById('command-palette-list');
+    const globalTrigger = document.getElementById('global-search-trigger');
     let selectedIndex = -1;
+
+    if (globalTrigger) {
+      globalTrigger.addEventListener('click', (e) => {
+        e.preventDefault();
+        openPalette();
+      });
+    }
 
     function getItems() {
       return Array.from(list.querySelectorAll('.command-item:not(.hidden)'));

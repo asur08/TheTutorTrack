@@ -353,6 +353,7 @@
 .omar-cta-win {
   position: relative;
   overflow: hidden;
+  background-color: #FD550A;
   background: linear-gradient(135deg, #FD550A 0%, #D64300 100%);
   color: #ffffff !important;
   font-weight: 700;
@@ -373,6 +374,7 @@
 
 .omar-cta-win:hover {
   transform: translateY(-2px) scale(1.02);
+  background-color: #FF6A26;
   background: linear-gradient(135deg, #FF6A26 0%, #FD550A 100%);
   box-shadow: 
     0 8px 24px rgba(253, 85, 10, 0.45), 
@@ -390,6 +392,7 @@
 .omar-cta-forest {
   position: relative;
   overflow: hidden;
+  background-color: #015D47;
   background: linear-gradient(135deg, #015D47 0%, #004232 100%);
   color: #ffffff !important;
   font-weight: 700;
@@ -410,6 +413,7 @@
 
 .omar-cta-forest:hover {
   transform: translateY(-2px) scale(1.02);
+  background-color: #027A5D;
   background: linear-gradient(135deg, #027A5D 0%, #015D47 100%);
   box-shadow: 
     0 8px 24px rgba(1, 93, 71, 0.35), 
@@ -423,20 +427,17 @@
 
 /* 4. Command Palette (⌘K) Architecture */
 .command-palette-backdrop {
-  background: rgba(22, 34, 30, 0.45);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(15, 23, 42, 0.60);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .command-palette-dialog {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(28px) saturate(200%);
-  -webkit-backdrop-filter: blur(28px) saturate(200%);
-  border: 1.5px solid rgba(1, 93, 71, 0.18);
+  background: #FFFFFF !important;
+  border: 1px solid rgba(22, 34, 30, 0.12);
   box-shadow: 
-    0 25px 60px -15px rgba(1, 93, 71, 0.25),
-    0 0 1px 1px rgba(1, 93, 71, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    0 25px 60px -15px rgba(22, 34, 30, 0.35),
+    0 0 1px 1px rgba(22, 34, 30, 0.08);
 }
 
 .command-item {

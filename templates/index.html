@@ -67,16 +67,6 @@
       </div>
     </div>
 
-    <!-- Center/Search: ⌘K Palette Quick Trigger Button -->
-    <button type="button" onclick="window.openCommandPalette && window.openCommandPalette()"
-            class="hidden md:flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-stone-100/70 hover:bg-stone-200/80 border border-stone-200/70 text-zinc-600 hover:text-zinc-900 transition-all text-xs font-medium cursor-pointer max-w-sm w-full lg:w-72">
-      <div class="flex items-center gap-2">
-        <span class="material-symbols-outlined text-[16px] text-forest">search</span>
-        <span>Jump to or search...</span>
-      </div>
-      <kbd class="px-1.5 py-0.5 text-[10px] font-mono font-bold text-zinc-500 bg-white rounded border border-zinc-200 shadow-2xs">⌘K</kbd>
-    </button>
-
     <!-- Right: High-Impact Grouped Action CTAs -->
     <div class="flex items-center gap-2.5 flex-wrap">
       <a href="{{ url_for('teacher.my_classes') }}" class="omar-cta-forest inline-flex items-center gap-2 text-xs font-bold no-underline" title="Quickly record class attendance">

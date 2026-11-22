@@ -219,6 +219,7 @@
     --color-primary-dark: #D64300;
     --color-primary-light: #FFF4ED;
     --color-primary-200: #FED7AA;
+    --color-mandarin: #FD550A;
     --color-mandarin-light: #FFF4ED;
     --color-forest: #015D47;
     --color-forest-dark: #004232;
@@ -2386,6 +2387,9 @@
   .border-\(--color-border\) {
     border-color: var(--color-border);
   }
+  .border-\[\#015D47\]\/20 {
+    border-color: color-mix(in oklab, #015D47 20%, transparent);
+  }
   .border-\[\#312E81\] {
     border-color: #312E81;
   }
@@ -2854,11 +2858,17 @@
   .bg-\[\#1E1B4B\] {
     background-color: #1E1B4B;
   }
+  .bg-\[\#015D47\] {
+    background-color: #015D47;
+  }
   .bg-\[\#25D366\] {
     background-color: #25D366;
   }
   .bg-\[\#E0F534\]\/15 {
     background-color: color-mix(in oklab, #E0F534 15%, transparent);
+  }
+  .bg-\[\#EBF6F2\] {
+    background-color: #EBF6F2;
   }
   .bg-\[\#EBF6F2\]\/70 {
     background-color: color-mix(in oklab, #EBF6F2 70%, transparent);
@@ -2874,6 +2884,9 @@
   }
   .bg-\[\#FAFAFA\] {
     background-color: #FAFAFA;
+  }
+  .bg-\[\#FD550A\] {
+    background-color: #FD550A;
   }
   .bg-\[\#FFF4ED\]\/80 {
     background-color: color-mix(in oklab, #FFF4ED 80%, transparent);
@@ -4604,6 +4617,9 @@
   .whitespace-pre-wrap {
     white-space: pre-wrap;
   }
+  .text-\[\#015D47\] {
+    color: #015D47;
+  }
   .text-accent {
     color: var(--color-accent);
   }
@@ -5194,6 +5210,12 @@
   .ring-8 {
     --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(8px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+  .shadow-\[\#015D47\]\/20 {
+    --tw-shadow-color: color-mix(in srgb, #015D47 20%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      --tw-shadow-color: color-mix(in oklab, color-mix(in oklab, #015D47 20%, transparent) var(--tw-shadow-alpha), transparent);
+    }
   }
   .shadow-accent\/20 {
     --tw-shadow-color: color-mix(in srgb, #FD550A 20%, transparent);
@@ -6713,6 +6735,13 @@
       }
     }
   }
+  .hover\:border-\[\#015D47\]\/30 {
+    &:hover {
+      @media (hover: hover) {
+        border-color: color-mix(in oklab, #015D47 30%, transparent);
+      }
+    }
+  }
   .hover\:border-amber-300 {
     &:hover {
       @media (hover: hover) {
@@ -6836,10 +6865,10 @@
       }
     }
   }
-  .hover\:border-rose-100 {
+  .hover\:border-rose-200 {
     &:hover {
       @media (hover: hover) {
-        border-color: var(--color-rose-100);
+        border-color: var(--color-rose-200);
       }
     }
   }
@@ -6882,6 +6911,20 @@
     &:hover {
       @media (hover: hover) {
         background-color: #20ba5a;
+      }
+    }
+  }
+  .hover\:bg-\[\#004232\] {
+    &:hover {
+      @media (hover: hover) {
+        background-color: #004232;
+      }
+    }
+  }
+  .hover\:bg-\[\#D64300\] {
+    &:hover {
+      @media (hover: hover) {
+        background-color: #D64300;
       }
     }
   }
@@ -9575,11 +9618,6 @@
       width: calc(2 / 5 * 100%);
     }
   }
-  .lg\:w-72 {
-    @media (width >= 64rem) {
-      width: calc(var(--spacing) * 72);
-    }
-  }
   .lg\:-translate-y-4 {
     @media (width >= 64rem) {
       --tw-translate-y: calc(var(--spacing) * -4);
@@ -10640,6 +10678,7 @@
 .omar-cta-win {
   position: relative;
   overflow: hidden;
+  background-color: #FD550A;
   background: linear-gradient(135deg, #FD550A 0%, #D64300 100%);
   color: #ffffff !important;
   font-weight: 700;
@@ -10657,6 +10696,7 @@
 }
 .omar-cta-win:hover {
   transform: translateY(-2px) scale(1.02);
+  background-color: #FF6A26;
   background: linear-gradient(135deg, #FF6A26 0%, #FD550A 100%);
   box-shadow: 0 8px 24px rgba(253, 85, 10, 0.45), 0 0 16px rgba(224, 245, 52, 0.25), inset 0 1px 2px rgba(255, 255, 255, 0.6);
   border-color: rgba(255, 255, 255, 0.5);
@@ -10668,6 +10708,7 @@
 .omar-cta-forest {
   position: relative;
   overflow: hidden;
+  background-color: #015D47;
   background: linear-gradient(135deg, #015D47 0%, #004232 100%);
   color: #ffffff !important;
   font-weight: 700;
@@ -10685,6 +10726,7 @@
 }
 .omar-cta-forest:hover {
   transform: translateY(-2px) scale(1.02);
+  background-color: #027A5D;
   background: linear-gradient(135deg, #027A5D 0%, #015D47 100%);
   box-shadow: 0 8px 24px rgba(1, 93, 71, 0.35), 0 0 16px rgba(224, 245, 52, 0.30);
   border-color: #E0F534;
@@ -10693,16 +10735,14 @@
   transform: translateY(0) scale(0.97);
 }
 .command-palette-backdrop {
-  background: rgba(22, 34, 30, 0.45);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(15, 23, 42, 0.60);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 .command-palette-dialog {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(28px) saturate(200%);
-  -webkit-backdrop-filter: blur(28px) saturate(200%);
-  border: 1.5px solid rgba(1, 93, 71, 0.18);
-  box-shadow: 0 25px 60px -15px rgba(1, 93, 71, 0.25), 0 0 1px 1px rgba(1, 93, 71, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  background: #FFFFFF !important;
+  border: 1px solid rgba(22, 34, 30, 0.12);
+  box-shadow: 0 25px 60px -15px rgba(22, 34, 30, 0.35), 0 0 1px 1px rgba(22, 34, 30, 0.08);
 }
 .command-item {
   transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;

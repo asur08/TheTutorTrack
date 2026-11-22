@@ -106,6 +106,7 @@ class Config:
     SECRET_KEY: str = os.environ.get("FLASK_SECRET_KEY") or (
         "dev-only-local-secret-key" if not _is_production() else None  # type: ignore[assignment]
     )
+    ASSET_VERSION: str = os.environ.get("ASSET_VERSION", "2.2.0")
 
     @classmethod
     def validate(cls) -> None:
