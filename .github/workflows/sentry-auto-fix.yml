@@ -1,0 +1,71 @@
+name: Sentry Auto Remediation
+
+on:
+  repository_dispatch:
+    types: [sentry_issue, sentry_error]
+  workflow_dispatch:
+    inputs:
+      issue_id:
+        description: "Sentry Issue ID (e.g. TUTORTRACK-AI-12A)"
+        required: true
+      title:
+        description: "Issue Title / Exception Name"
+        required: true
+      culprit:
+        description: "Culprit function or file"
+        required: false
+        default: ""
+      stack_trace:
+        description: "Traceback or log output"
+        required: false
+        default: ""
+      url:
+        description: "Sentry issue URL"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-remediate-sentry:
+    name: Diagnose & Remediate Production Error
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 10
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install google-genai requests pydantic pytest
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+      - name: Run Sentry Auto Remediation
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          BRANCH: main
+          SENTRY_ISSUE_ID: ${{ github.event.inputs.issue_id || github.event.client_payload.issue_id }}
+          SENTRY_ISSUE_TITLE: ${{ github.event.inputs.title || github.event.client_payload.title }}
+          SENTRY_CULPRIT: ${{ github.event.inputs.culprit || github.event.client_payload.culprit }}
+          SENTRY_STACKTRACE: ${{ github.event.inputs.stack_trace || github.event.client_payload.stack_trace }}
+          SENTRY_ISSUE_URL: ${{ github.event.inputs.url || github.event.client_payload.url }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "GEMINI_API_KEY not configured; skipping auto remediation."
+            exit 0
+          fi
+          python scripts/sentry_auto_fixer.py
