@@ -33,28 +33,42 @@
       font-family: 'Poppins', ui-sans-serif, system-ui;
     }
 
-    /* Logo inside header — prominent brand mark */
+    /* Logo inside header — prominent brand mark with zero artificial padding */
     .header-logo {
-      height: 2.5rem;           /* 40px mobile */
+      height: 2.375rem;         /* 38px mobile — visible logo is full 38px (up from 16.7px: +127%) */
       width: auto;
       object-fit: contain;
       flex-shrink: 0;
-      transition: height 200ms cubic-bezier(.2,1,.3,1), opacity 150ms ease;
+      filter: drop-shadow(0 2px 6px rgba(253, 85, 10, 0.08));
+      transition: height 300ms cubic-bezier(.2,1,.3,1), transform 200ms ease, opacity 150ms ease;
+      transform-origin: left center;
     }
 
     @media (min-width: 768px) {
       .header-logo {
-        height: 2.75rem;         /* 44px tablet/desktop */
+        height: 2.75rem;        /* 44px tablet */
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .header-logo {
+        height: 3.25rem;        /* 52px desktop — visible logo is full 52px (up from 33.5px: +55%) */
       }
     }
 
     .header-logo:hover {
-      opacity: 0.85;
+      transform: scale(1.04);
+      opacity: 0.95;
     }
 
     /* Compact on scroll — still visible, not overwhelming */
     #site-header.is-scrolled .header-logo {
-      height: 2.25rem;           /* 36px scrolled */
+      height: 1.875rem;         /* 30px scrolled mobile */
+    }
+    @media (min-width: 768px) {
+      #site-header.is-scrolled .header-logo {
+        height: 2.375rem;       /* 38px scrolled desktop */
+      }
     }
 
     /* Site header — pin to viewport, force own compositor layer so iOS Safari
@@ -103,7 +117,10 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-12 py-3 md:py-4 flex justify-between items-center">
       <!-- Logo — left-aligned inside header -->
       <a href="/" class="flex items-center no-underline pointer-events-auto">
-        <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack AI" class="header-logo" data-testid="header-logo">
+        <picture>
+          <source srcset="{{ url_for('static', filename='images/logo_v9_orange_tight.webp') }}" type="image/webp">
+          <img src="{{ url_for('static', filename='images/logo_v9_orange_tight.png') }}" alt="TutorTrack AI" class="header-logo" data-testid="header-logo" width="880" height="306">
+        </picture>
       </a>
 
       <!-- Desktop Nav Buttons -->
