@@ -260,6 +260,12 @@
             oninput="this.value = this.value.toUpperCase()"/>
         </div>
 
+        <!-- Bot Protection (Cloudflare Turnstile) -->
+        {% if cf_turnstile_site_key %}
+        <div class="cf-turnstile my-3 flex justify-center" data-sitekey="{{ cf_turnstile_site_key }}" data-theme="auto"></div>
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer nonce="{{ csp_nonce() }}"></script>
+        {% endif %}
+
         <!-- Submit Button -->
         <button type="submit" class="btn-indigo mt-2">Create Account</button>
       </form>
@@ -467,6 +473,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   updateGoogleRole(initialRole);
   updateFormFields(initialRole);
+
+  if (googleBtn) {
+    googleBtn.addEventListener('click', function() {
+      var selectedRole = document.querySelector('input[name="role"]:checked')?.value || 'teacher';
+      if (window.ttTrack) {
+        window.ttTrack('signup_started', { method: 'google_oauth', role: selectedRole });
+      }
+    });
+  }
 
   var joinCodeInput = document.getElementById('join_code');
   if (joinCodeInput) {

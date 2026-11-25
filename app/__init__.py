@@ -291,6 +291,7 @@ def create_app(test_config=None):
                 "https://us-assets.i.posthog.com",
                 "https://browser.sentry-cdn.com",
                 "https://checkout.razorpay.com",
+                "https://challenges.cloudflare.com",
             ],
             'style-src': [
                 "'self'",
@@ -309,6 +310,7 @@ def create_app(test_config=None):
                 "https://accounts.google.com",
                 "https://generativelanguage.googleapis.com",
                 "https://us.i.posthog.com",
+                "https://us-assets.i.posthog.com",
                 "https://unpkg.com",
                 "https://api.razorpay.com",
                 "https://lumberjack.razorpay.com",
@@ -318,6 +320,7 @@ def create_app(test_config=None):
                 "https://accounts.google.com",
                 "https://api.razorpay.com",
                 "https://checkout.razorpay.com",
+                "https://challenges.cloudflare.com",
             ],
             'object-src': "'none'",
             'base-uri': "'self'",
@@ -417,6 +420,7 @@ def create_app(test_config=None):
         return {
             'now': datetime.datetime.now(),
             'asset_version': app.config.get('ASSET_VERSION', '2.2.0'),
+            'cf_turnstile_site_key': app.config.get('CF_TURNSTILE_SITE_KEY', ''),
         }
 
     @app.before_request
@@ -595,12 +599,11 @@ def create_app(test_config=None):
 
     @app.route('/favicon.ico')
     def favicon():
-        import os
         from flask import send_from_directory
         return send_from_directory(
-            os.path.join(app.static_folder, 'images'),
-            'logo_v7.png',
-            mimetype='image/png'
+            app.static_folder,
+            'favicon.ico',
+            mimetype='image/x-icon'
         )
 
     @app.route('/healthz')

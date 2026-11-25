@@ -66,10 +66,31 @@ def _is_teacher() -> bool:
 
 
 def inject_globals() -> dict:
+    from flask import current_app
+    from app.helpers import pop_analytics_events
+
+    raw_same_as = (
+        current_app.config.get("SOCIAL_SAME_AS")
+        or os.environ.get("SOCIAL_SAME_AS")
+        or ""
+    )
+    social_same_as = [u.strip() for u in raw_same_as.split(",") if u.strip()]
+
+    social_links = {}
+    for url in social_same_as:
+        low = url.lower()
+        if "linkedin.com" in low and "linkedin" not in social_links:
+            social_links["linkedin"] = url
+        elif "instagram.com" in low and "instagram" not in social_links:
+            social_links["instagram"] = url
+
     return {
         "default_upi": os.environ.get(
             "DEFAULT_UPI_ID", "tutortrack.billing@okhdfcbank"
         ),
+        "pop_analytics_events": pop_analytics_events,
+        "social_same_as": social_same_as,
+        "social_links": social_links,
     }
 
 

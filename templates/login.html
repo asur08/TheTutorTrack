@@ -193,6 +193,10 @@
             </div>
             <input type="password" name="password" id="teacher_password" class="w-full input-refined" placeholder="••••••••" required/>
           </div>
+          {% if cf_turnstile_site_key %}
+          <div class="cf-turnstile my-2 flex justify-center" data-sitekey="{{ cf_turnstile_site_key }}" data-theme="auto"></div>
+          <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer nonce="{{ csp_nonce() }}"></script>
+          {% endif %}
           <button type="submit" id="btn-login-main" class="w-full btn-primary-refined mt-2">
             Sign In
           </button>
@@ -277,6 +281,10 @@
             </div>
             <input type="password" name="password" id="institute_password" class="w-full input-refined" placeholder="••••••••" required/>
           </div>
+          {% if cf_turnstile_site_key %}
+          <div class="cf-turnstile my-2 flex justify-center" data-sitekey="{{ cf_turnstile_site_key }}" data-theme="auto"></div>
+          <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer nonce="{{ csp_nonce() }}"></script>
+          {% endif %}
           <button type="submit" id="btn-login-institute" class="w-full btn-primary-refined mt-2">
             Sign In to Institute
           </button>

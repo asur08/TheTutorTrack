@@ -11,7 +11,7 @@ from flask_login import login_required, current_user
 
 from app import Batch, CourseClass, DashboardBatch, SyllabusTopic, Topic, db
 from app.services import DataScopingService
-from app.helpers import safe_commit
+from app.helpers import queue_analytics_event, safe_commit
 from . import bp
 
 
@@ -78,6 +78,11 @@ def create_batch(course_id):
 
     if not safe_commit('Batch created successfully. Official NCERT Syllabus imported.'):
         return redirect(url_for('teacher.view_course', course_id=course_id))
+    is_first = DataScopingService.scope_batches(current_user).count() == 1
+    queue_analytics_event(
+        "batch_created",
+        {"is_first_batch": is_first, "grade": str(grade), "subject": subject},
+    )
     return redirect(url_for('teacher.view_course', course_id=course_id))
 
 
@@ -156,6 +161,11 @@ def api_create_batch():
             'batch_id': batch_id
         }), 201
     else:
+        is_first = DataScopingService.scope_batches(current_user).count() == 1
+        queue_analytics_event(
+            "batch_created",
+            {"is_first_batch": is_first, "grade": grade, "subject": subject},
+        )
         flash('Batch created successfully. Official NCERT Syllabus imported.', 'success')
         return redirect(url_for('teacher.view_course', course_id=course.id))
 

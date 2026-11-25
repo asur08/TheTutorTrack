@@ -170,6 +170,9 @@
       });
       const data = await response.json();
       if (data.success) {
+        if (window.ttTrack) {
+          window.ttTrack('contact_form_submitted', { role: formData.role, source: 'contact_page' });
+        }
         statusBox.textContent = data.message || 'Message sent successfully!';
         statusBox.classList.add('bg-green-50', 'text-primary', 'border', 'border-green-100');
         statusBox.classList.remove('hidden');

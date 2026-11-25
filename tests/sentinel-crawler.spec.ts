@@ -64,3 +64,54 @@ test.describe('Sentinel: Navigation Crawler', () => {
     });
   }
 });
+
+test.describe('Sentinel: Public Links, Forms & Interactive Controls', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('Public pages have zero broken internal links', async ({ page, request }) => {
+    const publicPages = ['/', '/pricing', '/contact', '/login', '/signup'];
+    const checked = new Map<string, number>();
+
+    for (const route of publicPages) {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      const hrefs = await page.locator('a[href]').evaluateAll((els) =>
+        els.map((el) => el.getAttribute('href') || '').filter(Boolean)
+      );
+
+      for (const href of hrefs) {
+        if (!href.startsWith('/') || href.startsWith('//')) continue;
+        const pathOnly = href.split('#')[0] || '/';
+        if (!checked.has(pathOnly)) {
+          const resp = await request.get(pathOnly, { maxRedirects: 0 });
+          checked.set(pathOnly, resp.status());
+        }
+        const status = checked.get(pathOnly)!;
+        expect(status, `Broken internal link "${href}" on ${route} (HTTP ${status})`).toBeLessThan(400);
+      }
+    }
+  });
+
+  test('Pricing toggles and tabs switch cleanly', async ({ page }) => {
+    await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
+    const annualBtn = page.locator('#toggle-annual');
+    const monthlyBtn = page.locator('#toggle-monthly');
+    await expect(annualBtn).toBeVisible();
+    await annualBtn.click();
+    await expect(page.locator('.period-display').first()).toContainText('/yr');
+    await monthlyBtn.click();
+    await expect(page.locator('.period-display').first()).toContainText('/mo');
+
+    await page.locator('#tab-institution').click();
+    await expect(page.locator('#grid-institution')).toBeVisible();
+    await page.locator('#tab-individual').click();
+    await expect(page.locator('#grid-individual')).toBeVisible();
+  });
+
+  test('Auth forms render enabled primary submit buttons', async ({ page }) => {
+    await page.goto('/login', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('form button[type="submit"]').first()).toBeEnabled();
+
+    await page.goto('/signup', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#signup-form button[type="submit"]')).toBeEnabled();
+  });
+});

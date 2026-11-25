@@ -58,3 +58,43 @@ test.describe('Sentinel: Mobile UX Validator', () => {
     }
   });
 });
+
+test.describe('Sentinel: Public & Auth Mobile Responsiveness', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  const publicRoutes = [
+    '/',
+    '/pricing',
+    '/contact',
+    '/support',
+    '/login',
+    '/signup',
+    '/privacy',
+    '/terms',
+    '/refund',
+  ];
+
+  for (const route of publicRoutes) {
+    test(`${route} has no horizontal overflow on mobile`, async ({ page }) => {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('body')).not.toBeEmpty();
+
+      const overflow = await page.evaluate(() => {
+        return document.documentElement.scrollWidth > document.documentElement.clientWidth;
+      });
+      expect(overflow, `Horizontal overflow detected on ${route}`).toBe(false);
+    });
+  }
+
+  test('Public mobile menu drawer opens and shows navigation links', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const menuBtn = page.locator('#mobile-menu-btn');
+    await expect(menuBtn).toBeVisible();
+    await menuBtn.click();
+
+    const mobileMenu = page.locator('#mobile-menu');
+    await expect(mobileMenu.locator('a[href="/pricing"]')).toBeVisible();
+    await expect(mobileMenu.locator('a[href="/login"]')).toBeVisible();
+    await expect(mobileMenu.locator('a[href="/signup"]')).toBeVisible();
+  });
+});

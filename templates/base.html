@@ -8,8 +8,8 @@
 <meta name="description" content="{% block meta_description %}Empowering Indian educators with real-time academic insights, automated WhatsApp progress cards, and intuitive fee tracking.{% endblock %}" />
 <meta property="og:title" content="TutorTrack" />
 <meta property="og:description" content="Empowering Kochi's best tutors with real-time AI insights and Quest Maps." />
-<meta property="og:url" content="https://www.thetutortrack.com" />
-<meta property="og:image" content="/static/images/icon-512x512.webp" />
+<meta property="og:url" content="{{ canonical_url or ('https://thetutortrack.com' + request.path) }}" />
+<meta property="og:image" content="https://thetutortrack.com/static/images/icon-512x512.webp" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="TutorTrack" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,8 +19,9 @@
 <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
 <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
-<link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo_v7.png') }}"/>
-<link rel="apple-touch-icon" href="{{ url_for('static', filename='images/logo_v7.png') }}"/>
+<link rel="icon" href="/static/favicon.ico" sizes="any"/>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='images/icon-32x32.png') }}"/>
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}"/>
 <link rel="manifest" href="/static/manifest.json">
 
 <script src="https://browser.sentry-cdn.com/8.54.0/bundle.tracing.replay.min.js" crossorigin="anonymous"></script>
@@ -52,25 +53,7 @@
     console.error('Unhandled Promise Rejection:', event.reason);
   });
 </script>
-{% if config.get('POSTHOG_KEY') %}
-<script nonce="{{ csp_nonce() }}">
-    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]);t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+" (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys onSessionId setPersonProperties".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||(window.posthog=[]));
-    posthog.init('{{ config.get("POSTHOG_KEY") }}', {
-        api_host: 'https://us.i.posthog.com',
-        person_profiles: 'identified_only',
-        capture_pageview: true,
-        autocapture: true,
-    });
-</script>
-{% if current_user and current_user.is_authenticated %}
-<script nonce="{{ csp_nonce() }}">
-    posthog.identify('{{ current_user.id }}', {
-        email: '{{ current_user.email }}',
-        role: '{{ current_user.role }}',
-    });
-</script>
-{% endif %}
-{% endif %}
+{% include "_partials/posthog.html" %}
 <style nonce="{{ csp_nonce() }}">
   :root {
     --grid-unit: 8px;

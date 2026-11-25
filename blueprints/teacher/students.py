@@ -15,7 +15,7 @@ from app import (
     StudentRoster, User, db,
 )
 from app.services import DataScopingService
-from app.helpers import safe_commit
+from app.helpers import queue_analytics_event, safe_commit
 from services.enrollment_service import (
     approve_enrollment,
     bulk_enroll_from_csv,
@@ -113,6 +113,7 @@ def add_student(course_id):
         student, family_code = enroll_student_to_course(
             current_user, course, name, roll_number=roll_number, parent_phone=parent_phone
         )
+        queue_analytics_event("student_added", {"source": "course"})
         flash(f'Student "{name}" enrolled successfully! Family Access Code: {family_code}', 'success')
     except ValueError as exc:
         flash(str(exc), 'error')
@@ -137,6 +138,7 @@ def add_student_to_batch(batch_id):
         sp, family_code = enroll_student_to_batch(
             current_user, batch, name, age=age, parent_phone=parent_phone or None
         )
+        queue_analytics_event("student_added", {"source": "batch"})
         flash(f'Student "{name}" added successfully! Family Access Code: {family_code}', 'success')
     except ValueError as exc:
         flash(str(exc), 'error')
@@ -363,6 +365,28 @@ def export_students_csv():
             ])
 
     output.seek(0)
+
+    # Security: Record administrative student data export in AuditLog
+    try:
+        from app.models.user import AuditLog
+        from flask import current_app
+        ip_addr = request.headers.get("CF-Connecting-IP") or request.headers.get("X-Forwarded-For", request.remote_addr)
+        if ip_addr and "," in ip_addr:
+            ip_addr = ip_addr.split(",")[0].strip()
+        total_students = sum(len(c.students) for c in courses)
+        log_entry = AuditLog(
+            user_id=current_user.id,
+            action="EXPORT_STUDENTS_CSV",
+            ip_address=ip_addr,
+            user_agent=request.user_agent.string if request.user_agent else None,
+            status="success",
+            details=f"Exported roster of {total_students} student(s) across {len(courses)} course(s).",
+        )
+        db.session.add(log_entry)
+        safe_commit()
+    except Exception as audit_err:
+        current_app.logger.warning("Failed to record export audit log: %s", audit_err)
+
     return Response(
         output.getvalue(),
         mimetype='text/csv',

@@ -465,6 +465,14 @@
         const info = planPrices[planType] || { monthly: 59900, annual: 599900, name: planType };
         const amountPaise = isAnnual ? info.annual : info.monthly;
         const billingCycle = isAnnual ? 'annual' : 'monthly';
+        if (window.ttTrack) {
+            window.ttTrack('checkout_started', {
+                payment_type: 'plan_upgrade',
+                plan_type: planType,
+                billing_cycle: billingCycle,
+                amount_inr: amountPaise / 100
+            });
+        }
 
         fetch("/api/create-order", {
             method: "POST",
@@ -522,6 +530,13 @@
                     .then(res => res.json())
                     .then(verifyData => {
                         if (verifyData.status === 'success') {
+                            if (window.ttTrack) {
+                                window.ttTrack('subscription_upgraded', {
+                                    plan_type: planType,
+                                    billing_cycle: billingCycle,
+                                    amount_inr: amountPaise / 100
+                                });
+                            }
                             alert("Payment Successful! Welcome to TutorTrack " + info.name + ".");
                             window.location.href = verifyData.redirect || "{{ url_for('dashboard') }}";
                         } else {

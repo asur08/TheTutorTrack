@@ -296,6 +296,9 @@
         var originalText = topupBtn.innerHTML;
         topupBtn.disabled = true;
         topupBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-lg">progress_activity</span> Initializing...';
+        if (window.ttTrack) {
+            window.ttTrack('checkout_started', { payment_type: 'whatsapp_topup', amount_inr: 249 });
+        }
 
         fetch('/payment/api/create-order', {
             method: 'POST',
@@ -345,6 +348,9 @@
                     })
                     .then(function(vRes) { return vRes.json(); })
                     .then(function(vData) {
+                        if (window.ttTrack) {
+                            window.ttTrack('whatsapp_topup_purchased', { credits: 1000, amount_inr: 249 });
+                        }
                         window.location.href = vData.redirect || '/billing';
                     })
                     .catch(function(vErr) {

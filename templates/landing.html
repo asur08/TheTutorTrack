@@ -19,7 +19,7 @@
         "addressRegion": "Kerala",
         "addressCountry": "IN"
       },
-      "sameAs": []
+      "sameAs": {{ social_same_as | default([]) | tojson }}
     },
     {
       "@type": "WebSite",
@@ -484,7 +484,7 @@
           <div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
             <i data-lucide="briefcase" class="w-4 h-4 text-primary"></i>
           </div>
-          <h4 class="text-xs font-bold tracking-[0.2em] uppercase text-slate-400">For Teachers</h4>
+          <p class="text-xs font-bold tracking-[0.2em] uppercase text-slate-600">For Teachers</p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
@@ -546,7 +546,7 @@
           <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
             <i data-lucide="heart" class="w-4 h-4 text-accent"></i>
           </div>
-          <h4 class="text-xs font-bold tracking-[0.2em] uppercase text-slate-400">For Parents</h4>
+          <p class="text-xs font-bold tracking-[0.2em] uppercase text-slate-600">For Parents</p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
@@ -971,16 +971,16 @@
           <form id="contact-form" class="space-y-5" onsubmit="submitContactForm(event)">
             <div class="grid sm:grid-cols-2 gap-4">
               <div class="space-y-2">
-                <label class="text-sm font-semibold text-slate-700">Name</label>
+                <label for="contact-name" class="text-sm font-semibold text-slate-700">Name</label>
                 <input type="text" id="contact-name" name="name" required class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-slate-50/50" placeholder="John Doe" />
               </div>
               <div class="space-y-2">
-                <label class="text-sm font-semibold text-slate-700">Email</label>
+                <label for="contact-email" class="text-sm font-semibold text-slate-700">Email</label>
                 <input type="email" id="contact-email" name="email" required class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-slate-50/50" placeholder="john@example.com" />
               </div>
             </div>
             <div class="space-y-2">
-              <label class="text-sm font-semibold text-slate-700">I am a</label>
+              <label for="contact-role" class="text-sm font-semibold text-slate-700">I am a</label>
               <select id="contact-role" name="role" class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-slate-50/50">
                 <option value="Teacher">Teacher</option>
                 <option value="Parent">Parent</option>
@@ -988,7 +988,7 @@
               </select>
             </div>
             <div class="space-y-2">
-              <label class="text-sm font-semibold text-slate-700">Message</label>
+              <label for="contact-message" class="text-sm font-semibold text-slate-700">Message</label>
               <textarea id="contact-message" name="message" required class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-slate-50/50 h-32 resize-none" placeholder="How can we help you?"></textarea>
             </div>
             <button type="submit" id="contact-submit-btn" class="w-full bg-accent text-white py-4 rounded-xl font-bold hover:bg-accent-dark transition-all shadow-lg shadow-orange-200 flex items-center justify-center gap-2">
@@ -1131,6 +1131,9 @@
       if (statusBox) {
         statusBox.classList.remove(...statusClasses, 'hidden');
         if (data.success) {
+          if (window.ttTrack) {
+            window.ttTrack('contact_form_submitted', { role: formData.role, source: 'landing' });
+          }
           statusBox.textContent = data.message || 'Message sent successfully!';
           statusBox.classList.add('bg-primary/10', 'text-primary', 'border', 'border-primary/20');
           document.getElementById('contact-form')?.reset();

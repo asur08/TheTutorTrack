@@ -190,8 +190,17 @@ class Config:
     RAZORPAY_KEY_ID: str | None = os.environ.get("RAZORPAY_KEY_ID")
     RAZORPAY_KEY_SECRET: str | None = os.environ.get("RAZORPAY_KEY_SECRET")
 
-    # --- Analytics ---
+    # --- SEO & Analytics ---
+    GOOGLE_SITE_VERIFICATION: str | None = os.environ.get("GOOGLE_SITE_VERIFICATION")
+    SOCIAL_SAME_AS: str | None = os.environ.get("SOCIAL_SAME_AS")
     POSTHOG_KEY: str | None = os.environ.get("POSTHOG_KEY")
+
+    # --- Bot Protection (Cloudflare Turnstile) ---
+    CF_TURNSTILE_SITE_KEY: str = os.environ.get("CF_TURNSTILE_SITE_KEY", "")
+    CF_TURNSTILE_SECRET_KEY: str = os.environ.get("CF_TURNSTILE_SECRET_KEY", "")
+
+    # --- Encryption ---
+    DATA_ENCRYPTION_KEY: str | None = os.environ.get("DATA_ENCRYPTION_KEY")
 
     # --- Upload ---
     UPLOAD_FOLDER: str = os.path.join(

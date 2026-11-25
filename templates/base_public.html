@@ -19,6 +19,10 @@
   <meta name="twitter:title" content="{% block twitter_title %}The Tutor Track | AI-Powered Tutoring Platform in India{% endblock %}"/>
   <meta name="twitter:description" content="{% block twitter_description %}Real-time student progress tracking, automated WhatsApp updates, and NCERT curriculum tools for India's best tutors and coaching centers.{% endblock %}"/>
   <meta name="twitter:image" content="https://thetutortrack.com/static/images/logo_v9_orange.png"/>
+  <link rel="icon" href="/static/favicon.ico" sizes="any"/>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/icon-32x32.png') }}"/>
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}"/>
+  <link rel="manifest" href="/static/manifest.json"/>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
@@ -107,17 +111,7 @@
       padding-bottom: 0.75rem;
     }
   </style>
-  {% if config.get('POSTHOG_KEY') %}
-  <script nonce="{{ csp_nonce() }}">
-      !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]);t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+" (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys onSessionId setPersonProperties".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||(window.posthog=[]));
-      posthog.init('{{ config.get("POSTHOG_KEY") }}', {
-          api_host: 'https://us.i.posthog.com',
-          person_profiles: 'identified_only',
-          capture_pageview: true,
-          autocapture: true,
-      });
-  </script>
-  {% endif %}
+  {% include "_partials/posthog.html" %}
   {% block extra_head %}{% endblock %}
 </head>
 
@@ -207,7 +201,7 @@
 
         <!-- Col 2: Portals -->
         <div class="space-y-6">
-          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Portals</h4>
+          <p class="text-xs font-bold text-slate-600 uppercase tracking-widest">Portals</p>
           <ul class="space-y-4">
             <li><a href="/login" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-2"><i data-lucide="log-in" class="w-4 h-4"></i> Sign In to Portal</a></li>
             <li><a href="/signup?role=teacher" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-2"><i data-lucide="graduation-cap" class="w-4 h-4"></i> Teacher Portal</a></li>
@@ -219,7 +213,7 @@
 
         <!-- Col 3: Product -->
         <div class="space-y-6">
-          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Product</h4>
+          <p class="text-xs font-bold text-slate-600 uppercase tracking-widest">Product</p>
           <ul class="space-y-4">
             <li><a href="/#features" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Features</a></li>
             <li><a href="/pricing" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Pricing</a></li>
@@ -230,7 +224,7 @@
 
         <!-- Col 4: Legal -->
         <div class="space-y-6">
-          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Legal</h4>
+          <p class="text-xs font-bold text-slate-600 uppercase tracking-widest">Legal</p>
           <ul class="space-y-4">
             <li><a href="/privacy" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Privacy Policy</a></li>
             <li><a href="/terms" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Terms of Service</a></li>
@@ -240,20 +234,28 @@
 
         <!-- Col 5: Connect -->
         <div class="space-y-6">
-          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Connect</h4>
+          <p class="text-xs font-bold text-slate-600 uppercase tracking-widest">Connect</p>
           <div class="flex gap-4">
-            <span title="Coming soon" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-300 cursor-default"><i data-lucide="linkedin" class="w-5 h-5"></i></span>
-            <span title="Coming soon" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-300 cursor-default"><i data-lucide="instagram" class="w-5 h-5"></i></span>
-            <a href="/contact" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-primary hover:border-primary-200 hover:shadow-md transition-all"><i data-lucide="mail" class="w-5 h-5"></i></a>
+            {% if social_links.get('linkedin') %}
+            <a href="{{ social_links.linkedin }}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-primary hover:border-primary-200 hover:shadow-md transition-all"><i data-lucide="linkedin" class="w-5 h-5"></i></a>
+            {% else %}
+            <span title="Coming soon" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 cursor-default"><i data-lucide="linkedin" class="w-5 h-5"></i></span>
+            {% endif %}
+            {% if social_links.get('instagram') %}
+            <a href="{{ social_links.instagram }}" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-primary hover:border-primary-200 hover:shadow-md transition-all"><i data-lucide="instagram" class="w-5 h-5"></i></a>
+            {% else %}
+            <span title="Coming soon" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 cursor-default"><i data-lucide="instagram" class="w-5 h-5"></i></span>
+            {% endif %}
+            <a href="/contact" aria-label="Contact us" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-primary hover:border-primary-200 hover:shadow-md transition-all"><i data-lucide="mail" class="w-5 h-5"></i></a>
           </div>
-          <p class="text-xs text-slate-400 font-medium">Join our Kochi Educator Network</p>
+          <p class="text-xs text-slate-600 font-medium">Join our Kochi Educator Network</p>
         </div>
       </div>
 
 
       <div class="pt-8 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4">
-        <p class="text-[12px] text-slate-400 font-medium tracking-tight">© 2026 TheTutorTrack. All rights reserved. TheTutorTrack is a product of <a href="https://commonmanventures.com" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors underline">Common Man Ventures</a>, Kochi, Kerala.</p>
-        <p class="text-[12px] text-slate-400 font-medium tracking-tight flex items-center gap-1.5">Made with <i data-lucide="heart" class="w-3.5 h-3.5 text-pink-500 fill-pink-500"></i> from God's own country.</p>
+        <p class="text-[12px] text-slate-600 font-medium tracking-tight">© 2026 TheTutorTrack. All rights reserved. TheTutorTrack is a product of <a href="https://commonmanventures.com" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors underline">Common Man Ventures</a>, Kochi, Kerala.</p>
+        <p class="text-[12px] text-slate-600 font-medium tracking-tight flex items-center gap-1.5">Made with <i data-lucide="heart" class="w-3.5 h-3.5 text-pink-500 fill-pink-500"></i> from God's own country.</p>
       </div>
     </div>
   </footer>

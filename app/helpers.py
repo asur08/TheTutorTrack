@@ -331,3 +331,42 @@ def safe_int(value, default: Optional[int] = None) -> Optional[int]:
         return int(value)
     except (ValueError, TypeError):
         return default
+
+
+# ---------------------------------------------------------------------------
+# Product analytics event queue (PostHog)
+# ---------------------------------------------------------------------------
+
+def queue_analytics_event(event_name: str, properties: Optional[dict] = None) -> None:
+    """Queue a conversion/product event in the user's Flask session for PostHog.
+
+    Events are drained once on the next rendered HTML page via
+    ``pop_analytics_events()`` inside ``templates/_partials/posthog.html``.
+    No-ops safely outside a request context.
+    """
+    from flask import has_request_context, session
+
+    if not event_name or not has_request_context():
+        return
+    try:
+        events = list(session.get("_posthog_events") or [])
+        if len(events) >= 20:
+            events = events[-19:]
+        events.append({"event": str(event_name), "properties": dict(properties or {})})
+        session["_posthog_events"] = events
+        session.modified = True
+    except Exception:
+        pass
+
+
+def pop_analytics_events() -> list[dict]:
+    """Pop and return queued PostHog events from the current Flask session."""
+    from flask import has_request_context, session
+
+    if not has_request_context():
+        return []
+    try:
+        events = session.pop("_posthog_events", None)
+        return events if isinstance(events, list) else []
+    except Exception:
+        return []

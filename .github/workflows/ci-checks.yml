@@ -32,6 +32,14 @@ jobs:
     steps:
       - name: Checkout repository code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: TruffleHog Secret Scan
+        uses: trufflesecurity/trufflehog@main
+        with:
+          extra_args: --only-verified
+        continue-on-error: true
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -51,6 +59,12 @@ jobs:
 
       - name: Run Ruff Linter
         run: ruff check .
+
+      - name: Scan Python Dependencies (pip-audit)
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt --desc
+        continue-on-error: true
 
       - name: Validate Database Migrations (Compile & Apply)
         # Verify that all Alembic migrations run and compile successfully from scratch

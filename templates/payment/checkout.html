@@ -136,6 +136,12 @@
             let currentKeyId = keyId;
             let orderAmount = defaultAmountPaise;
             let orderCurrency = "INR";
+            if (window.ttTrack) {
+                window.ttTrack('checkout_started', {
+                    payment_type: {{ (payment_type or 'standard') | tojson }},
+                    amount_inr: orderAmount / 100
+                });
+            }
 
             // If order was not pre-created on server, create order via POST /api/create-order
             if (!orderId) {
@@ -196,6 +202,12 @@
 
                         const verifyData = await verifyResp.json();
                         if (verifyResp.ok && verifyData.status === "success") {
+                            if (window.ttTrack) {
+                                window.ttTrack('payment_completed', {
+                                    payment_type: {{ (payment_type or 'standard') | tojson }},
+                                    amount_inr: orderAmount / 100
+                                });
+                            }
                             showAlert("Payment Verified Successfully! Reference: " + response.razorpay_payment_id, "success");
                             btnText.textContent = "Payment Successful";
                             setTimeout(() => {

@@ -30,7 +30,7 @@ import os
 import secrets
 import string
 
-from app.helpers import safe_commit, validate_password_strength
+from app.helpers import queue_analytics_event, safe_commit, validate_password_strength
 from app.extensions import db, limiter
 from authlib.integrations.base_client.errors import MismatchingStateError
 
@@ -200,6 +200,12 @@ def forgot_password():
     from app import User, send_reset_email, supabase_client
 
     if request.method == 'POST':
+        from app.services.turnstile_service import verify_turnstile
+        is_human, bot_err = verify_turnstile()
+        if not is_human:
+            flash(bot_err, 'error')
+            return redirect(url_for('auth.forgot_password'))
+
         email = request.form.get('email', '').strip()
         user = User.query.filter_by(username=email).first()
         if user:
@@ -293,6 +299,12 @@ def signup():
         return render_template('signup.html',
                                invite_token=request.args.get('invite_token'),
                                prefill_email=request.args.get('email'))
+
+    from app.services.turnstile_service import verify_turnstile
+    is_human, bot_err = verify_turnstile()
+    if not is_human:
+        flash(bot_err, 'error')
+        return redirect(url_for('auth.signup'))
 
     username = request.form.get('username')
     password = request.form.get('password')
@@ -410,6 +422,10 @@ def signup():
         params['invite_token'] = invite_token
     if join_code:
         params['join_code'] = join_code
+    queue_analytics_event(
+        "signup_started",
+        {"role": role, "plan": initial_plan, "method": "email"},
+    )
     return redirect(url_for('auth.verify', **params))
 
 
@@ -435,6 +451,15 @@ def verify(user_id):
             if not safe_commit():
                 flash('Verification failed. Please try again.', 'error')
                 return redirect(url_for('auth.verify', user_id=user_id))
+
+            queue_analytics_event(
+                "signup_completed",
+                {
+                    "role": user.role,
+                    "plan": user.plan_type or "starter",
+                    "method": "email_otp",
+                },
+            )
 
             # Run risk-based verification for teacher signups
             if user.role == 'teacher':
@@ -552,6 +577,11 @@ def login():
     if request.method != 'POST':
         return render_template('login.html', next=next_url)
 
+    from app.services.turnstile_service import verify_turnstile
+    is_human, bot_err = verify_turnstile()
+    if not is_human:
+        flash(bot_err, 'error')
+        return render_template('login.html', next=next_url)
 
     login_type = request.form.get('login_type')
 
@@ -835,7 +865,9 @@ def auth_google_callback():
             return redirect(url_for('auth.login'))
 
         user = User.query.filter_by(username=email).first()
+        is_new_oauth_user = False
         if not user:
+            is_new_oauth_user = True
             role = session.pop('oauth_role', 'teacher')
             log.info(f"Creating new user via Google OAuth: {email} with role: {role}")
 
@@ -945,6 +977,15 @@ def auth_google_callback():
         next_url = session.pop('oauth_next', None)
         session.clear()
         login_user(user)
+        if is_new_oauth_user:
+            queue_analytics_event(
+                "signup_completed",
+                {
+                    "role": user.role,
+                    "plan": user.plan_type or "starter",
+                    "method": "google_oauth",
+                },
+            )
 
         if join_code and user.role == 'teacher':
             from app.services import InstituteService
