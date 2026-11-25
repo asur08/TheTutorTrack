@@ -224,7 +224,7 @@
             </div>
             {% endif %}
           {% else %}
-          <a href="{{ url_for('auth.signup', role='teacher') }}?plan=starter"
+          <a href="{{ url_for('auth.signup', role='teacher', plan='starter') }}"
              class="w-full bg-slate-100 text-slate-900 py-4 rounded-xl font-bold hover:bg-slate-200 transition-all text-center block no-underline mt-auto">
             Get Started Free
           </a>
@@ -624,7 +624,7 @@
             Go to Dashboard
           </a>
           {% else %}
-          <a href="{{ url_for('auth.signup', role='teacher') }}?plan=starter"
+          <a href="{{ url_for('auth.signup', role='teacher', plan='starter') }}"
              class="inline-flex items-center gap-3 bg-accent text-white px-10 py-5 rounded-2xl font-bold text-lg hover:bg-accent-dark transition-all shadow-xl shadow-accent/20 no-underline group">
             Get Started Free
             <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>

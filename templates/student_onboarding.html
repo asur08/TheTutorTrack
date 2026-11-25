@@ -1,0 +1,78 @@
+{% extends "base_auth.html" %}
+
+{% block title %}Student Age &amp; Parental Consent — TutorTrack AI{% endblock %}
+
+{% block extra_head %}
+<style nonce="{{ csp_nonce() }}">
+  .glass-card {
+    background: #FFFFFF;
+    border: 1px solid #F1F5F9;
+    box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.05);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50 flex items-center justify-center p-6 sm:p-8">
+  <div class="w-full max-w-md glass-card rounded-[2rem] p-8 sm:p-10">
+
+    <div class="text-center mb-6">
+      <div class="w-12 h-12 rounded-2xl bg-orange-50 text-primary flex items-center justify-center mx-auto mb-3">
+        <span class="material-symbols-outlined text-[26px]">verified_user</span>
+      </div>
+      <h2 class="text-2xl font-black text-slate-900 tracking-tight mb-2">
+        {% if awaiting_consent %}Parental Consent Required{% else %}Complete Student Verification{% endif %}
+      </h2>
+      <p class="text-xs text-slate-500 font-medium leading-relaxed">
+        Under India's Digital Personal Data Protection (DPDP) Act, students under 18 require verifiable parental consent before accessing student features.
+      </p>
+    </div>
+
+    {% if awaiting_consent %}
+    <div class="p-4 rounded-2xl border border-amber-200 bg-amber-50/70 text-amber-900 text-xs leading-relaxed mb-6 space-y-2">
+      <p class="font-bold">Waiting for parent/guardian approval</p>
+      <p>
+        We emailed a one-click parental consent link to <strong>{{ current_user.parent_guardian_email }}</strong>.
+        Once your parent or guardian approves, refresh this page or sign in again to enter your dashboard.
+      </p>
+    </div>
+    {% endif %}
+
+    <form action="{{ url_for('auth.student_onboarding') }}" method="POST" class="space-y-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div>
+        <label for="age" class="label-dim">Your Age <span class="text-rose-500">*</span></label>
+        <input type="number" id="age" name="age" min="10" max="20" required
+               class="input-dark font-medium"
+               placeholder="Enter age (10–20)"
+               value="{{ current_user.age if current_user.age is not none else '' }}"/>
+      </div>
+
+      <div>
+        <label for="parent_guardian_email" class="label-dim">
+          Parent / Guardian Email <span class="text-rose-500">*</span>
+        </label>
+        <input type="email" id="parent_guardian_email" name="parent_guardian_email"
+               class="input-dark font-medium"
+               placeholder="parent@example.com"
+               value="{{ current_user.parent_guardian_email or '' }}"/>
+        <p class="text-[10px] text-slate-400 mt-1.5 font-medium ml-1">
+          Required for students under 18. Must be your parent or guardian's email, not your own.
+        </p>
+      </div>
+
+      <button type="submit" class="btn-indigo w-full py-3 text-sm font-bold tracking-wider">
+        {% if awaiting_consent %}Resend Parental Consent Email{% else %}Continue{% endif %}
+      </button>
+    </form>
+
+    <div class="text-center mt-6">
+      <a href="{{ url_for('auth.logout') }}" class="text-xs text-slate-400 hover:text-slate-600 font-bold transition-colors">
+        Log Out
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

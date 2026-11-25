@@ -472,6 +472,8 @@ def create_app(test_config=None):
                 'dashboard',
                 'index',
                 'auth.onboarding',
+                'auth.student_onboarding',
+                'auth.parent_consent_verify',
                 'auth.auth_google_callback',  # Never intercept mid-OAuth
                 'auth.logout',
                 'static',

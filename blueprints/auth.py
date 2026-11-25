@@ -17,7 +17,7 @@ Routes still in app.py (pending migration):
 """
 from flask import (
     Blueprint, render_template, request, redirect,
-    url_for, flash, jsonify, abort, session, current_app,
+    url_for, flash, jsonify, abort, session, current_app, g,
 )
 from flask_login import login_required, current_user, login_user, logout_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -32,6 +32,15 @@ import string
 
 from app.helpers import queue_analytics_event, safe_commit, validate_password_strength
 from app.extensions import db, limiter
+from app.security import (
+    ALLOWED_SIGNUP_ROLES,
+    AUTH_RECONCILE_ALLOWED_FIELDS,
+    OAUTH_START_ALLOWED_FIELDS,
+    ONBOARDING_ALLOWED_FIELDS,
+    SIGNUP_ALLOWED_FIELDS,
+    STUDENT_ONBOARDING_ALLOWED_FIELDS,
+    enforce_allowlist,
+)
 from authlib.integrations.base_client.errors import MismatchingStateError
 
 log = logging.getLogger(__name__)
@@ -84,7 +93,7 @@ def setup_master():
         ip_addr = ip_addr.split(',')[0].strip()
     user_agent = request.headers.get('User-Agent', '')
 
-    if not master_token or token != master_token:
+    if not master_token or not hmac.compare_digest(token, master_token):
         log_entry = AuditLog(
             user_id=current_user.id if current_user.is_authenticated else None,
             action="superadmin_privilege_escalation",
@@ -117,6 +126,7 @@ def setup_master():
 
 
 @bp.route('/api/auth/reconcile', methods=['POST'])
+@enforce_allowlist(AUTH_RECONCILE_ALLOWED_FIELDS, strict_json_unknown=True)
 def auth_reconcile():
     """Harden auth reconcile with manual auth check and strict validation."""
     import re
@@ -124,9 +134,9 @@ def auth_reconcile():
     if not current_user.is_authenticated:
         return jsonify({'error': 'Unauthenticated'}), 401
 
-    data = request.get_json() or {}
-    email = data.get('email', '').lower().strip()
-    uuid = data.get('uuid', '').strip()
+    data = getattr(g, 'safe_payload', None) or {}
+    email = str(data.get('email', '')).lower().strip()
+    uuid = str(data.get('uuid', '')).strip()
 
     # Input Validation
     if not email or not uuid:
@@ -267,6 +277,48 @@ def reset_password(token):
 # Signup / verify / login / OAuth (extracted from app.py — A1)
 # ---------------------------------------------------------------------------
 
+def _send_parental_consent_email(student_user):
+    """Send DPDP Act 2023 parental notification & consent approval link for minor students."""
+    if not student_user or not student_user.parent_guardian_email:
+        return
+    from app import ts, send_email_async
+
+    parent_email = student_user.parent_guardian_email.strip()
+    is_minor = student_user.age is None or student_user.age < 18
+    consent_block = ""
+    if is_minor:
+        token = ts.dumps(
+            {
+                "student_id": student_user.id,
+                "parent_email": parent_email.lower(),
+            },
+            salt="dpdp-parent-consent",
+        )
+        consent_url = url_for("auth.parent_consent_verify", token=token, _external=True)
+        consent_block = (
+            f"Under India's Digital Personal Data Protection (DPDP) Act, parental "
+            f"consent is required before a student under 18 can access their account.\n\n"
+            f"Approve & Grant Parental Consent here:\n{consent_url}\n\n"
+        )
+
+    msg = Message(
+        subject=f"{student_user.display_name or 'Your child'} just joined TutorTrack",
+        recipients=[parent_email],
+    )
+    msg.body = (
+        f"Hi,\n\n"
+        f"{student_user.display_name or 'Your child'} created a free TutorTrack "
+        f"account.\n\n"
+        f"{consent_block}"
+        f"Create a parent account to monitor progress at: "
+        f"{url_for('auth.signup', role='parent', _external=True)}\n\n"
+        f"— TutorTrack AI Team\n\n"
+        f"You are receiving this email because you have an account with TheTutorTrack, "
+        f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
+    )
+    send_email_async(msg)
+
+
 def _generate_unique_referral_code():
     from app import User
     while True:
@@ -288,6 +340,7 @@ def _generate_unique_teacher_id():
 
 @bp.route('/signup', methods=['GET', 'POST'])
 @limiter.limit("5 per hour")
+@enforce_allowlist(SIGNUP_ALLOWED_FIELDS, allowed_roles=ALLOWED_SIGNUP_ROLES)
 def signup():
     """User registration. Rate-limit attached at blueprint registration."""
     from app import db, User, _generate_student_code, send_email_async
@@ -303,32 +356,45 @@ def signup():
     from app.services.turnstile_service import verify_turnstile
     is_human, bot_err = verify_turnstile()
     if not is_human:
+        if request.is_json:
+            return jsonify({'success': False, 'error': bot_err}), 400
         flash(bot_err, 'error')
         return redirect(url_for('auth.signup'))
 
-    username = request.form.get('username')
-    password = request.form.get('password')
+    payload = getattr(g, 'safe_payload', None) or {}
+    username = (payload.get('username') or payload.get('email') or '').strip()
+    password = payload.get('password')
+
+    if not username:
+        if request.is_json:
+            return jsonify({'success': False, 'error': 'Email/username is required.'}), 400
+        flash('Email/username is required.', 'error')
+        return redirect(url_for('auth.signup'))
 
     # VULN-08 FIX: enforce password strength at registration.
     is_strong, pw_error = validate_password_strength(password)
     if not is_strong:
+        if request.is_json:
+            return jsonify({'success': False, 'error': pw_error}), 400
         flash(pw_error, 'error')
         return redirect(url_for('auth.signup'))
 
     if User.query.filter_by(username=username).first():
+        if request.is_json:
+            return jsonify({'success': False, 'error': 'Username/Email already exists.'}), 409
         flash('Username/Email already exists.', 'error')
         return redirect(url_for('auth.signup'))
 
     hashed_password = generate_password_hash(password, method='pbkdf2:sha256')
-    role = request.form.get('role', 'student')
-    # S1 FIX: block admin self-signup.
-    if role not in ('teacher', 'student', 'parent'):
+    role = str(payload.get('role') or 'student').strip().lower()
+    # S1 FIX: block admin self-signup (defense-in-depth alongside @enforce_allowlist).
+    if role not in ALLOWED_SIGNUP_ROLES:
         role = 'student'
 
     is_superadmin = False
     is_approved = True
     referral_code = None
-    referred_by = (request.form.get('referred_by') or request.args.get('ref') or '').strip() or None
+    referred_by = (str(payload.get('referred_by') or payload.get('ref') or request.args.get('ref') or '')).strip() or None
 
     if is_admin_email(username):
         role = 'admin'
@@ -339,24 +405,43 @@ def signup():
     student_code = None
     parent_guardian_email = None
     age = None
-    display_name = request.form.get('display_name')
-    upi_id = request.form.get('upi_id', '').strip() or None
+    display_name = payload.get('display_name') or payload.get('name')
+    upi_id = str(payload.get('upi_id') or '').strip() or None
 
     if role == 'teacher':
         referral_code = _generate_unique_referral_code()
         teacher_id = _generate_unique_teacher_id()
 
     elif role == 'student':
+        import re as _re
         student_code = _generate_student_code()
-        parent_guardian_email = request.form.get('parent_guardian_email')
+        parent_guardian_email = str(payload.get('parent_guardian_email') or '').strip().lower() or None
         try:
-            age = int(request.form.get('age', 0))
+            age = int(payload.get('age') or 0)
             if age < 10 or age > 20:
+                if request.is_json:
+                    return jsonify({'success': False, 'error': 'Please enter a valid age between 10 and 20.'}), 400
                 flash('Please enter a valid age between 10 and 20.', 'error')
                 return redirect(url_for('auth.signup', role='student'))
-        except ValueError:
+        except (ValueError, TypeError):
+            if request.is_json:
+                return jsonify({'success': False, 'error': 'Please enter a valid age.'}), 400
             flash('Please enter a valid age.', 'error')
             return redirect(url_for('auth.signup', role='student'))
+
+        if age < 18:
+            if not parent_guardian_email or not _re.match(r"[^@]+@[^@]+\.[^@]+", parent_guardian_email):
+                err = 'Parent or guardian email is required for students under 18.'
+                if request.is_json:
+                    return jsonify({'success': False, 'error': err}), 400
+                flash(err, 'error')
+                return redirect(url_for('auth.signup', role='student'))
+            if parent_guardian_email == username.lower():
+                err = 'Parent/guardian email must be different from the student email.'
+                if request.is_json:
+                    return jsonify({'success': False, 'error': err}), 400
+                flash(err, 'error')
+                return redirect(url_for('auth.signup', role='student'))
 
     otp = str(secrets.randbelow(900000) + 100000)
     expiry = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=10)
@@ -388,6 +473,8 @@ def signup():
     )
     db.session.add(new_user)
     if not safe_commit():
+        if request.is_json:
+            return jsonify({'success': False, 'error': 'Registration failed. Please try again.'}), 500
         flash('Registration failed. Please try again.', 'error')
         return redirect(url_for('auth.signup'))
 
@@ -415,17 +502,25 @@ def signup():
         log.warning(f"signup email failed for {username}: {e}")
         flash('Failed to send verification email. Please contact support.', 'error')
 
-    join_code = request.form.get('join_code', '').strip().upper()
-    invite_token = request.form.get('invite_token') or request.args.get('invite_token')
+    join_code = str(payload.get('join_code') or '').strip().upper()
+    invite_token = payload.get('invite_token') or request.args.get('invite_token')
     params = {'user_id': new_user.id}
     if invite_token:
         params['invite_token'] = invite_token
     if join_code:
         params['join_code'] = join_code
-    queue_analytics_event(
-        "signup_started",
-        {"role": role, "plan": initial_plan, "method": "email"},
-    )
+    if role != 'student':
+        queue_analytics_event(
+            "signup_started",
+            {"role": role, "plan": initial_plan, "method": "email"},
+        )
+    if request.is_json:
+        return jsonify({
+            'success': True,
+            'user_id': new_user.id,
+            'role': new_user.role,
+            'verify_url': url_for('auth.verify', **params),
+        }), 201
     return redirect(url_for('auth.verify', **params))
 
 
@@ -452,14 +547,15 @@ def verify(user_id):
                 flash('Verification failed. Please try again.', 'error')
                 return redirect(url_for('auth.verify', user_id=user_id))
 
-            queue_analytics_event(
-                "signup_completed",
-                {
-                    "role": user.role,
-                    "plan": user.plan_type or "starter",
-                    "method": "email_otp",
-                },
-            )
+            if user.role != 'student':
+                queue_analytics_event(
+                    "signup_completed",
+                    {
+                        "role": user.role,
+                        "plan": user.plan_type or "starter",
+                        "method": "email_otp",
+                    },
+                )
 
             # Run risk-based verification for teacher signups
             if user.role == 'teacher':
@@ -490,25 +586,10 @@ def verify(user_id):
                 except Exception as _vr_err:
                     log.warning("UserVerification skipped for %s: %s", user.username, _vr_err)
 
-            # Notify parent for self-registered students
+            # Notify parent / dispatch DPDP parental consent link for self-registered students
             if user.role == 'student' and user.parent_guardian_email:
                 try:
-                    msg = Message(
-                        subject=f"{user.display_name or 'Your child'} just joined TutorTrack",
-                        recipients=[user.parent_guardian_email],
-                    )
-                    msg.body = (
-                        f"Hi,\n\n"
-                        f"{user.display_name or 'Your child'} created a free TutorTrack "
-                        f"account. Their dashboard activates once their teacher links them "
-                        f"to a class.\n\n"
-                        f"Create a parent account to monitor progress at: "
-                        f"{url_for('auth.signup', role='parent', _external=True)}\n\n"
-                        f"— TutorTrack AI Team\n\n"
-                        f"You are receiving this email because you have an account with TheTutorTrack, "
-                        f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
-                    )
-                    send_email_async(msg)
+                    _send_parental_consent_email(user)
                 except Exception as e:
                     log.warning(f"parent notification email failed: {e}")
 
@@ -608,6 +689,7 @@ def login():
                     role='student',
                     is_verified=True,
                     is_approved=True,
+                    has_completed_profile_onboarding=True,
                     display_name=sp.name,
                     linked_teacher_id=sp.batch.course_class.user_id if sp.batch and sp.batch.course_class else None,
                     linked_batch_id=sp.batch_id,
@@ -805,6 +887,7 @@ def switch_persona(to):
 # ---------------------------------------------------------------------------
 
 @bp.route('/auth/google')
+@enforce_allowlist(OAUTH_START_ALLOWED_FIELDS, allowed_roles=ALLOWED_SIGNUP_ROLES)
 def auth_google():
     from app import google_oauth, is_safe_url
 
@@ -869,6 +952,8 @@ def auth_google_callback():
         if not user:
             is_new_oauth_user = True
             role = session.pop('oauth_role', 'teacher')
+            if role not in ALLOWED_SIGNUP_ROLES:
+                role = 'teacher'
             log.info(f"Creating new user via Google OAuth: {email} with role: {role}")
 
             is_superadmin = False
@@ -977,7 +1062,7 @@ def auth_google_callback():
         next_url = session.pop('oauth_next', None)
         session.clear()
         login_user(user)
-        if is_new_oauth_user:
+        if is_new_oauth_user and user.role != 'student':
             queue_analytics_event(
                 "signup_completed",
                 {
@@ -995,11 +1080,22 @@ def auth_google_callback():
             else:
                 flash(f'Note: {join_msg}', 'info')
 
+        if user.role == 'student':
+            needs_age_gate = not getattr(user, 'has_completed_profile_onboarding', False)
+            needs_minor_consent = (
+                getattr(user, 'age', None) is not None
+                and user.age < 18
+                and not getattr(user, 'consent_granted', False)
+            )
+            if needs_age_gate or needs_minor_consent:
+                return redirect(url_for('auth.student_onboarding'))
+            if next_url and is_safe_url(next_url):
+                return redirect(next_url)
+            return redirect(url_for('student.student_dashboard'))
+
         if next_url and is_safe_url(next_url):
             return redirect(next_url)
 
-        if user.role == 'student':
-            return redirect(url_for('student.student_dashboard'))
         if user.role == 'parent':
             return redirect(url_for('parent.parent_dashboard'))
         return redirect(url_for('dashboard'))
@@ -1099,6 +1195,7 @@ def api_student_login():
                 role='student',
                 is_verified=True,
                 is_approved=True,
+                has_completed_profile_onboarding=True,
                 display_name=selected_profile.name,
                 linked_teacher_id=selected_profile.batch.course_class.user_id if selected_profile.batch and selected_profile.batch.course_class else None,
                 linked_batch_id=selected_profile.batch_id,
@@ -1440,6 +1537,7 @@ def parent_grant_consent():
 
 @bp.route('/teacher/onboarding', methods=['GET', 'POST'])
 @login_required
+@enforce_allowlist(ONBOARDING_ALLOWED_FIELDS)
 def onboarding():
     from app import db
     from app.helpers import send_smart_email
@@ -1453,9 +1551,10 @@ def onboarding():
         return redirect(url_for('dashboard'))
 
     if request.method == 'POST':
-        display_name = request.form.get('display_name', '').strip()
-        institute_name = request.form.get('institute_name', '').strip()
-        upi_id = request.form.get('upi_id', '').strip()
+        payload = getattr(g, 'safe_payload', None) or {}
+        display_name = str(payload.get('display_name', '')).strip()
+        institute_name = str(payload.get('institute_name', '')).strip()
+        upi_id = str(payload.get('upi_id', '')).strip()
 
         if not display_name:
             flash('Display name is required.', 'error')
@@ -1490,7 +1589,7 @@ def onboarding():
                     current_user.avatar_url = f"/static/uploads/avatars/{new_filename}"
 
         # If user specified an institute name or registered as institute type, create Institute
-        is_institute_account = request.form.get('is_institute') == 'true' or request.args.get('type') == 'institute'
+        is_institute_account = str(payload.get('is_institute', '')).lower() == 'true' or request.args.get('type') == 'institute'
         if (is_institute_account or institute_name) and not current_user.institute_admin_of:
             try:
                 from app.services import InstituteService
@@ -1504,7 +1603,7 @@ def onboarding():
                 log.warning("Institute creation during onboarding: %s", inst_err)
 
         # Handle Referral / Offer Code
-        referral_code = request.form.get('referral_code', '').strip()
+        referral_code = str(payload.get('referral_code', '')).strip()
         if referral_code:
             try:
                 from app.services.referral_service import ReferralService
@@ -1556,6 +1655,140 @@ def onboarding():
             return redirect(url_for('dashboard'))
 
     return render_template('onboarding.html')
+
+
+@bp.route('/student/onboarding', methods=['GET', 'POST'])
+@login_required
+@enforce_allowlist(STUDENT_ONBOARDING_ALLOWED_FIELDS)
+def student_onboarding():
+    """Collect age and verifiable parental consent (DPDP Act 2023) for student OAuth signups."""
+    import re as _re
+
+    if current_user.role != 'student':
+        return redirect(url_for('dashboard'))
+
+    is_adult = current_user.age is not None and current_user.age >= 18
+    if getattr(current_user, 'has_completed_profile_onboarding', False) and (is_adult or current_user.consent_granted):
+        return redirect(url_for('student.student_dashboard'))
+
+    awaiting_consent = (
+        current_user.age is not None
+        and current_user.age < 18
+        and bool(current_user.parent_guardian_email)
+        and not current_user.consent_granted
+    )
+
+    if request.method == 'POST':
+        payload = getattr(g, 'safe_payload', None) or {}
+        try:
+            age = int(payload.get('age') or 0)
+        except (ValueError, TypeError):
+            age = 0
+
+        if age < 10 or age > 20:
+            flash('Please enter a valid age between 10 and 20.', 'error')
+            return render_template('student_onboarding.html', awaiting_consent=awaiting_consent)
+
+        parent_email = str(payload.get('parent_guardian_email') or '').strip().lower() or None
+
+        if age < 18:
+            if not parent_email or not _re.match(r"[^@]+@[^@]+\.[^@]+", parent_email):
+                flash('A valid parent/guardian email is required for students under 18.', 'error')
+                return render_template('student_onboarding.html', awaiting_consent=awaiting_consent)
+            if parent_email == (current_user.username or '').lower():
+                flash('Parent/guardian email must be different from your own student email.', 'error')
+                return render_template('student_onboarding.html', awaiting_consent=awaiting_consent)
+
+            current_user.age = age
+            current_user.parent_guardian_email = parent_email
+            current_user.has_completed_profile_onboarding = True
+            current_user.consent_granted = False
+            if not safe_commit():
+                flash('Failed to save verification details. Please try again.', 'error')
+                return render_template('student_onboarding.html', awaiting_consent=awaiting_consent)
+
+            try:
+                _send_parental_consent_email(current_user)
+                flash(
+                    f'Parental consent link sent to {parent_email}. Ask your parent/guardian to approve it to continue.',
+                    'info',
+                )
+            except Exception as e:
+                log.warning(f"student_onboarding parent email failed: {e}")
+                flash('Saved details, but could not send parental consent email. Please try again.', 'error')
+
+            return render_template('student_onboarding.html', awaiting_consent=True)
+
+        # Age >= 18: no minor parental consent gate required
+        current_user.age = age
+        current_user.parent_guardian_email = parent_email
+        current_user.has_completed_profile_onboarding = True
+        current_user.consent_granted = True
+        current_user.consent_timestamp = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+        if safe_commit('Verification complete!'):
+            return redirect(url_for('student.student_dashboard'))
+
+    return render_template('student_onboarding.html', awaiting_consent=awaiting_consent)
+
+
+@bp.route('/auth/parent-consent/<token>', methods=['GET'])
+def parent_consent_verify(token):
+    """Verify signed DPDP parental consent token emailed to a minor student's parent/guardian."""
+    from app import db, ts, User
+    from app.models.user import AuditLog, ConsentAuditLog
+
+    try:
+        data = ts.loads(token, salt='dpdp-parent-consent', max_age=7 * 86400)
+    except SignatureExpired:
+        flash('This parental consent link has expired. Please ask the student to resend it.', 'error')
+        return redirect(url_for('auth.login'))
+    except BadSignature:
+        flash('Invalid parental consent link.', 'error')
+        return redirect(url_for('auth.login'))
+
+    student_id = data.get('student_id')
+    parent_email = (data.get('parent_email') or '').strip().lower()
+    student = db.session.get(User, student_id) if student_id else None
+
+    if not student or student.role != 'student':
+        flash('Student account not found.', 'error')
+        return redirect(url_for('auth.login'))
+
+    if (student.parent_guardian_email or '').strip().lower() != parent_email:
+        flash('Parental consent link does not match the registered guardian email.', 'error')
+        return redirect(url_for('auth.login'))
+
+    now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+    student.consent_granted = True
+    student.consent_timestamp = now
+    student.has_completed_profile_onboarding = True
+
+    ip_addr = request.headers.get('X-Forwarded-For', request.remote_addr or '127.0.0.1').split(',')[0].strip()[:45]
+    u_agent = (request.headers.get('User-Agent') or 'Unknown')[:500]
+
+    db.session.add(AuditLog(
+        user_id=student.id,
+        action='dpdp_parental_consent_granted',
+        ip_address=ip_addr,
+        user_agent=u_agent,
+        status='success',
+        details=f'Parental consent verified by {parent_email}',
+    ))
+
+    parent_user = User.query.filter_by(username=parent_email).first()
+    if parent_user:
+        db.session.add(ConsentAuditLog(
+            parent_id=parent_user.id,
+            consent_type='DPDP_2023_PARENTAL_CONSENT',
+            policy_version='v2026.1',
+            ip_address=ip_addr,
+            user_agent=u_agent,
+        ))
+
+    if not safe_commit('Parental consent verified! The student account is now active.'):
+        return redirect(url_for('auth.login'))
+
+    return redirect(url_for('auth.login'))
 
 
 # ---------------------------------------------------------------------------

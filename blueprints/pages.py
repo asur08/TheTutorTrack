@@ -3,12 +3,13 @@ Pages blueprint: static content, settings, support center, and generic legal pag
 """
 from flask import (
     Blueprint, render_template, request, redirect,
-    url_for, flash, jsonify, session, current_app
+    url_for, flash, jsonify, session, current_app, g,
 )
 from flask_login import login_required, current_user
 from werkzeug.security import generate_password_hash
 
 from app.helpers import safe_commit, validate_password_strength  # noqa: E402
+from app.security import PROFILE_UPDATE_ALLOWED_FIELDS, enforce_allowlist
 
 bp = Blueprint('pages', __name__)
 
@@ -68,22 +69,15 @@ def change_password():
 
 @bp.route('/settings/update-profile', methods=['POST'])
 @login_required
+@enforce_allowlist(PROFILE_UPDATE_ALLOWED_FIELDS)
 def update_profile():
-    if request.is_json or request.headers.get('Accept') == 'application/json':
-        data = request.get_json() or {}
-        display_name = data.get('display_name', '').strip()
-        institute_name = data.get('institute_name', '').strip()
-        email = data.get('email', '').strip()
-        upi_id = data.get('upi_id', '').strip()
-        phone_number = data.get('phone_number', '').strip()
-        referral_code = data.get('referral_code', '').strip()
-    else:
-        display_name = request.form.get('display_name', '').strip()
-        institute_name = request.form.get('institute_name', '').strip()
-        email = request.form.get('email', '').strip()
-        upi_id = request.form.get('upi_id', '').strip()
-        phone_number = request.form.get('phone_number', '').strip()
-        referral_code = request.form.get('referral_code', '').strip()
+    data = getattr(g, 'safe_payload', None) or {}
+    display_name = str(data.get('display_name', '')).strip()
+    institute_name = str(data.get('institute_name', '')).strip()
+    email = str(data.get('email', '')).strip()
+    upi_id = str(data.get('upi_id', '')).strip()
+    phone_number = str(data.get('phone_number', '')).strip()
+    referral_code = str(data.get('referral_code', '')).strip()
 
     from app.models.user import User
     import re

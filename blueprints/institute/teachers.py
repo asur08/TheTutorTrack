@@ -10,6 +10,11 @@ from app.extensions import db
 from app.models import Institute, InstituteTeacher, InstituteInvitation, User
 from app.services import InstituteService
 from app.decorators import institute_admin_required
+from app.security import (
+    ALLOWED_INSTITUTE_INVITE_ROLES,
+    INSTITUTE_INVITE_ALLOWED_FIELDS,
+    enforce_allowlist,
+)
 from . import bp
 
 log = logging.getLogger(__name__)
@@ -38,6 +43,7 @@ def teachers():
 @bp.route('/invite', methods=['POST'])
 @login_required
 @institute_admin_required
+@enforce_allowlist(INSTITUTE_INVITE_ALLOWED_FIELDS, allowed_roles=ALLOWED_INSTITUTE_INVITE_ROLES)
 def invite():
     inst_id = current_user.primary_institute_id
     email = request.form.get('email', '').strip()

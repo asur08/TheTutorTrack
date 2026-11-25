@@ -24,6 +24,8 @@
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}"/>
 <link rel="manifest" href="/static/manifest.json">
 
+{% set _is_student_session = current_user.is_authenticated and current_user.role == 'student' %}
+{% if not _is_student_session %}
 <script src="https://browser.sentry-cdn.com/8.54.0/bundle.tracing.replay.min.js" crossorigin="anonymous"></script>
 <script nonce="{{ csp_nonce() }}">
   // Sentry — "Eye in the Sky" error monitoring
@@ -44,6 +46,23 @@
       replaysOnErrorSampleRate: 1.0,
     });
   }
+{% else %}
+{# Sentry Session Replay and PostHog tracking disabled for student accounts (DPDP Act 2023 Sec 9 compliance) #}
+<script src="https://browser.sentry-cdn.com/8.54.0/bundle.tracing.min.js" crossorigin="anonymous"></script>
+<script nonce="{{ csp_nonce() }}">
+  var _sentryDsn = "{{ config.get('SENTRY_DSN', '') }}";
+  if (_sentryDsn) {
+    Sentry.init({
+      dsn: _sentryDsn,
+      integrations: [
+        Sentry.browserTracingIntegration(),
+      ],
+      tracesSampleRate: 0.2,
+      replaysSessionSampleRate: 0,
+      replaysOnErrorSampleRate: 0,
+    });
+  }
+{% endif %}
 
   // Fallback global error handler (catches errors before Sentry loads)
   window.onerror = function(message, source, lineno, colno, error) {
@@ -53,7 +72,13 @@
     console.error('Unhandled Promise Rejection:', event.reason);
   });
 </script>
+{% if not _is_student_session %}
 {% include "_partials/posthog.html" %}
+{% else %}
+<script nonce="{{ csp_nonce() }}">
+  window.ttTrack = window.ttTrack || function() {};
+</script>
+{% endif %}
 <style nonce="{{ csp_nonce() }}">
   :root {
     --grid-unit: 8px;

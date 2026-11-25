@@ -34,6 +34,18 @@ def enforce_student_role():
     if current_user.is_authenticated and current_user.role != 'student':
         abort(403)
 
+    if current_user.is_authenticated and current_user.role == 'student':
+        needs_age_gate = not getattr(current_user, 'has_completed_profile_onboarding', True)
+        needs_minor_consent = (
+            getattr(current_user, 'age', None) is not None
+            and current_user.age < 18
+            and not getattr(current_user, 'consent_granted', False)
+        )
+        if needs_age_gate or needs_minor_consent:
+            if request.path.startswith('/api/') or request.is_json:
+                return jsonify({'error': 'Age verification and parental consent required.'}), 403
+            return redirect(url_for('auth.student_onboarding'))
+
 @bp.route('/claim-student', methods=['GET', 'POST'])
 @limiter.limit("5 per minute; 20 per hour")
 def claim_student():

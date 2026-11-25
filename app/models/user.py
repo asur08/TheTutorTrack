@@ -12,6 +12,52 @@ from app.extensions import db
 class User(UserMixin, db.Model):
     __tablename__ = "users"
 
+    PUBLIC_SIGNUP_FIELDS = frozenset({
+        "username",
+        "display_name",
+        "upi_id",
+        "referred_by",
+        "parent_guardian_email",
+        "age",
+    })
+    PROFILE_UPDATE_FIELDS = frozenset({
+        "username",
+        "display_name",
+        "institute_name",
+        "upi_id",
+        "phone_number",
+    })
+    PROTECTED_FIELDS = frozenset({
+        "id",
+        "role",
+        "is_superadmin",
+        "is_approved",
+        "is_verified",
+        "is_suspended",
+        "account_status",
+        "ai_credits",
+        "plan_type",
+        "paid_until",
+        "is_trial",
+        "trial_started_at",
+        "trial_ends_at",
+        "primary_institute_id",
+        "institute_admin_of",
+        "password_hash",
+        "session_token",
+        "otp_code",
+        "otp_expiry",
+        "app_metadata_json",
+    })
+
+    def safe_update(self, data, *, allowed_fields=None, strict: bool = True):
+        """Update only explicitly allowlisted attributes on this User instance."""
+        from app.security import safe_assign
+
+        fields = self.PROFILE_UPDATE_FIELDS if allowed_fields is None else allowed_fields
+        safe_fields = set(fields) - set(self.PROTECTED_FIELDS)
+        return safe_assign(self, data, safe_fields, strict=strict)
+
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(100), unique=True, nullable=False)
     uuid = db.Column(db.String(36), unique=True, nullable=True)

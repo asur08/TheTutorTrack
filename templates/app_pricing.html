@@ -145,6 +145,15 @@
                     data-plan="pro_lite">
                 {% if can_trial %}Start 30-Day Free Trial{% else %}Subscribe to Pro Lite{% endif %}
             </button>
+            <p class="renewal-disclosure mt-2.5 text-[11px] leading-relaxed text-zinc-500 text-center"
+               data-plan-name="Pro Lite"
+               data-monthly-price="{{ PLANS.pro_lite.price_display }}"
+               data-annual-price="{{ PLANS.pro_lite.annual_price_display }}">
+                <span class="disclosure-cycle">{% if can_trial %}30-day free trial, then {{ PLANS.pro_lite.price_display }}/mo.{% else %}Billed {{ PLANS.pro_lite.price_display }}/mo via Razorpay.{% endif %}</span>
+                Renews only as authorized; cancel anytime from Billing.
+                <a href="{{ url_for('pages.refund') }}" class="underline hover:text-zinc-800">7-day refund</a> &middot;
+                <a href="{{ url_for('pages.terms') }}" class="underline hover:text-zinc-800">Terms</a>
+            </p>
             {% endif %}
         </div>
 
@@ -217,6 +226,15 @@
                     data-plan="pro_whatsapp">
                 {% if can_trial %}Start 30-Day Free Trial{% else %}Subscribe to Pro WhatsApp{% endif %}
             </button>
+            <p class="renewal-disclosure mt-2.5 text-[11px] leading-relaxed text-zinc-500 text-center"
+               data-plan-name="Pro WhatsApp"
+               data-monthly-price="{{ PLANS.pro_whatsapp.price_display }}"
+               data-annual-price="{{ PLANS.pro_whatsapp.annual_price_display }}">
+                <span class="disclosure-cycle">{% if can_trial %}30-day free trial, then {{ PLANS.pro_whatsapp.price_display }}/mo.{% else %}Billed {{ PLANS.pro_whatsapp.price_display }}/mo via Razorpay.{% endif %}</span>
+                Renews only as authorized; cancel anytime from Billing.
+                <a href="{{ url_for('pages.refund') }}" class="underline hover:text-zinc-800">7-day refund</a> &middot;
+                <a href="{{ url_for('pages.terms') }}" class="underline hover:text-zinc-800">Terms</a>
+            </p>
             {% endif %}
         </div>
 
@@ -286,6 +304,15 @@
                     data-plan="center">
                 {% if can_trial %}Start 30-Day Free Trial{% else %}Subscribe to Coaching Center{% endif %}
             </button>
+            <p class="renewal-disclosure mt-2.5 text-[11px] leading-relaxed text-zinc-500 text-center"
+               data-plan-name="Coaching Center"
+               data-monthly-price="{{ PLANS.center.price_display }}"
+               data-annual-price="{{ PLANS.center.annual_price_display }}">
+                <span class="disclosure-cycle">{% if can_trial %}30-day free trial, then {{ PLANS.center.price_display }}/mo.{% else %}Billed {{ PLANS.center.price_display }}/mo via Razorpay.{% endif %}</span>
+                Renews only as authorized; cancel anytime from Billing.
+                <a href="{{ url_for('pages.refund') }}" class="underline hover:text-zinc-800">7-day refund</a> &middot;
+                <a href="{{ url_for('pages.terms') }}" class="underline hover:text-zinc-800">Terms</a>
+            </p>
             {% endif %}
         </div>
     </div>
@@ -441,6 +468,18 @@
 
         document.querySelectorAll('.annual-savings').forEach(function(el) {
             el.classList.toggle('hidden', !isAnnual);
+        });
+
+        const hasTrial = {{ 'true' if can_trial else 'false' }};
+        document.querySelectorAll('.renewal-disclosure').forEach(function(el) {
+            const price = isAnnual ? el.dataset.annualPrice : el.dataset.monthlyPrice;
+            const period = isAnnual ? '/year' : '/mo';
+            const cycleSpan = el.querySelector('.disclosure-cycle');
+            if (cycleSpan && price) {
+                cycleSpan.textContent = hasTrial
+                    ? '30-day free trial, then ' + price + period + '.'
+                    : 'Billed ' + price + period + ' via Razorpay.';
+            }
         });
     }
 

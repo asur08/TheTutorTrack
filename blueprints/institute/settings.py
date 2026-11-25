@@ -6,12 +6,14 @@ from flask_login import login_required, current_user
 from app.extensions import db
 from app.models import Institute
 from app.decorators import institute_admin_required
+from app.security import INSTITUTE_SETTINGS_ALLOWED_FIELDS, enforce_allowlist
 from . import bp
 
 
 @bp.route('/settings', methods=['GET', 'POST'])
 @login_required
 @institute_admin_required
+@enforce_allowlist(INSTITUTE_SETTINGS_ALLOWED_FIELDS)
 def settings():
     inst_id = current_user.primary_institute_id
     institute = db.session.get(Institute, inst_id)
