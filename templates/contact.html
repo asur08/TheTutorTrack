@@ -2,8 +2,47 @@
 
 {% block title %}Contact Us — The Tutor Track{% endblock %}
 
+{% block meta_description %}Get in touch with the TutorTrack AI team. Reach our Kochi headquarters for product inquiries, coaching center partnerships, and customer support.{% endblock %}
+
+{% block extra_head %}
+<script type="application/ld+json" nonce="{{ csp_nonce() }}">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://thetutortrack.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Contact Us",
+          "item": "https://thetutortrack.com/contact"
+        }
+      ]
+    },
+    {
+      "@type": "ContactPage",
+      "name": "Contact TutorTrack AI",
+      "description": "Reach out to the TutorTrack AI team in Kochi, India for product questions, school partnerships, and customer support."
+    }
+  ]
+}
+</script>
+{% endblock %}
+
 {% block content %}
 <div class="max-w-4xl mx-auto px-6 py-32 md:py-48 w-full">
+  <nav class="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-8" aria-label="Breadcrumb">
+    <a href="/" class="hover:text-primary transition-colors">Home</a>
+    <span>/</span>
+    <span class="text-slate-700">Contact Us</span>
+  </nav>
   <div class="text-center mb-16">
     <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight mb-4 text-slate-900">
       Contact Us

@@ -2,8 +2,38 @@
 
 {% block title %}Privacy Policy — TutorTrack AI{% endblock %}
 
+{% block meta_description %}Read the TutorTrack AI Privacy Policy. Learn how we securely protect student records, teacher information, and tuition payment details with enterprise encryption.{% endblock %}
+
+{% block extra_head %}
+<script type="application/ld+json" nonce="{{ csp_nonce() }}">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://thetutortrack.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Privacy Policy",
+      "item": "https://thetutortrack.com/privacy"
+    }
+  ]
+}
+</script>
+{% endblock %}
+
 {% block content %}
 <div class="max-w-4xl mx-auto py-32 md:py-48 px-6">
+  <nav class="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-8" aria-label="Breadcrumb">
+    <a href="/" class="hover:text-primary transition-colors">Home</a>
+    <span>/</span>
+    <span class="text-slate-700">Privacy Policy</span>
+  </nav>
   <div class="mb-16">
     <h1 class="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-4">Privacy Policy</h1>
     <p class="text-slate-500 font-medium">Last updated: May 6, 2026</p>

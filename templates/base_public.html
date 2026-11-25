@@ -5,6 +5,20 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>{% block title %}TutorTrack — Intelligent Tutoring Platform{% endblock %}</title>
+  <link rel="canonical" href="{{ canonical_url or ('https://thetutortrack.com' + request.path) }}"/>
+  {% if config.get('GOOGLE_SITE_VERIFICATION') %}
+  <meta name="google-site-verification" content="{{ config.get('GOOGLE_SITE_VERIFICATION') }}"/>
+  {% endif %}
+  <meta name="description" content="{% block meta_description %}TutorTrack AI is the modern tutoring and coaching management platform in India. Automated WhatsApp student progress cards, 1-click UPI fee collections, attendance tracking, and NCERT curriculum generators.{% endblock %}"/>
+  <meta property="og:title" content="{% block og_title %}The Tutor Track | AI-Powered Tutoring Platform in India{% endblock %}"/>
+  <meta property="og:description" content="{% block og_description %}Real-time student progress tracking, automated WhatsApp updates, and NCERT curriculum tools for India's best tutors and coaching centers.{% endblock %}"/>
+  <meta property="og:url" content="{{ canonical_url or ('https://thetutortrack.com' + request.path) }}"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:image" content="https://thetutortrack.com/static/images/logo_v9_orange.png"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="{% block twitter_title %}The Tutor Track | AI-Powered Tutoring Platform in India{% endblock %}"/>
+  <meta name="twitter:description" content="{% block twitter_description %}Real-time student progress tracking, automated WhatsApp updates, and NCERT curriculum tools for India's best tutors and coaching centers.{% endblock %}"/>
+  <meta name="twitter:image" content="https://thetutortrack.com/static/images/logo_v9_orange.png"/>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
@@ -195,6 +209,7 @@
         <div class="space-y-6">
           <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Portals</h4>
           <ul class="space-y-4">
+            <li><a href="/login" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-2"><i data-lucide="log-in" class="w-4 h-4"></i> Sign In to Portal</a></li>
             <li><a href="/signup?role=teacher" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-2"><i data-lucide="graduation-cap" class="w-4 h-4"></i> Teacher Portal</a></li>
             <li><a href="/signup?role=student" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-2"><i data-lucide="book-open" class="w-4 h-4"></i> Student Portal</a></li>
             <li><a href="/signup?role=parent" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-2"><i data-lucide="users" class="w-4 h-4"></i> Parent Portal</a></li>
@@ -208,6 +223,7 @@
           <ul class="space-y-4">
             <li><a href="/#features" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Features</a></li>
             <li><a href="/pricing" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Pricing</a></li>
+            <li><a href="/support" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Help &amp; Support</a></li>
             <li><a href="/#testimonials" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Testimonials</a></li>
           </ul>
         </div>

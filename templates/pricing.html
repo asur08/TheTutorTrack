@@ -2,7 +2,102 @@
 
 {% block title %}Pricing — The Tutor Track{% endblock %}
 
+{% block meta_description %}Transparent, predictable pricing for tutors and coaching institutes in India. Start free with 0% commission on fee collection and automated WhatsApp updates.{% endblock %}
+
 {% block extra_head %}
+<script type="application/ld+json" nonce="{{ csp_nonce() }}">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://thetutortrack.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Pricing",
+          "item": "https://thetutortrack.com/pricing"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How does the 30-day trial work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sign up for any paid plan and get full access for 30 days. We ask for a card on day 20 to continue. If you cancel before day 30, you are never charged."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens when I hit my student limit?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "We will notify you gently. You can add a student pack for 50 more or upgrade tiers seamlessly without losing data."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What if I run out of AI credits?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Your existing features keep working — only AI generation pauses. Top up 100 credits anytime or wait for your monthly reset."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is there a contract or lock-in?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Monthly plans cancel anytime. Annual plans save 2 months and can be cancelled with a prorated refund for unused months."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do parents or students pay anything?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Never. The Parent Portal and Student Portal are completely free for your clients, on every plan, forever."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I export my data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Pro and above include CSV export. Your data is always yours — we never lock you in."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does annual billing work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Pay for 10 months, get 12. That is 2 months free. Billed as a single payment at the start of each year."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get support?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Email support@thetutortrack.com. Center plans get priority 24hr responses. Enterprise gets a dedicated account manager."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
 <style nonce="{{ csp_nonce() }}">
   /* Japanese Washi background wash */
   body.bg-white {

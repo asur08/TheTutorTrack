@@ -407,6 +407,9 @@ def create_app(test_config=None):
     from blueprints.uploads import bp as uploads_bp
     app.register_blueprint(uploads_bp)
 
+    from blueprints.seo import bp as seo_bp
+    app.register_blueprint(seo_bp)
+
     # --- Globals & Context Processors ---
     @app.context_processor
     def inject_globals():
@@ -509,9 +512,27 @@ def create_app(test_config=None):
         return response
 
     @app.after_request
-    def add_no_cache_headers(response):
+    def add_cache_headers(response):
+        # Static assets: long-lived cache
+        if request.path.startswith('/static/'):
+            if 'Cache-Control' not in response.headers:
+                response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+            return response
+
+        # HTML responses: protect private routes, allow public marketing pages to cache
         if response.content_type and response.content_type.startswith('text/html'):
-            response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            is_private = (
+                current_user.is_authenticated
+                or any(request.path.startswith(p) for p in (
+                    '/dashboard', '/teacher', '/student', '/parent', '/institute',
+                    '/batch', '/class', '/session', '/ledger', '/settings', '/api',
+                    '/payment', '/upgrade'
+                ))
+            )
+            if is_private:
+                response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            elif 'Cache-Control' not in response.headers:
+                response.headers['Cache-Control'] = 'public, max-age=3600, stale-while-revalidate=86400'
         return response
 
 
@@ -521,11 +542,15 @@ def create_app(test_config=None):
         from flask import render_template, redirect, url_for
         import os
 
-        # Get hero carousel images
+        # Get hero carousel images (prefer WebP for performance)
         hero_dir = os.path.join(app.static_folder, 'images', 'hero_carousel')
         carousel_images = []
         if os.path.exists(hero_dir):
-            carousel_images = sorted([f for f in os.listdir(hero_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))])
+            webp_files = sorted([f for f in os.listdir(hero_dir) if f.lower().endswith('.webp')])
+            if webp_files:
+                carousel_images = webp_files
+            else:
+                carousel_images = sorted([f for f in os.listdir(hero_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg'))])
 
         if current_user.is_authenticated:
             app.logger.debug(

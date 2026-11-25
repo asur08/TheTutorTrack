@@ -3,7 +3,6 @@
 {% block title %}The Tutor Track | AI-Powered Tutoring Platform in India{% endblock %}
 
 {% block extra_head %}
-<meta name="description" content="Real-time progress tracking and AI-driven Quest Maps for India's best tutors, parents, and students." />
 <script type="application/ld+json" nonce="{{ csp_nonce() }}">
 {
   "@context": "https://schema.org",
@@ -11,9 +10,9 @@
     {
       "@type": "Organization",
       "name": "TheTutorTrack",
-      "url": "https://www.thetutortrack.com",
-      "logo": "https://www.thetutortrack.com/static/images/logo_v9_orange.png",
-      "description": "AI-powered tutoring platform for teachers, parents, and students in India.",
+      "url": "https://thetutortrack.com",
+      "logo": "https://thetutortrack.com/static/images/logo_v9_orange.png",
+      "description": "AI-powered tutoring and coaching management platform for teachers, parents, and students in India.",
       "address": {
         "@type": "PostalAddress",
         "addressLocality": "Kochi",
@@ -25,7 +24,7 @@
     {
       "@type": "WebSite",
       "name": "TheTutorTrack",
-      "url": "https://www.thetutortrack.com"
+      "url": "https://thetutortrack.com"
     },
     {
       "@type": "SoftwareApplication",
@@ -36,8 +35,45 @@
         "@type": "Offer",
         "price": "0",
         "priceCurrency": "INR",
-        "description": "Free tier with 7-day trial of premium features"
+        "description": "Starter plan free for up to 10 students with 0% commission on fee collections."
       }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is TutorTrack AI free for private tutors?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes! Solo educators can manage up to 10 students completely free with zero software fees and 0% commission on tuition fee collections."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does automated WhatsApp communication work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "TutorTrack AI dispatches automated attendance alerts, homework reminders, and monthly progress cards directly to parents' WhatsApp numbers without requiring parents to install any new app."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does TutorTrack support CBSE and State Board curricula?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes! The built-in AI Worksheet and Assignment builder aligns directly with NCERT competency-based standards, offering MCQs, numericals, and case studies."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does tuition fee collection work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tutors input their personal UPI ID (PhonePe, Google Pay, Paytm, or BHIM). Parents click 1-click payment links and fees deposit directly into the tutor's bank account with zero middleman commission."
+          }
+        }
+      ]
     }
   ]
 }
@@ -349,7 +385,7 @@
         <!-- Tutor Card (featured - slightly elevated) -->
         <div class="role-card liquid-glass-card rounded-3xl group cursor-default flex flex-col h-full lg:-mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/feature_cards/Tutor.jpg') }}" alt="Tutor using TutorTrack AI for class management" width="800" height="533" loading="lazy" decoding="async" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Tutor.webp') }}" alt="Tutor using TutorTrack AI for class management" width="800" height="533" loading="lazy" decoding="async" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-8 lg:p-10 flex flex-col flex-1">
@@ -369,7 +405,7 @@
         <!-- Parent Card -->
         <div class="role-card liquid-glass-card rounded-3xl group cursor-default flex flex-col h-full lg:mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/feature_cards/Parent.jpg') }}" alt="Parent monitoring student progress via TutorTrack AI" width="800" height="542" loading="lazy" decoding="async" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Parent.webp') }}" alt="Parent monitoring student progress via TutorTrack AI" width="800" height="542" loading="lazy" decoding="async" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-8 lg:p-10 flex flex-col flex-1">
@@ -386,7 +422,7 @@
         <!-- Student Card -->
         <div class="role-card liquid-glass-card rounded-3xl group cursor-default flex flex-col h-full lg:-mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/feature_cards/Student.jpg') }}" alt="Student engaging with personalized learning quest on TutorTrack AI" width="800" height="533" loading="lazy" decoding="async" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Student.webp') }}" alt="Student engaging with personalized learning quest on TutorTrack AI" width="800" height="533" loading="lazy" decoding="async" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-8 lg:p-10 flex flex-col flex-1">
@@ -403,7 +439,7 @@
         <!-- Institute Card -->
         <div class="role-card liquid-glass-card rounded-3xl group cursor-default flex flex-col h-full lg:mt-4 js-reveal-up">
           <div class="role-card-image-wrapper">
-            <img src="{{ url_for('static', filename='images/feature_cards/Institute.png') }}" alt="Institute owner administering tutor team via TutorTrack AI" width="800" height="533" loading="lazy" decoding="async" />
+            <img src="{{ url_for('static', filename='images/feature_cards/Institute.webp') }}" alt="Institute owner administering tutor team via TutorTrack AI" width="800" height="533" loading="lazy" decoding="async" />
             <div class="role-card-overlay"></div>
           </div>
           <div class="p-8 lg:p-10 flex flex-col flex-1">
@@ -875,6 +911,22 @@
       <div class="grid lg:grid-cols-5 gap-8 items-start">
         <!-- Left info column — 2 cols -->
         <div class="lg:col-span-2 space-y-8 js-reveal-left">
+          <!-- Founder / E-E-A-T Bio Card -->
+          <div class="liquid-glass-card rounded-2xl p-6 border-l-4 border-l-primary">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-primary to-accent flex items-center justify-center text-white font-bold text-lg flex-shrink-0 shadow-md">
+                TT
+              </div>
+              <div>
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-0.5">About the Leadership Team</p>
+                <p class="font-bold text-slate-900 text-base">TutorTrack Academic &amp; Tech Team</p>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Founded in Kochi, Kerala, by educational technologists and coaching instructors. Built to eliminate administrative tuition friction, automate WhatsApp parent communication, and safeguard student academic records with bank-grade encryption.
+                </p>
+              </div>
+            </div>
+          </div>
+
           <!-- Email card -->
           <div class="liquid-glass-card rounded-2xl p-6">
             <div class="flex items-center gap-4">

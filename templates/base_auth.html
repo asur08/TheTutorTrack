@@ -4,6 +4,11 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>{% block title %}TutorTrack AI{% endblock %}</title>
+<link rel="canonical" href="{{ canonical_url or ('https://thetutortrack.com' + request.path) }}"/>
+{% if config.get('GOOGLE_SITE_VERIFICATION') %}
+<meta name="google-site-verification" content="{{ config.get('GOOGLE_SITE_VERIFICATION') }}"/>
+{% endif %}
+<meta name="description" content="{% block meta_description %}Securely access your TutorTrack AI workspace to manage batches, monitor student performance, and track tuition fees.{% endblock %}"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
