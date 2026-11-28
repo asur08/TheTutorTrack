@@ -20,7 +20,7 @@
         "addressRegion": "Kerala",
         "addressCountry": "IN"
       },
-      "sameAs": []
+      "sameAs": {{ social_same_as | default([]) | tojson }}
     },
     {
       "@type": "WebSite",
@@ -38,6 +38,43 @@
         "priceCurrency": "INR",
         "description": "30-day free trial with full access to all features"
       }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is TutorTrack AI free for private tutors?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes! Solo educators can manage up to 10 students completely free with zero software fees and 0% commission on tuition fee collections."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does automated WhatsApp communication work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "TutorTrack AI dispatches automated attendance alerts, homework reminders, and monthly progress cards directly to parents' WhatsApp numbers without requiring parents to install any new app."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does TutorTrack support CBSE and State Board curricula?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes! The built-in AI Worksheet and Assignment builder aligns directly with NCERT competency-based standards, offering MCQs, numericals, and case studies."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does tuition fee collection work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Tutors input their personal UPI ID (PhonePe, Google Pay, Paytm, or BHIM). Parents click 1-click payment links and fees deposit directly into the tutor's bank account with zero middleman commission."
+          }
+        }
+      ]
     }
   ]
 }
