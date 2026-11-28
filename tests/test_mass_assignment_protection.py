@@ -1,7 +1,6 @@
 """Regression and static AST tests for mass-assignment & privilege-escalation protection."""
 
 import ast
-import os
 from pathlib import Path
 
 import pytest

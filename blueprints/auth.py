@@ -528,7 +528,7 @@ def signup():
 @limiter.limit("10 per 10 minutes")
 def verify(user_id):
     """OTP verification. Rate-limit attached at blueprint registration."""
-    from app import User, send_email_async
+    from app import User
 
     user = User.query.get_or_404(user_id)
     if user.is_verified:

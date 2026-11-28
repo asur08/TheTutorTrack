@@ -2,8 +2,7 @@
 Unit tests for the TutorTrack AI Autonomous Self-Healing Pipeline.
 Tests safety guardrails, circuit breakers, blast-radius blacklist, and schema validation.
 """
-import pytest
-from scripts.ci_auto_fixer import is_blacklisted as ci_is_blacklisted, AutoFixResponse, ModifiedFile
+from scripts.ci_auto_fixer import is_blacklisted as ci_is_blacklisted, AutoFixResponse
 from scripts.sentry_auto_fixer import is_blacklisted as sentry_is_blacklisted, scan_files_from_trace, SentryFixResponse
 
 def test_blast_radius_blacklist_blocks_sensitive_zones():
