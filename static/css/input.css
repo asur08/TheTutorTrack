@@ -58,9 +58,15 @@
   --color-slate-800: #1E2D28;
   --color-slate-900: #16221E;
 
-  --font-sans: 'Poppins', 'Open Sans', 'ui-sans-serif', 'system-ui';
-  --font-body: 'Open Sans', ui-sans-serif, system-ui;
-  --font-heading: 'Poppins', ui-sans-serif, system-ui;
+  --font-sans: 'Instrument Sans', 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Instrument Sans', 'Open Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Instrument Sans', 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --color-hairline: rgba(22, 34, 30, 0.09);
+  --color-hairline-dark: rgba(255, 255, 255, 0.12);
+  --color-cta-aa: #C93E00;
+  --color-cta-aa-hover: #B03600;
 
   --animate-bounce-slow: bounce-slow 3s ease-in-out infinite;
   --animate-float: float 6s ease-in-out infinite;

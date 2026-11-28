@@ -4,20 +4,20 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>{% block title %}TutorTrack — Intelligent Tutoring Platform{% endblock %}</title>
+  <title>{% block title %}TutorTrack — Tutoring Operations &amp; Progress Platform{% endblock %}</title>
   <link rel="canonical" href="{{ canonical_url or ('https://thetutortrack.com' + request.path) }}"/>
   {% if config.get('GOOGLE_SITE_VERIFICATION') %}
   <meta name="google-site-verification" content="{{ config.get('GOOGLE_SITE_VERIFICATION') }}"/>
   {% endif %}
-  <meta name="description" content="{% block meta_description %}TutorTrack AI is the modern tutoring and coaching management platform in India. Automated WhatsApp student progress cards, 1-click UPI fee collections, attendance tracking, and NCERT curriculum generators.{% endblock %}"/>
-  <meta property="og:title" content="{% block og_title %}The Tutor Track | AI-Powered Tutoring Platform in India{% endblock %}"/>
-  <meta property="og:description" content="{% block og_description %}Real-time student progress tracking, automated WhatsApp updates, and NCERT curriculum tools for India's best tutors and coaching centers.{% endblock %}"/>
+  <meta name="description" content="{% block meta_description %}Attendance, Quest Maps, fee ledgers, and automated WhatsApp parent updates for independent tutors and coaching institutes in India.{% endblock %}"/>
+  <meta property="og:title" content="{% block og_title %}TheTutorTrack | Tutoring Operations Platform{% endblock %}"/>
+  <meta property="og:description" content="{% block og_description %}Attendance, Quest Maps, fee ledgers, and automated WhatsApp parent updates for independent tutors and coaching institutes in India.{% endblock %}"/>
   <meta property="og:url" content="{{ canonical_url or ('https://thetutortrack.com' + request.path) }}"/>
   <meta property="og:type" content="website"/>
   <meta property="og:image" content="https://thetutortrack.com/static/images/logo_v9_orange.png"/>
   <meta name="twitter:card" content="summary_large_image"/>
-  <meta name="twitter:title" content="{% block twitter_title %}The Tutor Track | AI-Powered Tutoring Platform in India{% endblock %}"/>
-  <meta name="twitter:description" content="{% block twitter_description %}Real-time student progress tracking, automated WhatsApp updates, and NCERT curriculum tools for India's best tutors and coaching centers.{% endblock %}"/>
+  <meta name="twitter:title" content="{% block twitter_title %}TheTutorTrack | Tutoring Operations Platform{% endblock %}"/>
+  <meta name="twitter:description" content="{% block twitter_description %}Attendance, Quest Maps, fee ledgers, and automated WhatsApp parent updates for independent tutors and coaching institutes in India.{% endblock %}"/>
   <meta name="twitter:image" content="https://thetutortrack.com/static/images/logo_v9_orange.png"/>
   <link rel="icon" href="/static/favicon.ico" sizes="any"/>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/icon-32x32.png') }}"/>
@@ -26,13 +26,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800;900&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
   <!-- Lucide loaded sync (not defer) so window.lucide is ready before any script that uses it.
        Trade-off: ~100ms parser block vs broken icons. Icons win. -->
   <script src="https://unpkg.com/lucide@0.321.0/dist/umd/lucide.min.js"></script>
   <style nonce="{{ csp_nonce() }}">
-    :root { scroll-behavior: smooth; }
+    :root {
+      scroll-behavior: smooth;
+      --ease-unslop: cubic-bezier(0.22, 1, 0.36, 1);
+      --hairline: rgba(22, 34, 30, 0.09);
+    }
 
     html, body {
       overflow-x: hidden;
@@ -41,74 +45,63 @@
     }
 
     body {
-      font-family: 'Open Sans', ui-sans-serif, system-ui;
+      font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
       -webkit-text-size-adjust: 100%;
+      background-color: #FAF9F5;
+      color: #16221E;
     }
 
     h1, h2, h3, h4, h5, h6 {
-      font-family: 'Poppins', ui-sans-serif, system-ui;
+      font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
     }
 
-    /* Logo inside header — prominent brand mark with zero artificial padding */
+    .font-mono-meta {
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Logo inside header — clean, flat brand mark */
     .header-logo {
-      height: 2.375rem;         /* 38px mobile — visible logo is full 38px (up from 16.7px: +127%) */
+      height: 2.25rem;
       width: auto;
       object-fit: contain;
       flex-shrink: 0;
-      filter: drop-shadow(0 2px 6px rgba(253, 85, 10, 0.08));
-      transition: height 300ms cubic-bezier(.2,1,.3,1), transform 200ms ease, opacity 150ms ease;
-      transform-origin: left center;
+      transition: opacity 150ms var(--ease-unslop);
     }
 
     @media (min-width: 768px) {
       .header-logo {
-        height: 2.75rem;        /* 44px tablet */
-      }
-    }
-
-    @media (min-width: 1024px) {
-      .header-logo {
-        height: 3.25rem;        /* 52px desktop — visible logo is full 52px (up from 33.5px: +55%) */
+        height: 2.5rem;
       }
     }
 
     .header-logo:hover {
-      transform: scale(1.04);
-      opacity: 0.95;
+      opacity: 0.85;
     }
 
-    /* Compact on scroll — still visible, not overwhelming */
-    #site-header.is-scrolled .header-logo {
-      height: 1.875rem;         /* 30px scrolled mobile */
-    }
-    @media (min-width: 768px) {
-      #site-header.is-scrolled .header-logo {
-        height: 2.375rem;       /* 38px scrolled desktop */
-      }
-    }
-
-    /* Site header — pin to viewport, force own compositor layer so iOS Safari
-   does not detach `position: fixed` during momentum scroll. */
+    /* Site header — pinned, quiet hairline on scroll */
     #site-header {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       z-index: 50;
-      transform: translateZ(0);
-      will-change: backdrop-filter, background-color;
-      transition: background-color 250ms ease, backdrop-filter 250ms ease, box-shadow 250ms ease, padding 250ms ease;
+      background-color: rgba(250, 249, 245, 0.92);
+      border-bottom: 1px solid rgba(22, 34, 30, 0.09);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      transition: background-color 180ms var(--ease-unslop), border-color 180ms var(--ease-unslop);
     }
 
     #site-header.is-scrolled {
-      background-color: rgba(255, 255, 255, 0.85);
-      -webkit-backdrop-filter: saturate(180%) blur(14px);
-      backdrop-filter: saturate(180%) blur(14px);
-      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06), 0 10px 30px -18px rgba(15, 23, 42, 0.18);
-      padding-top: 0.75rem;
-      padding-bottom: 0.75rem;
+      background-color: rgba(250, 249, 245, 0.98);
+      border-bottom-color: rgba(22, 34, 30, 0.14);
     }
   </style>
   {% include "_partials/posthog.html" %}
@@ -116,146 +109,130 @@
 </head>
 
 <body
-  class="bg-[#FAF9F5] min-h-screen text-slate-900 antialiased selection:bg-crest/40 selection:text-forest-dark flex flex-col">
-
-
+  class="bg-[#FAF9F5] min-h-screen text-[#16221E] antialiased selection:bg-[#015D47]/15 selection:text-[#16221E] flex flex-col">
 
   <!-- Navbar -->
-  <header id="site-header" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-transparent">
-    <div class="max-w-7xl mx-auto px-4 sm:px-12 py-3 md:py-4 flex justify-between items-center">
+  <header id="site-header" class="fixed top-0 left-0 right-0 z-50">
+    <div class="max-w-[1360px] mx-auto px-4 sm:px-8 h-16 flex justify-between items-center">
       <!-- Logo — left-aligned inside header -->
-      <a href="/" class="flex items-center no-underline pointer-events-auto">
+      <a href="/" class="flex items-center no-underline pointer-events-auto focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#015D47] rounded">
         <picture>
           <source srcset="{{ url_for('static', filename='images/logo_v9_orange_tight.webp') }}" type="image/webp">
-          <img src="{{ url_for('static', filename='images/logo_v9_orange_tight.png') }}" alt="TutorTrack AI" class="header-logo" data-testid="header-logo" width="880" height="306">
+          <img src="{{ url_for('static', filename='images/logo_v9_orange_tight.png') }}" alt="TutorTrack" class="header-logo" data-testid="header-logo" width="880" height="306">
         </picture>
       </a>
 
-      <!-- Desktop Nav Buttons -->
-      <div class="hidden md:flex items-center gap-6 pr-8">
-        <nav class="flex items-center gap-8 mr-8">
-          <a href="/#features" class="text-sm font-semibold text-slate-700 hover:text-forest transition-colors no-underline">Features</a>
-          <a href="/#referral" class="text-sm font-semibold text-slate-700 hover:text-forest transition-colors no-underline flex items-center gap-1.5 font-bold">
-            <span class="w-2 h-2 rounded-full bg-crest border border-forest animate-pulse"></span>
-            Refer &amp; Earn
-          </a>
-          <a href="/pricing" class="text-sm font-semibold text-slate-700 hover:text-forest transition-colors no-underline">Pricing</a>
-          <a href="/login?tab=institute" class="text-sm font-semibold text-slate-700 hover:text-forest transition-colors no-underline">Institutes</a>
-          <a href="/contact" class="text-sm font-semibold text-slate-700 hover:text-forest transition-colors no-underline">Contact</a>
+      <!-- Desktop Nav -->
+      <div class="hidden md:flex items-center gap-8">
+        <nav class="flex items-center gap-7" aria-label="Main navigation">
+          <a href="/#features" class="text-[14px] font-medium text-[#4A5A54] hover:text-[#16221E] transition-colors duration-150 no-underline">Features</a>
+          <a href="/#referral" class="text-[14px] font-medium text-[#4A5A54] hover:text-[#16221E] transition-colors duration-150 no-underline">Refer &amp; earn</a>
+          <a href="/pricing" class="text-[14px] font-medium text-[#4A5A54] hover:text-[#16221E] transition-colors duration-150 no-underline">Pricing</a>
+          <a href="/login?tab=institute" class="text-[14px] font-medium text-[#4A5A54] hover:text-[#16221E] transition-colors duration-150 no-underline">Institutes</a>
+          <a href="/contact" class="text-[14px] font-medium text-[#4A5A54] hover:text-[#16221E] transition-colors duration-150 no-underline">Contact</a>
         </nav>
-        <div class="flex items-center gap-6 border-l border-slate-200 pl-8">
-          <a href="/login" class="text-sm font-bold text-slate-700 hover:text-forest transition-colors no-underline" data-testid="signin-link">Sign In</a>
-          <a href="/signup" class="bg-primary text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-primary-dark hover:shadow-lg hover:shadow-primary/30 transition-all active:scale-95 no-underline flex items-center gap-1.5" data-testid="get-started-link">
-            Get Started
+        <div class="flex items-center gap-5 border-l border-[rgba(22,34,30,0.09)] pl-6">
+          <a href="/login" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline" data-testid="signin-link">Sign in</a>
+          <a href="/signup" class="bg-[#16221E] text-[#FAF9F5] hover:bg-[#015D47] h-9 px-4 rounded-lg text-[14px] font-medium transition-colors duration-150 active:scale-[0.98] no-underline inline-flex items-center" data-testid="get-started-link">
+            Get started
           </a>
         </div>
       </div>
 
       <!-- Mobile menu trigger -->
-      <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" class="md:hidden p-2 text-slate-700 hover:text-forest transition">
-        <i data-lucide="menu" class="w-6 h-6"></i>
+      <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" class="md:hidden p-2 text-[#16221E] hover:text-[#015D47] transition-colors duration-150 rounded-lg">
+        <i data-lucide="menu" class="w-5 h-5" stroke-width="1.5"></i>
       </button>
     </div>
   </header>
 
   <!-- Mobile Navigation Drawer -->
-  <div id="mobile-menu-overlay" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 hidden transition-opacity duration-300 opacity-0 md:hidden"></div>
-  <nav id="mobile-menu" aria-label="Mobile navigation" class="fixed top-0 left-0 right-0 z-50 bg-[#FAF9F5] shadow-2xl rounded-b-3xl translate-y-[-100%] transition-transform duration-300 ease-out md:hidden border-b border-forest/15">
-    <div class="px-6 pt-20 pb-8 flex flex-col gap-4">
-      <a href="/#features" class="text-base font-semibold text-slate-700 hover:text-forest py-3 border-b border-slate-200/60 no-underline">Features</a>
-      <a href="/#referral" class="text-base font-semibold text-slate-700 hover:text-forest py-3 border-b border-slate-200/60 no-underline flex items-center justify-between">
-        <span>Refer &amp; Earn</span>
-        <span class="text-xs px-2.5 py-0.5 rounded-full bg-forest text-crest border border-crest/30 font-black">50% Off</span>
+  <div id="mobile-menu-overlay" class="fixed inset-0 bg-[#16221E]/30 z-40 hidden transition-opacity duration-200 opacity-0 md:hidden"></div>
+  <nav id="mobile-menu" aria-label="Mobile navigation" class="fixed top-0 left-0 right-0 z-50 bg-[#FAF9F5] translate-y-[-100%] transition-transform duration-200 ease-out md:hidden border-b border-[rgba(22,34,30,0.12)]">
+    <div class="px-6 pt-20 pb-8 flex flex-col">
+      <a href="/#features" class="text-[15px] font-medium text-[#16221E] hover:text-[#015D47] py-3.5 border-b border-[rgba(22,34,30,0.09)] no-underline">Features</a>
+      <a href="/#referral" class="text-[15px] font-medium text-[#16221E] hover:text-[#015D47] py-3.5 border-b border-[rgba(22,34,30,0.09)] no-underline flex items-center justify-between">
+        <span>Refer &amp; earn</span>
+        <span class="font-mono-meta text-[12px] text-[#015D47]">50% off</span>
       </a>
-      <a href="/pricing" class="text-base font-semibold text-slate-700 hover:text-forest py-3 border-b border-slate-200/60 no-underline">Pricing</a>
-      <a href="/login?tab=institute" class="text-base font-semibold text-slate-700 hover:text-forest py-3 border-b border-slate-200/60 no-underline">Institutes</a>
-      <a href="/contact" class="text-base font-semibold text-slate-700 hover:text-forest py-3 border-b border-slate-200/60 no-underline">Contact</a>
-      <div class="flex flex-col gap-3 pt-4">
-        <a href="/login" class="text-center text-base font-bold text-forest py-3 rounded-xl border border-forest/20 no-underline">Sign In</a>
-        <a href="/signup" class="text-center text-base font-bold text-white bg-primary py-3 rounded-xl no-underline hover:bg-primary-dark shadow-md shadow-primary/25">Get Started</a>
+      <a href="/pricing" class="text-[15px] font-medium text-[#16221E] hover:text-[#015D47] py-3.5 border-b border-[rgba(22,34,30,0.09)] no-underline">Pricing</a>
+      <a href="/login?tab=institute" class="text-[15px] font-medium text-[#16221E] hover:text-[#015D47] py-3.5 border-b border-[rgba(22,34,30,0.09)] no-underline">Institutes</a>
+      <a href="/contact" class="text-[15px] font-medium text-[#16221E] hover:text-[#015D47] py-3.5 border-b border-[rgba(22,34,30,0.09)] no-underline">Contact</a>
+      <div class="flex flex-col gap-3 pt-6">
+        <a href="/login" class="text-center text-[15px] font-medium text-[#16221E] py-3 rounded-lg border border-[rgba(22,34,30,0.14)] bg-white no-underline">Sign in</a>
+        <a href="/signup" class="text-center text-[15px] font-medium text-[#FAF9F5] bg-[#16221E] py-3 rounded-lg no-underline hover:bg-[#015D47] transition-colors duration-150">Get started</a>
       </div>
     </div>
   </nav>
 
-  <div id="top-spacer" style="height: 5rem;"></div>
+  <div id="top-spacer" class="h-16"></div>
 
   <main class="flex-1">
     {% block content %}{% endblock %}
   </main>
 
-  <!-- Professional Footer (4-Column Bento Style) -->
-  <footer class="bg-slate-50 border-t border-slate-200 pt-24 pb-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-12">
-      <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-12 mb-20">
+  <!-- Footer (Structured Architectural Grid) -->
+  <footer class="bg-[#F3F0E8] border-t border-[rgba(22,34,30,0.09)]">
+    <div class="max-w-[1360px] mx-auto border-x border-[rgba(22,34,30,0.09)]">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-[rgba(22,34,30,0.09)]">
 
-        <!-- Col 1: Mission -->
-        <div class="space-y-6">
+        <!-- Col 1: Brand -->
+        <div class="p-8 space-y-4">
           <div>
-            <span class="text-xl font-black text-slate-900 tracking-tighter">TheTutorTrack</span>
-            <p class="text-sm text-slate-500 font-bold uppercase tracking-widest mt-1">Kochi, Kerala</p>
+            <span class="text-[18px] font-semibold text-[#16221E] tracking-[-0.01em]">TheTutorTrack</span>
+            <p class="font-mono-meta text-[12px] text-[#6B7A74] mt-1">Kochi, Kerala</p>
           </div>
-          <p class="text-slate-600 leading-relaxed text-sm">
-            Redefining the future of education in Kochi. We bridge the gap between traditional tuition and modern AI-driven intelligence.
+          <p class="text-[14px] text-[#4A5A54] leading-[1.55]">
+            Tutoring operations, Quest Maps, and parent communication for Indian batches and institutes.
           </p>
         </div>
 
         <!-- Col 2: Portals -->
-        <div class="space-y-6">
-          <p class="text-xs font-bold text-slate-600 uppercase tracking-widest">Portals</p>
-          <ul class="space-y-4">
-            <li><a href="/login" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-2"><i data-lucide="log-in" class="w-4 h-4"></i> Sign In to Portal</a></li>
-            <li><a href="/signup?role=teacher" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-2"><i data-lucide="graduation-cap" class="w-4 h-4"></i> Teacher Portal</a></li>
-            <li><a href="/signup?role=student" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-2"><i data-lucide="book-open" class="w-4 h-4"></i> Student Portal</a></li>
-            <li><a href="/signup?role=parent" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-2"><i data-lucide="users" class="w-4 h-4"></i> Parent Portal</a></li>
-            <li><a href="/signup?role=teacher&type=institute" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline flex items-center gap-2"><i data-lucide="building-2" class="w-4 h-4"></i> Institute Portal</a></li>
+        <div class="p-8 space-y-4">
+          <h4 class="text-[13px] font-medium text-[#6B7A74]">Portals</h4>
+          <ul class="space-y-3">
+            <li><a href="/signup?role=teacher" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline flex items-center gap-2.5"><i data-lucide="graduation-cap" class="w-4 h-4 text-[#6B7A74]" stroke-width="1.5"></i> Teacher portal</a></li>
+            <li><a href="/signup?role=student" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline flex items-center gap-2.5"><i data-lucide="book-open" class="w-4 h-4 text-[#6B7A74]" stroke-width="1.5"></i> Student portal</a></li>
+            <li><a href="/signup?role=parent" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline flex items-center gap-2.5"><i data-lucide="users" class="w-4 h-4 text-[#6B7A74]" stroke-width="1.5"></i> Parent portal</a></li>
+            <li><a href="/signup?role=teacher&type=institute" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline flex items-center gap-2.5"><i data-lucide="building-2" class="w-4 h-4 text-[#6B7A74]" stroke-width="1.5"></i> Institute portal</a></li>
           </ul>
         </div>
 
         <!-- Col 3: Product -->
-        <div class="space-y-6">
-          <p class="text-xs font-bold text-slate-600 uppercase tracking-widest">Product</p>
-          <ul class="space-y-4">
-            <li><a href="/#features" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Features</a></li>
-            <li><a href="/pricing" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Pricing</a></li>
-            <li><a href="/support" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Help &amp; Support</a></li>
-            <li><a href="/#testimonials" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Testimonials</a></li>
+        <div class="p-8 space-y-4">
+          <h4 class="text-[13px] font-medium text-[#6B7A74]">Product</h4>
+          <ul class="space-y-3">
+            <li><a href="/#features" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline">Features</a></li>
+            <li><a href="/pricing" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline">Pricing</a></li>
+            <li><a href="/#workflow" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline">Weekly workflow</a></li>
           </ul>
         </div>
 
         <!-- Col 4: Legal -->
-        <div class="space-y-6">
-          <p class="text-xs font-bold text-slate-600 uppercase tracking-widest">Legal</p>
-          <ul class="space-y-4">
-            <li><a href="/privacy" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Privacy Policy</a></li>
-            <li><a href="/terms" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Terms of Service</a></li>
-            <li><a href="/refund" class="text-sm font-bold text-slate-600 hover:text-primary transition-colors no-underline">Refund & Cancellation</a></li>
+        <div class="p-8 space-y-4">
+          <h4 class="text-[13px] font-medium text-[#6B7A74]">Legal</h4>
+          <ul class="space-y-3">
+            <li><a href="/privacy" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline">Privacy policy</a></li>
+            <li><a href="/terms" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline">Terms of service</a></li>
+            <li><a href="/refund" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline">Refund &amp; cancellation</a></li>
           </ul>
         </div>
 
         <!-- Col 5: Connect -->
-        <div class="space-y-6">
-          <p class="text-xs font-bold text-slate-600 uppercase tracking-widest">Connect</p>
-          <div class="flex gap-4">
-            {% if social_links.get('linkedin') %}
-            <a href="{{ social_links.linkedin }}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-primary hover:border-primary-200 hover:shadow-md transition-all"><i data-lucide="linkedin" class="w-5 h-5"></i></a>
-            {% else %}
-            <span title="Coming soon" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 cursor-default"><i data-lucide="linkedin" class="w-5 h-5"></i></span>
-            {% endif %}
-            {% if social_links.get('instagram') %}
-            <a href="{{ social_links.instagram }}" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-primary hover:border-primary-200 hover:shadow-md transition-all"><i data-lucide="instagram" class="w-5 h-5"></i></a>
-            {% else %}
-            <span title="Coming soon" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 cursor-default"><i data-lucide="instagram" class="w-5 h-5"></i></span>
-            {% endif %}
-            <a href="/contact" aria-label="Contact us" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-primary hover:border-primary-200 hover:shadow-md transition-all"><i data-lucide="mail" class="w-5 h-5"></i></a>
+        <div class="p-8 space-y-4">
+          <h4 class="text-[13px] font-medium text-[#6B7A74]">Connect</h4>
+          <div class="flex gap-2">
+            <span title="Coming soon" class="w-9 h-9 rounded-lg bg-[#FAF9F5] border border-[rgba(22,34,30,0.09)] flex items-center justify-center text-[#6B7A74] cursor-default"><i data-lucide="linkedin" class="w-4 h-4" stroke-width="1.5"></i></span>
+            <span title="Coming soon" class="w-9 h-9 rounded-lg bg-[#FAF9F5] border border-[rgba(22,34,30,0.09)] flex items-center justify-center text-[#6B7A74] cursor-default"><i data-lucide="instagram" class="w-4 h-4" stroke-width="1.5"></i></span>
+            <a href="/contact" aria-label="Contact email" class="w-9 h-9 rounded-lg bg-[#FAF9F5] border border-[rgba(22,34,30,0.09)] flex items-center justify-center text-[#16221E] hover:border-[#015D47] hover:text-[#015D47] transition-colors duration-150"><i data-lucide="mail" class="w-4 h-4" stroke-width="1.5"></i></a>
           </div>
-          <p class="text-xs text-slate-600 font-medium">Join our Kochi Educator Network</p>
+          <p class="text-[13px] text-[#4A5A54]">support@thetutortrack.com</p>
         </div>
       </div>
 
-
-      <div class="pt-8 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4">
-        <p class="text-[12px] text-slate-600 font-medium tracking-tight">© 2026 TheTutorTrack. All rights reserved. TheTutorTrack is a product of <a href="https://commonmanventures.com" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors underline">Common Man Ventures</a>, Kochi, Kerala.</p>
-        <p class="text-[12px] text-slate-600 font-medium tracking-tight flex items-center gap-1.5">Made with <i data-lucide="heart" class="w-3.5 h-3.5 text-pink-500 fill-pink-500"></i> from God's own country.</p>
+      <div class="px-8 py-5 border-t border-[rgba(22,34,30,0.09)] flex flex-col md:flex-row justify-between items-center gap-4">
+        <p class="text-[13px] text-[#4A5A54]">© 2026 TheTutorTrack. A product of <a href="https://commonmanventures.com" target="_blank" rel="noopener noreferrer" class="text-[#16221E] hover:text-[#015D47] transition-colors duration-150 underline underline-offset-2">Common Man Ventures</a>, Kochi, Kerala.</p>
+        <p class="font-mono-meta text-[12px] text-[#6B7A74]">Built in Kochi, India</p>
       </div>
     </div>
   </footer>
@@ -271,18 +248,16 @@
   {% block extra_scripts %}{% endblock %}
 
   <script nonce="{{ csp_nonce() }}">
-    // Premium Sticky Header Logic
+    // Sticky Header Scroll State
     (function () {
       const header = document.getElementById('site-header');
       if (!header) return;
-      
+
       window.addEventListener('scroll', () => {
-        if (window.scrollY > 20) {
-          header.classList.add('is-scrolled', 'bg-white/80', 'backdrop-blur-xl', 'border-slate-200/50', 'shadow-sm', 'py-2');
-          header.classList.remove('border-transparent', 'py-4');
+        if (window.scrollY > 12) {
+          header.classList.add('is-scrolled');
         } else {
-          header.classList.remove('is-scrolled', 'bg-white/80', 'backdrop-blur-xl', 'border-slate-200/50', 'shadow-sm', 'py-2');
-          header.classList.add('border-transparent', 'py-4');
+          header.classList.remove('is-scrolled');
         }
       }, { passive: true });
     })();
