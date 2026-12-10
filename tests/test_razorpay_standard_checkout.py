@@ -226,16 +226,32 @@ def test_verify_payment_generic_keys(client, app):
     assert verify_resp.get_json()["status"] == "success"
 
 
-def test_plan_upgrade_order_creation(client):
-    """POST /api/create-order with plan_upgrade notes creates order with custom metadata."""
+def _login_new_teacher(client, app, username, **fields):
+    from app.models.user import User
+    from app.extensions import db
+
+    with app.app_context():
+        user = User(username=username, password_hash="testhash123", role="teacher",
+                    is_verified=True, **fields)
+        db.session.add(user)
+        db.session.commit()
+        user_id = user.id
+    with client.session_transaction() as sess:
+        sess["_user_id"] = str(user_id)
+        sess["_fresh"] = True
+    return user_id
+
+
+def test_plan_upgrade_order_creation(client, app):
+    """POST /api/create-order with plan_upgrade prices the order on the server."""
+    _login_new_teacher(client, app, "plan_order_test@example.com")
     resp = client.post("/api/create-order", json={
-        "amount": 59900,
+        "amount": 100,
         "currency": "INR",
         "notes": {
             "payment_type": "plan_upgrade",
             "plan_type": "pro_lite",
             "billing_cycle": "monthly",
-            "user_id": 999
         }
     })
     assert resp.status_code == 200
@@ -244,26 +260,27 @@ def test_plan_upgrade_order_creation(client):
     assert data["amount"] == 59900
 
 
-def test_verify_payment_activates_plan_and_credits(client, app):
-    """POST /api/verify-payment with plan_upgrade activates plan and replenishes AI credits."""
+def test_verify_payment_activates_plan_and_credits(client, app, mock_razorpay_client):
+    """A paid, server-created plan_upgrade order activates the plan and replenishes AI credits."""
     from app.models.user import User
     from app.extensions import db
 
-    with app.app_context():
-        user = User(
-            username="teacher_upgrade_test@example.com",
-            password_hash="testhash123",
-            role="teacher",
-            plan_type="starter",
-            ai_credits=10,
-            is_trial=True,
-            is_verified=True
-        )
-        db.session.add(user)
-        db.session.commit()
-        user_id = user.id
+    user_id = _login_new_teacher(client, app, "teacher_upgrade_test@example.com",
+                                 plan_type="starter", ai_credits=10, is_trial=True)
 
-    order_id = "order_plan_upgrade_test_1"
+    created = {}
+    real_create = mock_razorpay_client.order.create
+
+    def remember(data):
+        created.update(real_create(data))
+        return created
+
+    mock_razorpay_client.order.create = remember
+    mock_razorpay_client.order.fetch = lambda oid: created
+
+    order_id = client.post("/api/create-order", json={"notes": {
+        "payment_type": "plan_upgrade", "plan_type": "pro_whatsapp", "billing_cycle": "monthly",
+    }}).get_json()["order_id"]
     payment_id = "pay_plan_upgrade_test_2"
     secret = app.config.get("RAZORPAY_KEY_SECRET", "test_secret")
     msg = f"{order_id}|{payment_id}".encode("utf-8")
@@ -273,12 +290,6 @@ def test_verify_payment_activates_plan_and_credits(client, app):
         "razorpay_order_id": order_id,
         "razorpay_payment_id": payment_id,
         "razorpay_signature": sig,
-        "notes": {
-            "payment_type": "plan_upgrade",
-            "plan_type": "pro_whatsapp",
-            "billing_cycle": "monthly",
-            "user_id": user_id
-        }
     })
     assert resp.status_code == 200
     data = resp.get_json()
@@ -294,23 +305,13 @@ def test_verify_payment_activates_plan_and_credits(client, app):
         assert updated_user.trial_ends_at is not None
 
 
-def test_verify_payment_ai_credits_topup(client, app):
-    """POST /api/verify-payment with ai_credits_topup adds credits to user account."""
+def test_verify_payment_ignores_browser_supplied_notes(client, app):
+    """Notes sent by the browser in the verify call must never grant anything."""
     from app.models.user import User
     from app.extensions import db
 
-    with app.app_context():
-        user = User(
-            username="teacher_topup_test@example.com",
-            password_hash="testhash123",
-            role="teacher",
-            plan_type="starter",
-            ai_credits=25,
-            is_verified=True
-        )
-        db.session.add(user)
-        db.session.commit()
-        user_id = user.id
+    user_id = _login_new_teacher(client, app, "teacher_topup_test@example.com",
+                                 plan_type="starter", ai_credits=25)
 
     order_id = "order_topup_test_1"
     payment_id = "pay_topup_test_2"
@@ -329,10 +330,9 @@ def test_verify_payment_ai_credits_topup(client, app):
         }
     })
     assert resp.status_code == 200
-    assert resp.get_json()["status"] == "success"
 
     with app.app_context():
         updated_user = db.session.get(User, user_id)
-        assert updated_user.ai_credits == 125
+        assert updated_user.ai_credits == 25
 
 

@@ -604,13 +604,14 @@ def verify(user_id):
                     flash(f'Account verified! Note: {inv_msg}', 'info')
                 return redirect(url_for('auth.login'))
 
-            # Auto-accept institute join code if it was passed through signup
+            # A join code passed through signup only sends a request; the
+            # institute admin approves it (codes are shared openly / guessable).
             join_code = request.args.get('join_code')
             if join_code and user.role == 'teacher':
                 from app.services import InstituteService
-                accepted, join_msg = InstituteService.accept_join_code(join_code, user.id)
-                if accepted:
-                    flash(f'Account verified and mapped to institute! {join_msg}', 'success')
+                requested, join_msg, _ = InstituteService.create_join_request(join_code, user.id)
+                if requested:
+                    flash(f'Account verified! {join_msg}', 'success')
                 else:
                     flash(f'Account verified! Note: {join_msg}', 'info')
                 return redirect(url_for('auth.login'))
@@ -623,6 +624,7 @@ def verify(user_id):
 
 
 @bp.route('/api/auth/institute/lookup', methods=['GET'])
+@limiter.limit("10 per minute; 60 per hour")
 def api_institute_lookup():
     """Lookup an active institute by join_code for institutional login branding."""
     from app.models import Institute
@@ -789,14 +791,14 @@ def login():
         login_user(user)
         session['active_persona'] = 'teacher' if user.role in ('teacher', 'admin') else user.role
 
-        # If join code is provided during login, attach teacher to the institute
+        # A join code given at login only sends a request for the institute admin to approve
         join_code = request.form.get('join_code', '').strip().upper() or request.args.get('join_code', '').strip().upper()
         if join_code and user.role in ('teacher', 'admin'):
             try:
                 from app.services import InstituteService
-                accepted, join_msg = InstituteService.accept_join_code(join_code, user.id)
-                if accepted:
-                    flash(f'Successfully joined institute! {join_msg}', 'success')
+                requested, join_msg, _ = InstituteService.create_join_request(join_code, user.id)
+                if requested:
+                    flash(join_msg, 'success')
             except Exception as jc_err:
                 log.warning("join_code accept during login failed: %s", jc_err)
 
@@ -1074,11 +1076,8 @@ def auth_google_callback():
 
         if join_code and user.role == 'teacher':
             from app.services import InstituteService
-            accepted, join_msg = InstituteService.accept_join_code(join_code, user.id)
-            if accepted:
-                flash(f'Successfully joined institute! {join_msg}', 'success')
-            else:
-                flash(f'Note: {join_msg}', 'info')
+            requested, join_msg, _ = InstituteService.create_join_request(join_code, user.id)
+            flash(join_msg if requested else f'Note: {join_msg}', 'success' if requested else 'info')
 
         if user.role == 'student':
             needs_age_gate = not getattr(user, 'has_completed_profile_onboarding', False)
@@ -1285,16 +1284,9 @@ def api_parent_request_otp():
         matching_profiles.append(profile_by_code)
         is_code_login = True
 
-    # 2. Check if input matches legacy student roll_number
-    if not matching_profiles:
-        legacy_by_roll = Student.query.filter(
-            db.func.upper(Student.roll_number) == code_candidate
-        ).all()
-        for ls in legacy_by_roll:
-            matching_profiles.append(ls)
-            is_code_login = True
-
-    # 3. If not matched by code, match by phone number
+    # 2. Otherwise match by phone number (link is sent out-of-band only).
+    # Roll numbers are NOT accepted: teachers type them by hand ("1", "2", ...),
+    # so they are guessable and must never act as a login code.
     clean_10 = ""
     if not matching_profiles:
         clean_digits = re.sub(r'[^0-9]', '', phone_input)

@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash, abort, current_app
 from flask_login import login_required, current_user
-from app.services.payment_service import payment_service
+from app.services.payment_service import payment_service, seal_order_notes, trusted_order_notes
 from app.extensions import csrf
 import razorpay
 import os
@@ -88,57 +88,101 @@ def _fire_plan_purchase_event_webhook(
     except Exception as exc:
         logger.warning("_fire_plan_purchase_event_webhook: failed to build/send payload: %s", exc)
 
+def _bad_order(message: str, status: int = 400):
+    return jsonify({"error": message, "details": message}), status
+
+
+def _price_order(data: dict):
+    """Work out (amount_paise, notes) on the server. Returns (amount, notes, error_response).
+
+    The browser may only say WHAT it wants (payment type, plan, billing cycle).
+    Price, quantity and the account to credit always come from the server.
+    """
+    client_notes = data.get("notes") if isinstance(data.get("notes"), dict) else {}
+    payment_type = data.get("payment_type") or client_notes.get("payment_type")
+
+    if not payment_type:
+        # Plain "pay an amount" checkout: the browser picks the amount, but the
+        # order unlocks nothing, so there is nothing to under-pay for.
+        amount = data.get("amount")
+        if amount is None:
+            return None, None, _bad_order("Amount is required")
+        try:
+            amount = int(amount)
+        except (ValueError, TypeError):
+            return None, None, _bad_order("Amount must be an integer (in paise)")
+        if amount < 100:
+            return None, None, _bad_order("Amount must be at least 100 paise")
+        return amount, {}, None
+
+    if not getattr(current_user, "is_authenticated", False):
+        return None, None, _bad_order("Please log in to make this purchase.", 401)
+
+    if payment_type == "plan_upgrade":
+        from app.plan_limits import PLAN_CONFIG
+        plan_type = str(data.get("plan_type") or client_notes.get("plan_type") or "").lower()
+        cycle = data.get("billing_cycle") or client_notes.get("billing_cycle")
+        billing_cycle = "annual" if cycle == "annual" else "monthly"
+        cfg = PLAN_CONFIG.get(plan_type) or {}
+        price_inr = cfg.get("annual_price_inr" if billing_cycle == "annual" else "price_inr")
+        if not price_inr:
+            return None, None, _bad_order("This plan can't be bought online.")
+        amount = int(price_inr) * 100
+        notes = {
+            "payment_type": "plan_upgrade",
+            "plan_type": plan_type,
+            "billing_cycle": billing_cycle,
+            "user_id": current_user.id,
+        }
+        # 2027 Referral Program: 50% off individual tutor tiers for eligible referees
+        if current_user.role == "teacher":
+            try:
+                from app.services.referral_service import referral_service
+                discounted_rupees, was_discounted = referral_service.get_referral_discount_amount(
+                    current_user, plan_type, price_inr
+                )
+                if was_discounted:
+                    notes["is_referral_discount"] = "true"
+                    notes["original_amount_paise"] = amount
+                    amount = int(round(discounted_rupees * 100))
+            except Exception as disc_err:
+                logger.warning("Referral discount calculation skipped: %s", disc_err)
+        notes["amount_inr"] = amount / 100
+        return amount, notes, None
+
+    if payment_type in ("whatsapp_topup", "whatsapp_credits_topup"):
+        from app.plan_limits import ADDON_CONFIG
+        addon = next(a for a in ADDON_CONFIG if a["id"] == "whatsapp_1000")
+        amount = int(addon["price_inr"]) * 100
+        return amount, {
+            "payment_type": "whatsapp_topup",
+            "whatsapp_credits": addon["whatsapp_credits"],
+            "user_id": current_user.id,
+            "amount_inr": addon["price_inr"],
+        }, None
+
+    return None, None, _bad_order("This item can't be bought here.")
+
+
 def handle_create_order():
     """
     Core handler for creating a Razorpay order.
     POST /api/create-order
-    Expected JSON: { "amount": <paise: int>, "currency": "INR", "receipt": str }
+    Expected JSON: { "notes": {"payment_type": ..., "plan_type": ..., "billing_cycle": ...} }
+    or, for a plain payment that unlocks nothing: { "amount": <paise: int> }
     """
     data = request.get_json(silent=True) or (request.form.to_dict() if request.form else {})
-    amount = data.get("amount")
+    amount, notes, error = _price_order(data)
+    if error:
+        return error
 
-    if amount is None:
-        return jsonify({"error": "Amount is required"}), 400
-
-    try:
-        amount = int(amount)
-    except (ValueError, TypeError):
-        return jsonify({"error": "Amount must be an integer (in paise)"}), 400
-
-    if amount < 100:
-        return jsonify({"error": "Amount must be at least 100 paise"}), 400
-
-    currency = data.get("currency", "INR")
+    currency = "INR"
     receipt = data.get("receipt")
     if not receipt:
         import secrets
         import time
         receipt = f"rcpt_{int(time.time())}_{secrets.token_hex(4)}"
-    notes = data.get("notes") or {}
-
-    # 2027 Referral Program: apply 50% discount on individual tutor tiers for eligible referees
-    try:
-        target_user = current_user if (current_user and getattr(current_user, 'is_authenticated', False)) else None
-        if not target_user and notes.get("user_id"):
-            try:
-                target_user = db.session.get(User, int(notes["user_id"]))
-            except Exception:
-                target_user = None
-
-        if target_user and getattr(target_user, 'role', '') == 'teacher':
-            target_plan = notes.get("plan_type")
-            if target_plan:
-                from app.services.referral_service import referral_service
-                amount_rupees = amount / 100.0
-                discounted_rupees, was_discounted = referral_service.get_referral_discount_amount(
-                    target_user, target_plan, amount_rupees
-                )
-                if was_discounted:
-                    amount = int(round(discounted_rupees * 100))
-                    notes["is_referral_discount"] = True
-                    notes["original_amount_paise"] = int(round(amount_rupees * 100))
-    except Exception as disc_err:
-        logger.warning("Referral discount calculation skipped: %s", disc_err)
+    notes = seal_order_notes(amount, notes)
 
     if not payment_service.is_configured:
         logger.error("Razorpay keys not configured.")
@@ -217,30 +261,27 @@ def handle_verify_payment():
     # Business logic fulfillment for internal flows if notes exist
     redirect_url = None
     try:
+        # Only notes this server sealed at order creation are trusted. Notes
+        # sent in this request by the browser are never used.
         notes = {}
         if payment_service.client:
             try:
-                order = payment_service.client.order.fetch(order_id)
-                if isinstance(order, dict) and isinstance(order.get("notes"), dict):
-                    notes = order.get("notes")
+                notes = trusted_order_notes(payment_service.client.order.fetch(order_id))
             except Exception as meta_err:
                 logger.warning("Optional metadata fulfillment fetch warning: %s", meta_err)
-
-        if not notes and isinstance(data.get("notes"), dict):
-            notes = data.get("notes")
 
         payment_type = notes.get("payment_type")
         item_id = notes.get("item_id")
 
         if payment_type == "premium_insight" and item_id:
-            child = db.session.get(StudentProfile, item_id)
+            child = db.session.get(StudentProfile, int(item_id))
             if child:
                 child.has_deep_insight = True
                 safe_commit()
             redirect_url = url_for('parent.parent_dashboard')
 
         elif payment_type == "student_fee" and item_id:
-            ledger = db.session.get(FeeLedger, item_id)
+            ledger = db.session.get(FeeLedger, int(item_id))
             if ledger:
                 ledger.status = "confirmed"
                 ledger.paid_at = datetime.datetime.now(datetime.UTC)
@@ -280,17 +321,6 @@ def handle_verify_payment():
                             order_id=order_id,
                             amount_inr=float(notes.get("amount_inr")) if notes.get("amount_inr") else None,
                         )
-            redirect_url = url_for('dashboard')
-
-        elif payment_type == "ai_credits_topup":
-            target_user_id = notes.get("user_id") or (current_user.id if getattr(current_user, 'is_authenticated', False) else None)
-            credits_to_add = int(notes.get("credits", 100))
-            if target_user_id:
-                user = db.session.get(User, int(target_user_id))
-                if user:
-                    user.ai_credits = (user.ai_credits or 0) + credits_to_add
-                    safe_commit()
-                    logger.info("Added %s AI credits for user %s via Razorpay order %s", credits_to_add, user.id, order_id)
             redirect_url = url_for('dashboard')
 
         elif payment_type in ("whatsapp_topup", "whatsapp_credits_topup"):
@@ -373,7 +403,9 @@ def checkout(payment_type, item_id):
         return redirect(url_for('parent.parent_dashboard'))
 
     try:
-        order = payment_service.create_order(amount, receipt=receipt, notes=notes)
+        order = payment_service.create_order(
+            amount, receipt=receipt, notes=seal_order_notes(amount, notes)
+        )
     except Exception as e:
         logger.error("Failed to initialize payment: %s", e)
         order = None
@@ -421,14 +453,12 @@ def verify():
         try:
             # Fetch the order from Razorpay to get the notes
             order = payment_service.client.order.fetch(order_id)
-            notes = order.get('notes') if isinstance(order, dict) else {}
-            if not isinstance(notes, dict):
-                notes = {}
+            notes = trusted_order_notes(order)
             payment_type = notes.get('payment_type')
             item_id = notes.get('item_id')
 
             if payment_type == "premium_insight":
-                child = db.session.get(StudentProfile, item_id)
+                child = db.session.get(StudentProfile, int(item_id))
                 if child:
                     child.has_deep_insight = True
                     if not safe_commit():
@@ -436,7 +466,7 @@ def verify():
                     return jsonify({"status": "success", "redirect": url_for('parent.parent_dashboard')})
 
             elif payment_type == "student_fee":
-                ledger = db.session.get(FeeLedger, item_id)
+                ledger = db.session.get(FeeLedger, int(item_id))
                 if ledger:
                     ledger.status = "confirmed"
                     ledger.paid_at = datetime.datetime.now(datetime.UTC)
@@ -673,7 +703,7 @@ def razorpay_webhook():
 
         # Fetch the order from Razorpay to get notes
         order = payment_service.client.order.fetch(order_id)
-        notes = order.get("notes", {})
+        notes = trusted_order_notes(order)
         payment_type = notes.get("payment_type")
         item_id = notes.get("item_id")
 

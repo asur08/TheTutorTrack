@@ -35,7 +35,7 @@ def join_by_code():
             flash('Please enter an institute code.', 'error')
             return redirect(url_for('institute.join_by_code'))
 
-        success, msg = InstituteService.accept_join_code(
+        success, msg, _ = InstituteService.create_join_request(
             join_code=code,
             user_id=current_user.id,
         )

@@ -136,9 +136,28 @@ def test_whatsapp_rolling_30_day_reset(app):
         assert (now_naive - tutor.whatsapp_reset_at).total_seconds() < 10
 
 
-def test_payment_verify_whatsapp_topup(client, app):
+def test_payment_verify_whatsapp_topup(client, app, monkeypatch):
+    """A paid, server-created WhatsApp top-up order adds 1,000 extra credits."""
     import hashlib
     import hmac
+    from unittest.mock import MagicMock
+    from app.services.payment_service import payment_service
+
+    secret = "mock_razorpay_secret_12345"
+    monkeypatch.setitem(app.config, "RAZORPAY_KEY_ID", "rzp_test_mock")
+    monkeypatch.setitem(app.config, "RAZORPAY_KEY_SECRET", secret)
+    orders = {}
+
+    def create(data):
+        orders["order_wa_topup_1"] = {"id": "order_wa_topup_1", "amount": data["amount"],
+                                      "currency": "INR", "notes": data["notes"]}
+        return orders["order_wa_topup_1"]
+
+    rzp = MagicMock()
+    rzp.order.create = create
+    rzp.order.fetch = lambda oid: orders[oid]
+    monkeypatch.setattr(payment_service, "_cached_client", rzp)
+    monkeypatch.setattr(payment_service, "_cached_keys", ("rzp_test_mock", secret))
 
     with app.app_context():
         tutor = User(
@@ -152,9 +171,16 @@ def test_payment_verify_whatsapp_topup(client, app):
         db.session.commit()
         tutor_id = tutor.id
 
-        order_id = "order_wa_topup_1"
+        with client.session_transaction() as sess:
+            sess["_user_id"] = str(tutor_id)
+            sess["_fresh"] = True
+
+        created = client.post("/payment/api/create-order", json={
+            "notes": {"payment_type": "whatsapp_topup", "whatsapp_credits": 1000},
+        })
+        assert created.get_json()["amount"] == 24900
+        order_id = created.get_json()["order_id"]
         payment_id = "pay_wa_topup_2"
-        secret = app.config.get("RAZORPAY_KEY_SECRET", "mock_razorpay_secret_12345")
         msg = f"{order_id}|{payment_id}".encode("utf-8")
         sig = hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
 
@@ -164,11 +190,6 @@ def test_payment_verify_whatsapp_topup(client, app):
                 "razorpay_order_id": order_id,
                 "razorpay_payment_id": payment_id,
                 "razorpay_signature": sig,
-                "notes": {
-                    "payment_type": "whatsapp_topup",
-                    "whatsapp_credits": 1000,
-                    "user_id": str(tutor_id),
-                },
             },
         )
         assert resp.status_code == 200

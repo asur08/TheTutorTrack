@@ -221,4 +221,46 @@ class RazorpayService:
             return False
 
 
+# ---------------------------------------------------------------------------
+# Order seals: only orders whose amount + notes were written by this server
+# may unlock anything (plans, credits, fee confirmation). The seal binds the
+# notes to the exact amount Razorpay charged, so neither can be edited.
+# ---------------------------------------------------------------------------
+
+ORDER_SEAL_KEY = "tt_seal"
+
+
+def _seal(amount_paise: int, notes: dict) -> str:
+    items = sorted((str(k), str(v)) for k, v in notes.items() if k != ORDER_SEAL_KEY)
+    message = f"{int(amount_paise)}|{items!r}".encode("utf-8")
+    key = current_app.config["SECRET_KEY"].encode("utf-8")
+    return hmac.new(key, message, hashlib.sha256).hexdigest()
+
+
+def seal_order_notes(amount_paise: int, notes: dict) -> dict:
+    """Return a copy of ``notes`` (all values as text, as Razorpay returns them) plus a seal."""
+    sealed = {k: str(v) for k, v in notes.items() if k != ORDER_SEAL_KEY}
+    sealed[ORDER_SEAL_KEY] = _seal(amount_paise, sealed)
+    return sealed
+
+
+def trusted_order_notes(order) -> dict:
+    """Notes of a fetched Razorpay order, or ``{}`` if this server did not seal them."""
+    if not isinstance(order, dict) or not isinstance(order.get("notes"), dict):
+        return {}
+    notes = order["notes"]
+    seal = str(notes.get(ORDER_SEAL_KEY) or "")
+    try:
+        expected = _seal(order.get("amount"), notes)
+    except (TypeError, ValueError):
+        return {}
+    if not seal or not hmac.compare_digest(seal, expected):
+        if notes.get("payment_type"):
+            logger.warning(
+                "[SECURITY] Ignoring unsealed or tampered notes on Razorpay order %s", order.get("id")
+            )
+        return {}
+    return notes
+
+
 payment_service = RazorpayService()

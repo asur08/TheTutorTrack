@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 from werkzeug.security import generate_password_hash
 
 from app.models.user import User
-from app.models.institute import InstituteTeacher
+from app.models.institute import InstituteJoinRequest, InstituteTeacher
 from app.models.course import CourseClass, Batch
 from app.models.student import StudentProfile
 from app.models.assessment import Score, Exam
@@ -177,7 +177,7 @@ def test_exit_class_self_registered(client, db):
     assert refreshed_user.linked_at is None
     assert Score.query.filter_by(student_id=profile.id).first() is None
 
-def test_teacher_signup_with_join_code_auto_maps(client, db):
+def test_teacher_signup_with_join_code_requests_membership(client, db):
     # Setup institute, teacher to get join code
     admin = _make_teacher(db, "admin_join@test.com")
     inst = InstituteService.create_institute("Join Code Inst", admin.id)
@@ -214,16 +214,15 @@ def test_teacher_signup_with_join_code_auto_maps(client, db):
     assert resp_verify.status_code == 302
     assert '/login' in resp_verify.headers.get('Location', '')
 
-    # Verify user is verified and auto-mapped
+    # Verified, but only a pending request: the institute admin must approve
     db.session.refresh(user)
     assert user.is_verified is True
-    assert user.primary_institute_id == inst.id
+    assert user.primary_institute_id is None
+    assert InstituteTeacher.query.filter_by(institute_id=inst.id, user_id=user.id).first() is None
+    req = InstituteJoinRequest.query.filter_by(institute_id=inst.id, user_id=user.id).one()
+    assert req.status == "pending"
 
-    membership = InstituteTeacher.query.filter_by(institute_id=inst.id, user_id=user.id).first()
-    assert membership is not None
-    assert membership.role == "instructor"
-
-def test_teacher_google_oauth_with_join_code_auto_maps(client, db, monkeypatch):
+def test_teacher_google_oauth_with_join_code_requests_membership(client, db, monkeypatch):
     # Setup institute, teacher to get join code
     admin = _make_teacher(db, "admin_oauth@test.com")
     inst = InstituteService.create_institute("OAuth Inst", admin.id)
@@ -251,12 +250,11 @@ def test_teacher_google_oauth_with_join_code_auto_maps(client, db, monkeypatch):
     assert resp.status_code == 302
     assert '/dashboard' in resp.headers.get('Location', '')
 
-    # Verify teacher is created and auto-mapped
+    # Teacher is created with only a pending request: the institute admin must approve
     user = User.query.filter_by(username='oauth-teacher@test.com').first()
     assert user is not None
     assert user.role == 'teacher'
-    assert user.primary_institute_id == inst.id
-
-    membership = InstituteTeacher.query.filter_by(institute_id=inst.id, user_id=user.id).first()
-    assert membership is not None
-    assert membership.role == "instructor"
+    assert user.primary_institute_id is None
+    assert InstituteTeacher.query.filter_by(institute_id=inst.id, user_id=user.id).first() is None
+    req = InstituteJoinRequest.query.filter_by(institute_id=inst.id, user_id=user.id).one()
+    assert req.status == "pending"

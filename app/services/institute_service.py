@@ -1,24 +1,32 @@
 """Service to handle Institute operations, teacher memberships, invitations, and join requests."""
 
 import datetime
-import random
 import re
 import secrets
-import string
 
 from app.extensions import db
 from app.models import Institute, InstituteTeacher, InstituteInvitation, User
 from app.models.institute import InstituteJoinRequest
 
 
+# No 0/O or 1/I so codes can be read aloud and typed without mistakes.
+_JOIN_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+_JOIN_CODE_RANDOM_LEN = 8  # 32**8 ≈ 1 trillion combinations
+
+
+def _random_code_chars(length: int) -> str:
+    return ''.join(secrets.choice(_JOIN_CODE_CHARS) for _ in range(length))
+
+
 def _generate_join_code(institute_name: str) -> str:
-    """Generate a short unique join code like ANG-4K7M from the institute name."""
-    # Extract up to 3 uppercase letters from name
+    """Generate a join code like ANG-K7M4Q2XP: a readable name prefix + 8 secure random chars.
+
+    The prefix comes from the public institute name, so all of the secrecy is in
+    the random part.
+    """
     letters = re.sub(r'[^A-Za-z]', '', institute_name).upper()
     prefix = (letters[:3] if len(letters) >= 3 else letters.ljust(3, 'X'))
-    chars = string.ascii_uppercase + string.digits
-    suffix = ''.join(random.choices(chars, k=4))
-    return f"{prefix}-{suffix}"
+    return f"{prefix}-{_random_code_chars(_JOIN_CODE_RANDOM_LEN)}"
 
 
 def _unique_join_code(institute_name: str) -> str:
@@ -27,9 +35,8 @@ def _unique_join_code(institute_name: str) -> str:
         code = _generate_join_code(institute_name)
         if not Institute.query.filter_by(join_code=code).first():
             return code
-    # Fallback: fully random 8-char code
-    chars = string.ascii_uppercase + string.digits
-    return ''.join(random.choices(chars, k=8))
+    # Fallback: fully random code
+    return _random_code_chars(_JOIN_CODE_RANDOM_LEN + 4)
 
 
 class InstituteService:
@@ -87,7 +94,11 @@ class InstituteService:
         Submit a join request using an institute code.
         Returns (success, message, request_obj_or_None).
         """
-        inst = Institute.query.filter_by(join_code=join_code.strip().upper()).first()
+        user = db.session.get(User, user_id)
+        if not user or user.role not in ("teacher", "admin"):
+            return False, "Only teachers can join an institute.", None
+
+        inst = Institute.query.filter_by(join_code=(join_code or "").strip().upper()).first()
         if not inst:
             return False, "No institute found with that code. Check and try again.", None
 
@@ -226,48 +237,6 @@ class InstituteService:
         db.session.delete(inv)
         db.session.commit()
         return True, "Invitation accepted successfully"
-
-    @staticmethod
-    def accept_join_code(join_code: str, user_id: int) -> tuple[bool, str]:
-        """Validate join code and map the teacher directly to the institute."""
-        if not join_code:
-            return False, "Join code is required."
-
-        user = db.session.get(User, user_id)
-        if not user:
-            return False, "User not found"
-
-        if user.role not in ("teacher", "admin"):
-            return False, "Only teachers can join an institute."
-        inst = Institute.query.filter_by(join_code=join_code.strip().upper()).first()
-        if not inst:
-            return False, "No institute found with that code. Check and try again."
-
-        if not inst.is_active:
-            return False, "This institute is no longer active."
-
-        # Already a member?
-        existing = InstituteTeacher.query.filter_by(
-            institute_id=inst.id, user_id=user_id
-        ).first()
-        if existing:
-            return False, "You are already a member of this institute."
-
-        # Create membership
-        membership = InstituteTeacher(
-            institute_id=inst.id,
-            user_id=user_id,
-            role="instructor",
-            is_active=True,
-        )
-        db.session.add(membership)
-
-        # Set user's primary institute if not set
-        if user.primary_institute_id is None:
-            user.primary_institute_id = inst.id
-
-        db.session.commit()
-        return True, f"Successfully joined {inst.name}."
 
     @staticmethod
     def remove_teacher(institute_id: int, user_id: int) -> bool:

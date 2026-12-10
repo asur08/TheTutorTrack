@@ -235,7 +235,7 @@ def test_institute_join_code_non_teacher_rejected(app):
     db.session.commit()
 
     student = _make_user(role="student")
-    success, msg = InstituteService.accept_join_code("SECJOIN100", student.id)
+    success, msg, _ = InstituteService.create_join_request("SECJOIN100", student.id)
     assert success is False
     assert "Only teachers can join" in msg
 
