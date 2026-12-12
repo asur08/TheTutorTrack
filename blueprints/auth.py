@@ -1369,12 +1369,18 @@ def api_parent_request_otp():
         phone_tag = clean_10 or (p_digits[-10:] if len(p_digits) >= 7 else (first_profile.family_access_code or str(first_profile.id)).lower())
         parent_username = f"parent_{phone_tag}@tutortrack.local"
 
+        # A family code may only ever sign someone in as a PARENT. Teachers often
+        # enrol a child with their own phone as the parent phone, so a phone match
+        # (or a stale parent link) can point at a teacher/admin account: never reuse it.
         existing_parent = None
         if first_profile.parent_id:
-            existing_parent = db.session.get(User, first_profile.parent_id)
+            linked = db.session.get(User, first_profile.parent_id)
+            if linked and linked.role == 'parent':
+                existing_parent = linked
         if not existing_parent and (clean_10 or p_digits):
             target_digits = clean_10 or p_digits[-10:]
             existing_parent = User.query.filter(
+                User.role == 'parent',
                 (User.phone_number.ilike(f"%{target_digits}%")) |
                 (User.username.ilike(f"%{target_digits}%"))
             ).first()
@@ -1386,6 +1392,10 @@ def api_parent_request_otp():
                 safe_commit()
         else:
             parent_user = User.query.filter_by(username=parent_username).first()
+            if parent_user and parent_user.role != 'parent':
+                # Username taken by a non-parent account: use a fresh, unguessable one.
+                parent_username = f"parent_{phone_tag}_{secrets.token_hex(4)}@tutortrack.local"
+                parent_user = None
             if not parent_user:
                 parent_user = User(
                     username=parent_username,
