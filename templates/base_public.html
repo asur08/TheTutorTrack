@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
   <!-- Lucide loaded sync (not defer) so window.lucide is ready before any script that uses it.
        Trade-off: ~100ms parser block vs broken icons. Icons win. -->
@@ -53,8 +53,22 @@
       color: #16221E;
     }
 
-    h1, h2, h3, h4, h5, h6 {
+    /* Big headings use Instrument Serif (one weight only); small labels and body stay Instrument Sans */
+    h4, h5, h6 {
       font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    }
+
+    h1, h2, h3 {
+      font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+      font-weight: 400;
+      font-synthesis-weight: none;
+      letter-spacing: -0.01em;
+    }
+
+    /* Small headings (card and plan names) read better in the sans */
+    :is(h1, h2, h3):is(.text-xs, .text-sm, .text-base, .text-lg, .text-xl, .text-\[18px\]) {
+      font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: normal;
     }
 
     .font-mono-meta {
