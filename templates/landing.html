@@ -120,6 +120,19 @@
   .pen path { fill: none; stroke: var(--pen); stroke-width: 1.75; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 520ms var(--ease); }
   .pen.is-circled path { stroke-dashoffset: 0; }
 
+  /* Hero photos */
+  .shot { background: #fff; border: 1px solid var(--line-2); border-radius: 16px; box-shadow: 0 12px 32px rgba(22, 34, 30, 0.07); overflow: hidden; }
+  .shot-bar { display: flex; align-items: center; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); background: var(--paper); overflow-x: auto; }
+  .shot-tab { flex-shrink: 0; height: 32px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; font-size: 13px; font-weight: 500; color: var(--ink-3); cursor: pointer; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+  .shot-tab:hover { color: var(--ink); }
+  .shot-tab.is-on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(22, 34, 30, 0.08); }
+  .shot-slides { position: relative; aspect-ratio: 16 / 10; background: var(--paper-2); }
+  .shot-slides img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.015); transition: opacity 600ms var(--ease), transform 1200ms var(--ease); }
+  .shot-slides img.is-on { opacity: 1; transform: none; }
+  .shot-progress { height: 2px; background: var(--paper-2); }
+  .shot-progress span { display: block; height: 100%; width: 0; background: var(--green); }
+  .shot-progress span.is-running { width: 100%; transition: width 5000ms linear; }
+
   /* Hero demo */
   .demo { background: #fff; border: 1px solid var(--line-2); border-radius: 16px; box-shadow: 0 12px 32px rgba(22, 34, 30, 0.07); overflow: hidden; }
   .demo-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
@@ -146,6 +159,9 @@
   .portals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
   .portal-slide { display: flex; }
   .portal { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .portal-photo { margin: -24px -24px 0; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 16px 16px 0 0; background: var(--paper-2); border-bottom: 1px solid var(--line); }
+  .portal-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms var(--ease); }
+  .portal:hover .portal-photo img { transform: scale(1.03); }
   .portal-glimpse { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-height: 92px; font-size: 12px; color: var(--ink-2); }
   @media (max-width: 1023px) and (min-width: 768px) { .portals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 767px) {
@@ -235,7 +251,32 @@
         </p>
       </div>
 
-      <!-- Try-it demo: a batch register that sends parent updates -->
+      <!-- Product photos -->
+      <div class="lg:col-span-7 js-reveal">
+        <div class="shot" id="shot">
+          <div class="shot-bar" role="tablist" aria-label="TutorTrack views">
+            <button type="button" class="shot-tab is-on" role="tab" aria-selected="true" data-shot="0">Tutor studio</button>
+            <button type="button" class="shot-tab" role="tab" aria-selected="false" data-shot="1">Student Quest hub</button>
+            <button type="button" class="shot-tab" role="tab" aria-selected="false" data-shot="2">Parent portal</button>
+          </div>
+          <div class="shot-slides">
+            <img src="{{ url_for('static', filename='images/hero_carousel/01_tutor_studio.webp') }}" alt="Tutor studio in TutorTrack" class="is-on" width="1600" height="1000" loading="eager" fetchpriority="high" />
+            <img src="{{ url_for('static', filename='images/hero_carousel/02_student_quest_hub.webp') }}" alt="Student Quest hub in TutorTrack" width="1600" height="1000" loading="lazy" decoding="async" />
+            <img src="{{ url_for('static', filename='images/hero_carousel/03_parent_portal_upi.webp') }}" alt="Parent portal with UPI fee payment in TutorTrack" width="1600" height="1000" loading="lazy" decoding="async" />
+          </div>
+          <div class="shot-progress" aria-hidden="true"><span></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRY IT -->
+  <section id="try" class="lp-section !pt-0">
+    <div class="lp-wrap grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+      <div class="lg:col-span-5 js-reveal">
+        <h2 class="lp-h2 mb-4">Mark one class, and every parent hears</h2>
+        <p class="lp-lead">This is the register you'll use after each class. Mark who came, and TutorTrack writes the WhatsApp update for that child's parent, with the score and the homework.</p>
+      </div>
       <div class="lg:col-span-7 js-reveal">
         <div class="demo" id="demo">
           <div class="demo-head">
@@ -295,7 +336,7 @@
             <div class="demo-bar" aria-hidden="true"><span data-bar-to="79%"></span></div>
           </div>
         </div>
-        <p class="text-[13px] text-[#6B7A74] mt-3 text-center lg:text-left">Try it: mark a student present or absent and see what the parent receives.</p>
+        <p class="text-[13px] text-[#6B7A74] mt-3">Try it: mark a student present or absent and see what the parent receives.</p>
       </div>
     </div>
   </section>
@@ -311,6 +352,7 @@
       <div class="portals" id="portals">
         <div class="portal-slide">
           <article class="portal">
+            <div class="portal-photo"><img src="{{ url_for('static', filename='images/feature_cards/Tutor.webp') }}" alt="Tutor managing a batch in TutorTrack" width="1200" height="800" loading="lazy" decoding="async" /></div>
             <div class="portal-glimpse" aria-hidden="true">
               <p class="mb-2 text-[#16221E] font-medium">Batch 10-B · this week</p>
               <div class="flex gap-1.5 font-mono-meta">
@@ -330,6 +372,7 @@
         </div>
         <div class="portal-slide">
           <article class="portal">
+            <div class="portal-photo"><img src="{{ url_for('static', filename='images/feature_cards/Parent.webp') }}" alt="Parent checking student progress on a phone" width="1200" height="800" loading="lazy" decoding="async" /></div>
             <div class="portal-glimpse" aria-hidden="true">
               <div class="rounded-lg bg-[#E4F3D8] px-3 py-2 text-[#16221E] leading-[1.45]">Fee receipt · Rohan Nair<br><span class="tabular-nums">₹1,500 paid by UPI · 4 Dec</span></div>
             </div>
@@ -342,6 +385,7 @@
         </div>
         <div class="portal-slide">
           <article class="portal">
+            <div class="portal-photo"><img src="{{ url_for('static', filename='images/feature_cards/Student.webp') }}" alt="Student working through a learning quest" width="1200" height="800" loading="lazy" decoding="async" /></div>
             <div class="portal-glimpse" aria-hidden="true">
               <p class="mb-2 text-[#16221E] font-medium">Quest Map · Unit 4 of 7</p>
               <div class="h-1.5 rounded-full bg-[#F3F0E8] overflow-hidden"><div class="h-full w-[57%] bg-[#015D47] rounded-full"></div></div>
@@ -356,6 +400,7 @@
         </div>
         <div class="portal-slide">
           <article class="portal">
+            <div class="portal-photo"><img src="{{ url_for('static', filename='images/feature_cards/Institute.webp') }}" alt="Institute owner overseeing several tutors" width="1200" height="800" loading="lazy" decoding="async" /></div>
             <div class="portal-glimpse" aria-hidden="true">
               <div class="flex justify-between"><span>Meera T. · 3 batches</span><span class="tabular-nums text-[#16221E]">₹18,000</span></div>
               <div class="flex justify-between mt-1.5"><span>Joseph K. · 2 batches</span><span class="tabular-nums text-[#16221E]">₹12,500</span></div>

@@ -1,6 +1,6 @@
 /**
  * Landing page behaviour: try-it register demo, count-ups, Quest Map draw,
- * weekly timeline, portal slider (phones only) and the contact form.
+ * hero photo slideshow, weekly timeline, portal slider (phones only) and the contact form.
  * Every effect runs once and respects prefers-reduced-motion.
  */
 (function () {
@@ -229,5 +229,61 @@
         }
       }
     });
+  })();
+
+  // Hero photos: cross-fade every 5s, pause on hover, tabs jump to a view.
+  (function () {
+    var root = document.getElementById('shot');
+    if (!root) return;
+    var tabs = root.querySelectorAll('.shot-tab');
+    var imgs = root.querySelectorAll('.shot-slides img');
+    var bar = root.querySelector('.shot-progress span');
+    var current = 0;
+    var timer = null;
+    var stopped = reduceMotion;
+
+    function restartBar() {
+      if (!bar) return;
+      bar.classList.remove('is-running');
+      void bar.offsetWidth;
+      if (!stopped) bar.classList.add('is-running');
+    }
+    function show(i) {
+      current = (i + imgs.length) % imgs.length;
+      for (var k = 0; k < imgs.length; k++) {
+        imgs[k].classList.toggle('is-on', k === current);
+        if (tabs[k]) {
+          tabs[k].classList.toggle('is-on', k === current);
+          tabs[k].setAttribute('aria-selected', k === current ? 'true' : 'false');
+        }
+      }
+      restartBar();
+    }
+    function start() {
+      clearInterval(timer);
+      if (stopped) return;
+      restartBar();
+      timer = setInterval(function () { show(current + 1); }, 5000);
+    }
+    function pause() { clearInterval(timer); if (bar) bar.classList.remove('is-running'); }
+
+    for (var t = 0; t < tabs.length; t++) {
+      tabs[t].addEventListener('click', function (e) {
+        show(parseInt(e.currentTarget.getAttribute('data-shot'), 10));
+        start();
+      });
+    }
+    root.addEventListener('mouseenter', pause);
+    root.addEventListener('mouseleave', start);
+
+    var startX = 0;
+    root.addEventListener('touchstart', function (e) { startX = e.changedTouches[0].screenX; pause(); }, { passive: true });
+    root.addEventListener('touchend', function (e) {
+      var dx = startX - e.changedTouches[0].screenX;
+      if (Math.abs(dx) > 50) show(dx > 0 ? current + 1 : current - 1);
+      start();
+    }, { passive: true });
+
+    start();
   })();
 })();
