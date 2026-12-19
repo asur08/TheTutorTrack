@@ -72,7 +72,10 @@ jobs:
           SUDO=""; [ "$PREVIEW_USER" != "root" ] && SUDO="sudo -n"
           OUT=$(ssh -i ~/.ssh/id_preview -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
             "$PREVIEW_USER@$PREVIEW_HOST" \
-            "$SUDO true && command -v rsync >/dev/null && command -v caddy >/dev/null && echo PREVIEW_READY" 2>&1) || true
+            "$SUDO true || { echo 'sudo needs a password'; exit 1; }
+             command -v rsync >/dev/null || { echo 'rsync is not installed'; exit 1; }
+             command -v caddy >/dev/null || { echo 'caddy is not installed'; exit 1; }
+             echo PREVIEW_READY" 2>&1) || true
           if ! printf '%s' "$OUT" | grep -q PREVIEW_READY; then
             echo "::warning title=Preview skipped::Preview server is not ready for user '$PREVIEW_USER' (needs SSH key access, passwordless sudo, rsync and caddy). Server said: $(printf '%s' "$OUT" | tail -n 3 | tr '\n' ' ')"
             echo "ready=false" >> "$GITHUB_OUTPUT"
