@@ -103,8 +103,8 @@
   @media (min-width: 640px) { .lp-wrap { padding: 0 32px; } }
   .lp-section { padding: 72px 0; }
   @media (min-width: 1024px) { .lp-section { padding: 112px 0; } }
-  .lp-h2 { font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: -0.02em; color: var(--ink); }
-  @media (min-width: 640px) { .lp-h2 { font-size: 40px; } }
+  .lp-h2 { font-size: 34px; line-height: 1.1; font-weight: 400; letter-spacing: -0.01em; color: var(--ink); }
+  @media (min-width: 640px) { .lp-h2 { font-size: 48px; } }
   .lp-lead { font-size: 17px; line-height: 1.6; color: var(--ink-2); }
   .lp-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 8px; font-size: 15px; font-weight: 500; text-decoration: none; transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease), transform 150ms var(--ease); }
   .lp-btn:active { transform: scale(0.98); }
@@ -233,8 +233,8 @@
     <div class="lp-wrap grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
 
       <div class="lg:col-span-5 js-reveal">
-        <h1 class="text-[38px] sm:text-[48px] lg:text-[56px] font-medium text-[#16221E] leading-[1.05] tracking-[-0.03em] mb-6">
-          Run your tuition batches without the paperwork
+        <h1 class="text-[44px] sm:text-[56px] lg:text-[68px] text-[#16221E] leading-[1.02] tracking-[-0.015em] mb-6">
+          Run your tuition batches <em>without the paperwork</em>
         </h1>
         <p class="lp-lead mb-8 max-w-[34rem]">
           Mark attendance, record marks and track fees in one place. TutorTrack turns each entry into a WhatsApp update for the parent, so you're not typing the same message to every family at 9 pm.
@@ -364,7 +364,7 @@
               </div>
             </div>
             <div class="flex-1">
-              <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Tutors</h3>
+              <h3 class="text-[26px] leading-[1.1] text-[#16221E] mb-2">Tutors</h3>
               <p class="text-[14px] text-[#4A5A54] leading-[1.55]">Manage batches, mark attendance in seconds, grade exams and send AI-drafted parent updates.</p>
             </div>
             <a href="/signup?role=teacher" class="inline-flex items-center gap-2 text-[14px] font-medium text-[#16221E] hover:text-[#C93E00] transition-colors duration-150 no-underline">Start teaching <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i></a>
@@ -377,7 +377,7 @@
               <div class="rounded-lg bg-[#E4F3D8] px-3 py-2 text-[#16221E] leading-[1.45]">Fee receipt · Rohan Nair<br><span class="tabular-nums">₹1,500 paid by UPI · 4 Dec</span></div>
             </div>
             <div class="flex-1">
-              <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Parents</h3>
+              <h3 class="text-[26px] leading-[1.1] text-[#16221E] mb-2">Parents</h3>
               <p class="text-[14px] text-[#4A5A54] leading-[1.55]">Follow attendance, exam scores and fee receipts on your phone, without installing anything new.</p>
             </div>
             <a href="/signup?role=parent" class="inline-flex items-center gap-2 text-[14px] font-medium text-[#16221E] hover:text-[#C93E00] transition-colors duration-150 no-underline">View progress <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i></a>
@@ -392,7 +392,7 @@
               <p class="mt-2">Next: Trigonometry</p>
             </div>
             <div class="flex-1">
-              <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Students</h3>
+              <h3 class="text-[26px] leading-[1.1] text-[#16221E] mb-2">Students</h3>
               <p class="text-[14px] text-[#4A5A54] leading-[1.55]">Track topic mastery, take practice quizzes and move through your own Quest Map.</p>
             </div>
             <a href="/signup?role=student" class="inline-flex items-center gap-2 text-[14px] font-medium text-[#16221E] hover:text-[#C93E00] transition-colors duration-150 no-underline">Create account <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i></a>
@@ -407,7 +407,7 @@
               <div class="flex justify-between mt-1.5"><span>Sana P. · 2 batches</span><span class="tabular-nums text-[#16221E]">₹11,000</span></div>
             </div>
             <div class="flex-1">
-              <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Institutes</h3>
+              <h3 class="text-[26px] leading-[1.1] text-[#16221E] mb-2">Institutes</h3>
               <p class="text-[14px] text-[#4A5A54] leading-[1.55]">Manage several tutors, see fee collection across batches, oversee admissions and control who sees what.</p>
             </div>
             <a href="/signup?role=teacher&type=institute" class="inline-flex items-center gap-2 text-[14px] font-medium text-[#16221E] hover:text-[#C93E00] transition-colors duration-150 no-underline">Onboard your centre <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i></a>
@@ -429,7 +429,7 @@
       <!-- Moment: fee ledger -->
       <div class="moment mb-24 js-reveal">
         <div>
-          <h3 class="text-[24px] font-medium text-[#16221E] mb-3 tracking-[-0.01em]">A fee ledger that remembers who has paid</h3>
+          <h3 class="text-[30px] leading-[1.1] text-[#16221E] mb-3">A fee ledger that remembers who has paid</h3>
           <p class="text-[16px] text-[#4A5A54] leading-[1.6] mb-4">Track monthly dues, mark cash or UPI payments, and send polite reminders before the due date, without awkward follow-up calls.</p>
           <p class="text-[16px] text-[#4A5A54] leading-[1.6]">Parents pay through a UPI link. The money goes straight to your bank account, with no commission taken.</p>
         </div>
@@ -448,7 +448,7 @@
       <!-- Moment: Quest Map -->
       <div class="moment is-flipped mb-24 js-reveal">
         <div>
-          <h3 class="text-[24px] font-medium text-[#16221E] mb-3 tracking-[-0.01em]">Quest Maps turn the syllabus into a path</h3>
+          <h3 class="text-[30px] leading-[1.1] text-[#16221E] mb-3">Quest Maps turn the syllabus into a path</h3>
           <p class="text-[16px] text-[#4A5A54] leading-[1.6]">The full syllabus is broken into clear milestones. Students know what comes next, and parents can see steady progress instead of waiting for the term report.</p>
         </div>
         <div class="quest" id="quest" aria-label="Sample Quest Map">
@@ -513,25 +513,25 @@
         <li>
           <span class="week-dot" aria-hidden="true"></span>
           <p class="week-when">Before class</p>
-          <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Upload notes and set the week's quests</h3>
+          <h3 class="text-[26px] leading-[1.1] text-[#16221E] mb-2">Upload notes and set the week's quests</h3>
           <p class="text-[15px] text-[#4A5A54] leading-[1.6]">Drop worksheets into the Study Vault and assign this week's Quest Map topics, so students arrive prepared.</p>
         </li>
         <li>
           <span class="week-dot" aria-hidden="true"></span>
           <p class="week-when">During class</p>
-          <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Mark attendance and quiz marks</h3>
+          <h3 class="text-[26px] leading-[1.1] text-[#16221E] mb-2">Mark attendance and quiz marks</h3>
           <p class="text-[15px] text-[#4A5A54] leading-[1.6]">Present or absent in two taps, quick quiz marks after. The batch topic heatmap updates on its own.</p>
         </li>
         <li>
           <span class="week-dot" aria-hidden="true"></span>
           <p class="week-when">After class</p>
-          <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Send parent updates</h3>
+          <h3 class="text-[26px] leading-[1.1] text-[#16221E] mb-2">Send parent updates</h3>
           <p class="text-[15px] text-[#4A5A54] leading-[1.6]">Review the AI-drafted summaries, change anything you like, and send them to parents on WhatsApp.</p>
         </li>
         <li>
           <span class="week-dot" aria-hidden="true"></span>
           <p class="week-when">Fee day</p>
-          <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Reminders go out, payments come in</h3>
+          <h3 class="text-[26px] leading-[1.1] text-[#16221E] mb-2">Reminders go out, payments come in</h3>
           <p class="text-[15px] text-[#4A5A54] leading-[1.6]">Polite reminders reach parents before the due date. UPI payments land in your bank account and in your ledger.</p>
         </li>
       </ol>
@@ -543,7 +543,7 @@
     <div class="lp-wrap">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end mb-12 js-reveal">
         <div class="lg:col-span-7">
-          <h2 class="text-[30px] sm:text-[40px] font-medium leading-[1.15] tracking-[-0.02em] text-[#FAF9F5] mb-4">Start free. Pay when your batches grow.</h2>
+          <h2 class="text-[34px] sm:text-[48px] leading-[1.1] text-[#FAF9F5] mb-4">Start free. Pay when your batches grow.</h2>
           <p class="text-[17px] text-[#A3B0AA] leading-[1.6] max-w-xl">Starter is free forever for up to 10 students. Every paid plan starts with a 30-day free trial. Flat monthly prices, no per-student charges, no lock-in.</p>
         </div>
         <div class="lg:col-span-5 lg:text-right">
