@@ -32,19 +32,12 @@ jobs:
             echo "Skipping preview management. Event: ${{ github.event_name }}, Trigger event: ${{ github.event.workflow_run.event }}, Conclusion: ${{ github.event.workflow_run.conclusion }}"
           fi
 
-      # ── CREATE PREVIEW ──────────────────────────────────────────
-      - name: Checkout repository code
-        if: steps.mode.outputs.action == 'create'
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.event.workflow_run.head_branch }}
-          repository: ${{ github.event.workflow_run.head_repository.full_name }}
-
+      # ── SHARED: branch slug + server check ──────────────────────
       - name: Compute safe branch name
-        if: steps.mode.outputs.action == 'create'
+        if: steps.mode.outputs.action != 'skip'
         id: slug
         env:
-          BRANCH_REF: ${{ github.event.workflow_run.head_branch }}
+          BRANCH_REF: ${{ github.event.workflow_run.head_branch || github.event.pull_request.head.ref }}
         run: |
           SAFE=$(echo "$BRANCH_REF" \
             | tr '[:upper:]' '[:lower:]' \
@@ -55,51 +48,86 @@ jobs:
             | sed 's/-*$//')
           echo "safe_name=$SAFE" >> "$GITHUB_OUTPUT"
 
-      - name: Sync codebase to Hetzner VPS preview directory
-        if: steps.mode.outputs.action == 'create'
-        id: sync
+      # The preview server refuses root logins, so connect as a normal user
+      # (default "ubuntu", override with the PREVIEW_SSH_USER secret) and use
+      # passwordless sudo. If the server can't host previews, warn and skip
+      # instead of failing with a cryptic rsync/ssh error.
+      - name: Check preview server
+        if: steps.mode.outputs.action != 'skip'
+        id: server
         env:
-          HETZNER_HOST: ${{ secrets.HETZNER_HOST }}
-          HETZNER_KEY: ${{ secrets.HETZNER_SSH_KEY }}
-          SAFE_NAME: ${{ steps.slug.outputs.safe_name }}
+          PREVIEW_HOST: ${{ secrets.HETZNER_HOST }}
+          PREVIEW_KEY: ${{ secrets.HETZNER_SSH_KEY }}
+          PREVIEW_USER: ${{ secrets.PREVIEW_SSH_USER || 'ubuntu' }}
         run: |
-          if [ -z "$HETZNER_HOST" ] || [ -z "$HETZNER_KEY" ]; then
-            echo "::warning::Hetzner SSH credentials not configured. Skipping preview sync."
-            echo "configured=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$PREVIEW_HOST" ] || [ -z "$PREVIEW_KEY" ]; then
+            echo "::warning::Preview server SSH credentials not configured. Skipping preview."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          echo "configured=true" >> "$GITHUB_OUTPUT"
           mkdir -p ~/.ssh
-          printf '%s\n' "$HETZNER_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -p 22 "$HETZNER_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
-          rsync -avz -e "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no" \
-            --delete \
+          printf '%s\n' "$PREVIEW_KEY" > ~/.ssh/id_preview
+          chmod 600 ~/.ssh/id_preview
+          ssh-keyscan -p 22 "$PREVIEW_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          SUDO=""; [ "$PREVIEW_USER" != "root" ] && SUDO="sudo -n"
+          OUT=$(ssh -i ~/.ssh/id_preview -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+            "$PREVIEW_USER@$PREVIEW_HOST" \
+            "$SUDO true && command -v rsync >/dev/null && command -v caddy >/dev/null && echo PREVIEW_READY" 2>&1) || true
+          if ! printf '%s' "$OUT" | grep -q PREVIEW_READY; then
+            echo "::warning title=Preview skipped::Preview server is not ready for user '$PREVIEW_USER' (needs SSH key access, passwordless sudo, rsync and caddy). Server said: $(printf '%s' "$OUT" | tail -n 3 | tr '\n' ' ')"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "user=$PREVIEW_USER" >> "$GITHUB_OUTPUT"
+          echo "sudo=$SUDO" >> "$GITHUB_OUTPUT"
+
+      # ── CREATE PREVIEW ──────────────────────────────────────────
+      - name: Checkout repository code
+        if: steps.mode.outputs.action == 'create' && steps.server.outputs.ready == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.event.workflow_run.head_branch }}
+          repository: ${{ github.event.workflow_run.head_repository.full_name }}
+
+      - name: Sync codebase to preview directory
+        if: steps.mode.outputs.action == 'create' && steps.server.outputs.ready == 'true'
+        env:
+          PREVIEW_HOST: ${{ secrets.HETZNER_HOST }}
+          PREVIEW_USER: ${{ steps.server.outputs.user }}
+          SUDO: ${{ steps.server.outputs.sudo }}
+          SAFE_NAME: ${{ steps.slug.outputs.safe_name }}
+        run: |
+          SSH="ssh -i $HOME/.ssh/id_preview -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
+          $SSH "$PREVIEW_USER@$PREVIEW_HOST" "$SUDO mkdir -p /opt/previews/$SAFE_NAME"
+          rsync -az --stats --delete --rsync-path="$SUDO rsync" -e "$SSH" \
             --exclude '.git/' \
             --exclude 'venv/' \
             --exclude 'node_modules/' \
+            --exclude '__pycache__/' \
+            --exclude '*.pyc' \
             --exclude '.env' \
             --exclude 'instance/' \
             --exclude '*.db' \
             --exclude '*.log' \
-            ./ root@"$HETZNER_HOST":/opt/previews/"$SAFE_NAME"/
+            ./ "$PREVIEW_USER@$PREVIEW_HOST":/opt/previews/"$SAFE_NAME"/
 
       - name: Create preview instance
-        if: steps.mode.outputs.action == 'create' && steps.sync.outputs.configured == 'true'
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.HETZNER_HOST }}
-          username: root
-          key: ${{ secrets.HETZNER_SSH_KEY }}
-          port: 22
-          command_timeout: 5m
-          envs: BRANCH_REF
-          script: bash /opt/previews/${{ steps.slug.outputs.safe_name }}/deploy/preview-create.sh "$BRANCH_REF"
+        if: steps.mode.outputs.action == 'create' && steps.server.outputs.ready == 'true'
         env:
+          PREVIEW_HOST: ${{ secrets.HETZNER_HOST }}
+          PREVIEW_USER: ${{ steps.server.outputs.user }}
+          SUDO: ${{ steps.server.outputs.sudo }}
+          SAFE_NAME: ${{ steps.slug.outputs.safe_name }}
           BRANCH_REF: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          printf -v BRANCH_Q '%q' "$BRANCH_REF"
+          timeout 5m ssh -i ~/.ssh/id_preview -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+            "$PREVIEW_USER@$PREVIEW_HOST" \
+            "$SUDO bash /opt/previews/$SAFE_NAME/deploy/preview-create.sh $BRANCH_Q"
 
       - name: Post preview URL on PR
-        if: steps.mode.outputs.action == 'create' && steps.sync.outputs.configured == 'true'
+        if: steps.mode.outputs.action == 'create' && steps.server.outputs.ready == 'true'
         uses: actions/github-script@v7
         with:
           script: |
@@ -161,23 +189,21 @@ jobs:
 
       # ── DESTROY PREVIEW ─────────────────────────────────────────
       - name: Destroy preview instance
-        if: steps.mode.outputs.action == 'destroy'
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.HETZNER_HOST }}
-          username: root
-          key: ${{ secrets.HETZNER_SSH_KEY }}
-          port: 22
-          command_timeout: 2m
-          envs: BRANCH_REF
-          script: |
-            SAFE=$(echo "$BRANCH_REF" | tr '[:upper:]' '[:lower:]' | tr '/' '-' | tr '_' '-' | sed 's/[^a-z0-9-]//g' | cut -c1-40 | sed 's/-*$//')
-            if [ -f "/opt/previews/$SAFE/deploy/preview-destroy.sh" ]; then
-              bash "/opt/previews/$SAFE/deploy/preview-destroy.sh" "$BRANCH_REF"
-            elif [ -f "/opt/tutortrack/app-src/deploy/preview-destroy.sh" ]; then
-              bash /opt/tutortrack/app-src/deploy/preview-destroy.sh "$BRANCH_REF"
-            else
-              echo "Preview directory /opt/previews/$SAFE not found; nothing to destroy."
-            fi
+        if: steps.mode.outputs.action == 'destroy' && steps.server.outputs.ready == 'true'
         env:
+          PREVIEW_HOST: ${{ secrets.HETZNER_HOST }}
+          PREVIEW_USER: ${{ steps.server.outputs.user }}
+          SUDO: ${{ steps.server.outputs.sudo }}
+          SAFE_NAME: ${{ steps.slug.outputs.safe_name }}
           BRANCH_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          printf -v BRANCH_Q '%q' "$BRANCH_REF"
+          timeout 2m ssh -i ~/.ssh/id_preview -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+            "$PREVIEW_USER@$PREVIEW_HOST" "
+              if [ -f /opt/previews/$SAFE_NAME/deploy/preview-destroy.sh ]; then
+                $SUDO bash /opt/previews/$SAFE_NAME/deploy/preview-destroy.sh $BRANCH_Q
+              elif [ -f /opt/tutortrack/app-src/deploy/preview-destroy.sh ]; then
+                $SUDO bash /opt/tutortrack/app-src/deploy/preview-destroy.sh $BRANCH_Q
+              else
+                echo 'Preview directory /opt/previews/$SAFE_NAME not found; nothing to destroy.'
+              fi"

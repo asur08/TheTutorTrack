@@ -36,7 +36,7 @@
         "@type": "Offer",
         "price": "0",
         "priceCurrency": "INR",
-        "description": "30-day free trial with full access to all features"
+        "description": "Starter plan free forever for up to 10 students. Every paid plan starts with a 30-day free trial."
       }
     },
     {
@@ -47,7 +47,7 @@
           "name": "Is TutorTrack AI free for private tutors?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes! Solo educators can manage up to 10 students completely free with zero software fees and 0% commission on tuition fee collections."
+            "text": "Yes. The Starter plan is free forever for up to 10 students, with 0% commission on tuition fee collections. Every paid plan starts with a 30-day free trial."
           }
         },
         {
@@ -63,7 +63,7 @@
           "name": "Does TutorTrack support CBSE and State Board curricula?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes! The built-in AI Worksheet and Assignment builder aligns directly with NCERT competency-based standards, offering MCQs, numericals, and case studies."
+            "text": "Yes. The built-in AI Worksheet and Assignment builder aligns directly with NCERT competency-based standards, offering MCQs, numericals, and case studies."
           }
         },
         {
@@ -82,710 +82,489 @@
 <!-- GSAP for single-pass entrance animation -->
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
-<script nonce="{{ csp_nonce() }}" defer>
-  if (typeof window !== 'undefined') {
-    window.addEventListener('DOMContentLoaded', function () {
-      if (window.gsap) document.body.classList.add('gsap-ready');
-    });
-  }
-</script>
+<script src="{{ url_for('static', filename='js/vendor/smooothy-0.0.35.min.js') }}" defer></script>
 <style nonce="{{ csp_nonce() }}">
-  .grid-frame {
-    max-width: 1360px;
-    margin-left: auto;
-    margin-right: auto;
-    border-left: 1px solid rgba(22, 34, 30, 0.09);
-    border-right: 1px solid rgba(22, 34, 30, 0.09);
+  .lp {
+    --ink: #16221E;
+    --ink-2: #4A5A54;
+    --ink-3: #6B7A74;
+    --paper: #FAF9F5;
+    --paper-2: #F3F0E8;
+    --line: rgba(22, 34, 30, 0.09);
+    --line-2: rgba(22, 34, 30, 0.14);
+    --green: #015D47;
+    --pen: #C93E00;
+    --wa: #E4F3D8;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    background-color: var(--paper);
+    color: var(--ink);
   }
+  .lp-wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+  @media (min-width: 640px) { .lp-wrap { padding: 0 32px; } }
+  .lp-section { padding: 72px 0; }
+  @media (min-width: 1024px) { .lp-section { padding: 112px 0; } }
+  .lp-h2 { font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: -0.02em; color: var(--ink); }
+  @media (min-width: 640px) { .lp-h2 { font-size: 40px; } }
+  .lp-lead { font-size: 17px; line-height: 1.6; color: var(--ink-2); }
+  .lp-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 8px; font-size: 15px; font-weight: 500; text-decoration: none; transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease), transform 150ms var(--ease); }
+  .lp-btn:active { transform: scale(0.98); }
+  .lp-btn:focus-visible, .lp-mark:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .lp-btn-primary { background: var(--pen); color: #fff; }
+  .lp-btn-primary:hover { background: #B03600; }
+  .lp-btn-quiet { background: #fff; color: var(--ink); border: 1px solid var(--line-2); }
+  .lp-btn-quiet:hover { background: var(--paper-2); }
 
-  .grid-hairline-b {
-    border-bottom: 1px solid rgba(22, 34, 30, 0.09);
-  }
+  /* Red-pen circle: the signature detail */
+  .pen { position: relative; display: inline-block; }
+  .pen svg { position: absolute; left: -12px; top: -8px; width: calc(100% + 24px); height: calc(100% + 16px); overflow: visible; pointer-events: none; }
+  .pen path { fill: none; stroke: var(--pen); stroke-width: 1.75; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 520ms var(--ease); }
+  .pen.is-circled path { stroke-dashoffset: 0; }
 
-  .carousel-image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
+  /* Hero demo */
+  .demo { background: #fff; border: 1px solid var(--line-2); border-radius: 16px; box-shadow: 0 12px 32px rgba(22, 34, 30, 0.07); overflow: hidden; }
+  .demo-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .demo-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; min-height: 56px; padding: 8px 20px; border-bottom: 1px solid var(--line); }
+  .demo-row:last-child { border-bottom: 0; }
+  .demo-name { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .demo-score { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--ink-2); }
+  .demo-actions { display: flex; gap: 6px; min-width: 104px; justify-content: flex-end; }
+  .lp-mark { height: 32px; min-width: 48px; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 500; border: 1px solid var(--line-2); background: var(--paper); color: var(--ink); cursor: pointer; transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease); }
+  .lp-mark:hover { background: var(--paper-2); }
+  .lp-mark[data-mark="present"].is-hint { border-color: var(--green); color: var(--green); }
+  .demo-status { font-size: 13px; font-weight: 500; }
+  .demo-status.is-present { color: var(--green); }
+  .demo-status.is-absent { color: var(--pen); }
+  .demo-msg-wrap { background: var(--paper-2); padding: 20px; border-top: 1px solid var(--line); }
+  .demo-msg { max-width: 420px; background: var(--wa); border-radius: 12px 12px 12px 4px; padding: 12px 14px; font-size: 14px; line-height: 1.5; color: var(--ink); box-shadow: 0 1px 0 rgba(22, 34, 30, 0.06); transition: opacity 280ms var(--ease), transform 280ms var(--ease); }
+  .demo-msg.is-entering { opacity: 0; transform: translateY(6px); }
+  .demo-fee { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: end; padding: 16px 20px; border-top: 1px solid var(--line); }
+  @media (max-width: 639px) { .demo-fee { grid-template-columns: 1fr; } .demo-fee > p { text-align: left; } }
+  .demo-bar { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--paper-2); overflow: hidden; }
+  .demo-bar span { display: block; height: 100%; width: 0; background: var(--green); border-radius: inherit; transition: width 900ms var(--ease); }
 
-  .carousel-image.active {
-    opacity: 1;
+  /* Portals */
+  .portals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .portal-slide { display: flex; }
+  .portal { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .portal-glimpse { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-height: 92px; font-size: 12px; color: var(--ink-2); }
+  @media (max-width: 1023px) and (min-width: 768px) { .portals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 767px) {
+    .portals { display: flex; gap: 0; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 0 8px; }
+    .portals > .portal-slide { flex-shrink: 0; width: 84%; padding: 0 6px; scroll-snap-align: start; }
+    .portals.is-sliding { overflow: hidden; touch-action: pan-y; }
+    .portal { height: 100%; }
   }
+  .portal-dots { display: flex; gap: 6px; justify-content: center; margin-top: 16px; }
+  @media (min-width: 768px) { .portal-dots { display: none; } }
+  .portal-dots span { width: 6px; height: 6px; border-radius: 999px; background: var(--line-2); transition: background-color 200ms var(--ease); }
+  .portal-dots span.is-on { background: var(--ink); }
 
-  .role-card-media {
-    aspect-ratio: 16 / 10;
-    overflow: hidden;
-    background-color: #F3F0E8;
-    border-bottom: 1px solid rgba(22, 34, 30, 0.09);
-  }
+  /* Features */
+  .moment { display: grid; gap: 40px; align-items: center; }
+  @media (min-width: 1024px) { .moment { grid-template-columns: 5fr 7fr; gap: 64px; } .moment.is-flipped { grid-template-columns: 7fr 5fr; } .moment.is-flipped > :first-child { order: 2; } }
+  .ledger { background: #fff; border: 1px solid var(--line-2); border-radius: 16px; overflow: hidden; }
+  .ledger-row { display: grid; grid-template-columns: 1.4fr 0.8fr 1.2fr; gap: 12px; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .ledger-row:last-child { border-bottom: 0; }
+  .ledger-amt { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .quest { background: #fff; border: 1px solid var(--line-2); border-radius: 16px; padding: 24px; }
+  .quest-list { position: relative; }
+  .quest ol { list-style: none; margin: 0; padding: 0; }
+  .quest-rail { position: absolute; left: 13px; top: 14px; bottom: 14px; width: 2px; background: var(--paper-2); border-radius: 2px; overflow: hidden; }
+  .quest-rail span { display: block; width: 100%; height: 0; background: var(--green); transition: height 900ms var(--ease); }
+  .quest.is-drawn .quest-rail span { height: 62%; }
+  .quest li { position: relative; display: grid; grid-template-columns: 28px 1fr auto; gap: 16px; align-items: center; padding: 10px 0; }
+  .quest-node { width: 28px; height: 28px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; background: #fff; border: 1.5px solid var(--line-2); color: var(--ink-3); position: relative; z-index: 1; transition: background-color 300ms var(--ease), border-color 300ms var(--ease), color 300ms var(--ease); }
+  .quest.is-drawn li.is-done .quest-node { background: var(--green); border-color: var(--green); color: #fff; }
+  .quest.is-drawn li.is-current .quest-node { border-color: var(--pen); color: var(--pen); }
+  .quest li:nth-child(2) .quest-node { transition-delay: 150ms; }
+  .quest li:nth-child(3) .quest-node { transition-delay: 300ms; }
+  .quest li:nth-child(4) .quest-node { transition-delay: 450ms; }
+  .also { display: grid; gap: 0; border-top: 1px solid var(--line-2); }
+  @media (min-width: 768px) { .also { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 40px; } }
+  .also > div { padding: 24px 0; border-bottom: 1px solid var(--line); }
 
-  .role-card-media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 25%;
-    display: block;
-  }
+  /* Weekly timeline */
+  .week { position: relative; list-style: none; margin: 0; padding: 0; }
+  .week li { position: relative; padding: 0 0 48px 44px; }
+  .week li:last-child { padding-bottom: 0; }
+  .week li::before { content: ""; position: absolute; left: 11px; top: 24px; bottom: -4px; width: 2px; background: var(--line-2); }
+  .week li:last-child::before { display: none; }
+  .week-dot { position: absolute; left: 0; top: 2px; width: 24px; height: 24px; border-radius: 999px; border: 1.5px solid var(--line-2); background: var(--paper); transition: background-color 300ms var(--ease), border-color 300ms var(--ease); }
+  .week li.is-on .week-dot { background: var(--green); border-color: var(--green); }
+  .week-when { font-size: 13px; font-weight: 500; color: var(--green); margin-bottom: 4px; }
+  @media (min-width: 1024px) { .week-sticky { position: sticky; top: 112px; } }
 
-  .icon-cell {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    background-color: #F3F0E8;
-    border: 1px solid rgba(22, 34, 30, 0.08);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #015D47;
-    flex-shrink: 0;
-  }
+  /* Pricing */
+  .plans { display: grid; gap: 16px; }
+  @media (min-width: 768px) { .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1200px) { .plans { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .plan { border: 1px solid rgba(250, 249, 245, 0.14); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px; background: #1B2924; }
+  .plan.is-popular { background: #FAF9F5; color: var(--ink); border-color: #FAF9F5; }
+  .plan-price { font-size: 32px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 
   @media (prefers-reduced-motion: reduce) {
-    .js-reveal {
-      opacity: 1 !important;
-      transform: none !important;
-    }
+    .js-reveal { opacity: 1 !important; transform: none !important; }
+    .lp *, .lp *::before { transition: none !important; }
   }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="bg-[#FAF9F5]">
+<div class="lp">
 
-  <!-- 00 / HERO -->
-  <section id="hero" class="grid-hairline-b">
-    <div class="grid-frame">
-      <div class="grid grid-cols-1 lg:grid-cols-12">
+  <!-- HERO -->
+  <section id="hero" class="lp-section !pt-12 lg:!pt-20">
+    <div class="lp-wrap grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
 
-        <!-- Left 5 Columns: Copy & Actions -->
-        <div class="lg:col-span-5 p-6 sm:p-10 lg:p-12 flex flex-col justify-between lg:border-r border-[rgba(22,34,30,0.09)] js-reveal">
-          <div>
-            <p class="font-mono-meta text-[12px] text-[#6B7A74] mb-6">00 / Tutoring operations platform</p>
-            <h1 class="text-[36px] sm:text-[44px] lg:text-[54px] font-medium text-[#16221E] leading-[1.06] tracking-[-0.03em] mb-6">
-              Run your tuition batches without the paperwork
-            </h1>
-            <p class="text-[17px] text-[#4A5A54] leading-[1.55] max-w-[34rem] mb-8">
-              Attendance, Quest Maps, fee ledgers, and automated WhatsApp updates for parents—built for independent tutors and coaching institutes in India.
-            </p>
-            <div class="flex flex-wrap items-center gap-3 mb-10">
-              <a href="/signup" class="inline-flex items-center gap-2 bg-[#C93E00] hover:bg-[#B03600] text-white h-11 px-5 rounded-lg text-[15px] font-medium transition-colors duration-150 active:scale-[0.98] no-underline">
-                Start 30-day free trial
-                <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i>
-              </a>
-              <a href="#features" class="inline-flex items-center gap-2 bg-white hover:bg-[#F3F0E8] text-[#16221E] h-11 px-5 rounded-lg text-[15px] font-medium border border-[rgba(22,34,30,0.14)] transition-colors duration-150 active:scale-[0.98] no-underline">
-                Explore features
-              </a>
-            </div>
-          </div>
-
-          <!-- Grounded Factual Spec Strip -->
-          <div class="grid grid-cols-3 border-t border-[rgba(22,34,30,0.09)] pt-6 gap-4">
-            <div>
-              <p class="font-mono-meta text-[14px] font-medium text-[#16221E]">30 days</p>
-              <p class="text-[13px] text-[#6B7A74] mt-0.5">Free trial</p>
-            </div>
-            <div>
-              <p class="font-mono-meta text-[14px] font-medium text-[#16221E]">WhatsApp</p>
-              <p class="text-[13px] text-[#6B7A74] mt-0.5">Parent updates</p>
-            </div>
-            <div>
-              <p class="font-mono-meta text-[14px] font-medium text-[#16221E]">Kochi, IN</p>
-              <p class="text-[13px] text-[#6B7A74] mt-0.5">Built locally</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right 7 Columns: Framed Product Preview -->
-        <div class="lg:col-span-7 p-6 sm:p-10 lg:p-12 bg-[#F3F0E8] flex flex-col justify-center js-reveal">
-          <div class="bg-white rounded-xl border border-[rgba(22,34,30,0.12)] overflow-hidden shadow-[0_8px_24px_rgba(22,34,30,0.06)]">
-            <!-- App Window Bar -->
-            <div class="h-10 px-4 border-b border-[rgba(22,34,30,0.09)] bg-[#FAF9F5] flex items-center justify-between">
-              <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#16221E]/15"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-[#16221E]/15"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-[#16221E]/15"></span>
-              </div>
-              <span class="font-mono-meta text-[12px] text-[#6B7A74]">app.thetutortrack.com</span>
-              <span id="carousel-counter" class="font-mono-meta text-[12px] text-[#4A5A54]">01 / 01</span>
-            </div>
-
-            <!-- Screenshot Viewport -->
-            <div class="aspect-[16/10] bg-[#F3F0E8] relative" id="hero-carousel">
-              {% if carousel_images %}
-                {% for image in carousel_images %}
-                <img
-                  src="{{ url_for('static', filename='images/hero_carousel/' + image) }}"
-                  alt="TutorTrack workspace view {{ loop.index }}"
-                  class="carousel-image {% if loop.first %}active{% endif %}"
-                  width="1600" height="1000"
-                  {% if loop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}
-                />
-                {% endfor %}
-              {% else %}
-                <img
-                  src="{{ url_for('static', filename='screenshots/dashboard.png') }}"
-                  alt="TutorTrack teacher dashboard"
-                  class="carousel-image active"
-                  width="1600" height="1000"
-                  loading="eager" fetchpriority="high"
-                />
-              {% endif %}
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- 01 / ROLES -->
-  <section id="roles" class="grid-hairline-b">
-    <div class="grid-frame">
-      <!-- Section Header -->
-      <div class="p-6 sm:p-10 lg:px-12 lg:py-12 grid-hairline-b grid grid-cols-1 lg:grid-cols-12 gap-4 items-end js-reveal">
-        <div class="lg:col-span-7">
-          <p class="font-mono-meta text-[12px] text-[#6B7A74] mb-3">01 / Portals</p>
-          <h2 class="text-[28px] sm:text-[36px] font-medium text-[#16221E] leading-[1.15] tracking-[-0.02em]">
-            Four portals, one shared record
-          </h2>
-        </div>
-        <p class="lg:col-span-5 text-[15px] text-[#4A5A54] leading-[1.55]">
-          Whether you run a single evening batch or a multi-tutor center, every role sees only what it needs.
+      <div class="lg:col-span-5 js-reveal">
+        <h1 class="text-[38px] sm:text-[48px] lg:text-[56px] font-medium text-[#16221E] leading-[1.05] tracking-[-0.03em] mb-6">
+          Run your tuition batches without the paperwork
+        </h1>
+        <p class="lp-lead mb-8 max-w-[34rem]">
+          Mark attendance, record marks and track fees in one place. TutorTrack turns each entry into a WhatsApp update for the parent, so you're not typing the same message to every family at 9 pm.
         </p>
-      </div>
-
-      <!-- 4-Column Flush Grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[rgba(22,34,30,0.09)]">
-
-        <!-- Tutor -->
-        <article class="bg-white flex flex-col js-reveal">
-          <div class="role-card-media">
-            <img src="{{ url_for('static', filename='images/feature_cards/Tutor.webp') }}" alt="Tutor managing a batch in TutorTrack" width="1200" height="800" loading="lazy" decoding="async" />
-          </div>
-          <div class="p-6 lg:p-8 flex flex-col flex-1 justify-between">
-            <div>
-              <p class="font-mono-meta text-[12px] text-[#015D47] mb-2">01 · Core portal</p>
-              <h3 class="text-[20px] font-medium text-[#16221E] mb-2.5">Tutors</h3>
-              <p class="text-[14px] text-[#4A5A54] leading-[1.55] mb-6">
-                Manage batches, mark attendance in seconds, grade exams, and send AI-drafted parent updates.
-              </p>
-            </div>
-            <a href="/signup?role=teacher" class="inline-flex items-center gap-2 text-[14px] font-medium text-[#16221E] hover:text-[#C93E00] transition-colors duration-150 no-underline">
-              Start teaching <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i>
-            </a>
-          </div>
-        </article>
-
-        <!-- Parent -->
-        <article class="bg-white flex flex-col js-reveal">
-          <div class="role-card-media">
-            <img src="{{ url_for('static', filename='images/feature_cards/Parent.webp') }}" alt="Parent checking student progress on phone" width="1200" height="800" loading="lazy" decoding="async" />
-          </div>
-          <div class="p-6 lg:p-8 flex flex-col flex-1 justify-between">
-            <div>
-              <p class="font-mono-meta text-[12px] text-[#6B7A74] mb-2">02 · Family view</p>
-              <h3 class="text-[20px] font-medium text-[#16221E] mb-2.5">Parents</h3>
-              <p class="text-[14px] text-[#4A5A54] leading-[1.55] mb-6">
-                Follow attendance, exam scores, fee receipts, and real-time updates straight on your phone.
-              </p>
-            </div>
-            <a href="/signup?role=parent" class="inline-flex items-center gap-2 text-[14px] font-medium text-[#16221E] hover:text-[#C93E00] transition-colors duration-150 no-underline">
-              View progress <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i>
-            </a>
-          </div>
-        </article>
-
-        <!-- Student -->
-        <article class="bg-white flex flex-col js-reveal">
-          <div class="role-card-media">
-            <img src="{{ url_for('static', filename='images/feature_cards/Student.webp') }}" alt="Student completing a learning quest" width="1200" height="800" loading="lazy" decoding="async" />
-          </div>
-          <div class="p-6 lg:p-8 flex flex-col flex-1 justify-between">
-            <div>
-              <p class="font-mono-meta text-[12px] text-[#6B7A74] mb-2">03 · Learner view</p>
-              <h3 class="text-[20px] font-medium text-[#16221E] mb-2.5">Students</h3>
-              <p class="text-[14px] text-[#4A5A54] leading-[1.55] mb-6">
-                Track topic mastery, take practice quizzes, and progress through your personalized Quest Map.
-              </p>
-            </div>
-            <a href="/signup?role=student" class="inline-flex items-center gap-2 text-[14px] font-medium text-[#16221E] hover:text-[#C93E00] transition-colors duration-150 no-underline">
-              Create account <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i>
-            </a>
-          </div>
-        </article>
-
-        <!-- Institute -->
-        <article class="bg-white flex flex-col js-reveal">
-          <div class="role-card-media">
-            <img src="{{ url_for('static', filename='images/feature_cards/Institute.webp') }}" alt="Institute administrator overseeing multiple tutors" width="1200" height="800" loading="lazy" decoding="async" />
-          </div>
-          <div class="p-6 lg:p-8 flex flex-col flex-1 justify-between">
-            <div>
-              <p class="font-mono-meta text-[12px] text-[#6B7A74] mb-2">04 · Multi-tutor</p>
-              <h3 class="text-[20px] font-medium text-[#16221E] mb-2.5">Institutes</h3>
-              <p class="text-[14px] text-[#4A5A54] leading-[1.55] mb-6">
-                Manage multiple tutors, aggregate fee collections, oversee admissions, and control data access.
-              </p>
-            </div>
-            <a href="/signup?role=teacher&type=institute" class="inline-flex items-center gap-2 text-[14px] font-medium text-[#16221E] hover:text-[#C93E00] transition-colors duration-150 no-underline">
-              Onboard center <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i>
-            </a>
-          </div>
-        </article>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- 02 / FEATURES -->
-  <section id="features" class="grid-hairline-b">
-    <div class="grid-frame">
-      <!-- Section Header -->
-      <div class="p-6 sm:p-10 lg:px-12 lg:py-12 grid-hairline-b grid grid-cols-1 lg:grid-cols-12 gap-4 items-end js-reveal">
-        <div class="lg:col-span-7">
-          <p class="font-mono-meta text-[12px] text-[#6B7A74] mb-3">02 / Platform capabilities</p>
-          <h2 class="text-[28px] sm:text-[36px] font-medium text-[#16221E] leading-[1.15] tracking-[-0.02em]">
-            Tools that replace spreadsheets and late-night follow-ups
-          </h2>
-        </div>
-        <p class="lg:col-span-5 text-[15px] text-[#4A5A54] leading-[1.55]">
-          Designed to cut administrative friction so teachers spend time teaching and parents stay informed.
-        </p>
-      </div>
-
-      <!-- FOR TEACHERS -->
-      <div class="px-6 sm:px-10 lg:px-12 py-4 bg-[#F3F0E8] grid-hairline-b flex items-center justify-between">
-        <span class="text-[14px] font-medium text-[#16221E]">For teachers</span>
-        <span class="font-mono-meta text-[12px] text-[#6B7A74]">04 modules</span>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-12 grid-hairline-b">
-        <!-- WhatsApp Automation (7 cols) -->
-        <div class="md:col-span-7 p-6 sm:p-8 lg:p-10 bg-white md:border-r border-b border-[rgba(22,34,30,0.09)] flex flex-col justify-between gap-6 js-reveal">
-          <div>
-            <div class="flex items-center justify-between mb-5">
-              <div class="icon-cell">
-                <i data-lucide="message-square" class="w-4 h-4" stroke-width="1.5"></i>
-              </div>
-              <span class="font-mono-meta text-[12px] text-[#015D47]">Automated dispatch</span>
-            </div>
-            <h3 class="text-[20px] font-medium text-[#16221E] mb-2">WhatsApp automation</h3>
-            <p class="text-[14px] text-[#4A5A54] leading-[1.55] max-w-lg">
-              Send attendance confirmations, quiz scores, and daily progress summaries directly to parents without manual copy-pasting.
-            </p>
-          </div>
-          <!-- Grounded UI Moment: Sample Dispatch Card -->
-          <div class="rounded-lg border border-[rgba(22,34,30,0.09)] bg-[#FAF9F5] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <span class="w-2 h-2 rounded-full bg-[#16A34A] flex-shrink-0"></span>
-              <div>
-                <p class="text-[13px] font-medium text-[#16221E]">Rohan Nair · Class 10 Physics</p>
-                <p class="text-[12px] text-[#6B7A74]">Present · Optics Quiz: 18/20</p>
-              </div>
-            </div>
-            <span class="font-mono-meta text-[12px] text-[#4A5A54]">Sent 18:45</span>
-          </div>
-        </div>
-
-        <!-- Automated Fee Ledger (5 cols) -->
-        <div class="md:col-span-5 p-6 sm:p-8 lg:p-10 bg-white border-b border-[rgba(22,34,30,0.09)] flex flex-col justify-between js-reveal">
-          <div>
-            <div class="icon-cell mb-5">
-              <i data-lucide="wallet" class="w-4 h-4" stroke-width="1.5"></i>
-            </div>
-            <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Automated fee ledger</h3>
-            <p class="text-[14px] text-[#4A5A54] leading-[1.55]">
-              Track monthly dues, mark cash or UPI payments, and send polite reminders before due dates without awkward follow-up calls.
-            </p>
-          </div>
-          <div class="mt-6 pt-4 border-t border-[rgba(22,34,30,0.08)] flex items-center justify-between font-mono-meta text-[12px] text-[#6B7A74]">
-            <span>UPI &amp; cash tracking</span>
-            <span>Instant receipts</span>
-          </div>
-        </div>
-
-        <!-- Topic Heatmaps (5 cols) -->
-        <div class="md:col-span-5 p-6 sm:p-8 lg:p-10 bg-white md:border-r border-b md:border-b-0 border-[rgba(22,34,30,0.09)] flex flex-col justify-between js-reveal">
-          <div>
-            <div class="icon-cell mb-5">
-              <i data-lucide="bar-chart-3" class="w-4 h-4" stroke-width="1.5"></i>
-            </div>
-            <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Topic heatmaps</h3>
-            <p class="text-[14px] text-[#4A5A54] leading-[1.55]">
-              Visual mastery grids across your entire batch. Spot which chapters need revision and which students need extra help.
-            </p>
-          </div>
-          <div class="mt-6 pt-4 border-t border-[rgba(22,34,30,0.08)] flex items-center justify-between font-mono-meta text-[12px] text-[#6B7A74]">
-            <span>Batch-wide view</span>
-            <span>Per-topic mastery</span>
-          </div>
-        </div>
-
-        <!-- AI-Drafted Reports (7 cols) -->
-        <div class="md:col-span-7 p-6 sm:p-8 lg:p-10 bg-white flex flex-col justify-between js-reveal">
-          <div>
-            <div class="flex items-center justify-between mb-5">
-              <div class="icon-cell">
-                <i data-lucide="file-text" class="w-4 h-4" stroke-width="1.5"></i>
-              </div>
-              <span class="font-mono-meta text-[12px] text-[#6B7A74]">AI-assisted</span>
-            </div>
-            <h3 class="text-[20px] font-medium text-[#16221E] mb-2">AI-drafted progress reports</h3>
-            <p class="text-[14px] text-[#4A5A54] leading-[1.55] max-w-lg">
-              Turn attendance, homework completion, and exam marks into clear, parent-ready progress summaries with a single review click.
-            </p>
-          </div>
-          <div class="mt-6 pt-4 border-t border-[rgba(22,34,30,0.08)] flex items-center justify-between font-mono-meta text-[12px] text-[#6B7A74]">
-            <span>Editable before send</span>
-            <span>Per-student context</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- FOR PARENTS -->
-      <div class="px-6 sm:px-10 lg:px-12 py-4 bg-[#F3F0E8] grid-hairline-b flex items-center justify-between">
-        <span class="text-[14px] font-medium text-[#16221E]">For parents &amp; students</span>
-        <span class="font-mono-meta text-[12px] text-[#6B7A74]">04 modules</span>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-12">
-        <!-- Real-Time Progress (5 cols) -->
-        <div class="md:col-span-5 p-6 sm:p-8 lg:p-10 bg-white md:border-r border-b border-[rgba(22,34,30,0.09)] flex flex-col justify-between js-reveal">
-          <div>
-            <div class="icon-cell mb-5">
-              <i data-lucide="trending-up" class="w-4 h-4" stroke-width="1.5"></i>
-            </div>
-            <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Real-time progress</h3>
-            <p class="text-[14px] text-[#4A5A54] leading-[1.55]">
-              Check grades, completed lessons, and attendance records the moment your tutor logs them.
-            </p>
-          </div>
-          <div class="mt-6 pt-4 border-t border-[rgba(22,34,30,0.08)] flex items-center justify-between font-mono-meta text-[12px] text-[#6B7A74]">
-            <span>Live attendance</span>
-            <span>Exam history</span>
-          </div>
-        </div>
-
-        <!-- Learning Quest Maps (7 cols) -->
-        <div class="md:col-span-7 p-6 sm:p-8 lg:p-10 bg-white border-b border-[rgba(22,34,30,0.09)] flex flex-col justify-between gap-6 js-reveal">
-          <div>
-            <div class="flex items-center justify-between mb-5">
-              <div class="icon-cell">
-                <i data-lucide="compass" class="w-4 h-4" stroke-width="1.5"></i>
-              </div>
-              <span class="font-mono-meta text-[12px] text-[#015D47]">Curriculum path</span>
-            </div>
-            <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Learning Quest Maps</h3>
-            <p class="text-[14px] text-[#4A5A54] leading-[1.55] max-w-lg">
-              See the full syllabus broken into clear milestones so students know what comes next and parents see steady progress.
-            </p>
-          </div>
-          <!-- Grounded UI Moment: Quest Map Node Strip -->
-          <div class="rounded-lg border border-[rgba(22,34,30,0.09)] bg-[#FAF9F5] p-4 grid grid-cols-3 gap-3">
-            <div class="flex items-center gap-2">
-              <span class="w-5 h-5 rounded bg-[#015D47] text-white flex items-center justify-center font-mono-meta text-[11px] flex-shrink-0">1</span>
-              <span class="text-[12px] font-medium text-[#16221E] truncate">Linear Equations</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="w-5 h-5 rounded bg-[#C93E00] text-white flex items-center justify-center font-mono-meta text-[11px] flex-shrink-0">2</span>
-              <span class="text-[12px] font-medium text-[#16221E] truncate">Quadratic Roots</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="w-5 h-5 rounded border border-[rgba(22,34,30,0.2)] text-[#6B7A74] flex items-center justify-center font-mono-meta text-[11px] flex-shrink-0">3</span>
-              <span class="text-[12px] text-[#6B7A74] truncate">Trigonometry</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Frictionless Payments (7 cols) -->
-        <div class="md:col-span-7 p-6 sm:p-8 lg:p-10 bg-white md:border-r border-b md:border-b-0 border-[rgba(22,34,30,0.09)] flex flex-col justify-between js-reveal">
-          <div>
-            <div class="icon-cell mb-5">
-              <i data-lucide="credit-card" class="w-4 h-4" stroke-width="1.5"></i>
-            </div>
-            <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Direct fee payments</h3>
-            <p class="text-[14px] text-[#4A5A54] leading-[1.55] max-w-lg">
-              Receive clear fee reminders and settle tuition through secure digital payment links with instant downloadable receipts.
-            </p>
-          </div>
-          <div class="mt-6 pt-4 border-t border-[rgba(22,34,30,0.08)] flex items-center justify-between font-mono-meta text-[12px] text-[#6B7A74]">
-            <span>Digital payment links</span>
-            <span>Auto-archived receipts</span>
-          </div>
-        </div>
-
-        <!-- Smart Study Vault (5 cols) -->
-        <div class="md:col-span-5 p-6 sm:p-8 lg:p-10 bg-white flex flex-col justify-between js-reveal">
-          <div>
-            <div class="icon-cell mb-5">
-              <i data-lucide="folder" class="w-4 h-4" stroke-width="1.5"></i>
-            </div>
-            <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Study vault</h3>
-            <p class="text-[14px] text-[#4A5A54] leading-[1.55]">
-              One organized place for class notes, worksheets, assignments, and recorded revision material—never lost in chat threads.
-            </p>
-          </div>
-          <div class="mt-6 pt-4 border-t border-[rgba(22,34,30,0.08)] flex items-center justify-between font-mono-meta text-[12px] text-[#6B7A74]">
-            <span>PDFs &amp; worksheets</span>
-            <span>Organized by batch</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 03 / REFERRAL PROGRAM -->
-  <section id="referral" class="grid-hairline-b">
-    <div class="grid-frame">
-      <!-- Header -->
-      <div class="p-6 sm:p-10 lg:px-12 lg:py-12 grid-hairline-b grid grid-cols-1 lg:grid-cols-12 gap-4 items-end js-reveal">
-        <div class="lg:col-span-7">
-          <p class="font-mono-meta text-[12px] text-[#015D47] mb-3">03 / Teacher referral program</p>
-          <h2 class="text-[28px] sm:text-[36px] font-medium text-[#16221E] leading-[1.15] tracking-[-0.02em]">
-            Teach together and earn free months
-          </h2>
-        </div>
-        <p class="lg:col-span-5 text-[15px] text-[#4A5A54] leading-[1.55]">
-          Give fellow tutors <strong class="font-medium text-[#16221E]">50% off for 3 months</strong>, and earn <strong class="font-medium text-[#16221E]">1 free month</strong> for every colleague who subscribes—up to 6 free months per year.
-        </p>
-      </div>
-
-      <!-- 3-Column Flush Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[rgba(22,34,30,0.09)]">
-        <!-- Step 1 -->
-        <div class="p-6 sm:p-8 lg:p-10 bg-white flex flex-col justify-between js-reveal">
-          <div>
-            <div class="flex items-center justify-between mb-6">
-              <div class="icon-cell">
-                <i data-lucide="share-2" class="w-4 h-4" stroke-width="1.5"></i>
-              </div>
-              <span class="font-mono-meta text-[12px] text-[#6B7A74]">Step 01</span>
-            </div>
-            <h3 class="text-[20px] font-medium text-[#16221E] mb-2.5">One-click sharing</h3>
-            <p class="text-[14px] text-[#4A5A54] leading-[1.55]">
-              Every registered teacher gets a personal referral link and an instant WhatsApp share button inside their dashboard.
-            </p>
-          </div>
-          <div class="mt-8 pt-4 border-t border-[rgba(22,34,30,0.08)] flex items-center gap-2 text-[13px] font-medium text-[#16221E]">
-            <i data-lucide="check" class="w-4 h-4 text-[#015D47]" stroke-width="1.5"></i>
-            <span>Instant WhatsApp &amp; link dispatch</span>
-          </div>
-        </div>
-
-        <!-- Step 2 (Subtle Surface Step) -->
-        <div class="p-6 sm:p-8 lg:p-10 bg-[#F3F0E8] border-t-2 lg:border-t-0 border-[#015D47] flex flex-col justify-between js-reveal">
-          <div>
-            <div class="flex items-center justify-between mb-6">
-              <div class="w-9 h-9 rounded-lg bg-[#015D47] text-white flex items-center justify-center flex-shrink-0">
-                <i data-lucide="percent" class="w-4 h-4" stroke-width="1.5"></i>
-              </div>
-              <span class="font-mono-meta text-[12px] text-[#015D47]">Step 02</span>
-            </div>
-            <h3 class="text-[20px] font-medium text-[#16221E] mb-2.5">Colleagues save 50%</h3>
-            <p class="text-[14px] text-[#4A5A54] leading-[1.55]">
-              When a colleague signs up with your link, they receive <strong class="font-medium text-[#16221E]">50% off their first 3 billing cycles</strong> across Pro, Pro Lite, and Pro WhatsApp plans.
-            </p>
-          </div>
-          <div class="mt-8 pt-4 border-t border-[rgba(22,34,30,0.09)] flex items-center gap-2 text-[13px] font-medium text-[#015D47]">
-            <i data-lucide="check" class="w-4 h-4 text-[#015D47]" stroke-width="1.5"></i>
-            <span>3 billing cycles of savings</span>
-          </div>
-        </div>
-
-        <!-- Step 3 -->
-        <div class="p-6 sm:p-8 lg:p-10 bg-white flex flex-col justify-between js-reveal">
-          <div>
-            <div class="flex items-center justify-between mb-6">
-              <div class="icon-cell">
-                <i data-lucide="award" class="w-4 h-4" stroke-width="1.5"></i>
-              </div>
-              <span class="font-mono-meta text-[12px] text-[#6B7A74]">Step 03</span>
-            </div>
-            <h3 class="text-[20px] font-medium text-[#16221E] mb-2.5">You teach for free</h3>
-            <p class="text-[14px] text-[#4A5A54] leading-[1.55]">
-              Each time a referred teacher activates their subscription, you earn <strong class="font-medium text-[#16221E]">1 month free</strong>—stackable up to 6 months per calendar year.
-            </p>
-          </div>
-          <div class="mt-8 pt-4 border-t border-[rgba(22,34,30,0.08)] flex items-center gap-2 text-[13px] font-medium text-[#16221E]">
-            <i data-lucide="check" class="w-4 h-4 text-[#015D47]" stroke-width="1.5"></i>
-            <span>Up to 6 free months per year</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 04 / PRICING -->
-  <section id="pricing" class="grid-hairline-b bg-[#16221E] text-[#FAF9F5]">
-    <div class="max-w-[1360px] mx-auto border-x border-[rgba(255,255,255,0.12)]">
-      <div class="grid grid-cols-1 lg:grid-cols-12">
-        <div class="lg:col-span-7 p-6 sm:p-10 lg:p-14 lg:border-r border-[rgba(255,255,255,0.12)] js-reveal">
-          <p class="font-mono-meta text-[12px] text-[#E0F534] mb-4">04 / Flat-rate SaaS billing</p>
-          <h2 class="text-[28px] sm:text-[40px] font-medium text-[#FAF9F5] leading-[1.12] tracking-[-0.02em] mb-4">
-            Predictable pricing for solo tutors and institutes
-          </h2>
-          <p class="text-[16px] text-[#A3B0AA] leading-[1.6] max-w-xl">
-            Start with a 30-day free trial, then choose a flat-rate monthly or annual plan that fits your batch size. No hidden per-student surcharges or lock-in contracts.
-          </p>
-        </div>
-
-        <div class="lg:col-span-5 p-6 sm:p-10 lg:p-14 flex flex-col justify-center gap-4 js-reveal">
-          <a href="/pricing" class="inline-flex items-center justify-center gap-2 bg-[#C93E00] hover:bg-[#B03600] text-white h-12 px-6 rounded-lg text-[15px] font-medium transition-colors duration-150 active:scale-[0.98] no-underline">
-            View all pricing plans
+        <div class="flex flex-wrap items-center gap-3 mb-5">
+          <a href="/signup" class="lp-btn lp-btn-primary no-underline">
+            Start free
             <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i>
           </a>
-          <a href="/signup?plan=starter" class="inline-flex items-center justify-center gap-2 bg-[#1E2D28] hover:bg-[#273832] text-[#FAF9F5] h-12 px-6 rounded-lg text-[15px] font-medium border border-[rgba(255,255,255,0.14)] transition-colors duration-150 active:scale-[0.98] no-underline">
-            Start free with Starter
-          </a>
-          <p class="font-mono-meta text-[12px] text-[#A3B0AA] text-center mt-1">Starter plan available · Upgrade anytime</p>
+          <a href="#pricing" class="lp-btn lp-btn-quiet no-underline">See pricing</a>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 05 / WEEKLY WORKFLOW (Grounded Replacement for Unverified Testimonials) -->
-  <section id="workflow" class="grid-hairline-b">
-    <div class="grid-frame">
-      <div class="p-6 sm:p-10 lg:px-12 lg:py-12 grid-hairline-b grid grid-cols-1 lg:grid-cols-12 gap-4 items-end js-reveal">
-        <div class="lg:col-span-7">
-          <p class="font-mono-meta text-[12px] text-[#6B7A74] mb-3">05 / Weekly workflow</p>
-          <h2 class="text-[28px] sm:text-[36px] font-medium text-[#16221E] leading-[1.15] tracking-[-0.02em]">
-            Built around how a tuition week actually runs
-          </h2>
-        </div>
-        <p class="lg:col-span-5 text-[15px] text-[#4A5A54] leading-[1.55]">
-          From Monday morning prep to Friday fee reminders, TutorTrack keeps every batch organized in one place.
+        <p class="text-[14px] text-[#6B7A74] leading-[1.5] max-w-[30rem]">
+          Free forever for up to 10 students. Every paid plan starts with a 30-day free trial.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[rgba(22,34,30,0.09)]">
-        <div class="p-6 sm:p-8 lg:p-10 bg-white js-reveal">
-          <p class="font-mono-meta text-[12px] text-[#015D47] mb-3">01 · Before class</p>
-          <h3 class="text-[20px] font-medium text-[#16221E] mb-2.5">Upload notes &amp; set quests</h3>
-          <p class="text-[14px] text-[#4A5A54] leading-[1.55]">
-            Drop worksheets into the Study Vault and assign the week's Quest Map topics so students arrive prepared.
-          </p>
-        </div>
+      <!-- Try-it demo: a batch register that sends parent updates -->
+      <div class="lg:col-span-7 js-reveal">
+        <div class="demo" id="demo">
+          <div class="demo-head">
+            <div>
+              <p class="text-[15px] font-medium text-[#16221E]">Class 10 Physics · Evening batch</p>
+              <p class="text-[13px] text-[#6B7A74]">Today · Optics quiz</p>
+            </div>
+            <p class="text-[13px] text-[#4A5A54] tabular-nums whitespace-nowrap" id="demo-count" aria-live="polite">1 of 4 marked</p>
+          </div>
 
-        <div class="p-6 sm:p-8 lg:p-10 bg-white js-reveal">
-          <p class="font-mono-meta text-[12px] text-[#015D47] mb-3">02 · During batch</p>
-          <h3 class="text-[20px] font-medium text-[#16221E] mb-2.5">Log attendance &amp; scores</h3>
-          <p class="text-[14px] text-[#4A5A54] leading-[1.55]">
-            Mark present or absent in two taps and record quick quiz marks—automatically updating batch topic heatmaps.
-          </p>
-        </div>
+          <div role="list" aria-label="Attendance register">
+            <div class="demo-row" role="listitem" data-student="Ananya" data-score="19/20">
+              <span class="demo-name">Ananya Menon</span>
+              <span class="demo-score"><span class="pen is-circled">19/20<svg viewBox="0 0 64 36" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M40 4C22 1 5 8 5 19c1 11 21 15 37 12 15-3 20-14 13-22-6-6-19-6-27-3"/></svg></span></span>
+              <span class="demo-actions"><span class="demo-status is-present">Present</span></span>
+            </div>
+            <div class="demo-row" role="listitem" data-student="Rohan" data-score="18/20">
+              <span class="demo-name">Rohan Nair</span>
+              <span class="demo-score"><span class="pen">18/20<svg viewBox="0 0 64 36" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M40 4C22 1 5 8 5 19c1 11 21 15 37 12 15-3 20-14 13-22-6-6-19-6-27-3"/></svg></span></span>
+              <span class="demo-actions">
+                <button type="button" class="lp-mark is-hint" data-mark="present" aria-label="Mark Rohan Nair present">P</button>
+                <button type="button" class="lp-mark" data-mark="absent" aria-label="Mark Rohan Nair absent">A</button>
+              </span>
+            </div>
+            <div class="demo-row" role="listitem" data-student="Fathima" data-score="15/20">
+              <span class="demo-name">Fathima Rasheed</span>
+              <span class="demo-score"><span class="pen">15/20<svg viewBox="0 0 64 36" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M40 4C22 1 5 8 5 19c1 11 21 15 37 12 15-3 20-14 13-22-6-6-19-6-27-3"/></svg></span></span>
+              <span class="demo-actions">
+                <button type="button" class="lp-mark" data-mark="present" aria-label="Mark Fathima Rasheed present">P</button>
+                <button type="button" class="lp-mark" data-mark="absent" aria-label="Mark Fathima Rasheed absent">A</button>
+              </span>
+            </div>
+            <div class="demo-row" role="listitem" data-student="Arjun" data-score="17/20">
+              <span class="demo-name">Arjun Pillai</span>
+              <span class="demo-score"><span class="pen">17/20<svg viewBox="0 0 64 36" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M40 4C22 1 5 8 5 19c1 11 21 15 37 12 15-3 20-14 13-22-6-6-19-6-27-3"/></svg></span></span>
+              <span class="demo-actions">
+                <button type="button" class="lp-mark" data-mark="present" aria-label="Mark Arjun Pillai present">P</button>
+                <button type="button" class="lp-mark" data-mark="absent" aria-label="Mark Arjun Pillai absent">A</button>
+              </span>
+            </div>
+          </div>
 
-        <div class="p-6 sm:p-8 lg:p-10 bg-white js-reveal">
-          <p class="font-mono-meta text-[12px] text-[#015D47] mb-3">03 · After class</p>
-          <h3 class="text-[20px] font-medium text-[#16221E] mb-2.5">Notify parents &amp; settle fees</h3>
-          <p class="text-[14px] text-[#4A5A54] leading-[1.55]">
-            Review AI-drafted summaries, dispatch WhatsApp updates to parents, and keep your monthly fee ledger current.
-          </p>
+          <div class="demo-msg-wrap">
+            <p class="text-[12px] text-[#6B7A74] mb-2">WhatsApp · to <span id="demo-to">Ananya's parent</span></p>
+            <div class="demo-msg" id="demo-msg" aria-live="polite">
+              <span id="demo-text">Ananya was present for Class 10 Physics today. Optics quiz: 19/20. Homework: Chapter 9, Q1–6.</span>
+              <span class="block text-right text-[11px] text-[#4A5A54] mt-1 tabular-nums" id="demo-time">6:40 pm ✓✓</span>
+            </div>
+          </div>
+
+          <div class="demo-fee">
+            <div>
+              <p class="text-[13px] text-[#6B7A74]">December fees, all batches</p>
+              <p class="text-[22px] font-medium text-[#16221E] tabular-nums">₹<span data-count-to="42500">42,500</span> <span class="text-[14px] font-normal text-[#6B7A74]">of ₹54,000</span></p>
+            </div>
+            <p class="text-[13px] text-[#4A5A54] text-right">3 pending · reminders on 5 Dec</p>
+            <div class="demo-bar" aria-hidden="true"><span data-bar-to="79%"></span></div>
+          </div>
+        </div>
+        <p class="text-[13px] text-[#6B7A74] mt-3 text-center lg:text-left">Try it: mark a student present or absent and see what the parent receives.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PORTALS -->
+  <section id="roles" class="lp-section bg-[#F3F0E8]">
+    <div class="lp-wrap">
+      <div class="max-w-[44rem] mb-12 js-reveal">
+        <h2 class="lp-h2 mb-4">One shared record, four views</h2>
+        <p class="lp-lead">Tutors fill it in. Parents, students and institute owners each see the part that's theirs, whether you run one evening batch or a multi-tutor centre.</p>
+      </div>
+
+      <div class="portals" id="portals">
+        <div class="portal-slide">
+          <article class="portal">
+            <div class="portal-glimpse" aria-hidden="true">
+              <p class="mb-2 text-[#16221E] font-medium">Batch 10-B · this week</p>
+              <div class="flex gap-1.5 font-mono-meta">
+                <span class="w-6 h-6 rounded bg-[#015D47] text-white flex items-center justify-center">P</span>
+                <span class="w-6 h-6 rounded bg-[#015D47] text-white flex items-center justify-center">P</span>
+                <span class="w-6 h-6 rounded border border-[#C93E00] text-[#C93E00] flex items-center justify-center">A</span>
+                <span class="w-6 h-6 rounded bg-[#015D47] text-white flex items-center justify-center">P</span>
+                <span class="w-6 h-6 rounded border border-[rgba(22,34,30,0.14)] flex items-center justify-center">–</span>
+              </div>
+            </div>
+            <div class="flex-1">
+              <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Tutors</h3>
+              <p class="text-[14px] text-[#4A5A54] leading-[1.55]">Manage batches, mark attendance in seconds, grade exams and send AI-drafted parent updates.</p>
+            </div>
+            <a href="/signup?role=teacher" class="inline-flex items-center gap-2 text-[14px] font-medium text-[#16221E] hover:text-[#C93E00] transition-colors duration-150 no-underline">Start teaching <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i></a>
+          </article>
+        </div>
+        <div class="portal-slide">
+          <article class="portal">
+            <div class="portal-glimpse" aria-hidden="true">
+              <div class="rounded-lg bg-[#E4F3D8] px-3 py-2 text-[#16221E] leading-[1.45]">Fee receipt · Rohan Nair<br><span class="tabular-nums">₹1,500 paid by UPI · 4 Dec</span></div>
+            </div>
+            <div class="flex-1">
+              <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Parents</h3>
+              <p class="text-[14px] text-[#4A5A54] leading-[1.55]">Follow attendance, exam scores and fee receipts on your phone, without installing anything new.</p>
+            </div>
+            <a href="/signup?role=parent" class="inline-flex items-center gap-2 text-[14px] font-medium text-[#16221E] hover:text-[#C93E00] transition-colors duration-150 no-underline">View progress <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i></a>
+          </article>
+        </div>
+        <div class="portal-slide">
+          <article class="portal">
+            <div class="portal-glimpse" aria-hidden="true">
+              <p class="mb-2 text-[#16221E] font-medium">Quest Map · Unit 4 of 7</p>
+              <div class="h-1.5 rounded-full bg-[#F3F0E8] overflow-hidden"><div class="h-full w-[57%] bg-[#015D47] rounded-full"></div></div>
+              <p class="mt-2">Next: Trigonometry</p>
+            </div>
+            <div class="flex-1">
+              <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Students</h3>
+              <p class="text-[14px] text-[#4A5A54] leading-[1.55]">Track topic mastery, take practice quizzes and move through your own Quest Map.</p>
+            </div>
+            <a href="/signup?role=student" class="inline-flex items-center gap-2 text-[14px] font-medium text-[#16221E] hover:text-[#C93E00] transition-colors duration-150 no-underline">Create account <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i></a>
+          </article>
+        </div>
+        <div class="portal-slide">
+          <article class="portal">
+            <div class="portal-glimpse" aria-hidden="true">
+              <div class="flex justify-between"><span>Meera T. · 3 batches</span><span class="tabular-nums text-[#16221E]">₹18,000</span></div>
+              <div class="flex justify-between mt-1.5"><span>Joseph K. · 2 batches</span><span class="tabular-nums text-[#16221E]">₹12,500</span></div>
+              <div class="flex justify-between mt-1.5"><span>Sana P. · 2 batches</span><span class="tabular-nums text-[#16221E]">₹11,000</span></div>
+            </div>
+            <div class="flex-1">
+              <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Institutes</h3>
+              <p class="text-[14px] text-[#4A5A54] leading-[1.55]">Manage several tutors, see fee collection across batches, oversee admissions and control who sees what.</p>
+            </div>
+            <a href="/signup?role=teacher&type=institute" class="inline-flex items-center gap-2 text-[14px] font-medium text-[#16221E] hover:text-[#C93E00] transition-colors duration-150 no-underline">Onboard your centre <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i></a>
+          </article>
+        </div>
+      </div>
+      <div class="portal-dots" id="portal-dots" aria-hidden="true"><span class="is-on"></span><span></span><span></span><span></span></div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features" class="lp-section">
+    <div class="lp-wrap">
+      <div class="max-w-[44rem] mb-16 js-reveal">
+        <h2 class="lp-h2 mb-4">Replaces the register, the receipt book and the late-night follow-ups</h2>
+        <p class="lp-lead">Less admin for you, fewer "did my child attend?" calls from parents.</p>
+      </div>
+
+      <!-- Moment: fee ledger -->
+      <div class="moment mb-24 js-reveal">
+        <div>
+          <h3 class="text-[24px] font-medium text-[#16221E] mb-3 tracking-[-0.01em]">A fee ledger that remembers who has paid</h3>
+          <p class="text-[16px] text-[#4A5A54] leading-[1.6] mb-4">Track monthly dues, mark cash or UPI payments, and send polite reminders before the due date, without awkward follow-up calls.</p>
+          <p class="text-[16px] text-[#4A5A54] leading-[1.6]">Parents pay through a UPI link. The money goes straight to your bank account, with no commission taken.</p>
+        </div>
+        <div class="ledger" aria-label="Sample fee ledger">
+          <div class="flex items-center justify-between px-5 py-4 border-b border-[rgba(22,34,30,0.09)] bg-[#FAF9F5]">
+            <p class="text-[14px] font-medium text-[#16221E]">December · Class 10 Physics</p>
+            <p class="text-[13px] text-[#6B7A74] tabular-nums">₹4,500 of ₹6,000</p>
+          </div>
+          <div class="ledger-row"><span class="text-[#16221E]">Ananya Menon</span><span class="ledger-amt">₹1,500</span><span class="text-[13px] text-[#015D47]">Paid · UPI · 2 Dec</span></div>
+          <div class="ledger-row"><span class="text-[#16221E]">Rohan Nair</span><span class="ledger-amt">₹1,500</span><span class="text-[13px] text-[#015D47]">Paid · UPI · 4 Dec</span></div>
+          <div class="ledger-row"><span class="text-[#16221E]">Fathima Rasheed</span><span class="ledger-amt">₹1,500</span><span class="text-[13px] text-[#C93E00]">Reminder sent · 5 Dec</span></div>
+          <div class="ledger-row"><span class="text-[#16221E]">Arjun Pillai</span><span class="ledger-amt">₹1,500</span><span class="text-[13px] text-[#015D47]">Paid · Cash · 6 Dec</span></div>
+        </div>
+      </div>
+
+      <!-- Moment: Quest Map -->
+      <div class="moment is-flipped mb-24 js-reveal">
+        <div>
+          <h3 class="text-[24px] font-medium text-[#16221E] mb-3 tracking-[-0.01em]">Quest Maps turn the syllabus into a path</h3>
+          <p class="text-[16px] text-[#4A5A54] leading-[1.6]">The full syllabus is broken into clear milestones. Students know what comes next, and parents can see steady progress instead of waiting for the term report.</p>
+        </div>
+        <div class="quest" id="quest" aria-label="Sample Quest Map">
+          <div class="flex items-center justify-between mb-4">
+            <p class="text-[14px] font-medium text-[#16221E]">Class 10 Maths · Ananya</p>
+            <p class="text-[13px] text-[#6B7A74]">3 of 5 milestones</p>
+          </div>
+          <div class="quest-list">
+          <div class="quest-rail" aria-hidden="true"><span></span></div>
+          <ol>
+            <li class="is-done"><span class="quest-node">1</span><span class="text-[15px] text-[#16221E]">Linear equations</span><span class="text-[13px] text-[#015D47]">Mastered</span></li>
+            <li class="is-done"><span class="quest-node">2</span><span class="text-[15px] text-[#16221E]">Quadratic equations</span><span class="text-[13px] text-[#015D47]">Mastered</span></li>
+            <li class="is-done"><span class="quest-node">3</span><span class="text-[15px] text-[#16221E]">Arithmetic progressions</span><span class="text-[13px] text-[#015D47]">Mastered</span></li>
+            <li class="is-current"><span class="quest-node">4</span><span class="text-[15px] font-medium text-[#16221E]"><span class="pen" id="quest-pen">Trigonometry<svg viewBox="0 0 64 36" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M40 4C22 1 5 8 5 19c1 11 21 15 37 12 15-3 20-14 13-22-6-6-19-6-27-3"/></svg></span></span><span class="text-[13px] text-[#C93E00]">This week</span></li>
+            <li><span class="quest-node">5</span><span class="text-[15px] text-[#6B7A74]">Coordinate geometry</span><span class="text-[13px] text-[#6B7A74]">Next</span></li>
+          </ol>
+          </div>
+        </div>
+      </div>
+
+      <!-- Everything else, as a plain list -->
+      <h3 class="text-[18px] font-medium text-[#16221E] mb-2 js-reveal">Also in every account</h3>
+      <div class="also js-reveal">
+        <div>
+          <p class="text-[16px] font-medium text-[#16221E] mb-1.5">WhatsApp parent updates</p>
+          <p class="text-[14px] text-[#4A5A54] leading-[1.55]">Attendance, quiz scores and progress summaries sent to parents without copy-pasting.</p>
+        </div>
+        <div>
+          <p class="text-[16px] font-medium text-[#16221E] mb-1.5">AI-drafted progress reports</p>
+          <p class="text-[14px] text-[#4A5A54] leading-[1.55]">Attendance, homework and marks turned into a parent-ready summary. You edit before anything is sent.</p>
+        </div>
+        <div>
+          <p class="text-[16px] font-medium text-[#16221E] mb-1.5">Topic heatmaps</p>
+          <p class="text-[14px] text-[#4A5A54] leading-[1.55]">See which chapters need revision across the batch, and which students need extra help.</p>
+        </div>
+        <div>
+          <p class="text-[16px] font-medium text-[#16221E] mb-1.5">Study vault</p>
+          <p class="text-[14px] text-[#4A5A54] leading-[1.55]">Notes, worksheets and revision material in one place, organised by batch, never lost in chat threads.</p>
+        </div>
+        <div>
+          <p class="text-[16px] font-medium text-[#16221E] mb-1.5">Real-time progress for parents</p>
+          <p class="text-[14px] text-[#4A5A54] leading-[1.55]">Grades, lessons and attendance appear the moment you log them.</p>
+        </div>
+        <div>
+          <p class="text-[16px] font-medium text-[#16221E] mb-1.5">Instant fee receipts</p>
+          <p class="text-[14px] text-[#4A5A54] leading-[1.55]">Every payment, cash or UPI, gets a downloadable receipt that parents can find later.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 06 / 30-DAY FREE TRIAL -->
-  <section id="trial" class="grid-hairline-b bg-[#F3F0E8]">
-    <div class="grid-frame">
-      <div class="p-6 sm:p-10 lg:p-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div class="lg:col-span-7 js-reveal">
-          <p class="font-mono-meta text-[12px] text-[#015D47] mb-3">06 / 30-day free trial</p>
-          <h2 class="text-[32px] sm:text-[42px] font-medium text-[#16221E] leading-[1.1] tracking-[-0.02em] mb-4">
-            Try TutorTrack free for 30 days
-          </h2>
-          <p class="text-[16px] text-[#4A5A54] leading-[1.6] max-w-xl mb-8">
-            Full access to batches, Quest Maps, fee ledgers, and WhatsApp parent updates. No credit card required to start.
-          </p>
-          <a href="/signup" class="inline-flex items-center gap-2 bg-[#C93E00] hover:bg-[#B03600] text-white h-12 px-6 rounded-lg text-[15px] font-medium transition-colors duration-150 active:scale-[0.98] no-underline">
-            Start your 30-day free trial
-            <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i>
+  <!-- WEEKLY WORKFLOW -->
+  <section id="workflow" class="lp-section bg-[#F3F0E8]">
+    <div class="lp-wrap grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <div class="lg:col-span-5">
+        <div class="week-sticky js-reveal">
+          <h2 class="lp-h2 mb-4">Built around how a tuition week actually runs</h2>
+          <p class="lp-lead">From Monday's prep to fee day, every batch stays in one place.</p>
+        </div>
+      </div>
+      <ol class="week lg:col-span-7" id="week">
+        <li>
+          <span class="week-dot" aria-hidden="true"></span>
+          <p class="week-when">Before class</p>
+          <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Upload notes and set the week's quests</h3>
+          <p class="text-[15px] text-[#4A5A54] leading-[1.6]">Drop worksheets into the Study Vault and assign this week's Quest Map topics, so students arrive prepared.</p>
+        </li>
+        <li>
+          <span class="week-dot" aria-hidden="true"></span>
+          <p class="week-when">During class</p>
+          <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Mark attendance and quiz marks</h3>
+          <p class="text-[15px] text-[#4A5A54] leading-[1.6]">Present or absent in two taps, quick quiz marks after. The batch topic heatmap updates on its own.</p>
+        </li>
+        <li>
+          <span class="week-dot" aria-hidden="true"></span>
+          <p class="week-when">After class</p>
+          <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Send parent updates</h3>
+          <p class="text-[15px] text-[#4A5A54] leading-[1.6]">Review the AI-drafted summaries, change anything you like, and send them to parents on WhatsApp.</p>
+        </li>
+        <li>
+          <span class="week-dot" aria-hidden="true"></span>
+          <p class="week-when">Fee day</p>
+          <h3 class="text-[20px] font-medium text-[#16221E] mb-2">Reminders go out, payments come in</h3>
+          <p class="text-[15px] text-[#4A5A54] leading-[1.6]">Polite reminders reach parents before the due date. UPI payments land in your bank account and in your ledger.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section id="pricing" class="lp-section bg-[#16221E] text-[#FAF9F5]">
+    <div class="lp-wrap">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end mb-12 js-reveal">
+        <div class="lg:col-span-7">
+          <h2 class="text-[30px] sm:text-[40px] font-medium leading-[1.15] tracking-[-0.02em] text-[#FAF9F5] mb-4">Start free. Pay when your batches grow.</h2>
+          <p class="text-[17px] text-[#A3B0AA] leading-[1.6] max-w-xl">Starter is free forever for up to 10 students. Every paid plan starts with a 30-day free trial. Flat monthly prices, no per-student charges, no lock-in.</p>
+        </div>
+        <div class="lg:col-span-5 lg:text-right">
+          <a href="/pricing" class="inline-flex items-center gap-2 text-[15px] font-medium text-[#FAF9F5] hover:text-[#F3B08F] transition-colors duration-150 no-underline">View all pricing plans <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.5"></i></a>
+        </div>
+      </div>
+
+      <div class="plans js-reveal">
+        {% for plan in plans %}
+        <div class="plan {% if plan.is_popular %}is-popular{% endif %}">
+          <div class="flex items-center justify-between">
+            <p class="text-[16px] font-medium">{{ plan.display_name }}</p>
+            {% if plan.is_popular %}<p class="text-[13px] text-[#015D47]">Most chosen</p>{% endif %}
+          </div>
+          <p><span class="plan-price">{{ plan.price_display }}</span> <span class="text-[14px] {% if plan.is_popular %}text-[#6B7A74]{% else %}text-[#A3B0AA]{% endif %}">{{ plan.period_display }}</span></p>
+          <p class="text-[14px] {% if plan.is_popular %}text-[#4A5A54]{% else %}text-[#A3B0AA]{% endif %} leading-[1.55] flex-1">Up to {{ plan.max_students }} students.{% if 'student' not in plan.tagline|lower %} {{ plan.tagline }}{% endif %}</p>
+          <p class="text-[13px] font-medium {% if plan.is_popular %}text-[#015D47]{% else %}text-[#C9D3CE]{% endif %}">{% if plan.price_inr == 0 %}Free forever{% else %}30-day free trial{% endif %}</p>
+          <a href="/signup?plan={{ plan.id }}" class="lp-btn justify-center no-underline {% if plan.is_popular %}lp-btn-primary{% else %}bg-[#243630] hover:bg-[#2C413A] text-[#FAF9F5]{% endif %}">
+            {% if plan.price_inr == 0 %}Start free{% else %}Start free trial{% endif %}
           </a>
         </div>
+        {% endfor %}
+      </div>
+      <p class="text-[14px] text-[#A3B0AA] mt-8 js-reveal">Running an institute with several tutors? <a href="/pricing" class="text-[#FAF9F5] underline underline-offset-2 hover:text-[#F3B08F]">See institute plans</a></p>
+    </div>
+  </section>
 
-        <!-- 2x2 Spec Grid -->
-        <div class="lg:col-span-5 grid grid-cols-2 border border-[rgba(22,34,30,0.09)] bg-white rounded-xl overflow-hidden js-reveal">
-          <div class="p-5 border-r border-b border-[rgba(22,34,30,0.09)]">
-            <i data-lucide="credit-card" class="w-4 h-4 text-[#015D47] mb-3" stroke-width="1.5"></i>
-            <p class="text-[14px] font-medium text-[#16221E]">No credit card</p>
-            <p class="text-[12px] text-[#6B7A74] mt-0.5">Required at signup</p>
-          </div>
-          <div class="p-5 border-b border-[rgba(22,34,30,0.09)]">
-            <i data-lucide="layers" class="w-4 h-4 text-[#015D47] mb-3" stroke-width="1.5"></i>
-            <p class="text-[14px] font-medium text-[#16221E]">Full feature access</p>
-            <p class="text-[12px] text-[#6B7A74] mt-0.5">All tools unlocked</p>
-          </div>
-          <div class="p-5 border-r border-[rgba(22,34,30,0.09)]">
-            <i data-lucide="headphones" class="w-4 h-4 text-[#015D47] mb-3" stroke-width="1.5"></i>
-            <p class="text-[14px] font-medium text-[#16221E]">Founder support</p>
-            <p class="text-[12px] text-[#6B7A74] mt-0.5">Direct onboarding help</p>
-          </div>
-          <div class="p-5">
-            <i data-lucide="x-circle" class="w-4 h-4 text-[#015D47] mb-3" stroke-width="1.5"></i>
-            <p class="text-[14px] font-medium text-[#16221E]">Cancel anytime</p>
-            <p class="text-[12px] text-[#6B7A74] mt-0.5">No lock-in contract</p>
-          </div>
-        </div>
+  <!-- REFERRAL -->
+  <section id="referral" class="py-12 border-b border-[rgba(22,34,30,0.09)]">
+    <div class="lp-wrap grid grid-cols-1 lg:grid-cols-12 gap-6 items-center js-reveal">
+      <div class="lg:col-span-8">
+        <h2 class="text-[20px] font-medium text-[#16221E] mb-2">Refer a fellow tutor</h2>
+        <p class="text-[15px] text-[#4A5A54] leading-[1.6]">They get <span class="text-[#16221E] font-medium">50% off their first 3 months</span> on Pro Lite, Pro or Pro WhatsApp. You get <span class="text-[#16221E] font-medium">1 free month</span> for each one who subscribes, up to 6 free months a year. Your link is in your dashboard, with a WhatsApp share button.</p>
+      </div>
+      <div class="lg:col-span-4 lg:text-right">
+        <a href="/signup" class="lp-btn lp-btn-quiet no-underline">Get your referral link</a>
       </div>
     </div>
   </section>
 
-  <!-- 07 / CONTACT -->
-  <section id="contact">
-    <div class="grid-frame">
-      <div class="grid grid-cols-1 lg:grid-cols-12">
-
-        <!-- Left Info Column (5 cols) -->
-        <div class="lg:col-span-5 p-6 sm:p-10 lg:p-12 lg:border-r border-b lg:border-b-0 border-[rgba(22,34,30,0.09)] flex flex-col justify-between js-reveal">
-          <div>
-            <p class="font-mono-meta text-[12px] text-[#6B7A74] mb-3">07 / Contact</p>
-            <h2 class="text-[28px] sm:text-[36px] font-medium text-[#16221E] leading-[1.15] tracking-[-0.02em] mb-4">
-              Get in touch with the founders
-            </h2>
-            <p class="text-[15px] text-[#4A5A54] leading-[1.55] mb-10">
-              Built in Kochi for Indian tuition teachers and coaching centers. Have questions about Quest Maps, WhatsApp updates, or institute onboarding? Write to us directly.
-            </p>
+  <!-- CONTACT -->
+  <section id="contact" class="lp-section">
+    <div class="lp-wrap grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <div class="lg:col-span-5 js-reveal">
+        <h2 class="lp-h2 mb-4">Talk to the people who build it</h2>
+        <p class="lp-lead mb-10">TutorTrack is built in Kochi for Indian tuition teachers and coaching centres. Questions about Quest Maps, WhatsApp updates or onboarding your institute? Write to us directly.</p>
+        <dl class="border-t border-[rgba(22,34,30,0.14)]">
+          <div class="py-4 border-b border-[rgba(22,34,30,0.09)] flex justify-between gap-4">
+            <dt class="text-[14px] text-[#6B7A74]">Email</dt>
+            <dd><a href="mailto:support@thetutortrack.com" class="text-[15px] font-medium text-[#16221E] hover:text-[#015D47] no-underline">support@thetutortrack.com</a></dd>
           </div>
-
-          <div class="border border-[rgba(22,34,30,0.09)] rounded-xl bg-white divide-y divide-[rgba(22,34,30,0.09)]">
-            <div class="p-5 flex items-center gap-4">
-              <div class="icon-cell">
-                <i data-lucide="mail" class="w-4 h-4" stroke-width="1.5"></i>
-              </div>
-              <div>
-                <p class="text-[12px] text-[#6B7A74]">Direct email</p>
-                <p class="text-[14px] font-medium text-[#16221E]">support@thetutortrack.com</p>
-              </div>
-            </div>
-            <div class="p-5 flex items-center gap-4">
-              <div class="icon-cell">
-                <i data-lucide="map-pin" class="w-4 h-4" stroke-width="1.5"></i>
-              </div>
-              <div>
-                <p class="text-[12px] text-[#6B7A74]">Location</p>
-                <p class="text-[14px] font-medium text-[#16221E]">Kochi, Kerala</p>
-              </div>
-            </div>
-            <div class="p-5 bg-[#F3F0E8]">
-              <p class="text-[13px] font-medium text-[#16221E]">Real founders, no bots</p>
-              <p class="text-[13px] text-[#4A5A54] mt-0.5">Every message goes straight to our product team.</p>
-            </div>
+          <div class="py-4 border-b border-[rgba(22,34,30,0.09)] flex justify-between gap-4">
+            <dt class="text-[14px] text-[#6B7A74]">Location</dt>
+            <dd class="text-[15px] font-medium text-[#16221E]">Kochi, Kerala</dd>
           </div>
-        </div>
+        </dl>
+      </div>
 
-        <!-- Right Contact Form (7 cols) -->
-        <div class="lg:col-span-7 p-6 sm:p-10 lg:p-12 bg-white js-reveal">
+      <div class="lg:col-span-7 js-reveal">
+        <div class="bg-white border border-[rgba(22,34,30,0.09)] rounded-2xl p-6 sm:p-8">
           <h3 class="text-[20px] font-medium text-[#16221E] mb-6">Send us a message</h3>
-          <form id="contact-form" class="space-y-5" onsubmit="submitContactForm(event)">
+          <form id="contact-form" class="space-y-5" data-csrf="{{ csrf_token() }}">
             <div class="grid sm:grid-cols-2 gap-4">
               <div class="space-y-1.5">
                 <label for="contact-name" class="block text-[13px] font-medium text-[#16221E]">Name</label>
-                <input type="text" id="contact-name" name="name" required class="w-full h-11 px-3.5 rounded-lg border border-[rgba(22,34,30,0.14)] bg-[#FAF9F5] text-[14px] text-[#16221E] focus:outline-2 focus:outline-[#015D47] focus:border-[#015D47] transition-colors duration-150" placeholder="Anand Suresh" />
+                <input type="text" id="contact-name" name="name" required class="w-full h-11 px-3.5 rounded-lg border border-[rgba(22,34,30,0.14)] bg-[#FAF9F5] text-[14px] text-[#16221E] focus:outline-2 focus:outline-[#015D47] focus:border-[#015D47] transition-colors duration-150" placeholder="Your name" />
               </div>
               <div class="space-y-1.5">
                 <label for="contact-email" class="block text-[13px] font-medium text-[#16221E]">Email</label>
@@ -811,7 +590,6 @@
             <div id="contact-status" class="hidden mt-4 px-4 py-2.5 text-[14px] rounded-lg font-medium text-center"></div>
           </form>
         </div>
-
       </div>
     </div>
   </section>
@@ -821,161 +599,5 @@
 
 {% block extra_scripts %}
 <script src="{{ url_for('static', filename='js/gsap-landing.js') }}" defer></script>
-<script nonce="{{ csp_nonce() }}">
-  // Hero Carousel Logic
-  (function() {
-    const images = document.querySelectorAll('.carousel-image');
-    const carousel = document.getElementById('hero-carousel');
-    const counter = document.getElementById('carousel-counter');
-
-    function updateCounter(idx) {
-      if (!counter) return;
-      const curr = String(idx + 1).padStart(2, '0');
-      const total = String(Math.max(images.length, 1)).padStart(2, '0');
-      counter.textContent = curr + ' / ' + total;
-    }
-
-    updateCounter(0);
-    if (images.length < 2) return;
-
-    let currentIndex = 0;
-    let paused = false;
-
-    function goTo(idx) {
-      images[currentIndex].classList.remove('active');
-      currentIndex = ((idx % images.length) + images.length) % images.length;
-      images[currentIndex].classList.add('active');
-      updateCounter(currentIndex);
-    }
-
-    setInterval(() => { if (!paused) goTo(currentIndex + 1); }, 5000);
-
-    if (carousel) {
-      carousel.addEventListener('mouseenter', () => { paused = true; });
-      carousel.addEventListener('mouseleave', () => { paused = false; });
-
-      let touchStartX = 0;
-      let touchEndX = 0;
-      carousel.addEventListener('touchstart', (e) => {
-        touchStartX = e.changedTouches[0].screenX;
-        paused = true;
-      }, { passive: true });
-      carousel.addEventListener('touchend', (e) => {
-        touchEndX = e.changedTouches[0].screenX;
-        const diff = touchStartX - touchEndX;
-        if (Math.abs(diff) > 50) {
-          goTo(diff > 0 ? currentIndex + 1 : currentIndex - 1);
-        }
-        paused = false;
-      }, { passive: true });
-
-      const btnClass = 'absolute top-1/2 -translate-y-1/2 z-20 bg-[#FAF9F5]/90 border border-[rgba(22,34,30,0.14)] rounded-lg p-2 text-[#16221E] hover:bg-white transition-colors duration-150';
-
-      const prevBtn = document.createElement('button');
-      prevBtn.type = 'button';
-      prevBtn.className = btnClass + ' left-3';
-      prevBtn.setAttribute('aria-label', 'Previous slide');
-      const prevSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      prevSvg.setAttribute('width', '16');
-      prevSvg.setAttribute('height', '16');
-      prevSvg.setAttribute('viewBox', '0 0 24 24');
-      prevSvg.setAttribute('fill', 'none');
-      prevSvg.setAttribute('stroke', 'currentColor');
-      prevSvg.setAttribute('stroke-width', '1.5');
-      prevSvg.setAttribute('stroke-linecap', 'round');
-      prevSvg.setAttribute('stroke-linejoin', 'round');
-      const prevPoly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-      prevPoly.setAttribute('points', '15 18 9 12 15 6');
-      prevSvg.appendChild(prevPoly);
-      prevBtn.appendChild(prevSvg);
-      prevBtn.addEventListener('click', () => goTo(currentIndex - 1));
-
-      const nextBtn = document.createElement('button');
-      nextBtn.type = 'button';
-      nextBtn.className = btnClass + ' right-3';
-      nextBtn.setAttribute('aria-label', 'Next slide');
-      const nextSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      nextSvg.setAttribute('width', '16');
-      nextSvg.setAttribute('height', '16');
-      nextSvg.setAttribute('viewBox', '0 0 24 24');
-      nextSvg.setAttribute('fill', 'none');
-      nextSvg.setAttribute('stroke', 'currentColor');
-      nextSvg.setAttribute('stroke-width', '1.5');
-      nextSvg.setAttribute('stroke-linecap', 'round');
-      nextSvg.setAttribute('stroke-linejoin', 'round');
-      const nextPoly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-      nextPoly.setAttribute('points', '9 18 15 12 9 6');
-      nextSvg.appendChild(nextPoly);
-      nextBtn.appendChild(nextSvg);
-      nextBtn.addEventListener('click', () => goTo(currentIndex + 1));
-
-      carousel.appendChild(prevBtn);
-      carousel.appendChild(nextBtn);
-    }
-  })();
-
-  async function submitContactForm(event) {
-    if (event) event.preventDefault();
-    const btn = document.getElementById('contact-submit-btn');
-    const statusBox = document.getElementById('contact-status');
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = 'Sending...';
-    }
-
-    const statusClasses = ['bg-[#EBF6F2]', 'text-[#015D47]', 'border-[#015D47]/20', 'bg-red-50', 'text-[#DC2626]', 'border-[#DC2626]/20', 'bg-[#F3F0E8]', 'text-[#4A5A54]', 'border-[rgba(22,34,30,0.12)]', 'border'];
-
-    if (statusBox) {
-      statusBox.classList.remove('hidden', ...statusClasses);
-      statusBox.textContent = 'Sending message...';
-      statusBox.classList.add('bg-[#F3F0E8]', 'text-[#4A5A54]', 'border', 'border-[rgba(22,34,30,0.12)]');
-    }
-
-    const formData = {
-      name: document.getElementById('contact-name')?.value || '',
-      email: document.getElementById('contact-email')?.value || '',
-      role: document.getElementById('contact-role')?.value || 'Teacher',
-      message: document.getElementById('contact-message')?.value || ''
-    };
-
-    try {
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': '{{ csrf_token() }}'
-        },
-        body: JSON.stringify(formData)
-      });
-      const data = await response.json();
-      if (statusBox) {
-        statusBox.classList.remove(...statusClasses, 'hidden');
-        if (data.success) {
-          if (window.ttTrack) {
-            window.ttTrack('contact_form_submitted', { role: formData.role, source: 'landing' });
-          }
-          statusBox.textContent = data.message || 'Message sent';
-          statusBox.classList.add('bg-[#EBF6F2]', 'text-[#015D47]', 'border', 'border-[#015D47]/20');
-          document.getElementById('contact-form')?.reset();
-        } else {
-          statusBox.textContent = data.error || data.message || 'Something went wrong';
-          statusBox.classList.add('bg-red-50', 'text-[#DC2626]', 'border', 'border-[#DC2626]/20');
-        }
-      }
-    } catch (err) {
-      if (statusBox) {
-        statusBox.classList.remove(...statusClasses, 'hidden');
-        statusBox.textContent = 'Failed to send message';
-        statusBox.classList.add('bg-red-50', 'text-[#DC2626]', 'border', 'border-[#DC2626]/20');
-      }
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = 'Send message';
-      }
-    }
-  }
-  var landingContactForm = document.getElementById('contact-form');
-  if (landingContactForm) landingContactForm.addEventListener('submit', submitContactForm);
-</script>
+<script src="{{ url_for('static', filename='js/landing.js') }}?v={{ asset_version }}" defer></script>
 {% endblock %}
