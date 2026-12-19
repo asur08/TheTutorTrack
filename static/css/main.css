@@ -4132,6 +4132,9 @@
   .py-32 {
     padding-block: calc(var(--spacing) * 32);
   }
+  .\!pt-0 {
+    padding-top: calc(var(--spacing) * 0) !important;
+  }
   .\!pt-12 {
     padding-top: calc(var(--spacing) * 12) !important;
   }
@@ -9633,11 +9636,6 @@
   .lg\:pl-10 {
     @media (width >= 64rem) {
       padding-left: calc(var(--spacing) * 10);
-    }
-  }
-  .lg\:text-left {
-    @media (width >= 64rem) {
-      text-align: left;
     }
   }
   .lg\:text-right {
