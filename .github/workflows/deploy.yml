@@ -72,7 +72,7 @@ jobs:
             ./ "$DEPLOY_USER"@"$DEPLOY_HOST":/var/www/html/app-src/
 
       - name: Execute remote deployment
-        uses: appleboy/ssh-action@v1.0.3
+        uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ secrets.LIGHTSAIL_HOST || secrets.HETZNER_HOST }}
           username: ${{ secrets.DEPLOY_USER || 'ubuntu' }}
