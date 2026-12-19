@@ -203,6 +203,12 @@ def login_as_student():
         user.role = 'student'
         user.is_verified = True
         user.is_approved = True
+        # Pass the DPDP age gate (blueprints/student.py) as a consenting adult,
+        # so the backdoor lands on student-home instead of /student-onboarding.
+        user.has_completed_profile_onboarding = True
+        user.consent_granted = True
+        if user.age is None:
+            user.age = 18
         if unlinked:
             user.linked_teacher_id = None
             user.linked_batch_id = None
