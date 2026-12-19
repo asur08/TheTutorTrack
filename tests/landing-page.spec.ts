@@ -10,20 +10,20 @@ test.describe('Landing Page', () => {
   });
 
   test('should have the correct title and meta description', async ({ page }) => {
-    await expect(page).toHaveTitle(/The Tutor Track/);
-    const description = await page.locator('meta[name="description"]').getAttribute('content');
-    expect(description).toContain('AI-driven');
+    await expect(page).toHaveTitle(/TutorTrack/);
+    const description = await page.locator('meta[name="description"]').first().getAttribute('content');
+    expect(description).toContain('WhatsApp');
   });
 
   test('should display the hero section', async ({ page }) => {
     const heroSection = page.locator('#hero');
     await expect(heroSection).toBeVisible();
-    await expect(heroSection).toContainText('Simplified.');
-    await expect(heroSection).toContainText('India');
+    await expect(heroSection).toContainText('Run your tuition batches without the paperwork');
+    await expect(heroSection).toContainText('30-day free trial');
   });
 
   test('should have functional CTAs', async ({ page }) => {
-    const startJourneyBtn = page.locator('a:has-text("Start Free Trial")');
+    const startJourneyBtn = page.locator('#hero a:has-text("Start free")');
     await expect(startJourneyBtn).toBeVisible();
     await expect(startJourneyBtn).toHaveAttribute('href', '/signup');
     
@@ -32,20 +32,27 @@ test.describe('Landing Page', () => {
     await expect(page).toHaveURL(/\/signup/);
   });
 
+  test('register demo sends a parent update', async ({ page }) => {
+    await page.locator('[data-student="Fathima"] [data-mark="absent"]').click();
+    await expect(page.locator('#demo-to')).toHaveText("Fathima's parent");
+    await expect(page.locator('#demo-text')).toContainText('missed Class 10 Physics');
+  });
+
   test('should display role cards', async ({ page }) => {
     await page.goto('/');
     const rolesSection = page.locator('#roles');
     await expect(rolesSection).toBeVisible();
     
-    await expect(rolesSection.locator('h3:has-text("I\'m a Tutor")')).toBeVisible();
-    await expect(rolesSection.locator('h3:has-text("I\'m a Parent")')).toBeVisible();
-    await expect(rolesSection.locator('h3:has-text("I\'m a Student")')).toBeVisible();
+    for (const role of ['Tutors', 'Parents', 'Students', 'Institutes']) {
+      await expect(rolesSection.locator(`h3:has-text("${role}")`)).toBeAttached();
+    }
   });
 
   test('should display pricing section', async ({ page }) => {
     const pricingSection = page.locator('#pricing');
     await expect(pricingSection).toBeVisible();
-    await expect(pricingSection).toContainText('Predictable Pricing');
+    await expect(pricingSection).toContainText('Starter');
+    await expect(pricingSection).toContainText('30-day free trial');
 
     const viewPricingBtn = pricingSection.locator('a:has-text("View All Pricing Plans")');
     await expect(viewPricingBtn).toBeVisible();

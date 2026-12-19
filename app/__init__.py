@@ -546,17 +546,9 @@ def create_app(test_config=None):
     @app.route('/')
     def index():
         from flask import render_template, redirect, url_for
-        import os
+        from app.plan_limits import get_public_individual_plans
 
-        # Get hero carousel images (prefer WebP for performance)
-        hero_dir = os.path.join(app.static_folder, 'images', 'hero_carousel')
-        carousel_images = []
-        if os.path.exists(hero_dir):
-            webp_files = sorted([f for f in os.listdir(hero_dir) if f.lower().endswith('.webp')])
-            if webp_files:
-                carousel_images = webp_files
-            else:
-                carousel_images = sorted([f for f in os.listdir(hero_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg'))])
+        plans = get_public_individual_plans()
 
         if current_user.is_authenticated:
             app.logger.debug(
@@ -566,8 +558,8 @@ def create_app(test_config=None):
             try:
                 return redirect(url_for('dashboard'))
             except Exception:
-                return render_template('landing.html', carousel_images=carousel_images)
-        return render_template('landing.html', carousel_images=carousel_images)
+                return render_template('landing.html', plans=plans)
+        return render_template('landing.html', plans=plans)
 
     @app.route('/dashboard')
     def dashboard():
