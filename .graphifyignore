@@ -1,0 +1,13 @@
+screenshots/
+DesignArena/
+Backup/
+fastapi-archive/
+scratch/
+artifacts/
+container-logs-*/
+static/images/
+static/screenshots/
+static/css/main.css
+*.db
+*.min.js
+package-lock.json
