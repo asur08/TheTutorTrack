@@ -9,6 +9,8 @@ firebase-service-account.json
 *.DS_Store
 .claude/*
 !.claude/skills/
+# gstack installs per machine (its own repo, built tools); never commit it
+.claude/skills/gstack/
 .mcp.json
 node_modules/
 playwright-report/
