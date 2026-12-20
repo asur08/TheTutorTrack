@@ -208,7 +208,7 @@ Your objective:
     client = genai.Client(api_key=gemini_api_key)
     try:
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"),
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",

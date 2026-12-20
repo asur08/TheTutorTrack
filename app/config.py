@@ -17,6 +17,10 @@ load_dotenv()
 
 log = logging.getLogger("tutortrack.config")
 
+# The one setting for which Gemini model the app uses (audit point 17).
+# Change it in the server's .env (GEMINI_MODEL=...) without a code change.
+GEMINI_MODEL: str = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+
 
 def _asset_version() -> str:
     """Version tag added to CSS/JS links (``?v=...``).

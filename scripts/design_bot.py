@@ -75,7 +75,7 @@ class DesignBot:
         """
 
         response = self.client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"),
             contents=[
                 types.Part.from_bytes(data=base64.b64decode(desktop_data), mime_type="image/png"),
                 types.Part.from_bytes(data=base64.b64decode(mobile_data), mime_type="image/png"),

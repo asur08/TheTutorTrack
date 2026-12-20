@@ -41,13 +41,9 @@ def generate_qr_url(data):
     return f"https://api.qrserver.com/v1/create-qr-code/?size=300x300&data={urllib.parse.quote(data)}"
 
 def get_ai_service_config(user):
-    # Logic from app.py
-    model = "gemini-3.0-flash"
-    temp = 0.4
-    if user.is_authenticated and user.role == 'teacher':
-        # Custom logic for teachers if any
-        pass
-    return model, temp
+    """Kept for old imports; the real one is app.helpers.get_ai_service_config."""
+    from app.helpers import get_ai_service_config as _cfg
+    return _cfg(user)
 
 def _generate_family_code():
     """Generates a 6-digit alphanumeric code: 3 letters + 3 numbers."""

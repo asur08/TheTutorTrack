@@ -236,7 +236,6 @@ def generate_ai_quiz(topic_id):
         json_text = call_gemini(
             current_user, prompt,
             credits=AI_CREDIT_COSTS['quiz_generation'],
-            model_override="gemini-2.5-flash",
             response_mime_type="application/json",
         )
         quiz_data = json.loads(json_text)
@@ -345,7 +344,6 @@ def generate_ai_questions():
         json_text = call_gemini(
             current_user, prompt,
             credits=count * AI_CREDIT_COSTS['question_per_item'],
-            model_override="gemini-2.5-flash",
             response_mime_type="application/json",
         )
         result = json.loads(json_text)
@@ -482,7 +480,6 @@ def regenerate_single_question():
         json_text = call_gemini(
             current_user, prompt,
             credits=AI_CREDIT_COSTS['question_regenerate'],
-            model_override="gemini-2.5-flash",
             response_mime_type="application/json",
         )
         q = json.loads(json_text)

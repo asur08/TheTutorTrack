@@ -136,7 +136,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
             f"in recent quiz topics.{remark_str}"
         )
         try:
-            ai_narrative = call_gemini(teacher, prompt, default_model='gemini-1.5-flash')
+            ai_narrative = call_gemini(teacher, prompt)
         except AIUnavailableError:
             pass
         except Exception as e:

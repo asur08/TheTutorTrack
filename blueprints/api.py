@@ -252,7 +252,7 @@ def ai_insight(student_id):
     )
 
     try:
-        insight_text = call_gemini(current_user, prompt, credits=1, default_model='gemini-2.5-flash')
+        insight_text = call_gemini(current_user, prompt, credits=1)
         safe_commit()
         return jsonify({"insight": insight_text})
     except InsufficientCreditsError as e:

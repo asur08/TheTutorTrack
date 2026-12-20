@@ -69,7 +69,7 @@ def _resolve_model_and_temp(
     user,
     model_override: Optional[str],
     temperature_override: Optional[float],
-    default_model: str,
+    default_model: Optional[str],
     default_temp: float,
 ) -> tuple[str, float]:
     """
@@ -88,6 +88,9 @@ def _resolve_model_and_temp(
         except Exception:
             pass
 
+    if not default_model:
+        from app.config import GEMINI_MODEL
+        default_model = GEMINI_MODEL
     model = model_override or cfg_model or default_model
     temp = (
         temperature_override
@@ -272,7 +275,7 @@ def call_gemini(
     system_instruction: Optional[str] = None,
     response_mime_type: Optional[str] = None,
     max_output_tokens: Optional[int] = None,
-    default_model: str = "gemini-2.5-flash",
+    default_model: Optional[str] = None,
     default_temp: float = 0.4,
 ) -> str:
     """
@@ -349,7 +352,7 @@ def call_gemini(
 def stream_gemini(
     prompt: str,
     *,
-    model: str = "gemini-2.5-flash",
+    model: Optional[str] = None,
     temperature: float = 0.5,
     system_instruction: Optional[str] = None,
     max_output_tokens: int = 600,
@@ -389,6 +392,9 @@ def stream_gemini(
     if system_instruction:
         config_kwargs["system_instruction"] = system_instruction
 
+    if not model:
+        from app.config import GEMINI_MODEL
+        model = GEMINI_MODEL
     response_stream = client.models.generate_content_stream(
         model=model,
         contents=prompt,
