@@ -17,15 +17,13 @@ test.describe('Teacher Dashboard - Batch Management', () => {
   const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:5005';
 
   test.beforeEach(async ({ page }) => {
-    // Third-party domains that may return non-2xx during tests (analytics, fonts, CDNs)
+    // Third-party domains that may return non-2xx during tests (analytics, CDNs)
     // These are never under our control and should not fail the test.
     const EXTERNAL_ALLOWLIST = [
       'posthog.com',
       'i.posthog.com',
       'sentry.io',
       'sentry-cdn.com',
-      'fonts.googleapis.com',
-      'fonts.gstatic.com',
       'argos-ci.com',
       'cdn.argos-ci.com',
     ];

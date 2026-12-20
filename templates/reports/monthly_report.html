@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Monthly Progress Report — {{ student_name }}</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Open+Sans:wght@400;600&display=swap');
+  {% if fonts_css_path %}@import url('{{ fonts_css_path }}');{% endif %}
 
   :root {
     --orange: #F97316;

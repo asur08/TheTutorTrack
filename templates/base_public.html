@@ -24,10 +24,8 @@
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/icon-32x32.png') }}"/>
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}"/>
   <link rel="manifest" href="/static/manifest.json"/>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='fonts/public-site.css') }}?v={{ asset_version }}"/>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
   <!-- Lucide loads with defer so the page draws first; every caller below
        checks window.lucide and the icons are drawn on DOMContentLoaded. -->

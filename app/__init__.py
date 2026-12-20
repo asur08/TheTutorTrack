@@ -300,11 +300,10 @@ def create_app(test_config=None):
             'style-src': [
                 "'self'",
                 "'unsafe-inline'",
-                "https://fonts.googleapis.com",
                 "https://cdn.jsdelivr.net",
                 "https://unpkg.com",
             ],
-            'font-src': ["'self'", "https://unpkg.com", "https://fonts.gstatic.com", "data:"],
+            'font-src': ["'self'", "https://unpkg.com", "data:"],
             'img-src': [
                 "'self'", "data:", "blob:", "https:",
             ],

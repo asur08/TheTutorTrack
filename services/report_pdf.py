@@ -101,10 +101,15 @@ def generate_monthly_report_pdf(
     logo_file = static_dir / "logo_v9_orange.png"
     logo_path = f"file://{logo_file}" if logo_file.exists() else ""
 
+    # Self-hosted Poppins / Open Sans (static/fonts/report.css), also as file://
+    fonts_css = static_dir.parent / "fonts" / "report.css"
+    fonts_css_path = f"file://{fonts_css}" if fonts_css.exists() else ""
+
     today = datetime.date.today()
 
     context = {
         "logo_path": logo_path,
+        "fonts_css_path": fonts_css_path,
         "student_name": student_profile.name,
         "student_age": student_profile.age,
         "batch_name": batch.name,

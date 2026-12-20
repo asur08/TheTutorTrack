@@ -1,8 +1,8 @@
-const CACHE_NAME = 'tutortrack-v1';
+const CACHE_NAME = 'tutortrack-v2';
 const ASSETS_TO_CACHE = [
   '/static/manifest.json',
   'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap'
+  '/static/fonts/inter.css'
 ];
 
 self.addEventListener('install', (event) => {
@@ -48,7 +48,7 @@ self.addEventListener('fetch', (event) => {
         caches.open(CACHE_NAME).then((cache) => {
           // Cache stylesheet, javascript, image and font assets dynamically
           const url = event.request.url;
-          if (url.includes('/static/') || url.includes('fonts.gstatic.com') || url.includes('cdn.jsdelivr.net')) {
+          if (url.includes('/static/') || url.includes('cdn.jsdelivr.net')) {
             cache.put(event.request, responseToCache);
           }
         });
