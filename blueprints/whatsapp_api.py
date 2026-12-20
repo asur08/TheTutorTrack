@@ -479,8 +479,11 @@ def _verify_gupshup_signature(payload_bytes: bytes) -> bool:
     meta_secret = os.environ.get('META_APP_SECRET', '').strip()
 
     if not gupshup_secret and not meta_secret:
-        current_app.logger.warning("Neither GUPSHUP_WEBHOOK_SECRET nor META_APP_SECRET configured; skipping signature verification.")
-        return True
+        # SEC-H6: fail closed. Without a secret anyone could post fake parent messages.
+        if current_app.config.get('TESTING'):
+            return True
+        current_app.logger.error("Neither GUPSHUP_WEBHOOK_SECRET nor META_APP_SECRET configured; rejecting webhook.")
+        return False
 
     received_sig = request.headers.get('x-hub-signature-256', '')
     if not received_sig:
@@ -1467,13 +1470,15 @@ def whatsapp_webhook():
         mode = request.args.get('hub.mode')
         token = request.args.get('hub.verify_token')
         challenge = request.args.get('hub.challenge')
+        # SEC-H6: no built-in default token; it has to come from the server settings.
         expected_token = (
             os.environ.get('VERIFY_TOKEN')
             or os.environ.get('META_VERIFY_TOKEN')
-            or 'tutortrack_meta_webhook_secret_2026'
+            or ''
         )
-        if mode == 'subscribe' and token == expected_token:
-            return challenge or "OK", 200
+        if mode == 'subscribe' and expected_token and token and hmac.compare_digest(token, expected_token):
+            # SEC-L3: echo the challenge as plain text, never as HTML.
+            return (challenge or "OK"), 200, {'Content-Type': 'text/plain; charset=utf-8'}
         return "OK", 200
 
     raw_body = request.get_data()

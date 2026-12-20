@@ -50,3 +50,10 @@ auth_debug.log
 civilclaim/
 tutortrack.db-shm
 tutortrack.db-wal
+
+# SEC-H7: never commit database dumps, local databases or server logs
+Backup/
+*.sql.gz
+*.dump
+*.db
+container-logs-*/

@@ -310,7 +310,8 @@ def upload_logo():
     if file:
         filename = secure_filename(file.filename)
         ext = os.path.splitext(filename)[1].lower()
-        if ext not in ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp']:
+        # SEC-H5: no SVG. An SVG can carry script that runs on our domain.
+        if ext not in ['.png', '.jpg', '.jpeg', '.gif', '.webp']:
             flash('Only image files (PNG, JPG, JPEG, GIF, SVG, WEBP) are allowed.', 'error')
             return redirect(url_for('pages.settings'))
 

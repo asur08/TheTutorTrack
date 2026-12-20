@@ -33,7 +33,9 @@ def test_update_profile_success(client, app):
     data = r.get_json()
     assert data['success'] is True
     assert data['user']['display_name'] == 'Priya Menon'
-    assert data['user']['username'] == 'profile_new@example.com'
+    # SEC-C3: the email only changes after the new address confirms it.
+    assert data['user']['username'] == 'profile_test@example.com'
+    assert 'confirmation link' in data['message']
     assert data['user']['upi_id'] == 'priya@okaxis'
     assert data['user']['phone_number'] == '+919876543211'
     assert data['user']['phone_verified'] is False # should reset verified status on change
@@ -180,3 +182,43 @@ def test_onboarding_modal_fields_update(client, app):
         assert u.has_completed_profile_onboarding is True
         assert u.referred_by == 'WELCOME2027'
         assert u.plan_type == 'pro'
+
+
+def test_email_change_needs_confirmation_link(client, app):
+    """SEC-C3: the new email applies only through the emailed link."""
+    from blueprints.pages import _email_serializer, _EMAIL_CHANGE_SALT
+    with app.app_context():
+        user = application.User(username='confirm_me@example.com',
+                                password_hash=generate_password_hash('Password123!'),
+                                role='teacher', is_verified=True, is_approved=True)
+        application.db.session.add(user)
+        application.db.session.commit()
+        uid = user.id
+        token = _email_serializer().dumps({'uid': uid, 'email': 'new_home@example.com'}, salt=_EMAIL_CHANGE_SALT)
+    with client.session_transaction() as sess:
+        sess['_user_id'] = str(uid)
+    r = client.get(f'/settings/confirm-email/{token}')
+    assert r.status_code == 302
+    with app.app_context():
+        assert application.db.session.get(application.User, uid).username == 'new_home@example.com'
+
+
+def test_email_case_trick_is_blocked(client, app):
+    """SEC-C3: 'ADMIN@x' counts as taken when 'admin@x' exists."""
+    with app.app_context():
+        admin = application.User(username='boss@example.com', password_hash='x', role='admin',
+                                 is_superadmin=True, is_verified=True)
+        user = application.User(username='sneaky@example.com',
+                                password_hash=generate_password_hash('Password123!'),
+                                role='teacher', is_verified=True, is_approved=True)
+        application.db.session.add_all([admin, user])
+        application.db.session.commit()
+        uid = user.id
+    with client.session_transaction() as sess:
+        sess['_user_id'] = str(uid)
+    r = client.post('/settings/update-profile', json={'email': 'BOSS@example.com'})
+    assert r.status_code == 409
+    with app.app_context():
+        u = application.db.session.get(application.User, uid)
+        assert u.username == 'sneaky@example.com'
+        assert not u.is_superadmin

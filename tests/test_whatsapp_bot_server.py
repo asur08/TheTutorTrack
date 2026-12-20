@@ -27,8 +27,9 @@ async def test_root_and_health():
 
 
 @pytest.mark.asyncio
-async def test_meta_webhook_verification_handshake_success():
+async def test_meta_webhook_verification_handshake_success(monkeypatch):
     """Valid hub.mode and hub.verify_token must return the challenge integer/string directly."""
+    monkeypatch.setattr(config, "VERIFY_TOKEN", "test-verify-token")
     challenge = "1158201244"
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         resp = await ac.get(

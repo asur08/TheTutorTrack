@@ -49,6 +49,38 @@ log = logging.getLogger(__name__)
 bp = Blueprint('auth', __name__)
 
 
+# ---------------------------------------------------------------------------
+# SEC-H2 / SEC-M1: per-account failure lockout, stored in the database so it
+# holds across server processes and internet addresses (rate limits alone are
+# per-address and per-process).
+# ---------------------------------------------------------------------------
+_SELF_SERVE_TRIAL_PLANS = frozenset({'starter', 'pro_lite', 'pro', 'pro_whatsapp'})
+
+
+def _recent_failures(action: str, key: str, window_minutes: int) -> int:
+    from app.models import AuditLog
+    since = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) - datetime.timedelta(minutes=window_minutes)
+    return AuditLog.query.filter(
+        AuditLog.action == action,
+        AuditLog.status == 'failed',
+        AuditLog.details == key,
+        AuditLog.timestamp >= since,
+    ).count()
+
+
+def _record_failure(action: str, key: str, user_id=None) -> None:
+    from app.models import AuditLog
+    try:
+        db.session.add(AuditLog(
+            user_id=user_id, action=action, status='failed', details=key,
+            ip_address=(request.remote_addr or '')[:45],
+        ))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+
+
 def is_admin_email(email):
     """Check if an email is in the ADMIN_EMAILS environment variable."""
     if not email:
@@ -448,9 +480,11 @@ def signup():
     expiry = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=10)
 
     # Determine starting plan from URL param (set when coming from pricing page CTA)
-    from app.plan_limits import PLAN_CONFIG, get_ai_credits_for_plan
+    from app.plan_limits import get_ai_credits_for_plan
     requested_plan = request.args.get('plan', 'starter').lower()
-    if requested_plan not in PLAN_CONFIG:
+    # SEC-H3: only the individual tutor plans can be trialled from a link;
+    # paid plans end with the 30-day trial unless paid (see plan_limits).
+    if requested_plan not in _SELF_SERVE_TRIAL_PLANS:
         requested_plan = 'starter'
     initial_plan = requested_plan if role == 'teacher' else 'starter'
     ai_credits = get_ai_credits_for_plan(initial_plan) if role == 'teacher' else 10
@@ -537,6 +571,12 @@ def verify(user_id):
 
     if request.method == 'POST':
         otp_input = request.form.get('otp')
+        # SEC-M1: 5 wrong codes per account per hour, then the code is void.
+        if _recent_failures('email_otp_failed', str(user.id), 60) >= 5:
+            user.otp_code = None
+            safe_commit()
+            flash('Too many wrong codes. Please sign in again to get a new code later.', 'error')
+            return render_template('verify.html', user_id=user_id)
         if (user.otp_code and otp_input
                 and hmac.compare_digest(user.otp_code, otp_input)
                 and user.otp_expiry
@@ -618,12 +658,14 @@ def verify(user_id):
 
             flash('Account verified successfully! You can now log in.', 'success')
             return redirect(url_for('auth.login'))
+        _record_failure('email_otp_failed', str(user.id), user.id)
         flash('Invalid or expired OTP. Please try again.', 'error')
 
     return render_template('verify.html', user_id=user_id)
 
 
 @bp.route('/api/auth/institute/lookup', methods=['GET'])
+@limiter.limit("10 per minute; 100 per hour")  # SEC-C5: stop code guessing
 def api_institute_lookup():
     """Lookup an active institute by join_code for institutional login branding."""
     from app.models import Institute
@@ -974,9 +1016,9 @@ def auth_google_callback():
                 from app import _generate_student_code
                 student_code = _generate_student_code()
 
-            from app.plan_limits import PLAN_CONFIG, get_ai_credits_for_plan
+            from app.plan_limits import get_ai_credits_for_plan
             requested_plan = request.args.get('plan', 'starter').lower()
-            if requested_plan not in PLAN_CONFIG:
+            if requested_plan not in _SELF_SERVE_TRIAL_PLANS:
                 requested_plan = 'starter'
             initial_plan = requested_plan if role == 'teacher' else 'starter'
             ai_credits = get_ai_credits_for_plan(initial_plan) if role == 'teacher' else 10
@@ -1145,6 +1187,12 @@ def api_student_login():
     except ValueError:
         return jsonify({'error': 'Invalid date format. Expected YYYY-MM-DD.'}), 400
 
+    # SEC-H2: lock a parent number after 5 wrong birthdays in an hour, whatever
+    # address the guesses come from.
+    lock_key = cleaned_phone_input[-10:]
+    if _recent_failures('student_login_failed', lock_key, 60) >= 5:
+        return jsonify({'error': 'Too many attempts. Please try again in an hour or ask your teacher for your Family Access Code.'}), 429
+
     # Query student profiles matching DOB
     profiles = StudentProfile.query.filter_by(date_of_birth=dob_date).all()
 
@@ -1157,6 +1205,7 @@ def api_student_login():
                 matching_profiles.append(p)
 
     if not matching_profiles:
+        _record_failure('student_login_failed', lock_key)
         return jsonify({'error': 'No matching student record found.'}), 401
 
     # Twin / Sibling resolution

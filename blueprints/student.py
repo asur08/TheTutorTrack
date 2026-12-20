@@ -717,7 +717,7 @@ def _resolve_portal_student(access_token):
 @bp.route('/portal/p/<access_token>')
 @limiter.limit("30 per minute")
 def public_student_portal(access_token):
-    from app import StudentProfile, ClassSession, Attendance, FeeLedger, Exam, Score
+    from app import ClassSession, Attendance, FeeLedger, Exam, Score
 
     if not access_token:
         abort(404)
@@ -794,7 +794,7 @@ def public_student_portal(access_token):
 @bp.route('/api/portal/parent/<access_token>')
 @limiter.limit("30 per minute")
 def api_portal_parent(access_token):
-    from app import StudentProfile, ClassSession, Attendance, FeeLedger, Exam, Score
+    from app import ClassSession, Attendance, FeeLedger, Exam, Score
 
     if not access_token:
         abort(404)

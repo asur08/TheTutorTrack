@@ -29,8 +29,9 @@ def verify_meta_signature(raw_body: bytes, signature_header: Optional[str]) -> b
     """Validate X-Hub-Signature-256 using META_APP_SECRET."""
     secret = config.META_APP_SECRET
     if not secret or secret in ("your_meta_app_secret_here", "<PASTE_YOUR_APP_SECRET>"):
-        logger.warning("[SECURITY] META_APP_SECRET not configured or using placeholder; bypassing signature verification.")
-        return True
+        # SEC-H6: fail closed instead of accepting unsigned messages.
+        logger.error("[SECURITY] META_APP_SECRET not configured or using placeholder; rejecting webhook.")
+        return False
 
     if not signature_header:
         logger.warning("[SECURITY] Missing X-Hub-Signature-256 header.")
@@ -161,9 +162,9 @@ def meta_webhook_verification(
     When configuring webhook in Meta Developer Portal:
     Meta sends GET /webhook with hub.mode=subscribe, hub.verify_token=<token>, hub.challenge=<challenge>
     """
-    logger.info(f"[HANDSHAKE] hub.mode={hub_mode} | hub.verify_token={hub_verify_token}")
+    logger.info(f"[HANDSHAKE] hub.mode={hub_mode}")
 
-    if hub_mode == "subscribe" and hub_verify_token == config.VERIFY_TOKEN:
+    if hub_mode == "subscribe" and config.VERIFY_TOKEN and hub_verify_token == config.VERIFY_TOKEN:
         logger.info(f"✅ [HANDSHAKE SUCCESS] Valid verify_token. Returning challenge: {hub_challenge}")
         return PlainTextResponse(content=hub_challenge or "", status_code=200)
 

@@ -1,7 +1,6 @@
 """Service to handle Institute operations, teacher memberships, invitations, and join requests."""
 
 import datetime
-import random
 import re
 import secrets
 import string
@@ -16,8 +15,9 @@ def _generate_join_code(institute_name: str) -> str:
     # Extract up to 3 uppercase letters from name
     letters = re.sub(r'[^A-Za-z]', '', institute_name).upper()
     prefix = (letters[:3] if len(letters) >= 3 else letters.ljust(3, 'X'))
+    # SEC-C5: use a cryptographic generator and a longer suffix (36^8 options).
     chars = string.ascii_uppercase + string.digits
-    suffix = ''.join(random.choices(chars, k=4))
+    suffix = ''.join(secrets.choice(chars) for _ in range(8))
     return f"{prefix}-{suffix}"
 
 
@@ -29,7 +29,7 @@ def _unique_join_code(institute_name: str) -> str:
             return code
     # Fallback: fully random 8-char code
     chars = string.ascii_uppercase + string.digits
-    return ''.join(random.choices(chars, k=8))
+    return ''.join(secrets.choice(chars) for _ in range(12))
 
 
 class InstituteService:
@@ -229,45 +229,24 @@ class InstituteService:
 
     @staticmethod
     def accept_join_code(join_code: str, user_id: int) -> tuple[bool, str]:
-        """Validate join code and map the teacher directly to the institute."""
+        """Turn a join code into a join REQUEST that the institute admin approves.
+
+        SEC-C5: join codes are printed on posters and shared in groups, so a code
+        on its own must never grant membership (which gives read/edit access to
+        every student, fee and mark in the institute). Kept under the old name
+        so the login, sign-up and verification flows all go through approval.
+        """
         if not join_code:
             return False, "Join code is required."
-
         user = db.session.get(User, user_id)
         if not user:
             return False, "User not found"
-
         if user.role not in ("teacher", "admin"):
             return False, "Only teachers can join an institute."
-        inst = Institute.query.filter_by(join_code=join_code.strip().upper()).first()
-        if not inst:
-            return False, "No institute found with that code. Check and try again."
-
-        if not inst.is_active:
-            return False, "This institute is no longer active."
-
-        # Already a member?
-        existing = InstituteTeacher.query.filter_by(
-            institute_id=inst.id, user_id=user_id
-        ).first()
-        if existing:
-            return False, "You are already a member of this institute."
-
-        # Create membership
-        membership = InstituteTeacher(
-            institute_id=inst.id,
-            user_id=user_id,
-            role="instructor",
-            is_active=True,
-        )
-        db.session.add(membership)
-
-        # Set user's primary institute if not set
-        if user.primary_institute_id is None:
-            user.primary_institute_id = inst.id
-
-        db.session.commit()
-        return True, f"Successfully joined {inst.name}."
+        ok, msg, _req = InstituteService.create_join_request(join_code, user_id)
+        if ok:
+            return True, "Request sent. The institute admin will review it."
+        return False, msg
 
     @staticmethod
     def remove_teacher(institute_id: int, user_id: int) -> bool:

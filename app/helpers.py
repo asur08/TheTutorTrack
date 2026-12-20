@@ -173,7 +173,6 @@ def public_url(endpoint: str, **values) -> str:
 def send_reset_email(user) -> None:
     """Send a password-reset email with a time-limited token."""
     from itsdangerous import URLSafeTimedSerializer
-    from flask import url_for
 
     ts = URLSafeTimedSerializer(current_app.config.get("TOKEN_SIGNING_KEY", current_app.secret_key))
     token = ts.dumps(user.username, salt="password-reset-salt")
@@ -226,7 +225,7 @@ def calculate_teacher_bill(teacher) -> dict:
     now = datetime.datetime.utcnow()
     billing_month = now.strftime("%B %Y")
 
-    plan_cfg = get_plan_config(teacher)
+    plan_cfg = get_plan_config(teacher, enforce_trial=False)
     plan_name = plan_cfg.get('display_name', 'Starter')
     plan_price = plan_cfg.get('price_inr', 0)
     price_display = plan_cfg.get('price_display', f'₹{plan_price}')

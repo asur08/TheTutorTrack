@@ -33,7 +33,7 @@ WABA_ID = (
 VERIFY_TOKEN = (
     os.getenv("VERIFY_TOKEN")
     or os.getenv("META_VERIFY_TOKEN")
-    or "tutortrack_meta_webhook_secret_2026"
+    or ""  # SEC-H6: no built-in default; set VERIFY_TOKEN on the server
 ).strip()
 
 META_API_VERSION = os.getenv("META_API_VERSION", "v22.0").strip()

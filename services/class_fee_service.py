@@ -9,7 +9,6 @@ import datetime
 import logging
 from typing import Optional, Dict, Any, List, Tuple
 
-from flask import url_for
 from app.extensions import db
 from app.models.course import CourseClass, Batch
 from app.models.student import StudentProfile

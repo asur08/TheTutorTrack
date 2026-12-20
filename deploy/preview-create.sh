@@ -105,8 +105,21 @@ echo "$PORT" > "$PREVIEW_DIR/.port"
 log "Assigned port $PORT."
 
 # ── Environment ───────────────────────────────────────────────────────────
-# Start from main .env (shares DB, API keys, etc.) and override preview vars.
-cp /opt/tutortrack/.env "$PREVIEW_DIR/.env"
+# SEC-H4: previews run unreviewed branch code, so they must NEVER use the live
+# database or live keys. They read a separate /opt/tutortrack/.env.preview
+# (its own DATABASE_URL with test data, Razorpay test keys, no live WhatsApp
+# or mail secrets). Without that file, no preview is started.
+PREVIEW_ENV_SRC="/opt/tutortrack/.env.preview"
+if [ ! -f "$PREVIEW_ENV_SRC" ]; then
+    log "ERROR: $PREVIEW_ENV_SRC not found. Create it with a preview-only DATABASE_URL and test keys."
+    exit 1
+fi
+if grep -qE '^DATABASE_URL=' /opt/tutortrack/.env 2>/dev/null && \
+   [ "$(grep -E '^DATABASE_URL=' /opt/tutortrack/.env)" = "$(grep -E '^DATABASE_URL=' "$PREVIEW_ENV_SRC")" ]; then
+    log "ERROR: .env.preview points at the live database. Refusing to start the preview."
+    exit 1
+fi
+cp "$PREVIEW_ENV_SRC" "$PREVIEW_DIR/.env"
 cat >> "$PREVIEW_DIR/.env" <<ENVEOF
 PORT=$PORT
 IS_PREVIEW=true
@@ -136,7 +149,7 @@ if [ -f "$PREVIEW_DIR/.env" ]; then
 fi
 
 nohup venv/bin/gunicorn \
-    --bind "0.0.0.0:$PORT" \
+    --bind "127.0.0.1:$PORT" \
     --workers 1 \
     --threads 2 \
     --timeout 60 \
