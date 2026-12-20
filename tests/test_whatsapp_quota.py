@@ -145,6 +145,9 @@ def test_payment_verify_whatsapp_topup(client, app, monkeypatch):
     secret = "mock_razorpay_secret_12345"
     monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_mock")
     monkeypatch.setenv("RAZORPAY_KEY_SECRET", secret)
+    # Pin both keys in app config too: CI sets its own RAZORPAY_KEY_ID, and a
+    # key mismatch would swap the mock for a real (offline) Razorpay client.
+    monkeypatch.setitem(app.config, "RAZORPAY_KEY_ID", "rzp_test_mock")
     monkeypatch.setitem(app.config, "RAZORPAY_KEY_SECRET", secret)
 
     with app.app_context():
