@@ -1,4 +1,14 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+
+/* Only scan the files Flask actually serves. Without this, Tailwind v4 scans
+   the whole repo (old front-end projects, docs, screenshots) and ships every
+   class it finds there. */
+@source "../../templates";
+@source "../js";
+@source "../../app";
+@source "../../blueprints";
+@source "../../services";
+@source "../../utils";
 
 @theme {
   /* Mandarin Orange (#FD550A) - Daidai-iro 橙色 */
