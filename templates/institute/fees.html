@@ -72,7 +72,7 @@
             {% for entry in data.entries %}
             <tr class="hover:bg-zinc-50/50 transition-colors">
               <td class="py-3 px-6 font-medium text-zinc-700">
-                {{ entry.student.name if entry.student else 'Unknown Student' }}
+                {{ (entry.student_profile.name if entry.student_profile else (entry.student_user.display_name or entry.student_user.username) if entry.student_user else 'Unknown Student') }}
               </td>
               <td class="py-3 px-6 text-zinc-500">₹{{ "{:,.0f}".format(entry.amount_due) }}</td>
               <td class="py-3 px-6">
@@ -92,6 +92,17 @@
     </div>
     {% endfor %}
   </div>
+  {% if page_count > 1 %}
+  <nav class="flex items-center justify-between mt-6 text-sm" aria-label="Fee months pages">
+    {% if page > 1 %}
+    <a href="{{ url_for('institute.fees', page=page - 1) }}" class="font-semibold text-zinc-700 hover:underline">Newer months</a>
+    {% else %}<span></span>{% endif %}
+    <span class="text-zinc-500">Page {{ page }} of {{ page_count }}</span>
+    {% if page < page_count %}
+    <a href="{{ url_for('institute.fees', page=page + 1) }}" class="font-semibold text-zinc-700 hover:underline">Older months</a>
+    {% else %}<span></span>{% endif %}
+  </nav>
+  {% endif %}
   {% else %}
   <div class="bg-zinc-50 border border-zinc-100 rounded-2xl p-10 text-center">
     <span class="material-symbols-outlined text-zinc-300 text-[48px]">receipt_long</span>
