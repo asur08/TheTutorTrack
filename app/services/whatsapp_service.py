@@ -1591,8 +1591,14 @@ class WhatsAppService:
 
 class ParentConversationStateManager:
     """
-    Thread-safe in-memory conversation state manager with 15-minute TTL keyed by parent wa_id.
+    Conversation state with a 15-minute TTL, keyed by parent wa_id.
     Manages states: IDLE, AWAITING_TEACHER_QUERY, AWAITING_LEAVE_REASON, and active_student_id.
+
+    Stored in the whatsapp_parent_chat_states table, so a parent's next reply
+    finds its place whichever gunicorn worker receives it (audit point 12;
+    before, each of the 3 workers kept its own copy in memory). Writes use
+    their own short transaction, never the request's session. Outside an app
+    context, or if the table is missing, it falls back to memory.
     """
 
     STATE_IDLE = "IDLE"
@@ -1606,23 +1612,76 @@ class ParentConversationStateManager:
 
     def _normalize_key(self, wa_id: str) -> str:
         clean = "".join(filter(str.isdigit, str(wa_id)))
-        return clean or str(wa_id).strip()
+        return (clean or str(wa_id).strip())[:32]
 
+    # ── storage ────────────────────────────────────────────────────────
+    def _table(self):
+        from flask import has_app_context
+        if not has_app_context():
+            return None
+        from app.models.student import WhatsAppParentChatState
+        return WhatsAppParentChatState.__table__
+
+    def _load(self, key: str) -> Optional[dict]:
+        table = self._table()
+        if table is not None:
+            try:
+                from app.extensions import db
+                with db.engine.connect() as conn:
+                    row = conn.execute(table.select().where(table.c.wa_id == key)).mappings().first()
+                return dict(row) if row else None
+            except Exception as e:  # noqa: BLE001
+                logger.warning("Chat state read failed, using memory: %s", e)
+        with self._lock:
+            entry = self._states.get(key)
+            return dict(entry) if entry else None
+
+    def _save(self, key: str, data: dict) -> None:
+        table = self._table()
+        values = {
+            "state": data["state"],
+            "active_student_id": data.get("active_student_id"),
+            "updated_at": data["updated_at"],
+        }
+        if table is not None:
+            try:
+                from app.extensions import db
+                from sqlalchemy.exc import IntegrityError
+                with db.engine.begin() as conn:
+                    updated = conn.execute(
+                        table.update().where(table.c.wa_id == key).values(**values)
+                    ).rowcount
+                    if not updated:
+                        try:
+                            with conn.begin_nested():
+                                conn.execute(table.insert().values(wa_id=key, **values))
+                        except IntegrityError:  # another worker inserted it first
+                            conn.execute(table.update().where(table.c.wa_id == key).values(**values))
+                return
+            except Exception as e:  # noqa: BLE001
+                logger.warning("Chat state write failed, using memory: %s", e)
+        with self._lock:
+            self._states[key] = dict(values)
+
+    def _fresh(self) -> dict:
+        return {"state": self.STATE_IDLE, "active_student_id": None, "updated_at": time.time()}
+
+    # ── public interface (unchanged) ───────────────────────────────────
     def get_session(self, wa_id: str) -> dict:
         key = self._normalize_key(wa_id)
-        with self._lock:
-            session = self._states.get(key)
-            if not session:
-                return {
-                    "state": self.STATE_IDLE,
-                    "active_student_id": None,
-                    "updated_at": time.time(),
-                }
-            if time.time() - session.get("updated_at", 0) > self.ttl_seconds:
-                # Expired: reset state to IDLE while keeping session container
-                session["state"] = self.STATE_IDLE
-                session["updated_at"] = time.time()
-            return dict(session)
+        session = self._load(key)
+        if not session:
+            return self._fresh()
+        if time.time() - (session.get("updated_at") or 0) > self.ttl_seconds:
+            # Expired: reset state to IDLE, keep the chosen student
+            session["state"] = self.STATE_IDLE
+            session["updated_at"] = time.time()
+            self._save(key, session)
+        return {
+            "state": session["state"],
+            "active_student_id": session.get("active_student_id"),
+            "updated_at": session["updated_at"],
+        }
 
     def get_state(self, wa_id: str) -> str:
         return self.get_session(wa_id).get("state", self.STATE_IDLE)
@@ -1632,44 +1691,39 @@ class ParentConversationStateManager:
 
     def set_state(self, wa_id: str, state: str, active_student_id: Optional[int] = None) -> None:
         key = self._normalize_key(wa_id)
-        with self._lock:
-            session = self._states.setdefault(
-                key,
-                {
-                    "state": self.STATE_IDLE,
-                    "active_student_id": None,
-                    "updated_at": time.time(),
-                },
-            )
-            session["state"] = state
-            if active_student_id is not None:
-                session["active_student_id"] = active_student_id
-            session["updated_at"] = time.time()
+        session = self._load(key) or self._fresh()
+        session["state"] = state
+        if active_student_id is not None:
+            session["active_student_id"] = active_student_id
+        session["updated_at"] = time.time()
+        self._save(key, session)
 
     def set_active_student_id(self, wa_id: str, student_id: int) -> None:
         key = self._normalize_key(wa_id)
-        with self._lock:
-            session = self._states.setdefault(
-                key,
-                {
-                    "state": self.STATE_IDLE,
-                    "active_student_id": None,
-                    "updated_at": time.time(),
-                },
-            )
-            session["active_student_id"] = student_id
-            session["updated_at"] = time.time()
+        session = self._load(key) or self._fresh()
+        session["active_student_id"] = student_id
+        session["updated_at"] = time.time()
+        self._save(key, session)
 
     def reset(self, wa_id: str) -> None:
         key = self._normalize_key(wa_id)
-        with self._lock:
-            if key in self._states:
-                self._states[key]["state"] = self.STATE_IDLE
-                self._states[key]["updated_at"] = time.time()
+        session = self._load(key)
+        if session:
+            session["state"] = self.STATE_IDLE
+            session["updated_at"] = time.time()
+            self._save(key, session)
 
     def clear(self) -> None:
         with self._lock:
             self._states.clear()
+        table = self._table()
+        if table is not None:
+            try:
+                from app.extensions import db
+                with db.engine.begin() as conn:
+                    conn.execute(table.delete())
+            except Exception as e:  # noqa: BLE001
+                logger.warning("Chat state clear failed: %s", e)
 
 
 parent_state_manager = ParentConversationStateManager()

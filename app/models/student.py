@@ -261,6 +261,18 @@ class StudentBadge(db.Model):
     badge = db.relationship("Badge", backref="awarded_to", lazy=True)
 
 
+class WhatsAppParentChatState(db.Model):
+    """Where a parent is in the WhatsApp concierge chat. Kept in the database
+    so every gunicorn worker sees the same state (audit point 12)."""
+    __tablename__ = "whatsapp_parent_chat_states"
+
+    wa_id = db.Column(db.String(32), primary_key=True)
+    state = db.Column(db.String(40), nullable=False, default="IDLE")
+    active_student_id = db.Column(db.Integer, nullable=True)
+    # Unix seconds, to keep the 15-minute expiry check simple and timezone-free.
+    updated_at = db.Column(db.Float, nullable=False)
+
+
 class WhatsAppOnboardingState(db.Model):
     __tablename__ = "whatsapp_onboarding_states"
 
