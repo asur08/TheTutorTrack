@@ -64,7 +64,7 @@ jobs:
           rm -f tutortrack.db
           flask db upgrade
           python scripts/seed_dashboard_data.py
-          python scratch/seed_lesson.py
+          python scripts/seed_lesson.py
 
       - name: Cleanup port 5005
         run: lsof -ti:5005 | xargs kill -9 2>/dev/null || fuser -k 5005/tcp 2>/dev/null || true

@@ -59,3 +59,10 @@ Backup/
 *.dump
 *.db
 container-logs-*/
+
+# Local databases, logs and test output (audit point 21)
+*.db
+*.db-journal
+container-logs-*/
+artifacts/
+screenshots/
