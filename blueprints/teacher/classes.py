@@ -25,7 +25,25 @@ def my_classes():
     if current_user.role != 'teacher' or not bool(current_user.is_approved):
         return redirect(url_for('dashboard'))
 
-    courses = DataScopingService.scope_courses(current_user).all()
+    # Load the whole tree the loops below walk in a few queries, instead of
+    # one query per topic, batch, session, exam and score (audit point 3).
+    from sqlalchemy.orm import selectinload
+    from app import ClassSession, Exam
+    courses = (
+        DataScopingService.scope_courses(current_user)
+        .options(
+            selectinload(CourseClass.topics),
+            selectinload(CourseClass.students),
+            selectinload(CourseClass.batches).selectinload(Batch.students),
+            selectinload(CourseClass.batches)
+            .selectinload(Batch.sessions)
+            .selectinload(ClassSession.attendance),
+            selectinload(CourseClass.batches)
+            .selectinload(Batch.exams)
+            .selectinload(Exam.scores),
+        )
+        .all()
+    )
 
     from collections import defaultdict
     grouped_classes = defaultdict(list)
@@ -262,6 +280,8 @@ def view_course(course_id):
     covered_topics = [t for t in topics if t.is_completed]
 
     class_average = 0.0
+    # One query for every student's scores (was ~7 per student).
+    StudentProfile.preload_scores(students)
     students_with_records = [s for s in students if len(s.test_records) > 0]
 
     top_performers = []
@@ -490,11 +510,16 @@ def raise_classroom_fees(course_id):
         month_year=month_year or None,
         amount_override=amount_override,
         send_whatsapp=True,
+        send_in_background=True,
     )
 
+    if result.get('notified_count') is None:
+        sent_msg = f"Sending {result['queued_count']} WhatsApp payment link(s) to parents now."
+    else:
+        sent_msg = f"Dispatched {result['notified_count']} WhatsApp payment link(s) to parents."
     flash(
         f"Generated fee request for {result['created_count']} student(s) for {result['month_year']}. "
-        f"Dispatched {result['notified_count']} WhatsApp payment link(s) to parents.",
+        + sent_msg,
         "success"
     )
     return redirect(url_for('teacher.view_course', course_id=course_id, fee_month=result['month_year'], tab='fees'))

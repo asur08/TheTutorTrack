@@ -21,12 +21,22 @@ from services.report_pdf import generate_monthly_report_pdf
 logger = logging.getLogger(__name__)
 
 
-def dispatch_monthly_reports_for(teacher, selected_students=None):
+# Requests are killed by gunicorn after 45 s (gunicorn_config.py). A report
+# run inside a request must stop well before that, and one Gemini call can
+# take a while, so the default budget is 30 s (audit point 4).
+DEFAULT_REQUEST_BUDGET_SECONDS = 30
+# Runs started from the teacher's button go to the background, where there is
+# no request limit; this only stops a runaway loop.
+BACKGROUND_BUDGET_SECONDS = 30 * 60
+
+
+def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds=None):
     """Generate + email monthly reports for a teacher's students.
 
     Returns {'dispatched': int, 'remaining': [{'id','name'},...]} and
-    {'error': 'no_students'} when the roster is empty. Stops at the
-    REPORT_DISPATCH_BUDGET_SECONDS time budget (default 90s).
+    {'error': 'no_students'} when the roster is empty. Stops at
+    ``budget_seconds`` (default: REPORT_DISPATCH_BUDGET_SECONDS env, else
+    30 s) and lists who is left so the caller can continue.
     """
     courses = DataScopingService.scope_courses(teacher).all()
 
@@ -59,11 +69,12 @@ def dispatch_monthly_reports_for(teacher, selected_students=None):
         students = [s for s in students if s.id in selected_ids]
 
     # C8: each student costs one Gemini call + WeasyPrint PDF + SMTP send.
-    # Stop before gunicorn's 120s timeout kills the worker mid-loop and
-    # report who is left so the client can re-dispatch the remainder.
-    # Long term this belongs in the existing n8n pipeline (n8n_internal).
+    # Stop before gunicorn's 45 s timeout kills the worker mid-loop and
+    # report who is left so the caller can re-dispatch the remainder.
     import time as _time
-    budget_seconds = int(os.environ.get('REPORT_DISPATCH_BUDGET_SECONDS', '90'))
+    if budget_seconds is None:
+        budget_seconds = int(os.environ.get(
+            'REPORT_DISPATCH_BUDGET_SECONDS', str(DEFAULT_REQUEST_BUDGET_SECONDS)))
     started_at = _time.monotonic()
 
     dispatched = 0
@@ -125,7 +136,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None):
             f"in recent quiz topics.{remark_str}"
         )
         try:
-            ai_narrative = call_gemini(teacher, prompt, default_model='gemini-1.5-flash')
+            ai_narrative = call_gemini(teacher, prompt)
         except AIUnavailableError:
             pass
         except Exception as e:
@@ -264,3 +275,21 @@ def dispatch_monthly_reports_for(teacher, selected_students=None):
 
 
     return {'dispatched': dispatched, 'remaining': remaining}
+
+
+def dispatch_monthly_reports_in_background(teacher_id, selected_students=None):
+    """Background entry point for the teacher's "send monthly reports"
+    button. Takes an id because it runs outside the request."""
+    from app import User
+
+    teacher = db.session.get(User, teacher_id)
+    if teacher is None:
+        return None
+    result = dispatch_monthly_reports_for(
+        teacher, selected_students, budget_seconds=BACKGROUND_BUDGET_SECONDS
+    )
+    logger.info(
+        "Background monthly reports for teacher %s: %s dispatched, %s left",
+        teacher_id, result.get("dispatched"), len(result.get("remaining") or []),
+    )
+    return result

@@ -13,7 +13,6 @@ exclude = [
     "dist",
     "playwright-report",
     "test-results",
-    "fastapi-archive",
 ]
 
 [lint]

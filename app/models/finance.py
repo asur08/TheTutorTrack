@@ -28,6 +28,12 @@ class FeeLedger(db.Model):
     institute_id = db.Column(
         db.Integer, db.ForeignKey("institutes.id", ondelete="SET NULL"), nullable=True
     )
+    # Overdue reminders go out on days 3, 7 and 14 after due_date, then stop
+    # (services/fee_reminder_schedule.py, audit point 6). Old rows without a
+    # due date count from created_at.
+    due_date = db.Column(db.Date, nullable=True, default=lambda: datetime.date.today())
+    reminder_count = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    last_reminded_at = db.Column(db.DateTime, nullable=True)
 
     __table_args__ = (
         db.Index("idx_fee_student", "student_id"),

@@ -75,7 +75,7 @@ def init_gemini_client(app) -> None:
     extensions.gemini_client = genai.Client(api_key=gemini_key)
 
 
-def gemini_generate(contents, *, model: str = "gemini-3.0-flash", **kwargs):
+def gemini_generate(contents, *, model: str | None = None, **kwargs):
     """Legacy direct-call shim: prompt cap + safety settings, then generate.
 
     New code should use services.ai_service.call_gemini (credits, retries,
@@ -84,6 +84,9 @@ def gemini_generate(contents, *, model: str = "gemini-3.0-flash", **kwargs):
     from app.extensions import gemini_client
     if not gemini_client:
         raise RuntimeError("Gemini client not configured (missing GEMINI_API_KEY)")
+    if not model:
+        from app.config import GEMINI_MODEL
+        model = GEMINI_MODEL
     check_prompt_size(contents)
     kwargs['config'] = apply_safety_settings(kwargs.get('config'))
     return gemini_client.models.generate_content(

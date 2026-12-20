@@ -174,9 +174,17 @@
                     </div>
                     {% if item.child.has_deep_insight %}
                     <div class="bg-white/5 border border-white/10 rounded-xl p-6">
+                        {% if item.ai_insight %}
                         <div class="text-zinc-300 font-medium leading-relaxed max-w-4xl text-sm italic border-l-2 border-cta pl-4">
                             "{{ item.ai_insight }}"
                         </div>
+                        {% else %}
+                        <div class="text-zinc-400 font-medium leading-relaxed max-w-4xl text-sm italic border-l-2 border-cta pl-4"
+                             data-insight-url="{{ url_for('parent.child_insight', student_id=item.child.id) }}"
+                             aria-live="polite">
+                            Preparing {{ item.child.name }}'s summary…
+                        </div>
+                        {% endif %}
                     </div>
                     {% else %}
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-8 py-2 bg-white/5 border border-white/10 rounded-xl p-6">
@@ -380,6 +388,26 @@
   });
 </script>
 {% endif %}
+
+<script nonce="{{ csp_nonce() }}">
+  document.addEventListener('DOMContentLoaded', () => {
+    // Fill in AI summaries after the page has drawn.
+    document.querySelectorAll('[data-insight-url]').forEach(async (el) => {
+      try {
+        const res = await fetch(el.dataset.insightUrl, { headers: { 'Accept': 'application/json' } });
+        const data = await res.json();
+        if (res.ok && data.insight) {
+          el.textContent = '"' + data.insight + '"';
+          el.classList.replace('text-zinc-400', 'text-zinc-300');
+        } else {
+          el.textContent = 'The summary is not available right now. Please try again later.';
+        }
+      } catch (err) {
+        el.textContent = 'The summary is not available right now. Please try again later.';
+      }
+    });
+  });
+</script>
 
 {% endblock %}
 

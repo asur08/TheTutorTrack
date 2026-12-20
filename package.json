@@ -12,8 +12,8 @@
     "test:sentinel:ui": "playwright test tests/sentinel- --ui",
     "test:visual": "playwright test tests/visual-regression.spec.ts",
     "audit:lighthouse": "bash scripts/lighthouse_audit.sh",
-    "build:css": "npx tailwindcss -i ./static/css/input.css -o ./static/css/main.css --content './templates/**/*.html' --content './DesignArena/src/**/*.tsx'",
-    "watch:css": "npx tailwindcss -i ./static/css/input.css -o ./static/css/main.css --content './templates/**/*.html' --content './DesignArena/src/**/*.tsx' --watch"
+    "build:css": "npx tailwindcss -i ./static/css/input.css -o ./static/css/main.css --minify",
+    "watch:css": "npx tailwindcss -i ./static/css/input.css -o ./static/css/main.css --watch"
   },
   "repository": {
     "type": "git",

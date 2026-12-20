@@ -4,7 +4,7 @@ from flask import render_template
 from flask_login import login_required, current_user
 
 from app.extensions import db
-from app.models import Institute, InstituteTeacher, StudentProfile, Attendance, FeeLedger, CourseClass
+from app.models import Institute, InstituteTeacher, StudentProfile, Attendance, FeeLedger, CourseClass, Batch
 from app.decorators import institute_admin_required
 from . import bp
 
@@ -23,23 +23,24 @@ def dashboard():
     student_count = StudentProfile.query.filter_by(institute_id=inst_id).count()
 
     # 3. Attendance %
-    attendance_records = Attendance.query.filter_by(institute_id=inst_id).all()
-    total_att = len(attendance_records)
-    present_att = sum(1 for a in attendance_records if a.is_present)
+    # Counted by the database, not by loading every row (audit point 14).
+    total_att, present_att = db.session.query(
+        db.func.count(Attendance.id),
+        db.func.count(Attendance.id).filter(Attendance.is_present.is_(True)),
+    ).filter(Attendance.institute_id == inst_id).one()
     attendance_pct = round((present_att / total_att) * 100) if total_att > 0 else 0
 
     # 4. Fee Collection Metrics
-    paid_fees = db.session.query(db.func.sum(FeeLedger.amount_due)).filter_by(
-        institute_id=inst_id, status='confirmed'
-    ).scalar() or 0
-
-    unpaid_fees = db.session.query(db.func.sum(FeeLedger.amount_due)).filter_by(
-        institute_id=inst_id, status='unpaid'
-    ).scalar() or 0
-
-    awaiting_verification = db.session.query(db.func.sum(FeeLedger.amount_due)).filter_by(
-        institute_id=inst_id, status='claimed_paid'
-    ).scalar() or 0
+    fee_sums = dict(
+        db.session.query(FeeLedger.status, db.func.sum(FeeLedger.amount_due))
+        .filter(FeeLedger.institute_id == inst_id,
+                FeeLedger.status.in_(('confirmed', 'unpaid', 'claimed_paid')))
+        .group_by(FeeLedger.status)
+        .all()
+    )
+    paid_fees = fee_sums.get('confirmed') or 0
+    unpaid_fees = fee_sums.get('unpaid') or 0
+    awaiting_verification = fee_sums.get('claimed_paid') or 0
 
     total_fees = paid_fees + unpaid_fees + awaiting_verification
     collection_pct = round((paid_fees / total_fees) * 100) if total_fees > 0 else 0
@@ -57,14 +58,31 @@ def dashboard():
 
     # Fetch recent activities or basic breakdown across courses
     courses = CourseClass.query.filter_by(institute_id=inst_id).all()
-    course_stats = []
-    for c in courses:
-        s_count = StudentProfile.query.filter(StudentProfile.batch_id.in_([b.id for b in c.batches])).count() if c.batches else 0
-        course_stats.append({
+    course_ids = [c.id for c in courses]
+    students_by_course = {}
+    batches_by_course = {}
+    if course_ids:
+        students_by_course = dict(
+            db.session.query(Batch.course_class_id, db.func.count(StudentProfile.id))
+            .join(StudentProfile, StudentProfile.batch_id == Batch.id)
+            .filter(Batch.course_class_id.in_(course_ids))
+            .group_by(Batch.course_class_id)
+            .all()
+        )
+        batches_by_course = dict(
+            db.session.query(Batch.course_class_id, db.func.count(Batch.id))
+            .filter(Batch.course_class_id.in_(course_ids))
+            .group_by(Batch.course_class_id)
+            .all()
+        )
+    course_stats = [
+        {
             'course': c,
-            'student_count': s_count,
-            'batches_count': len(c.batches)
-        })
+            'student_count': students_by_course.get(c.id, 0),
+            'batches_count': batches_by_course.get(c.id, 0),
+        }
+        for c in courses
+    ]
 
     return render_template(
         'institute/dashboard.html',

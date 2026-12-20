@@ -81,6 +81,88 @@ def _record_failure(action: str, key: str, user_id=None) -> None:
 
 
 
+# ---------------------------------------------------------------------------
+# One way to finish a login (audit point 13)
+# ---------------------------------------------------------------------------
+# Password, Google, student-code and parent-code logins each had their own
+# copy of these steps, and the copies had drifted: Google skipped the
+# institute redirect and the active persona, password login skipped the
+# minor-consent check, and every teacher login sent a paid WhatsApp welcome.
+
+def _start_session(user, extra=None):
+    """Fresh session (no fixation), log in, set the active persona."""
+    session.clear()
+    login_user(user)
+    session['active_persona'] = 'teacher' if user.role in ('teacher', 'admin') else user.role
+    for key, value in (extra or {}).items():
+        session[key] = value
+
+
+def _accept_join_code_on_login(user, join_code):
+    if not join_code or user.role not in ('teacher', 'admin'):
+        return
+    try:
+        from app.services import InstituteService
+        accepted, join_msg = InstituteService.accept_join_code(join_code, user.id)
+        flash(f'Successfully joined institute! {join_msg}' if accepted else f'Note: {join_msg}',
+              'success' if accepted else 'info')
+    except Exception as jc_err:  # noqa: BLE001
+        log.warning("join_code accept during login failed: %s", jc_err)
+
+
+def _send_teacher_welcome_once(user):
+    """WhatsApp welcome on a teacher's first login only (it was every login,
+    and each template message costs money)."""
+    if user.role not in ('teacher', 'admin') or not user.phone_number:
+        return
+    meta = user.app_metadata or {}
+    if meta.get('welcome_whatsapp_sent'):
+        return
+    try:
+        from app.services.whatsapp_service import whatsapp_service
+        clean_phone = whatsapp_service.clean_phone(user.phone_number)
+        if whatsapp_service.send_teacher_welcome(clean_phone, user.display_name or "Educator"):
+            meta['welcome_whatsapp_sent'] = True
+            user.app_metadata = meta
+            safe_commit()
+    except Exception as wa_err:  # noqa: BLE001
+        log.warning("Teacher login WhatsApp notification: %s", wa_err)
+
+
+def _login_destination(user, next_url=None, login_type=None):
+    """Where a freshly logged-in user goes, the same for every login type."""
+    from app import is_safe_url
+
+    if user.role == 'student':
+        needs_age_gate = not getattr(user, 'has_completed_profile_onboarding', False)
+        needs_minor_consent = (
+            getattr(user, 'age', None) is not None
+            and user.age < 18
+            and not getattr(user, 'consent_granted', False)
+        )
+        if needs_age_gate or needs_minor_consent:
+            return url_for('auth.student_onboarding')
+
+    if next_url and is_safe_url(next_url):
+        return next_url
+
+    if user.role == 'student':
+        return url_for('student.student_dashboard')
+    if user.role == 'parent':
+        return url_for('parent.parent_dashboard')
+
+    if login_type == 'institute' or user.institute_admin_of is not None:
+        if user.role not in ('teacher', 'admin'):
+            flash('Only teachers or administrators can manage an institute.', 'error')
+            return url_for('auth.login', tab='institute')
+        if user.institute_admin_of is not None:
+            return url_for('institute.dashboard')
+        flash("Welcome! Let's get started by setting up your Institute.", 'success')
+        return url_for('institute.create')
+
+    return url_for('dashboard')
+
+
 def is_admin_email(email):
     """Check if an email is in the ADMIN_EMAILS environment variable."""
     if not email:
@@ -708,7 +790,7 @@ def api_institute_lookup():
 @limiter.limit("10 per minute")
 def login():
     """Email/password, institute, and student-PIN login. Rate-limits attached at registration."""
-    from app import User, StudentProfile, is_safe_url
+    from app import User, StudentProfile
 
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
@@ -733,8 +815,6 @@ def login():
         sp = StudentProfile.query.filter_by(family_access_code=family_code).first()
         if sp and sp.account_status == 'active' and sp.check_pin(pin):
             session.clear()
-            session['student_profile_id'] = sp.id
-            session['student_profile_name'] = sp.name
 
             # Ensure dynamic student user is loaded or initialized so @login_required routes pass
             student_username = f"student_{sp.id}@thetutortrack.com"
@@ -761,7 +841,10 @@ def login():
                 if sp.student_user_id != student_user.id:
                     sp.student_user_id = student_user.id
                     safe_commit()
-                login_user(student_user)
+                _start_session(student_user, {
+                    'student_profile_id': sp.id,
+                    'student_profile_name': sp.name,
+                })
             return redirect(url_for('student.student_home'))
         flash('Invalid family code or PIN.', 'error')
         return redirect(url_for('auth.login'))
@@ -841,19 +924,11 @@ def login():
         # set their username to an ADMIN_EMAILS address become superadmin.
         # Admins are granted once, at verified sign-up, or by hand in the database.
 
-        login_user(user)
-        session['active_persona'] = 'teacher' if user.role in ('teacher', 'admin') else user.role
+        _start_session(user)
 
         # If join code is provided during login, attach teacher to the institute
         join_code = request.form.get('join_code', '').strip().upper() or request.args.get('join_code', '').strip().upper()
-        if join_code and user.role in ('teacher', 'admin'):
-            try:
-                from app.services import InstituteService
-                accepted, join_msg = InstituteService.accept_join_code(join_code, user.id)
-                if accepted:
-                    flash(f'Successfully joined institute! {join_msg}', 'success')
-            except Exception as jc_err:
-                log.warning("join_code accept during login failed: %s", jc_err)
+        _accept_join_code_on_login(user, join_code)
 
         # Update teacher profile details (Name, UPI ID) if provided during login
         if user.role in ('teacher', 'admin'):
@@ -885,42 +960,13 @@ def login():
             except Exception as ref_err:
                 log.warning("referral_code accept during login failed: %s", ref_err)
 
-        # Automated WhatsApp notification on teacher login
-        if user.role in ('teacher', 'admin') and user.phone_number:
-            try:
-                from app.services.whatsapp_service import whatsapp_service
-                clean_phone = whatsapp_service.clean_phone(user.phone_number)
-                teacher_name = user.display_name or "Educator"
-                whatsapp_service.send_teacher_welcome(clean_phone, teacher_name)
-            except Exception as wa_err:
-                log.warning("Teacher login WhatsApp notification: %s", wa_err)
+        _send_teacher_welcome_once(user)
     except Exception as e:
         log.error(f"Login session creation failed for user {user.id}: {e}")
         flash('Login failed due to a server error. Please try again.', 'error')
         return redirect(url_for('auth.login'))
 
-    # Redirect to 'next' if safe, else role-based dashboard
-    if next_url and is_safe_url(next_url):
-        return redirect(next_url)
-
-    if user.role == 'student':
-        return redirect(url_for('student.student_dashboard'))
-    if user.role == 'parent':
-        return redirect(url_for('parent.parent_dashboard'))
-
-    # Redirect to institute dashboard if login type is institute or user administers an institute
-    if login_type == 'institute' or user.institute_admin_of is not None:
-        if user.role not in ('teacher', 'admin'):
-            flash('Only teachers or administrators can manage an institute.', 'error')
-            return redirect(url_for('auth.login', tab='institute'))
-
-        if user.institute_admin_of is not None:
-            return redirect(url_for('institute.dashboard'))
-        else:
-            flash("Welcome! Let's get started by setting up your Institute.", 'success')
-            return redirect(url_for('institute.create'))
-
-    return redirect(url_for('dashboard'))
+    return redirect(_login_destination(user, next_url, login_type))
 
 
 @bp.route('/switch-persona/<to>')
@@ -981,7 +1027,7 @@ def auth_google():
 
 @bp.route('/auth/google/callback')
 def auth_google_callback():
-    from app import db, google_oauth, User, is_safe_url
+    from app import db, google_oauth, User
 
     if request.args.get('error'):
         error_name = request.args.get('error')
@@ -1120,8 +1166,7 @@ def auth_google_callback():
 
         join_code = session.pop('oauth_join_code', None)
         next_url = session.pop('oauth_next', None)
-        session.clear()
-        login_user(user)
+        _start_session(user)
         if is_new_oauth_user and user.role != 'student':
             queue_analytics_event(
                 "signup_completed",
@@ -1131,34 +1176,9 @@ def auth_google_callback():
                     "method": "google_oauth",
                 },
             )
-
-        if join_code and user.role == 'teacher':
-            from app.services import InstituteService
-            accepted, join_msg = InstituteService.accept_join_code(join_code, user.id)
-            if accepted:
-                flash(f'Successfully joined institute! {join_msg}', 'success')
-            else:
-                flash(f'Note: {join_msg}', 'info')
-
-        if user.role == 'student':
-            needs_age_gate = not getattr(user, 'has_completed_profile_onboarding', False)
-            needs_minor_consent = (
-                getattr(user, 'age', None) is not None
-                and user.age < 18
-                and not getattr(user, 'consent_granted', False)
-            )
-            if needs_age_gate or needs_minor_consent:
-                return redirect(url_for('auth.student_onboarding'))
-            if next_url and is_safe_url(next_url):
-                return redirect(next_url)
-            return redirect(url_for('student.student_dashboard'))
-
-        if next_url and is_safe_url(next_url):
-            return redirect(next_url)
-
-        if user.role == 'parent':
-            return redirect(url_for('parent.parent_dashboard'))
-        return redirect(url_for('dashboard'))
+        _accept_join_code_on_login(user, join_code)
+        _send_teacher_welcome_once(user)
+        return redirect(_login_destination(user, next_url))
     except MismatchingStateError as e:
         log.warning(f"Google OAuth session state mismatch or expired: {e}")
         flash('Google sign-in session expired or was interrupted. Please try again.', 'warning')
@@ -1293,10 +1313,10 @@ def api_student_login():
     token = jwt.encode(payload, secret_key, algorithm='HS256')
 
     # Automatically set session cookie and standard Flask session values
-    session.clear()
-    session['student_profile_id'] = selected_profile.id
-    session['student_profile_name'] = selected_profile.name
-    login_user(student_user)
+    _start_session(student_user, {
+        'student_profile_id': selected_profile.id,
+        'student_profile_name': selected_profile.name,
+    })
 
     return jsonify({
         'success': True,
@@ -1532,7 +1552,7 @@ def api_parent_request_otp():
     # Case 1: Family Access Code provided -> Direct Web Authentication allowed
     if is_code_login:
         try:
-            login_user(parent_user)
+            _start_session(parent_user)
         except Exception as e:
             log.warning(f"Parent session login error: {e}")
 

@@ -306,8 +306,10 @@ def _generate_student_code() -> str:
 # ---------------------------------------------------------------------------
 
 def get_ai_service_config(user) -> tuple[str, float]:
-    """Return ``(model_name, temperature)`` based on user tier."""
-    return "gemini-2.5-flash", 0.4
+    """Return ``(model_name, temperature)``. The model comes from the single
+    GEMINI_MODEL setting (app/config.py)."""
+    from app.config import GEMINI_MODEL
+    return GEMINI_MODEL, 0.4
 
 
 # ---------------------------------------------------------------------------

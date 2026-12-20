@@ -4,4 +4,11 @@
 # Pulls in runtime deps too, so a fresh venv can run the full pytest suite
 # (system-python runs fail on pypdf/weasyprint — always use the venv).
 -r requirements.txt
-ruff>=0.4.0
+# Test tools (kept off the live server, audit point 7)
+pytest==9.2.0
+pytest-flask==1.3.0
+schemathesis==4.36.4
+pytest-asyncio==1.5.0
+# Only used by the old whatsapp_bot/ FastAPI service and its tests
+fastapi==0.168.3
+ruff==0.17.8

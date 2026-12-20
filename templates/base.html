@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..700,0..1,-50..200" />
 <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
-<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js" defer></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
 <link rel="icon" href="/static/favicon.ico" sizes="any"/>
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/icon-32x32.png') }}"/>
@@ -26,42 +26,46 @@
 
 {% set _is_student_session = current_user.is_authenticated and current_user.role == 'student' %}
 {% if not _is_student_session %}
-<script src="https://browser.sentry-cdn.com/8.54.0/bundle.tracing.replay.min.js" crossorigin="anonymous"></script>
+{# Third-party scripts load with defer so the page draws first (audit point 15).
+   Deferred scripts run before DOMContentLoaded, so Sentry.init waits for it. #}
+<script src="https://browser.sentry-cdn.com/8.54.0/bundle.tracing.replay.min.js" crossorigin="anonymous" defer></script>
 <script nonce="{{ csp_nonce() }}">
   // Sentry — "Eye in the Sky" error monitoring
   // DSN is injected from Flask config (SENTRY_DSN env var).
   // If not set, Sentry is disabled silently (no error thrown).
   var _sentryDsn = "{{ config.get('SENTRY_DSN', '') }}";
-  if (_sentryDsn) {
+  if (_sentryDsn) document.addEventListener('DOMContentLoaded', function () {
+    if (!window.Sentry) return;
     Sentry.init({
       dsn: _sentryDsn,
       integrations: [
         Sentry.browserTracingIntegration(),
         Sentry.replayIntegration(),
       ],
-      // Performance Monitoring — sample 100% in dev, tune down in prod
-      tracesSampleRate: 1.0,
+      // Performance Monitoring — 10% of page loads is plenty to spot slow pages
+      tracesSampleRate: 0.1,
       // Session Replay: record 10% of sessions, 100% on error
       replaysSessionSampleRate: 0.1,
       replaysOnErrorSampleRate: 1.0,
     });
-  }
+  });
 {% else %}
 {# Sentry Session Replay and PostHog tracking disabled for student accounts (DPDP Act 2023 Sec 9 compliance) #}
-<script src="https://browser.sentry-cdn.com/8.54.0/bundle.tracing.min.js" crossorigin="anonymous"></script>
+<script src="https://browser.sentry-cdn.com/8.54.0/bundle.tracing.min.js" crossorigin="anonymous" defer></script>
 <script nonce="{{ csp_nonce() }}">
   var _sentryDsn = "{{ config.get('SENTRY_DSN', '') }}";
-  if (_sentryDsn) {
+  if (_sentryDsn) document.addEventListener('DOMContentLoaded', function () {
+    if (!window.Sentry) return;
     Sentry.init({
       dsn: _sentryDsn,
       integrations: [
         Sentry.browserTracingIntegration(),
       ],
-      tracesSampleRate: 0.2,
+      tracesSampleRate: 0.1,
       replaysSessionSampleRate: 0,
       replaysOnErrorSampleRate: 0,
     });
-  }
+  });
 {% endif %}
 
   // Fallback global error handler (catches errors before Sentry loads)
@@ -1096,6 +1100,11 @@
   }
 
   window.showToast = function(message, type = 'success') {
+    if (typeof Toastify === 'undefined') {
+      // Toastify loads with defer; show the message once it has arrived.
+      window.addEventListener('load', function () { window.showToast(message, type); }, { once: true });
+      return;
+    }
     Toastify({
       text: message,
       duration: 3000,
@@ -2269,7 +2278,7 @@
 </script>
 
 <!-- Build with Omar: Tactile Win Micro-Interactions Engine -->
-<script src="{{ url_for('static', filename='js/win_effects.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/win_effects.js') }}?v={{ asset_version }}" defer></script>
 
 </body>
 </html>

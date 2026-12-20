@@ -564,7 +564,33 @@ def dispatch_monthly_reports():
         # CourseClass.user_id is VARCHAR(36); User.id is INTEGER. Without
         # the cast Postgres throws: operator does not exist: character
         # varying = integer.
-        from services.report_dispatch import dispatch_monthly_reports_for
+        from services.report_dispatch import (
+            dispatch_monthly_reports_for, dispatch_monthly_reports_in_background,
+        )
+        from app.services.background import run_in_background, runs_inline
+
+        # Reports take one AI call, one PDF and one send per student, far
+        # longer than a request may run. Outside tests they go out in the
+        # background and the teacher gets an answer at once (audit point 4).
+        if not runs_inline():
+            if selected_students is not None:
+                # Bad input fails here, not later in the background.
+                selected_students = [
+                    {"id": int(st["id"]), "remark": st.get("remark")} for st in selected_students
+                ]
+            has_students = any(
+                c.students or any(b.students for b in c.batches)
+                for c in DataScopingService.scope_courses(current_user).all()
+            )
+            if not has_students:
+                return jsonify({"success": False, "message": "Add a student to dispatch their monthly report"}), 400
+            run_in_background(dispatch_monthly_reports_in_background, current_user.id, selected_students)
+            return jsonify({
+                "success": True,
+                "queued": True,
+                "message": "Monthly reports are being prepared and sent. Parents will receive them over the next few minutes.",
+            }), 202
+
         result = dispatch_monthly_reports_for(current_user, selected_students)
         if result.get('error') == 'no_students':
             return jsonify({"success": False, "message": "Add a student to dispatch their monthly report"}), 400

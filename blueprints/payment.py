@@ -306,6 +306,8 @@ def fulfill_order(order_id, payment_id):
         buyer.account_status = 'active'
         days = 365 if billing_cycle == 'annual' else 30
         buyer.trial_ends_at = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=days)
+        from services.plan_expiry import record_paid_period
+        record_paid_period(buyer, days=days)
         _record_fulfilled(order_id, buyer.id)
         if safe_commit():
             logger.info("Activated plan %s for user %s via Razorpay order %s", target_plan, buyer.id, order_id)
@@ -625,8 +627,10 @@ def verify_subscription():
         if subscription['status'] in ('authenticated', 'active'):
             plan_type = subscription.get('notes', {}).get('plan_type', 'pro')
             from app.plan_limits import activate_plan
+            from services.plan_expiry import record_paid_period
             activate_plan(current_user, plan_type)
             current_user.account_status = 'active'
+            record_paid_period(current_user, current_end=subscription.get('current_end'))
             if not safe_commit():
                 return jsonify({"status": "error", "message": "Failed to activate subscription."}), 500
 
@@ -672,7 +676,9 @@ def razorpay_webhook():
 
     Configure in Razorpay Dashboard → Webhooks:
       URL: https://thetutortrack.com/payment/razorpay-webhook
-      Events: payment.captured, order.paid
+      Events: payment.captured, order.paid, subscription.activated,
+              subscription.charged, subscription.cancelled,
+              subscription.halted, subscription.completed
       Secret: set RAZORPAY_WEBHOOK_SECRET in .env to the same value
     """
     payload_body = request.get_data()
@@ -697,8 +703,10 @@ def razorpay_webhook():
                 user = db.session.get(User, int(user_id))
                 if user:
                     from app.plan_limits import activate_plan
+                    from services.plan_expiry import record_paid_period
                     activate_plan(user, plan_type)
                     user.account_status = 'active'
+                    record_paid_period(user, current_end=sub_entity.get("current_end"))
                     if safe_commit():
                         logger.info(
                             "Razorpay webhook: activated subscription %s for user %s (plan=%s)",
@@ -720,6 +728,22 @@ def razorpay_webhook():
                         )
                     else:
                         logger.error("Razorpay webhook: DB commit failed for user subscription %s", user_id)
+            return jsonify({"status": "ok"}), 200
+
+        # Subscription stopped (audit point 10): the plan runs to the end of
+        # the period already paid for; the nightly plan-expiry job then moves
+        # the account to Starter.
+        if event_type in ("subscription.cancelled", "subscription.halted", "subscription.completed"):
+            sub_entity = event.get("payload", {}).get("subscription", {}).get("entity", {})
+            user_id = (sub_entity.get("notes") or {}).get("user_id")
+            if user_id:
+                user = db.session.get(User, int(user_id))
+                if user:
+                    from services.plan_expiry import record_lapse
+                    record_lapse(user, current_end=sub_entity.get("current_end"))
+                    if safe_commit():
+                        logger.info("Razorpay webhook: %s for user %s; paid until %s",
+                                    event_type, user_id, user.paid_until)
             return jsonify({"status": "ok"}), 200
 
         if event_type not in ("payment.captured", "order.paid"):

@@ -17,17 +17,17 @@ def analytics():
     institute = db.session.get(Institute, inst_id)
 
     # 1. Average test performance (aggregate scores)
-    scores = Score.query.filter_by(institute_id=inst_id).all()
-    avg_score_pct = 0
-    total_scores_count = len(scores)
-
-    if total_scores_count > 0:
-        total_pct = 0
-        for s in scores:
-            exam = db.session.get(Exam, s.exam_id)
-            if exam and exam.total_marks > 0:
-                total_pct += (s.marks_obtained / exam.total_marks) * 100
-        avg_score_pct = round(total_pct / total_scores_count)
+    # Summed by the database instead of loading every score and its exam
+    # one by one (audit point 14).
+    total_scores_count = db.session.query(db.func.count(Score.id)).filter(
+        Score.institute_id == inst_id
+    ).scalar() or 0
+    total_pct = db.session.query(
+        db.func.sum(Score.marks_obtained * 100.0 / Exam.total_marks)
+    ).select_from(Score).join(Exam, Score.exam_id == Exam.id).filter(
+        Score.institute_id == inst_id, Exam.total_marks > 0
+    ).scalar() or 0
+    avg_score_pct = round(total_pct / total_scores_count) if total_scores_count > 0 else 0
 
     # 2. Homework completion rate
     total_hw = db.session.query(HomeworkStatus).join(Homework).filter(
@@ -40,9 +40,10 @@ def analytics():
     hw_completion_pct = round((completed_hw / total_hw) * 100) if total_hw > 0 else 0
 
     # 3. Attendance rate
-    attendance_records = Attendance.query.filter_by(institute_id=inst_id).all()
-    total_att = len(attendance_records)
-    present_att = sum(1 for a in attendance_records if a.is_present)
+    total_att, present_att = db.session.query(
+        db.func.count(Attendance.id),
+        db.func.count(Attendance.id).filter(Attendance.is_present.is_(True)),
+    ).filter(Attendance.institute_id == inst_id).one()
     attendance_pct = round((present_att / total_att) * 100) if total_att > 0 else 0
 
     analytics_metrics = {

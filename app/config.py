@@ -17,6 +17,33 @@ load_dotenv()
 
 log = logging.getLogger("tutortrack.config")
 
+# The one setting for which Gemini model the app uses (audit point 17).
+# Change it in the server's .env (GEMINI_MODEL=...) without a code change.
+GEMINI_MODEL: str = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+
+
+def _asset_version() -> str:
+    """Version tag added to CSS/JS links (``?v=...``).
+
+    nginx caches /static/ for 30 days, so the tag must change whenever the
+    files change. It is a short hash of the files themselves, so every deploy
+    that changes them refreshes browsers on its own. An ASSET_VERSION env
+    value, if set, is kept as a prefix for manual bumps.
+    """
+    import hashlib
+
+    root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static")
+    digest = hashlib.sha1()
+    for rel in ("css/main.css", "js/landing.js", "js/gsap-landing.js", "js/win_effects.js"):
+        try:
+            with open(os.path.join(root, rel), "rb") as fh:
+                digest.update(fh.read())
+        except OSError:
+            continue
+    content = digest.hexdigest()[:10]
+    manual = os.environ.get("ASSET_VERSION", "").strip()
+    return f"{manual}-{content}" if manual else content
+
 # ---------------------------------------------------------------------------
 # Production startup guard
 # ---------------------------------------------------------------------------
@@ -106,7 +133,7 @@ class Config:
     SECRET_KEY: str = os.environ.get("FLASK_SECRET_KEY") or (
         "dev-only-local-secret-key" if not _is_production() else None  # type: ignore[assignment]
     )
-    ASSET_VERSION: str = os.environ.get("ASSET_VERSION", "2.2.0")
+    ASSET_VERSION: str = _asset_version()
 
     @classmethod
     def validate(cls) -> None:

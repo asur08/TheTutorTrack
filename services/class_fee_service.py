@@ -165,10 +165,16 @@ def raise_classroom_fee_request(
     month_year: Optional[str] = None,
     amount_override: Optional[int] = None,
     send_whatsapp: bool = True,
+    send_in_background: bool = False,
 ) -> Dict[str, Any]:
     """
     Raise monthly fee requests for all enrolled students in the course.
     Automatically dispatches WhatsApp payment links to parents with registered phone numbers.
+
+    Fee records are saved first and messages sent afterwards, so a cut-off
+    can never leave a parent reminded with no record. With
+    ``send_in_background`` the messages go out after the page returns and
+    ``notified_count`` is None; ``queued_count`` says how many were queued.
     """
     target_month = (month_year or "").strip() or get_current_month_year()
     fee_amount = int(amount_override if amount_override is not None else (course.monthly_fee or 0))
@@ -183,6 +189,7 @@ def raise_classroom_fee_request(
 
     created_count = 0
     notified_count = 0
+    reminders = []
 
     for sp in students:
         # Check if record already exists for this student and month
@@ -227,28 +234,51 @@ def raise_classroom_fee_request(
                 if not pay_url:
                     pay_url = direct_upi
 
-            ok = whatsapp_service.send_fee_payment_reminder(
-                to_number=clean_phone,
-                parent_name=f"Parent of {sp.name}",
-                student_name=sp.name,
-                amount=str(fee_amount),
-                month_year=target_month,
-                upi_pay_link=pay_url,
-            )
-            if ok:
-                notified_count += 1
+            reminders.append({
+                "to_number": clean_phone,
+                "parent_name": f"Parent of {sp.name}",
+                "student_name": sp.name,
+                "amount": str(fee_amount),
+                "month_year": target_month,
+                "upi_pay_link": pay_url,
+            })
 
+    # Save the fee records before any message goes out (audit point 9).
     safe_commit()
+
+    queued_count = 0
+    if reminders:
+        from app.services.background import run_in_background, runs_inline
+        if send_in_background and not runs_inline():
+            run_in_background(_send_fee_reminders, reminders)
+            queued_count = len(reminders)
+            notified_count = None
+        else:
+            notified_count = _send_fee_reminders(reminders)
+
     logger.info(
-        "raise_classroom_fee_request: Created %d dues, notified %d via WhatsApp for %s in class %d",
-        created_count, notified_count, target_month, course.id
+        "raise_classroom_fee_request: Created %d dues, notified %s (queued %d) via WhatsApp for %s in class %d",
+        created_count, notified_count, queued_count, target_month, course.id
     )
 
     return {
         "created_count": created_count,
         "notified_count": notified_count,
+        "queued_count": queued_count,
         "month_year": target_month,
     }
+
+
+def _send_fee_reminders(reminders) -> int:
+    """Send WhatsApp fee payment links. Takes plain dicts, not ORM objects."""
+    sent = 0
+    for r in reminders:
+        try:
+            if whatsapp_service.send_fee_payment_reminder(**r):
+                sent += 1
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Fee reminder WhatsApp failed for %s: %s", r.get("student_name"), exc)
+    return sent
 
 
 def verify_or_record_payment(

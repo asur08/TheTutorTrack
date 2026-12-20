@@ -75,9 +75,11 @@ def parent_dashboard():
             batch_id=child.batch_id).order_by(Exam.date).all()
         exam_labels = [e.name for e in exams]
         exam_scores = []
+        scores_by_exam = {
+            sc.exam_id: sc for sc in Score.query.filter_by(student_id=child.id).all()
+        }
         for e in exams:
-            sc = Score.query.filter_by(
-                exam_id=e.id, student_id=child.id).first()
+            sc = scores_by_exam.get(e.id)
             exam_scores.append(
                 round(sc.marks_obtained / e.total_marks * 100, 1) if sc else None)
 
@@ -108,24 +110,10 @@ def parent_dashboard():
             covered_topics = 0
             syllabus_pct = 0
 
-        # AI narrative for the parent
-        _cache_key = f'ai_narrative_{child.id}'
-        cached = session.get(_cache_key)
-        prompt = f"Write a brief 1-sentence AI performance analysis for student {child.name}. Syllabus covered: {syllabus_pct}%. Attendance: {attendance_rate if attendance_rate else 0}%."
-        ai_narrative = f"{child.name} is making steady progress."
-
-        if cached:
-            ai_narrative = cached
-        elif getattr(child, 'has_deep_insight', False):
-            # SEC-M5: the AI narrative is the paid "Deep AI insight"; free
-            # dashboards no longer make an AI call on every visit.
-            try:
-                ai_narrative = call_gemini(current_user, prompt)
-                session[_cache_key] = ai_narrative
-            except (AIUnavailableError, AIResponseError):
-                pass
-            except Exception as e:
-                current_app.logger.warning(f"Gemini insight unavailable in parent dashboard: {e}")
+        # AI summary: shown from a one-day cache if there is one; otherwise the
+        # page loads first and the browser fetches the summary afterwards from
+        # parent.child_insight (audit point 11). Only for the paid Deep AI insight.
+        ai_narrative = _cached_insight(child.id)
 
         # Fetch fee information
         fee_records = FeeLedger.query.filter_by(student_id=child.id).order_by(FeeLedger.created_at.desc()).all()
@@ -151,6 +139,67 @@ def parent_dashboard():
         })
 
     return render_template('parent_dashboard.html', children_data=children_data)
+
+_INSIGHT_TTL_SECONDS = 24 * 60 * 60
+
+
+def _insight_cache_key(child_id):
+    return f'ai_narrative_{child_id}'
+
+
+def _cached_insight(child_id):
+    """The child's AI summary if this parent's session got one in the last day."""
+    import time
+    entry = session.get(_insight_cache_key(child_id))
+    if isinstance(entry, dict) and time.time() - entry.get('ts', 0) < _INSIGHT_TTL_SECONDS:
+        return entry.get('text')
+    return None
+
+
+@bp.route('/parent/insight/<int:student_id>')
+@login_required
+@limiter.limit("30 per hour")
+def child_insight(student_id):
+    """Return the paid Deep AI summary for one child as JSON. The dashboard
+    calls this after it has drawn, so a slow AI call never holds up the page."""
+    import time
+    if not _is_parent_authorized(current_user) or not current_user.consent_granted:
+        return jsonify({'error': 'Not allowed'}), 403
+    child = StudentProfile.query.filter(
+        db.cast(StudentProfile.id, db.String) == str(student_id),
+        db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
+    ).first()
+    if not child:
+        return jsonify({'error': 'Not found'}), 404
+    if not getattr(child, 'has_deep_insight', False):
+        return jsonify({'error': 'Deep AI insight is not unlocked'}), 402
+
+    cached = _cached_insight(child.id)
+    if cached:
+        return jsonify({'insight': cached, 'cached': True})
+
+    total_sessions = ClassSession.query.filter_by(batch_id=child.batch_id).count()
+    present_count = Attendance.query.filter_by(student_id=child.id, is_present=True).count()
+    attendance_rate = round(present_count / total_sessions * 100) if total_sessions else 0
+    cc = child.batch.course_class if child.batch else None
+    total_topics = len(cc.topics) if cc else 0
+    covered = sum(1 for t in cc.topics if t.is_completed) if cc else 0
+    syllabus_pct = round(covered / total_topics * 100) if total_topics else 0
+
+    prompt = (
+        f"Write a brief 1-sentence AI performance analysis for student {child.name}. "
+        f"Syllabus covered: {syllabus_pct}%. Attendance: {attendance_rate}%."
+    )
+    text = f"{child.name} is making steady progress."
+    try:
+        text = call_gemini(current_user, prompt)
+        session[_insight_cache_key(child.id)] = {'text': text, 'ts': time.time()}
+    except (AIUnavailableError, AIResponseError):
+        pass
+    except Exception as e:  # noqa: BLE001
+        current_app.logger.warning(f"Gemini insight unavailable in parent dashboard: {e}")
+    return jsonify({'insight': text, 'cached': False})
+
 
 @bp.route('/parent/unlock-insight/<int:student_id>', methods=['POST'])
 @login_required
