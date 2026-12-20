@@ -82,22 +82,27 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet" />
 <style nonce="{{ csp_nonce() }}">
-  /* Landing page: warm and hand-made, built on the mandarin palette
-     (Daidai-iro mandarin, Tokiwa forest green, Hiwamoegi lime). */
+  /* Landing page: warm and hand-made, coloured from one of Sanzo Wada's
+     combinations, with Peach Red standing in for the old mandarin. */
   .lp {
+    /* Colours: Sanzo Wada, A Dictionary of Color Combinations, no. 326:
+       Sulphur Yellow #F5ECC2, Peach Red #F15A30, Yellow Green #AFD472,
+       Night Green #87C540. Ink and the light tints are derived from them. */
     --ink: #16221E;
     --ink-2: #3F4F49;
     --ink-3: #5E6D67;
-    --cream: #FFF8F1;
+    --cream: #FBF7E8;
     --white: #FFFFFF;
-    --mandarin: #FD550A;
-    --mandarin-dark: #D64300;
-    --mandarin-50: #FFF4ED;
-    --mandarin-100: #FFE6D5;
-    --forest: #015D47;
-    --forest-50: #EBF6F2;
-    --lime: #E0F534;
-    --lime-50: #FAFDDE;
+    --sulphur: #F5ECC2;
+    --mandarin: #F15A30;
+    --mandarin-dark: #C2421D;
+    --mandarin-50: #FDE6DD;
+    --mandarin-100: #FBD3C3;
+    --forest: #87C540;
+    --forest-50: #E8F4D6;
+    --green-ink: #3D6B14;
+    --lime: #AFD472;
+    --lime-50: #EEF6E1;
     --wa: #DCF5C8;
     --line: rgba(22, 34, 30, 0.10);
     --ease: cubic-bezier(0.34, 1.4, 0.64, 1);
@@ -128,8 +133,8 @@
   .lp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 24px; border-radius: 14px; font-size: 16px; font-weight: 600; border: 2px solid transparent; transition: transform 160ms var(--ease), box-shadow 160ms ease, background-color 160ms ease; }
   .lp-btn:hover { transform: translateY(-2px); }
   .lp-btn:active { transform: translateY(1px); }
-  .lp-btn:focus-visible, .lp-mark:focus-visible, .lp-link:focus-visible { outline: 3px solid var(--forest); outline-offset: 3px; }
-  .lp-btn-primary { background: var(--mandarin); color: #fff; box-shadow: 0 4px 0 var(--mandarin-dark); }
+  .lp-btn:focus-visible, .lp-mark:focus-visible, .lp-link:focus-visible { outline: 3px solid var(--green-ink); outline-offset: 3px; }
+  .lp-btn-primary { background: var(--mandarin); color: var(--ink); box-shadow: 0 4px 0 var(--mandarin-dark); }
   .lp-btn-primary:hover { box-shadow: 0 6px 0 var(--mandarin-dark); }
   .lp-btn-quiet { background: var(--white); color: var(--ink); border-color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
   .lp-btn-ink { background: var(--ink); color: var(--white); box-shadow: 0 4px 0 #000; }
@@ -163,11 +168,11 @@
   .demo-actions { display: flex; gap: 6px; min-width: 92px; justify-content: flex-end; }
   .lp-mark { height: 36px; min-width: 42px; padding: 0 10px; border-radius: 10px; font-size: 14px; font-weight: 700; border: 2px solid rgba(22, 34, 30, 0.14); background: var(--cream); color: var(--ink); cursor: pointer; transition: transform 140ms var(--ease), background-color 140ms ease, border-color 140ms ease; }
   .lp-mark:hover { transform: translateY(-1px); background: var(--mandarin-50); }
-  .lp-mark[data-mark="present"].is-hint { border-color: var(--forest); color: var(--forest); background: var(--forest-50); }
+  .lp-mark[data-mark="present"].is-hint { border-color: var(--green-ink); color: var(--green-ink); background: var(--forest-50); }
   .demo-status { font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
-  .demo-status.is-present { color: var(--forest); background: var(--forest-50); }
+  .demo-status.is-present { color: var(--green-ink); background: var(--forest-50); }
   .demo-status.is-absent { color: var(--mandarin-dark); background: var(--mandarin-50); }
-  .demo-wa { padding: 16px 18px 84px; background: #F3EFE6; border-radius: 0 0 22px 22px; }
+  .demo-wa { padding: 16px 18px 84px; background: var(--sulphur); border-radius: 0 0 22px 22px; }
   .demo-msg { max-width: 400px; background: var(--wa); border-radius: 16px 16px 16px 4px; padding: 10px 14px; font-size: 14px; line-height: 1.5; transition: opacity 240ms ease; box-shadow: 0 1px 0 rgba(22,34,30,0.08); }
   .demo-msg.is-entering { opacity: 0; }
   .fee-tag { position: absolute; left: 14px; bottom: -22px; transform: rotate(3deg); background: var(--lime); border-radius: 16px; padding: 10px 14px; box-shadow: 0 10px 24px -14px rgba(22,34,30,0.5); }
@@ -179,9 +184,9 @@
   .week { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
   .week li { border-radius: 24px; padding: 24px 22px; transition: transform 200ms var(--ease); }
   .week li:nth-child(1) { background: var(--mandarin-50); }
-  .week li:nth-child(2) { background: var(--lime-50); }
-  .week li:nth-child(3) { background: var(--forest-50); }
-  .week li:nth-child(4) { background: var(--mandarin-100); }
+  .week li:nth-child(2) { background: var(--sulphur); }
+  .week li:nth-child(3) { background: var(--lime-50); }
+  .week li:nth-child(4) { background: var(--forest-50); }
   .week-ico { width: 48px; height: 48px; margin-bottom: 14px; }
   .week-when { margin-bottom: 4px !important; }
 
@@ -193,12 +198,12 @@
   .ledger .row { grid-template-columns: 1.3fr auto 1.2fr; }
   .ledger-amt { text-align: right; font-weight: 600; }
   .pill { justify-self: end; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 12px; text-align: center; }
-  .pill-paid { color: var(--forest); background: var(--forest-50); }
+  .pill-paid { color: var(--green-ink); background: var(--forest-50); }
   .pill-due { color: var(--mandarin-dark); background: var(--mandarin-50); }
   .pill-next { color: var(--ink-3); background: #F1EEE6; }
   .quest .row { grid-template-columns: 32px 1fr auto; }
   .dot { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: #F1EEE6; color: var(--ink-3); }
-  .dot.is-done { background: var(--forest); color: #fff; }
+  .dot.is-done { background: var(--forest); color: var(--ink); }
   .dot.is-current { background: var(--lime); color: var(--ink); }
   .tilt-l { transform: rotate(-1deg); }
   .tilt-r { transform: rotate(1.2deg); }
@@ -217,15 +222,15 @@
   .role:hover { transform: translateY(-4px) rotate(-0.5deg); }
   .role-top { padding: 22px 20px 20px; display: grid; gap: 14px; }
   .role:nth-child(1) .role-top { background: var(--mandarin); }
-  .role:nth-child(2) .role-top { background: var(--lime); }
-  .role:nth-child(3) .role-top { background: var(--forest); color: #fff; }
-  .role:nth-child(4) .role-top { background: var(--ink); color: #fff; }
+  .role:nth-child(2) .role-top { background: var(--sulphur); }
+  .role:nth-child(3) .role-top { background: var(--lime); }
+  .role:nth-child(4) .role-top { background: var(--forest); }
   .role-top h3 { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
   .glimpse { font-size: 13px; color: var(--ink-2); background: var(--white); border-radius: 14px; padding: 12px; box-shadow: 0 8px 18px -12px rgba(0,0,0,0.45); }
   .role-body { padding: 18px 20px 22px; display: grid; gap: 14px; flex: 1; align-content: space-between; }
   .chips { display: flex; gap: 6px; margin-top: 6px; }
   .chips span { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
-  .chip-p { background: var(--forest); color: #fff; }
+  .chip-p { background: var(--forest); color: var(--ink); }
   .chip-a { background: var(--mandarin-50); color: var(--mandarin-dark); }
   .chip-n { background: #F1EEE6; color: var(--ink-3); }
   .bar { height: 8px; border-radius: 99px; background: #F1EEE6; overflow: hidden; margin: 8px 0 6px; }
@@ -234,7 +239,7 @@
   .split + .split { margin-top: 4px; }
 
   /* Pricing */
-  .pricing { background: var(--forest-50); }
+  .pricing { background: var(--sulphur); }
   .plans { display: grid; gap: 16px; }
   .plan { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 24px 22px; border-radius: 24px; background: var(--white); }
   .plan.is-popular { background: var(--mandarin); }
@@ -246,7 +251,7 @@
   .plan .lp-body { flex: 1; }
   .plan .lp-btn { width: 100%; margin-top: 6px; }
   .plan-flag { position: absolute; top: -14px; right: 18px; transform: rotate(4deg); background: var(--lime); color: var(--ink); font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 12px; }
-  .plan-trial { font-size: 14px; font-weight: 700; color: var(--forest); }
+  .plan-trial { font-size: 14px; font-weight: 700; color: var(--green-ink); }
   .plan.is-popular .plan-trial { color: var(--ink); }
 
   /* Referral */
@@ -316,7 +321,7 @@
           <a href="/signup" class="lp-btn lp-btn-primary">Start free <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="2"></i></a>
           <a href="#pricing" class="lp-btn lp-btn-quiet">See pricing</a>
         </div>
-        <p class="lp-small hero-note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 13c2 1.5 3.5 3.2 5 5.5C11.5 12 15 7.5 20 4.5" stroke="#015D47" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Free forever for up to 10 students. Every paid plan starts with a 30-day free trial.</p>
+        <p class="lp-small hero-note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 13c2 1.5 3.5 3.2 5 5.5C11.5 12 15 7.5 20 4.5" stroke="#3D6B14" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Free forever for up to 10 students. Every paid plan starts with a 30-day free trial.</p>
       </div>
 
       <div class="stage">
@@ -391,25 +396,25 @@
       </div>
       <ol class="week" id="week">
         <li>
-          <svg class="week-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M11 9c7-1 18-1 26 0 1 9 1 21 0 30-8 1-19 1-26 0-1-9-1-21 0-30Z" fill="#FD550A"/><path d="M17 18h14M17 24h14M17 30h8" stroke="#FFF8F1" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <svg class="week-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M11 9c7-1 18-1 26 0 1 9 1 21 0 30-8 1-19 1-26 0-1-9-1-21 0-30Z" fill="#F15A30"/><path d="M17 18h14M17 24h14M17 30h8" stroke="#FBF7E8" stroke-width="2.4" stroke-linecap="round"/></svg>
           <p class="hand week-when">Before class</p>
           <h3 class="lp-h3">Upload notes and set the week's quests</h3>
           <p class="lp-body">Drop worksheets into the Study Vault and assign this week's Quest Map topics, so students arrive prepared.</p>
         </li>
         <li>
-          <svg class="week-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 6c10 0 18 7 18 18s-8 18-18 18S6 35 6 24 14 6 24 6Z" fill="#E0F534"/><path d="M15 25c3 2 5 4 7 7 3-8 7-13 12-17" stroke="#16221E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="week-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 6c10 0 18 7 18 18s-8 18-18 18S6 35 6 24 14 6 24 6Z" fill="#AFD472"/><path d="M15 25c3 2 5 4 7 7 3-8 7-13 12-17" stroke="#16221E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <p class="hand week-when">During class</p>
           <h3 class="lp-h3">Mark attendance and quiz marks</h3>
           <p class="lp-body">Present or absent in two taps, quick quiz marks after. The batch topic heatmap updates on its own.</p>
         </li>
         <li>
-          <svg class="week-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M8 12c0-3 2-5 5-5h22c3 0 5 2 5 5v15c0 3-2 5-5 5H20l-8 8v-8c-2 0-4-2-4-5V12Z" fill="#015D47"/><path d="M16 17h16M16 23h10" stroke="#EBF6F2" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <svg class="week-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M8 12c0-3 2-5 5-5h22c3 0 5 2 5 5v15c0 3-2 5-5 5H20l-8 8v-8c-2 0-4-2-4-5V12Z" fill="#87C540"/><path d="M16 17h16M16 23h10" stroke="#16221E" stroke-width="2.4" stroke-linecap="round"/></svg>
           <p class="hand week-when">After class</p>
           <h3 class="lp-h3">Send parent updates</h3>
           <p class="lp-body">Review the AI-drafted summaries, change anything you like, and send them to parents on WhatsApp.</p>
         </li>
         <li>
-          <svg class="week-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="#FD550A"/><path d="M18 16h12M18 21h12M22 16c5 0 6 5 0 6l7 9" stroke="#FFF8F1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="week-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="#F15A30"/><path d="M18 16h12M18 21h12M22 16c5 0 6 5 0 6l7 9" stroke="#FBF7E8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <p class="hand week-when">Fee day</p>
           <h3 class="lp-h3">Reminders go out, payments come in</h3>
           <p class="lp-body">Polite reminders reach parents before the due date. UPI payments land in your bank account and in your ledger.</p>
