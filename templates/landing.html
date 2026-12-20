@@ -155,12 +155,18 @@
 
   /* Hero */
   .hero { padding: 40px 0 72px; }
+  .hero-brand { position: relative; display: inline-block; font-family: 'Gabarito', sans-serif; font-weight: 800; font-size: clamp(56px, 15vw, 176px); line-height: 0.88; letter-spacing: -0.05em; color: var(--ink); margin: 0 0 36px; }
+  .hero-brand span { color: var(--mandarin); }
+  .hero-brand svg { position: absolute; left: 46%; bottom: -0.12em; width: 56%; height: 0.14em; overflow: visible; }
+  .hero .lp-h1 { font-size: 34px; }
+  .stage-photo { position: absolute; top: 0; right: 0; width: 72%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%; border: 6px solid var(--cream); box-shadow: 0 18px 40px -24px rgba(22,34,30,0.45); }
+  .week-photo { width: 100%; height: 240px; object-fit: cover; object-position: center 40%; border-radius: 36px 120px 36px 120px; margin-bottom: 40px; display: block; }
   .hero-grid { display: grid; gap: 48px; align-items: center; }
   .hero-ctas { display: flex; flex-wrap: wrap; gap: 14px; margin: 30px 0 18px; }
   .hero-note { display: flex; gap: 8px; align-items: center; }
-  .stage { position: relative; padding: 28px 8px 8px; }
-  .blob { position: absolute; inset: 0 -4% 6% 4%; background: var(--mandarin); border-radius: 58% 42% 46% 54% / 48% 56% 44% 52%; transform: rotate(-4deg); }
-  .blob-2 { position: absolute; width: 120px; height: 120px; right: -8px; top: -14px; background: var(--lime); border-radius: 46% 54% 60% 40% / 52% 44% 56% 48%; }
+  .stage { position: relative; padding: 140px 8px 8px; }
+  .blob { position: absolute; inset: 22% -4% 6% 2%; background: var(--mandarin); border-radius: 58% 42% 46% 54% / 48% 56% 44% 52%; transform: rotate(-4deg); }
+  .blob-2 { position: absolute; width: 110px; height: 110px; left: 0; top: 40px; background: var(--lime); border-radius: 46% 54% 60% 40% / 52% 44% 56% 48%; }
   .demo { position: relative; transform: rotate(-1.2deg); }
   .demo .row { grid-template-columns: 1fr auto auto; }
   .demo-name { font-weight: 600; }
@@ -285,10 +291,13 @@
   @media (min-width: 960px) {
     .lp-sec { padding: 112px 0; }
     .lp-h1 { font-size: 68px; }
+    .hero-brand { margin-bottom: 48px; }
+    .hero .lp-h1 { font-size: 50px; }
+    .week-photo { height: 360px; }
     .lp-h2 { font-size: 48px; }
     .hero { padding: 64px 0 112px; }
     .hero-grid { grid-template-columns: 1fr 1.08fr; gap: 72px; }
-    .stage { padding: 36px 28px 20px 36px; }
+    .stage { padding: 200px 28px 20px 36px; }
     .lp-head { grid-template-columns: 1.3fr 1fr; gap: 64px; align-items: end; margin-bottom: 56px; }
     .week { grid-template-columns: repeat(4, 1fr); gap: 20px; }
     .week li:nth-child(odd) { transform: rotate(-1deg); }
@@ -313,6 +322,9 @@
 
   <!-- HERO -->
   <section id="hero" class="hero">
+    <div class="lp-wrap">
+      <p class="hero-brand">Tutor<span>Track</span><svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14C50 4 120 3 197 9" fill="none" stroke="#AFD472" stroke-width="10" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></p>
+    </div>
     <div class="lp-wrap hero-grid">
       <div>
         <h1 class="lp-h1">Run your tuition batches <span class="swipe">without the paperwork</span></h1>
@@ -327,6 +339,7 @@
       <div class="stage">
         <div class="blob" aria-hidden="true"></div>
         <div class="blob-2" aria-hidden="true"></div>
+        <img class="stage-photo" src="{{ url_for('static', filename='images/tutor-feature.webp') }}" alt="A student in an online class, her tutor on the laptop screen" width="940" height="627" fetchpriority="high" />
         <div class="card demo" id="demo">
           <div class="card-head">
             <div>
@@ -394,6 +407,7 @@
         <h2 class="lp-h2">Built around how a tuition week actually runs</h2>
         <p class="lp-lead">From Monday's prep to fee day, every batch stays in one place.</p>
       </div>
+      <img class="week-photo" src="{{ url_for('static', filename='images/hero-education.webp') }}" alt="Students at their desks in a tuition class, one reading from a tablet" width="934" height="650" loading="lazy" decoding="async" />
       <ol class="week" id="week">
         <li>
           <svg class="week-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M11 9c7-1 18-1 26 0 1 9 1 21 0 30-8 1-19 1-26 0-1-9-1-21 0-30Z" fill="#F15A30"/><path d="M17 18h14M17 24h14M17 30h8" stroke="#FBF7E8" stroke-width="2.4" stroke-linecap="round"/></svg>
