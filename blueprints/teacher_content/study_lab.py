@@ -103,6 +103,12 @@ def upload_resource(class_id):
     if not file.filename.lower().endswith('.pdf'):
         flash('Only PDF files are supported currently.', 'error')
         return redirect(url_for('teacher_content.study_lab', class_id=class_id))
+    # SEC-L10: check the file really is a PDF, not just named like one.
+    head = file.stream.read(5)
+    file.stream.seek(0)
+    if head != b'%PDF-':
+        flash('That file is not a valid PDF.', 'error')
+        return redirect(url_for('teacher_content.study_lab', class_id=class_id))
 
     other_class_ids = request.form.getlist('other_class_ids')
     target_class_ids = set([class_id] + [int(cid) for cid in other_class_ids if cid.isdigit()])

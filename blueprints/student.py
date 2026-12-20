@@ -445,6 +445,10 @@ def view_lesson(lesson_id):
     if not sp_id:
         return redirect(url_for('student.student_dashboard'))
     lesson = ClassSession.query.get_or_404(lesson_id)
+    # SEC-L6: only lessons from the student's own batch.
+    sp = db.session.get(StudentProfile, sp_id)
+    if not sp or lesson.batch_id != sp.batch_id:
+        abort(404)
     # Mock steps for the lesson
     steps = [
         {"id": 1, "title": "Introduction", "content": "Welcome to the lesson."},
@@ -459,7 +463,10 @@ def complete_lesson(lesson_id):
     sp_id = session.get('student_profile_id')
     if not sp_id:
         return redirect(url_for('student.student_dashboard'))
-    _ = ClassSession.query.get_or_404(lesson_id)
+    lesson = ClassSession.query.get_or_404(lesson_id)
+    sp = db.session.get(StudentProfile, sp_id)
+    if not sp or lesson.batch_id != sp.batch_id:
+        abort(404)
     # Logic to record completion could go here (e.g. updating an Enrollment or a new LessonCompletion model)
     return redirect(url_for('student.lesson_success'))
 

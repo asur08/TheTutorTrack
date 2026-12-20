@@ -108,6 +108,49 @@ def _check_credits(user, credits: int) -> None:
         )
 
 
+def _reserve_credits(user, credits: int) -> bool:
+    """Atomically take *credits* from the user before calling the AI (SEC-M5).
+
+    A single UPDATE ... WHERE ai_credits >= credits means parallel requests can
+    no longer each pass the balance check and overspend. Returns True when
+    credits were reserved (so they can be refunded if the AI call fails).
+    ai_credits of NULL means an unlimited plan and is left alone.
+    """
+    if credits <= 0 or user is None or getattr(user, "id", None) is None:
+        return False
+    if user.ai_credits is None:
+        return False
+    from sqlalchemy import update
+    from app.extensions import db
+    from app.models.user import User
+    result = db.session.execute(
+        update(User)
+        .where(User.id == user.id, User.ai_credits >= credits)
+        .values(ai_credits=User.ai_credits - credits)
+        .execution_options(synchronize_session="fetch")
+    )
+    if not result.rowcount:
+        raise InsufficientCreditsError(
+            "You have used all your AI credits. "
+            "Please upgrade your plan to continue using AI features."
+        )
+    return True
+
+
+def _refund_credits(user, credits: int) -> None:
+    from sqlalchemy import update
+    from app.extensions import db
+    from app.models.user import User
+    try:
+        db.session.execute(
+            update(User).where(User.id == user.id)
+            .values(ai_credits=User.ai_credits + credits)
+            .execution_options(synchronize_session="fetch")
+        )
+    except Exception:  # pragma: no cover - refund is best effort
+        db.session.rollback()
+
+
 def _deduct_credits(user, credits: int) -> None:
     """
     Subtract credits from user.ai_credits in-place (best-effort).
@@ -263,6 +306,7 @@ def call_gemini(
     check_prompt_size(prompt)  # replaces the old client monkeypatch (S12)
     _check_credits(user, credits)
     client = _get_client()
+    reserved = _reserve_credits(user, credits)
 
     model, temp = _resolve_model_and_temp(
         user, model_override, temperature,
@@ -282,13 +326,19 @@ def call_gemini(
     if max_output_tokens:
         config_kwargs["max_output_tokens"] = max_output_tokens
 
-    text = _generate_with_resilience(
-        client,
-        model=model,
-        prompt=prompt,
-        config=genai_types.GenerateContentConfig(**config_kwargs),
-    )
-    _deduct_credits(user, credits)
+    try:
+        text = _generate_with_resilience(
+            client,
+            model=model,
+            prompt=prompt,
+            config=genai_types.GenerateContentConfig(**config_kwargs),
+        )
+    except Exception:
+        if reserved:
+            _refund_credits(user, credits)
+        raise
+    if not reserved:
+        _deduct_credits(user, credits)
     return text
 
 

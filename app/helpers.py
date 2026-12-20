@@ -174,8 +174,13 @@ def send_reset_email(user) -> None:
     """Send a password-reset email with a time-limited token."""
     from itsdangerous import URLSafeTimedSerializer
 
-    ts = URLSafeTimedSerializer(current_app.config.get("TOKEN_SIGNING_KEY", current_app.secret_key))
-    token = ts.dumps(user.username, salt="password-reset-salt")
+    ts = URLSafeTimedSerializer(current_app.secret_key)
+    # SEC-M3: the token carries a fingerprint of the current password hash, so
+    # it stops working as soon as the password changes (single use).
+    token = ts.dumps(
+        {"e": user.username, "h": (user.password_hash or "")[-16:]},
+        salt="password-reset-salt",
+    )
     reset_url = public_url("auth.reset_password", token=token)
     msg = Message(
         subject="Password Reset Request - TutorTrack AI",

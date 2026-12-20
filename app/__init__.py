@@ -287,7 +287,9 @@ def create_app(test_config=None):
                 # already ignoring unsafe-inline when a nonce is present.
                 "'self'",
                 "https://cdn.tailwindcss.com",
-                "https://unpkg.com",
+                # SEC-M6: only the one unpkg file we use, not all of unpkg
+                # (anyone can publish there, which defeats the policy).
+                "https://unpkg.com/lucide@0.321.0/",
                 "https://accounts.google.com",
                 "https://cdn.jsdelivr.net",
                 "https://us-assets.i.posthog.com",
@@ -369,7 +371,27 @@ def create_app(test_config=None):
 
     @login_manager.user_loader
     def load_user(user_id):
-        return db.session.get(User, int(user_id))
+        user = db.session.get(User, int(user_id))
+        # SEC-M3: a session is only valid while it carries the account's current
+        # session_token. Changing or resetting the password rotates the token,
+        # which signs out every other device.
+        if user is not None and user.session_token:
+            if session.get('_sess_tok') != user.session_token:
+                return None
+        return user
+
+    from flask_login import user_logged_in
+
+    @user_logged_in.connect_via(app)
+    def _bind_session_token(sender, user, **extra):
+        import secrets as _secrets
+        if not user.session_token:
+            user.session_token = _secrets.token_hex(16)
+            try:
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+        session['_sess_tok'] = user.session_token
 
     # --- Blueprints ---
     from blueprints.auth import bp as auth_bp
@@ -402,7 +424,11 @@ def create_app(test_config=None):
     from blueprints.institute import bp as institute_bp
     app.register_blueprint(institute_bp)
 
-    if app.config.get('TESTING') or os.environ.get('APP_ENV') == 'development':
+    # SEC-L8: the test-login pages never load on a production server, whatever
+    # APP_ENV says.
+    if (app.config.get('TESTING') or os.environ.get('APP_ENV') == 'development') and not (
+        _is_prod and not app.config.get('TESTING')
+    ):
         from blueprints.testing import bp as testing_bp
         app.register_blueprint(testing_bp)
 
@@ -634,7 +660,8 @@ def create_app(test_config=None):
             return {"status": "healthy", "service": "tutortrack-ai"}, 200
         except Exception as e:
             app.logger.error(f"Health check failed: {e}")
-            return {"status": "unhealthy", "error": str(e)}, 500
+            # SEC-L4: don't show database error text to the public.
+            return {"status": "unhealthy"}, 500
 
     # Flask-WTF CSRF rejects with 400 + HTML by default. For /api/* this
     # fails the frontend's `await response.json()` and surfaces as

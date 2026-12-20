@@ -116,7 +116,9 @@ def parent_dashboard():
 
         if cached:
             ai_narrative = cached
-        else:
+        elif getattr(child, 'has_deep_insight', False):
+            # SEC-M5: the AI narrative is the paid "Deep AI insight"; free
+            # dashboards no longer make an AI call on every visit.
             try:
                 ai_narrative = call_gemini(current_user, prompt)
                 session[_cache_key] = ai_narrative
@@ -153,16 +155,17 @@ def parent_dashboard():
 @bp.route('/parent/unlock-insight/<int:student_id>', methods=['POST'])
 @login_required
 def unlock_insight(student_id):
-# Local import removed
+    # SEC-M4: the Deep AI insight is a paid feature (Rs 99). Unlocking it now
+    # goes through checkout; payment.fulfill_order switches it on once paid.
     child = StudentProfile.query.filter(
         db.cast(StudentProfile.id, db.String) == str(student_id),
         db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
     ).first()
     if not child:
         abort(404)
-    child.has_deep_insight = True
-    safe_commit("Successfully unlocked Deep AI Narrative insights for your child!")
-    return redirect(url_for('parent.parent_dashboard'))
+    if child.has_deep_insight:
+        return redirect(url_for('parent.parent_dashboard'))
+    return redirect(url_for('payment.checkout', payment_type='premium_insight', item_id=child.id))
 
 
 @bp.route('/parent/student/<int:student_id>/interact', methods=['POST'])

@@ -496,6 +496,8 @@
 </style>
 
 <script type="module" nonce="{{ csp_nonce() }}">
+function __esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");} /* SEC-M6: escape data before putting it into HTML */
+
 import { animate, spring, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
 
 // Carousel Data (Placeholders for now)
@@ -745,7 +747,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (verifiedAddr) verifiedAddr.textContent = data.institute.address || 'Active Verified Campus';
           if (verifiedIcon) {
             if (data.institute.logo_url) {
-              verifiedIcon.innerHTML = `<img src="${data.institute.logo_url}" class="w-full h-full object-cover rounded-lg" alt="Logo">`;
+              verifiedIcon.innerHTML = /^(https:\/\/|\/)/.test(String(data.institute.logo_url)) ? `<img src="${__esc(data.institute.logo_url)}" class="w-full h-full object-cover rounded-lg" alt="Logo">` : '🏢';
             } else {
               verifiedIcon.textContent = '🏢';
             }

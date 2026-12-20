@@ -38,8 +38,9 @@ def _user_may_access(category: str, filename: str) -> bool:
         from app.models.course import Batch, CourseClass, Enrollment
         from app.extensions import db
 
+        # SEC-L10: exact file-name match (no "contains", no SQL wildcards).
         hw = Homework.query.filter(
-            Homework.resource_url.contains(filename)
+            Homework.resource_url.endswith("/" + filename, autoescape=True)
         ).first()
         if hw is None:
             return False
@@ -76,7 +77,7 @@ def _user_may_access(category: str, filename: str) -> bool:
         from app.extensions import db
 
         res = StudyResource.query.filter(
-            StudyResource.file_path.contains(filename)
+            StudyResource.file_path.endswith(os.sep + filename, autoescape=True)
         ).first()
         if res is None:
             return False

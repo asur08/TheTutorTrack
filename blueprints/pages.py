@@ -60,6 +60,11 @@ def change_password():
         return redirect(url_for('pages.settings'))
 
     current_user.password_hash = generate_password_hash(password, method='pbkdf2:sha256')
+    # SEC-M3: rotate the session token so other devices are signed out;
+    # this browser keeps its session.
+    import secrets as _secrets
+    current_user.session_token = _secrets.token_hex(16)
+    session['_sess_tok'] = current_user.session_token
     if safe_commit('Password updated successfully.'):
         if request.is_json or request.headers.get('Accept') == 'application/json':
             return jsonify({'success': True, 'message': 'Password updated successfully.'}), 200
@@ -376,8 +381,15 @@ def topup_credits():
     # Razorpay top-up flow exists, it must not run in production (the upgrade
     # page advertises this as a paid Rs.25 pack). ALLOW_FREE_TOPUP=true keeps
     # it usable in dev/staging/demo environments.
+    # SEC-L9: free credits only when a server is explicitly marked as a demo
+    # (ALLOW_FREE_TOPUP=true). Any server we can't prove is a dev box counts
+    # as production, including the Hetzner/Lightsail setup.
     is_production = (
-        os.environ.get('FLASK_ENV') == 'production' or bool(os.environ.get('RENDER'))
+        os.environ.get('FLASK_ENV') == 'production'
+        or bool(os.environ.get('RENDER'))
+        or bool(os.environ.get('IS_PRODUCTION'))
+        or bool(os.environ.get('HETZNER'))
+        or os.environ.get('APP_ENV') not in ('development', 'testing')
     )
     if is_production and os.environ.get('ALLOW_FREE_TOPUP', '').lower() != 'true':
         current_app.logger.warning(

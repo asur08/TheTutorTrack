@@ -118,6 +118,12 @@ def setup_master():
     from app import db
     from app.models import AuditLog
 
+    # SEC-L1: this is only for creating the very first admin. Once any
+    # superadmin exists the page is gone, so it can't serve as a back door.
+    from app.models import User as _User
+    if _User.query.filter_by(is_superadmin=True).first() is not None:
+        abort(404)
+
     token = request.form.get('token', '')
     master_token = os.environ.get('MASTER_SETUP_TOKEN', '')
 
@@ -273,13 +279,24 @@ def reset_password(token):
     from app import ts, User
 
     try:
-        email = ts.loads(token, salt='password-reset-salt', max_age=3600)
+        data = ts.loads(token, salt='password-reset-salt', max_age=3600)
     except SignatureExpired:
         flash('Reset link has expired. Please request a new one.', 'error')
         return redirect(url_for('auth.login'))
     except BadSignature:
         flash('Invalid reset link.', 'error')
         return redirect(url_for('auth.login'))
+
+    # SEC-M3: single-use links. The token must match the account's current
+    # password hash, so a used (or older) link no longer works.
+    if not isinstance(data, dict):
+        flash('This reset link is no longer valid. Please request a new one.', 'error')
+        return redirect(url_for('auth.forgot_password'))
+    email = data.get('e')
+    reset_user = User.query.filter(db.func.lower(User.username) == (email or '').strip().lower()).first()
+    if not reset_user or not hmac.compare_digest(str(data.get('h', '')), (reset_user.password_hash or '')[-16:]):
+        flash('This reset link has already been used. Please request a new one.', 'error')
+        return redirect(url_for('auth.forgot_password'))
 
     if request.method == 'POST':
         new_password = request.form.get('password', '')

@@ -141,6 +141,8 @@
 
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
+function __esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");} /* SEC-M6: escape data before putting it into HTML */
+
     const chatWindow = document.getElementById('chat-window');
     const userInput = document.getElementById('user-input');
     const sendBtn = document.getElementById('send-btn');
@@ -204,7 +206,7 @@
         
         const content = document.createElement('div');
         content.className = `${isUser ? 'bg-primary text-white' : 'bg-surface-container-low border border-outline-variant'} p-4 rounded-2xl ${isUser ? 'rounded-tr-none' : 'rounded-tl-none'} max-w-[80%]`;
-        content.innerHTML = `<p class="text-body-sm">${text}</p>`;
+        content.innerHTML = `<p class="text-body-sm">${__esc(text)}</p>`;
         
         div.appendChild(avatar);
         div.appendChild(content);
