@@ -1,4 +1,16 @@
 # .github/workflows/deploy.yml
+#
+# Deploys main to the Lightsail server — once per commit, only after that
+# exact commit passed "CI Safety Checks" (push to main) and "E2E journey".
+#
+#   • Pull-request and branch test runs never deploy.
+#   • Only one deploy runs at a time (concurrency group "production").
+#   • A commit that is already live, or older than what is live, is skipped.
+#   • deploy/deploy.sh saves the live version first and puts it back by
+#     itself if the new one fails its health check.
+#   • To go back by hand: Actions → Production Deployment → Run workflow,
+#     and enter the commit you want live (it must be on main and have
+#     passed CI).
 name: Production Deployment
 
 on:
@@ -6,77 +18,102 @@ on:
     workflows: ["E2E journey"]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit on main to deploy (leave empty for the newest). Use an older one to roll back."
+        required: false
+        default: ""
 
 permissions:
   contents: read
   actions: read
 
 jobs:
-  lint:
-    name: Quick lint gate
+  gate:
+    name: Decide what to deploy
     runs-on: ubuntu-24.04
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'master')) }}
+    # "E2E journey" sets its run title to "E2E journey (<event>) <sha>".
+    # Only journeys that tested a push to main can deploy.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       startsWith(github.event.workflow_run.display_title, 'E2E journey (push) '))
     outputs:
-      deploy: ${{ steps.guard.outputs.deploy || 'true' }}
+      deploy: ${{ steps.pick.outputs.deploy }}
+      sha: ${{ steps.pick.outputs.sha }}
     steps:
-      # E2E journey also runs after CI on pull requests, and a chained
-      # workflow_run always reports head_branch 'main' with main's head_sha.
-      # Without this guard every PR's CI run redeployed (and restarted) the
-      # live site with the same main commit. Manual dispatch always deploys.
-      - name: Skip if this commit is already deployed
-        id: guard
-        if: github.event_name == 'workflow_run'
+      - name: Pick the tested commit
+        id: pick
         uses: actions/github-script@v7
+        env:
+          INPUT_COMMIT: ${{ github.event.inputs.commit }}
         with:
           script: |
-            const sha = context.payload.workflow_run.head_sha;
             const { owner, repo } = context.repo;
-            const { data } = await github.rest.actions.listWorkflowRuns({
-              owner, repo, workflow_id: 'deploy.yml', head_sha: sha, status: 'success', per_page: 20,
-            });
-            for (const run of data.workflow_runs) {
-              if (run.id === context.runId) continue;
-              const { data: jobs } = await github.rest.actions.listJobsForWorkflowRun({ owner, repo, run_id: run.id });
-              if (jobs.jobs.some(j => j.name === 'Deploy to Lightsail' && j.conclusion === 'success')) {
-                core.notice(`Commit ${sha.slice(0, 7)} is already live (run ${run.id}); skipping redeploy.`);
+            let sha;
+
+            if (context.eventName === 'workflow_run') {
+              const title = context.payload.workflow_run.display_title || '';
+              const m = title.match(/^E2E journey \(push\) ([0-9a-f]{40})$/);
+              if (!m) {
+                core.notice(`Not a main-branch test run ("${title}"); nothing to deploy.`);
                 core.setOutput('deploy', 'false');
                 return;
               }
+              sha = m[1];
+            } else {
+              const wanted = (process.env.INPUT_COMMIT || '').trim() || 'main';
+              const { data } = await github.rest.repos.getCommit({ owner, repo, ref: wanted });
+              sha = data.sha;
+              // The commit must already be part of main.
+              const { data: cmp } = await github.rest.repos.compareCommitsWithBasehead({
+                owner, repo, basehead: `${sha}...main`,
+              });
+              if (!['ahead', 'identical'].includes(cmp.status)) {
+                core.setFailed(`${sha.slice(0, 7)} is not on main; refusing to deploy it.`);
+                return;
+              }
             }
+
+            // CI must have passed on this exact commit, from a push to main.
+            const { data: ci } = await github.rest.actions.listWorkflowRuns({
+              owner, repo, workflow_id: 'ci-checks.yml',
+              event: 'push', branch: 'main', head_sha: sha, status: 'success', per_page: 1,
+            });
+            if (ci.total_count === 0) {
+              core.setFailed(`No passing "CI Safety Checks" run for ${sha.slice(0, 7)} on main; not deploying.`);
+              return;
+            }
+
+            core.notice(`Deploy candidate: ${sha}`);
+            core.setOutput('sha', sha);
             core.setOutput('deploy', 'true');
-
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.event.workflow_run.head_branch || github.sha }}
-          repository: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install ruff
-        run: pip install ruff
-
-      - name: Run ruff check
-        run: ruff check . --output-format=github
 
   deploy:
     name: Deploy to Lightsail
-    needs: lint
-    if: needs.lint.outputs.deploy == 'true'
+    needs: gate
+    if: needs.gate.outputs.deploy == 'true'
     runs-on: ubuntu-24.04
+    # One deploy at a time. A newer waiting deploy replaces an older waiting
+    # one, but a deploy that has started always finishes.
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    outputs:
+      deployed: ${{ steps.run.outputs.deployed }}
+    env:
+      SHA: ${{ needs.gate.outputs.sha }}
+      DEPLOY_HOST: ${{ secrets.LIGHTSAIL_HOST || secrets.HETZNER_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'ubuntu' }}
     steps:
-      - name: Checkout repository code
+      - name: Checkout the tested commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.event.workflow_run.head_branch || github.sha }}
-          repository: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
+          ref: ${{ needs.gate.outputs.sha }}
 
-      - name: Sync codebase to Lightsail VPS
+      - name: Set up SSH
         env:
           DEPLOY_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY || secrets.HETZNER_SSH_KEY }}
-          DEPLOY_HOST: ${{ secrets.LIGHTSAIL_HOST || secrets.HETZNER_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'ubuntu' }}
         run: |
           if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_KEY" ]; then
             echo "::error::Deployment host or SSH key secret not configured."
@@ -86,6 +123,38 @@ jobs:
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
           ssh-keyscan -p 22 "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Skip if this commit (or a newer one) is already live
+        id: live
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          LIVE=$(ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_HOST" \
+            'cat /var/www/html/.deployed-sha 2>/dev/null' || true)
+          LIVE=$(printf '%s' "$LIVE" | tr -dc '0-9a-f')
+          echo "Live: ${LIVE:-unknown}   Candidate: $SHA"
+          if [ "$LIVE" = "$SHA" ]; then
+            echo "::notice::${SHA:0:7} is already live; skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Automatic deploys only move forward. A manual run may go back.
+          if [ -n "$LIVE" ] && [ "$MANUAL" != "true" ]; then
+            STATUS=$(gh api "repos/$REPO/compare/${LIVE}...${SHA}" --jq .status 2>/dev/null || echo unknown)
+            echo "Candidate compared with live: $STATUS"
+            if [ "$STATUS" = "behind" ]; then
+              echo "::notice::A newer commit (${LIVE:0:7}) is already live; skipping ${SHA:0:7}."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Copy code to the server's staging folder
+        if: steps.live.outputs.skip != 'true'
+        run: |
           rsync -avz -e "ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no" \
             --delete \
             --exclude '.git/' \
@@ -101,45 +170,45 @@ jobs:
             --exclude '*.log' \
             ./ "$DEPLOY_USER"@"$DEPLOY_HOST":/var/www/html/app-src/
 
-      - name: Execute remote deployment
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.LIGHTSAIL_HOST || secrets.HETZNER_HOST }}
-          username: ${{ secrets.DEPLOY_USER || 'ubuntu' }}
-          key: ${{ secrets.LIGHTSAIL_SSH_KEY || secrets.HETZNER_SSH_KEY }}
-          port: 22
-          command_timeout: 5m
-          script: bash /var/www/html/app-src/deploy/deploy.sh
+      - name: Switch to the new version (rolls back by itself if unhealthy)
+        id: run
+        if: steps.live.outputs.skip != 'true'
+        run: |
+          timeout 15m ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no -o ServerAliveInterval=30 \
+            "$DEPLOY_USER@$DEPLOY_HOST" "bash /var/www/html/app-src/deploy/deploy.sh $SHA"
+          echo "deployed=true" >> "$GITHUB_OUTPUT"
 
   notify:
     name: Notify via n8n
-    needs: [lint, deploy]
+    needs: [gate, deploy]
     runs-on: ubuntu-24.04
-    if: ${{ always() && needs.lint.outputs.deploy != 'false' }}
+    # Only when something was deployed or something went wrong.
+    if: >-
+      always() &&
+      (needs.gate.result == 'failure' || needs.deploy.result == 'failure' ||
+       needs.deploy.outputs.deployed == 'true')
     steps:
       - name: Send deployment notification
         continue-on-error: true
         env:
           N8N_URL: ${{ secrets.N8N_DEPLOY_WEBHOOK_URL }}
           N8N_SECRET: ${{ secrets.N8N_DEPLOY_SECRET }}
-          LINT_STATUS: ${{ needs.lint.result }}
-          DEPLOY_STATUS: ${{ needs.deploy.result }}
-          COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-          REF_NAME: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+          DEPLOYED: ${{ needs.deploy.outputs.deployed }}
+          COMMIT_SHA: ${{ needs.gate.outputs.sha || github.sha }}
+          REPO: ${{ github.repository }}
         run: |
           if [ -z "$N8N_URL" ]; then
             echo "N8N_DEPLOY_WEBHOOK_URL not set, skipping notification."
             exit 0
           fi
-          
-          # Determine actual status (success only if both lint and deploy succeeded)
-          if [ "$LINT_STATUS" = "success" ] && [ "$DEPLOY_STATUS" = "success" ]; then
+
+          if [ "$DEPLOYED" = "true" ]; then
             STATUS="success"
           else
             STATUS="failure"
           fi
-          
+
           curl -sf -X POST "$N8N_URL" \
             -H "Content-Type: application/json" \
             -H "X-Deploy-Secret: $N8N_SECRET" \
-            -d "{\"status\": \"$STATUS\", \"commit\": \"$COMMIT_SHA\", \"ref\": \"$REF_NAME\", \"repo\": \"${{ github.repository }}\"}" || echo "Warning: Failed to deliver deployment webhook to n8n."
+            -d "{\"status\": \"$STATUS\", \"commit\": \"$COMMIT_SHA\", \"ref\": \"main\", \"repo\": \"$REPO\"}" || echo "Warning: Failed to deliver deployment webhook to n8n."
