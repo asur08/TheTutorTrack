@@ -300,3 +300,17 @@ For the fee flow to work even when the user's browser crashes, also configure th
    RAZORPAY_WEBHOOK_SECRET=<same secret from dashboard>
    ```
 4. Restart: `sudo systemctl restart tutortrack`
+
+## 16 — Plan expiry (`16_plan_expiry.json`)
+
+Runs every night at 1 AM IST and calls `POST /api/n8n/plan-expiry` with the
+`X-N8N-Internal-Token` header. The app emails teachers whose paid plan ends
+within 3 days (once per end date) and moves plans whose paid period ended
+more than a day ago to Starter. Add `?dry_run=1` to see who would be affected
+without changing anything; run that once before turning the workflow on.
+
+## 04 — Overdue fee reminders: schedule
+
+`/api/n8n/overdue-fees` now returns each unpaid fee only on days 3, 7 and 14
+after its due date, then never again, and counts a returned row as reminded.
+No change is needed in the workflow itself.

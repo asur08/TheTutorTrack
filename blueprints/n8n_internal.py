@@ -558,6 +558,24 @@ def dispatch_monthly_reports_internal():
 
 
 # ---------------------------------------------------------------------------
+# Workflow 16 — Nightly plan expiry (audit point 10)
+# ---------------------------------------------------------------------------
+
+@n8n_internal_bp.route("/plan-expiry", methods=["POST"])
+@_require_internal_token
+def plan_expiry():
+    """Warn accounts whose paid plan ends within 3 days and move expired ones
+    to Starter. ``?dry_run=1`` only reports who would be affected."""
+    from services.plan_expiry import run_plan_expiry
+
+    dry_run = request.args.get("dry_run", "").lower() in ("1", "true", "yes")
+    result = run_plan_expiry(dry_run=dry_run)
+    logger.info("n8n /plan-expiry: %d downgraded, %d warned (dry_run=%s)",
+                len(result["downgraded"]), len(result["warned"]), dry_run)
+    return jsonify(result)
+
+
+# ---------------------------------------------------------------------------
 # Workflow 15 — Send Plan Invoice via WhatsApp
 # ---------------------------------------------------------------------------
 
