@@ -7,7 +7,8 @@ __pycache__/
 !.env.example
 firebase-service-account.json
 *.DS_Store
-.claude/
+.claude/*
+!.claude/skills/
 .mcp.json
 node_modules/
 playwright-report/
