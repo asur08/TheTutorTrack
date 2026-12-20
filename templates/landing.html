@@ -643,6 +643,6 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{{ url_for('static', filename='js/gsap-landing.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/gsap-landing.js') }}?v={{ asset_version }}" defer></script>
 <script src="{{ url_for('static', filename='js/landing.js') }}?v={{ asset_version }}" defer></script>
 {% endblock %}
