@@ -34,7 +34,7 @@ def _asset_version() -> str:
 
     root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static")
     digest = hashlib.sha1()
-    for rel in ("css/main.css", "js/landing.js", "js/gsap-landing.js", "js/win_effects.js"):
+    for rel in ("css/main.css", "js/landing.js", "js/win_effects.js"):
         try:
             with open(os.path.join(root, rel), "rb") as fh:
                 digest.update(fh.read())

@@ -4,20 +4,20 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>{% block title %}TutorTrack — Tutoring Operations &amp; Progress Platform{% endblock %}</title>
+  <title>{% block title %}The Tutor Track — Tutoring Operations &amp; Progress Platform{% endblock %}</title>
   <link rel="canonical" href="{{ canonical_url or ('https://thetutortrack.com' + request.path) }}"/>
   {% if config.get('GOOGLE_SITE_VERIFICATION') %}
   <meta name="google-site-verification" content="{{ config.get('GOOGLE_SITE_VERIFICATION') }}"/>
   {% endif %}
   <meta name="facebook-domain-verification" content="acptbuqy3rbe7jdj3kidvdnavtr2ij" />
   <meta name="description" content="{% block meta_description %}Attendance, Quest Maps, fee ledgers, and automated WhatsApp parent updates for independent tutors and coaching institutes in India.{% endblock %}"/>
-  <meta property="og:title" content="{% block og_title %}TheTutorTrack | Tutoring Operations Platform{% endblock %}"/>
+  <meta property="og:title" content="{% block og_title %}The Tutor Track | Tutoring Operations Platform{% endblock %}"/>
   <meta property="og:description" content="{% block og_description %}Attendance, Quest Maps, fee ledgers, and automated WhatsApp parent updates for independent tutors and coaching institutes in India.{% endblock %}"/>
   <meta property="og:url" content="{{ canonical_url or ('https://thetutortrack.com' + request.path) }}"/>
   <meta property="og:type" content="website"/>
   <meta property="og:image" content="https://thetutortrack.com/static/images/logo_v9_orange.png"/>
   <meta name="twitter:card" content="summary_large_image"/>
-  <meta name="twitter:title" content="{% block twitter_title %}TheTutorTrack | Tutoring Operations Platform{% endblock %}"/>
+  <meta name="twitter:title" content="{% block twitter_title %}The Tutor Track | Tutoring Operations Platform{% endblock %}"/>
   <meta name="twitter:description" content="{% block twitter_description %}Attendance, Quest Maps, fee ledgers, and automated WhatsApp parent updates for independent tutors and coaching institutes in India.{% endblock %}"/>
   <meta name="twitter:image" content="https://thetutortrack.com/static/images/logo_v9_orange.png"/>
   <link rel="icon" href="/static/favicon.ico" sizes="any"/>
@@ -131,10 +131,12 @@
     <div class="max-w-[1360px] mx-auto px-4 sm:px-8 h-16 flex justify-between items-center">
       <!-- Logo — left-aligned inside header -->
       <a href="/" class="flex items-center no-underline pointer-events-auto focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#015D47] rounded">
+        {% block header_logo %}
         <picture>
           <source srcset="{{ url_for('static', filename='images/logo_v9_orange_tight.webp') }}" type="image/webp">
-          <img src="{{ url_for('static', filename='images/logo_v9_orange_tight.png') }}" alt="TutorTrack" class="header-logo" data-testid="header-logo" width="880" height="306">
+          <img src="{{ url_for('static', filename='images/logo_v9_orange_tight.png') }}" alt="The Tutor Track" class="header-logo" data-testid="header-logo" width="880" height="306">
         </picture>
+        {% endblock %}
       </a>
 
       <!-- Desktop Nav -->
@@ -189,7 +191,7 @@
         <!-- Col 1: Brand -->
         <div class="p-8 space-y-4">
           <div>
-            <span class="text-[18px] font-semibold text-[#16221E] tracking-[-0.01em]">TheTutorTrack</span>
+            <span class="text-[18px] font-semibold text-[#16221E] tracking-[-0.01em]">The Tutor Track</span>
           </div>
           <p class="text-[14px] text-[#4A5A54] leading-[1.55]">
             Tutoring operations, Quest Maps, and parent communication for Indian batches and institutes.
@@ -238,7 +240,7 @@
       </div>
 
       <div class="px-8 py-5 border-t border-[rgba(22,34,30,0.09)] flex flex-col md:flex-row justify-between items-center gap-4">
-        <p class="text-[13px] text-[#4A5A54]">© 2026 TheTutorTrack. A product of <a href="https://commonmanventures.com" target="_blank" rel="noopener noreferrer" class="text-[#16221E] hover:text-[#015D47] transition-colors duration-150 underline underline-offset-2">Common Man Ventures</a>, Kochi, Kerala.</p>
+        <p class="text-[13px] text-[#4A5A54]">© 2026 The Tutor Track. A product of <a href="https://commonmanventures.com" target="_blank" rel="noopener noreferrer" class="text-[#16221E] hover:text-[#015D47] transition-colors duration-150 underline underline-offset-2">Common Man Ventures</a>, Kochi, Kerala.</p>
       </div>
     </div>
   </footer>

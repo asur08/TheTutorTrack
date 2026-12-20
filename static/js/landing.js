@@ -1,7 +1,7 @@
 /**
- * Landing page behaviour: try-it register demo, count-ups, Quest Map draw,
- * hero photo slideshow, weekly timeline, portal slider (phones only) and the contact form.
- * Every effect runs once and respects prefers-reduced-motion.
+ * Landing page behaviour: the try-it register demo, the red-pen circle on the
+ * Quest Map, and the contact form. The page is still by default; every effect
+ * runs once and respects prefers-reduced-motion.
  */
 (function () {
   'use strict';
@@ -17,25 +17,6 @@
       });
     }, { threshold: threshold || 0.3 });
     io.observe(el);
-  }
-
-  function formatINR(n) { return Math.round(n).toLocaleString('en-IN'); }
-
-  function countUp(el) {
-    var to = parseInt(el.getAttribute('data-count-to'), 10);
-    if (isNaN(to)) return;
-    if (reduceMotion) { el.textContent = formatINR(to); return; }
-    var start = null;
-    var duration = 900;
-    function step(ts) {
-      if (start === null) start = ts;
-      var t = Math.min((ts - start) / duration, 1);
-      var eased = 1 - Math.pow(1 - t, 3);
-      el.textContent = formatINR(to * eased);
-      if (t < 1) requestAnimationFrame(step);
-    }
-    el.textContent = '0';
-    requestAnimationFrame(step);
   }
 
   /* ---------- Try-it register demo ---------- */
@@ -96,13 +77,6 @@
       mark(btn.closest('[data-student]'), btn.getAttribute('data-mark'));
     });
 
-    // Fee figure and bar fill once when the demo is on screen.
-    onVisible(root, function () {
-      root.querySelectorAll('[data-count-to]').forEach(countUp);
-      var bar = root.querySelector('[data-bar-to]');
-      if (bar) bar.style.width = bar.getAttribute('data-bar-to');
-    }, 0.2);
-
     // If nobody taps, show the moment once by marking Rohan present.
     if (!reduceMotion) {
       onVisible(root, function () {
@@ -116,63 +90,9 @@
   /* ---------- Quest Map ---------- */
   var quest = document.getElementById('quest');
   onVisible(quest, function () {
-    quest.classList.add('is-drawn');
     var pen = document.getElementById('quest-pen');
     window.setTimeout(function () { if (pen) pen.classList.add('is-circled'); }, reduceMotion ? 0 : 700);
   }, 0.4);
-
-  /* ---------- Weekly timeline ---------- */
-  document.querySelectorAll('#week li').forEach(function (li) {
-    onVisible(li, function () { li.classList.add('is-on'); }, 0.6);
-  });
-
-  /* ---------- Portals: drag slider on phones only ---------- */
-  (function portals() {
-    var el = document.getElementById('portals');
-    var dots = document.querySelectorAll('#portal-dots span');
-    if (!el) return;
-    var mq = window.matchMedia('(max-width: 767px)');
-    var slider = null;
-    var raf = null;
-
-    function setDot(i) {
-      dots.forEach(function (d, j) { d.classList.toggle('is-on', j === i); });
-    }
-
-    function start() {
-      if (slider || !window.Smooothy) return;
-      el.classList.add('is-sliding');
-      el.scrollLeft = 0;
-      slider = new window.Smooothy(el, {
-        infinite: false,
-        snap: true,
-        onSlideChange: function (current) { setDot(current); }
-      });
-      (function loop() { if (slider) { slider.update(); raf = requestAnimationFrame(loop); } })();
-    }
-
-    function stop() {
-      if (!slider) return;
-      cancelAnimationFrame(raf);
-      slider.destroy();
-      slider = null;
-      el.classList.remove('is-sliding');
-      Array.prototype.forEach.call(el.children, function (c) { c.style.transform = ''; });
-      setDot(0);
-    }
-
-    function sync() { if (mq.matches) start(); else stop(); }
-
-    // Without Smooothy (or before it loads) the row still scrolls natively.
-    el.addEventListener('scroll', function () {
-      if (slider) return;
-      var w = el.children[0] ? el.children[0].offsetWidth : 1;
-      setDot(Math.round(el.scrollLeft / w));
-    }, { passive: true });
-
-    if (mq.addEventListener) mq.addEventListener('change', sync); else mq.addListener(sync);
-    if (document.readyState === 'complete') sync(); else window.addEventListener('load', sync);
-  })();
 
   /* ---------- Contact form ---------- */
   (function contact() {
@@ -231,59 +151,4 @@
     });
   })();
 
-  // Hero photos: cross-fade every 5s, pause on hover, tabs jump to a view.
-  (function () {
-    var root = document.getElementById('shot');
-    if (!root) return;
-    var tabs = root.querySelectorAll('.shot-tab');
-    var imgs = root.querySelectorAll('.shot-slides img');
-    var bar = root.querySelector('.shot-progress span');
-    var current = 0;
-    var timer = null;
-    var stopped = reduceMotion;
-
-    function restartBar() {
-      if (!bar) return;
-      bar.classList.remove('is-running');
-      void bar.offsetWidth;
-      if (!stopped) bar.classList.add('is-running');
-    }
-    function show(i) {
-      current = (i + imgs.length) % imgs.length;
-      for (var k = 0; k < imgs.length; k++) {
-        imgs[k].classList.toggle('is-on', k === current);
-        if (tabs[k]) {
-          tabs[k].classList.toggle('is-on', k === current);
-          tabs[k].setAttribute('aria-selected', k === current ? 'true' : 'false');
-        }
-      }
-      restartBar();
-    }
-    function start() {
-      clearInterval(timer);
-      if (stopped) return;
-      restartBar();
-      timer = setInterval(function () { show(current + 1); }, 5000);
-    }
-    function pause() { clearInterval(timer); if (bar) bar.classList.remove('is-running'); }
-
-    for (var t = 0; t < tabs.length; t++) {
-      tabs[t].addEventListener('click', function (e) {
-        show(parseInt(e.currentTarget.getAttribute('data-shot'), 10));
-        start();
-      });
-    }
-    root.addEventListener('mouseenter', pause);
-    root.addEventListener('mouseleave', start);
-
-    var startX = 0;
-    root.addEventListener('touchstart', function (e) { startX = e.changedTouches[0].screenX; pause(); }, { passive: true });
-    root.addEventListener('touchend', function (e) {
-      var dx = startX - e.changedTouches[0].screenX;
-      if (Math.abs(dx) > 50) show(dx > 0 ? current + 1 : current - 1);
-      start();
-    }, { passive: true });
-
-    start();
-  })();
 })();
