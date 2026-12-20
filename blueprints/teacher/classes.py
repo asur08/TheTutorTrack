@@ -262,6 +262,8 @@ def view_course(course_id):
     covered_topics = [t for t in topics if t.is_completed]
 
     class_average = 0.0
+    # One query for every student's scores (was ~7 per student).
+    StudentProfile.preload_scores(students)
     students_with_records = [s for s in students if len(s.test_records) > 0]
 
     top_performers = []

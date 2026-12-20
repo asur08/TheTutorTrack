@@ -118,17 +118,56 @@ class StudentProfile(db.Model):
             return False
         return check_password_hash(self.student_pin, pin)
 
+    # ── Scores ──────────────────────────────────────────────────────────
+    # Pages that show many students call ``StudentProfile.preload_scores``
+    # first: one query loads every student's scores and exams, instead of
+    # one query per score per student (audit point 2).
+    _SCORE_CACHE_ATTR = "_tt_scores_with_exams"
+
+    def _scores_with_exams(self):
+        cached = self.__dict__.get(self._SCORE_CACHE_ATTR)
+        if cached is not None:
+            return cached
+        from app.models.assessment import Exam, Score
+        return (
+            db.session.query(Score, Exam)
+            .join(Exam, Score.exam_id == Exam.id)
+            .filter(Score.student_id == self.id)
+            .order_by(Score.id)
+            .all()
+        )
+
+    @classmethod
+    def preload_scores(cls, students):
+        """Load scores + exams for all ``students`` in one query.
+
+        Only affects the given objects for the current request, so it never
+        serves stale data across requests.
+        """
+        from app.models.assessment import Exam, Score
+        profiles = [s for s in students if isinstance(s, cls) and s.id is not None]
+        if not profiles:
+            return
+        by_student = {p.id: [] for p in profiles}
+        rows = (
+            db.session.query(Score, Exam)
+            .join(Exam, Score.exam_id == Exam.id)
+            .filter(Score.student_id.in_(list(by_student)))
+            .order_by(Score.id)
+            .all()
+        )
+        for score, exam in rows:
+            by_student[score.student_id].append((score, exam))
+        for p in profiles:
+            p.__dict__[cls._SCORE_CACHE_ATTR] = by_student[p.id]
+
     @property
     def average_percentage(self):
-        from app.models.assessment import Score
-        scores = Score.query.filter_by(student_id=self.id).all()
-        if not scores:
-            return 0.0
         total_perc = 0.0
         valid_count = 0
-        for s in scores:
-            if s.exam and s.exam.total_marks > 0:
-                total_perc += (s.marks_obtained / s.exam.total_marks) * 100
+        for score, exam in self._scores_with_exams():
+            if exam.total_marks and exam.total_marks > 0:
+                total_perc += (score.marks_obtained / exam.total_marks) * 100
                 valid_count += 1
         return total_perc / valid_count if valid_count > 0 else 0.0
 
@@ -138,19 +177,16 @@ class StudentProfile(db.Model):
 
     @property
     def test_records(self):
-        from app.models.assessment import Score
-        scores = Score.query.filter_by(student_id=self.id).all()
-        records = []
-        for s in scores:
-            if s.exam:
-                records.append(SimpleRecord(
-                    id=s.id,
-                    topic_name=s.exam.name,
-                    marks_obtained=s.marks_obtained,
-                    total_marks=s.exam.total_marks,
-                    test_date=s.exam.date
-                ))
-        return records
+        return [
+            SimpleRecord(
+                id=score.id,
+                topic_name=exam.name,
+                marks_obtained=score.marks_obtained,
+                total_marks=exam.total_marks,
+                test_date=exam.date,
+            )
+            for score, exam in self._scores_with_exams()
+        ]
 
 
 class StudentRoster(db.Model):
