@@ -13,6 +13,8 @@ exclude = [
     "dist",
     "playwright-report",
     "test-results",
+    # Third-party Claude Code skills, copied as-is from their upstream repos
+    ".claude/skills",
 ]
 
 [lint]
