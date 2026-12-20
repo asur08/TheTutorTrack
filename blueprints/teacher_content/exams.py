@@ -55,6 +55,27 @@ def create_exam(batch_id):
     return redirect(url_for('teacher_content.grade_exam', batch_id=batch_id, exam_id=exam.id))
 
 
+def _send_exam_results(exam_name, total_marks, messages):
+    """Send one WhatsApp result message per parent. Runs in the background."""
+    from app.services.whatsapp_service import whatsapp_service
+    for m in messages:
+        try:
+            whatsapp_service.send_exam_result_published(
+                to_number=m["to_number"],
+                parent_name="Parent",
+                student_name=m["student_name"],
+                exam_title=exam_name,
+                marks_obtained=str(m["marks"]),
+                total_marks=str(total_marks),
+                percentage=str(m["pct"]),
+                remark_or_link=f"Score: {m['marks']}/{total_marks} ({m['pct']}%)",
+            )
+        except Exception as wa_err:  # noqa: BLE001
+            current_app.logger.warning(
+                "Failed to dispatch WhatsApp score alert for %s: %s", m["student_name"], wa_err
+            )
+
+
 @bp.route('/batch/<int:batch_id>/grade/<int:exam_id>', methods=['GET', 'POST'])
 @login_required
 def grade_exam(batch_id, exam_id):
@@ -67,6 +88,9 @@ def grade_exam(batch_id, exam_id):
 
     if request.method == 'POST':
         scored_students = []
+        existing_by_student = {
+            sc.student_id: sc for sc in Score.query.filter_by(exam_id=exam_id).all()
+        }
         for student in batch.students:
             raw = request.form.get(f'marks_{student.id}', '').strip()
             if raw == '':
@@ -76,7 +100,7 @@ def grade_exam(batch_id, exam_id):
             except ValueError:
                 continue
             scored_students.append((student, marks))
-            existing = Score.query.filter_by(exam_id=exam_id, student_id=student.id).first()
+            existing = existing_by_student.get(student.id)
             if existing:
                 existing.marks_obtained = marks
             else:
@@ -88,25 +112,24 @@ def grade_exam(batch_id, exam_id):
             flash('Failed to save scores.', 'error')
             return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
-        # Dispatch WhatsApp exam results to parents
-        if scored_students:
-            from app.services.whatsapp_service import whatsapp_service
-            for student, marks in scored_students:
-                if student.parent_phone:
-                    try:
-                        pct = round(marks / exam.total_marks * 100, 1) if exam.total_marks else 0
-                        whatsapp_service.send_exam_result_published(
-                            to_number=student.parent_phone,
-                            parent_name="Parent",
-                            student_name=student.name,
-                            exam_title=exam.name,
-                            marks_obtained=str(marks),
-                            total_marks=str(exam.total_marks),
-                            percentage=str(pct),
-                            remark_or_link=f"Score: {marks}/{exam.total_marks} ({pct}%)",
-                        )
-                    except Exception as wa_err:
-                        current_app.logger.warning("Failed to dispatch WhatsApp score alert for %s: %s", student.name, wa_err)
+        # WhatsApp results go out after the page returns, so a big class no
+        # longer makes the teacher wait or hits the 45 s limit (audit point 9).
+        result_messages = []
+        for student, marks in scored_students:
+            if student.parent_phone:
+                pct = round(marks / exam.total_marks * 100, 1) if exam.total_marks else 0
+                result_messages.append({
+                    "to_number": student.parent_phone,
+                    "student_name": student.name,
+                    "marks": marks,
+                    "pct": pct,
+                })
+        sent_later = False
+        if result_messages:
+            from app.services.background import run_in_background
+            sent_later = run_in_background(
+                _send_exam_results, exam.name, exam.total_marks, result_messages
+            )
 
         try:
             from utils.badge_logic import check_exam_badges
@@ -117,7 +140,10 @@ def grade_exam(batch_id, exam_id):
             current_app.logger.error(f"Exam badge check failed: {e}")
 
         check_teacher_onboarding(current_user)
-        flash('Scores saved and WhatsApp updates sent.', 'success')
+        if sent_later:
+            flash('Scores saved. WhatsApp updates are being sent to parents.', 'success')
+        else:
+            flash('Scores saved and WhatsApp updates sent.', 'success')
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
     score_rows = Score.query.filter_by(exam_id=exam_id).all()

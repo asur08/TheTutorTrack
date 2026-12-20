@@ -510,11 +510,16 @@ def raise_classroom_fees(course_id):
         month_year=month_year or None,
         amount_override=amount_override,
         send_whatsapp=True,
+        send_in_background=True,
     )
 
+    if result.get('notified_count') is None:
+        sent_msg = f"Sending {result['queued_count']} WhatsApp payment link(s) to parents now."
+    else:
+        sent_msg = f"Dispatched {result['notified_count']} WhatsApp payment link(s) to parents."
     flash(
         f"Generated fee request for {result['created_count']} student(s) for {result['month_year']}. "
-        f"Dispatched {result['notified_count']} WhatsApp payment link(s) to parents.",
+        + sent_msg,
         "success"
     )
     return redirect(url_for('teacher.view_course', course_id=course_id, fee_month=result['month_year'], tab='fees'))
