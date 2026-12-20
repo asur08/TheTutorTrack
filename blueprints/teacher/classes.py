@@ -25,7 +25,25 @@ def my_classes():
     if current_user.role != 'teacher' or not bool(current_user.is_approved):
         return redirect(url_for('dashboard'))
 
-    courses = DataScopingService.scope_courses(current_user).all()
+    # Load the whole tree the loops below walk in a few queries, instead of
+    # one query per topic, batch, session, exam and score (audit point 3).
+    from sqlalchemy.orm import selectinload
+    from app import ClassSession, Exam
+    courses = (
+        DataScopingService.scope_courses(current_user)
+        .options(
+            selectinload(CourseClass.topics),
+            selectinload(CourseClass.students),
+            selectinload(CourseClass.batches).selectinload(Batch.students),
+            selectinload(CourseClass.batches)
+            .selectinload(Batch.sessions)
+            .selectinload(ClassSession.attendance),
+            selectinload(CourseClass.batches)
+            .selectinload(Batch.exams)
+            .selectinload(Exam.scores),
+        )
+        .all()
+    )
 
     from collections import defaultdict
     grouped_classes = defaultdict(list)

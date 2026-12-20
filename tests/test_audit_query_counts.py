@@ -112,3 +112,30 @@ def test_class_page_averages_still_correct(client, db, app):
     after = [s.average_percentage for s in students]
     assert before == after == [40.0, 42.0]
     assert len(students[0].test_records) == 3
+
+
+def test_my_classes_page_queries_do_not_grow_with_classes(client, db):
+    from app.models.attendance import Attendance, ClassSession
+
+    def build(username, n_classes):
+        t = _teacher(db, username)
+        for k in range(n_classes):
+            course, batch = _class_with_students(db, t, 3 + k)
+            course.grade_level = 6 + k
+            for d in (10, 11):
+                sess = ClassSession(batch_id=batch.id, date=datetime.date(2026, 11, d))
+                db.session.add(sess)
+                db.session.flush()
+                for sp in StudentProfile.query.filter_by(batch_id=batch.id).all():
+                    db.session.add(Attendance(session_id=sess.id, student_id=sp.id, is_present=True))
+            db.session.commit()
+        return t.id
+
+    small_id = build("mc_small@test.com", 1)
+    large_id = build("mc_large@test.com", 4)
+
+    _login(client, small_id)
+    q_small = _queries_for(client, db, "/classes")
+    _login(client, large_id)
+    q_large = _queries_for(client, db, "/classes")
+    assert q_large == q_small, (q_small, q_large)
