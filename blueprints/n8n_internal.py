@@ -98,42 +98,58 @@ def _parent_email(sp: StudentProfile) -> str:
 @_require_internal_token
 def overdue_fees():
     """
-    Returns fee ledger rows that are still 'unpaid' and have a due_date in the
-    past.  n8n iterates the list and sends a WhatsApp / email reminder to the
-    parent for each entry.
+    Returns unpaid fees that are due a reminder today. n8n emails the parent
+    for each row.
+
+    Each fee is reminded at most three times: 3, 7 and 14 days after its due
+    date, then never again (audit point 6). Returning a row counts as
+    reminding it, so the same fee is not returned again until its next step.
 
     Query params
     ------------
     days_overdue : int  (default 1)  — only return fees overdue by >= N days
     limit        : int  (default 100) — cap result set
     """
+    from services.fee_reminder_schedule import (
+        MAX_REMINDERS, REMINDER_DAYS, effective_due_date, is_due_for_reminder, record_reminder,
+    )
+
     days_overdue_min = max(1, request.args.get("days_overdue", 1, type=int))
     limit = min(200, request.args.get("limit", 100, type=int))
-    cutoff = date.today() - timedelta(days=days_overdue_min - 1)  # due < cutoff
+    today = date.today()
+    earliest_due = today - timedelta(days=max(days_overdue_min, REMINDER_DAYS[0]))
 
-    # FeeLedger uses student_id (→ users.id) and class_id (→ course_classes.id).
-    # It has no due_date column; use created_at + days_overdue_min as proxy.
+    due_expr = db.func.coalesce(FeeLedger.due_date, db.func.date(FeeLedger.created_at))
     rows = (
         db.session.query(FeeLedger, CourseClass)
         .join(CourseClass, CourseClass.id == FeeLedger.class_id)
         .filter(
             FeeLedger.status == "unpaid",
-            FeeLedger.created_at.isnot(None),
-            db.func.date(FeeLedger.created_at) < cutoff,
+            db.func.coalesce(FeeLedger.reminder_count, 0) < MAX_REMINDERS,
+            due_expr <= earliest_due,
         )
-        .limit(limit)
+        .order_by(FeeLedger.id)
+        .limit(limit * 3)  # some rows are filtered out below
         .all()
     )
 
+    now = datetime.utcnow()
     results = []
     for ledger, cc in rows:
-        # Find StudentProfile linked to the same user
-        student_user = db.session.get(User, ledger.student_id)
-        sp = StudentProfile.query.filter_by(parent_id=ledger.student_id).first()
+        if len(results) >= limit:
+            break
+        if not is_due_for_reminder(ledger, today):
+            continue
+        sp = ledger.student_profile
+        student_user = db.session.get(User, ledger.student_id) if ledger.student_id else None
+        if sp is None and ledger.student_id:
+            sp = StudentProfile.query.filter_by(parent_id=ledger.student_id).first()
         student_name = sp.name if sp else (student_user.display_name or student_user.username if student_user else "Unknown")
         parent_email = _parent_email(sp) if sp else (student_user.username if student_user else "")
         parent_phone = (sp.parent_phone or "") if sp else ""
-        days = (date.today() - ledger.created_at.date()).days if ledger.created_at else 0
+        due = effective_due_date(ledger)
+        days = (today - due).days if due else 0
+        record_reminder(ledger, now)
         results.append(
             {
                 "ledger_id": ledger.id,
@@ -142,13 +158,21 @@ def overdue_fees():
                 "parent_phone": parent_phone,
                 "teacher_email": _teacher_email(cc),
                 "teacher_name": _teacher_name(cc),
-                "amount_inr": ledger.amount_due / 100 if ledger.amount_due else 0,
+                # amount_due is stored in rupees (it was divided by 100 here,
+                # so reminder emails showed ₹10 for a ₹1,000 fee).
+                "amount_inr": ledger.amount_due or 0,
                 "created_at": str(ledger.created_at),
+                "due_date": due.strftime("%d %b %Y") if due else "",
                 "days_overdue": days,
+                "reminder_number": ledger.reminder_count,
+                "is_final_reminder": ledger.reminder_count >= MAX_REMINDERS,
                 "class_name": f"Grade {cc.grade_level} — {cc.subject}",
                 "month_year": ledger.month_year or "",
             }
         )
+
+    if results:
+        db.session.commit()
 
     logger.info("n8n /overdue-fees returned %d rows", len(results))
     return jsonify({"fees": results, "count": len(results)})
