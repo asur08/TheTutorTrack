@@ -131,10 +131,12 @@
     <div class="max-w-[1360px] mx-auto px-4 sm:px-8 h-16 flex justify-between items-center">
       <!-- Logo — left-aligned inside header -->
       <a href="/" class="flex items-center no-underline pointer-events-auto focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#015D47] rounded">
+        {% block header_logo %}
         <picture>
           <source srcset="{{ url_for('static', filename='images/logo_v9_orange_tight.webp') }}" type="image/webp">
           <img src="{{ url_for('static', filename='images/logo_v9_orange_tight.png') }}" alt="The Tutor Track" class="header-logo" data-testid="header-logo" width="880" height="306">
         </picture>
+        {% endblock %}
       </a>
 
       <!-- Desktop Nav -->
