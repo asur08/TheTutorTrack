@@ -12,6 +12,48 @@ import os
 from app.extensions import db
 
 
+import contextlib
+import threading
+
+# When a migration runs the guards, every statement must go through the
+# migration's own connection (alembic runs all migrations in one transaction;
+# a second connection would wait on its locks forever).
+_local = threading.local()
+
+# The migration that absorbed these guards. Once a database is at (or past)
+# this revision, the boot-time guards are skipped (audit point 19).
+GUARDS_MIGRATION = "0025_absorb_schema_guards"
+
+
+def _bind():
+    return getattr(_local, "conn", None) or db.engine
+
+
+@contextlib.contextmanager
+def _begin():
+    conn = getattr(_local, "conn", None)
+    if conn is None:
+        with db.engine.begin() as c:
+            yield c
+        return
+    if conn.dialect.name == "postgresql":
+        # A savepoint, so one failed statement doesn't abort the migration.
+        with conn.begin_nested():
+            yield conn
+    else:
+        yield conn
+
+
+@contextlib.contextmanager
+def using_connection(conn):
+    """Run guards on ``conn`` (an alembic migration connection)."""
+    _local.conn = conn
+    try:
+        yield
+    finally:
+        _local.conn = None
+
+
 def _ensure_model_tables(app):
     """Idempotent runtime guard: create any model table missing in the live DB.
 
@@ -38,9 +80,9 @@ def _ensure_model_tables(app):
     """
     try:
         from sqlalchemy import inspect
-        before = set(inspect(db.engine).get_table_names())
+        before = set(inspect(_bind()).get_table_names())
         db.create_all()
-        after = set(inspect(db.engine).get_table_names())
+        after = set(inspect(_bind()).get_table_names())
         created = sorted(after - before)
         if created:
             app.logger.warning(
@@ -61,9 +103,9 @@ def _ensure_file_hash_columns(app):
     """
     try:
         from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
+        insp = inspect(_bind())
         existing_tables = set(insp.get_table_names())
-        dialect = db.engine.dialect.name  # 'postgresql' | 'sqlite' | ...
+        dialect = _bind().dialect.name  # 'postgresql' | 'sqlite' | ...
 
         targets = [
             ('study_resources', 'file_hash', 'VARCHAR(255)'),
@@ -75,7 +117,7 @@ def _ensure_file_hash_columns(app):
             cols_info = insp.get_columns(table)
             cols = {c['name'] for c in cols_info}
             try:
-                with db.engine.begin() as conn:
+                with _begin() as conn:
                     if column not in cols:
                         if dialect == 'postgresql':
                             conn.execute(text(
@@ -115,11 +157,11 @@ def _ensure_plan_columns(app):
     """
     try:
         from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
+        insp = inspect(_bind())
         existing_tables = set(insp.get_table_names())
         if 'users' not in existing_tables:
             return
-        dialect = db.engine.dialect.name
+        dialect = _bind().dialect.name
         cols = {c['name'] for c in insp.get_columns('users')}
 
         targets = [
@@ -130,7 +172,7 @@ def _ensure_plan_columns(app):
             if column in cols:
                 continue
             try:
-                with db.engine.begin() as conn:
+                with _begin() as conn:
                     if dialect == 'postgresql':
                         conn.execute(text(
                             f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {column} {coltype}"
@@ -157,11 +199,11 @@ def _ensure_consent_columns(app):
     """
     try:
         from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
+        insp = inspect(_bind())
         existing_tables = set(insp.get_table_names())
         if 'users' not in existing_tables:
             return
-        dialect = db.engine.dialect.name
+        dialect = _bind().dialect.name
         cols = {c['name'] for c in insp.get_columns('users')}
 
         targets = [
@@ -172,7 +214,7 @@ def _ensure_consent_columns(app):
             if column in cols:
                 continue
             try:
-                with db.engine.begin() as conn:
+                with _begin() as conn:
                     if dialect == 'postgresql':
                         conn.execute(text(
                             f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {column} {coltype}"
@@ -195,11 +237,11 @@ def _ensure_profile_onboarding_columns(app):
     """Idempotent runtime guard: add `avatar_url` and `has_completed_profile_onboarding` columns to `users` if missing."""
     try:
         from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
+        insp = inspect(_bind())
         existing_tables = set(insp.get_table_names())
         if 'users' not in existing_tables:
             return
-        dialect = db.engine.dialect.name
+        dialect = _bind().dialect.name
         cols = {c['name'] for c in insp.get_columns('users')}
 
         targets = [
@@ -210,7 +252,7 @@ def _ensure_profile_onboarding_columns(app):
             if column in cols:
                 continue
             try:
-                with db.engine.begin() as conn:
+                with _begin() as conn:
                     if dialect == 'postgresql':
                         conn.execute(text(
                             f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {column} {coltype}"
@@ -234,9 +276,9 @@ def _ensure_student_access_token(app):
     try:
         from sqlalchemy import inspect, text
         import uuid
-        insp = inspect(db.engine)
+        insp = inspect(_bind())
         existing_tables = set(insp.get_table_names())
-        dialect = db.engine.dialect.name
+        dialect = _bind().dialect.name
 
         if 'student_profiles' not in existing_tables:
             return
@@ -244,7 +286,7 @@ def _ensure_student_access_token(app):
         # Enable uuid-ossp extension in PostgreSQL if needed
         if dialect == 'postgresql':
             try:
-                with db.engine.begin() as conn:
+                with _begin() as conn:
                     conn.execute(text('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"'))
             except Exception as ext_err:
                 app.logger.error("[schema-guard] Failed to create uuid-ossp extension: %s", ext_err)
@@ -254,7 +296,7 @@ def _ensure_student_access_token(app):
         # Add access_token column if missing
         if 'access_token' not in cols:
             try:
-                with db.engine.begin() as conn:
+                with _begin() as conn:
                     if dialect == 'postgresql':
                         conn.execute(text(
                             "ALTER TABLE student_profiles ADD COLUMN IF NOT EXISTS access_token VARCHAR(100) UNIQUE DEFAULT uuid_generate_v4()"
@@ -270,7 +312,7 @@ def _ensure_student_access_token(app):
         # Add parent_phone column if missing
         if 'parent_phone' not in cols:
             try:
-                with db.engine.begin() as conn:
+                with _begin() as conn:
                     if dialect == 'postgresql':
                         conn.execute(text(
                             "ALTER TABLE student_profiles ADD COLUMN IF NOT EXISTS parent_phone VARCHAR(20)"
@@ -286,7 +328,7 @@ def _ensure_student_access_token(app):
         # Add avatar_emoji column if missing
         if 'avatar_emoji' not in cols:
             try:
-                with db.engine.begin() as conn:
+                with _begin() as conn:
                     if dialect == 'postgresql':
                         conn.execute(text(
                             "ALTER TABLE student_profiles ADD COLUMN IF NOT EXISTS avatar_emoji VARCHAR(20)"
@@ -301,7 +343,7 @@ def _ensure_student_access_token(app):
 
         # Backfill any existing students with missing tokens using raw SQL to avoid column mismatches
         try:
-            with db.engine.begin() as conn:
+            with _begin() as conn:
                 rows = conn.execute(text(
                     "SELECT id FROM student_profiles WHERE access_token IS NULL OR access_token = ''"
                 )).fetchall()
@@ -324,9 +366,9 @@ def _ensure_institute_and_missing_columns(app):
     """
     try:
         from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
+        insp = inspect(_bind())
         existing_tables = set(insp.get_table_names())
-        dialect = db.engine.dialect.name
+        dialect = _bind().dialect.name
 
         targets = [
             # users table
@@ -403,7 +445,7 @@ def _ensure_institute_and_missing_columns(app):
                 continue
             try:
                 coltype = pg_type if dialect == 'postgresql' else sqlite_type
-                with db.engine.begin() as conn:
+                with _begin() as conn:
                     if dialect == 'postgresql':
                         conn.execute(text(
                             f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {coltype}"
@@ -437,7 +479,7 @@ def _ensure_institute_and_missing_columns(app):
             if table not in existing_tables:
                 continue
             try:
-                with db.engine.begin() as conn:
+                with _begin() as conn:
                     conn.execute(text(
                         f"CREATE INDEX IF NOT EXISTS {index_name} ON {target_expr}"
                     ))
@@ -451,35 +493,81 @@ def _ensure_institute_and_missing_columns(app):
 
 
 
+def _column_guards(app):
+    """Column/index guards, in dependency order. Used by both the boot path
+    and migration 0025."""
+    _ensure_file_hash_columns(app)
+    _ensure_plan_columns(app)
+    _ensure_consent_columns(app)
+    _ensure_student_user_id_and_session_token(app)
+    _ensure_student_access_token(app)
+    _ensure_institute_and_missing_columns(app)
+    _ensure_profile_onboarding_columns(app)
+    _ensure_homework_extension_columns(app)
+    _ensure_referral_schema(app)
+    _ensure_fee_ledger_reconciliation_columns(app)
+
+
+def run_guards_in_migration(app, conn):
+    """Entry point for migration 0025: same changes, on the migration's
+    connection. Missing tables are not created here (migrations own tables;
+    the drift-gate test checks that)."""
+    with using_connection(conn):
+        _column_guards(app)
+
+
+def _guards_already_migrated(app) -> bool:
+    """True when the database is at or past GUARDS_MIGRATION, so the
+    migrations already made every change the guards would make."""
+    try:
+        from sqlalchemy import inspect, text
+        from alembic.script import ScriptDirectory
+
+        if "alembic_version" not in inspect(db.engine).get_table_names():
+            return False
+        with db.engine.connect() as conn:
+            versions = [r[0] for r in conn.execute(text("SELECT version_num FROM alembic_version"))]
+        if not versions:
+            return False
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        script = ScriptDirectory(os.path.join(root, "migrations"))
+        for version in versions:
+            for rev in script.walk_revisions(base="base", head=version):
+                if rev.revision == GUARDS_MIGRATION:
+                    return True
+        return False
+    except Exception as e:  # noqa: BLE001 — when unsure, run the guards
+        app.logger.warning("[schema-guard] Could not read migration state (%s); running guards.", e)
+        return False
+
+
 def run_schema_guards(app):
-    """Run all guards in dependency order (tables first, then columns)."""
+    """Boot-time safety net for databases whose migrations have not run.
+
+    Skipped when FLASK_SKIP_SCHEMA_GUARD=true, and skipped after one quick
+    check once the database has migration 0025, which made these changes
+    permanent. Before, ~11 schema inspections ran on every start.
+    """
     if os.environ.get('FLASK_SKIP_SCHEMA_GUARD') == 'true':
         return
     with app.app_context():
+        if _guards_already_migrated(app):
+            return
         _ensure_model_tables(app)
-        _ensure_file_hash_columns(app)
-        _ensure_plan_columns(app)
-        _ensure_consent_columns(app)
-        _ensure_student_user_id_and_session_token(app)
-        _ensure_student_access_token(app)
-        _ensure_institute_and_missing_columns(app)
-        _ensure_profile_onboarding_columns(app)
-        _ensure_homework_extension_columns(app)
-        _ensure_referral_schema(app)
-        _ensure_fee_ledger_reconciliation_columns(app)
+        _column_guards(app)
 
 
 def _ensure_referral_schema(app):
     """Idempotent runtime guard: ensure `referral_credits_months`, `referral_discount_cycles_remaining`, and `paid_until` on `users`."""
     try:
         from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
+        insp = inspect(_bind())
         existing_tables = set(insp.get_table_names())
-        dialect = db.engine.dialect.name
+        dialect = _bind().dialect.name
 
         if 'users' in existing_tables:
             cols = {c['name'] for c in insp.get_columns('users')}
-            with db.engine.begin() as conn:
+            with _begin() as conn:
                 if 'referral_credits_months' not in cols:
                     if dialect == 'postgresql':
                         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_credits_months INTEGER DEFAULT 0 NOT NULL"))
@@ -499,8 +587,11 @@ def _ensure_referral_schema(app):
                         conn.execute(text("ALTER TABLE users ADD COLUMN paid_until TIMESTAMP"))
                     app.logger.warning("[schema-guard] Added missing column users.paid_until.")
 
-            # Idempotent backfill: ensure all existing teachers have a referral code
+            # Idempotent backfill: ensure all existing teachers have a referral code.
+            # Uses the ORM session (another connection), so not inside a migration.
             try:
+                if getattr(_local, "conn", None) is not None:
+                    raise RuntimeError("inside a migration")
                 from blueprints.auth import _generate_unique_referral_code
                 from app.models.user import User
                 teachers_without_code = User.query.filter(
@@ -517,7 +608,7 @@ def _ensure_referral_schema(app):
 
         if 'teacher_referrals' in existing_tables:
             ref_cols = {c['name'] for c in insp.get_columns('teacher_referrals')}
-            with db.engine.begin() as conn:
+            with _begin() as conn:
                 if 'last_order_id' not in ref_cols:
                     if dialect == 'postgresql':
                         conn.execute(text("ALTER TABLE teacher_referrals ADD COLUMN IF NOT EXISTS last_order_id VARCHAR(100)"))
@@ -532,13 +623,13 @@ def _ensure_homework_extension_columns(app):
     """Idempotent runtime guard: ensure `original_due_date` and `is_extended` on `homeworks`."""
     try:
         from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
+        insp = inspect(_bind())
         existing_tables = set(insp.get_table_names())
-        dialect = db.engine.dialect.name
+        dialect = _bind().dialect.name
 
         if 'homeworks' in existing_tables:
             cols = {c['name'] for c in insp.get_columns('homeworks')}
-            with db.engine.begin() as conn:
+            with _begin() as conn:
                 if 'original_due_date' not in cols:
                     if dialect == 'postgresql':
                         conn.execute(text("ALTER TABLE homeworks ADD COLUMN IF NOT EXISTS original_due_date DATE"))
@@ -559,15 +650,15 @@ def _ensure_student_user_id_and_session_token(app):
     """Idempotent runtime guard: ensure `student_user_id` on `student_profiles` and `session_token` on `users`."""
     try:
         from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
+        insp = inspect(_bind())
         existing_tables = set(insp.get_table_names())
-        dialect = db.engine.dialect.name
+        dialect = _bind().dialect.name
 
         if 'student_profiles' in existing_tables:
             cols = {c['name'] for c in insp.get_columns('student_profiles')}
             if 'student_user_id' not in cols:
                 try:
-                    with db.engine.begin() as conn:
+                    with _begin() as conn:
                         if dialect == 'postgresql':
                             conn.execute(text("ALTER TABLE student_profiles ADD COLUMN IF NOT EXISTS student_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL"))
                         else:
@@ -580,7 +671,7 @@ def _ensure_student_user_id_and_session_token(app):
             cols = {c['name'] for c in insp.get_columns('users')}
             if 'session_token' not in cols:
                 try:
-                    with db.engine.begin() as conn:
+                    with _begin() as conn:
                         if dialect == 'postgresql':
                             conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS session_token VARCHAR(64)"))
                         else:
@@ -596,13 +687,13 @@ def _ensure_fee_ledger_reconciliation_columns(app):
     """Idempotent runtime guard: ensure `student_profile_id`, `paid_at`, `payment_method`, `transaction_ref` on `fee_ledger`."""
     try:
         from sqlalchemy import inspect, text
-        insp = inspect(db.engine)
+        insp = inspect(_bind())
         existing_tables = set(insp.get_table_names())
-        dialect = db.engine.dialect.name
+        dialect = _bind().dialect.name
 
         if 'fee_ledger' in existing_tables:
             cols = {c['name'] for c in insp.get_columns('fee_ledger')}
-            with db.engine.begin() as conn:
+            with _begin() as conn:
                 if 'student_profile_id' not in cols:
                     if dialect == 'postgresql':
                         conn.execute(text("ALTER TABLE fee_ledger ADD COLUMN IF NOT EXISTS student_profile_id INTEGER REFERENCES student_profiles(id) ON DELETE CASCADE"))
