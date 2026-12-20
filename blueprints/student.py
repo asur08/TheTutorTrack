@@ -26,7 +26,10 @@ def enforce_student_role():
         'student.public_student_portal',
         'student.api_portal_parent',
         'student.claim_student',
-        'student.pay_fee'
+        'student.pay_fee',
+        # Teachers and parents use this; the route checks who may purge. It
+        # was blocked for everyone but students, who can't use it at all.
+        'student.purge_student_compliance',
     ]
     if request.endpoint in exempt_endpoints:
         return
