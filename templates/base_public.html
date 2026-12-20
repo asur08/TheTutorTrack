@@ -29,9 +29,9 @@
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
-  <!-- Lucide loaded sync (not defer) so window.lucide is ready before any script that uses it.
-       Trade-off: ~100ms parser block vs broken icons. Icons win. -->
-  <script src="https://unpkg.com/lucide@0.321.0/dist/umd/lucide.min.js"></script>
+  <!-- Lucide loads with defer so the page draws first; every caller below
+       checks window.lucide and the icons are drawn on DOMContentLoaded. -->
+  <script src="https://unpkg.com/lucide@0.321.0/dist/umd/lucide.min.js" defer></script>
   <style nonce="{{ csp_nonce() }}">
     :root {
       scroll-behavior: smooth;
@@ -244,9 +244,11 @@
   </footer>
 
   <script nonce="{{ csp_nonce() }}">
-    // Lucide loaded synchronously above, so window.lucide is guaranteed defined here.
-    if (window.lucide && window.lucide.createIcons) lucide.createIcons();
-    // Re-init after window load to catch any late-added icons
+    // Lucide loads with defer (audit point 15); draw icons once the page has
+    // parsed, and again after load to catch any late-added icons.
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.lucide && window.lucide.createIcons) lucide.createIcons();
+    });
     window.addEventListener('load', function () {
       if (window.lucide && window.lucide.createIcons) lucide.createIcons();
     });
