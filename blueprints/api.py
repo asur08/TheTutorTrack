@@ -13,6 +13,7 @@ from services.ai_service import (
     InsufficientCreditsError,
     call_gemini,
 )
+from app.helpers import public_base_url  # noqa: E402
 
 bp = Blueprint('api', __name__)
 
@@ -132,7 +133,7 @@ def create_student_api():
         if not safe_commit():
             return jsonify({"error": "Internal Server Error", "message": "Failed to register student."}), 500
 
-        base_url = request.host_url.rstrip('/')
+        base_url = public_base_url()
         portal_url = f"{base_url}/portal/p/{access_token}" if access_token else ""
         return jsonify({
             "success": True,

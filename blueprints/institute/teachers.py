@@ -16,6 +16,7 @@ from app.security import (
     enforce_allowlist,
 )
 from . import bp
+from app.helpers import public_url  # noqa: E402
 
 log = logging.getLogger(__name__)
 
@@ -167,7 +168,7 @@ def resend(invitation_id):
 
 def _send_invitation_email(invitation, institute):
     """Send the invitation email with the join link. Logs failure but does not raise."""
-    join_url = url_for('institute.join', token=invitation.token, _external=True)
+    join_url = public_url('institute.join', token=invitation.token)
     try:
         msg = Message(
             subject=f"You're invited to join {institute.name} on TutorTrack",

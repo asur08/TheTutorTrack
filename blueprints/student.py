@@ -694,6 +694,26 @@ def pay_fee(ledger_id):
                            qr_url=qr_url)
 
 
+# SEC-C1: portal pages accept ONLY the long random access token or the
+# 8-character Family Access Code. Teacher-typed roll numbers ("1", "12") are
+# guessable and must never unlock a child's records.
+_MIN_PORTAL_SECRET_LEN = 8
+
+
+def _resolve_portal_student(access_token):
+    """Return the StudentProfile for a portal secret, or None."""
+    token = (access_token or '').strip()
+    if len(token) < _MIN_PORTAL_SECRET_LEN:
+        return None
+    student = StudentProfile.query.filter_by(access_token=token).first()
+    if not student:
+        student = StudentProfile.query.filter(
+            db.func.upper(StudentProfile.family_access_code) == token.upper()
+        ).first()
+    return student
+
+
+
 @bp.route('/portal/p/<access_token>')
 @limiter.limit("30 per minute")
 def public_student_portal(access_token):
@@ -702,16 +722,7 @@ def public_student_portal(access_token):
     if not access_token:
         abort(404)
 
-    student = StudentProfile.query.filter_by(access_token=access_token).first()
-    if not student:
-        student = StudentProfile.query.filter(
-            db.func.upper(StudentProfile.family_access_code) == access_token.strip().upper()
-        ).first()
-    if not student:
-        from app import Student
-        legacy = Student.query.filter(db.func.upper(Student.roll_number) == access_token.strip().upper()).first()
-        if legacy and legacy.profile:
-            student = legacy.profile
+    student = _resolve_portal_student(access_token)
     if not student:
         abort(404)
 
@@ -788,16 +799,7 @@ def api_portal_parent(access_token):
     if not access_token:
         abort(404)
 
-    student = StudentProfile.query.filter_by(access_token=access_token).first()
-    if not student:
-        student = StudentProfile.query.filter(
-            db.func.upper(StudentProfile.family_access_code) == access_token.strip().upper()
-        ).first()
-    if not student:
-        from app import Student
-        legacy = Student.query.filter(db.func.upper(Student.roll_number) == access_token.strip().upper()).first()
-        if legacy and legacy.profile:
-            student = legacy.profile
+    student = _resolve_portal_student(access_token)
     if not student:
         abort(404)
 

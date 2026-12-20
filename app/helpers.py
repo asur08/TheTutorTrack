@@ -147,6 +147,29 @@ def send_report_email(
     return send_email_async(msg)
 
 
+def public_base_url() -> str:
+    """Return the site's public base URL (no trailing slash).
+
+    SEC-H1: links that are emailed or sent on WhatsApp must never be built from
+    the incoming request's Host / X-Forwarded-Host headers, because an attacker
+    controls those. Set BASE_APP_URL (e.g. https://thetutortrack.com) in prod.
+    """
+    from flask import request
+
+    base = (os.environ.get("BASE_APP_URL") or current_app.config.get("BASE_APP_URL") or "").strip()
+    if base:
+        return base.rstrip("/")
+    return request.url_root.rstrip("/")
+
+
+def public_url(endpoint: str, **values) -> str:
+    """Absolute URL for *endpoint* built on public_base_url()."""
+    from flask import url_for
+
+    values.pop("_external", None)
+    return public_base_url() + url_for(endpoint, **values)
+
+
 def send_reset_email(user) -> None:
     """Send a password-reset email with a time-limited token."""
     from itsdangerous import URLSafeTimedSerializer
@@ -154,7 +177,7 @@ def send_reset_email(user) -> None:
 
     ts = URLSafeTimedSerializer(current_app.config.get("TOKEN_SIGNING_KEY", current_app.secret_key))
     token = ts.dumps(user.username, salt="password-reset-salt")
-    reset_url = url_for("auth.reset_password", token=token, _external=True)
+    reset_url = public_url("auth.reset_password", token=token)
     msg = Message(
         subject="Password Reset Request - TutorTrack AI",
         sender=os.environ.get("MAIL_DEFAULT_SENDER", "tutortrackerai@gmail.com"),

@@ -22,19 +22,24 @@ def mock_razorpay_client(monkeypatch, app):
     monkeypatch.setitem(app.config, "RAZORPAY_KEY_SECRET", dummy_secret)
 
     mock_client = MagicMock()
+    # Orders "stored at Razorpay": fetch() returns exactly what the server created.
+    mock_client.orders = {}
 
     def fake_create_order(data):
-        return {
-            "id": f"order_mock_{int(data.get('amount', 50000))}",
+        order = {
+            "id": f"order_mock_{int(data.get('amount', 50000))}_{len(mock_client.orders)}",
             "amount": data.get("amount", 50000),
             "currency": data.get("currency", "INR"),
             "receipt": data.get("receipt", "rcpt_mock"),
             "status": "created",
             "notes": data.get("notes", {})
         }
+        mock_client.orders[order["id"]] = order
+        return order
 
     mock_client.order.create = fake_create_order
-    mock_client.order.fetch = lambda oid: {"id": oid, "status": "paid", "notes": {}}
+    mock_client.order.fetch = lambda oid: mock_client.orders.get(oid, {"id": oid, "status": "paid", "notes": {}})
+    mock_client.payment.fetch.side_effect = Exception("not mocked")
     monkeypatch.setattr(payment_service, "_cached_client", mock_client)
     monkeypatch.setattr(payment_service, "_cached_keys", (dummy_key, dummy_secret))
     yield mock_client
@@ -226,59 +231,72 @@ def test_verify_payment_generic_keys(client, app):
     assert verify_resp.get_json()["status"] == "success"
 
 
-def test_plan_upgrade_order_creation(client):
-    """POST /api/create-order with plan_upgrade notes creates order with custom metadata."""
+def _sig(app, order_id, payment_id):
+    secret = app.config.get("RAZORPAY_KEY_SECRET", "test_secret")
+    msg = f"{order_id}|{payment_id}".encode("utf-8")
+    return hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+
+
+def _make_teacher(app, username, **kw):
+    from app.models.user import User
+    from app.extensions import db
+    with app.app_context():
+        user = User(username=username, password_hash="testhash123", role="teacher",
+                    plan_type="starter", is_verified=True, **kw)
+        db.session.add(user)
+        db.session.commit()
+        return user.id
+
+
+def _login(client, user_id):
+    with client.session_transaction() as sess:
+        sess["_user_id"] = str(user_id)
+
+
+def test_plan_upgrade_order_requires_login(client):
+    """SEC-C4: a plan order can't be created anonymously."""
     resp = client.post("/api/create-order", json={
         "amount": 59900,
+        "notes": {"payment_type": "plan_upgrade", "plan_type": "pro_lite", "user_id": 999},
+    })
+    assert resp.status_code == 401
+
+
+def test_plan_upgrade_order_uses_server_price(client, app, mock_razorpay_client):
+    """SEC-C4: the browser's amount and user_id are ignored; the plan's real price is charged."""
+    uid = _make_teacher(app, "price_teacher@example.com")
+    _login(client, uid)
+    resp = client.post("/api/create-order", json={
+        "amount": 100,
         "currency": "INR",
-        "notes": {
-            "payment_type": "plan_upgrade",
-            "plan_type": "pro_lite",
-            "billing_cycle": "monthly",
-            "user_id": 999
-        }
+        "notes": {"payment_type": "plan_upgrade", "plan_type": "center",
+                  "billing_cycle": "monthly", "user_id": 999},
     })
     assert resp.status_code == 200
     data = resp.get_json()
-    assert data["order_id"].startswith("order_")
-    assert data["amount"] == 59900
+    assert data["amount"] == 499900
+    order = mock_razorpay_client.orders[data["order_id"]]
+    assert order["notes"]["user_id"] == str(uid)
+    assert order["notes"]["plan_type"] == "center"
 
 
-def test_verify_payment_activates_plan_and_credits(client, app):
-    """POST /api/verify-payment with plan_upgrade activates plan and replenishes AI credits."""
+def test_verify_payment_activates_plan_and_credits(client, app, mock_razorpay_client):
+    """A real plan order activates the plan, once."""
     from app.models.user import User
     from app.extensions import db
 
-    with app.app_context():
-        user = User(
-            username="teacher_upgrade_test@example.com",
-            password_hash="testhash123",
-            role="teacher",
-            plan_type="starter",
-            ai_credits=10,
-            is_trial=True,
-            is_verified=True
-        )
-        db.session.add(user)
-        db.session.commit()
-        user_id = user.id
-
-    order_id = "order_plan_upgrade_test_1"
+    uid = _make_teacher(app, "teacher_upgrade_test@example.com", ai_credits=10, is_trial=True)
+    _login(client, uid)
+    created = client.post("/api/create-order", json={
+        "notes": {"payment_type": "plan_upgrade", "plan_type": "pro_whatsapp", "billing_cycle": "monthly"},
+    }).get_json()
+    order_id = created["order_id"]
     payment_id = "pay_plan_upgrade_test_2"
-    secret = app.config.get("RAZORPAY_KEY_SECRET", "test_secret")
-    msg = f"{order_id}|{payment_id}".encode("utf-8")
-    sig = hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
 
     resp = client.post("/api/verify-payment", json={
         "razorpay_order_id": order_id,
         "razorpay_payment_id": payment_id,
-        "razorpay_signature": sig,
-        "notes": {
-            "payment_type": "plan_upgrade",
-            "plan_type": "pro_whatsapp",
-            "billing_cycle": "monthly",
-            "user_id": user_id
-        }
+        "razorpay_signature": _sig(app, order_id, payment_id),
     })
     assert resp.status_code == 200
     data = resp.get_json()
@@ -286,7 +304,7 @@ def test_verify_payment_activates_plan_and_credits(client, app):
     assert data.get("redirect") == "/dashboard"
 
     with app.app_context():
-        updated_user = db.session.get(User, user_id)
+        updated_user = db.session.get(User, uid)
         assert updated_user.plan_type == "pro_whatsapp"
         assert updated_user.ai_credits == 300
         assert updated_user.is_trial is False
@@ -294,45 +312,48 @@ def test_verify_payment_activates_plan_and_credits(client, app):
         assert updated_user.trial_ends_at is not None
 
 
-def test_verify_payment_ai_credits_topup(client, app):
-    """POST /api/verify-payment with ai_credits_topup adds credits to user account."""
+def test_verify_ignores_notes_sent_by_browser(client, app, mock_razorpay_client):
+    """SEC-C4: a cheap 'standard' order plus forged notes grants nothing."""
     from app.models.user import User
     from app.extensions import db
 
-    with app.app_context():
-        user = User(
-            username="teacher_topup_test@example.com",
-            password_hash="testhash123",
-            role="teacher",
-            plan_type="starter",
-            ai_credits=25,
-            is_verified=True
-        )
-        db.session.add(user)
-        db.session.commit()
-        user_id = user.id
-
-    order_id = "order_topup_test_1"
-    payment_id = "pay_topup_test_2"
-    secret = app.config.get("RAZORPAY_KEY_SECRET", "test_secret")
-    msg = f"{order_id}|{payment_id}".encode("utf-8")
-    sig = hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
-
+    uid = _make_teacher(app, "forger@example.com", ai_credits=0)
+    created = client.post("/api/create-order", json={"amount": 100}).get_json()
+    order_id = created["order_id"]
+    payment_id = "pay_forged_1"
     resp = client.post("/api/verify-payment", json={
         "razorpay_order_id": order_id,
         "razorpay_payment_id": payment_id,
-        "razorpay_signature": sig,
-        "notes": {
-            "payment_type": "ai_credits_topup",
-            "user_id": user_id,
-            "credits": 100
-        }
+        "razorpay_signature": _sig(app, order_id, payment_id),
+        "notes": {"payment_type": "plan_upgrade", "plan_type": "center", "user_id": uid},
     })
     assert resp.status_code == 200
-    assert resp.get_json()["status"] == "success"
+    with app.app_context():
+        user = db.session.get(User, uid)
+        assert user.plan_type == "starter"
+        assert (user.ai_credits or 0) == 0
+
+
+def test_verify_payment_ai_credits_topup_once(client, app, mock_razorpay_client):
+    """An AI credit pack adds its credits once, even if the receipt is replayed."""
+    from app.models.user import User
+    from app.extensions import db
+
+    uid = _make_teacher(app, "teacher_topup_test@example.com", ai_credits=25)
+    _login(client, uid)
+    created = client.post("/api/create-order", json={
+        "notes": {"payment_type": "ai_credits_topup", "credits": 1000000},
+    }).get_json()
+    assert created["amount"] == 2500
+    order_id = created["order_id"]
+    payment_id = "pay_topup_test_2"
+    body = {
+        "razorpay_order_id": order_id,
+        "razorpay_payment_id": payment_id,
+        "razorpay_signature": _sig(app, order_id, payment_id),
+    }
+    assert client.post("/api/verify-payment", json=body).get_json()["status"] == "success"
+    assert client.post("/api/verify-payment", json=body).get_json()["status"] == "success"
 
     with app.app_context():
-        updated_user = db.session.get(User, user_id)
-        assert updated_user.ai_credits == 125
-
-
+        assert db.session.get(User, uid).ai_credits == 75

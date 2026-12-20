@@ -18,6 +18,7 @@ from app.models.user import User
 from app.services.data_scoping_service import DataScopingService
 from app.helpers import safe_commit, generate_upi_link
 from app.services.whatsapp_service import whatsapp_service
+from app.helpers import public_url  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -114,7 +115,7 @@ def get_classroom_fee_reconciliation(
         # Student Portal URL
         token = sp.access_token or sp.family_access_code
         try:
-            portal_url = url_for("student.public_student_portal", access_token=token, _external=True)
+            portal_url = public_url("student.public_student_portal", access_token=token)
         except RuntimeError:
             portal_url = f"https://thetutortrack.com/portal/p/{token}"
 
@@ -212,7 +213,7 @@ def raise_classroom_fee_request(
             clean_phone = whatsapp_service.clean_phone(sp.parent_phone)
             token = sp.access_token or sp.family_access_code
             try:
-                pay_url = url_for("student.public_student_portal", access_token=token, _external=True)
+                pay_url = public_url("student.public_student_portal", access_token=token)
             except RuntimeError:
                 pay_url = f"https://thetutortrack.com/portal/p/{token}"
 
@@ -319,7 +320,7 @@ def nudge_student_fee(ledger_id: int, teacher: User) -> Tuple[bool, str]:
 
     token = sp.access_token or sp.family_access_code
     try:
-        pay_url = url_for("student.public_student_portal", access_token=token, _external=True)
+        pay_url = public_url("student.public_student_portal", access_token=token)
     except RuntimeError:
         pay_url = f"https://thetutortrack.com/portal/p/{token}"
 

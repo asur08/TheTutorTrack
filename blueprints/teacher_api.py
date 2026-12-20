@@ -14,6 +14,7 @@ import datetime
 from app import Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, StudentProfile, StudentRoster, SyllabusTopic, TestScore, Topic, db, parse_ist, send_smart_email, to_ist, to_utc
 from app.services import DataScopingService
 from app.helpers import safe_commit, safe_int
+from app.helpers import public_url  # noqa: E402
 bp = Blueprint('teacher_api', __name__)
 
 # ---------------------------------------------------------------------------
@@ -372,7 +373,7 @@ def remind_fee(ledger_id):
     # Note: record.student_user is the Parent/Student record in FeeLedger.student_id
     parent_email = record.student_user.username # Assuming username is email
 
-    payment_url = url_for('student.pay_fee', ledger_id=record.id, _external=True)
+    payment_url = public_url('student.pay_fee', ledger_id=record.id)
 
     success = send_smart_email(
         parent_email,
@@ -503,7 +504,7 @@ def api_remind_fee(fee_id):
     if not DataScopingService.has_resource_access(current_user, CourseClass, fee.class_id):
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
     parent_email = fee.student_user.username
-    payment_url = url_for('student.pay_fee', ledger_id=fee.id, _external=True)
+    payment_url = public_url('student.pay_fee', ledger_id=fee.id)
 
     success = send_smart_email(
         parent_email,

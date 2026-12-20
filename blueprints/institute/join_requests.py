@@ -12,6 +12,7 @@ from app.models.institute import InstituteJoinRequest
 from app.services import InstituteService
 from app.decorators import institute_admin_required
 from . import bp
+from app.helpers import public_url  # noqa: E402
 
 log = logging.getLogger(__name__)
 
@@ -148,7 +149,7 @@ def _notify_admin_of_request(req):
         return
     teacher = db.session.get(User, req.user_id)
     teacher_name = (teacher.display_name or teacher.username) if teacher else 'A teacher'
-    review_url = url_for('institute.requests_list', _external=True)
+    review_url = public_url('institute.requests_list')
     try:
         msg = Message(
             subject=f"{teacher_name} wants to join {institute.name} on TutorTrack",

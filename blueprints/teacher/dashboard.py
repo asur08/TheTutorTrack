@@ -9,6 +9,7 @@ from sqlalchemy.orm import selectinload
 from app import ClassSchedule, FeeLedger, CourseClass, Batch, ClassSession, db, to_ist
 from app.services import DataScopingService
 from . import bp
+from app.helpers import public_base_url  # noqa: E402
 
 log = logging.getLogger(__name__)
 
@@ -153,7 +154,7 @@ def teacher_dashboard():
     }
 
     from app.services.referral_service import referral_service
-    referral_stats = referral_service.get_teacher_referral_stats(current_user, request.host_url)
+    referral_stats = referral_service.get_teacher_referral_stats(current_user, public_base_url() + '/')
 
     return render_template('index.html',
                            courses=courses,

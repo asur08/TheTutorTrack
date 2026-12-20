@@ -210,7 +210,9 @@ def create_app(test_config=None):
         root_db = os.path.abspath(os.path.join(app.root_path, '..', 'tutortrack.db'))
         app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{root_db}'
 
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+    # SEC-H1: do NOT trust X-Forwarded-Host. nginx does not set or strip it, so a
+    # visitor could choose the host used in password-reset and portal links.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=0)
 
     # S18 DEBUG: Print DB URI to console
     db_path = app.config['SQLALCHEMY_DATABASE_URI']
@@ -422,6 +424,29 @@ def create_app(test_config=None):
             'asset_version': app.config.get('ASSET_VERSION', '2.2.0'),
             'cf_turnstile_site_key': app.config.get('CF_TURNSTILE_SITE_KEY', ''),
         }
+
+    # SEC-H1: refuse requests for host names that aren't ours (nginx has a
+    # catch-all server_name). Allowed: the BASE_APP_URL host, its subdomains
+    # (www, previews), anything in ALLOWED_HOSTS, and localhost for health checks.
+    _allowed_hosts = {h.strip().lower() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()}
+    _base_url = (os.environ.get('BASE_APP_URL') or '').strip()
+    _base_domain = ''
+    if _base_url:
+        from urllib.parse import urlparse as _urlparse
+        _base_domain = (_urlparse(_base_url).hostname or '').lower()
+        if _base_domain.startswith('www.'):
+            _base_domain = _base_domain[4:]
+
+    @app.before_request
+    def enforce_allowed_host():
+        if not (_allowed_hosts or _base_domain) or app.config.get('TESTING'):
+            return None
+        host = (request.host or '').split(':')[0].lower()
+        if host in ('localhost', '127.0.0.1') or host in _allowed_hosts:
+            return None
+        if _base_domain and (host == _base_domain or host.endswith('.' + _base_domain)):
+            return None
+        return ('Unknown host', 400)
 
     @app.before_request
     def check_student_jwt_auth():
