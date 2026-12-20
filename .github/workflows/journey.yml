@@ -3,6 +3,11 @@
 #
 # Security: no untrusted user input is interpolated into any run: block.
 name: E2E journey
+# The run title records which kind of CI run was tested and its exact commit.
+# A run started by workflow_run always reports main's newest commit as its
+# own head_sha, so Production Deployment reads this title to know what was
+# really tested. Keep the format "E2E journey (<event>) <sha>".
+run-name: "E2E journey (${{ github.event.workflow_run.event || 'manual' }}) ${{ github.event.workflow_run.head_sha || github.sha }}"
 
 on:
   workflow_run:
