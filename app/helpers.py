@@ -147,14 +147,41 @@ def send_report_email(
     return send_email_async(msg)
 
 
+def public_base_url() -> str:
+    """Return the site's public base URL (no trailing slash).
+
+    SEC-H1: links that are emailed or sent on WhatsApp must never be built from
+    the incoming request's Host / X-Forwarded-Host headers, because an attacker
+    controls those. Set BASE_APP_URL (e.g. https://thetutortrack.com) in prod.
+    """
+    from flask import request
+
+    base = (os.environ.get("BASE_APP_URL") or current_app.config.get("BASE_APP_URL") or "").strip()
+    if base:
+        return base.rstrip("/")
+    return request.url_root.rstrip("/")
+
+
+def public_url(endpoint: str, **values) -> str:
+    """Absolute URL for *endpoint* built on public_base_url()."""
+    from flask import url_for
+
+    values.pop("_external", None)
+    return public_base_url() + url_for(endpoint, **values)
+
+
 def send_reset_email(user) -> None:
     """Send a password-reset email with a time-limited token."""
     from itsdangerous import URLSafeTimedSerializer
-    from flask import url_for
 
-    ts = URLSafeTimedSerializer(current_app.config.get("TOKEN_SIGNING_KEY", current_app.secret_key))
-    token = ts.dumps(user.username, salt="password-reset-salt")
-    reset_url = url_for("auth.reset_password", token=token, _external=True)
+    ts = URLSafeTimedSerializer(current_app.secret_key)
+    # SEC-M3: the token carries a fingerprint of the current password hash, so
+    # it stops working as soon as the password changes (single use).
+    token = ts.dumps(
+        {"e": user.username, "h": (user.password_hash or "")[-16:]},
+        salt="password-reset-salt",
+    )
+    reset_url = public_url("auth.reset_password", token=token)
     msg = Message(
         subject="Password Reset Request - TutorTrack AI",
         sender=os.environ.get("MAIL_DEFAULT_SENDER", "tutortrackerai@gmail.com"),
@@ -203,7 +230,7 @@ def calculate_teacher_bill(teacher) -> dict:
     now = datetime.datetime.utcnow()
     billing_month = now.strftime("%B %Y")
 
-    plan_cfg = get_plan_config(teacher)
+    plan_cfg = get_plan_config(teacher, enforce_trial=False)
     plan_name = plan_cfg.get('display_name', 'Starter')
     plan_price = plan_cfg.get('price_inr', 0)
     price_display = plan_cfg.get('price_display', f'₹{plan_price}')

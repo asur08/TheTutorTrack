@@ -378,6 +378,8 @@
 
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
+function __esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");} /* SEC-M6: escape data before putting it into HTML */
+
     function applyHomeworkState(statusId, isCompleted) {
       // 1. Update all toggle buttons for this statusId
       document.querySelectorAll('.js-toggle-hw[data-hw-id="' + statusId + '"]').forEach(btn => {
@@ -493,7 +495,7 @@
                             ${isComp ? '✓' : idx + 1}
                         </div>
                         <div class="flex-1">
-                            <h3 class="text-xs font-bold ${isUnl ? 'text-zinc-800' : 'text-zinc-400'}">${topic.name}</h3>
+                            <h3 class="text-xs font-bold ${isUnl ? 'text-zinc-800' : 'text-zinc-400'}">${__esc(topic.name)}</h3>
                             <p class="text-[9px] font-black text-zinc-400 uppercase tracking-widest mt-0.5">${isComp ? 'Completed' : isUnl ? 'Ready' : 'Locked'}</p>
                         </div>
                     </div>

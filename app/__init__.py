@@ -210,7 +210,9 @@ def create_app(test_config=None):
         root_db = os.path.abspath(os.path.join(app.root_path, '..', 'tutortrack.db'))
         app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{root_db}'
 
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+    # SEC-H1: do NOT trust X-Forwarded-Host. nginx does not set or strip it, so a
+    # visitor could choose the host used in password-reset and portal links.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=0)
 
     # S18 DEBUG: Print DB URI to console
     db_path = app.config['SQLALCHEMY_DATABASE_URI']
@@ -285,7 +287,9 @@ def create_app(test_config=None):
                 # already ignoring unsafe-inline when a nonce is present.
                 "'self'",
                 "https://cdn.tailwindcss.com",
-                "https://unpkg.com",
+                # SEC-M6: only the one unpkg file we use, not all of unpkg
+                # (anyone can publish there, which defeats the policy).
+                "https://unpkg.com/lucide@0.321.0/",
                 "https://accounts.google.com",
                 "https://cdn.jsdelivr.net",
                 "https://us-assets.i.posthog.com",
@@ -367,7 +371,27 @@ def create_app(test_config=None):
 
     @login_manager.user_loader
     def load_user(user_id):
-        return db.session.get(User, int(user_id))
+        user = db.session.get(User, int(user_id))
+        # SEC-M3: a session is only valid while it carries the account's current
+        # session_token. Changing or resetting the password rotates the token,
+        # which signs out every other device.
+        if user is not None and user.session_token:
+            if session.get('_sess_tok') != user.session_token:
+                return None
+        return user
+
+    from flask_login import user_logged_in
+
+    @user_logged_in.connect_via(app)
+    def _bind_session_token(sender, user, **extra):
+        import secrets as _secrets
+        if not user.session_token:
+            user.session_token = _secrets.token_hex(16)
+            try:
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+        session['_sess_tok'] = user.session_token
 
     # --- Blueprints ---
     from blueprints.auth import bp as auth_bp
@@ -400,7 +424,11 @@ def create_app(test_config=None):
     from blueprints.institute import bp as institute_bp
     app.register_blueprint(institute_bp)
 
-    if app.config.get('TESTING') or os.environ.get('APP_ENV') == 'development':
+    # SEC-L8: the test-login pages never load on a production server, whatever
+    # APP_ENV says.
+    if (app.config.get('TESTING') or os.environ.get('APP_ENV') == 'development') and not (
+        _is_prod and not app.config.get('TESTING')
+    ):
         from blueprints.testing import bp as testing_bp
         app.register_blueprint(testing_bp)
 
@@ -422,6 +450,29 @@ def create_app(test_config=None):
             'asset_version': app.config.get('ASSET_VERSION', '2.2.0'),
             'cf_turnstile_site_key': app.config.get('CF_TURNSTILE_SITE_KEY', ''),
         }
+
+    # SEC-H1: refuse requests for host names that aren't ours (nginx has a
+    # catch-all server_name). Allowed: the BASE_APP_URL host, its subdomains
+    # (www, previews), anything in ALLOWED_HOSTS, and localhost for health checks.
+    _allowed_hosts = {h.strip().lower() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()}
+    _base_url = (os.environ.get('BASE_APP_URL') or '').strip()
+    _base_domain = ''
+    if _base_url:
+        from urllib.parse import urlparse as _urlparse
+        _base_domain = (_urlparse(_base_url).hostname or '').lower()
+        if _base_domain.startswith('www.'):
+            _base_domain = _base_domain[4:]
+
+    @app.before_request
+    def enforce_allowed_host():
+        if not (_allowed_hosts or _base_domain) or app.config.get('TESTING'):
+            return None
+        host = (request.host or '').split(':')[0].lower()
+        if host in ('localhost', '127.0.0.1') or host in _allowed_hosts:
+            return None
+        if _base_domain and (host == _base_domain or host.endswith('.' + _base_domain)):
+            return None
+        return ('Unknown host', 400)
 
     @app.before_request
     def check_student_jwt_auth():
@@ -609,7 +660,8 @@ def create_app(test_config=None):
             return {"status": "healthy", "service": "tutortrack-ai"}, 200
         except Exception as e:
             app.logger.error(f"Health check failed: {e}")
-            return {"status": "unhealthy", "error": str(e)}, 500
+            # SEC-L4: don't show database error text to the public.
+            return {"status": "unhealthy"}, 500
 
     # Flask-WTF CSRF rejects with 400 + HTML by default. For /api/* this
     # fails the frontend's `await response.json()` and surfaces as

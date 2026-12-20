@@ -41,19 +41,29 @@ logger = logging.getLogger(__name__)
 
 
 def _resolve_parent_user_id(parent_phone: Optional[str]) -> Optional[int]:
-    """Find existing User whose phone matches parent_phone (dual persona linking)."""
+    """Find the existing User whose *verified* phone is exactly parent_phone.
+
+    SEC-C2: this used to be a "contains" match on phone OR email, so a teacher
+    could type a few digits and link a student to any account (then log in as
+    it with the student's Family Access Code). Now: full 10-digit number,
+    exact match on the last 10 digits, verified phones only, never email.
+    """
     if not parent_phone:
         return None
     import re
     clean = re.sub(r"[^0-9]", "", parent_phone)
-    ten_digit = clean[-10:] if len(clean) >= 10 else clean
-    if not ten_digit:
+    if len(clean) < 10:
         return None
-    matched_user = User.query.filter(
-        (User.phone_number.ilike(f"%{ten_digit}%")) |
-        (User.username.ilike(f"%{ten_digit}%"))
-    ).first()
-    return matched_user.id if matched_user else None
+    ten_digit = clean[-10:]
+    candidates = User.query.filter(
+        User.phone_number.isnot(None),
+        User.phone_number.like(f"%{ten_digit}"),
+    ).all()
+    for user in candidates:
+        digits = re.sub(r"[^0-9]", "", user.phone_number or "")
+        if digits[-10:] == ten_digit and getattr(user, "phone_verified", False):
+            return user.id
+    return None
 
 
 # ---------------------------------------------------------------------------

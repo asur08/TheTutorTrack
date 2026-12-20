@@ -1167,6 +1167,8 @@
 
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
+function __esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");} /* SEC-M6: escape data before putting it into HTML */
+
 async function handleWhatsAppInviteClick(btn) {
   const studentId = btn.dataset.studentId;
   const studentName = btn.dataset.studentName || 'Student';
@@ -1295,7 +1297,7 @@ async function getAIInsight(studentId) {
   sidebarBody.innerHTML = `
     <div class="py-4 flex flex-col items-center gap-3">
       <div class="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div>
-      <p class="text-body-sm text-white/70 text-center">Analyzing ${studentName} with AI...</p>
+      <p class="text-body-sm text-white/70 text-center">Analyzing ${__esc(studentName)} with AI...</p>
     </div>
   `;
 
@@ -1843,8 +1845,8 @@ function renderSandboxCards() {
     // Header row
     let headerHtml = `
       <div class="flex justify-between items-center border-b border-zinc-100 pb-2 mb-2">
-        <span class="text-xs font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded">Question ${idx + 1} (${q.marks_weight} Marks)</span>
-        <button type="button" data-q-id="${q.id}" data-q-idx="${idx}" class="js-regenerate-question text-[10px] text-zinc-500 hover:text-violet-600 flex items-center gap-1 bg-zinc-50 hover:bg-violet-50 px-2 py-1 rounded border border-zinc-200 hover:border-violet-200 transition-all cursor-pointer">
+        <span class="text-xs font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded">Question ${idx + 1} (${__esc(q.marks_weight)} Marks)</span>
+        <button type="button" data-q-id="${__esc(q.id)}" data-q-idx="${idx}" class="js-regenerate-question text-[10px] text-zinc-500 hover:text-violet-600 flex items-center gap-1 bg-zinc-50 hover:bg-violet-50 px-2 py-1 rounded border border-zinc-200 hover:border-violet-200 transition-all cursor-pointer">
           <span class="material-symbols-outlined text-[12px]">refresh</span>
           <span>Regenerate Question</span>
         </button>
@@ -1855,7 +1857,7 @@ function renderSandboxCards() {
     let bodyHtml = `
       <div>
         <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Question Prompt</label>
-        <textarea data-type="prompt" data-q-idx="${idx}" rows="3" class="w-full px-3 py-2 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">${q.prompt}</textarea>
+        <textarea data-type="prompt" data-q-idx="${idx}" rows="3" class="w-full px-3 py-2 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">${__esc(q.prompt)}</textarea>
       </div>
     `;
 
@@ -1866,7 +1868,7 @@ function renderSandboxCards() {
         bodyHtml += `
           <div>
             <label class="block text-[9px] font-bold text-zinc-400 uppercase tracking-widest mb-0.5">Option ${String.fromCharCode(65 + optIdx)}</label>
-            <input type="text" value="${opt}" data-type="option" data-q-idx="${idx}" data-opt-idx="${optIdx}" class="w-full px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">
+            <input type="text" value="${__esc(opt)}" data-type="option" data-q-idx="${idx}" data-opt-idx="${optIdx}" class="w-full px-2.5 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">
           </div>
         `;
       });
@@ -1878,11 +1880,11 @@ function renderSandboxCards() {
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
         <div>
           <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Correct Answer / Key</label>
-          <input type="text" value="${q.correct_answer}" data-type="answer" data-q-idx="${idx}" class="w-full px-3 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">
+          <input type="text" value="${__esc(q.correct_answer)}" data-type="answer" data-q-idx="${idx}" class="w-full px-3 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">
         </div>
         <div>
           <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Step-by-Step Solution</label>
-          <textarea data-type="solution" data-q-idx="${idx}" rows="1" class="w-full px-3 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">${q.step_by_step_solution || ''}</textarea>
+          <textarea data-type="solution" data-q-idx="${idx}" rows="1" class="w-full px-3 py-1.5 border border-zinc-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-violet-600 text-zinc-800 bg-white">${__esc(q.step_by_step_solution || '')}</textarea>
         </div>
       </div>
     `;
@@ -1895,10 +1897,10 @@ function renderSandboxCards() {
         bodyHtml += `
           <div class="p-2 bg-zinc-50 border border-zinc-200 rounded-lg space-y-1.5">
             <span class="text-[9px] font-bold text-zinc-500 uppercase">Sub-Question ${subIdx + 1}</span>
-            <input type="text" value="${sub.prompt}" data-type="sub-prompt" data-q-idx="${idx}" data-sub-idx="${subIdx}" class="w-full px-2 py-1 border border-zinc-200 rounded text-xs text-zinc-800 bg-white focus:outline-none">
+            <input type="text" value="${__esc(sub.prompt)}" data-type="sub-prompt" data-q-idx="${idx}" data-sub-idx="${subIdx}" class="w-full px-2 py-1 border border-zinc-200 rounded text-xs text-zinc-800 bg-white focus:outline-none">
             <div class="grid grid-cols-2 gap-2">
-              <input type="text" value="${sub.correct_answer}" placeholder="Answer" data-type="sub-answer" data-q-idx="${idx}" data-sub-idx="${subIdx}" class="w-full px-2 py-1 border border-zinc-200 rounded text-[11px] text-zinc-800 bg-white focus:outline-none">
-              <input type="text" value="${sub.step_by_step_solution || ''}" placeholder="Solution" data-type="sub-solution" data-q-idx="${idx}" data-sub-idx="${subIdx}" class="w-full px-2 py-1 border border-zinc-200 rounded text-[11px] text-zinc-800 bg-white focus:outline-none">
+              <input type="text" value="${__esc(sub.correct_answer)}" placeholder="Answer" data-type="sub-answer" data-q-idx="${idx}" data-sub-idx="${subIdx}" class="w-full px-2 py-1 border border-zinc-200 rounded text-[11px] text-zinc-800 bg-white focus:outline-none">
+              <input type="text" value="${__esc(sub.step_by_step_solution || '')}" placeholder="Solution" data-type="sub-solution" data-q-idx="${idx}" data-sub-idx="${subIdx}" class="w-full px-2 py-1 border border-zinc-200 rounded text-[11px] text-zinc-800 bg-white focus:outline-none">
             </div>
           </div>
         `;

@@ -42,10 +42,43 @@ from app.security import (
     enforce_allowlist,
 )
 from authlib.integrations.base_client.errors import MismatchingStateError
+from app.helpers import public_base_url, public_url  # noqa: E402
 
 log = logging.getLogger(__name__)
 
 bp = Blueprint('auth', __name__)
+
+
+# ---------------------------------------------------------------------------
+# SEC-H2 / SEC-M1: per-account failure lockout, stored in the database so it
+# holds across server processes and internet addresses (rate limits alone are
+# per-address and per-process).
+# ---------------------------------------------------------------------------
+_SELF_SERVE_TRIAL_PLANS = frozenset({'starter', 'pro_lite', 'pro', 'pro_whatsapp'})
+
+
+def _recent_failures(action: str, key: str, window_minutes: int) -> int:
+    from app.models import AuditLog
+    since = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) - datetime.timedelta(minutes=window_minutes)
+    return AuditLog.query.filter(
+        AuditLog.action == action,
+        AuditLog.status == 'failed',
+        AuditLog.details == key,
+        AuditLog.timestamp >= since,
+    ).count()
+
+
+def _record_failure(action: str, key: str, user_id=None) -> None:
+    from app.models import AuditLog
+    try:
+        db.session.add(AuditLog(
+            user_id=user_id, action=action, status='failed', details=key,
+            ip_address=(request.remote_addr or '')[:45],
+        ))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
 
 
 def is_admin_email(email):
@@ -84,6 +117,12 @@ def logout():
 def setup_master():
     from app import db
     from app.models import AuditLog
+
+    # SEC-L1: this is only for creating the very first admin. Once any
+    # superadmin exists the page is gone, so it can't serve as a back door.
+    from app.models import User as _User
+    if _User.query.filter_by(is_superadmin=True).first() is not None:
+        abort(404)
 
     token = request.form.get('token', '')
     master_token = os.environ.get('MASTER_SETUP_TOKEN', '')
@@ -217,7 +256,7 @@ def forgot_password():
             return redirect(url_for('auth.forgot_password'))
 
         email = request.form.get('email', '').strip()
-        user = User.query.filter_by(username=email).first()
+        user = User.query.filter(db.func.lower(User.username) == (email or '').strip().lower()).first()
         if user:
             try:
                 send_reset_email(user)
@@ -240,13 +279,24 @@ def reset_password(token):
     from app import ts, User
 
     try:
-        email = ts.loads(token, salt='password-reset-salt', max_age=3600)
+        data = ts.loads(token, salt='password-reset-salt', max_age=3600)
     except SignatureExpired:
         flash('Reset link has expired. Please request a new one.', 'error')
         return redirect(url_for('auth.login'))
     except BadSignature:
         flash('Invalid reset link.', 'error')
         return redirect(url_for('auth.login'))
+
+    # SEC-M3: single-use links. The token must match the account's current
+    # password hash, so a used (or older) link no longer works.
+    if not isinstance(data, dict):
+        flash('This reset link is no longer valid. Please request a new one.', 'error')
+        return redirect(url_for('auth.forgot_password'))
+    email = data.get('e')
+    reset_user = User.query.filter(db.func.lower(User.username) == (email or '').strip().lower()).first()
+    if not reset_user or not hmac.compare_digest(str(data.get('h', '')), (reset_user.password_hash or '')[-16:]):
+        flash('This reset link has already been used. Please request a new one.', 'error')
+        return redirect(url_for('auth.forgot_password'))
 
     if request.method == 'POST':
         new_password = request.form.get('password', '')
@@ -259,7 +309,7 @@ def reset_password(token):
         if new_password != confirm_password:
             flash('Passwords do not match.', 'error')
             return render_template('reset_password.html', token=token)
-        user = User.query.filter_by(username=email).first()
+        user = User.query.filter(db.func.lower(User.username) == (email or '').strip().lower()).first()
         if not user:
             flash('Account not found.', 'error')
             return redirect(url_for('auth.login'))
@@ -294,7 +344,7 @@ def _send_parental_consent_email(student_user):
             },
             salt="dpdp-parent-consent",
         )
-        consent_url = url_for("auth.parent_consent_verify", token=token, _external=True)
+        consent_url = public_url("auth.parent_consent_verify", token=token)
         consent_block = (
             f"Under India's Digital Personal Data Protection (DPDP) Act, parental "
             f"consent is required before a student under 18 can access their account.\n\n"
@@ -311,7 +361,7 @@ def _send_parental_consent_email(student_user):
         f"account.\n\n"
         f"{consent_block}"
         f"Create a parent account to monitor progress at: "
-        f"{url_for('auth.signup', role='parent', _external=True)}\n\n"
+        f"{public_url('auth.signup', role='parent')}\n\n"
         f"— TutorTrack AI Team\n\n"
         f"You are receiving this email because you have an account with TheTutorTrack, "
         f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
@@ -362,7 +412,7 @@ def signup():
         return redirect(url_for('auth.signup'))
 
     payload = getattr(g, 'safe_payload', None) or {}
-    username = (payload.get('username') or payload.get('email') or '').strip()
+    username = (payload.get('username') or payload.get('email') or '').strip().lower()
     password = payload.get('password')
 
     if not username:
@@ -379,7 +429,7 @@ def signup():
         flash(pw_error, 'error')
         return redirect(url_for('auth.signup'))
 
-    if User.query.filter_by(username=username).first():
+    if User.query.filter(db.func.lower(User.username) == username).first():
         if request.is_json:
             return jsonify({'success': False, 'error': 'Username/Email already exists.'}), 409
         flash('Username/Email already exists.', 'error')
@@ -447,9 +497,11 @@ def signup():
     expiry = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=10)
 
     # Determine starting plan from URL param (set when coming from pricing page CTA)
-    from app.plan_limits import PLAN_CONFIG, get_ai_credits_for_plan
+    from app.plan_limits import get_ai_credits_for_plan
     requested_plan = request.args.get('plan', 'starter').lower()
-    if requested_plan not in PLAN_CONFIG:
+    # SEC-H3: only the individual tutor plans can be trialled from a link;
+    # paid plans end with the 30-day trial unless paid (see plan_limits).
+    if requested_plan not in _SELF_SERVE_TRIAL_PLANS:
         requested_plan = 'starter'
     initial_plan = requested_plan if role == 'teacher' else 'starter'
     ai_credits = get_ai_credits_for_plan(initial_plan) if role == 'teacher' else 10
@@ -536,6 +588,12 @@ def verify(user_id):
 
     if request.method == 'POST':
         otp_input = request.form.get('otp')
+        # SEC-M1: 5 wrong codes per account per hour, then the code is void.
+        if _recent_failures('email_otp_failed', str(user.id), 60) >= 5:
+            user.otp_code = None
+            safe_commit()
+            flash('Too many wrong codes. Please sign in again to get a new code later.', 'error')
+            return render_template('verify.html', user_id=user_id)
         if (user.otp_code and otp_input
                 and hmac.compare_digest(user.otp_code, otp_input)
                 and user.otp_expiry
@@ -617,12 +675,14 @@ def verify(user_id):
 
             flash('Account verified successfully! You can now log in.', 'success')
             return redirect(url_for('auth.login'))
+        _record_failure('email_otp_failed', str(user.id), user.id)
         flash('Invalid or expired OTP. Please try again.', 'error')
 
     return render_template('verify.html', user_id=user_id)
 
 
 @bp.route('/api/auth/institute/lookup', methods=['GET'])
+@limiter.limit("10 per minute; 100 per hour")  # SEC-C5: stop code guessing
 def api_institute_lookup():
     """Lookup an active institute by join_code for institutional login branding."""
     from app.models import Institute
@@ -709,7 +769,7 @@ def login():
     username = (request.form.get('username') or '').strip()
     password = request.form.get('password')
     country_code = (request.form.get('country_code') or '').strip()
-    user = User.query.filter_by(username=username).first()
+    user = User.query.filter(db.func.lower(User.username) == username.lower()).first() if username else None
 
     if not user and username:
         import re
@@ -777,14 +837,9 @@ def login():
     try:
         session.clear()
 
-        # S1 FIX: Automatically promote existing users to admin if their email is in ADMIN_EMAILS
-        if is_admin_email(user.username):
-            user.is_superadmin = True
-            user.role = 'admin'
-            user.is_approved = True
-            if not safe_commit():
-                flash('Server error during login. Please try again.', 'error')
-                return redirect(url_for('auth.login'))
+        # SEC-C3: no automatic admin promotion at login. It let anyone who could
+        # set their username to an ADMIN_EMAILS address become superadmin.
+        # Admins are granted once, at verified sign-up, or by hand in the database.
 
         login_user(user)
         session['active_persona'] = 'teacher' if user.role in ('teacher', 'admin') else user.role
@@ -947,7 +1002,12 @@ def auth_google_callback():
             flash('Google did not return an email address.', 'error')
             return redirect(url_for('auth.login'))
 
-        user = User.query.filter_by(username=email).first()
+        # SEC: only trust an address Google has verified.
+        if user_info.get('email_verified') is False:
+            flash('Please verify your email with Google first, then try again.', 'error')
+            return redirect(url_for('auth.login'))
+
+        user = User.query.filter(db.func.lower(User.username) == (email or '').strip().lower()).first()
         is_new_oauth_user = False
         if not user:
             is_new_oauth_user = True
@@ -973,9 +1033,9 @@ def auth_google_callback():
                 from app import _generate_student_code
                 student_code = _generate_student_code()
 
-            from app.plan_limits import PLAN_CONFIG, get_ai_credits_for_plan
+            from app.plan_limits import get_ai_credits_for_plan
             requested_plan = request.args.get('plan', 'starter').lower()
-            if requested_plan not in PLAN_CONFIG:
+            if requested_plan not in _SELF_SERVE_TRIAL_PLANS:
                 requested_plan = 'starter'
             initial_plan = requested_plan if role == 'teacher' else 'starter'
             ai_credits = get_ai_credits_for_plan(initial_plan) if role == 'teacher' else 10
@@ -1144,6 +1204,12 @@ def api_student_login():
     except ValueError:
         return jsonify({'error': 'Invalid date format. Expected YYYY-MM-DD.'}), 400
 
+    # SEC-H2: lock a parent number after 5 wrong birthdays in an hour, whatever
+    # address the guesses come from.
+    lock_key = cleaned_phone_input[-10:]
+    if _recent_failures('student_login_failed', lock_key, 60) >= 5:
+        return jsonify({'error': 'Too many attempts. Please try again in an hour or ask your teacher for your Family Access Code.'}), 429
+
     # Query student profiles matching DOB
     profiles = StudentProfile.query.filter_by(date_of_birth=dob_date).all()
 
@@ -1156,6 +1222,7 @@ def api_student_login():
                 matching_profiles.append(p)
 
     if not matching_profiles:
+        _record_failure('student_login_failed', lock_key)
         return jsonify({'error': 'No matching student record found.'}), 401
 
     # Twin / Sibling resolution
@@ -1276,22 +1343,16 @@ def api_parent_request_otp():
     matching_profiles = []
     is_code_login = False
 
-    # 1. Check if input directly matches a Family Access Code (case-insensitive)
+    # 1. Check if input directly matches a Family Access Code (case-insensitive).
+    # SEC-C1: only the random 8+ character Family Access Code counts as a secret.
+    # Teacher-typed roll numbers ("1", "12") are guessable and are NOT accepted.
     code_candidate = phone_input.upper().strip()
-    profile_by_code = StudentProfile.query.filter(
-        db.func.upper(StudentProfile.family_access_code) == code_candidate
-    ).first()
-    if profile_by_code:
-        matching_profiles.append(profile_by_code)
-        is_code_login = True
-
-    # 2. Check if input matches legacy student roll_number
-    if not matching_profiles:
-        legacy_by_roll = Student.query.filter(
-            db.func.upper(Student.roll_number) == code_candidate
-        ).all()
-        for ls in legacy_by_roll:
-            matching_profiles.append(ls)
+    if len(code_candidate) >= 8:
+        profile_by_code = StudentProfile.query.filter(
+            db.func.upper(StudentProfile.family_access_code) == code_candidate
+        ).first()
+        if profile_by_code:
+            matching_profiles.append(profile_by_code)
             is_code_login = True
 
     # 3. If not matched by code, match by phone number
@@ -1305,7 +1366,9 @@ def api_parent_request_otp():
         else:
             clean_10 = clean_digits[-10:] if len(clean_digits) >= 10 else clean_digits
 
-        if len(clean_10) < 7:
+        # SEC-M7: require a full 10-digit number and match it exactly (last 10
+        # digits), so a short fragment can't fan out WhatsApp sends to many parents.
+        if len(clean_10) != 10:
             return jsonify({'error': 'Please enter a valid 10-digit mobile number or Family Access Code.'}), 400
 
         all_profiles = StudentProfile.query.filter(
@@ -1314,14 +1377,14 @@ def api_parent_request_otp():
 
         for p in all_profiles:
             p_digits = re.sub(r'[^0-9]', '', p.parent_phone or '')
-            if p_digits.endswith(clean_10) or (len(p_digits) >= 10 and clean_10.endswith(p_digits[-10:])):
+            if len(p_digits) >= 10 and p_digits[-10:] == clean_10:
                 matching_profiles.append(p)
 
         if not matching_profiles:
             legacy_students = Student.query.filter(Student.parent_phone.isnot(None)).all()
             for s in legacy_students:
                 s_digits = re.sub(r'[^0-9]', '', s.parent_phone or '')
-                if s_digits.endswith(clean_10) or (len(s_digits) >= 10 and clean_10.endswith(s_digits[-10:])):
+                if len(s_digits) >= 10 and s_digits[-10:] == clean_10:
                     matching_profiles.append(s)
 
     if not matching_profiles:
@@ -1367,49 +1430,45 @@ def api_parent_request_otp():
             'error': 'No active student profile found. Please contact your teacher.'
         }), 404
 
-    base_url = (os.environ.get('BASE_APP_URL') or request.host_url).rstrip('/')
+    base_url = public_base_url()
     students_data = []
 
-    # If user provided a secret Family Access Code, establish an authenticated parent session
+    # If user provided a secret Family Access Code, establish an authenticated parent session.
+    # SEC-C2: the code may only ever sign in a *parent* account. Teacher, admin and
+    # student accounts are never reachable through a family code, and accounts are
+    # never matched by a partial ("contains") phone or email search.
     if is_code_login:
         first_profile = resolved_profiles[0]
         p_digits = re.sub(r'[^0-9]', '', first_profile.parent_phone or '')
-        phone_tag = clean_10 or (p_digits[-10:] if len(p_digits) >= 7 else (first_profile.family_access_code or str(first_profile.id)).lower())
+        phone_10 = p_digits[-10:] if len(p_digits) >= 10 else ''
+        phone_tag = phone_10 or (first_profile.family_access_code or str(first_profile.id)).lower()
         parent_username = f"parent_{phone_tag}@tutortrack.local"
 
-        existing_parent = None
+        parent_user = None
         if first_profile.parent_id:
-            existing_parent = db.session.get(User, first_profile.parent_id)
-        if not existing_parent and (clean_10 or p_digits):
-            target_digits = clean_10 or p_digits[-10:]
-            existing_parent = User.query.filter(
-                (User.phone_number.ilike(f"%{target_digits}%")) |
-                (User.username.ilike(f"%{target_digits}%"))
-            ).first()
-
-        if existing_parent:
-            parent_user = existing_parent
-            if not parent_user.consent_granted:
-                parent_user.consent_granted = True
-                safe_commit()
-        else:
-            parent_user = User.query.filter_by(username=parent_username).first()
-            if not parent_user:
-                parent_user = User(
-                    username=parent_username,
-                    password_hash=generate_password_hash(secrets.token_hex(16)),
-                    role='parent',
-                    is_verified=True,
-                    is_approved=True,
-                    consent_granted=True,
-                    display_name='Parent',
-                )
-                db.session.add(parent_user)
-                safe_commit()
-            else:
-                if not parent_user.consent_granted:
-                    parent_user.consent_granted = True
-                    safe_commit()
+            linked = db.session.get(User, first_profile.parent_id)
+            if linked and linked.role == 'parent':
+                parent_user = linked
+        if parent_user is None:
+            parent_user = User.query.filter_by(username=parent_username, role='parent').first()
+        if parent_user is None:
+            if User.query.filter_by(username=parent_username).first():
+                # Username taken by a non-parent account: refuse rather than merge.
+                return jsonify({'error': 'Please ask your teacher to resend your access link.'}), 409
+            parent_user = User(
+                username=parent_username,
+                password_hash=generate_password_hash(secrets.token_hex(16)),
+                role='parent',
+                is_verified=True,
+                is_approved=True,
+                consent_granted=True,
+                display_name='Parent',
+            )
+            db.session.add(parent_user)
+            safe_commit()
+        elif not parent_user.consent_granted:
+            parent_user.consent_granted = True
+            safe_commit()
 
     for p in resolved_profiles:
         # Ensure secure access token exists
@@ -1422,9 +1481,13 @@ def api_parent_request_otp():
             p.family_access_code = _generate_family_code()
             safe_commit()
 
-        if is_code_login and not p.parent_id:
-            p.parent_id = parent_user.id
-            safe_commit()
+        if is_code_login and p.parent_id != parent_user.id:
+            current_link = db.session.get(User, p.parent_id) if p.parent_id else None
+            # Only fill an empty link, or replace one that wrongly points at a
+            # non-parent account (left over from the old loose phone matching).
+            if current_link is None or current_link.role != 'parent':
+                p.parent_id = parent_user.id
+                safe_commit()
 
         portal_url = f"{base_url}/portal/p/{p.access_token}"
 

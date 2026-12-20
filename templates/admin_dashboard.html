@@ -83,9 +83,12 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <a href="{{ url_for('admin.admin_impersonate', user_id=teacher.id) }}" class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-primary hover:bg-white transition-all" title="View As">
-                        <span class="material-symbols-outlined text-[20px]">visibility</span>
-                    </a>
+                    <form method="post" action="{{ url_for('admin.admin_impersonate', user_id=teacher.id) }}" class="inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-primary hover:bg-white transition-all" title="View As">
+                            <span class="material-symbols-outlined text-[20px]">visibility</span>
+                        </button>
+                    </form>
                     <button data-user-id="{{ teacher.id }}" data-username="{{ teacher.username }}" data-action="delete-user" class="w-10 h-10 rounded-xl bg-white border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-red-500 hover:border-red-100 transition-all">
                         <span class="material-symbols-outlined text-[20px]">delete</span>
                     </button>
@@ -123,9 +126,12 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <a href="{{ url_for('admin.admin_impersonate', user_id=student.id) }}" class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-primary hover:bg-white transition-all" title="View As">
-                        <span class="material-symbols-outlined text-[20px]">visibility</span>
-                    </a>
+                    <form method="post" action="{{ url_for('admin.admin_impersonate', user_id=student.id) }}" class="inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 hover:text-primary hover:bg-white transition-all" title="View As">
+                            <span class="material-symbols-outlined text-[20px]">visibility</span>
+                        </button>
+                    </form>
                 </div>
             </div>
             {% endfor %}

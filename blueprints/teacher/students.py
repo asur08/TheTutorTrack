@@ -26,6 +26,7 @@ from services.enrollment_service import (
     remove_student,
 )
 from . import bp
+from app.helpers import public_base_url  # noqa: E402
 
 
 @bp.route('/student-records', methods=['GET', 'POST'])
@@ -72,7 +73,7 @@ def student_records():
                 status = 403 if "limit" in msg.lower() or "plan" in msg.lower() else 400
                 return jsonify({"error": "Bad Request", "message": msg}), status
 
-            base_url = request.host_url.rstrip('/')
+            base_url = public_base_url()
             portal_url = f"{base_url}/portal/p/{sp.access_token}" if sp.access_token else ""
 
             return jsonify({
@@ -349,6 +350,12 @@ def export_students_csv():
     courses = DataScopingService.scope_courses(current_user).all()
 
     output = io.StringIO()
+
+    # SEC-L7: stop spreadsheet apps running cells that start like formulas.
+    def _cell(value):
+        text = '' if value is None else str(value)
+        return "'" + text if text[:1] in ('=', '+', '-', '@', '\t', '\r') else text
+
     writer = csv.writer(output)
     writer.writerow(['Student Name', 'Roll Number', 'Parent Phone', 'Class Name', 'Grade', 'Subject'])
 
@@ -356,12 +363,12 @@ def export_students_csv():
         class_label = f"Grade {course.grade_level} – {course.subject}"
         for student in course.students:
             writer.writerow([
-                student.name,
-                student.roll_number or '',
-                student.parent_phone or '',
-                class_label,
+                _cell(student.name),
+                _cell(student.roll_number or ''),
+                _cell(student.parent_phone or ''),
+                _cell(class_label),
                 course.grade_level,
-                course.subject,
+                _cell(course.subject),
             ])
 
     output.seek(0)

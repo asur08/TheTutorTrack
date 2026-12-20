@@ -317,8 +317,12 @@ def get_pricing_tiers_for_refund() -> list[dict]:
 _DEFAULT_PLAN = 'starter'
 
 
-def get_plan_config(user=None):
-    """Return the plan config dict for a user (or the current_user)."""
+def get_plan_config(user=None, enforce_trial: bool = True):
+    """Return the plan config dict for a user (or the current_user).
+
+    enforce_trial=False returns the plan the user picked (used for billing,
+    which shows what is owed after the trial).
+    """
     u = user or current_user
     if not u or u.is_anonymous:
         return PLAN_CONFIG[_DEFAULT_PLAN]
@@ -332,7 +336,23 @@ def get_plan_config(user=None):
             return PLAN_CONFIG.get(inst.subscription_plan, PLAN_CONFIG[_DEFAULT_PLAN])
 
     plan = getattr(u, 'plan_type', None) or _DEFAULT_PLAN
+    # SEC-H3: a paid plan picked at sign-up is a 30-day trial. Once the trial
+    # is over and nothing was paid (is_trial still True), fall back to Starter.
+    if enforce_trial and plan != _DEFAULT_PLAN and _trial_expired_unpaid(u):
+        return PLAN_CONFIG[_DEFAULT_PLAN]
     return PLAN_CONFIG.get(plan, PLAN_CONFIG[_DEFAULT_PLAN])
+
+
+def _trial_expired_unpaid(user) -> bool:
+    import datetime as _dt
+    if not getattr(user, 'is_trial', False):
+        return False
+    ends = getattr(user, 'trial_ends_at', None)
+    if not ends:
+        return False
+    if ends.tzinfo is not None:
+        ends = ends.astimezone(_dt.UTC).replace(tzinfo=None)
+    return _dt.datetime.now(_dt.UTC).replace(tzinfo=None) >= ends
 
 
 def get_ai_credits_for_plan(plan_type: str) -> int:

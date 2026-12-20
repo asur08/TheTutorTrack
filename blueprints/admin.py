@@ -77,13 +77,22 @@ def admin_dashboard():
 # Impersonation
 # ---------------------------------------------------------------------------
 
-@bp.route('/api/admin/impersonate/<int:user_id>')
+@bp.route('/api/admin/impersonate/<int:user_id>', methods=['POST'])
 @login_required
 @_admin_required
 def admin_impersonate(user_id):
-    from app.models.user import User
+    # SEC-L2: POST + CSRF token (a plain link could switch an admin into another
+    # account), and every use is written to the audit log.
+    from app.models.user import User, AuditLog
+    from app.extensions import db
 
     target_user = User.query.get_or_404(user_id)
+    db.session.add(AuditLog(
+        user_id=current_user.id, action='admin_impersonate', status='success',
+        details=f'target_user_id={target_user.id}',
+        ip_address=(request.remote_addr or '')[:45],
+    ))
+    db.session.commit()
     session['impersonator_id'] = current_user.id
     login_user(target_user)
     flash(f'Admin Mode: Viewing as {target_user.username}', 'success')

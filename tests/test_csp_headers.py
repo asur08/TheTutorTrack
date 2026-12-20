@@ -27,7 +27,9 @@ def test_csp_header_directives_and_unpkg(client):
     assert 'connect-src' in directives
 
     # Assert that unpkg.com is properly whitelisted across sources
-    assert 'https://unpkg.com' in directives['script-src']
+    # SEC-M6: scripts only from the pinned lucide path, not all of unpkg
+    assert 'https://unpkg.com/lucide@0.321.0/' in directives['script-src']
+    assert 'https://unpkg.com' not in directives['script-src']
     assert 'https://unpkg.com' in directives['style-src']
     assert 'https://unpkg.com' in directives['font-src']
     assert 'https://unpkg.com' in directives['connect-src']

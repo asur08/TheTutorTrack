@@ -88,57 +88,268 @@ def _fire_plan_purchase_event_webhook(
     except Exception as exc:
         logger.warning("_fire_plan_purchase_event_webhook: failed to build/send payload: %s", exc)
 
+# ---------------------------------------------------------------------------
+# SEC-C4: server-side pricing and one-time fulfilment
+# ---------------------------------------------------------------------------
+# The browser used to send both the amount and the "notes" that say what was
+# bought (plan, credits, which fee to mark paid). Anyone could pay Rs 1 for a
+# Center plan or a million credits, mark another family's fee as paid, and
+# replay the same receipt. Now:
+#   * the server sets the price and the notes from its own tables;
+#   * notes always name the signed-in buyer;
+#   * fulfilment reads notes only from Razorpay's copy of the order;
+#   * each order is fulfilled once (recorded in audit_logs).
+
+AI_CREDIT_PACK = {"price_inr": 25, "credits": 50}
+WHATSAPP_PACK = {"price_inr": 249, "whatsapp_credits": 1000}
+PREMIUM_INSIGHT_PRICE_INR = 99
+_FULFILLED_ACTION = "payment_fulfilled"
+
+
+class OrderRejected(Exception):
+    def __init__(self, message, status=400):
+        super().__init__(message)
+        self.status = status
+
+
+def _authed_user():
+    if current_user and getattr(current_user, "is_authenticated", False):
+        return current_user
+    return None
+
+
+def _owns_fee_ledger(user, ledger) -> bool:
+    student = db.session.get(StudentProfile, ledger.student_id) if ledger.student_id else None
+    if student and student.parent_id == user.id:
+        return True
+    if student and getattr(student, "student_user_id", None) == user.id:
+        return True
+    return False
+
+
+def _price_order(data):
+    """Return (amount_paise, notes) decided by the server, or raise OrderRejected."""
+    client_notes = data.get("notes") if isinstance(data.get("notes"), dict) else {}
+    payment_type = str(client_notes.get("payment_type") or data.get("payment_type") or "standard")
+    user = _authed_user()
+
+    if payment_type == "standard":
+        # Generic checkout page: the payer chooses the amount, nothing is granted.
+        amount = data.get("amount")
+        if amount is None:
+            raise OrderRejected("Amount is required")
+        try:
+            amount = int(amount)
+        except (ValueError, TypeError):
+            raise OrderRejected("Amount must be an integer (in paise)")
+        if amount < 100:
+            raise OrderRejected("Amount must be at least 100 paise")
+        return amount, {"payment_type": "standard"}
+
+    if user is None:
+        raise OrderRejected("Please sign in to continue.", 401)
+
+    if payment_type in ("plan_upgrade", "subscription_upgrade"):
+        from app.plan_limits import PLAN_CONFIG
+        plan_type = str(client_notes.get("plan_type") or "").lower()
+        cycle = "annual" if client_notes.get("billing_cycle") == "annual" else "monthly"
+        cfg = PLAN_CONFIG.get(plan_type)
+        if not cfg:
+            raise OrderRejected("Unknown plan")
+        price_inr = cfg.get("annual_price_inr" if cycle == "annual" else "price_inr") or 0
+        if price_inr <= 0:
+            raise OrderRejected("This plan is free")
+        if getattr(user, "role", "") != "teacher":
+            raise OrderRejected("Only teachers can buy plans", 403)
+        amount = int(round(float(price_inr) * 100))
+        notes = {
+            "payment_type": "plan_upgrade",
+            "plan_type": plan_type,
+            "billing_cycle": cycle,
+            "user_id": str(user.id),
+            "amount_inr": str(price_inr),
+        }
+        try:
+            from app.services.referral_service import referral_service
+            discounted, was_discounted = referral_service.get_referral_discount_amount(user, plan_type, amount / 100.0)
+            if was_discounted:
+                notes["is_referral_discount"] = "true"
+                notes["original_amount_paise"] = str(amount)
+                amount = int(round(discounted * 100))
+        except Exception as disc_err:
+            logger.warning("Referral discount calculation skipped: %s", disc_err)
+        return amount, notes
+
+    if payment_type in ("whatsapp_topup", "whatsapp_credits_topup"):
+        return WHATSAPP_PACK["price_inr"] * 100, {
+            "payment_type": "whatsapp_topup",
+            "whatsapp_credits": str(WHATSAPP_PACK["whatsapp_credits"]),
+            "user_id": str(user.id),
+        }
+
+    if payment_type == "ai_credits_topup":
+        return AI_CREDIT_PACK["price_inr"] * 100, {
+            "payment_type": "ai_credits_topup",
+            "credits": str(AI_CREDIT_PACK["credits"]),
+            "user_id": str(user.id),
+        }
+
+    if payment_type == "premium_insight":
+        child = db.session.get(StudentProfile, _safe_int(client_notes.get("item_id")))
+        if not child or child.parent_id != user.id:
+            raise OrderRejected("Not your child", 403)
+        return PREMIUM_INSIGHT_PRICE_INR * 100, {
+            "payment_type": "premium_insight", "item_id": str(child.id), "user_id": str(user.id),
+        }
+
+    if payment_type == "student_fee":
+        ledger = db.session.get(FeeLedger, _safe_int(client_notes.get("item_id")))
+        if not ledger or not _owns_fee_ledger(user, ledger):
+            raise OrderRejected("Not your fee record", 403)
+        if ledger.status == "confirmed":
+            raise OrderRejected("This fee is already paid")
+        return int(round(float(ledger.amount_due) * 100)), {
+            "payment_type": "student_fee", "item_id": str(ledger.id), "user_id": str(user.id),
+        }
+
+    raise OrderRejected("Unknown payment type")
+
+
+def _safe_int(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return -1
+
+
+def _already_fulfilled(order_id) -> bool:
+    from app.models import AuditLog
+    return AuditLog.query.filter_by(
+        action=_FULFILLED_ACTION, status="success", details=str(order_id)
+    ).first() is not None
+
+
+def _record_fulfilled(order_id, user_id=None) -> None:
+    from app.models import AuditLog
+    db.session.add(AuditLog(
+        user_id=user_id, action=_FULFILLED_ACTION, status="success", details=str(order_id),
+    ))
+
+
+def _payment_matches_order(order, payment_id) -> bool:
+    """Best-effort check that the captured payment covers the order amount."""
+    try:
+        payment = payment_service.client.payment.fetch(payment_id)
+    except Exception:
+        return True  # signature already ties this payment to the order
+    if not isinstance(payment, dict):
+        return True
+    if payment.get("order_id") and payment.get("order_id") != order.get("id"):
+        return False
+    if payment.get("status") not in (None, "captured", "authorized"):
+        return False
+    try:
+        return int(payment.get("amount", 0)) >= int(order.get("amount", 0))
+    except (TypeError, ValueError):
+        return False
+
+
+def fulfill_order(order_id, payment_id):
+    """Grant what a paid order bought, exactly once. Returns a redirect URL or None.
+
+    Reads notes ONLY from Razorpay's stored copy of the order (written by
+    _price_order), never from the request.
+    """
+    if not payment_service.client:
+        raise OrderRejected("Payment service unavailable", 503)
+    order = payment_service.client.order.fetch(order_id)
+    if not isinstance(order, dict):
+        raise OrderRejected("Order not found", 404)
+    notes = order.get("notes") if isinstance(order.get("notes"), dict) else {}
+    payment_type = notes.get("payment_type")
+    if not payment_type or payment_type == "standard":
+        return None
+    if _already_fulfilled(order_id):
+        return None
+    if not _payment_matches_order(order, payment_id):
+        logger.warning("[SECURITY] payment %s does not cover order %s", payment_id, order_id)
+        raise OrderRejected("Payment does not match the order")
+
+    buyer = db.session.get(User, _safe_int(notes.get("user_id"))) if notes.get("user_id") else None
+    redirect_url = None
+
+    if payment_type == "premium_insight":
+        child = db.session.get(StudentProfile, _safe_int(notes.get("item_id")))
+        if child:
+            child.has_deep_insight = True
+        redirect_url = url_for('parent.parent_dashboard')
+
+    elif payment_type == "student_fee":
+        ledger = db.session.get(FeeLedger, _safe_int(notes.get("item_id")))
+        if ledger and ledger.status != "confirmed":
+            ledger.status = "confirmed"
+            ledger.paid_at = datetime.datetime.now(datetime.UTC)
+            ledger.payment_method = "razorpay"
+            ledger.transaction_ref = payment_id
+            _record_fulfilled(order_id, buyer.id if buyer else None)
+            if safe_commit():
+                _fire_fee_event_webhook(ledger, payment_id, event="fee_paid")
+            return url_for('parent.parent_dashboard')
+        redirect_url = url_for('parent.parent_dashboard')
+
+    elif payment_type in ("plan_upgrade", "subscription_upgrade") and buyer:
+        target_plan = notes.get("plan_type")
+        billing_cycle = notes.get("billing_cycle", "monthly")
+        from app.plan_limits import activate_plan
+        activate_plan(buyer, target_plan)
+        buyer.is_trial = False
+        buyer.account_status = 'active'
+        days = 365 if billing_cycle == 'annual' else 30
+        buyer.trial_ends_at = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=days)
+        _record_fulfilled(order_id, buyer.id)
+        if safe_commit():
+            logger.info("Activated plan %s for user %s via Razorpay order %s", target_plan, buyer.id, order_id)
+            try:
+                from app.services.referral_service import referral_service
+                referral_service.process_referral_on_paid_conversion(buyer, target_plan, order_id=order_id)
+            except Exception as ref_exc:
+                logger.warning("Referral conversion handling failed: %s", ref_exc)
+            _fire_plan_purchase_event_webhook(
+                user=buyer, plan_type=target_plan, billing_cycle=billing_cycle,
+                payment_id=payment_id, order_id=order_id,
+                amount_inr=float(notes.get("amount_inr")) if notes.get("amount_inr") else None,
+            )
+        return url_for('dashboard')
+
+    elif payment_type == "ai_credits_topup" and buyer:
+        buyer.ai_credits = (buyer.ai_credits or 0) + _safe_int(notes.get("credits"))
+        redirect_url = url_for('dashboard')
+
+    elif payment_type in ("whatsapp_topup", "whatsapp_credits_topup") and buyer:
+        buyer.whatsapp_extra_credits = (buyer.whatsapp_extra_credits or 0) + _safe_int(notes.get("whatsapp_credits"))
+        redirect_url = url_for('auth.billing')
+
+    _record_fulfilled(order_id, buyer.id if buyer else None)
+    safe_commit()
+    return redirect_url
+
+
 def handle_create_order():
     """
     Core handler for creating a Razorpay order.
     POST /api/create-order
-    Expected JSON: { "amount": <paise: int>, "currency": "INR", "receipt": str }
+    The server decides the price and what is being bought (SEC-C4).
     """
     data = request.get_json(silent=True) or (request.form.to_dict() if request.form else {})
-    amount = data.get("amount")
-
-    if amount is None:
-        return jsonify({"error": "Amount is required"}), 400
-
     try:
-        amount = int(amount)
-    except (ValueError, TypeError):
-        return jsonify({"error": "Amount must be an integer (in paise)"}), 400
+        amount, notes = _price_order(data)
+    except OrderRejected as rej:
+        return jsonify({"error": str(rej)}), rej.status
 
-    if amount < 100:
-        return jsonify({"error": "Amount must be at least 100 paise"}), 400
-
-    currency = data.get("currency", "INR")
-    receipt = data.get("receipt")
-    if not receipt:
-        import secrets
-        import time
-        receipt = f"rcpt_{int(time.time())}_{secrets.token_hex(4)}"
-    notes = data.get("notes") or {}
-
-    # 2027 Referral Program: apply 50% discount on individual tutor tiers for eligible referees
-    try:
-        target_user = current_user if (current_user and getattr(current_user, 'is_authenticated', False)) else None
-        if not target_user and notes.get("user_id"):
-            try:
-                target_user = db.session.get(User, int(notes["user_id"]))
-            except Exception:
-                target_user = None
-
-        if target_user and getattr(target_user, 'role', '') == 'teacher':
-            target_plan = notes.get("plan_type")
-            if target_plan:
-                from app.services.referral_service import referral_service
-                amount_rupees = amount / 100.0
-                discounted_rupees, was_discounted = referral_service.get_referral_discount_amount(
-                    target_user, target_plan, amount_rupees
-                )
-                if was_discounted:
-                    amount = int(round(discounted_rupees * 100))
-                    notes["is_referral_discount"] = True
-                    notes["original_amount_paise"] = int(round(amount_rupees * 100))
-    except Exception as disc_err:
-        logger.warning("Referral discount calculation skipped: %s", disc_err)
+    currency = "INR"
+    import secrets
+    import time
+    receipt = f"rcpt_{int(time.time())}_{secrets.token_hex(4)}"
 
     if not payment_service.is_configured:
         logger.error("Razorpay keys not configured.")
@@ -167,7 +378,7 @@ def handle_create_order():
             logger.warning("Razorpay authentication failed: %s", e)
             return jsonify({"error": "Razorpay authentication failed"}), 401
         logger.warning("Razorpay BadRequestError: %s", e)
-        return jsonify({"error": str(e)}), 400
+        return jsonify({"error": "Payment provider rejected the order"}), 400
 
     except (razorpay.errors.ServerError, razorpay.errors.GatewayError) as e:
         logger.warning("Razorpay server error: %s", e)
@@ -187,6 +398,7 @@ def handle_verify_payment():
     Core handler for verifying Razorpay payment signature.
     POST /api/verify-payment
     Expected JSON: { "razorpay_order_id": str, "razorpay_payment_id": str, "razorpay_signature": str }
+    Any "notes" in the request are ignored (SEC-C4).
     """
     data = request.get_json(silent=True) or (request.form.to_dict() if request.form else {})
     order_id = data.get("razorpay_order_id") or data.get("order_id")
@@ -214,98 +426,13 @@ def handle_verify_payment():
             "error": "Signature mismatch"
         }), 400
 
-    # Business logic fulfillment for internal flows if notes exist
     redirect_url = None
     try:
-        notes = {}
-        if payment_service.client:
-            try:
-                order = payment_service.client.order.fetch(order_id)
-                if isinstance(order, dict) and isinstance(order.get("notes"), dict):
-                    notes = order.get("notes")
-            except Exception as meta_err:
-                logger.warning("Optional metadata fulfillment fetch warning: %s", meta_err)
-
-        if not notes and isinstance(data.get("notes"), dict):
-            notes = data.get("notes")
-
-        payment_type = notes.get("payment_type")
-        item_id = notes.get("item_id")
-
-        if payment_type == "premium_insight" and item_id:
-            child = db.session.get(StudentProfile, item_id)
-            if child:
-                child.has_deep_insight = True
-                safe_commit()
-            redirect_url = url_for('parent.parent_dashboard')
-
-        elif payment_type == "student_fee" and item_id:
-            ledger = db.session.get(FeeLedger, item_id)
-            if ledger:
-                ledger.status = "confirmed"
-                ledger.paid_at = datetime.datetime.now(datetime.UTC)
-                ledger.payment_method = "razorpay"
-                ledger.transaction_ref = payment_id
-                if safe_commit():
-                    _fire_fee_event_webhook(ledger, payment_id, event="fee_paid")
-            redirect_url = url_for('parent.parent_dashboard')
-
-        elif payment_type == "plan_upgrade":
-            target_user_id = notes.get("user_id") or (current_user.id if getattr(current_user, 'is_authenticated', False) else None)
-            target_plan = notes.get("plan_type")
-            billing_cycle = notes.get("billing_cycle", "monthly")
-
-            if target_user_id and target_plan:
-                user = db.session.get(User, int(target_user_id))
-                if user:
-                    from app.plan_limits import activate_plan
-                    activate_plan(user, target_plan)
-                    user.is_trial = False
-                    user.account_status = 'active'
-                    days = 365 if billing_cycle == 'annual' else 30
-                    user.trial_ends_at = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=days)
-                    if safe_commit():
-                        logger.info("Activated plan %s for user %s via Razorpay order %s", target_plan, user.id, order_id)
-                        try:
-                            from app.services.referral_service import referral_service
-                            referral_service.process_referral_on_paid_conversion(user, target_plan, order_id=order_id)
-                        except Exception as ref_exc:
-                            logger.warning("Referral conversion handling failed: %s", ref_exc)
-
-                        _fire_plan_purchase_event_webhook(
-                            user=user,
-                            plan_type=target_plan,
-                            billing_cycle=billing_cycle,
-                            payment_id=payment_id,
-                            order_id=order_id,
-                            amount_inr=float(notes.get("amount_inr")) if notes.get("amount_inr") else None,
-                        )
-            redirect_url = url_for('dashboard')
-
-        elif payment_type == "ai_credits_topup":
-            target_user_id = notes.get("user_id") or (current_user.id if getattr(current_user, 'is_authenticated', False) else None)
-            credits_to_add = int(notes.get("credits", 100))
-            if target_user_id:
-                user = db.session.get(User, int(target_user_id))
-                if user:
-                    user.ai_credits = (user.ai_credits or 0) + credits_to_add
-                    safe_commit()
-                    logger.info("Added %s AI credits for user %s via Razorpay order %s", credits_to_add, user.id, order_id)
-            redirect_url = url_for('dashboard')
-
-        elif payment_type in ("whatsapp_topup", "whatsapp_credits_topup"):
-            target_user_id = notes.get("user_id") or (current_user.id if getattr(current_user, 'is_authenticated', False) else None)
-            credits_to_add = int(notes.get("whatsapp_credits", 1000))
-            if target_user_id:
-                user = db.session.get(User, int(target_user_id))
-                if user:
-                    user.whatsapp_extra_credits = (user.whatsapp_extra_credits or 0) + credits_to_add
-                    safe_commit()
-                    logger.info("Added %s WhatsApp extra credits for user %s via Razorpay order %s", credits_to_add, user.id, order_id)
-            redirect_url = url_for('auth.billing')
-
+        redirect_url = fulfill_order(order_id, payment_id)
+    except OrderRejected as rej:
+        return jsonify({"status": "failure", "error": str(rej)}), rej.status
     except Exception as e:
-        logger.error("Error in post-verification handling: %s", e)
+        logger.error("Error in post-verification handling: %s", e, exc_info=True)
 
     resp_data = {
         "status": "success",
@@ -419,71 +546,15 @@ def verify():
 
     if payment_service.verify_payment_signature(order_id, payment_id, signature):
         try:
-            # Fetch the order from Razorpay to get the notes
-            order = payment_service.client.order.fetch(order_id)
-            notes = order.get('notes') if isinstance(order, dict) else {}
-            if not isinstance(notes, dict):
-                notes = {}
-            payment_type = notes.get('payment_type')
-            item_id = notes.get('item_id')
-
-            if payment_type == "premium_insight":
-                child = db.session.get(StudentProfile, item_id)
-                if child:
-                    child.has_deep_insight = True
-                    if not safe_commit():
-                        return jsonify({"status": "error", "message": "Failed to update insight status."}), 500
-                    return jsonify({"status": "success", "redirect": url_for('parent.parent_dashboard')})
-
-            elif payment_type == "student_fee":
-                ledger = db.session.get(FeeLedger, item_id)
-                if ledger:
-                    ledger.status = "confirmed"
-                    ledger.paid_at = datetime.datetime.now(datetime.UTC)
-                    ledger.payment_method = "razorpay"
-                    ledger.transaction_ref = payment_id
-                    if not safe_commit():
-                        return jsonify({"status": "error", "message": "Failed to confirm fee payment."}), 500
-                    # Notify teacher via n8n (non-blocking — never fails the response)
-                    _fire_fee_event_webhook(ledger, payment_id, event="fee_paid")
-                    return jsonify({"status": "success", "redirect": url_for('parent.parent_dashboard')})
-
-            elif payment_type == "subscription_upgrade":
-                # Teacher upgraded their plan via a one-time order payment
-                new_plan = notes.get('plan_type', 'pro')
-                billing_cycle = notes.get('billing_cycle', 'monthly')
-                from app.plan_limits import activate_plan
-                activate_plan(current_user, new_plan)
-                if not safe_commit(f'Your plan has been upgraded to {new_plan.title()}!'):
-                    return jsonify({"status": "error", "message": "Failed to upgrade plan."}), 500
-                try:
-                    from app.services.referral_service import referral_service
-                    referral_service.process_referral_on_paid_conversion(current_user, new_plan, order_id=order_id)
-                except Exception as ref_exc:
-                    logger.warning("Referral conversion handling failed: %s", ref_exc)
-                _fire_plan_purchase_event_webhook(
-                    user=current_user,
-                    plan_type=new_plan,
-                    billing_cycle=billing_cycle,
-                    payment_id=payment_id,
-                    order_id=order_id,
-                    amount_inr=float(notes.get("amount_inr")) if notes.get("amount_inr") else None,
-                )
-                return jsonify({"status": "success", "redirect": url_for('dashboard')})
-
-            elif payment_type in ("whatsapp_topup", "whatsapp_credits_topup"):
-                credits_to_add = int(notes.get("whatsapp_credits", 1000))
-                current_user.whatsapp_extra_credits = (current_user.whatsapp_extra_credits or 0) + credits_to_add
-                if not safe_commit():
-                    return jsonify({"status": "error", "message": "Failed to add WhatsApp credits."}), 500
-                logger.info("Added %s WhatsApp extra credits for user %s via verify", credits_to_add, current_user.id)
-                return jsonify({"status": "success", "redirect": url_for('auth.billing')})
-
-            return jsonify({"status": "success", "message": "Payment verified but no action taken."})
-
+            redirect_url = fulfill_order(order_id, payment_id)
+        except OrderRejected as rej:
+            return jsonify({"status": "error", "message": str(rej)}), rej.status
         except Exception as e:
             logger.error("Error updating DB after payment: %s", e, exc_info=True)
             return jsonify({"status": "error", "message": "Internal error updating records."}), 500
+        if redirect_url:
+            return jsonify({"status": "success", "redirect": redirect_url})
+        return jsonify({"status": "success", "message": "Payment verified."})
     else:
         return jsonify({"status": "failure", "message": "Signature verification failed!"}), 400
 
@@ -671,69 +742,12 @@ def razorpay_webhook():
             logger.warning("Razorpay webhook missing order_id or payment_id")
             return jsonify({"status": "ok"}), 200
 
-        # Fetch the order from Razorpay to get notes
-        order = payment_service.client.order.fetch(order_id)
-        notes = order.get("notes", {})
-        payment_type = notes.get("payment_type")
-        item_id = notes.get("item_id")
-
-        if payment_type == "student_fee" and item_id:
-            ledger = db.session.get(FeeLedger, int(item_id))
-            if ledger and ledger.status != "confirmed":
-                ledger.status = "confirmed"
-                ledger.paid_at = datetime.datetime.now(datetime.UTC)
-                ledger.payment_method = "razorpay"
-                ledger.transaction_ref = payment_id
-                if safe_commit():
-                    logger.info(
-                        "Razorpay webhook: fee ledger %s confirmed via %s",
-                        ledger.id, payment_id,
-                    )
-                    _fire_fee_event_webhook(ledger, payment_id, event="fee_paid")
-                else:
-                    logger.error("Razorpay webhook: DB commit failed for ledger %s", ledger.id)
-
-        elif payment_type == "premium_insight" and item_id:
-            child = db.session.get(StudentProfile, int(item_id))
-            if child and not child.has_deep_insight:
-                child.has_deep_insight = True
-                safe_commit()
-
-        elif payment_type in ("subscription_upgrade", "plan_upgrade"):
-            user_id = notes.get("user_id")
-            plan_type = notes.get("plan_type", "pro")
-            if user_id:
-                user = db.session.get(User, int(user_id))
-                if user:
-                    from app.plan_limits import activate_plan
-                    activate_plan(user, plan_type)
-                    user.account_status = 'active'
-                    if safe_commit():
-                        logger.info("Razorpay webhook: upgraded plan to %s for user %s", plan_type, user_id)
-                        try:
-                            from app.services.referral_service import referral_service
-                            referral_service.process_referral_on_paid_conversion(user, plan_type, order_id=order_id)
-                        except Exception as ref_exc:
-                            logger.warning("Webhook referral conversion failed: %s", ref_exc)
-
-                        _fire_plan_purchase_event_webhook(
-                            user=user,
-                            plan_type=plan_type,
-                            billing_cycle=notes.get('billing_cycle', 'monthly'),
-                            payment_id=payment_id,
-                            order_id=order_id,
-                            amount_inr=float(notes.get("amount_inr")) if notes.get("amount_inr") else None,
-                        )
-
-        elif payment_type in ("whatsapp_topup", "whatsapp_credits_topup"):
-            user_id = notes.get("user_id")
-            credits_to_add = int(notes.get("whatsapp_credits", 1000))
-            if user_id:
-                user = db.session.get(User, int(user_id))
-                if user:
-                    user.whatsapp_extra_credits = (user.whatsapp_extra_credits or 0) + credits_to_add
-                    safe_commit()
-                    logger.info("Razorpay webhook: added %s WhatsApp extra credits for user %s", credits_to_add, user_id)
+        # SEC-C4: the shared, once-only fulfilment reads Razorpay's own copy of
+        # the order's notes, so the webhook and the browser can't double-grant.
+        try:
+            fulfill_order(order_id, payment_id)
+        except OrderRejected as rej:
+            logger.warning("Razorpay webhook: order %s not fulfilled: %s", order_id, rej)
 
         return jsonify({"status": "ok"}), 200
 

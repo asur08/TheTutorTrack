@@ -19,6 +19,7 @@ GET  /api/n8n/upcoming-exams         Workflow 09 — exam day-before reminders
 GET  /api/n8n/inactive-students      Workflow 14 — students absent 7+ days
 """
 
+import hmac
 import os
 import logging
 from datetime import date, timedelta, datetime
@@ -53,7 +54,7 @@ def _require_internal_token(f):
             logger.error("N8N_INTERNAL_SECRET not configured — blocking internal n8n endpoint")
             return jsonify({"error": "internal endpoints not configured"}), 503
         token = request.headers.get("X-N8N-Internal-Token", "")
-        if not token or token != secret:
+        if not token or not hmac.compare_digest(token, secret):  # SEC-L5
             logger.warning(
                 "Unauthorized n8n internal request from %s — bad or missing token",
                 request.remote_addr,

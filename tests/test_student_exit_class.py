@@ -177,7 +177,7 @@ def test_exit_class_self_registered(client, db):
     assert refreshed_user.linked_at is None
     assert Score.query.filter_by(student_id=profile.id).first() is None
 
-def test_teacher_signup_with_join_code_auto_maps(client, db):
+def test_teacher_signup_with_join_code_requests_approval(client, db):
     # Setup institute, teacher to get join code
     admin = _make_teacher(db, "admin_join@test.com")
     inst = InstituteService.create_institute("Join Code Inst", admin.id)
@@ -217,13 +217,15 @@ def test_teacher_signup_with_join_code_auto_maps(client, db):
     # Verify user is verified and auto-mapped
     db.session.refresh(user)
     assert user.is_verified is True
-    assert user.primary_institute_id == inst.id
-
+    # SEC-C5: a join code only files a request; the admin must approve it.
+    assert user.primary_institute_id is None
     membership = InstituteTeacher.query.filter_by(institute_id=inst.id, user_id=user.id).first()
-    assert membership is not None
-    assert membership.role == "instructor"
+    assert membership is None
+    from app.models.institute import InstituteJoinRequest
+    req = InstituteJoinRequest.query.filter_by(institute_id=inst.id, user_id=user.id).first()
+    assert req is not None and req.status == "pending"
 
-def test_teacher_google_oauth_with_join_code_auto_maps(client, db, monkeypatch):
+def test_teacher_google_oauth_with_join_code_requests_approval(client, db, monkeypatch):
     # Setup institute, teacher to get join code
     admin = _make_teacher(db, "admin_oauth@test.com")
     inst = InstituteService.create_institute("OAuth Inst", admin.id)
@@ -255,8 +257,10 @@ def test_teacher_google_oauth_with_join_code_auto_maps(client, db, monkeypatch):
     user = User.query.filter_by(username='oauth-teacher@test.com').first()
     assert user is not None
     assert user.role == 'teacher'
-    assert user.primary_institute_id == inst.id
-
+    # SEC-C5: a join code only files a request; the admin must approve it.
+    assert user.primary_institute_id is None
     membership = InstituteTeacher.query.filter_by(institute_id=inst.id, user_id=user.id).first()
-    assert membership is not None
-    assert membership.role == "instructor"
+    assert membership is None
+    from app.models.institute import InstituteJoinRequest
+    req = InstituteJoinRequest.query.filter_by(institute_id=inst.id, user_id=user.id).first()
+    assert req is not None and req.status == "pending"

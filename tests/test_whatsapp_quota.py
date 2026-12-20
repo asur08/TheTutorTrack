@@ -136,9 +136,19 @@ def test_whatsapp_rolling_30_day_reset(app):
         assert (now_naive - tutor.whatsapp_reset_at).total_seconds() < 10
 
 
-def test_payment_verify_whatsapp_topup(client, app):
+def test_payment_verify_whatsapp_topup(client, app, monkeypatch):
     import hashlib
     import hmac
+    from unittest.mock import MagicMock
+    from app.services.payment_service import payment_service
+
+    secret = "mock_razorpay_secret_12345"
+    monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_mock")
+    monkeypatch.setenv("RAZORPAY_KEY_SECRET", secret)
+    # Pin both keys in app config too: CI sets its own RAZORPAY_KEY_ID, and a
+    # key mismatch would swap the mock for a real (offline) Razorpay client.
+    monkeypatch.setitem(app.config, "RAZORPAY_KEY_ID", "rzp_test_mock")
+    monkeypatch.setitem(app.config, "RAZORPAY_KEY_SECRET", secret)
 
     with app.app_context():
         tutor = User(
@@ -152,33 +162,33 @@ def test_payment_verify_whatsapp_topup(client, app):
         db.session.commit()
         tutor_id = tutor.id
 
-        order_id = "order_wa_topup_1"
-        payment_id = "pay_wa_topup_2"
-        secret = app.config.get("RAZORPAY_KEY_SECRET", "mock_razorpay_secret_12345")
-        msg = f"{order_id}|{payment_id}".encode("utf-8")
-        sig = hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    order_id = "order_wa_topup_1"
+    payment_id = "pay_wa_topup_2"
+    # The order as Razorpay stored it when the server created it (SEC-C4).
+    mock_client = MagicMock()
+    mock_client.order.fetch = lambda oid: {
+        "id": oid, "amount": 24900, "status": "paid",
+        "notes": {"payment_type": "whatsapp_topup", "whatsapp_credits": "1000", "user_id": str(tutor_id)},
+    }
+    mock_client.payment.fetch.side_effect = Exception("not mocked")
+    monkeypatch.setattr(payment_service, "_cached_client", mock_client)
+    monkeypatch.setattr(payment_service, "_cached_keys", ("rzp_test_mock", secret))
 
-        resp = client.post(
-            "/payment/verify-payment",
-            json={
-                "razorpay_order_id": order_id,
-                "razorpay_payment_id": payment_id,
-                "razorpay_signature": sig,
-                "notes": {
-                    "payment_type": "whatsapp_topup",
-                    "whatsapp_credits": 1000,
-                    "user_id": str(tutor_id),
-                },
-            },
-        )
-        assert resp.status_code == 200
-        data = resp.get_json()
-        assert data["status"] == "success"
+    sig = hmac.new(secret.encode("utf-8"), f"{order_id}|{payment_id}".encode("utf-8"), hashlib.sha256).hexdigest()
+    resp = client.post(
+        "/payment/verify-payment",
+        json={
+            "razorpay_order_id": order_id,
+            "razorpay_payment_id": payment_id,
+            "razorpay_signature": sig,
+        },
+    )
+    assert resp.status_code == 200
+    assert resp.get_json()["status"] == "success"
 
-        # Check DB that credits were added
+    with app.app_context():
         updated_tutor = db.session.get(User, tutor_id)
         assert updated_tutor.whatsapp_extra_credits == 1000
-
 
 def test_attendance_absent_alert_fallback_to_email(client, app, monkeypatch):
     from unittest.mock import MagicMock

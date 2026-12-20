@@ -8,7 +8,8 @@ from flask import (
 from flask_login import login_required, current_user
 from werkzeug.security import generate_password_hash
 
-from app.helpers import safe_commit, validate_password_strength  # noqa: E402
+from app.extensions import db
+from app.helpers import public_url, safe_commit, send_email_async, validate_password_strength  # noqa: E402
 from app.security import PROFILE_UPDATE_ALLOWED_FIELDS, enforce_allowlist
 
 bp = Blueprint('pages', __name__)
@@ -59,6 +60,11 @@ def change_password():
         return redirect(url_for('pages.settings'))
 
     current_user.password_hash = generate_password_hash(password, method='pbkdf2:sha256')
+    # SEC-M3: rotate the session token so other devices are signed out;
+    # this browser keeps its session.
+    import secrets as _secrets
+    current_user.session_token = _secrets.token_hex(16)
+    session['_sess_tok'] = current_user.session_token
     if safe_commit('Password updated successfully.'):
         if request.is_json or request.headers.get('Accept') == 'application/json':
             return jsonify({'success': True, 'message': 'Password updated successfully.'}), 200
@@ -83,22 +89,30 @@ def update_profile():
     import re
 
     # Validate email/username
-    if email and email != current_user.username:
+    # SEC-C3: an email change is never applied directly. Emails are compared
+    # case-insensitively, and the new address must be confirmed through a link
+    # sent to it, so nobody can take over an address (e.g. an admin's) by typing it.
+    email = email.lower()
+    pending_email_message = None
+    if email and email != (current_user.username or '').lower():
         if not re.match(r"[^@]+@[^@]+\.[^@]+", email):
             if request.is_json or request.headers.get('Accept') == 'application/json':
                 return jsonify({'error': 'Invalid email format.'}), 400
             flash('Invalid email format.', 'error')
             return redirect(url_for('pages.settings'))
 
-        # Check uniqueness
-        existing = User.query.filter(User.username == email, User.id != current_user.id).first()
+        # Check uniqueness (case-insensitive)
+        existing = User.query.filter(
+            db.func.lower(User.username) == email, User.id != current_user.id
+        ).first()
         if existing:
             if request.is_json or request.headers.get('Accept') == 'application/json':
                 return jsonify({'error': 'This email is already in use.'}), 409
             flash('This email is already in use.', 'error')
             return redirect(url_for('pages.settings'))
 
-        current_user.username = email
+        _send_email_change_confirmation(current_user, email)
+        pending_email_message = f'We sent a confirmation link to {email}. Your email changes once you open it.'
 
     # Update display name
     if display_name:
@@ -120,7 +134,12 @@ def update_profile():
                 current_app.logger.warning("Institute creation during profile update: %s", inst_err)
 
     # Update UPI ID
-    current_user.upi_id = upi_id if upi_id else None
+    # SEC-M8: fee payments go to this UPI ID, so every change is emailed to the
+    # account owner, letting them spot a hijacked account.
+    new_upi = upi_id if upi_id else None
+    if new_upi != current_user.upi_id:
+        _send_upi_change_alert(current_user, current_user.upi_id, new_upi)
+    current_user.upi_id = new_upi
 
     # Handle Referral / Offer Code
     promo_message = None
@@ -177,7 +196,7 @@ def update_profile():
         if request.is_json or request.headers.get('Accept') == 'application/json':
             return jsonify({
                 'success': True,
-                'message': promo_message or 'Profile updated successfully!',
+                'message': pending_email_message or promo_message or 'Profile updated successfully!',
                 'promo_message': promo_message,
                 'user': {
                     'display_name': current_user.display_name,
@@ -194,6 +213,80 @@ def update_profile():
         if request.is_json or request.headers.get('Accept') == 'application/json':
             return jsonify({'error': 'Failed to save profile changes.'}), 500
         return redirect(url_for('pages.settings'))
+
+_EMAIL_CHANGE_SALT = 'email-change'
+
+
+def _email_serializer():
+    from itsdangerous import URLSafeTimedSerializer
+    return URLSafeTimedSerializer(current_app.secret_key)
+
+
+def _send_email_change_confirmation(user, new_email):
+    """Email a one-hour confirmation link to the NEW address (SEC-C3)."""
+    from flask_mail import Message
+    token = _email_serializer().dumps({'uid': user.id, 'email': new_email}, salt=_EMAIL_CHANGE_SALT)
+    link = public_url('pages.confirm_email_change', token=token)
+    msg = Message(
+        "Confirm your new TutorTrack email",
+        recipients=[new_email],
+        body=(
+            "Someone asked to use this address for a TutorTrack account.\n\n"
+            f"If it was you, confirm within one hour:\n{link}\n\n"
+            "If it wasn't you, ignore this email and nothing will change."
+        ),
+    )
+    try:
+        send_email_async(msg)
+    except Exception as exc:  # pragma: no cover - mail outages shouldn't 500
+        current_app.logger.warning("email change confirmation not sent: %s", exc)
+
+
+def _send_upi_change_alert(user, old_upi, new_upi):
+    """Tell the account owner their payout UPI ID changed (SEC-M8)."""
+    from flask_mail import Message
+    if not user.username or '@' not in user.username:
+        return
+    msg = Message(
+        "Your TutorTrack UPI ID was changed",
+        recipients=[user.username],
+        body=(
+            f"The UPI ID that parents pay fees to was changed from {old_upi or 'none'} "
+            f"to {new_upi or 'none'}.\n\nIf you didn't do this, reset your password now "
+            "and contact support."
+        ),
+    )
+    try:
+        send_email_async(msg)
+    except Exception as exc:  # pragma: no cover
+        current_app.logger.warning("UPI change alert not sent: %s", exc)
+
+
+@bp.route('/settings/confirm-email/<token>')
+@login_required
+def confirm_email_change(token):
+    from itsdangerous import BadSignature, SignatureExpired
+    from app.models.user import User
+    try:
+        data = _email_serializer().loads(token, salt=_EMAIL_CHANGE_SALT, max_age=3600)
+    except SignatureExpired:
+        flash('That link has expired. Please change your email again.', 'error')
+        return redirect(url_for('pages.settings'))
+    except BadSignature:
+        flash('Invalid confirmation link.', 'error')
+        return redirect(url_for('pages.settings'))
+    if data.get('uid') != current_user.id:
+        flash('Please sign in to the account that asked for this change.', 'error')
+        return redirect(url_for('pages.settings'))
+    new_email = str(data.get('email') or '').lower()
+    taken = User.query.filter(db.func.lower(User.username) == new_email, User.id != current_user.id).first()
+    if not new_email or taken:
+        flash('This email is already in use.', 'error')
+        return redirect(url_for('pages.settings'))
+    current_user.username = new_email
+    safe_commit('Your email address has been updated.')
+    return redirect(url_for('pages.settings'))
+
 
 @bp.route('/settings/upload_logo', methods=['POST'])
 @login_required
@@ -222,7 +315,8 @@ def upload_logo():
     if file:
         filename = secure_filename(file.filename)
         ext = os.path.splitext(filename)[1].lower()
-        if ext not in ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp']:
+        # SEC-H5: no SVG. An SVG can carry script that runs on our domain.
+        if ext not in ['.png', '.jpg', '.jpeg', '.gif', '.webp']:
             flash('Only image files (PNG, JPG, JPEG, GIF, SVG, WEBP) are allowed.', 'error')
             return redirect(url_for('pages.settings'))
 
@@ -287,8 +381,15 @@ def topup_credits():
     # Razorpay top-up flow exists, it must not run in production (the upgrade
     # page advertises this as a paid Rs.25 pack). ALLOW_FREE_TOPUP=true keeps
     # it usable in dev/staging/demo environments.
+    # SEC-L9: free credits only when a server is explicitly marked as a demo
+    # (ALLOW_FREE_TOPUP=true). Any server we can't prove is a dev box counts
+    # as production, including the Hetzner/Lightsail setup.
     is_production = (
-        os.environ.get('FLASK_ENV') == 'production' or bool(os.environ.get('RENDER'))
+        os.environ.get('FLASK_ENV') == 'production'
+        or bool(os.environ.get('RENDER'))
+        or bool(os.environ.get('IS_PRODUCTION'))
+        or bool(os.environ.get('HETZNER'))
+        or os.environ.get('APP_ENV') not in ('development', 'testing')
     )
     if is_production and os.environ.get('ALLOW_FREE_TOPUP', '').lower() != 'true':
         current_app.logger.warning(

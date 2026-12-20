@@ -445,6 +445,10 @@ def view_lesson(lesson_id):
     if not sp_id:
         return redirect(url_for('student.student_dashboard'))
     lesson = ClassSession.query.get_or_404(lesson_id)
+    # SEC-L6: only lessons from the student's own batch.
+    sp = db.session.get(StudentProfile, sp_id)
+    if not sp or lesson.batch_id != sp.batch_id:
+        abort(404)
     # Mock steps for the lesson
     steps = [
         {"id": 1, "title": "Introduction", "content": "Welcome to the lesson."},
@@ -459,7 +463,10 @@ def complete_lesson(lesson_id):
     sp_id = session.get('student_profile_id')
     if not sp_id:
         return redirect(url_for('student.student_dashboard'))
-    _ = ClassSession.query.get_or_404(lesson_id)
+    lesson = ClassSession.query.get_or_404(lesson_id)
+    sp = db.session.get(StudentProfile, sp_id)
+    if not sp or lesson.batch_id != sp.batch_id:
+        abort(404)
     # Logic to record completion could go here (e.g. updating an Enrollment or a new LessonCompletion model)
     return redirect(url_for('student.lesson_success'))
 
@@ -694,24 +701,35 @@ def pay_fee(ledger_id):
                            qr_url=qr_url)
 
 
+# SEC-C1: portal pages accept ONLY the long random access token or the
+# 8-character Family Access Code. Teacher-typed roll numbers ("1", "12") are
+# guessable and must never unlock a child's records.
+_MIN_PORTAL_SECRET_LEN = 8
+
+
+def _resolve_portal_student(access_token):
+    """Return the StudentProfile for a portal secret, or None."""
+    token = (access_token or '').strip()
+    if len(token) < _MIN_PORTAL_SECRET_LEN:
+        return None
+    student = StudentProfile.query.filter_by(access_token=token).first()
+    if not student:
+        student = StudentProfile.query.filter(
+            db.func.upper(StudentProfile.family_access_code) == token.upper()
+        ).first()
+    return student
+
+
+
 @bp.route('/portal/p/<access_token>')
 @limiter.limit("30 per minute")
 def public_student_portal(access_token):
-    from app import StudentProfile, ClassSession, Attendance, FeeLedger, Exam, Score
+    from app import ClassSession, Attendance, FeeLedger, Exam, Score
 
     if not access_token:
         abort(404)
 
-    student = StudentProfile.query.filter_by(access_token=access_token).first()
-    if not student:
-        student = StudentProfile.query.filter(
-            db.func.upper(StudentProfile.family_access_code) == access_token.strip().upper()
-        ).first()
-    if not student:
-        from app import Student
-        legacy = Student.query.filter(db.func.upper(Student.roll_number) == access_token.strip().upper()).first()
-        if legacy and legacy.profile:
-            student = legacy.profile
+    student = _resolve_portal_student(access_token)
     if not student:
         abort(404)
 
@@ -783,21 +801,12 @@ def public_student_portal(access_token):
 @bp.route('/api/portal/parent/<access_token>')
 @limiter.limit("30 per minute")
 def api_portal_parent(access_token):
-    from app import StudentProfile, ClassSession, Attendance, FeeLedger, Exam, Score
+    from app import ClassSession, Attendance, FeeLedger, Exam, Score
 
     if not access_token:
         abort(404)
 
-    student = StudentProfile.query.filter_by(access_token=access_token).first()
-    if not student:
-        student = StudentProfile.query.filter(
-            db.func.upper(StudentProfile.family_access_code) == access_token.strip().upper()
-        ).first()
-    if not student:
-        from app import Student
-        legacy = Student.query.filter(db.func.upper(Student.roll_number) == access_token.strip().upper()).first()
-        if legacy and legacy.profile:
-            student = legacy.profile
+    student = _resolve_portal_student(access_token)
     if not student:
         abort(404)
 

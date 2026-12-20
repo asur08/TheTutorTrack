@@ -145,6 +145,7 @@ def create_pull_request(repo, token, head_branch, base_branch, title, body):
         "base": base_branch,
         "body": body,
         "maintainer_can_modify": True,
+        "draft": True,  # SEC-M10: AI-written fixes always need a human review
     }
     r = requests.post(url, headers=headers, json=payload)
     if r.status_code in [200, 201]:

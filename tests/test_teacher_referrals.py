@@ -219,6 +219,10 @@ def test_api_create_order_applies_referral_discount(client, app, db):
         db.session.commit()
         teacher_id = teacher.id
 
+    # SEC-C4: plan orders need a signed-in buyer; the price comes from the server.
+    with client.session_transaction() as sess:
+        sess["_user_id"] = str(teacher_id)
+
     with patch.object(type(payment_service), "is_configured", new_callable=PropertyMock, return_value=True), \
          patch.object(payment_service, "create_order") as mock_order:
         mock_order.return_value = {"id": "order_mock_123", "amount": 29950, "currency": "INR"}
@@ -239,7 +243,7 @@ def test_api_create_order_applies_referral_discount(client, app, db):
         mock_order.assert_called_once()
         call_args = mock_order.call_args[1]
         assert call_args["amount"] == 29950
-        assert call_args["notes"]["is_referral_discount"] is True
+        assert call_args["notes"]["is_referral_discount"] == "true"
 
 
 def test_founding_coupon_application(app, db):
