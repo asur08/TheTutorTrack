@@ -1,120 +1,103 @@
-# Backup & Recovery — TutorTrack AI
+# Backups and recovery — The Tutor Track
 
-Plain-English guide to what's backed up, how often, and how to restore.
-Treat this as the operational contract; update it before changing the
-hosting topology.
+Plain-English guide to what is backed up, how often, and how to restore it.
+The site runs on one AWS Lightsail server (see `deploy/`). Update this guide
+before changing the hosting.
 
----
+## What is saved, and when
 
-## What's stored where
-
-| Surface | Provider | Service | Critical? |
+| What | How | When | Kept |
 |---|---|---|---|
-| App database (Postgres) | Render | managed Postgres add-on | **YES** — primary data |
-| Homework files (uploads) | Supabase | Storage bucket `homework-materials` (or `$SUPABASE_HOMEWORK_BUCKET`) | YES — student work |
-| Auth + user metadata | Supabase | Auth table (mirrored into our `users` table) | YES |
-| Sessions / transient | App memory + cookies | n/a | NO — recreatable |
-| Static assets | Git | committed to repo | NO — rebuilt from source |
+| Database | `deploy/db-backup.sh nightly` (pg_dump for Postgres, a safe copy for SQLite) | Every night at 02:30 IST, by the `tutortrack-backup.timer` systemd timer | Newest 7 nights |
+| Uploaded files (`instance/uploads`: Study Lab files, logos) | Same script, as one `.tar.gz` | Every night | Newest 7 nights |
+| Database, just before a deploy that changes it | `deploy/db-backup.sh pre-deploy`, called by `deploy/deploy.sh` | Only when a deploy has database updates to run | Newest 5 |
 
----
+Files are saved on the server in `/home/ubuntu/tutortrack-backups/`
+(`nightly/` and `pre-deploy/`). Each Postgres copy is checked right after it is
+made (`pg_restore --list`), so a broken file is noticed the same night.
 
-## Render Postgres backups
-
-Render manages Postgres backups out of the box. Verify in dashboard:
-
-1. Render → Database → **Backups** tab.
-2. Confirm: **Daily** automated backups, **7-day** retention (Standard plan)
-   or **30-day** retention (Pro plan and up).
-3. Manual snapshot before risky deploys: dashboard → **Create Backup**.
-
-### Restore drill (quarterly)
+`deploy/deploy.sh` switches the nightly timer on by itself. To check it:
 
 ```bash
-# 1. Spin up a *new* database from the latest backup in Render UI.
-# 2. Get its DATABASE_URL from the new instance.
-# 3. Locally, point a checkout of this repo at the restored DB:
-DATABASE_URL=postgresql://... FLASK_APP=app.py flask db current
-# Should print the alembic revision ID — confirms the schema loaded cleanly.
-
-# 4. Spot-check a few user rows:
-DATABASE_URL=postgresql://... python3 -c "
-import os, app as a
-with a.app.app_context():
-    print('users:',  a.User.query.count())
-    print('classes:', a.CourseClass.query.count())
-    print('batches:', a.Batch.query.count())
-    print('students:', a.StudentProfile.query.count())
-"
-# 5. If acceptable, swap the production DATABASE_URL to the restored
-#    instance and redeploy. Otherwise destroy the new instance.
+systemctl list-timers tutortrack-backup.timer
+tail -n 20 /var/www/html/backup.log
 ```
 
-Document the result of each drill in `docs/RUNBOOKS/` (one file per
-incident) — a backup that hasn't been restored is hope, not a backup.
+The server needs `pg_dump` for Postgres backups:
+`sudo apt-get install -y postgresql-client`. Its version must be the same as,
+or newer than, the database's Postgres version.
 
----
+## Keeping a copy off the server (strongly advised)
 
-## Supabase storage backups
+Copies on the same server are lost if the server is lost. To also copy every
+file to cloud storage, add this line to `/var/www/html/.env`:
 
-The `homework-materials` bucket holds learner-uploaded files. Supabase
-Storage does **not** version objects automatically.
+```
+BACKUP_S3_URI=s3://your-bucket-name/tutortrack
+```
 
-### Mitigations
+and install the AWS command line tool with an access key that may write to
+that bucket. A Lightsail bucket or an S3 bucket both work. Storage there may
+cost a small monthly fee.
 
-1. **Soft-delete in app code** — homework rows mark `deleted_at` instead
-   of hard-removing the storage object. Files persist for at least
-   30 days before any purge job runs.
-2. **Weekly export** — run `scripts/backup_homework_storage.sh` (TODO:
-   add this script) on a cron job to copy every object to an archive
-   bucket on a different Supabase project.
-3. **Customer self-service** — students can download their own homework
-   via signed URLs at any time.
+## Being told when a backup fails
 
-### Restore
+Add an n8n webhook address to `/var/www/html/.env`:
 
-To restore a single file:
+```
+BACKUP_ALERT_URL=https://your-n8n-host/webhook/backup-failed
+```
 
-1. Find the path: `homework-materials/<student-uuid>/<filename>`.
-2. Download from the archive bucket.
-3. Upload to the live bucket via the Supabase dashboard or SDK.
+A failed backup posts `{"event": "backup_failed", ...}` there, with no password
+or data in it.
 
-To restore a whole project (worst case): reverse-sync the archive
-bucket into a fresh Supabase project, then point `SUPABASE_URL` /
-`SUPABASE_SERVICE_KEY` at the new project and redeploy.
+## Restoring
 
----
+Stop the app first so nothing writes while you restore:
 
-## Encryption keys & secrets
+```bash
+sudo systemctl stop tutortrack
+```
 
-`FLASK_SECRET_KEY` rotation invalidates every active session and every
-outstanding password-reset token. To rotate:
+Postgres (replace the file name):
 
-1. Generate: `python3 -c "import secrets; print(secrets.token_hex(32))"`
-2. Set new value in Render env vars; trigger a redeploy.
-3. Communicate to users that everyone is logged out.
+```bash
+pg_restore --clean --if-exists --no-owner --dbname="$DATABASE_URL" \
+  /home/ubuntu/tutortrack-backups/nightly/db-20270101T210000Z.dump
+```
 
-The OAuth client secret, Gemini API key, Supabase service key, and
-SMTP credentials are stored only in Render env vars and **must never**
-be committed to git. The `.env` file is git-ignored; verify with
-`git check-ignore .env`.
+(`DATABASE_URL` must start with `postgresql://`, not `postgresql+psycopg2://`.)
 
----
+SQLite:
 
-## What is NOT backed up
+```bash
+gunzip -c /home/ubuntu/tutortrack-backups/nightly/db-20270101T210000Z.sqlite3.gz \
+  > /var/www/html/instance/tutortrack.db
+```
 
-| Item | Why not | Recovery |
-|---|---|---|
-| Service worker cache | Per-device, transient | Auto-rebuilt on next visit |
-| Limiter counters | In-memory or Redis, ephemeral | Self-heals after window |
-| Logs | Render aggregates, 7-day retention | Pull early if needed for incident |
+Uploaded files:
 
----
+```bash
+tar -xzf /home/ubuntu/tutortrack-backups/nightly/uploads-20270101T210000Z.tar.gz \
+  -C /var/www/html/instance
+```
 
-## Owner
+Then start the app again: `sudo systemctl start tutortrack`.
 
-Storage failures and DB restore drills are owned by the platform
-maintainer. Update this doc whenever:
+## If a deploy's database update fails
 
-- A new persistent surface is added (e.g. Redis, S3 bucket).
-- Backup cadence changes.
-- The restore drill procedure changes.
+`deploy/deploy.sh` now stops and puts the previous code back. Postgres runs
+each update inside a transaction, so a failed one leaves the database as it
+was. If an update went through but the new version still had to be rolled
+back, restore the `pre-deploy` copy made just before it (see Restoring).
+
+The deploy log also says which database the updates ran against
+("Migrations will run against: ..."). If it says a local file while the live
+site uses Postgres, the server's `.env` needs checking.
+
+## Restore drill (every three months)
+
+1. Copy the newest nightly database file to your own computer.
+2. Restore it into a throwaway local Postgres (`createdb tt_drill`, then the
+   `pg_restore` line above with `--dbname=tt_drill`).
+3. Open a few tables and check the newest rows look right.
