@@ -88,7 +88,7 @@ jobs:
       # ── CREATE PREVIEW ──────────────────────────────────────────
       - name: Checkout repository code
         if: steps.mode.outputs.action == 'create' && steps.server.outputs.ready == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.event.workflow_run.head_branch }}
           repository: ${{ github.event.workflow_run.head_repository.full_name }}

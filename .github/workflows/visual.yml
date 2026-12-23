@@ -36,7 +36,7 @@ jobs:
       RAZORPAY_KEY_ID: rzp_test_mockkeyid123
       RAZORPAY_KEY_SECRET: mock_razorpay_secret_12345
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.event.workflow_run.head_branch || github.sha }}
           repository: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
