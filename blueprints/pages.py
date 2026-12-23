@@ -299,8 +299,8 @@ def upload_logo():
     current_app.logger.debug("DEBUG UPLOAD_LOGO: USER = %s AUTH = %s PLAN = %s", current_user, current_user.is_authenticated, getattr(current_user, 'plan_type', None))
 
     # Tier guard: only 'center' and 'enterprise' can upload custom logo.
-    if current_user.plan_type not in ['center', 'enterprise']:
-        flash('Branded Academy logo is a premium feature available only on Center and Enterprise plans.', 'error')
+    if current_user.plan_type not in ['center', 'institute', 'enterprise']:
+        flash('Branded Academy logo is a premium feature included in the Coaching Center, Institutions and Enterprise plans.', 'error')
         return redirect(url_for('pages.settings'))
 
     if 'logo' not in request.files:

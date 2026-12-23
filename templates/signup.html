@@ -211,7 +211,7 @@
           <label for="password" class="label-dim">Password</label>
           <input type="password" id="password" name="password" required
             class="input-dark"
-            placeholder="Min. 8 characters"/>
+            placeholder="At least 10 characters" minlength="10"/>
         </div>
 
         <!-- Confirm Password -->
@@ -257,7 +257,7 @@
             class="input-dark"
             placeholder="e.g. ANG-4K7M"
             maxlength="20"
-            oninput="this.value = this.value.toUpperCase()"/>
+            data-uppercase/>
         </div>
 
         <!-- Bot Protection (Cloudflare Turnstile) -->

@@ -12,13 +12,16 @@ from typing import Optional
 from flask import render_template
 
 
-def _calc_attendance(student_profile, attendance_model, db) -> int:
-    """Return attendance percentage for a student profile."""
+def _calc_attendance(student_profile, attendance_model, db) -> Optional[int]:
+    """Attendance percentage for a student profile, or None with no records.
+
+    It used to say 100% when nothing was marked yet (plan A6).
+    """
     total = attendance_model.query.filter(
         attendance_model.student_id == student_profile.id
     ).count()
     if not total:
-        return 100
+        return None
     present = attendance_model.query.filter(
         attendance_model.student_id == student_profile.id,
         attendance_model.is_present.is_(True),
@@ -26,16 +29,64 @@ def _calc_attendance(student_profile, attendance_model, db) -> int:
     return round(present / total * 100)
 
 
-def _calc_avg_score(quiz_attempts: list) -> int:
-    """Return average quiz score percentage."""
+def _calc_avg_score(tests: list) -> Optional[int]:
+    """Average percentage across tests, or None when there are no marks.
+
+    It used to average only online quiz attempts, which students can't take
+    yet, so every report said 0% (plan A6).
+    """
     scores = [
-        round(a.score / a.total_marks * 100)
-        for a in quiz_attempts
-        if a.total_marks and a.total_marks > 0
+        round(t["obtained"] / t["total"] * 100)
+        for t in tests
+        if t.get("total")
     ]
     if not scores:
-        return 0
+        return None
     return round(sum(scores) / len(scores))
+
+
+def _exam_tests(student_profile, limit: int = 10) -> list[dict]:
+    """The child's exam marks entered by the teacher, newest first."""
+    from app.models.assessment import Exam, Score
+
+    rows = (
+        Score.query.join(Exam, Score.exam_id == Exam.id)
+        .filter(Score.student_id == student_profile.id)
+        .order_by(Exam.date.desc())
+        .all()
+    )
+    by_exam: dict = {}
+    for score in rows:
+        exam = score.exam if hasattr(score, "exam") else None
+        if exam is None:
+            from app.extensions import db
+
+            exam = db.session.get(Exam, score.exam_id)
+        entry = by_exam.setdefault(exam.id, {
+            "name": exam.name,
+            "date": exam.date.strftime("%d %b %Y") if exam.date else "—",
+            "sort": exam.date or datetime.date.min,
+            "obtained": 0.0,
+            "total": exam.total_marks,
+        })
+        # Sectioned exams store one row per section: add them up.
+        entry["obtained"] += float(score.marks_obtained or 0)
+    tests = sorted(by_exam.values(), key=lambda e: e["sort"], reverse=True)[:limit]
+    for entry in tests:
+        entry.pop("sort", None)
+        if float(entry["obtained"]).is_integer():
+            entry["obtained"] = int(entry["obtained"])
+    return tests
+
+
+def report_numbers(student_profile, quiz_attempts, attendance_model, db=None):
+    """(attendance %, average %, tests) used by both the PDF and its AI note."""
+    tests = _exam_tests(student_profile) + _format_tests(quiz_attempts)
+    return (
+        _calc_attendance(student_profile, attendance_model, db),
+        _calc_avg_score(tests),
+        tests,
+    )
 
 
 def _format_tests(quiz_attempts: list) -> list[dict]:
@@ -52,7 +103,7 @@ def _format_tests(quiz_attempts: list) -> list[dict]:
             "obtained": a.score,
             "total": a.total_marks,
         })
-    return results
+    return [r for r in results if r["total"]]
 
 
 def _format_badges(earned_badges: list) -> list[dict]:
@@ -91,9 +142,9 @@ def generate_monthly_report_pdf(
     Returns:
         PDF file content as bytes.
     """
-    attendance_pct = _calc_attendance(student_profile, attendance_model, db)
-    avg_score = _calc_avg_score(quiz_attempts)
-    tests = _format_tests(quiz_attempts)
+    attendance_pct, avg_score, tests = report_numbers(
+        student_profile, quiz_attempts, attendance_model, db
+    )
     badges = _format_badges(earned_badges)
 
     # Resolve logo path for WeasyPrint (file:// URI)

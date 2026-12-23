@@ -62,5 +62,6 @@ body { font-family: 'Inter', sans-serif; background-color: #ffffff; }
 
 {% block after_main %}{% endblock %}
 {% block extra_scripts %}{% endblock %}
+<script src="{{ url_for('static', filename='js/ui-actions.js') }}" defer nonce="{{ csp_nonce() }}"></script>
 </body>
 </html>

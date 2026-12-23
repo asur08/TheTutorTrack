@@ -20,7 +20,7 @@
 <body>
     <div class="container">
         <div class="header">
-            {% if tutor and tutor.plan_type in ['center', 'enterprise'] and tutor.app_metadata.get('logo_url') %}
+            {% if tutor and tutor.plan_type in ['center', 'institute', 'enterprise'] and tutor.app_metadata.get('logo_url') %}
             <div style="margin-bottom: 12px;">
                 <img src="{{ tutor.app_metadata.get('logo_url') }}" alt="Academy Logo" style="max-height: 48px; max-width: 180px; object-fit: contain;" />
             </div>

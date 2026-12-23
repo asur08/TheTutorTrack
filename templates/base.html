@@ -465,7 +465,7 @@
           <span class="text-sm font-extrabold text-zinc-900 tracking-tight leading-none">TheTutorTrack</span>
         </div>
         <!-- Quick ⌘K Search Pill in Global Topbar -->
-        <button type="button" id="global-search-trigger" onclick="window.openCommandPalette && window.openCommandPalette()"
+        <button type="button" id="global-search-trigger" data-command-palette
                 class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-100/70 hover:bg-stone-200/80 border border-stone-200/70 text-zinc-500 hover:text-zinc-800 transition-all text-xs font-semibold cursor-pointer active:scale-95"
                 title="Open command palette (⌘K)">
           <span class="material-symbols-outlined text-[16px] text-forest">search</span>
@@ -2280,5 +2280,6 @@
 <!-- Build with Omar: Tactile Win Micro-Interactions Engine -->
 <script src="{{ url_for('static', filename='js/win_effects.js') }}?v={{ asset_version }}" defer></script>
 
+<script src="{{ url_for('static', filename='js/ui-actions.js') }}" defer nonce="{{ csp_nonce() }}"></script>
 </body>
 </html>

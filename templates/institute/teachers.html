@@ -97,7 +97,7 @@
                     </td>
                     <td class="py-6 px-8 text-right">
                         {% if m.user_id != institute.admin_user_id %}
-                        <form action="{{ url_for('institute.remove', user_id=m.user_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to remove this teacher from the institute?');">
+                        <form action="{{ url_for('institute.remove', user_id=m.user_id) }}" method="POST" data-confirm="Are you sure you want to remove this teacher from the institute?">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="h-10 px-4 bg-white border border-zinc-200 text-zinc-400 hover:text-red-500 hover:border-red-100 text-[10px] font-black uppercase tracking-[0.15em] rounded-xl transition-all">
                                 Remove
@@ -146,7 +146,7 @@
                         <div class="flex items-center gap-2">
                             <input type="text" readonly value="{{ url_for('institute.join', token=inv.token, _external=True) }}"
                                 class="bg-zinc-50 border border-zinc-100 rounded-lg text-xs font-mono px-3 py-1.5 w-64 text-zinc-500 outline-none" />
-                            <button onclick="navigator.clipboard.writeText(this.previousElementSibling.value); alert('Invite link copied!');"
+                            <button type="button" data-copy="{{ url_for('institute.join', token=inv.token, _external=True) }}" aria-label="Copy invite link"
                                 class="p-2 bg-zinc-100 hover:bg-zinc-200 rounded-lg text-zinc-500 transition-colors" title="Copy link">
                                 <span class="material-symbols-outlined text-[16px]">content_copy</span>
                             </button>
@@ -161,7 +161,7 @@
                                 </button>
                             </form>
                             <form action="{{ url_for('institute.revoke', invitation_id=inv.id) }}" method="POST" class="inline"
-                                  onsubmit="return confirm('Revoke invitation to {{ inv.email }}?')">
+                                  data-confirm="Revoke invitation to {{ inv.email }}?">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="p-2 bg-red-50 hover:bg-red-100 rounded-lg text-red-600 transition-colors" title="Revoke invitation">
                                     <span class="material-symbols-outlined text-[16px]">close</span>

@@ -377,12 +377,12 @@
   <!-- Stats -->
   <div class="stats-row">
     <div class="stat-box attendance">
-      <div class="value">{{ attendance_pct }}%</div>
+      <div class="value">{{ "%d%%" % attendance_pct if attendance_pct is not none else "No records yet" }}</div>
       <div class="label">Attendance</div>
     </div>
     <div class="stat-box score">
-      <div class="value">{{ avg_score }}%</div>
-      <div class="label">Avg Score</div>
+      <div class="value">{{ "%d%%" % avg_score if avg_score is not none else "No marks yet" }}</div>
+      <div class="label">Average marks</div>
     </div>
     <div class="stat-box badges">
       <div class="value">{{ badges_earned }}</div>

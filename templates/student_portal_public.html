@@ -233,7 +233,7 @@
               {% endif %}
             </p>
           </div>
-          <button onclick="window.print()" type="button" class="no-print inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 text-zinc-700 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer">
+          <button data-print type="button" class="no-print inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 text-zinc-700 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer">
             <span class="material-symbols-outlined text-[16px]">print</span>
             Print Report
           </button>
@@ -570,5 +570,6 @@
     });
   </script>
 
+<script src="{{ url_for('static', filename='js/ui-actions.js') }}" defer nonce="{{ csp_nonce() }}"></script>
 </body>
 </html>
