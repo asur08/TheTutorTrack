@@ -241,3 +241,28 @@ def test_no_inline_handlers_left_in_templates():
         if not path.name.startswith(".") and pattern.search(path.read_text(encoding="utf-8"))
     ]
     assert offenders == []
+
+
+def test_every_icon_on_a_page_is_in_the_downloaded_list():
+    """Pages download only the icons in app/material_icons.py (plan F1).
+
+    An icon missing from the list would show as its name in plain text. Run
+    scripts/update_icon_list.py after adding icons.
+    """
+    import pathlib
+    import re
+
+    from app.material_icons import ICON_NAMES
+
+    root = pathlib.Path(__file__).resolve().parent.parent / "templates"
+    span = re.compile(r'class="[^"]*material-symbols[^"]*"[^>]*>\s*([a-z0-9_]+)\s*<')
+    used = set()
+    for path in root.rglob("*.html"):
+        used |= set(span.findall(path.read_text(encoding="utf-8")))
+    assert used - set(ICON_NAMES) == set()
+
+
+def test_pages_use_the_trimmed_icon_file(client):
+    resp = client.get("/login")
+    assert b"icon_names=" in resp.data
+    assert b"opsz,wght,FILL,GRAD" not in resp.data
