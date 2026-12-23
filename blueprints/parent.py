@@ -7,8 +7,9 @@ from flask import (
 )
 from flask_login import login_required, current_user
 
-from app import Attendance, ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, ParentInteraction, db
+from app import Attendance, ClassSession, Exam, Homework, HomeworkStatus, Score, StudentProfile, ParentInteraction, db
 from app.helpers import safe_commit  # noqa: E402
+from app.services.fee_lookup import fees_for_profile
 from app.extensions import limiter
 from services.ai_service import call_gemini, AIUnavailableError, AIResponseError
 
@@ -116,7 +117,7 @@ def parent_dashboard():
         ai_narrative = _cached_insight(child.id)
 
         # Fetch fee information
-        fee_records = FeeLedger.query.filter_by(student_id=child.id).order_by(FeeLedger.created_at.desc()).all()
+        fee_records = fees_for_profile(child).all()
         pending_fees_count = sum(1 for f in fee_records if f.status != 'confirmed')
 
         # Fetch parent interactions

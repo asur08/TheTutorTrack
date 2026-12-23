@@ -11,7 +11,9 @@ import os
 import urllib.parse
 import urllib.request
 
-from app import db, User, CourseClass, Batch, Student, StudentProfile, ClassSession, Attendance, Exam, Score, FeeLedger
+from app.services.fee_lookup import fees_for_profile, format_rupees, upi_for_course
+from app.utils import to_ist
+from app import db, User, CourseClass, Batch, Student, StudentProfile, ClassSession, Attendance, Exam, Score
 from app.models.student import WhatsAppOnboardingState
 from app.models.misc import ParentInteraction
 from app.models.course import ClassSchedule
@@ -883,10 +885,8 @@ def _handle_inbound_message(
 
     if action_id == 'cmd_fees':
         parent_state_manager.reset(clean_digits)
-        unpaid_fees = FeeLedger.query.filter(
-            FeeLedger.student_id == student.id,
-            FeeLedger.status != 'confirmed'
-        ).order_by(FeeLedger.created_at.desc()).all()
+        # Fee rows belong to the child's profile (plan A1).
+        unpaid_fees = fees_for_profile(student, unpaid_only=True).all()
 
         if not unpaid_fees:
             resp_text = (
@@ -894,20 +894,23 @@ def _handle_inbound_message(
                 f"No pending dues. Reply *MENU* for other options."
             )
         else:
-            total_due = sum(f.amount_due for f in unpaid_fees if f.amount_due) / 100
+            # Amounts are stored in whole rupees (plan A2: dividing by 100
+            # showed ₹1,500 as ₹15).
+            total_due = sum(f.amount_due for f in unpaid_fees if f.amount_due)
             latest_month = unpaid_fees[0].month_year or "Current Term"
-            teacher = (
-                student.batch.course_class.tutor
+            course = (
+                student.batch.course_class
                 if (student.batch and student.batch.course_class)
                 else None
             )
-            inst = getattr(teacher, 'primary_institute', None) if teacher else None
-            upi_id = getattr(inst, 'upi_id', None) or "payments@tutortrack"
-            inst_name = getattr(inst, 'name', None) or "TutorTrack"
+            # Institute UPI first, then the tutor's own; never a made-up
+            # address (plan A3).
+            upi_id, payee_name = upi_for_course(course)
             safe_student_name = student.name.replace(' ', '_')
             upi_link = (
-                f"upi://pay?pa={upi_id}&pn={urllib.parse.quote(inst_name)}"
-                f"&am={total_due}&cu=INR&tn=TutorTrack_{safe_student_name}"
+                f"upi://pay?pa={urllib.parse.quote(upi_id, safe='@.')}&pn={urllib.parse.quote(payee_name)}"
+                f"&am={total_due}&cu=INR&tn={urllib.parse.quote('Fees ' + safe_student_name)}"
+                if upi_id else None
             )
             portal_link = (
                 f"https://thetutortrack.com/portal/p/{student.access_token}"
@@ -915,12 +918,17 @@ def _handle_inbound_message(
                 else "https://thetutortrack.com/login"
             )
 
+            pay_line = (
+                f"🔗 *1-Click UPI Pay Link:*\n{upi_link}\n\n"
+                if upi_link
+                else "💬 Please ask your teacher how to pay; no UPI ID is set up yet.\n\n"
+            )
             resp_text = (
                 f"💳 *Fee Status for {student.name}:*\n\n"
-                f"• Pending Amount: *₹{total_due:.2f}* ({latest_month})\n"
-                f"• Records: {len(unpaid_fees)} pending invoice(s)\n\n"
-                f"🔗 *1-Click UPI Pay Link:*\n{upi_link}\n\n"
-                f"Or view breakdown & digital receipts:\n{portal_link}\n\n"
+                f"• Pending Amount: *₹{format_rupees(total_due)}* ({latest_month})\n"
+                f"• Records: {len(unpaid_fees)} pending fee(s)\n\n"
+                f"{pay_line}"
+                f"Or see the full breakdown:\n{portal_link}\n\n"
                 f"Reply *MENU* for other options."
             )
         reply_button( resp_text)
@@ -945,7 +953,7 @@ def _handle_inbound_message(
 
     if action_id == 'cmd_schedule':
         parent_state_manager.reset(clean_digits)
-        now = datetime.datetime.now()
+        now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)  # schedules are stored in UTC
         schedules = []
         if student.batch_id:
             schedules = (
@@ -960,7 +968,8 @@ def _handle_inbound_message(
 
         sched_lines = []
         for s in schedules:
-            start_fmt = s.start_time.strftime("%a, %d %b %I:%M %p")
+            # Stored in UTC; parents need Indian time (plan A4).
+            start_fmt = to_ist(s.start_time).strftime("%a, %d %b %I:%M %p")
             sched_lines.append(f"• *{s.title}*: {start_fmt}")
 
         if sched_lines:
@@ -1292,10 +1301,8 @@ def _handle_inbound_message(
         or upper_msg in ('CHECK FEE DUES', 'CHECK FEES', 'PAY FEES', 'FEE BALANCE', 'PAY TUITION FEES', 'FEE DUES')
     ):
         parent_state_manager.reset(clean_digits)
-        unpaid_fees = FeeLedger.query.filter(
-            FeeLedger.student_id == student.id,
-            FeeLedger.status != 'confirmed'
-        ).order_by(FeeLedger.created_at.desc()).all()
+        # Fee rows belong to the child's profile (plan A1).
+        unpaid_fees = fees_for_profile(student, unpaid_only=True).all()
 
         if not unpaid_fees:
             resp_text = (
@@ -1303,20 +1310,23 @@ def _handle_inbound_message(
                 f"No pending dues. Reply *MENU* for other options."
             )
         else:
-            total_due = sum(f.amount_due for f in unpaid_fees if f.amount_due) / 100
+            # Amounts are stored in whole rupees (plan A2: dividing by 100
+            # showed ₹1,500 as ₹15).
+            total_due = sum(f.amount_due for f in unpaid_fees if f.amount_due)
             latest_month = unpaid_fees[0].month_year or "Current Term"
-            teacher = (
-                student.batch.course_class.tutor
+            course = (
+                student.batch.course_class
                 if (student.batch and student.batch.course_class)
                 else None
             )
-            inst = getattr(teacher, 'primary_institute', None) if teacher else None
-            upi_id = getattr(inst, 'upi_id', None) or "payments@tutortrack"
-            inst_name = getattr(inst, 'name', None) or "TutorTrack"
+            # Institute UPI first, then the tutor's own; never a made-up
+            # address (plan A3).
+            upi_id, payee_name = upi_for_course(course)
             safe_student_name = student.name.replace(' ', '_')
             upi_link = (
-                f"upi://pay?pa={upi_id}&pn={urllib.parse.quote(inst_name)}"
-                f"&am={total_due}&cu=INR&tn=TutorTrack_{safe_student_name}"
+                f"upi://pay?pa={urllib.parse.quote(upi_id, safe='@.')}&pn={urllib.parse.quote(payee_name)}"
+                f"&am={total_due}&cu=INR&tn={urllib.parse.quote('Fees ' + safe_student_name)}"
+                if upi_id else None
             )
             portal_link = (
                 f"https://thetutortrack.com/portal/p/{student.access_token}"
@@ -1324,12 +1334,17 @@ def _handle_inbound_message(
                 else "https://thetutortrack.com/login"
             )
 
+            pay_line = (
+                f"🔗 *1-Click UPI Pay Link:*\n{upi_link}\n\n"
+                if upi_link
+                else "💬 Please ask your teacher how to pay; no UPI ID is set up yet.\n\n"
+            )
             resp_text = (
                 f"💳 *Fee Status for {student.name}:*\n\n"
-                f"• Pending Amount: *₹{total_due:.2f}* ({latest_month})\n"
-                f"• Records: {len(unpaid_fees)} pending invoice(s)\n\n"
-                f"🔗 *1-Click UPI Pay Link:*\n{upi_link}\n\n"
-                f"Or view breakdown & digital receipts:\n{portal_link}\n\n"
+                f"• Pending Amount: *₹{format_rupees(total_due)}* ({latest_month})\n"
+                f"• Records: {len(unpaid_fees)} pending fee(s)\n\n"
+                f"{pay_line}"
+                f"Or see the full breakdown:\n{portal_link}\n\n"
                 f"Reply *MENU* for other options."
             )
         reply_button( resp_text)
@@ -1364,7 +1379,7 @@ def _handle_inbound_message(
         or upper_msg in ('CLASS SCHEDULE', 'VIEW SCHEDULE', 'CHECK SCHEDULE')
     ):
         parent_state_manager.reset(clean_digits)
-        now = datetime.datetime.now()
+        now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)  # schedules are stored in UTC
         schedules = []
         if student.batch_id:
             schedules = (
@@ -1379,7 +1394,8 @@ def _handle_inbound_message(
 
         sched_lines = []
         for s in schedules:
-            start_fmt = s.start_time.strftime("%a, %d %b %I:%M %p")
+            # Stored in UTC; parents need Indian time (plan A4).
+            start_fmt = to_ist(s.start_time).strftime("%a, %d %b %I:%M %p")
             sched_lines.append(f"• *{s.title}*: {start_fmt}")
 
         if sched_lines:

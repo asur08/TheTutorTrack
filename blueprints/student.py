@@ -14,6 +14,11 @@ from werkzeug.security import generate_password_hash
 
 from app import ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, db, generate_qr_url, generate_upi_link
 from app.helpers import safe_commit
+from app.services.fee_lookup import (
+    fee_filter_for_profile, fees_for_profile, month_sort_key, profile_for_fee,
+    upi_for_course, user_can_see_fee,
+)
+from sqlalchemy import and_, or_
 from app.extensions import limiter
 bp = Blueprint('student', __name__)
 
@@ -343,15 +348,19 @@ def student_fees():
             session['student_profile_id'] = sp.id
             session['student_profile_name'] = sp.name
 
-    if sp_id:
-        sp = db.session.get(StudentProfile, sp_id)
-        target_student_id = sp.parent_id if (sp and sp.parent_id) else current_user.id
+    sp = db.session.get(StudentProfile, sp_id) if sp_id else None
+    own_rows = and_(
+        FeeLedger.student_profile_id.is_(None),
+        FeeLedger.student_id == current_user.id,
+    )
+    if sp is not None:
+        # Fee rows are tied to the child (profile); see app/services/fee_lookup.py.
+        fees = FeeLedger.query.filter(or_(fee_filter_for_profile(sp), own_rows)).all()
     else:
-        target_student_id = current_user.id
-
-    fees = FeeLedger.query.filter_by(
-        student_id=target_student_id
-    ).order_by(FeeLedger.month_year.desc()).all()
+        fees = FeeLedger.query.filter(own_rows).all()
+    # Newest month first, by real date (plan A8: text sorting put September
+    # before December).
+    fees.sort(key=lambda f: (month_sort_key(f.month_year), f.created_at or datetime.datetime.min), reverse=True)
     return render_template('student_fees.html', fees=fees)
 
 @bp.route('/student/claim_paid/<int:ledger_id>', methods=['POST'])
@@ -370,13 +379,7 @@ def claim_paid(ledger_id):
             session['student_profile_id'] = sp.id
             session['student_profile_name'] = sp.name
 
-    if sp_id:
-        sp = db.session.get(StudentProfile, sp_id)
-        target_student_id = sp.parent_id if (sp and sp.parent_id) else current_user.id
-    else:
-        target_student_id = current_user.id
-
-    if record.student_id != target_student_id:
+    if not user_can_see_fee(current_user, record):
         return "Unauthorized", 403
 
 
@@ -397,12 +400,12 @@ def claim_paid(ledger_id):
             from app import CourseClass, User
             course = db.session.get(CourseClass, record.class_id)
             teacher = db.session.get(User, course.user_id) if course else None
-            student = db.session.get(StudentProfile, record.student_id)
+            student = profile_for_fee(record)
             payment_service.fire_n8n_fee_event({
                 "event": "fee_claimed",
                 "payment_id": None,
                 "ledger_id": record.id,
-                "student_name": student.name if student else f"Student #{record.student_id}",
+                "student_name": student.name if student else "Student",
                 "amount_inr": record.amount_due,
                 "month_year": record.month_year,
                 "class_name": (
@@ -671,35 +674,47 @@ def _empty_quest_payload() -> dict:
 
 @bp.route('/payment/<int:ledger_id>')
 def pay_fee(ledger_id):
+    # Fee links in emails reach parents who may not be signed in: send them to
+    # sign in and bring them back here, instead of a raw error (plan A8).
+    if ledger_id < 1:
+        abort(404)
     if not current_user.is_authenticated:
+        # Browsers (email links) ask for HTML: send them to sign in and back.
+        if 'text/html' in (request.headers.get('Accept') or ''):
+            return redirect(url_for('auth.login', next=request.path))
         return jsonify({"error": "Unauthenticated"}), 401
 
     record = FeeLedger.query.get_or_404(ledger_id)
 
-    is_student_owner = str(record.student_id) == str(current_user.id)
-    is_teacher_owner = str(record.course.user_id) == str(current_user.id)
-    is_parent_of_student = StudentProfile.query.filter_by(
-        parent_id=current_user.id, batch_id=record.course.batches[0].id if record.course.batches else -1
-    ).first() is not None if current_user.role == 'parent' else False
-
-    if not (is_student_owner or is_teacher_owner or is_parent_of_student or current_user.is_superadmin):
+    # One shared rule for who may see a fee row (app/services/fee_lookup.py).
+    # The old check looked only at the class's first batch.
+    if not user_can_see_fee(current_user, record):
         abort(403)
 
     tutor = record.course.tutor
-    if not tutor.upi_id:
+    # The institute's UPI ID wins when it has one (plan A8).
+    upi_id, payee_name = upi_for_course(record.course)
+    if not upi_id:
         return "Payments not configured by the tutor.", 400
 
+    child = profile_for_fee(record)
+    child_name = child.name if child else (
+        record.student_user.display_name or record.student_user.username
+        if record.student_user else "Student"
+    )
     upi_link = generate_upi_link(
-        tutor.upi_id,
-        tutor.display_name or tutor.username,
+        upi_id,
+        payee_name,
         record.amount_due,
-        f"Fees {record.month_year} {record.student_user.username}"
+        f"Fees {record.month_year} {child_name}"
     )
     qr_url = generate_qr_url(upi_link)
 
     return render_template('payment_page.html',
                            record=record,
                            tutor=tutor,
+                           upi_id=upi_id,
+                           payee_name=payee_name,
                            upi_link=upi_link,
                            qr_url=qr_url)
 
@@ -727,7 +742,7 @@ def _resolve_portal_student(access_token):
 @bp.route('/portal/p/<access_token>')
 @limiter.limit("30 per minute")
 def public_student_portal(access_token):
-    from app import ClassSession, Attendance, FeeLedger, Exam, Score
+    from app import ClassSession, Attendance, Exam, Score
 
     if not access_token:
         abort(404)
@@ -754,7 +769,7 @@ def public_student_portal(access_token):
         })
 
     # Fee records
-    fee_records = FeeLedger.query.filter_by(student_id=student.id).order_by(FeeLedger.created_at.desc()).all()
+    fee_records = fees_for_profile(student).all()
     pending_fees_count = sum(1 for f in fee_records if f.status != 'confirmed')
 
     # Syllabus progression (active Quest Maps)
@@ -804,7 +819,7 @@ def public_student_portal(access_token):
 @bp.route('/api/portal/parent/<access_token>')
 @limiter.limit("30 per minute")
 def api_portal_parent(access_token):
-    from app import ClassSession, Attendance, FeeLedger, Exam, Score
+    from app import ClassSession, Attendance, Exam, Score
 
     if not access_token:
         abort(404)
@@ -830,7 +845,7 @@ def api_portal_parent(access_token):
         })
 
     # Read-only lookup of pending balance ledger states
-    fee_records = FeeLedger.query.filter_by(student_id=student.id).order_by(FeeLedger.created_at.desc()).all()
+    fee_records = fees_for_profile(student).all()
     pending_balance_ledger = []
     for f in fee_records:
         pending_balance_ledger.append({

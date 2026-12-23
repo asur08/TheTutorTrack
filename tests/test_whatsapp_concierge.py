@@ -289,11 +289,14 @@ def test_gupshup_webhook_fees_query(client, monkeypatch, db):
         access_token="tok_dia_001",
     )
 
-    # Create unpaid fee
+    teacher.upi_id = "biotutor@okaxis"
+    # Create unpaid fee: tied to the child's profile, amount in whole rupees
+    # (plan A1 + A2; the old test stored the profile id in student_id and
+    # paise in amount_due, which hid both bugs).
     fee = FeeLedger(
-        student_id=student.id,
+        student_profile_id=student.id,
         class_id=course.id,
-        amount_due=150000,  # 1500.00 INR
+        amount_due=1500,
         month_year="November 2026",
         status="unpaid",
     )
@@ -312,9 +315,10 @@ def test_gupshup_webhook_fees_query(client, monkeypatch, db):
     assert resp.status_code == 200
     assert len(captured_replies) == 1
     _, text = captured_replies[0]
-    assert "₹1500.00" in text
+    assert "₹1,500" in text
     assert "November 2026" in text
-    assert "upi://pay?" in text
+    assert "upi://pay?pa=biotutor@okaxis" in text
+    assert "payments@tutortrack" not in text
     assert "portal/p/tok_dia_001" in text
 
 

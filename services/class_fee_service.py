@@ -9,6 +9,7 @@ import datetime
 import logging
 from typing import Optional, Dict, Any, List, Tuple
 
+from app.services.fee_lookup import fee_filter_for_profile
 from app.extensions import db
 from app.models.course import CourseClass, Batch
 from app.models.student import StudentProfile
@@ -66,7 +67,9 @@ def get_classroom_fee_reconciliation(
     for fr in fee_records:
         if fr.student_profile_id:
             records_by_sp_id[fr.student_profile_id] = fr
-        if fr.student_id:
+        # Rows already tied to a child are matched by profile only, so two
+        # siblings in one class never share a row.
+        if fr.student_id and not fr.student_profile_id:
             records_by_user_id[fr.student_id] = fr
 
     student_items: List[Dict[str, Any]] = []
@@ -193,10 +196,12 @@ def raise_classroom_fee_request(
 
     for sp in students:
         # Check if record already exists for this student and month
+        # Same child, same class, same month: reuse the row, whichever page
+        # made it (plan A7). The old check compared a user id with a profile id.
         existing = FeeLedger.query.filter(
             FeeLedger.class_id == course.id,
             FeeLedger.month_year == target_month,
-            (FeeLedger.student_profile_id == sp.id) | (FeeLedger.student_id == sp.id)
+            fee_filter_for_profile(sp),
         ).first()
 
         if not existing:
@@ -336,11 +341,9 @@ def nudge_student_fee(ledger_id: int, teacher: User) -> Tuple[bool, str]:
         return False, "Unauthorized."
 
     # Resolve student profile
-    sp = None
-    if ledger.student_profile_id:
-        sp = db.session.get(StudentProfile, ledger.student_profile_id)
-    if not sp and ledger.student_id:
-        sp = db.session.get(StudentProfile, ledger.student_id)
+    from app.services.fee_lookup import profile_for_fee
+
+    sp = profile_for_fee(ledger)  # plan A1: never a user id read as a profile id
     if not sp:
         return False, "Student details not found."
 
