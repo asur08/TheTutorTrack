@@ -407,13 +407,9 @@ def topup_credits():
     # SEC-L9: free credits only when a server is explicitly marked as a demo
     # (ALLOW_FREE_TOPUP=true). Any server we can't prove is a dev box counts
     # as production, including the Hetzner/Lightsail setup.
-    is_production = (
-        os.environ.get('FLASK_ENV') == 'production'
-        or bool(os.environ.get('RENDER'))
-        or bool(os.environ.get('IS_PRODUCTION'))
-        or bool(os.environ.get('HETZNER'))
-        or os.environ.get('APP_ENV') not in ('development', 'testing')
-    )
+    from app.config import is_production as _live
+
+    is_production = _live() or os.environ.get('APP_ENV') not in ('development', 'testing')
     if is_production and os.environ.get('ALLOW_FREE_TOPUP', '').lower() != 'true':
         current_app.logger.warning(
             "topup_credits blocked in production for user %s (no payment flow wired)",

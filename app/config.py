@@ -112,7 +112,8 @@ def _resolve_db_uri() -> str:
 
 
 def _resolve_limiter_storage_uri() -> str:
-    explicit = os.environ.get("LIMITER_STORAGE_URI")
+    # Both names have been used in this codebase; either works (plan B6).
+    explicit = os.environ.get("LIMITER_STORAGE_URI") or os.environ.get("RATELIMIT_STORAGE_URI")
     if explicit:
         return explicit
     redis_url = os.environ.get("REDIS_URL")
@@ -129,10 +130,23 @@ def _resolve_limiter_storage_uri() -> str:
 
 
 def _is_production() -> bool:
+    """The one test for "this is the live server" (plan B7).
+
+    The app used to have three different versions of this check; the Lightsail
+    server sets HETZNER/IS_PRODUCTION, which only some of them looked at, so
+    the weak-secret check and strict CSRF were off there.
+    """
     return (
         os.environ.get("FLASK_ENV") == "production"
         or bool(os.environ.get("RENDER"))
+        or bool(os.environ.get("IS_PRODUCTION"))
+        or bool(os.environ.get("HETZNER"))
     )
+
+
+def is_production() -> bool:
+    """Public name for _is_production()."""
+    return _is_production()
 
 
 class Config:
