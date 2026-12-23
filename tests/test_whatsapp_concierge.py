@@ -658,7 +658,7 @@ def test_conversational_components_slash_commands(client, monkeypatch, db):
         "payload": {"source": "919988776655", "payload": {"text": "/menu"}},
     })
     assert resp.status_code == 200
-    assert any("TutorTrack Parent Concierge" in t[1] for t in captured_replies)
+    assert any("The Tutor Track Parent Concierge" in t[1] for t in captured_replies)
 
 
 def test_conversational_components_ice_breakers(client, monkeypatch, db):

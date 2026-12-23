@@ -622,7 +622,7 @@ def send_invoice_whatsapp():
     try:
         if media_id:
             caption = (
-                f"🧾 *TutorTrack AI — Subscription Invoice*\n\n"
+                f"🧾 *The Tutor Track — Subscription Invoice*\n\n"
                 f"Hi {teacher_name}, thank you for your payment!\n\n"
                 f"• Plan: {plan_title}\n"
                 f"• Invoice No: {invoice_number}\n"

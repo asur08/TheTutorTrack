@@ -34,7 +34,7 @@
           "name": "How does the 30-day trial work?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sign up for any paid plan and get full access for 30 days. We ask for a card on day 20 to continue. If you cancel before day 30, you are never charged."
+            "text": "Sign up for any paid plan and get full access for 30 days, with no card needed. To keep the plan after day 30, pay from your Billing page. If you do not, your account moves to the free Starter plan and you are never charged."
           }
         },
         {
@@ -167,7 +167,7 @@
           <div class="flex items-center gap-2 bg-white p-1.5 rounded-full border border-forest/15 shadow-sm w-fit">
             <button id="toggle-monthly" class="px-6 py-2.5 rounded-full font-bold text-sm bg-forest text-white shadow-sm shadow-forest/20 transition-all">Monthly</button>
             <button id="toggle-annual" class="px-6 py-2.5 rounded-full font-bold text-sm text-slate-500 hover:text-forest transition-all">
-              Annual <span class="text-primary ml-1 font-extrabold">-20%</span>
+              Annual <span class="text-primary ml-1 font-extrabold">2 months free</span>
             </button>
           </div>
 
@@ -403,10 +403,10 @@
         </div>
       </div>
 
-      <!-- 2. TutorTrack Institutions Grid (Hidden by default) -->
+      <!-- 2. The Tutor Track Institutions Grid (Hidden by default) -->
       <div id="grid-institution" class="hidden grid-cols-1 md:grid-cols-2 gap-8 items-stretch max-w-4xl mx-auto">
         
-        <!-- TutorTrack Institutions Plan -->
+        <!-- The Tutor Track Institutions Plan -->
         <div class="bg-white rounded-3xl border-2 border-slate-900 p-8 shadow-xl relative overflow-hidden flex flex-col h-full">
           <div class="absolute -top-20 -right-20 w-40 h-40 bg-primary/5 rounded-full blur-2xl"></div>
           <div class="absolute top-0 left-0 right-0 h-1.5 bg-slate-900"></div>
@@ -572,7 +572,7 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         {% set faqs = [
-          ('How does the 30-day trial work?', 'Sign up for any paid plan and get full access for 30 days. We ask for a card on day 20 to continue. If you cancel before day 30, you are never charged.'),
+          ('How does the 30-day trial work?', 'Sign up for any paid plan and get full access for 30 days, with no card needed. To keep the plan after day 30, pay from your Billing page. If you do not, your account moves to the free Starter plan and you are never charged.'),
           ('What happens when I hit my student limit?', 'We will notify you gently. You can add a student pack (' ~ ADDONS[1].price_display ~ ADDONS[1].period ~ ' for 50 more) or upgrade tiers seamlessly without losing data.'),
           ('What if I run out of AI credits?', 'Your existing features keep working — only AI generation pauses. Top up 100 credits anytime for ' ~ ADDONS[0].price_display ~ ', or wait for your monthly reset.'),
           ('Is there a contract or lock-in?', 'No. Monthly plans cancel anytime. Annual plans save 2 months and can be cancelled with a prorated refund for unused months.'),
@@ -600,14 +600,14 @@
       <div class="text-center">
         <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-5 py-2 rounded-full mb-8 border border-white/10">
           <div class="w-2 h-2 bg-accent rounded-full animate-pulse"></div>
-          <span class="text-sm font-bold text-white/80 tracking-wide uppercase">14-Day Free Trial</span>
+          <span class="text-sm font-bold text-white/80 tracking-wide uppercase">30-Day Free Trial</span>
         </div>
 
         <h2 class="text-4xl md:text-6xl font-extrabold text-white mb-6 tracking-tight leading-[1.05]">
           Ready to automate <br><span class="text-accent">your academy?</span>
         </h2>
         <p class="text-xl text-slate-300 mb-12 max-w-2xl mx-auto leading-relaxed">
-          Start free with 10 students, or try any paid plan with a full 14-day trial. Card required on day 7 only.
+          Start free with 10 students, or try any paid plan free for 30 days. No card needed.
         </p>
 
         <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">

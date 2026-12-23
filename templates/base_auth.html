@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>{% block title %}TutorTrack AI{% endblock %}</title>
+<title>{% block title %}The Tutor Track{% endblock %}</title>
 <link rel="canonical" href="{{ canonical_url or ('https://thetutortrack.com' + request.path) }}"/>
 {% if config.get('GOOGLE_SITE_VERIFICATION') %}
 <meta name="google-site-verification" content="{{ config.get('GOOGLE_SITE_VERIFICATION') }}"/>
 {% endif %}
-<meta name="description" content="{% block meta_description %}Securely access your TutorTrack AI workspace to manage batches, monitor student performance, and track tuition fees.{% endblock %}"/>
+<meta name="description" content="{% block meta_description %}Securely access your workspace on The Tutor Track to manage batches, monitor student performance, and track tuition fees.{% endblock %}"/>
 <link rel="icon" href="/static/favicon.ico" sizes="any"/>
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/icon-32x32.png') }}"/>
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}"/>
@@ -145,10 +145,10 @@
 <div class="fixed top-8 left-8 z-50 pointer-events-none">
     <div class="flex items-center gap-3">
         <a href="/" class="pointer-events-auto transition-transform hover:scale-105 active:scale-95">
-            <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack Logo" class="w-[60px] h-[60px] object-contain">
+            <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="The Tutor Track Logo" class="w-[60px] h-[60px] object-contain">
         </a>
         <div class="flex flex-col">
-            <span class="text-xl font-extrabold text-slate-900 tracking-tight leading-none">TheTutorTrack</span>
+            <span class="text-xl font-extrabold text-slate-900 tracking-tight leading-none">The Tutor Track</span>
             <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mt-1.5 leading-tight">
                 Tracking Simplified.<br/>
                 Insights Amplified.

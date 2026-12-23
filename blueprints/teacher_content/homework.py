@@ -207,7 +207,7 @@ def create_homework(batch_id):
         if notify_parents and student.parent and student.parent.username:
             send_smart_email(
                 student.parent.username,
-                f"New Homework: {title} - TutorTrack AI",
+                f"New Homework: {title} - The Tutor Track",
                 "homework_assigned",
                 homework=hw,
                 student=student,

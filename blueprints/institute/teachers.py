@@ -171,19 +171,19 @@ def _send_invitation_email(invitation, institute):
     join_url = public_url('institute.join', token=invitation.token)
     try:
         msg = Message(
-            subject=f"You're invited to join {institute.name} on TutorTrack",
+            subject=f"You're invited to join {institute.name} on The Tutor Track",
             recipients=[invitation.email],
         )
         msg.body = (
             f"Hi,\n\n"
             f"You've been invited to join {institute.name} as a {invitation.role} "
-            f"on TutorTrack AI.\n\n"
+            f"on The Tutor Track.\n\n"
             f"Click the link below to accept:\n"
             f"{join_url}\n\n"
             f"This invitation expires in 7 days.\n\n"
             f"If you don't have an account yet, you'll be prompted to create one.\n\n"
-            f"— TutorTrack AI\n\n"
-            f"You are receiving this email because you have an account with TheTutorTrack, "
+            f"— The Tutor Track\n\n"
+            f"You are receiving this email because you have an account with The Tutor Track, "
             f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
         )
         from app.helpers import send_email_async

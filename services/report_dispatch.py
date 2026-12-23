@@ -155,7 +155,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
         # Prepare report metadata
         safe_name = student.name.replace(" ", "_")
         month_tag = datetime.date.today().strftime("%b_%Y")
-        pdf_filename = f"TutorTrack_Report_{safe_name}_{month_tag}.pdf"
+        pdf_filename = f"The_Tutor_Track_Report_{safe_name}_{month_tag}.pdf"
         report_url = None
 
         # Upload report PDF to storage for WhatsApp media delivery
@@ -191,7 +191,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
                 inst_name = (
                     getattr(teacher, 'institute_name', None)
                     or (teacher.primary_institute.name if getattr(teacher, 'primary_institute', None) else None)
-                    or "TutorTrack"
+                    or "The Tutor Track"
                 )
                 caption = (
                     f"Academic Progress Report for {student.name} ({datetime.date.today().strftime('%B %Y')})\n"
@@ -223,13 +223,13 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
             else (student.name + "@thetutortrack.com" if not whatsapp_sent else None)
         )
         if recipient and "@" in recipient and not recipient.endswith("@thetutortrack.com"):
-            subject = f"Monthly Report for {student.name} — TutorTrack AI"
+            subject = f"Monthly Report for {student.name} — The Tutor Track"
             if pdf_bytes:
                 body_html = (
                     f"<p>Hi,</p>"
                     f"<p>Please find attached the monthly progress report "
                     f"for <strong>{student.name}</strong>.</p>"
-                    f"<p>— TutorTrack AI</p>"
+                    f"<p>— The Tutor Track</p>"
                 )
                 send_report_email(
                     recipient,
@@ -248,7 +248,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
                 email_sent = True
         elif recipient and not whatsapp_sent:
             # Fallback for simulated accounts
-            subject = f"Monthly Report for {student.name} — TutorTrack AI"
+            subject = f"Monthly Report for {student.name} — The Tutor Track"
             if pdf_bytes:
                 send_report_email(
                     recipient, subject, "<p>Report</p>", pdf_bytes, pdf_filename

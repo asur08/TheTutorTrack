@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Billing - TutorTrack AI{% endblock %}
+{% block title %}Billing - The Tutor Track{% endblock %}
 
 {% block page_title %}Billing & Subscription{% endblock %}
 
@@ -12,7 +12,7 @@
     <div class="relative overflow-hidden bg-cta text-white rounded-2xl p-6 shadow-lg border border-cta/20">
         <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div class="space-y-1">
-                <h2 class="text-h2">{{ current_user.trial_days_left }} days left to explore TutorTrack free</h2>
+                <h2 class="text-h2">{{ current_user.trial_days_left }} days left to explore The Tutor Track free</h2>
                 <p class="text-white/90 text-body-sm opacity-90">Enjoy unlimited access to all features during your trial period.</p>
             </div>
             <div class="w-full md:w-64 space-y-2">
@@ -322,7 +322,7 @@
                 key: orderData.key_id || '{{ razorpay_key_id }}',
                 amount: orderData.amount,
                 currency: orderData.currency,
-                name: 'TutorTrack AI',
+                name: 'The Tutor Track',
                 description: '1,000 WhatsApp Alerts Top-up',
                 order_id: orderData.order_id,
                 prefill: {

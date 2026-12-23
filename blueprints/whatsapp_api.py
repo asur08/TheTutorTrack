@@ -205,7 +205,7 @@ def send_student_access_link():
     wa_msg = (
         f"📊 *Quick Update from {course_name}*\n\n"
         f"Dear Parent,\n\n"
-        f"We have partnered with *TutorTrack AI* to give you instant, live insights into *{student_name}*'s academic journey.\n\n"
+        f"We have partnered with *The Tutor Track* to give you instant, live insights into *{student_name}*'s academic journey.\n\n"
         f"{family_code_line}"
         f"Tap the unique, secure link below to see your child's attendance and newly updated visual learning roadmap:\n\n"
         f"🔗 {portal_url}\n\n"
@@ -325,7 +325,7 @@ def invite_parent():
     if not sent:
         msg = (
             f"Hi there! 👋\n\n"
-            f"{teacher_name} is using TutorTrack AI this year and wants to invite your child to their class.\n\n"
+            f"{teacher_name} is using The Tutor Track this year and wants to invite your child to their class.\n\n"
             f"To get started, please reply with your child's full name."
         )
         sent = _send_whatsapp_message(phone_number, msg)
@@ -430,7 +430,7 @@ def bulk_invite_parents():
     base_url = os.environ.get('BASE_APP_URL', 'https://thetutortrack.com')
     msg = (
         f"Hi there! 👋\n\n"
-        f"{teacher_name} is using TutorTrack AI this year and wants to invite your child to their class.\n\n"
+        f"{teacher_name} is using The Tutor Track this year and wants to invite your child to their class.\n\n"
         f"To get started, please reply with your child's full name."
     )
 
@@ -535,7 +535,7 @@ def _send_concierge_menu(
         else "Class"
     )
     menu_text = (
-        f"👋 Hello! TutorTrack Parent Concierge for *{student.name}* ({subject} — {batch_name}).\n\n"
+        f"👋 Hello! The Tutor Track Parent Concierge for *{student.name}* ({subject} — {batch_name}).\n\n"
         f"Reply with a keyword or number to choose an option:\n"
         f"1️⃣ *ATTENDANCE* (/attendance) — Check attendance rate & recent classes\n"
         f"2️⃣ *SCORES* (/scores) — View recent test marks & grades\n"
@@ -684,7 +684,7 @@ def _handle_inbound_message(
     if not linked_students:
         _reply_whatsapp(
             from_number,
-            "Welcome to TutorTrack AI! 👋\n\n"
+            "Welcome to The Tutor Track! 👋\n\n"
             "We could not find an active student enrollment linked to this phone number. "
             "Please ask your tuition teacher or institute to send an invite to your number to get started!"
         )
@@ -774,7 +774,7 @@ def _handle_inbound_message(
             resp_text = (
                 f"📨 Your query has been forwarded to *{teacher_name}*:\n"
                 f'"{raw_msg}"\n\n'
-                f"The instructor has been alerted in their TutorTrack dashboard. "
+                f"The instructor has been alerted in their The Tutor Track dashboard. "
                 f"You will receive their reply directly here on WhatsApp! 👍"
             )
         else:
@@ -1204,7 +1204,7 @@ def _handle_inbound_message(
                 resp_text = (
                     f"📨 Your query has been forwarded to *{teacher_name}*:\n"
                     f'"{question_text}"\n\n'
-                    f"The instructor has been alerted in their TutorTrack dashboard. "
+                    f"The instructor has been alerted in their The Tutor Track dashboard. "
                     f"You will receive their reply directly here on WhatsApp! 👍"
                 )
             else:
@@ -1461,7 +1461,7 @@ def _handle_inbound_message(
         resp_text = (
             f"📨 Your query has been forwarded to *{teacher_name}*:\n"
             f'"{raw_msg}"\n\n'
-            f"The instructor has been alerted in their TutorTrack dashboard. "
+            f"The instructor has been alerted in their The Tutor Track dashboard. "
             f"You will receive their reply directly here on WhatsApp! 👍"
         )
     else:

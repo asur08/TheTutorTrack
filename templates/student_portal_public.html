@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>{{ student.name }} — Academic Portal | TutorTrack AI</title>
+  <title>{{ student.name }} — Academic Portal | The Tutor Track</title>
   <meta name="description" content="Live student academic progress, attendance tracking, syllabus quest map, and fee ledger."/>
 
-  <!-- Fonts & Icons: Unified Inter typography matching TutorTrack AI -->
+  <!-- Fonts & Icons: Unified Inter typography matching The Tutor Track -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
@@ -137,7 +137,7 @@
       <!-- Brand Logo & Live Badge -->
       <div class="flex items-center gap-3">
         <a href="/" class="flex items-center gap-2 hover:opacity-90 transition-opacity">
-          <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack AI" class="h-8 md:h-9 object-contain"/>
+          <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="The Tutor Track" class="h-8 md:h-9 object-contain"/>
         </a>
         <div class="hidden sm:block h-4 w-px bg-zinc-200"></div>
         <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-500 uppercase tracking-wider">
@@ -229,7 +229,7 @@
               {% if student.batch and student.batch.course_class and student.batch.course_class.tutor %}
                 {{ student.batch.course_class.tutor.display_name or student.batch.course_class.tutor.username }}
               {% else %}
-                TutorTrack Certified Center
+                The Tutor Track Certified Center
               {% endif %}
             </p>
           </div>
@@ -509,14 +509,14 @@
 
   </main>
 
-  <!-- ── Standard TutorTrack Footer ─────────────────────────────────────── -->
+  <!-- ── Standard The Tutor Track Footer ─────────────────────────────────────── -->
   <footer class="mt-16 border-t border-zinc-200/80 bg-white py-8 text-center text-zinc-500">
     <div class="max-w-5xl mx-auto px-4 space-y-2">
       <div class="flex items-center justify-center gap-2 mb-1">
-        <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack AI" class="h-6 object-contain opacity-90"/>
+        <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="The Tutor Track" class="h-6 object-contain opacity-90"/>
       </div>
       <p class="text-xs font-medium text-zinc-600">
-        Official Student Portal &middot; Powered by <strong>TutorTrack AI</strong>, a product of <a href="https://commonmanventures.com" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors underline font-semibold">Common Man Ventures</a>
+        Official Student Portal &middot; Powered by <strong>The Tutor Track</strong>, a product of <a href="https://commonmanventures.com" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors underline font-semibold">Common Man Ventures</a>
       </p>
       <p class="text-[11px] text-zinc-400">
         All academic statistics are synchronized live with your instructor's class entries. No password required.
@@ -532,7 +532,7 @@
       if (waBtn) {
         const studentName = {{ student.name|tojson }};
         const familyCode = {{ (student.family_access_code or '')|tojson }};
-        const shareMsg = `📊 *TutorTrack AI — Student Academic Portal*\n\nHere is the live academic progress report for *${studentName}*:\n🔑 *Family Code:* ${familyCode}\n🔗 ${window.location.href}`;
+        const shareMsg = `📊 *The Tutor Track — Student Academic Portal*\n\nHere is the live academic progress report for *${studentName}*:\n🔑 *Family Code:* ${familyCode}\n🔗 ${window.location.href}`;
         waBtn.href = `https://wa.me/?text=${encodeURIComponent(shareMsg)}`;
       }
 

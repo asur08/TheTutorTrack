@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>{% block title %}TutorTrack AI{% endblock %}</title>
+<title>{% block title %}The Tutor Track{% endblock %}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
@@ -20,7 +20,7 @@ body { font-family: 'Inter', sans-serif; background-color: #ffffff; }
 <!-- Topbar -->
 <header class="bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md flex justify-between items-center h-16 px-6 w-full sticky top-0 z-50 border-b border-zinc-200">
   <a href="/" class="flex items-center gap-2 hover:opacity-90 transition-opacity">
-    <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack AI" class="h-9 w-auto object-contain">
+    <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="The Tutor Track" class="h-9 w-auto object-contain">
   </a>
   <div class="flex items-center gap-3">
     {% block topbar_actions %}{% endblock %}

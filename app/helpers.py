@@ -183,17 +183,17 @@ def send_reset_email(user) -> None:
     )
     reset_url = public_url("auth.reset_password", token=token)
     msg = Message(
-        subject="Password Reset Request - TutorTrack AI",
+        subject="Password Reset Request - The Tutor Track",
         sender=os.environ.get("MAIL_DEFAULT_SENDER", "tutortrackerai@gmail.com"),
         recipients=[user.username],
         body=(
             f"Hi,\n\n"
-            f"We received a request to reset your TutorTrack AI password.\n\n"
+            f"We received a request to reset your password on The Tutor Track.\n\n"
             f"Click the link below to reset your password (valid for 1 hour):\n"
             f"{reset_url}\n\n"
             f"If you did not request this, you can safely ignore this email.\n\n"
-            f"— TutorTrack AI Team\n\n"
-            f"You are receiving this email because you have an account with TheTutorTrack, "
+            f"— The Tutor Track Team\n\n"
+            f"You are receiving this email because you have an account with The Tutor Track, "
             f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
         ),
     )

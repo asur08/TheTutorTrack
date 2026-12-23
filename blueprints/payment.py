@@ -462,7 +462,7 @@ def standard_checkout():
     Accepts optional ?amount=500, ?title=..., ?description=...
     """
     amount_inr = request.args.get('amount', default=500.0, type=float)
-    title = request.args.get('title', default='TutorTrack Checkout')
+    title = request.args.get('title', default='The Tutor Track Checkout')
     description = request.args.get('description', default='Secure payment via Razorpay')
 
     return render_template(
@@ -660,7 +660,7 @@ def verify_subscription():
             return jsonify({
                 "status": "success",
                 "redirect": url_for('dashboard'),
-                "message": f"Welcome to TutorTrack {plan_type.title()}!"
+                "message": f"Welcome to The Tutor Track {plan_type.title()}!"
             })
         else:
             return jsonify({

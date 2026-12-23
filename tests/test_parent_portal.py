@@ -47,7 +47,7 @@ def test_parent_portal_public_and_api(client, db):
     resp = client.get(f"/portal/p/{access_token}")
     assert resp.status_code == 200
     assert b"Abhijith Nair" in resp.data
-    assert b"TutorTrack AI" in resp.data
+    assert b"The Tutor Track" in resp.data
 
     # 3. Access public portal with invalid token -> 404
     resp_invalid = client.get("/portal/p/invalid-token-123")

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard — TutorTrack AI{% endblock %}
+{% block title %}Dashboard — The Tutor Track{% endblock %}
 
 {% block content %}
 
@@ -10,7 +10,7 @@
     <span class="material-symbols-outlined text-[20px]">notifications_active</span>
   </div>
   <div class="flex-1 min-w-0">
-    <p class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-0.5">TutorTrack AI</p>
+    <p class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-0.5">The Tutor Track</p>
     <p class="text-sm font-medium leading-relaxed text-zinc-100">{{ notification_alert }}</p>
   </div>
   <button id="btn-close-notification" class="text-zinc-400 hover:text-white transition-colors">
@@ -396,7 +396,7 @@
   <div class="w-16 h-16 bg-forest-light text-forest rounded-2xl flex items-center justify-center mx-auto mb-5 border border-forest/20">
     <span class="material-symbols-outlined text-[32px]">rocket_launch</span>
   </div>
-  <h2 class="type-display text-zinc-900 text-2xl mb-2">Welcome to TutorTrack, {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</h2>
+  <h2 class="type-display text-zinc-900 text-2xl mb-2">Welcome to The Tutor Track, {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</h2>
   <p class="type-body-dense text-zinc-500 max-w-md mx-auto mb-6">Automate class rosters, send attendance notifications in one click, and reclaim your teaching flow.</p>
   
   <div class="flex flex-col sm:flex-row items-center justify-center gap-3">

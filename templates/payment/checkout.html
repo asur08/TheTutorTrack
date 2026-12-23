@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ title or "Checkout" }} — TutorTrack{% endblock %}
+{% block title %}{{ title or "Checkout" }} — The Tutor Track{% endblock %}
 
 {% block content %}
 <div class="max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
@@ -15,7 +15,7 @@
                 {% elif payment_type == 'student_fee' %}
                     Monthly Fees
                 {% elif payment_type == 'subscription_upgrade' %}
-                    TutorTrack Pro Upgrade
+                    The Tutor Track Plan Upgrade
                 {% else %}
                     {{ title or 'Standard Checkout' }}
                 {% endif %}
