@@ -79,11 +79,17 @@ def create_exam(batch_id):
     return redirect(url_for('teacher_content.grade_exam', batch_id=batch_id, exam_id=exam.id))
 
 
-def _send_exam_results(teacher_id, exam_name, total_marks, messages):
-    """Send one WhatsApp result message per parent. Runs in the background."""
+def _send_exam_results(teacher_id, exam_name, total_marks, messages, strict=False):
+    """Send one WhatsApp result message per parent. Runs in the background.
+
+    ``strict`` (saved jobs, one message each): raise on failure so the job
+    is retried; skip quietly while WhatsApp is not set up on the server or
+    the teacher's plan has no messages left."""
     from app import User
     from app.services.whatsapp_service import whatsapp_service
     from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
+    if strict and not whatsapp_service.is_configured():
+        return
     teacher = db.session.get(User, teacher_id)
     for m in messages:
         if not get_user_whatsapp_status(teacher)["can_send"]:
@@ -101,7 +107,11 @@ def _send_exam_results(teacher_id, exam_name, total_marks, messages):
             )
             if sent:
                 record_whatsapp_dispatch(teacher)
+            elif strict:
+                raise RuntimeError("WhatsApp did not accept the result message")
         except Exception as wa_err:  # noqa: BLE001
+            if strict:
+                raise
             current_app.logger.warning(
                 "Failed to dispatch WhatsApp score alert for %s: %s", m["student_name"], wa_err
             )
@@ -163,10 +173,11 @@ def grade_exam(batch_id, exam_id):
             # Sent after the page returns, so a big class doesn't make the
             # teacher wait or hit the 45 s limit (audit point 9).
             reach = whatsapp_reach(current_user, [m["to_number"] for m in result_messages])
-            from app.services.background import run_in_background
+            # B4: one saved job per parent, retried alone if it fails.
+            from app.services.background import run_each_in_background
             if result_messages:
-                run_in_background(
-                    _send_exam_results, current_user.id, exam_name, exam_total, result_messages
+                run_each_in_background(
+                    _send_exam_results, result_messages, current_user.id, exam_name, exam_total
                 )
             if reach:
                 parts.append(f'Sending the marks to {reach} parent{"" if reach == 1 else "s"} on WhatsApp.')

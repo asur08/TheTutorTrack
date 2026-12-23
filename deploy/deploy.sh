@@ -193,6 +193,18 @@ if [ -f "$APP_DIR/deploy/tutortrack-backup.timer" ]; then
   fi
 fi
 
+# Retry timer for saved background jobs (plan B4). Not fatal either.
+if [ -f "$APP_DIR/deploy/tutortrack-jobs.timer" ]; then
+  if sudo cp "$APP_DIR/deploy/tutortrack-jobs.service" /etc/systemd/system/tutortrack-jobs.service \
+    && sudo cp "$APP_DIR/deploy/tutortrack-jobs.timer" /etc/systemd/system/tutortrack-jobs.timer \
+    && sudo systemctl daemon-reload \
+    && sudo systemctl enable --now tutortrack-jobs.timer >/dev/null 2>&1; then
+    log "Background job retry timer is on."
+  else
+    log "WARNING: could not switch on the background job retry timer."
+  fi
+fi
+
 log "Restarting tutortrack systemd service..."
 sudo systemctl restart tutortrack
 

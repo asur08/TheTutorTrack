@@ -24,7 +24,7 @@ from .attendance import Attendance, ClassSession
 from .course import Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment
 from .curriculum import CurriculumMaster, MasterSyllabus, SyllabusTopic, Topic
 from .finance import FeeLedger
-from .misc import MigrationLog, StudyResource, SupportTicket, study_resource_assignments, ParentInteraction
+from .misc import BackgroundJob, MigrationLog, StudyResource, SupportTicket, study_resource_assignments, ParentInteraction
 from .student import Badge, Student, StudentBadge, StudentPost, StudentProfile, StudentRoster
 from .institute import Institute, InstituteTeacher, InstituteInvitation, InstituteJoinRequest
 from .referral import TeacherReferral
@@ -85,4 +85,5 @@ __all__ = [
     "study_resource_assignments",
     "ParentInteraction",
     "AuditLog",
+    "BackgroundJob",
 ]

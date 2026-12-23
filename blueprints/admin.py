@@ -60,6 +60,7 @@ def admin_dashboard():
         User.referred_by != None,  # noqa: E711
         User.referred_by != '',
     ).count()
+    from app.services.background import failed_job_count
 
     return render_template(
         'admin_dashboard.html',
@@ -70,6 +71,7 @@ def admin_dashboard():
         active_trials=active_trials,
         expired_trials=expired_trials,
         referrals_count=referrals_count,
+        failed_jobs=failed_job_count(),
     )
 
 
