@@ -1,6 +1,6 @@
 {% extends "base_auth.html" %}
 
-{% block title %}Pay Fees — TutorTrack AI{% endblock %}
+{% block title %}Pay Fees — The Tutor Track{% endblock %}
 
 {% block content %}
 <div class="glass-card rounded-2xl p-8 text-center">
@@ -39,7 +39,7 @@
             Pay with UPI App
         </a>
         <p class="text-xs text-white/30">
-            Tutor: {{ tutor.display_name or tutor.username }} ({{ tutor.upi_id }})
+            Paying: {{ payee_name }} ({{ upi_id }})
         </p>
     </div>
 </div>

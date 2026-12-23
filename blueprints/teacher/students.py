@@ -155,8 +155,8 @@ def bulk_onboard(batch_id):
     if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
         return "Unauthorized", 403
 
-    if current_user.plan_type not in ['center', 'enterprise']:
-        flash('Bulk CSV Student Onboarding is a premium feature exclusive to Center and Enterprise plans.', 'error')
+    if current_user.plan_type not in ['center', 'institute', 'enterprise']:
+        flash('Bulk CSV Student Onboarding is a premium feature included in the Coaching Center, Institutions and Enterprise plans.', 'error')
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
     file = request.files.get('csv_file')

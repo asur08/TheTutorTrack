@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard — TutorTrack AI{% endblock %}
+{% block title %}Dashboard — The Tutor Track{% endblock %}
 
 {% block content %}
 
@@ -10,7 +10,7 @@
     <span class="material-symbols-outlined text-[20px]">notifications_active</span>
   </div>
   <div class="flex-1 min-w-0">
-    <p class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-0.5">TutorTrack AI</p>
+    <p class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-0.5">The Tutor Track</p>
     <p class="text-sm font-medium leading-relaxed text-zinc-100">{{ notification_alert }}</p>
   </div>
   <button id="btn-close-notification" class="text-zinc-400 hover:text-white transition-colors">
@@ -374,7 +374,7 @@
           <span class="text-xs font-semibold text-zinc-500 block uppercase tracking-wider">Your Referral Code</span>
           <span class="font-mono font-extrabold text-sm text-forest-dark tracking-wider select-all">{{ referral_stats.referral_code }}</span>
         </div>
-        <button type="button" onclick="navigator.clipboard.writeText('{{ referral_stats.share_url }}'); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy Link', 2000);" class="px-2.5 py-1.5 bg-white hover:bg-forest-light border border-forest/20 text-forest text-xs font-bold rounded-lg transition-colors flex items-center gap-1 shadow-xs">
+        <button type="button" data-copy="{{ referral_stats.share_url }}" class="px-2.5 py-1.5 bg-white hover:bg-forest-light border border-forest/20 text-forest text-xs font-bold rounded-lg transition-colors flex items-center gap-1 shadow-xs">
           <span class="material-symbols-outlined text-[13px]">content_copy</span>
           Copy Link
         </button>
@@ -396,7 +396,7 @@
   <div class="w-16 h-16 bg-forest-light text-forest rounded-2xl flex items-center justify-center mx-auto mb-5 border border-forest/20">
     <span class="material-symbols-outlined text-[32px]">rocket_launch</span>
   </div>
-  <h2 class="type-display text-zinc-900 text-2xl mb-2">Welcome to TutorTrack, {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</h2>
+  <h2 class="type-display text-zinc-900 text-2xl mb-2">Welcome to The Tutor Track, {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</h2>
   <p class="type-body-dense text-zinc-500 max-w-md mx-auto mb-6">Automate class rosters, send attendance notifications in one click, and reclaim your teaching flow.</p>
   
   <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -427,7 +427,7 @@
     </div>
   </div>
   <div class="flex items-center gap-2 w-full md:w-auto shrink-0">
-    <button type="button" onclick="navigator.clipboard.writeText('{{ referral_stats.share_url }}'); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy Link', 2000);" class="px-3 py-2 bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-800 text-xs font-bold rounded-xl transition-all shadow-xs">
+    <button type="button" data-copy="{{ referral_stats.share_url }}" class="px-3 py-2 bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-800 text-xs font-bold rounded-xl transition-all shadow-xs">
       Copy Link
     </button>
     <a href="https://wa.me/?text={{ referral_stats.whatsapp_share_text | urlencode }}" target="_blank" rel="noopener noreferrer" class="omar-cta-forest px-3 py-2 text-xs font-bold flex items-center gap-1 no-underline">

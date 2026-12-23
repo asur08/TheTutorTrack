@@ -27,6 +27,7 @@ from functools import wraps
 
 from flask import Blueprint, jsonify, request
 
+from app.services.fee_lookup import profile_for_fee
 from app.extensions import db
 from app.models.finance import FeeLedger
 from app.models.user import User
@@ -140,10 +141,10 @@ def overdue_fees():
             break
         if not is_due_for_reminder(ledger, today):
             continue
-        sp = ledger.student_profile
+        # The child is found by profile (plan A1); "first child of this
+        # parent" sent siblings each other's reminders.
+        sp = profile_for_fee(ledger)
         student_user = db.session.get(User, ledger.student_id) if ledger.student_id else None
-        if sp is None and ledger.student_id:
-            sp = StudentProfile.query.filter_by(parent_id=ledger.student_id).first()
         student_name = sp.name if sp else (student_user.display_name or student_user.username if student_user else "Unknown")
         parent_email = _parent_email(sp) if sp else (student_user.username if student_user else "")
         parent_phone = (sp.parent_phone or "") if sp else ""
@@ -261,7 +262,7 @@ def revenue_summary():
                 "period_days": days,
                 "since": str(since),
             }
-        teachers[tid]["total_inr"] += (ledger.amount_due or 0) / 100
+        teachers[tid]["total_inr"] += (ledger.amount_due or 0)  # whole rupees (plan A2)
         teachers[tid]["confirmed_count"] += 1
 
     results = list(teachers.values())
@@ -322,8 +323,8 @@ def daily_stats():
 
     payload = {
         "date": str(today),
-        "revenue_confirmed_today_inr": confirmed_today / 100,
-        "pending_fees_total_inr": pending_fees_total / 100,
+        "revenue_confirmed_today_inr": confirmed_today,  # whole rupees (plan A2)
+        "pending_fees_total_inr": pending_fees_total,
         "overdue_fee_count": overdue_count,
         "total_active_teachers": total_teachers,
         "total_students": total_students,
@@ -621,7 +622,7 @@ def send_invoice_whatsapp():
     try:
         if media_id:
             caption = (
-                f"🧾 *TutorTrack AI — Subscription Invoice*\n\n"
+                f"🧾 *The Tutor Track — Subscription Invoice*\n\n"
                 f"Hi {teacher_name}, thank you for your payment!\n\n"
                 f"• Plan: {plan_title}\n"
                 f"• Invoice No: {invoice_number}\n"

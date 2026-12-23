@@ -548,6 +548,15 @@ def assign_ai_questions():
                 return jsonify({'error': 'Batch not found or unauthorized'}), 404
             batch = db_batch
             real_batch = Batch.query.filter_by(id=batch_id).first()
+            # A dashboard batch number can match someone else's real batch:
+            # only use it when this teacher may use that batch.
+            if real_batch and not DataScopingService.has_resource_access(current_user, Batch, real_batch.id):
+                real_batch = None
+
+        # Homework needs a real batch with students. Without one this used to
+        # crash with a server error after building the PDF (plan A8).
+        if not real_batch:
+            return jsonify({'error': 'Please pick a batch with students before assigning this homework.'}), 400
 
         ai_set = AIGeneratedSet.query.filter_by(id=set_id, teacher_id=current_user.id).first()
         if not ai_set:
@@ -609,10 +618,7 @@ def assign_ai_questions():
                 logger.exception("Failed to compile or save PDF worksheet")
                 return jsonify({'error': 'PDF compilation failed. Please try again.'}), 500
 
-        # Create Homework record on the real batch if available
-        if not real_batch:
-            real_batch = Batch.query.get(batch_id)
-
+        # Create Homework record on the real batch
         if real_batch:
             hw = Homework(
                 batch_id=real_batch.id,

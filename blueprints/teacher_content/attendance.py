@@ -149,7 +149,7 @@ def take_attendance(session_id):
         if absent_students:
             date_str = cs.date.strftime("%d %b %Y") if cs.date else datetime.date.today().strftime("%d %b %Y")
             class_name = batch.course_class.subject if (batch and batch.course_class) else "Class"
-            teacher_name = getattr(current_user, 'display_name', None) or current_user.username or "TutorTrack"
+            teacher_name = getattr(current_user, 'display_name', None) or current_user.username or "The Tutor Track"
             alerts = []
             for s in absent_students:
                 parent_email = None

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Settings - TutorTrack AI{% endblock %}
+{% block title %}Settings - The Tutor Track{% endblock %}
 
 {% block page_title %}Account Settings{% endblock %}
 
@@ -55,7 +55,7 @@
   <!-- Academy Branding Section -->
   {% if current_user.role == 'teacher' %}
   <div class="bg-white border border-outline-variant rounded-xl p-6 stripe-shadow relative overflow-hidden">
-    {% if current_user.plan_type not in ['center', 'enterprise'] %}
+    {% if current_user.plan_type not in ['center', 'institute', 'enterprise'] %}
     <!-- Premium Upgrade Overlay -->
     <div class="absolute inset-0 bg-white/80 backdrop-blur-[2px] z-10 flex flex-col items-center justify-center text-center p-6">
       <span class="material-symbols-outlined text-primary text-4xl mb-3">workspace_premium</span>

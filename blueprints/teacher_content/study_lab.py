@@ -53,6 +53,32 @@ def class_detail(class_id):
     )
 
 
+def _student_in_class(user, course) -> bool:
+    """True when a student account belongs to one of this class's batches."""
+    from app.models.course import Batch, Enrollment
+    from app.models.student import StudentProfile
+
+    profile = (
+        StudentProfile.query.join(Batch, StudentProfile.batch_id == Batch.id)
+        .filter(
+            Batch.course_class_id == course.id,
+            db.or_(
+                StudentProfile.student_user_id == user.id,
+                StudentProfile.parent_id == user.id,
+            ),
+        )
+        .first()
+    )
+    if profile is not None:
+        return True
+    return (
+        Enrollment.query.filter_by(
+            student_id=user.id, class_id=course.id, status="approved"
+        ).first()
+        is not None
+    )
+
+
 @bp.route('/class/<int:class_id>/study-lab')
 @login_required
 def study_lab(class_id):
@@ -62,7 +88,10 @@ def study_lab(class_id):
         if str(course.user_id) != str(current_user.id):
             abort(403)
     elif current_user.role == 'student':
-        pass  # simplified: allow if student profile linked
+        # Only students of this class (plan A9): any signed-in student could
+        # open any class's Study Lab files before.
+        if not _student_in_class(current_user, course):
+            abort(403)
     else:
         abort(403)
 

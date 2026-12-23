@@ -14,8 +14,15 @@
 #   4. On success it records the commit in .deployed-sha, which the workflow
 #      reads to avoid deploying the same or an older commit twice.
 #
-# Note: a rollback restores code only. Database migrations that already ran
-# are not undone.
+# Database safety (improvement plan B3):
+#   * When there are database updates (migrations) to run, a copy of the
+#     database is saved first (deploy/db-backup.sh pre-deploy).
+#   * A failed migration now stops the deploy and puts the previous code back.
+#     It used to log a warning and go live anyway, so pages broke.
+#   * If the migrations table can't be read, the deploy stops. It used to
+#     mark every migration as done without running any of them.
+# A rollback restores code only. To undo a migration, restore the saved copy
+# by hand (see docs/BACKUPS.md).
 set -euo pipefail
 
 NEW_SHA="${1:-unknown}"
@@ -105,8 +112,13 @@ trap rollback ERR
 # ── 2. Put the new version in place ─────────────────────────────────────────
 if [ -d "$APP_SRC_DIR" ]; then
   log "Syncing files from staging ($APP_SRC_DIR) to active application directory ($APP_DIR)..."
-  rsync -a --delete "${EXCLUDES[@]}" "$APP_SRC_DIR/" "$APP_DIR/" \
-    || log "WARNING: rsync reported errors (exit $?); continuing."
+  rc=0
+  rsync -a --delete "${EXCLUDES[@]}" "$APP_SRC_DIR/" "$APP_DIR/" || rc=$?
+  # 24 = some files vanished while copying, which is harmless.
+  if [ "$rc" -ne 0 ] && [ "$rc" -ne 24 ]; then
+    log "rsync failed (exit $rc)."
+    rollback
+  fi
 fi
 
 cd "$APP_DIR"
@@ -120,26 +132,65 @@ fi
 source venv/bin/activate
 pip install -r requirements.txt --quiet
 
-log "Running migrations..."
-python -c "
+log "Checking database updates (migrations)..."
+# Which kind of database the migration step talks to (never the password).
+DB_KIND="$(python -c "
 from app import create_app, db
 app = create_app()
 with app.app_context():
-    try:
-        db.session.execute(db.text('SELECT 1 FROM alembic_version LIMIT 1'))
-        print('alembic_version exists, running upgrade...')
-    except Exception:
-        db.session.rollback()
-        print('alembic_version missing — stamping at head...')
-        import subprocess
-        subprocess.run(['flask', 'db', 'stamp', 'head'], check=True)
-" || log "WARNING: alembic_version check failed; continuing."
-flask db upgrade || log "WARNING: 'flask db upgrade' failed; continuing (same as before)."
+    url = db.engine.url
+    print(url.get_backend_name(), 'on', url.host or 'a local file')
+" 2>/dev/null | tail -n1 || echo unknown)"
+log "Migrations will run against: $DB_KIND"
+
+if ! python -c "
+from app import create_app, db
+app = create_app()
+with app.app_context():
+    db.session.execute(db.text('SELECT 1 FROM alembic_version LIMIT 1'))
+"; then
+  log "!!! The migrations table (alembic_version) could not be read. Stopping instead of guessing."
+  rollback
+fi
+
+# Keep only lines that look like "<revision>" or "<revision> (head)", so other
+# start-up messages don't get mixed in.
+rev_ids() { grep -E '^[0-9A-Za-z_]+( \(head\))?( \(mergepoint\))?$' | awk '{print $1}' | sort | xargs; }
+CURRENT_REV="$(flask db current 2>/dev/null | rev_ids || true)"
+HEAD_REV="$(flask db heads 2>/dev/null | rev_ids || true)"
+if [ -n "$HEAD_REV" ] && [ "$CURRENT_REV" = "$HEAD_REV" ]; then
+  log "Database is up to date ($CURRENT_REV); no migrations to run."
+else
+  log "Database at '${CURRENT_REV:-none}', code expects '${HEAD_REV:-unknown}'. Saving a copy first..."
+  if BACKUP_PATH="$(APP_DIR="$APP_DIR" bash "$APP_DIR/deploy/db-backup.sh" pre-deploy | tail -n1)"; then
+    log "Pre-migration copy saved: $BACKUP_PATH"
+  else
+    log "WARNING: could not save a pre-migration copy (see backup.log). Continuing with the migration."
+  fi
+  log "Running migrations..."
+  if ! flask db upgrade; then
+    log "!!! 'flask db upgrade' failed. Stopping and putting the previous version back."
+    rollback
+  fi
+fi
 
 log "Updating tutortrack systemd service definition..."
 if [ -f "$APP_DIR/deploy/tutortrack.service" ]; then
   sudo cp "$APP_DIR/deploy/tutortrack.service" /etc/systemd/system/tutortrack.service
   sudo systemctl daemon-reload
+fi
+
+# Nightly backup timer (plan B2). Not fatal: the site still deploys if this
+# step can't run, and the log says so.
+if [ -f "$APP_DIR/deploy/tutortrack-backup.timer" ]; then
+  if sudo cp "$APP_DIR/deploy/tutortrack-backup.service" /etc/systemd/system/tutortrack-backup.service \
+    && sudo cp "$APP_DIR/deploy/tutortrack-backup.timer" /etc/systemd/system/tutortrack-backup.timer \
+    && sudo systemctl daemon-reload \
+    && sudo systemctl enable --now tutortrack-backup.timer >/dev/null 2>&1; then
+    log "Nightly backup timer is on."
+  else
+    log "WARNING: could not switch on the nightly backup timer."
+  fi
 fi
 
 log "Restarting tutortrack systemd service..."

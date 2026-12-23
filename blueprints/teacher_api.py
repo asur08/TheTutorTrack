@@ -15,7 +15,40 @@ from app import Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, F
 from app.services import DataScopingService
 from app.helpers import safe_commit, safe_int
 from app.helpers import public_url  # noqa: E402
+from app.services.fee_lookup import format_rupees
 bp = Blueprint('teacher_api', __name__)
+
+
+def _fee_reminder_email(record):
+    """Email address for a fee reminder, or None (plan A8).
+
+    Usernames are only email addresses for accounts made with an email; phone
+    accounts have a phone number there, so the old code mailed a phone number.
+    """
+    from app.services.fee_lookup import profile_for_fee
+
+    candidates = []
+    profile = profile_for_fee(record)
+    if profile is not None and profile.parent is not None:
+        candidates += [profile.parent.username, getattr(profile.parent, "parent_guardian_email", None)]
+    if record.student_user is not None:
+        candidates += [getattr(record.student_user, "parent_guardian_email", None), record.student_user.username]
+    for value in candidates:
+        if value and "@" in value:
+            return value.strip()
+    return None
+
+
+def _fee_child(record):
+    """(profile, display name) for a fee row's child."""
+    from app.services.fee_lookup import profile_for_fee
+
+    sp = profile_for_fee(record)
+    if sp is not None:
+        return sp, sp.name
+    user = record.student_user
+    return None, ((user.display_name or user.username) if user else "Student")
+
 
 # ---------------------------------------------------------------------------
 # Routes
@@ -369,15 +402,16 @@ def remind_fee(ledger_id):
     if not DataScopingService.has_resource_access(current_user, CourseClass, record.class_id):
         return "Unauthorized", 403
 
-    # Get the parent email
-    # Note: record.student_user is the Parent/Student record in FeeLedger.student_id
-    parent_email = record.student_user.username # Assuming username is email
+    parent_email = _fee_reminder_email(record)
+    if not parent_email:
+        flash('This family has no email address saved, so no reminder email was sent.', 'error')
+        return redirect(url_for('teacher_api.teacher_ledger'))
 
     payment_url = public_url('student.pay_fee', ledger_id=record.id)
 
     success = send_smart_email(
         parent_email,
-        f"Fee Reminder: {record.month_year} - TutorTrack AI",
+        f"Fee Reminder: {record.month_year} - The Tutor Track",
         "fee_reminder",
         record=record,
         payment_url=payment_url,
@@ -412,17 +446,26 @@ def generate_dues():
     approved_enrollments = Enrollment.query.filter_by(
         class_id=class_id, status='approved').all()
 
+    from app.services.fee_lookup import profile_for_enrollment
+
     created_count = 0
     for enrollment in approved_enrollments:
-        # Check if record already exists for this student/class/month
-        existing = FeeLedger.query.filter_by(
-            student_id=enrollment.student_id,
-            class_id=class_id,
-            month_year=current_month
+        # One fee row per child per month, shared with the class page's fee
+        # requests (plan A7): tie the row to the child's profile when there is
+        # one, and don't add a second row if the class page already made it.
+        profile = profile_for_enrollment(enrollment)
+        match = FeeLedger.student_id == enrollment.student_id
+        if profile is not None:
+            match = db.or_(match, FeeLedger.student_profile_id == profile.id)
+        existing = FeeLedger.query.filter(
+            match,
+            FeeLedger.class_id == class_id,
+            FeeLedger.month_year == current_month,
         ).first()
         if not existing:
             record = FeeLedger(
                 student_id=enrollment.student_id,
+                student_profile_id=profile.id if profile is not None else None,
                 class_id=class_id,
                 month_year=current_month,
                 amount_due=course.monthly_fee or 0,
@@ -460,20 +503,16 @@ def confirm_payment(ledger_id):
     # Dispatch WhatsApp payment confirmation if student's parent phone is found
     try:
         from app.services.whatsapp_service import whatsapp_service
-        sp = StudentProfile.query.filter(
-            db.or_(
-                StudentProfile.student_user_id == record.student_id,
-                StudentProfile.parent_id == record.student_id,
-            )
-        ).first()
+        # The child is found by profile, not by "first child of this parent"
+        # (plan A1), so siblings don't get each other's messages.
+        sp, student_name = _fee_child(record)
         parent_phone = sp.parent_phone if sp else None
-        student_name = sp.name if sp else (record.student_user.display_name or record.student_user.username if record.student_user else "Student")
         if parent_phone:
             whatsapp_service.send_fee_payment_confirmed(
                 to_number=parent_phone,
                 parent_name="Parent",
                 student_name=student_name,
-                amount=str(record.amount_due / 100 if record.amount_due else 0),
+                amount=format_rupees(record.amount_due),  # whole rupees (plan A2)
                 month_year=record.month_year or "Current Month",
                 receipt_id=f"REC-{record.id}",
             )
@@ -487,7 +526,8 @@ def confirm_payment(ledger_id):
     except Exception as e:
         current_app.logger.error(f"Badge award failed: {e}")
 
-    flash(f'Payment confirmed for {record.student_user.username}.', 'success')
+    _, confirmed_name = _fee_child(record)
+    flash(f'Payment confirmed for {confirmed_name}.', 'success')
     return redirect(url_for('teacher_api.teacher_ledger'))
 
 
@@ -503,12 +543,12 @@ def api_remind_fee(fee_id):
     # C4 FIX: verify teacher owns this course before sending reminders
     if not DataScopingService.has_resource_access(current_user, CourseClass, fee.class_id):
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
-    parent_email = fee.student_user.username
+    parent_email = _fee_reminder_email(fee)
     payment_url = public_url('student.pay_fee', ledger_id=fee.id)
 
-    success = send_smart_email(
+    success = bool(parent_email) and send_smart_email(
         parent_email,
-        f"Fee Reminder: {fee.month_year} - TutorTrack AI",
+        f"Fee Reminder: {fee.month_year} - The Tutor Track",
         "fee_reminder",
         record=fee,
         tutor=current_user,
@@ -519,14 +559,8 @@ def api_remind_fee(fee_id):
     try:
         from app.services.whatsapp_service import whatsapp_service
         from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
-        sp = StudentProfile.query.filter(
-            db.or_(
-                StudentProfile.student_user_id == fee.student_id,
-                StudentProfile.parent_id == fee.student_id,
-            )
-        ).first()
+        sp, student_name = _fee_child(fee)
         parent_phone = sp.parent_phone if sp else None
-        student_name = sp.name if sp else (fee.student_user.display_name or fee.student_user.username if fee.student_user else "Student")
         if parent_phone:
             wa_status = get_user_whatsapp_status(current_user)
             if wa_status["can_send"]:
@@ -534,7 +568,7 @@ def api_remind_fee(fee_id):
                     to_number=parent_phone,
                     parent_name="Parent",
                     student_name=student_name,
-                    amount=str(fee.amount_due / 100 if fee.amount_due else 0),
+                    amount=format_rupees(fee.amount_due),  # whole rupees (plan A2)
                     month_year=fee.month_year or "Current Month",
                     upi_pay_link=payment_url,
                 )

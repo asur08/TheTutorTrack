@@ -20,12 +20,12 @@
 <body>
     <div class="container">
         <div class="header">
-            {% if tutor and tutor.plan_type in ['center', 'enterprise'] and tutor.app_metadata.get('logo_url') %}
+            {% if tutor and tutor.plan_type in ['center', 'institute', 'enterprise'] and tutor.app_metadata.get('logo_url') %}
             <div style="margin-bottom: 12px;">
                 <img src="{{ tutor.app_metadata.get('logo_url') }}" alt="Academy Logo" style="max-height: 48px; max-width: 180px; object-fit: contain;" />
             </div>
             {% else %}
-            <h2 style="color: #ea580c; margin: 0; font-weight: 900; letter-spacing: -0.05em; font-size: 24px;">TutorTrack AI</h2>
+            <h2 style="color: #ea580c; margin: 0; font-weight: 900; letter-spacing: -0.05em; font-size: 24px;">The Tutor Track</h2>
             {% endif %}
             <span class="badge">Performance Insight</span>
             <h1 class="title">Monthly Academic Report</h1>
@@ -50,11 +50,11 @@
             <p style="margin: 0; font-size: 14px; color: #374151; line-height: 1.6;">{{ description }}</p>
         </div>
 
-        <p>For detailed attendance logs, homework tasks, and comprehensive syllabus progress tracking, please log in to the TutorTrack Family Portal.</p>
+        <p>For detailed attendance logs, homework tasks, and comprehensive syllabus progress tracking, please log in to The Tutor Track Family Portal.</p>
 
         <div class="footer">
-            <p>Sent via TutorTrack AI on behalf of {{ tutor.display_name or tutor.username }}.<br>© 2026 TutorTrack AI. All rights reserved.</p>
-            <p style="margin-top: 10px; font-size: 10px; color: #9ca3af; line-height: 1.4;">You are receiving this email because you have an account with TheTutorTrack, a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India.</p>
+            <p>Sent via The Tutor Track on behalf of {{ tutor.display_name or tutor.username }}.<br>© 2026 The Tutor Track. All rights reserved.</p>
+            <p style="margin-top: 10px; font-size: 10px; color: #9ca3af; line-height: 1.4;">You are receiving this email because you have an account with The Tutor Track, a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India.</p>
         </div>
     </div>
 </body>

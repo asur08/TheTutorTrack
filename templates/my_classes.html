@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}My Classes — TutorTrack AI{% endblock %}
+{% block title %}My Classes — The Tutor Track{% endblock %}
 {% block page_title %}My Classes{% endblock %}
 
 {% block content %}
@@ -165,11 +165,11 @@
 </div>
 {% else %}
   {% with empty_title="Ready to start teaching?",
-          empty_body="Create your first class to get started with TutorTrack's AI-powered management system.",
+          empty_body="Create your first class to get started.",
           empty_action_url="#",
           empty_action_id="btn-empty-create-class",
           empty_action_label="Create Your First Class",
-          empty_img="/static/images/empty_states/teacher.png" %}
+          empty_img="/static/images/empty_states/teacher.webp" %}
     {% include "_partials/empty_state.html" %}
   {% endwith %}
 {% endif %}

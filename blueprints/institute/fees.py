@@ -3,6 +3,7 @@
 from flask import render_template
 from flask_login import login_required, current_user
 
+from app.services.fee_lookup import month_sort_key
 from app.extensions import db
 from app.models import Institute, FeeLedger
 from app.decorators import institute_admin_required
@@ -47,7 +48,8 @@ def fees():
     total_claimed = totals.get('claimed_paid', 0)
     collection_pct = round((total_confirmed / total_due) * 100) if total_due > 0 else 0
 
-    all_months = sorted(by_month, reverse=True)
+    # By real date, not alphabetically (plan A8).
+    all_months = sorted(by_month, key=month_sort_key, reverse=True)
     page = max(request.args.get('page', 1, type=int) or 1, 1)
     page_count = max((len(all_months) + MONTHS_PER_PAGE - 1) // MONTHS_PER_PAGE, 1)
     page = min(page, page_count)

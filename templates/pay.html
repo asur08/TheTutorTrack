@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Pay - TutorTrack AI{% endblock %}
+{% block title %}Pay - The Tutor Track{% endblock %}
 
 {% block page_title %}Complete Payment{% endblock %}
 
@@ -27,6 +27,7 @@
                 <p class="text-display-sm text-primary">₹{{ bill.total_due }}</p>
             </div>
             
+            {% if default_upi %}
             <div class="pt-6 border-t border-zinc-200">
                 <p class="text-label-sm text-secondary uppercase tracking-widest mb-3">UPI ID</p>
                 <div class="bg-white border border-outline-variant px-4 py-3 rounded-xl flex items-center justify-between gap-4">
@@ -36,6 +37,11 @@
                     </button>
                 </div>
             </div>
+            {% else %}
+            <div class="pt-6 border-t border-zinc-200">
+                <p class="text-body-sm text-zinc-700">Please email our support team for the UPI ID to pay to.</p>
+            </div>
+            {% endif %}
 
             <div class="p-4 bg-amber-50 rounded-xl border border-amber-100 flex items-start gap-3 text-left">
                 <span class="material-symbols-outlined text-amber-600 mt-0.5">info</span>

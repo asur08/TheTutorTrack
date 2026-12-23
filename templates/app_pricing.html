@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Upgrade Your Plan — TutorTrack{% endblock %}
+{% block title %}Upgrade Your Plan — The Tutor Track{% endblock %}
 
 {% block content %}
 {% set can_trial = current_user.is_trial_eligible if (current_user and current_user.is_authenticated) else false %}
@@ -28,7 +28,7 @@
                     <span id="billingDot" class="absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform"></span>
                 </button>
                 <span class="text-sm font-bold text-zinc-500" id="label-annual">
-                    Annual <span class="text-xs px-2 py-0.5 rounded-full ml-1 bg-emerald-50 text-emerald-700 font-semibold">Save 20%</span>
+                    Annual <span class="text-xs px-2 py-0.5 rounded-full ml-1 bg-emerald-50 text-emerald-700 font-semibold">2 months free</span>
                 </span>
             </div>
 
@@ -205,7 +205,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary text-lg">check_circle</span>
-                    <span class="text-sm text-zinc-700 font-medium">AI Quizzes + Vision Grading</span>
+                    <span class="text-sm text-zinc-700 font-medium">AI Question Sets &amp; Worksheets</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary text-lg">check_circle</span>
@@ -274,15 +274,11 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">WhatsApp Bulk Broadcasts</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
                     <span class="text-sm" style="color: #374151;">Full Fee Ledger & Reconciliation</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Branded Reports (your logo)</span>
+                    <span class="text-sm" style="color: #374151;">Your Logo on Parent Emails</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
@@ -317,7 +313,7 @@
         </div>
     </div>
 
-    <!-- 2. TutorTrack Institutions Grid -->
+    <!-- 2. The Tutor Track Institutions Grid -->
     <div id="grid-institution" class="hidden grid-cols-1 md:grid-cols-2 gap-6 mb-16 max-w-4xl mx-auto">
 
         <!-- Institutions -->
@@ -344,10 +340,6 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
-                    <span class="text-sm" style="color: #374151;">Consolidated timetables & schedules</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
                     <span class="text-sm" style="color: #374151;">Up to 8 Tutors / Teachers</span>
                 </div>
                 <div class="flex items-center gap-2">
@@ -371,7 +363,7 @@
                     <span class="text-sm" style="color: #374151;">Standard SLA & Onboarding call</span>
                 </div>
             </div>
-            <a href="mailto:hello@thetutortrack.com?subject=TutorTrack%20Institutions%20Inquiry"
+            <a href="mailto:hello@thetutortrack.com?subject=The Tutor Track%20Institutions%20Inquiry"
                class="w-full py-3 text-center rounded-xl font-bold text-sm no-underline transition-all block hover:bg-slate-900 hover:text-white"
                style="border: 1px solid #E2E8F0; color: #374151;">
                 Contact Billing to Upgrade
@@ -544,7 +536,7 @@
                 "key": data.key_id,
                 "amount": data.amount,
                 "currency": data.currency || "INR",
-                "name": "TutorTrack AI",
+                "name": "The Tutor Track",
                 "description": info.name + " Plan (" + (isAnnual ? "Annual" : "Monthly") + ")",
                 "order_id": data.order_id,
                 "prefill": {
@@ -576,7 +568,7 @@
                                     amount_inr: amountPaise / 100
                                 });
                             }
-                            alert("Payment Successful! Welcome to TutorTrack " + info.name + ".");
+                            alert("Payment Successful! Welcome to The Tutor Track " + info.name + ".");
                             window.location.href = verifyData.redirect || "{{ url_for('dashboard') }}";
                         } else {
                             alert("Verification failed: " + (verifyData.error || verifyData.message || "Invalid signature"));

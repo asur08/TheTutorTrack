@@ -65,6 +65,20 @@ def _is_teacher() -> bool:
     )
 
 
+def material_icons_url() -> str:
+    """Google Fonts link for only the icons the app uses (plan F1).
+
+    The full icon font was about 4 MB on every page; this one is about 120 KB.
+    The list lives in app/material_icons.py (scripts/update_icon_list.py).
+    """
+    from app.material_icons import ICON_NAMES
+
+    return (
+        "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:"
+        "wght,FILL@100..700,0..1&icon_names=" + ",".join(ICON_NAMES) + "&display=block"
+    )
+
+
 def inject_globals() -> dict:
     from flask import current_app
     from app.helpers import pop_analytics_events
@@ -85,9 +99,10 @@ def inject_globals() -> dict:
             social_links["instagram"] = url
 
     return {
-        "default_upi": os.environ.get(
-            "DEFAULT_UPI_ID", "tutortrack.billing@okhdfcbank"
-        ),
+        # Only a UPI ID the owner set on the server; never a made-up one
+        # (plan A3). Empty means "contact support to pay".
+        "default_upi": (os.environ.get("DEFAULT_UPI_ID") or "").strip(),
+        "material_icons_url": material_icons_url(),
         "pop_analytics_events": pop_analytics_events,
         "social_same_as": social_same_as,
         "social_links": social_links,

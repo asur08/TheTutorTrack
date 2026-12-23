@@ -98,13 +98,13 @@ def _warn(user, end) -> bool:
             from flask_mail import Message
             from app.helpers import send_email_async
 
-            msg = Message("Your TutorTrack plan ends soon", recipients=[email])
+            msg = Message("Your plan on The Tutor Track ends soon", recipients=[email])
             msg.body = (
                 f"Hi {user.display_name or 'there'},\n\n"
-                f"Your TutorTrack {user.plan_type.replace('_', ' ').title()} plan is paid up to "
+                f"Your {user.plan_type.replace('_', ' ').title()} plan on The Tutor Track is paid up to "
                 f"{end.strftime('%d %b %Y')}. After that your account moves to the free Starter plan "
                 f"and paid features stop. You can renew any time from Billing in the app.\n\n"
-                f"— TutorTrack"
+                f"— The Tutor Track"
             )
             send_email_async(msg)
         except Exception as e:  # noqa: BLE001

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Institute Settings — TutorTrack{% endblock %}
+{% block title %}Institute Settings — The Tutor Track{% endblock %}
 
 {% block content %}
 <div class="max-w-7xl mx-auto px-4 md:px-8 py-12">
@@ -99,7 +99,7 @@
           <p class="text-sm text-zinc-500 mt-2">Share this code with teachers so they can request to join your institute. Requests need your approval.</p>
         </div>
         <form action="{{ url_for('institute.regenerate_code') }}" method="POST"
-              onsubmit="return confirm('Regenerate code? The old code will stop working immediately.')">
+              data-confirm="Regenerate code? The old code will stop working immediately.">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit"
                   class="flex-shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-200 text-sm font-semibold text-zinc-600 hover:bg-zinc-50 hover:border-zinc-300 transition-all">

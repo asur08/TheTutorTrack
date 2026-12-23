@@ -21,15 +21,16 @@ def _fire_fee_event_webhook(
 ) -> None:
     """Build fee event payload and fire to n8n. Never raises — best-effort only."""
     try:
-        student_id = ledger.student_profile_id or ledger.student_id
-        student = db.session.get(StudentProfile, student_id) if student_id else None
+        from app.services.fee_lookup import profile_for_fee
+
+        student = profile_for_fee(ledger)
         course = db.session.get(CourseClass, ledger.class_id)
         teacher = db.session.get(User, course.user_id) if course else None
         payload = {
             "event": event,
             "payment_id": payment_id,
             "ledger_id": ledger.id,
-            "student_name": student.name if student else f"Student #{student_id}",
+            "student_name": student.name if student else "Student",
             "amount_inr": ledger.amount_due,
             "month_year": ledger.month_year,
             "class_name": (
@@ -119,10 +120,16 @@ def _authed_user():
 
 
 def _owns_fee_ledger(user, ledger) -> bool:
-    student = db.session.get(StudentProfile, ledger.student_id) if ledger.student_id else None
-    if student and student.parent_id == user.id:
+    # ledger.student_id is a *user* id, not a StudentProfile id, so the child is
+    # found through app/services/fee_lookup.py (plan A1).
+    from app.services.fee_lookup import profile_for_fee
+
+    student = profile_for_fee(ledger)
+    if student is None:
+        return bool(user and ledger.student_id) and ledger.student_id == user.id
+    if student.parent_id == user.id:
         return True
-    if student and getattr(student, "student_user_id", None) == user.id:
+    if getattr(student, "student_user_id", None) == user.id:
         return True
     return False
 
@@ -455,7 +462,7 @@ def standard_checkout():
     Accepts optional ?amount=500, ?title=..., ?description=...
     """
     amount_inr = request.args.get('amount', default=500.0, type=float)
-    title = request.args.get('title', default='TutorTrack Checkout')
+    title = request.args.get('title', default='The Tutor Track Checkout')
     description = request.args.get('description', default='Secure payment via Razorpay')
 
     return render_template(
@@ -490,9 +497,9 @@ def checkout(payment_type, item_id):
 
     elif payment_type == "student_fee":
         ledger = FeeLedger.query.get_or_404(item_id)
-        # C-02 FIX: Verify caller owns this student's ledger
-        student = db.session.get(StudentProfile, ledger.student_id)
-        if not student or str(student.parent_id) != str(current_user.id):
+        # C-02 FIX: Verify caller owns this student's ledger (plan A1: the
+        # child is found by profile, not by ledger.student_id).
+        if not _owns_fee_ledger(current_user, ledger):
             abort(403)
         amount = int(ledger.amount_due * 100) # Convert to paisa
         notes["month_year"] = ledger.month_year
@@ -653,7 +660,7 @@ def verify_subscription():
             return jsonify({
                 "status": "success",
                 "redirect": url_for('dashboard'),
-                "message": f"Welcome to TutorTrack {plan_type.title()}!"
+                "message": f"Welcome to The Tutor Track {plan_type.title()}!"
             })
         else:
             return jsonify({

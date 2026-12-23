@@ -228,10 +228,10 @@ def _send_email_change_confirmation(user, new_email):
     token = _email_serializer().dumps({'uid': user.id, 'email': new_email}, salt=_EMAIL_CHANGE_SALT)
     link = public_url('pages.confirm_email_change', token=token)
     msg = Message(
-        "Confirm your new TutorTrack email",
+        "Confirm your new The Tutor Track email",
         recipients=[new_email],
         body=(
-            "Someone asked to use this address for a TutorTrack account.\n\n"
+            "Someone asked to use this address for an account on The Tutor Track.\n\n"
             f"If it was you, confirm within one hour:\n{link}\n\n"
             "If it wasn't you, ignore this email and nothing will change."
         ),
@@ -248,7 +248,7 @@ def _send_upi_change_alert(user, old_upi, new_upi):
     if not user.username or '@' not in user.username:
         return
     msg = Message(
-        "Your TutorTrack UPI ID was changed",
+        "Your UPI ID on The Tutor Track was changed",
         recipients=[user.username],
         body=(
             f"The UPI ID that parents pay fees to was changed from {old_upi or 'none'} "
@@ -299,8 +299,8 @@ def upload_logo():
     current_app.logger.debug("DEBUG UPLOAD_LOGO: USER = %s AUTH = %s PLAN = %s", current_user, current_user.is_authenticated, getattr(current_user, 'plan_type', None))
 
     # Tier guard: only 'center' and 'enterprise' can upload custom logo.
-    if current_user.plan_type not in ['center', 'enterprise']:
-        flash('Branded Academy logo is a premium feature available only on Center and Enterprise plans.', 'error')
+    if current_user.plan_type not in ['center', 'institute', 'enterprise']:
+        flash('Branded Academy logo is a premium feature included in the Coaching Center, Institutions and Enterprise plans.', 'error')
         return redirect(url_for('pages.settings'))
 
     if 'logo' not in request.files:

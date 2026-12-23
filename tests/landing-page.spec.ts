@@ -10,7 +10,7 @@ test.describe('Landing Page', () => {
   });
 
   test('should have the correct title and meta description', async ({ page }) => {
-    await expect(page).toHaveTitle(/TutorTrack/);
+    await expect(page).toHaveTitle(/The Tutor Track/);
     const description = await page.locator('meta[name="description"]').first().getAttribute('content');
     expect(description).toContain('WhatsApp');
   });

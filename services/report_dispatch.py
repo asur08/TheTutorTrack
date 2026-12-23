@@ -100,21 +100,11 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
         attempts = QuizAttempt.query.filter(
             QuizAttempt.student_id == student.id
         ).all()
-        quiz_scores = [
-            round(a.score / a.total_marks * 100)
-            for a in attempts if a.total_marks and a.total_marks > 0
-        ]
-        avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
+        # Same numbers as the PDF: exam marks plus any quiz attempts, and
+        # attendance only when it was marked (plan A6).
+        from services.report_pdf import report_numbers
 
-        # Attendance rate (for AI prompt)
-        att_total = Attendance.query.filter(
-            Attendance.student_id == student.id
-        ).count()
-        att_present = Attendance.query.filter(
-            Attendance.student_id == student.id,
-            Attendance.is_present.is_(True),
-        ).count()
-        attendance_rate = round(att_present / att_total * 100) if att_total else 100
+        attendance_rate, avg_score, _tests = report_numbers(student, attempts, Attendance)
 
         # Badges earned
         earned_badges = StudentBadge.query.filter(
@@ -124,16 +114,17 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
         # AI narrative
         teacher_remark = student_remarks.get(student.id)
         remark_str = f" Teacher's remark: {teacher_remark}." if teacher_remark else ""
+        attendance_str = f"{attendance_rate}%" if attendance_rate is not None else "not recorded yet"
+        score_str = f"{avg_score}%" if avg_score is not None else "no marks yet"
         prompt = (
             f"Write a brief 2-3 sentence AI narrative performance report for "
-            f"{student.name}. Attendance rate: {attendance_rate}%. "
-            f"Average quiz score: {avg_quiz}%.{remark_str} "
+            f"{student.name}. Attendance rate: {attendance_str}. "
+            f"Average marks: {score_str}.{remark_str} "
             f"Suggest exactly one focus area."
         )
 
         ai_narrative = (
-            f"Showing great progress. Focus on consistent practice "
-            f"in recent quiz topics.{remark_str}"
+            f"Keep up regular practice on this month's topics.{remark_str}"
         )
         try:
             ai_narrative = call_gemini(teacher, prompt)
@@ -164,7 +155,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
         # Prepare report metadata
         safe_name = student.name.replace(" ", "_")
         month_tag = datetime.date.today().strftime("%b_%Y")
-        pdf_filename = f"TutorTrack_Report_{safe_name}_{month_tag}.pdf"
+        pdf_filename = f"The_Tutor_Track_Report_{safe_name}_{month_tag}.pdf"
         report_url = None
 
         # Upload report PDF to storage for WhatsApp media delivery
@@ -200,7 +191,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
                 inst_name = (
                     getattr(teacher, 'institute_name', None)
                     or (teacher.primary_institute.name if getattr(teacher, 'primary_institute', None) else None)
-                    or "TutorTrack"
+                    or "The Tutor Track"
                 )
                 caption = (
                     f"Academic Progress Report for {student.name} ({datetime.date.today().strftime('%B %Y')})\n"
@@ -232,13 +223,13 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
             else (student.name + "@thetutortrack.com" if not whatsapp_sent else None)
         )
         if recipient and "@" in recipient and not recipient.endswith("@thetutortrack.com"):
-            subject = f"Monthly Report for {student.name} — TutorTrack AI"
+            subject = f"Monthly Report for {student.name} — The Tutor Track"
             if pdf_bytes:
                 body_html = (
                     f"<p>Hi,</p>"
                     f"<p>Please find attached the monthly progress report "
                     f"for <strong>{student.name}</strong>.</p>"
-                    f"<p>— TutorTrack AI</p>"
+                    f"<p>— The Tutor Track</p>"
                 )
                 send_report_email(
                     recipient,
@@ -257,7 +248,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
                 email_sent = True
         elif recipient and not whatsapp_sent:
             # Fallback for simulated accounts
-            subject = f"Monthly Report for {student.name} — TutorTrack AI"
+            subject = f"Monthly Report for {student.name} — The Tutor Track"
             if pdf_bytes:
                 send_report_email(
                     recipient, subject, "<p>Report</p>", pdf_bytes, pdf_filename
