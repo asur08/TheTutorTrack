@@ -201,31 +201,55 @@ class DataScopingService:
         if hasattr(resource, "user_id") and resource.user_id == user.id:
             return True
 
-        # Course/Batch relationship ownership traversal
-        model_name = getattr(resource_model, '__name__', '')
-        try:
-            if model_name == "Batch" and resource.course_class and resource.course_class.user_id == user.id:
-                return True
-            elif model_name == "StudentProfile" and resource.batch and resource.batch.course_class and resource.batch.course_class.user_id == user.id:
-                return True
-            elif model_name in ("Exam", "Homework") and resource.batch and resource.batch.course_class and resource.batch.course_class.user_id == user.id:
-                return True
-            elif model_name == "Score" and resource.student and resource.student.batch and resource.student.batch.course_class and resource.student.batch.course_class.user_id == user.id:
-                return True
-            elif model_name == "Attendance" and resource.student and resource.student.batch and resource.student.batch.course_class and resource.student.batch.course_class.user_id == user.id:
-                return True
-            elif model_name == "FeeLedger" and resource.course and resource.course.user_id == user.id:
-                return True
-        except Exception:
-            pass
-
-        # Institute-scoped access fallback
-        if (
-            hasattr(resource, "institute_id")
-            and resource.institute_id is not None
-            and user.primary_institute_id is not None
-            and resource.institute_id == user.primary_institute_id
-        ):
+        # Everything below a class belongs to whoever teaches that class.
+        course = DataScopingService._course_of(resource)
+        if course is not None and course.user_id == user.id:
             return True
 
-        return False
+        # Someone else in the same institute. Some older rows have no
+        # institute_id of their own, so the class's counts too.
+        mine = user.primary_institute_id
+        return mine is not None and mine in (
+            getattr(resource, "institute_id", None),
+            getattr(course, "institute_id", None),
+        )
+
+    @staticmethod
+    def _course_of(resource):
+        """The CourseClass this row belongs to, or None."""
+        from app.models import (
+            Attendance, Batch, CourseClass, Exam, FeeLedger, Homework, Score, StudentProfile,
+        )
+        if isinstance(resource, CourseClass):
+            return resource
+        if isinstance(resource, FeeLedger):
+            return resource.course
+        if isinstance(resource, (Score, Attendance)):
+            resource = db.session.get(StudentProfile, resource.student_id)
+        if isinstance(resource, (StudentProfile, Exam, Homework)):
+            resource = resource.batch
+        return resource.course_class if isinstance(resource, Batch) else None
+
+    @staticmethod
+    def is_family_of_course(user, course) -> bool:
+        """True for a student who is in this class, or the parent of one."""
+        from app.models import Batch, Enrollment, StudentProfile
+        if not user or not user.is_authenticated or course is None:
+            return False
+        batch_ids = [r.id for r in db.session.query(Batch.id).filter_by(course_class_id=course.id)]
+        if user.role == "student":
+            if user.linked_batch_id and user.linked_batch_id in batch_ids:
+                return True
+            if Enrollment.query.filter_by(
+                student_id=user.id, class_id=course.id, status="approved"
+            ).first():
+                return True
+        if user.role not in ("student", "parent") or not batch_ids:
+            return False
+        return StudentProfile.query.filter(
+            StudentProfile.batch_id.in_(batch_ids),
+            db.or_(
+                StudentProfile.parent_id == user.id,
+                StudentProfile.student_user_id == user.id,
+            ),
+        ).first() is not None

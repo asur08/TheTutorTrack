@@ -9,7 +9,7 @@ from flask_login import login_required, current_user
 from werkzeug.security import generate_password_hash
 
 from app.extensions import db
-from app.helpers import public_url, safe_commit, send_email_async, validate_password_strength  # noqa: E402
+from app.helpers import normalise_phone, phone_owner, public_url, safe_commit, send_email_async, validate_password_strength  # noqa: E402
 from app.security import PROFILE_UPDATE_ALLOWED_FIELDS, enforce_allowlist
 
 bp = Blueprint('pages', __name__)
@@ -114,6 +114,27 @@ def update_profile():
         _send_email_change_confirmation(current_user, email)
         pending_email_message = f'We sent a confirmation link to {email}. Your email changes once you open it.'
 
+    # Phone number first: a refused number must leave everything unchanged
+    if 'phone_number' in data:
+        cleaned_phone = normalise_phone(phone_number)
+        error, status = None, 400
+        if phone_number and not cleaned_phone:
+            error = 'Invalid phone number format.'
+        elif cleaned_phone and phone_owner(cleaned_phone, exclude_user_id=current_user.id):
+            error, status = 'This phone number is already registered to another account.', 409
+        if error:
+            db.session.rollback()
+            if request.is_json or request.headers.get('Accept') == 'application/json':
+                return jsonify({'error': error}), status
+            flash(error, 'error')
+            return redirect(url_for('pages.settings'))
+
+        # A new number has to be proved again. The same number typed another
+        # way ("98765 00001") is still the same number.
+        if cleaned_phone != normalise_phone(current_user.phone_number):
+            current_user.phone_verified = False
+        current_user.phone_number = cleaned_phone
+
     # Update display name
     if display_name:
         current_user.display_name = display_name
@@ -121,22 +142,15 @@ def update_profile():
     # Update institute name
     if institute_name:
         current_user.institute_name = institute_name
-        if not getattr(current_user, 'institute_admin_of', None) and current_user.role in ('teacher', 'admin'):
-            try:
-                from app.services import InstituteService
-                inst = InstituteService.create_institute(
-                    name=institute_name,
-                    admin_user_id=current_user.id
-                )
-                current_user.primary_institute_id = inst.id
-                current_user.institute_admin_of = inst.id
-            except Exception as inst_err:
-                current_app.logger.warning("Institute creation during profile update: %s", inst_err)
+        # Only the name shown on this teacher's own reports. Making or joining
+        # an institute has its own pages: doing it here moved teachers out of
+        # the institute they worked for.
 
     # Update UPI ID
     # SEC-M8: fee payments go to this UPI ID, so every change is emailed to the
     # account owner, letting them spot a hijacked account.
-    new_upi = upi_id if upi_id else None
+    # A form that doesn't show the field must not empty it.
+    new_upi = (upi_id or None) if 'upi_id' in data else current_user.upi_id
     if new_upi != current_user.upi_id:
         _send_upi_change_alert(current_user, current_user.upi_id, new_upi)
     current_user.upi_id = new_upi
@@ -160,38 +174,10 @@ def update_profile():
     if display_name or upi_id or institute_name:
         current_user.has_completed_profile_onboarding = True
 
-    # Update Phone Number (reset verification if changed)
-    if phone_number != (current_user.phone_number or ''):
-        cleaned_phone = "+" + re.sub(r'[^0-9]', '', phone_number).lstrip('0') if phone_number else None
-        if cleaned_phone:
-            if len(cleaned_phone) < 10:
-                if request.is_json or request.headers.get('Accept') == 'application/json':
-                    return jsonify({'error': 'Invalid phone number format.'}), 400
-                flash('Invalid phone number format.', 'error')
-                return redirect(url_for('pages.settings'))
-
-            existing_phone = User.query.filter(User.phone_number == cleaned_phone, User.id != current_user.id).first()
-            if existing_phone:
-                if request.is_json or request.headers.get('Accept') == 'application/json':
-                    return jsonify({'error': 'This phone number is already registered to another account.'}), 409
-                flash('This phone number is already registered to another account.', 'error')
-                return redirect(url_for('pages.settings'))
-
-            current_user.phone_number = cleaned_phone
-            current_user.phone_verified = False
-        else:
-            current_user.phone_number = None
-            current_user.phone_verified = False
-
     if safe_commit('Profile updated successfully!'):
-        if current_user.phone_number and current_user.role in ('teacher', 'admin'):
-            try:
-                from app.services.whatsapp_service import whatsapp_service
-                clean_phone = whatsapp_service.clean_phone(current_user.phone_number)
-                t_name = current_user.display_name or "Educator"
-                whatsapp_service.send_teacher_welcome(clean_phone, t_name)
-            except Exception as wa_err:
-                current_app.logger.warning("Teacher update_profile WhatsApp welcome dispatch: %s", wa_err)
+        # Once per account: this paid message used to go out on every save.
+        from blueprints.auth import _send_teacher_welcome_once
+        _send_teacher_welcome_once(current_user)
 
         if request.is_json or request.headers.get('Accept') == 'application/json':
             return jsonify({

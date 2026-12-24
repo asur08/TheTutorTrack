@@ -30,7 +30,7 @@ import os
 import secrets
 import string
 
-from app.helpers import queue_analytics_event, safe_commit, validate_password_strength
+from app.helpers import normalise_phone, phone_owner, queue_analytics_event, safe_commit, validate_password_strength
 from app.extensions import db, limiter
 from app.security import (
     ALLOWED_SIGNUP_ROLES,
@@ -511,6 +511,15 @@ def signup():
         flash(pw_error, 'error')
         return redirect(url_for('auth.signup'))
 
+    # Pages always send the second password; apps that don't may leave it out.
+    confirm_password = payload.get('confirm_password')
+    if confirm_password is not None and confirm_password != password:
+        err = 'The two passwords are not the same. Please type them again.'
+        if request.is_json:
+            return jsonify({'success': False, 'error': err}), 400
+        flash(err, 'error')
+        return redirect(url_for('auth.signup', role=str(payload.get('role') or 'student')))
+
     if User.query.filter(db.func.lower(User.username) == username).first():
         if request.is_json:
             return jsonify({'success': False, 'error': 'Username/Email already exists.'}), 409
@@ -786,8 +795,18 @@ def api_institute_lookup():
     }), 200
 
 
+def _login_name_key():
+    """Counts tries per account typed in, so one child guessing doesn't lock
+    out everyone else on the centre's Wi-Fi."""
+    from flask_limiter.util import get_remote_address
+    who = request.form.get('family_access_code') or request.form.get('username') or ''
+    return f"{get_remote_address()}|{who.strip().lower()[:120]}"
+
+
+# Only sending the form counts. Opening the page is free.
 @bp.route('/login', methods=['GET', 'POST'])
-@limiter.limit("10 per minute")
+@limiter.limit("10 per minute", key_func=_login_name_key, methods=['POST'])
+@limiter.limit("30 per minute", methods=['POST'])
 def login():
     """Email/password, institute, and student-PIN login. Rate-limits attached at registration."""
     from app import User, StudentProfile
@@ -812,6 +831,12 @@ def login():
     if login_type == 'student':
         family_code = request.form.get('family_access_code', '').strip().upper()
         pin = request.form.get('student_pin', '').strip()
+        back = redirect(url_for('auth.login', tab='student'))
+        # A PIN is only 4 digits. Stop guesses for a code after 5 wrong tries
+        # in an hour, whatever address they come from.
+        if _recent_failures('student_pin_failed', family_code[:50], 60) >= 5:
+            flash('Too many wrong tries. Please wait one hour, or ask your teacher for help.', 'error')
+            return back
         sp = StudentProfile.query.filter_by(family_access_code=family_code).first()
         if sp and sp.account_status == 'active' and sp.check_pin(pin):
             session.clear()
@@ -846,8 +871,12 @@ def login():
                     'student_profile_name': sp.name,
                 })
             return redirect(url_for('student.student_home'))
-        flash('Invalid family code or PIN.', 'error')
-        return redirect(url_for('auth.login'))
+        _record_failure('student_pin_failed', family_code[:50])
+        if sp and not sp.student_pin:
+            flash('This family code has no PIN yet. Tap "Set my PIN" first.', 'error')
+        else:
+            flash('That family code or PIN is not right. Please check and try again.', 'error')
+        return back
 
     username = (request.form.get('username') or '').strip()
     password = request.form.get('password')
@@ -1196,140 +1225,6 @@ def auth_google_callback():
 
 
 # ---------------------------------------------------------------------------
-# Student DOB Authentication & Parent DPDP Consent Gates
-# ---------------------------------------------------------------------------
-
-@bp.route('/api/auth/student/login', methods=['POST'])
-@limiter.limit("5 per minute; 20 per hour")
-def api_student_login():
-    from app import db, StudentProfile, User
-    import jwt
-    import re
-    from flask import current_app
-
-    data = request.get_json() or {}
-    phone_input = data.get('parent_phone', '').strip()
-    dob_input = data.get('date_of_birth', '').strip()
-    student_id = data.get('student_id')
-
-    if not phone_input or not dob_input:
-        return jsonify({'error': 'Parent mobile and Student DOB are required.'}), 400
-
-    # Normalise incoming phone (remove non-digits and leading zeros)
-    cleaned_phone_input = re.sub(r'[^0-9]', '', phone_input).lstrip('0')
-
-    # Normalise date format
-    try:
-        dob_date = datetime.datetime.strptime(dob_input, '%Y-%m-%d').date()
-    except ValueError:
-        return jsonify({'error': 'Invalid date format. Expected YYYY-MM-DD.'}), 400
-
-    # SEC-H2: lock a parent number after 5 wrong birthdays in an hour, whatever
-    # address the guesses come from.
-    lock_key = cleaned_phone_input[-10:]
-    if _recent_failures('student_login_failed', lock_key, 60) >= 5:
-        return jsonify({'error': 'Too many attempts. Please try again in an hour or ask your teacher for your Family Access Code.'}), 429
-
-    # Query student profiles matching DOB
-    profiles = StudentProfile.query.filter_by(date_of_birth=dob_date).all()
-
-    # Filter matching profiles by parent phone
-    matching_profiles = []
-    for p in profiles:
-        if p.parent_phone:
-            cleaned_db_phone = re.sub(r'[^0-9]', '', p.parent_phone).lstrip('0')
-            if cleaned_db_phone == cleaned_phone_input:
-                matching_profiles.append(p)
-
-    if not matching_profiles:
-        _record_failure('student_login_failed', lock_key)
-        return jsonify({'error': 'No matching student record found.'}), 401
-
-    # Twin / Sibling resolution
-    if len(matching_profiles) > 1 and not student_id:
-        return jsonify({
-            'requires_name_selection': True,
-            'students': [{'id': p.id, 'name': p.name, 'avatar_emoji': p.avatar_emoji or '🎓'} for p in matching_profiles]
-        }), 200
-
-    # If student_id is provided, select that one specifically
-    selected_profile = None
-    if student_id:
-        # Verify the student_id is indeed one of the matches
-        for p in matching_profiles:
-            if p.id == int(student_id):
-                selected_profile = p
-                break
-        if not selected_profile:
-            return jsonify({'error': 'Selected student does not match credentials.'}), 400
-    else:
-        selected_profile = matching_profiles[0]
-
-    # Generate secure dynamic student User if it doesn't exist
-    student_username = f"student_{selected_profile.id}@thetutortrack.com"
-    legacy_username = f"student_{selected_profile.id}@tutortrack.ai"
-    student_user = User.query.filter(User.username.in_([student_username, legacy_username])).first()
-    if student_user and student_user.username == legacy_username:
-        student_user.username = student_username
-    if not student_user:
-        try:
-            from werkzeug.security import generate_password_hash
-            import os
-            # Build student user
-            student_user = User(
-                username=student_username,
-                password_hash=generate_password_hash(os.urandom(16).hex()),
-                role='student',
-                is_verified=True,
-                is_approved=True,
-                has_completed_profile_onboarding=True,
-                display_name=selected_profile.name,
-                linked_teacher_id=selected_profile.batch.course_class.user_id if selected_profile.batch and selected_profile.batch.course_class else None,
-                linked_batch_id=selected_profile.batch_id,
-                student_code=selected_profile.family_access_code
-            )
-            db.session.add(student_user)
-            if not safe_commit():
-                return jsonify({'error': 'Failed to initialize student session. Please try again.'}), 500
-        except Exception as e:
-            db.session.rollback()
-            current_app.logger.error("Student session init failed: %s", e, exc_info=True)
-            return jsonify({'error': 'Failed to initialize student session. Please try again.'}), 500
-
-    # Ensure profile is linked to this user for standard features
-    if selected_profile.student_user_id != student_user.id:
-        selected_profile.student_user_id = student_user.id
-        if not safe_commit():
-            return jsonify({'error': 'Database error linking student profile.'}), 500
-
-    # Generate JWT Token (expires in 24 hours)
-    secret_key = current_app.config.get('SECRET_KEY', 'dev-only-local-secret-key')
-    payload = {
-        'student_profile_id': selected_profile.id,
-        'user_id': student_user.id,
-        'role': 'student',
-        'exp': datetime.datetime.now(datetime.UTC) + datetime.timedelta(hours=24)
-    }
-    token = jwt.encode(payload, secret_key, algorithm='HS256')
-
-    # Automatically set session cookie and standard Flask session values
-    _start_session(student_user, {
-        'student_profile_id': selected_profile.id,
-        'student_profile_name': selected_profile.name,
-    })
-
-    return jsonify({
-        'success': True,
-        'token': token,
-        'requires_name_selection': False,
-        'student': {
-            'id': selected_profile.id,
-            'name': selected_profile.name
-        }
-    }), 200
-
-
-# ---------------------------------------------------------------------------
 # Parent WhatsApp Magic Link Authentication (Passwordless & OTP-less)
 # ---------------------------------------------------------------------------
 
@@ -1350,7 +1245,7 @@ def api_parent_request_otp():
     import urllib.parse
     import secrets
     from app.models.student import StudentProfile, Student
-    from app.models.course import Batch
+    from app.models.course import CourseClass
     from app.models.user import User
     from app.services.whatsapp_service import whatsapp_service
 
@@ -1391,60 +1286,31 @@ def api_parent_request_otp():
         if len(clean_10) != 10:
             return jsonify({'error': 'Please enter a valid 10-digit mobile number or Family Access Code.'}), 400
 
-        all_profiles = StudentProfile.query.filter(
-            StudentProfile.parent_phone.isnot(None)
-        ).all()
+        def children_of_number():
+            return [
+                p for p in StudentProfile.query.filter(StudentProfile.parent_phone.isnot(None))
+                if (d := re.sub(r'[^0-9]', '', p.parent_phone or ''))[-10:] == clean_10 and len(d) >= 10
+            ]
 
-        for p in all_profiles:
-            p_digits = re.sub(r'[^0-9]', '', p.parent_phone or '')
-            if len(p_digits) >= 10 and p_digits[-10:] == clean_10:
-                matching_profiles.append(p)
-
+        matching_profiles = children_of_number()
         if not matching_profiles:
-            legacy_students = Student.query.filter(Student.parent_phone.isnot(None)).all()
-            for s in legacy_students:
-                s_digits = re.sub(r'[^0-9]', '', s.parent_phone or '')
-                if len(s_digits) >= 10 and s_digits[-10:] == clean_10:
-                    matching_profiles.append(s)
+            # A child still only in the old table: move their class over, look again.
+            old_courses = {
+                row.course_id for row in db.session.query(Student.course_id, Student.parent_phone)
+                .filter(Student.parent_phone.isnot(None))
+                if re.sub(r'[^0-9]', '', row.parent_phone or '')[-10:] == clean_10
+            }
+            if old_courses:
+                from services.enrollment_service import ensure_profiles
+                ensure_profiles(CourseClass.query.filter(CourseClass.id.in_(old_courses)).all())
+                matching_profiles = children_of_number()
 
     if not matching_profiles:
         return jsonify({
             'error': 'No enrolled student found with this mobile number or Family Access Code. Please check the number or contact your teacher.'
         }), 404
 
-    # Resolve any legacy Student objects to concrete StudentProfile records with access tokens
-    resolved_profiles = []
-    for item in matching_profiles:
-        if isinstance(item, Student):
-            course = item.course
-            batch = course.batches[0] if course and course.batches else None
-            if not batch and course:
-                batch = Batch(
-                    name="Main Batch",
-                    course_class_id=course.id,
-                    institute_id=course.institute_id
-                )
-                db.session.add(batch)
-                db.session.flush()
-            sp = StudentProfile.query.filter_by(name=item.name, batch_id=batch.id).first() if batch else None
-            if not sp and batch:
-                from app.helpers import _generate_family_code
-                sp = StudentProfile(
-                    name=item.name,
-                    batch_id=batch.id,
-                    parent_phone=item.parent_phone or None,
-                    access_token=secrets.token_urlsafe(24),
-                    family_access_code=_generate_family_code(),
-                    account_status="pending",
-                    institute_id=batch.institute_id,
-                )
-                db.session.add(sp)
-                safe_commit()
-            if sp:
-                resolved_profiles.append(sp)
-        elif isinstance(item, StudentProfile):
-            resolved_profiles.append(item)
-
+    resolved_profiles = matching_profiles
     if not resolved_profiles:
         return jsonify({
             'error': 'No active student profile found. Please contact your teacher.'
@@ -1673,7 +1539,10 @@ def onboarding():
 
         # If user specified an institute name or registered as institute type, create Institute
         is_institute_account = str(payload.get('is_institute', '')).lower() == 'true' or request.args.get('type') == 'institute'
-        if (is_institute_account or institute_name) and not current_user.institute_admin_of:
+        # Someone already in an institute stays there; the name is just a label.
+        if (is_institute_account or institute_name) and not (
+            current_user.institute_admin_of or current_user.primary_institute_id
+        ):
             try:
                 from app.services import InstituteService
                 inst = InstituteService.create_institute(
@@ -1882,10 +1751,8 @@ def parent_consent_verify(token):
 @login_required
 def api_teacher_request_otp():
     """Generates and dispatches a WhatsApp OTP to a teacher's phone number."""
-    from app import User
     from blueprints.whatsapp_api import _send_whatsapp_message
     from flask import current_app, jsonify, request
-    import re
     import datetime
     import secrets
 
@@ -1896,16 +1763,12 @@ def api_teacher_request_otp():
         return jsonify({'error': 'Phone number is required.'}), 400
 
     # Normalise format: E.164 standard (e.g. +919876543210)
-    cleaned_phone = "+" + re.sub(r'[^0-9]', '', phone_input).lstrip('0')
-    if len(cleaned_phone) < 10:
+    cleaned_phone = normalise_phone(phone_input)
+    if not cleaned_phone:
          return jsonify({'error': 'Invalid phone number format.'}), 400
 
     # Check if number already verified by another teacher
-    existing_user = User.query.filter(
-        User.phone_number == cleaned_phone,
-        User.id != current_user.id
-    ).first()
-    if existing_user:
+    if phone_owner(cleaned_phone, exclude_user_id=current_user.id):
         return jsonify({'error': 'This phone number is already registered to another account.'}), 409
 
     # Rate limiting: request cooldown

@@ -12,7 +12,11 @@ from flask_login import login_required, current_user
 from app import Batch, CourseClass, DashboardBatch, SyllabusTopic, Topic, db
 from app.services import DataScopingService
 from app.helpers import queue_analytics_event, safe_commit
+from app.utils import ist_today
+from services import enrollment_service
 from . import bp
+
+DORMANT_DAYS_A_YEAR = 14
 
 
 @bp.route('/batch/<int:batch_id>')
@@ -28,10 +32,10 @@ def view_batch(batch_id):
 @login_required
 def create_batch(course_id):
     if current_user.role != 'teacher':
-        return "Unauthorized", 403
+        abort(403)
     course = CourseClass.query.get_or_404(course_id)
     if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
-        return "Unauthorized", 403
+        abort(403)
 
     from app.plan_limits import can_create_course
     allowed, reason = can_create_course(current_user)
@@ -195,12 +199,10 @@ def delete_batch(batch_id):
     course_id = batch.course_class_id
     if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
         abort(403)
-    # Cascade-delete sessions (attendance cascades from ClassSession)
-    for session in list(batch.sessions):
-        db.session.delete(session)
-    db.session.delete(batch)
-    if not safe_commit('Batch and all its data deleted.'):
-        return redirect(url_for('teacher.view_course', course_id=course_id))
+    if enrollment_service.delete_batch(batch_id):
+        flash('Batch and all its data deleted.', 'success')
+    else:
+        flash('We could not delete this batch. Please try again.', 'error')
     return redirect(url_for('teacher.view_course', course_id=course_id))
 
 
@@ -248,20 +250,32 @@ def toggle_dormant(batch_id):
             flash('Invalid date format.', 'error')
             return redirect(url_for('teacher.edit_batch', batch_id=batch.id))
 
-        today = datetime.date.today()
-        diff_days = (dormant_until - today).days
-        if diff_days < 15:
-            flash('Dormant Mode requires a minimum period of 15 days.', 'error')
+        # A batch can be paused for 14 days a year in all. (It also used to
+        # demand at least 15 days at a time, which can never fit in 14.) A
+        # longer date is cut to the days that are left.
+        today = ist_today()
+        days = (dormant_until - today).days
+        if days < 1:
+            flash('Pick a date after today.', 'error')
             return redirect(url_for('teacher.edit_batch', batch_id=batch.id))
 
         used = batch.dormant_allowance_used or 0
-        if used >= 14:
-            flash('Your annual 14-day dormant allowance has been exhausted. Purchase an extension pack.', 'error')
+        if batch.is_dormant and batch.dormant_until and batch.dormant_until > today:
+            # Changing the date of a pause: give back the days not used yet.
+            used = max(0, used - (batch.dormant_until - today).days)
+        left = DORMANT_DAYS_A_YEAR - used
+        if left <= 0:
+            flash('This batch has used all its 14 pause days for the year.', 'error')
             return redirect(url_for('teacher.edit_batch', batch_id=batch.id))
 
+        if days > left:
+            days = left
+            dormant_until = today + datetime.timedelta(days=days)
+            flash(f'Only {left} pause days are left, so the batch restarts on '
+                  f'{dormant_until.strftime("%d %b %Y")}.', 'info')
         batch.is_dormant = True
         batch.dormant_until = dormant_until
-        batch.dormant_allowance_used = used + min(14 - used, diff_days)
+        batch.dormant_allowance_used = used + days
     else:
         batch.is_dormant = False
         batch.dormant_until = None

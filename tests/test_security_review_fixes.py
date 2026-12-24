@@ -1,5 +1,4 @@
 """Regression tests for the Dec 2026 security review fixes (SEC-*)."""
-import datetime
 
 from werkzeug.security import generate_password_hash
 
@@ -82,17 +81,30 @@ def test_parent_link_needs_exact_verified_phone(app):
     assert _resolve_parent_user_id("+91 98765 43210") == verified.id
 
 
-# --- H2: birthday guessing is locked per phone number ----------------------
+# --- H2: PIN guessing is locked per family code -----------------------------
 
-def test_student_login_locks_after_five_wrong_birthdays(client, app):
-    _class_with_student(_teacher(), dob=datetime.date(2014, 5, 17))
-    for day in range(1, 6):
-        r = client.post("/api/auth/student/login",
-                        json={"parent_phone": "9876543210", "date_of_birth": f"2014-01-0{day}"})
-        assert r.status_code == 401
+def test_student_login_locks_after_five_wrong_pins(client, app):
+    _c, _b, sp = _class_with_student(_teacher())
+    sp.family_access_code = "TT-LOCK01"
+    sp.account_status = "active"
+    sp.student_pin = generate_password_hash("4821")
+    db.session.commit()
+
+    def try_pin(pin):
+        return client.post("/login", data={
+            "login_type": "student", "family_access_code": "TT-LOCK01", "student_pin": pin})
+
+    for guess in range(5):
+        try_pin(f"000{guess}")
+    try_pin("4821")
+    with client.session_transaction() as sess:
+        assert "_user_id" not in sess
+
+
+def test_birthday_login_is_gone(client, app):
     r = client.post("/api/auth/student/login",
                     json={"parent_phone": "9876543210", "date_of_birth": "2014-05-17"})
-    assert r.status_code == 429
+    assert r.status_code == 404
 
 
 # --- H6: unsigned WhatsApp webhooks are refused outside tests --------------

@@ -2,7 +2,6 @@
 
 import datetime
 import json
-import re
 
 from flask_login import UserMixin
 
@@ -168,7 +167,8 @@ class User(UserMixin, db.Model):
 
     @property
     def is_parent_account(self) -> bool:
-        """True if user has linked children or parent phone matching student profiles."""
+        """True if a child is linked to this account, or this account has
+        proved it owns the phone number a teacher saved for a child."""
         if self.role == "parent":
             return True
         from app.models.student import StudentProfile
@@ -176,14 +176,7 @@ class User(UserMixin, db.Model):
             return True
         if self.id and StudentProfile.query.filter_by(parent_id=self.id).first() is not None:
             return True
-        if self.phone_number:
-            clean = re.sub(r"[^0-9]", "", self.phone_number)
-            ten_digit = clean[-10:] if len(clean) >= 10 else clean
-            if ten_digit and StudentProfile.query.filter(
-                StudentProfile.parent_phone.ilike(f"%{ten_digit}%")
-            ).first() is not None:
-                return True
-        return False
+        return StudentProfile.query_for_verified_phone(self).first() is not None
 
     @property
     def has_dual_persona(self) -> bool:
