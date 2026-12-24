@@ -16,7 +16,7 @@ from app import (
 from app.services import DataScopingService
 from app.helpers import safe_commit
 from app.utils import ist_now
-from services.enrollment_service import delete_course, ensure_profiles, first_batch
+from services.enrollment_service import delete_course, fees_block, ensure_profiles, first_batch
 from . import bp
 
 
@@ -89,14 +89,15 @@ def my_classes():
     )
     ensure_profiles(courses)
 
-    from collections import defaultdict
-    grouped_classes = defaultdict(list)
-    for c in courses:
-        grouped_classes[c.grade_level].append(c)
-
+    # One card per class and subject. (Class 10 Maths and Class 10 Science used
+    # to share a card, where "Delete" removed only the first of them.)
     unique_classes = []
     course_stats = {}
-    for grade, grade_courses in sorted(grouped_classes.items()):
+    seen_grades = set()
+    for course in sorted(courses, key=lambda c: (c.grade_level, (c.subject or '').lower(), c.id)):
+        grade, grade_courses = course.grade_level, [course]
+        key = str(grade) if grade not in seen_grades else f'{grade}-{course.id}'
+        seen_grades.add(grade)
         all_batches = []
         student_count = 0
         syllabus_pct_sum = 0
@@ -142,6 +143,7 @@ def my_classes():
         primary_course = grade_courses[0]
 
         unique_classes.append({
+            'key': key,
             'grade_level': grade,
             'primary_course_id': primary_course.id,
             'student_count': student_count,
@@ -178,12 +180,16 @@ def create_course():
     except ValueError:
         return jsonify({"error": "Bad Request", "details": "grade_level must be an integer"}), 400
 
-    # Enforce unique class constraint per teacher
-    existing = DataScopingService.scope_courses(current_user).filter(
-        CourseClass.grade_level == grade_level
+    # The same class and subject twice is a slip. Another subject for the same
+    # class is normal, and so is a colleague teaching the same class.
+    subject = subject.strip()
+    existing = CourseClass.query.filter(
+        CourseClass.user_id == current_user.id,
+        CourseClass.grade_level == grade_level,
+        db.func.lower(CourseClass.subject) == subject.lower(),
     ).first()
     if existing:
-        flash(f"Class {grade_level} already exists.", "warning")
+        flash(f"You already have Class {grade_level} {subject}. Add a batch to it instead.", "warning")
         return redirect(url_for('teacher.my_classes'))
 
     # Generate unique 6-character code
@@ -381,7 +387,9 @@ def add_topic(course_id):
 @bp.route('/topic/<int:topic_id>/toggle', methods=['POST'])
 @login_required
 def toggle_topic(topic_id):
-    topic = db.session.get(Topic, topic_id)
+    # The two kinds of chapter have separate, overlapping numbers, so the page
+    # says which one it means.
+    topic = None if request.form.get('kind') == 'batch' else db.session.get(Topic, topic_id)
     if topic:
         if not DataScopingService.has_resource_access(current_user, CourseClass, topic.course_id):
             abort(403)
@@ -407,7 +415,9 @@ def toggle_topic(topic_id):
 @bp.route('/topic/<int:topic_id>/delete', methods=['POST'])
 @login_required
 def delete_topic(topic_id):
-    topic = db.session.get(Topic, topic_id)
+    # The two kinds of chapter have separate, overlapping numbers, so the page
+    # says which one it means.
+    topic = None if request.form.get('kind') == 'batch' else db.session.get(Topic, topic_id)
     if topic:
         if not DataScopingService.has_resource_access(current_user, CourseClass, topic.course_id):
             abort(403)
@@ -501,7 +511,11 @@ def delete_class(class_id):
 
     course = CourseClass.query.get_or_404(class_id)
     if DataScopingService.has_resource_access(current_user, CourseClass, class_id):
-        if delete_course(course.id):
+        kept = fees_block(CourseClass.id == course.id)
+        if kept and request.form.get('confirm_fees') != '1':
+            flash(kept, 'error')
+            return redirect(url_for('teacher.my_classes', confirm_delete=course.id))
+        elif delete_course(course.id):
             flash('Class deleted.', 'success')
         else:
             flash('We could not delete this class. Please try again.', 'error')
@@ -545,15 +559,19 @@ def raise_classroom_fees(course_id):
         send_in_background=True,
     )
 
-    if result.get('notified_count') is None:
-        sent_msg = f"Sending {result['queued_count']} WhatsApp payment link(s) to parents now."
+    if result['error']:
+        flash(result['error'], 'error')
+        return redirect(url_for('teacher.view_course', course_id=course_id, tab='fees'))
+    n = result['created_count']
+    parts = [f"Fees for {result['month_year']} added for {n} student{'' if n == 1 else 's'}."
+             if n else f"Everyone already has a fee for {result['month_year']}."]
+    if result['notified_count'] is None:
+        parts.append(f"Sending {result['queued_count']} WhatsApp message(s) to parents now.")
+    elif result['notified_count']:
+        parts.append(f"Sent {result['notified_count']} WhatsApp message(s) to parents.")
     else:
-        sent_msg = f"Dispatched {result['notified_count']} WhatsApp payment link(s) to parents."
-    flash(
-        f"Generated fee request for {result['created_count']} student(s) for {result['month_year']}. "
-        + sent_msg,
-        "success"
-    )
+        parts.append('To remind parents, tap "Open WhatsApp" next to a name.')
+    flash(' '.join(parts), 'success')
     return redirect(url_for('teacher.view_course', course_id=course_id, fee_month=result['month_year'], tab='fees'))
 
 

@@ -341,8 +341,8 @@ def test_route_raise_classroom_fees(mock_whatsapp, client, db):
     assert resp.status_code == 200
     html = resp.get_data(as_text=True)
 
-    assert "Generated fee request" in html
-    assert "Dispatched 2 WhatsApp payment link" in html
+    assert "Fees for" in html
+    assert "Sent 2 WhatsApp message" in html
     assert FeeLedger.query.filter_by(class_id=course.id, month_year="February 2027").count() == 2
 
 

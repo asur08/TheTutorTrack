@@ -589,6 +589,27 @@ def confirmed_fees(profile_id: int) -> tuple[int, int]:
     return int(count), int(amount)
 
 
+def fees_block(condition) -> Optional[str]:
+    """Why a batch or class should not be deleted yet, or None.
+
+    ``condition`` picks the batches or the class. Payment history is money
+    evidence, so erasing it takes a separate yes (``confirm_fees=1``).
+    """
+    from app.models import FeeLedger
+    count, amount = db.session.query(
+        db.func.count(db.distinct(FeeLedger.id)), db.func.coalesce(db.func.sum(FeeLedger.amount_due), 0)
+    ).select_from(FeeLedger).join(
+        StudentProfile, StudentProfile.id == FeeLedger.student_profile_id
+    ).join(Batch, Batch.id == StudentProfile.batch_id).join(
+        CourseClass, CourseClass.id == Batch.course_class_id
+    ).filter(FeeLedger.status == "confirmed", condition).one()
+    if not count:
+        return None
+    payments = "1 fee payment" if count == 1 else f"{count} fee payments"
+    return (f"Nothing was deleted. {payments} (₹{int(amount):,}) would be erased too. "
+            'If you are sure, tick "Also delete the payment history" and try again.')
+
+
 def _delete(model, condition) -> None:
     model.query.filter(condition).delete(synchronize_session=False)
 

@@ -199,6 +199,10 @@ def delete_batch(batch_id):
     course_id = batch.course_class_id
     if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
         abort(403)
+    kept = enrollment_service.fees_block(Batch.id == batch_id)
+    if kept and request.form.get('confirm_fees') != '1':
+        flash(kept, 'error')
+        return redirect(url_for('teacher.edit_batch', batch_id=batch_id))
     if enrollment_service.delete_batch(batch_id):
         flash('Batch and all its data deleted.', 'success')
     else:
@@ -295,11 +299,6 @@ def buy_extension(batch_id):
     if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
         abort(403)
 
-    # H7 FIX: Until payment gateway integrated, block and inform.
-    flash(
-        'Dormant Extension Packs require payment integration (₹150). '
-        'This feature is coming soon — please contact support@thetutortrack.com '
-        'to request an extension manually.',
-        'info'
-    )
+    flash('More pause days cannot be bought in the app yet. Please write to '
+          'support@thetutortrack.com and we will help.', 'info')
     return redirect(url_for('teacher.edit_batch', batch_id=batch.id))

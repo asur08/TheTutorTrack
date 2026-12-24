@@ -16,12 +16,12 @@
 {% if unique_classes %}
 <div class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-start">
   {% for item in unique_classes %}
-  {% set grade = item.grade_level %}
-  <section class="tt-card" id="class-card-{{ grade }}" aria-labelledby="class-name-{{ grade }}">
+  {% set grade = item.grade_level %}{% set key = item.key %}
+  <section class="tt-card" id="class-card-{{ key }}" aria-labelledby="class-name-{{ key }}">
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <h2 id="class-name-{{ grade }}">Class {{ grade }}</h2>
-        <p class="text-base! text-zinc-600">{{ item.courses | map(attribute='subject') | join(', ') }}</p>
+        <h2 id="class-name-{{ key }}">Class {{ grade }}</h2>
+        <p class="text-base! text-zinc-600">{{ item.courses[0].subject }}{% if item.courses[0].user_id != current_user.id %}, {{ item.courses[0].tutor.display_name or item.courses[0].tutor.username }}{% endif %}</p>
       </div>
       <form action="{{ url_for('teacher.delete_class', class_id=item.primary_course_id) }}" method="POST" class="js-delete-class-form -mt-1 -mr-2"
             data-confirm="Delete Class {{ grade }} {{ item.courses[0].subject }}?" data-confirm-text="Its batches, attendance, marks and homework go too. This cannot be undone." data-confirm-ok="Delete class">
@@ -31,7 +31,18 @@
     </div>
     <p class="mt-2 text-zinc-700">{{ item.student_count }} student{{ '' if item.student_count == 1 else 's' }}, {{ item.syllabus_pct }}% of the syllabus covered</p>
 
-    <div id="batches-drawer-{{ grade }}" class="mt-3">
+    {% if request.args.get('confirm_delete') == item.primary_course_id|string %}
+    <form action="{{ url_for('teacher.delete_class', class_id=item.primary_course_id) }}" method="POST" class="mt-3 p-3 rounded-xl border border-red-200 bg-red-50">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="flex items-center gap-3 min-h-11 cursor-pointer text-base"><input type="checkbox" name="confirm_fees" value="1" required class="w-5 h-5 shrink-0 accent-forest">Also delete the payment history</label>
+      <div class="mt-2 flex gap-2">
+        <a href="{{ url_for('teacher.my_classes') }}" class="tt-btn tt-btn-plain flex-1">Keep class</a>
+        <button type="submit" class="tt-btn tt-btn-danger flex-1">Delete class</button>
+      </div>
+    </form>
+    {% endif %}
+
+    <div id="batches-drawer-{{ key }}" class="mt-3">
       {% for batch in item.batches %}
       <a href="{{ url_for('teacher.view_course', course_id=batch.course_class_id) }}?batch_id={{ batch.id }}" id="batch-link-{{ batch.id }}"
          class="js-batch-item-link flex items-center gap-3 min-h-14 px-3 py-2 mb-2 rounded-xl border border-zinc-200 text-sumi no-underline hover:bg-washi">
@@ -45,14 +56,14 @@
       <p class="mb-2 text-zinc-700">No batches yet. Create one to add students.</p>
       {% endfor %}
 
-      <button type="button" class="js-toggle-create-batch tt-btn tt-btn-plain w-full" data-grade="{{ grade }}" aria-expanded="false" aria-controls="create-batch-form-{{ grade }}">Create new batch</button>
-      <form id="create-batch-form-{{ grade }}" action="{{ url_for('teacher.create_batch', course_id=item.primary_course_id) }}" method="POST" class="hidden mt-2">
+      <button type="button" class="js-toggle-create-batch tt-btn tt-btn-plain w-full" data-grade="{{ key }}" aria-expanded="false" aria-controls="create-batch-form-{{ key }}">Create new batch</button>
+      <form id="create-batch-form-{{ key }}" action="{{ url_for('teacher.create_batch', course_id=item.primary_course_id) }}" method="POST" class="hidden mt-2">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="grade_level" value="{{ grade }}">
-        <label for="batch-name-{{ grade }}" class="tt-label">Batch name</label>
-        <input id="batch-name-{{ grade }}" type="text" name="batch_name" placeholder="Morning batch" required class="tt-field">
+        <label for="batch-name-{{ key }}" class="tt-label">Batch name</label>
+        <input id="batch-name-{{ key }}" type="text" name="batch_name" placeholder="Morning batch" required class="tt-field">
         <div class="mt-3 flex gap-2">
-          <button type="button" class="js-cancel-create-batch tt-btn tt-btn-plain flex-1" data-grade="{{ grade }}">Cancel</button>
+          <button type="button" class="js-cancel-create-batch tt-btn tt-btn-plain flex-1" data-grade="{{ key }}">Cancel</button>
           <button type="submit" class="tt-btn tt-btn-forest flex-1">Create</button>
         </div>
       </form>

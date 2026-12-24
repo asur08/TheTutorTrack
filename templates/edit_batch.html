@@ -39,11 +39,7 @@
       <button type="submit" id="submitDormantBtn" class="tt-btn tt-btn-plain w-full mt-3">Save</button>
     </form>
     {% if used >= 14 %}
-    <form action="{{ url_for('teacher.buy_extension', batch_id=batch.id) }}" method="POST" class="mt-4 pt-4 border-t border-zinc-200">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <p class="text-zinc-700">All free pause days are used. You can buy 10 more.</p>
-      <button type="submit" class="tt-btn tt-btn-plain w-full mt-2">Buy 10 more days (₹150)</button>
-    </form>
+    <p class="mt-3 text-zinc-700">All 14 pause days are used. Need more? Write to support@thetutortrack.com.</p>
     {% endif %}
   </section>
 
@@ -65,7 +61,8 @@
     <p class="mt-1 text-zinc-700">Its students, attendance, tests and homework are deleted too.</p>
     <form action="{{ url_for('teacher.delete_batch', batch_id=batch.id) }}" method="POST" id="delete-batch-form" class="mt-3" data-confirm="Delete {{ batch.name }}?" data-confirm-text="Its students, attendance, tests and homework go too. This cannot be undone." data-confirm-ok="Delete batch">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="tt-btn tt-btn-danger w-full">Delete batch</button>
+      <label class="flex items-center gap-3 min-h-11 mt-1 cursor-pointer text-base"><input type="checkbox" name="confirm_fees" value="1" class="w-5 h-5 shrink-0 accent-forest">Also delete the payment history</label>
+      <button type="submit" class="tt-btn tt-btn-danger w-full mt-2">Delete batch</button>
     </form>
   </section>
 </div>
