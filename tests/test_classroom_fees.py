@@ -319,9 +319,9 @@ def test_view_course_fee_reconciliation_tab(client, db):
     assert resp.status_code == 200
     html = resp.get_data(as_text=True)
 
-    assert "Fee Reconciliation" in html
-    assert "Raise Monthly Fee Request" in html
-    assert "Total Expected" in html
+    assert 'id="tab-fees-btn"' in html
+    assert "Ask parents for fees" in html
+    assert "Expected" in html
     assert "Collected" in html
     assert "Student 1" in html
     assert "Student 2" in html

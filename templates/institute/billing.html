@@ -1,151 +1,37 @@
 {% extends "base.html" %}
 
-{% block title %}Institute Billing — TutorTrack{% endblock %}
+{% block title %}Plan — {{ institute.name }}{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto px-4 md:px-8 py-12">
-  
-  <!-- ── Header ────────────────────────────────────────────────────────── -->
-  <header class="mb-12 motion-element opacity-0" data-delay="0.1">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-8">
-        <div>
-            <h1 class="text-4xl md:text-5xl font-extrabold text-zinc-900 tracking-tight leading-[1.1]">
-                {{ institute.name }} <span class="text-primary">Billing</span>
-            </h1>
-            <p class="text-lg text-zinc-500 font-medium mt-3">Monitor subscription tier, details, and organization limits.</p>
-        </div>
-        
-        <!-- Premium Segmented Control -->
-        <div class="inline-flex p-1.5 bg-zinc-100 rounded-2xl border border-zinc-200/50 shadow-sm">
-            <a href="{{ url_for('institute.dashboard') }}"
-                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
-                <span class="material-symbols-outlined text-[18px]">dashboard</span>
-                Overview
-            </a>
-            <a href="{{ url_for('institute.teachers') }}"
-                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
-                <span class="material-symbols-outlined text-[18px]">group</span>
-                Teachers
-            </a>
-            <a href="{{ url_for('institute.analytics') }}"
-                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
-                <span class="material-symbols-outlined text-[18px]">analytics</span>
-                Analytics
-            </a>
-            <a href="{{ url_for('institute.billing') }}"
-                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 bg-white text-zinc-900 shadow-md shadow-zinc-900/5">
-                <span class="material-symbols-outlined text-[18px]">payments</span>
-                Billing
-            </a>
-            <a href="{{ url_for('institute.settings') }}"
-                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
-                <span class="material-symbols-outlined text-[18px]">settings</span>
-                Settings
-            </a>
-        </div>
-    </div>
-  </header>
+{% set tab = 'billing' %}
+<h1 class="break-words">{{ institute.name }}</h1>
+{% include "institute/_tabs.html" %}
 
-  <!-- ── Current Plan Card ────────────────────────────────────────────── -->
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12 motion-element opacity-0" data-delay="0.2">
-    <div class="lg:col-span-2">
-        <div class="bento-card bg-zinc-900 border-zinc-800 text-white !p-8 flex flex-col justify-between h-full relative overflow-hidden group">
-            <div class="absolute -right-16 -top-16 w-48 h-48 bg-primary/20 rounded-full blur-3xl group-hover:bg-primary/30 transition-all duration-500"></div>
-            <div>
-                <div class="flex items-center justify-between mb-6">
-                    <span class="bg-primary text-white text-[10px] font-black uppercase px-3 py-1 rounded-full border border-primary/20 tracking-wider">Current Plan</span>
-                    <span class="text-xs text-zinc-400 font-bold">Active Status</span>
-                </div>
-                <h3 class="text-3xl font-black text-white tracking-tight mb-2">{{ current_plan_details.name }}</h3>
-                <p class="text-zinc-400 text-sm font-medium leading-relaxed mb-6">{{ current_plan_details.limit_desc }}</p>
-            </div>
-            <div class="flex items-baseline gap-2 border-t border-white/5 pt-6">
-                <span class="text-4xl font-black text-white">{{ current_plan_details.price }}</span>
-                {% if current_plan_details.price != 'Free' and current_plan_details.price != 'Custom Pricing' %}
-                <span class="text-xs text-zinc-500 font-bold">/ month</span>
-                {% endif %}
-            </div>
-        </div>
-    </div>
+<section class="tt-card" aria-labelledby="plan-heading">
+  <p class="text-zinc-600">Your plan now</p>
+  <h2 id="plan-heading">{{ current_plan_details.name }}</h2>
+  <p class="mt-1 text-zinc-700">{{ current_plan_details.price }}</p>
+  <h3 class="mt-3">Plan Quotas</h3>
+  <p class="text-base! text-zinc-700">{{ current_plan_details.limit_desc }}</p>
+</section>
 
-    <!-- Tier Overview Checklist / Info -->
-    <div class="bento-card flex flex-col justify-between h-full">
-        <div>
-            <h3 class="text-lg font-bold text-zinc-900 mb-4">Plan Quotas</h3>
-            <ul class="space-y-3">
-                <li class="flex items-center gap-3 text-sm font-medium text-zinc-600">
-                    <span class="material-symbols-outlined text-emerald-500 text-[18px]">check_circle</span>
-                    Centralized Fee Ledger
-                </li>
-                <li class="flex items-center gap-3 text-sm font-medium text-zinc-600">
-                    <span class="material-symbols-outlined text-emerald-500 text-[18px]">check_circle</span>
-                    Multi-Teacher Timetable
-                </li>
-                <li class="flex items-center gap-3 text-sm font-medium text-zinc-600">
-                    <span class="material-symbols-outlined text-emerald-500 text-[18px]">check_circle</span>
-                    Aggregate Analytics
-                </li>
-                <li class="flex items-center gap-3 text-sm font-medium text-zinc-600">
-                    <span class="material-symbols-outlined text-emerald-500 text-[18px]">check_circle</span>
-                    Custom Student Caps
-                </li>
-            </ul>
-        </div>
-    </div>
-  </div>
-
-  <!-- ── Other Available Plans ────────────────────────────────────────── -->
-  <section class="motion-element opacity-0" data-delay="0.3">
-    <div class="flex items-center gap-3 mb-8 px-2">
-        <h2 class="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Upgrade Options</h2>
-        <div class="h-px bg-zinc-100 flex-1 ml-6"></div>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {% for plan_id, info in plans_info.items() %}
-        {% if plan_id != institute.subscription_plan %}
-        <div class="bento-card !p-6 flex flex-col justify-between hover:border-primary/20 transition-all">
-            <div>
-                <h3 class="text-base font-extrabold text-zinc-950 mb-2">{{ info.name }}</h3>
-                <p class="text-xs text-zinc-500 font-medium leading-relaxed mb-6">{{ info.limit_desc }}</p>
-            </div>
-            <div class="flex items-baseline justify-between border-t border-zinc-100 pt-4 mt-6">
-                <span class="text-lg font-black text-zinc-900">{{ info.price }}</span>
-                {% if plan_id == 'enterprise' or info.price == 'Custom Pricing' %}
-                <a href="mailto:hello@thetutortrack.com?subject=TutorTrack%20Enterprise%20Plan%20Inquiry"
-                    class="h-9 px-4 bg-zinc-900 hover:bg-zinc-800 text-white text-[9px] font-black uppercase tracking-widest rounded-lg transition-all inline-flex items-center justify-center no-underline active:scale-95">
-                    Contact Sales
-                </a>
-                {% else %}
-                <a href="{{ url_for('auth.app_pricing', plan=plan_id) }}"
-                    class="h-9 px-4 bg-zinc-900 hover:bg-zinc-800 text-white text-[9px] font-black uppercase tracking-widest rounded-lg transition-all inline-flex items-center justify-center no-underline active:scale-95">
-                    Select Plan
-                </a>
-                {% endif %}
-            </div>
-        </div>
-        {% endif %}
-        {% endfor %}
-    </div>
-  </section>
-
-</div>
-{% endblock %}
-
-{% block extra_scripts %}
-<script type="module" nonce="{{ csp_nonce() }}">
-import { animate } from "{{ url_for('static', filename='js/vendor/motion.js', v=asset_version) }}";
-
-document.addEventListener("DOMContentLoaded", () => {
-    const elements = document.querySelectorAll('.motion-element');
-    elements.forEach((el) => {
-        const delay = parseFloat(el.getAttribute('data-delay') || '0');
-        animate(
-            el,
-            { opacity: [0, 1], y: [20, 0] },
-            { duration: 0.6, delay: delay, easing: [0.22, 1, 0.36, 1] }
-        );
-    });
-});
-</script>
+<section class="mt-6" aria-labelledby="other-heading">
+  <h2 id="other-heading">Other plans</h2>
+  <ul class="tt-card py-1! mt-3 divide-y divide-zinc-200">
+    {% for plan_id, info in plans_info.items() if plan_id != institute.subscription_plan %}
+    <li class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="min-w-0">
+        <h3>{{ info.name }}</h3>
+        <p class="text-zinc-700">{{ info.limit_desc }}</p>
+        <p class="font-semibold">{{ info.price }}</p>
+      </div>
+      {% if plan_id == 'enterprise' or info.price == 'Custom Pricing' %}
+      <a href="mailto:hello@thetutortrack.com?subject=TutorTrack%20Enterprise%20Plan%20Inquiry" class="tt-btn tt-btn-plain shrink-0">Write to us</a>
+      {% else %}
+      <a href="{{ url_for('auth.app_pricing', plan=plan_id) }}" class="tt-btn tt-btn-plain shrink-0">Choose {{ info.name }}</a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
 {% endblock %}

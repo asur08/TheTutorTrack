@@ -1,60 +1,17 @@
-{# F4 partial: reusable premium empty-state card.
+{# Empty page: says what is missing and what to do next.
 
 Usage:
   {% with empty_title="No classes yet",
-          empty_body="Create your first class to start enrolling students.",
-          empty_action_url=url_for('create_class'),
-          empty_action_label="Create class",
-          empty_img="/static/images/empty_states/teacher.png" %}
+          empty_body="Create your first class to add students.",
+          empty_action_url=url_for('teacher.my_classes'),
+          empty_action_label="Create class" %}
     {% include "_partials/empty_state.html" %}
   {% endwith %}
 #}
-<div class="rounded-[2rem] border border-zinc-200 bg-white p-10 md:p-16 text-center shadow-sm relative overflow-hidden group motion-element opacity-0" data-delay="0.2">
-  <!-- Decorative background element -->
-  <div class="absolute -top-24 -right-24 w-64 h-64 bg-cta-light/50 rounded-full blur-3xl group-hover:bg-cta-light/50 transition-colors duration-700"></div>
-  
-  <div class="relative z-10">
-    {% if empty_img %}
-      <div class="mx-auto mb-10 w-48 h-48 md:w-64 md:h-64 flex items-center justify-center">
-        <img src="{{ empty_img }}" alt="{{ empty_title }}" class="w-full h-full object-contain drop-shadow-2xl animate-float" loading="lazy">
-
-      </div>
-    {% else %}
-      <div class="mx-auto mb-8 inline-flex h-20 w-20 items-center justify-center rounded-3xl bg-zinc-50 text-zinc-400 border border-zinc-100 shadow-inner" aria-hidden="true">
-        <span class="material-symbols-outlined text-[40px]">
-          {% if empty_icon == "plus" %}add_circle
-          {% elif empty_icon == "inbox" %}inventory_2
-          {% else %}drafts{% endif %}
-        </span>
-      </div>
-    {% endif %}
-
-    <h3 class="text-2xl md:text-3xl font-extrabold text-zinc-900 mb-3 tracking-tight">{{ empty_title }}</h3>
-    
-    {% if empty_body %}
-      <p class="mx-auto max-w-md text-base md:text-lg text-zinc-500 font-medium leading-relaxed mb-10">
-        {{ empty_body }}
-      </p>
-    {% endif %}
-
-    {% if empty_action_url and empty_action_label %}
-      <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-        <a href="{{ empty_action_url }}" {% if empty_action_id %}id="{{ empty_action_id }}"{% endif %}
-           class="inline-flex items-center gap-2 rounded-2xl bg-cta px-8 py-3.5 text-sm font-bold text-white shadow-xl shadow-cta-light hover:bg-cta-dark hover:shadow-cta-light active:scale-95 transition-all duration-200 group/btn">
-          <span>{{ empty_action_label }}</span>
-          <span class="material-symbols-outlined text-[18px] group-hover/btn:translate-x-1 transition-transform">arrow_forward</span>
-        </a>
-      </div>
-    {% endif %}
-  </div>
-</div>
-
-<style nonce="{{ csp_nonce() }}">
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
-  }
-  .animate-float {
-    animation: float 4s ease-in-out infinite;
-  }
-</style>
+<section class="tt-card max-w-xl">
+  <h2>{{ empty_title }}</h2>
+  {% if empty_body %}<p class="mt-1 text-base! text-zinc-700">{{ empty_body }}</p>{% endif %}
+  {% if empty_action_url and empty_action_label %}
+  <a href="{{ empty_action_url }}" {% if empty_action_id %}id="{{ empty_action_id }}"{% endif %} class="tt-btn tt-btn-main w-full mt-4">{{ empty_action_label }}</a>
+  {% endif %}
+</section>

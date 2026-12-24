@@ -13,6 +13,7 @@ returned as an empty list, leaving the Schedule modal dropdown blank.
 
 from __future__ import annotations
 
+import datetime
 import logging
 import os
 
@@ -65,6 +66,15 @@ def _is_teacher() -> bool:
     )
 
 
+def ist_text(when, fmt: str = "%d %b %Y, %I:%M %p") -> str:
+    """A stored UTC time as people in India read it, or '' when missing."""
+    if not when:
+        return ""
+    if when.tzinfo is not None:
+        when = when.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+    return (when + datetime.timedelta(hours=5, minutes=30)).strftime(fmt)
+
+
 def inject_globals() -> dict:
     from flask import current_app
     from app.helpers import pop_analytics_events
@@ -84,10 +94,18 @@ def inject_globals() -> dict:
         elif "instagram.com" in low and "instagram" not in social_links:
             social_links["instagram"] = url
 
+    from app.utils import ist_today, whatsapp_chat_link
+
+    today = ist_today()
     return {
+        # Dates in India, ready for <input type="date">.
+        "today_iso": today.isoformat(),
+        "tomorrow_iso": (today + datetime.timedelta(days=1)).isoformat(),
         "default_upi": os.environ.get(
             "DEFAULT_UPI_ID", "tutortrack.billing@okhdfcbank"
         ),
+        "whatsapp_chat_link": whatsapp_chat_link,
+        "ist_text": ist_text,
         "pop_analytics_events": pop_analytics_events,
         "social_same_as": social_same_as,
         "social_links": social_links,

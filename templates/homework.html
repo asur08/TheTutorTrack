@@ -1,311 +1,157 @@
 {% extends "base.html" %}
 
-{% block title %}Homework & Assignments — TutorTrack AI{% endblock %}
-{% block page_title %}Homework & Assignments{% endblock %}
+{% block title %}Homework — TutorTrack{% endblock %}
 
 {% block content %}
-<header class="mb-7 mt-2 flex items-center justify-between flex-wrap gap-4">
-  <div>
-    <h1 class="type-display text-2xl text-zinc-900">Homework &amp; Assignments</h1>
-    <p class="type-body-dense text-zinc-500 mt-1">Publish problem statements, study materials, and track student submissions.</p>
-  </div>
-  <button id="btn-assign-hw-open"
-    class="omar-cta-win text-xs font-bold cursor-pointer">
-    <span class="material-symbols-outlined text-[16px]">add_task</span>
-    Assign New Homework
-  </button>
+{% set has_batches = courses | selectattr('batches') | list %}
+<header class="flex items-center justify-between flex-wrap gap-3">
+  <h1>Homework</h1>
+  {% if has_batches %}<button type="button" id="btn-assign-hw-open" data-open-modal="assignHomeworkModal" class="tt-btn tt-btn-main w-full sm:w-auto">Give homework</button>{% endif %}
 </header>
 
-<!-- Homework List -->
 {% if all_homeworks %}
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+<ul class="mt-5 grid gap-3 lg:grid-cols-2 items-start">
   {% for hw in all_homeworks %}
-  <div class="omar-card p-5 flex flex-col relative overflow-hidden group">
-    <div class="flex items-start justify-between mb-3">
-      <div>
-        <h4 class="text-sm font-bold text-zinc-900 group-hover:text-forest transition-colors">{{ hw.title }}</h4>
-        <p class="type-label-micro text-zinc-400 mt-0.5">Topic: {{ hw.topic_name or 'General' }}</p>
+  <li class="tt-card">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 class="break-words">{{ hw.title }}</h2>
+        <p class="text-zinc-600">Class {{ hw.batch.course_class.grade_level }} {{ hw.batch.course_class.subject }}, {{ hw.batch.name }}</p>
       </div>
-      <div class="flex items-center gap-1">
-        <button type="button" class="w-8 h-8 rounded-lg hover:bg-forest-light text-forest flex items-center justify-center transition-colors js-open-extend-modal cursor-pointer"
-          data-hw-id="{{ hw.id }}" data-hw-title="{{ hw.title }}" data-hw-due="{{ hw.due_date.strftime('%Y-%m-%d') if hw.due_date else '' }}" title="Extend Due Date">
-          <span class="material-symbols-outlined text-[18px]">edit_calendar</span>
-        </button>
-        <form action="{{ url_for('teacher.delete_homework', hw_id=hw.id) }}" method="POST" class="inline js-delete-hw-form">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="w-8 h-8 rounded-lg hover:bg-rose-50 text-zinc-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer" title="Delete Homework">
-            <span class="material-symbols-outlined text-[18px]">delete</span>
-          </button>
-        </form>
-      </div>
+      {% if hw.due_date %}<span class="tt-chip shrink-0 {{ 'tt-chip-good' if hw.due_date.isoformat() >= today_iso }}">{{ 'Due' if hw.due_date.isoformat() >= today_iso else 'Was due' }} {{ hw.due_date.strftime('%d %b') }}</span>{% endif %}
     </div>
-
-    <div class="space-y-3 flex-1 mb-4">
-      <div class="bg-[#FAF9F5]/80 rounded-xl p-3 border border-stone-200/60">
-        <p class="type-label-micro text-zinc-400 mb-1">Problem Statement</p>
-        <p class="type-body-dense text-xs text-zinc-800 leading-relaxed">{{ hw.description or 'No details provided.' }}</p>
-      </div>
-      
-      <div class="grid grid-cols-2 gap-2 text-xs">
-        <div>
-          <span class="type-label-micro text-zinc-400 block">Due Date</span>
-          <span class="text-xs font-bold text-zinc-900">{{ hw.due_date.strftime('%d %b %Y') if hw.due_date else '—' }}</span>
-          {% if hw.is_extended %}
-          <span class="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200/60">
-            <span class="material-symbols-outlined text-[11px]">history_toggle_off</span> Extended
-          </span>
-          {% endif %}
-        </div>
-        <div>
-          <span class="type-label-micro text-zinc-400 block">Batch</span>
-          <span class="text-xs font-bold text-forest">{{ hw.batch.name }}</span>
-        </div>
-      </div>
-
-      {% if hw.resource_url %}
-      <div class="pt-2 border-t border-stone-200/50 flex items-center gap-2">
-        <span class="material-symbols-outlined text-[16px] text-forest">attachment</span>
-        <a href="{{ hw.resource_url }}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-forest hover:text-primary transition-colors truncate no-underline">
-          View Additional Material
-        </a>
-      </div>
-      {% endif %}
+    {% if hw.topic_name %}<p class="mt-2 font-semibold">{{ hw.topic_name }}</p>{% endif %}
+    {% if hw.description %}<p class="mt-1 text-base! text-zinc-700 whitespace-pre-line break-words">{{ hw.description }}</p>{% endif %}
+    {% if hw.is_extended %}<p class="mt-1 text-zinc-600">Last date was moved{% if hw.original_due_date %} from {{ hw.original_due_date.strftime('%d %b') }}{% endif %}.</p>{% endif %}
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <a href="{{ url_for('teacher.view_course', course_id=hw.batch.course_class_id, batch_id=hw.batch_id) }}#homework" class="tt-btn tt-btn-plain">Who did it</a>
+      <button type="button" class="js-open-extend-modal tt-btn tt-btn-plain" data-hw-id="{{ hw.id }}" data-hw-title="{{ hw.title }}" data-hw-due="{{ hw.due_date.isoformat() if hw.due_date else '' }}">Change date</button>
+      {% if hw.resource_url %}<a href="{{ hw.resource_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center min-h-11 px-2 font-semibold text-forest">Open file</a>{% endif %}
+      <form action="{{ url_for('teacher.delete_homework', hw_id=hw.id) }}" method="POST" class="js-delete-hw-form ml-auto" data-confirm="Delete this homework?" data-confirm-text="{{ hw.title }}" data-confirm-ok="Delete">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" title="Delete" aria-label="Delete {{ hw.title }}" class="w-11 h-11 rounded-xl flex items-center justify-center text-zinc-600 hover:bg-red-50 hover:text-red-700 cursor-pointer"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">delete</span></button>
+      </form>
     </div>
-  </div>
+  </li>
   {% endfor %}
-</div>
+</ul>
+{% elif has_batches %}
+<p class="tt-card mt-5 max-w-xl text-base! text-zinc-700">No homework yet. Parents and students see it here as soon as you give it.</p>
 {% else %}
-<div class="omar-card p-12 text-center text-zinc-500 max-w-md mx-auto">
-  <div class="w-16 h-16 rounded-2xl bg-forest-light text-forest border border-forest/15 flex items-center justify-center mx-auto mb-3">
-    <span class="material-symbols-outlined text-[32px]">assignment</span>
-  </div>
-  <p class="type-display text-base text-zinc-800">No homework created yet</p>
-  <p class="type-body-dense text-xs text-zinc-400 mt-1">Assign homework for your batches to track student practice velocity.</p>
-</div>
+<section class="tt-card mt-5 max-w-xl">
+  <h2>First create a class</h2>
+  <p class="mt-1 text-base! text-zinc-700">Homework goes to a batch, so you need a class with at least one batch.</p>
+  <a href="{{ url_for('teacher.my_classes') }}" class="tt-btn tt-btn-main w-full mt-4">Go to Classes</a>
+</section>
 {% endif %}
+{% endblock %}
 
-<!-- Assign Homework Modal -->
-<div id="assignHomeworkModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 command-palette-backdrop">
-  <div class="omar-card p-6 sm:p-7 w-full max-w-md shadow-2xl border border-forest/20 relative overflow-y-auto max-h-[90vh]">
-    <div class="flex items-center justify-between mb-5">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-forest-light text-forest border border-forest/15 flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[20px]">assignment</span>
-        </div>
-        <div>
-          <h3 class="type-display text-lg sm:text-xl text-zinc-900">Assign Homework</h3>
-          <p class="type-body-dense text-xs text-zinc-400 mt-0.5">Publish exercises and study materials for your batch</p>
-        </div>
-      </div>
-      <button id="btn-close-hw-modal" type="button"
-        class="w-8 h-8 rounded-lg hover:bg-stone-100 flex items-center justify-center transition-colors text-zinc-400 hover:text-zinc-700 cursor-pointer">
-        <span class="material-symbols-outlined text-[18px]">close</span>
-      </button>
+{% block after_main %}
+<div id="assignHomeworkModal" class="tt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="hw-modal-title">
+  <div class="tt-modal-panel">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="hw-modal-title">Give homework</h2>
+      <button type="button" id="btn-close-hw-modal" data-close-modal aria-label="Close" class="-mr-2 -mt-2 w-11 h-11 rounded-xl flex items-center justify-center hover:bg-washi cursor-pointer"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
     </div>
-    
-    <form id="form-assign-homework" action="{{ url_for('teacher_content.homework_and_assignments') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+    <form id="form-assign-homework" action="{{ url_for('teacher_content.homework_and_assignments') }}" method="POST" enctype="multipart/form-data" class="mt-3 space-y-4">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      
       <div>
-        <label class="type-label-micro text-zinc-500 block mb-1.5">Select Batch</label>
-        <select id="batch_id" name="batch_id" required
-          class="w-full h-11 px-3.5 rounded-xl border border-stone-200 focus:border-forest focus:ring-4 focus:ring-forest/10 outline-none bg-white text-xs font-bold text-zinc-900 appearance-none cursor-pointer">
-          <option value="">Choose a Batch</option>
-          {% for course in courses %}
-            {% if course.batches %}
-              {% for b in course.batches %}
-                <option value="{{ b.id }}" data-course-id="{{ course.id }}">{{ b.name }} (Class {{ course.grade_level }} · {{ course.subject }})</option>
-              {% endfor %}
-            {% endif %}
-          {% endfor %}
+        <label for="batch_id" class="tt-label">Batch</label>
+        <select id="batch_id" name="batch_id" required class="tt-field">
+          <option value="">Choose a batch</option>
+          {% for course in courses %}{% for b in course.batches %}
+          <option value="{{ b.id }}" data-course-id="{{ course.id }}">Class {{ course.grade_level }} {{ course.subject }}, {{ b.name }}</option>
+          {% endfor %}{% endfor %}
         </select>
       </div>
-
       <div>
-        <label class="type-label-micro text-zinc-500 block mb-1.5">Homework Title</label>
-        <input type="text" name="title" placeholder="e.g. Quadratic Equations Practice" required
-          class="w-full h-11 px-3.5 rounded-xl border border-stone-200 focus:border-forest focus:ring-4 focus:ring-forest/10 outline-none bg-white text-xs font-bold text-zinc-900" />
+        <label for="hw-title" class="tt-label">Homework</label>
+        <input id="hw-title" type="text" name="title" placeholder="Exercise 4.2, questions 1 to 10" required class="tt-field">
       </div>
-
       <div>
-        <label class="type-label-micro text-zinc-500 block mb-1.5">Curriculum Topic</label>
-        <input list="topic_list" id="topic_name" name="topic_name" placeholder="Choose or type a topic" required
-          class="w-full h-11 px-3.5 rounded-xl border border-stone-200 focus:border-forest focus:ring-4 focus:ring-forest/10 outline-none bg-white text-xs text-zinc-900" />
-        <datalist id="topic_list">
-          {% for course in courses %}
-            {% if course.topics %}
-              {% for t in course.topics %}
-                <option value="{{ t.name }}" data-course-id="{{ course.id }}">{{ t.name }}</option>
-              {% endfor %}
-            {% endif %}
-          {% endfor %}
-        </datalist>
+        <label for="hw-due" class="tt-label">Last date</label>
+        <input id="hw-due" type="date" name="due_date" value="{{ tomorrow_iso }}" required class="tt-field">
       </div>
-
       <div>
-        <label class="type-label-micro text-zinc-500 block mb-1.5">Problem Statement &amp; Instructions</label>
-        <textarea name="description" rows="3" placeholder="Enter problem instructions or prompt..." required
-          class="w-full p-3 rounded-xl border border-stone-200 focus:border-forest focus:ring-4 focus:ring-forest/10 outline-none bg-white text-xs text-zinc-800 resize-none"></textarea>
+        <label for="topic_name" class="tt-label">Chapter (optional)</label>
+        <input list="topic_list" id="topic_name" name="topic_name" placeholder="Choose or type" class="tt-field">
+        <datalist id="topic_list"></datalist>
       </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="type-label-micro text-zinc-500 block mb-1.5">Submission Date</label>
-          <input type="date" name="due_date" required
-            class="w-full h-11 px-3.5 rounded-xl border border-stone-200 focus:border-forest focus:ring-4 focus:ring-forest/10 outline-none bg-white text-xs font-mono font-bold text-zinc-900" />
-        </div>
-        <div>
-          <label class="type-label-micro text-zinc-500 block mb-1.5">Material (Optional)</label>
-          <input type="file" name="additional_material" accept="image/*,.pdf"
-            class="w-full text-[11px] text-zinc-500 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-forest-light file:text-forest hover:file:bg-forest hover:file:text-white file:cursor-pointer mt-1" />
-        </div>
+      <div>
+        <label for="hw-description" class="tt-label">Instructions (optional)</label>
+        <textarea id="hw-description" name="description" rows="3" class="tt-field"></textarea>
       </div>
-
-      <button type="submit"
-        class="omar-cta-win w-full h-11 text-xs font-bold cursor-pointer mt-2">
-        <span class="material-symbols-outlined text-[16px]">send</span>
-        <span>Publish Assignment &amp; Notify Students</span>
-      </button>
-      <p class="text-center text-[10px] text-zinc-400 mt-1">Homework records are synchronized to student portals instantly.</p>
+      <div>
+        <label for="hw-file" class="tt-label">Photo or PDF, up to 5 MB (optional)</label>
+        <input id="hw-file" type="file" name="additional_material" accept="image/*,.pdf" class="tt-field text-sm!">
+        <p id="hw-file-error" role="alert" hidden class="mt-1 font-semibold text-red-700">This file is bigger than 5 MB. Choose a smaller one.</p>
+      </div>
+      <button type="submit" class="tt-btn tt-btn-main w-full">Give homework</button>
     </form>
   </div>
 </div>
 
-<!-- Extend Homework Modal -->
-<div id="extendHomeworkModal" class="fixed inset-0 bg-zinc-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-  <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-zinc-100 motion-element">
-    <div class="flex items-center justify-between mb-4 pb-3 border-b border-zinc-100">
-      <div>
-        <h3 class="text-lg font-bold text-zinc-900">Extend Due Date</h3>
-        <p id="extend-hw-title" class="text-xs text-zinc-500 truncate max-w-[280px]">Assignment</p>
-      </div>
-      <button id="btn-close-extend-modal" type="button"
-        class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
-        <span class="material-symbols-outlined text-zinc-400">close</span>
-      </button>
-    </div>
-
-    <form id="form-extend-homework" method="POST" action="" class="space-y-4">
+<div id="extendHomeworkModal" class="tt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="extend-modal-title">
+  <div class="tt-modal-panel">
+    <h2 id="extend-modal-title">Change the last date</h2>
+    <p id="extend-hw-title" class="mt-1 text-base! text-zinc-600 break-words"></p>
+    <form id="form-extend-homework" method="POST" action="" class="mt-3 space-y-4">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
       <div>
-        <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">New Due Date</label>
-        <input type="date" id="extend-due-date" name="due_date" required
-          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-semibold" />
+        <label for="extend-due-date" class="tt-label">New last date</label>
+        <input type="date" id="extend-due-date" name="due_date" required class="tt-field">
       </div>
-
-      <div class="p-3 bg-zinc-50 rounded-xl border border-zinc-200">
-        <label class="flex items-start gap-3 cursor-pointer">
-          <input type="checkbox" name="notify_whatsapp" value="on" checked
-            class="mt-0.5 rounded border-zinc-300 text-primary focus:ring-primary h-4 w-4" />
-          <div>
-            <span class="text-xs font-bold text-zinc-900 block">Notify via WhatsApp</span>
-            <span class="text-[11px] text-zinc-500 block leading-tight">Send an immediate WhatsApp update to students and parents about the new deadline.</span>
-          </div>
-        </label>
-      </div>
-
-      <div class="flex items-center justify-end gap-3 pt-2">
-        <button type="button" id="btn-cancel-extend"
-          class="px-4 py-2.5 rounded-xl border border-zinc-200 text-zinc-600 text-xs font-bold hover:bg-zinc-50 transition-colors">
-          Cancel
-        </button>
-        <button type="submit"
-          class="px-5 py-2.5 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-xl shadow-md shadow-primary/20 transition-all active:scale-[0.98]">
-          Save Extension
-        </button>
+      <label class="flex items-start gap-3 min-h-11 cursor-pointer">
+        <input type="checkbox" name="notify_whatsapp" value="on" checked class="mt-0.5 w-5 h-5 shrink-0 accent-forest">
+        <span>Tell parents on WhatsApp <span class="block text-sm text-zinc-600">Works on plans with WhatsApp messages.</span></span>
+      </label>
+      <div class="flex gap-2">
+        <button type="button" id="btn-cancel-extend" data-close-modal class="tt-btn tt-btn-plain flex-1">Cancel</button>
+        <button type="submit" class="tt-btn tt-btn-main flex-1">Save</button>
       </div>
     </form>
   </div>
 </div>
-
 {% endblock %}
 
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
-  var btnOpenHw = document.getElementById('btn-assign-hw-open');
-  if (btnOpenHw) btnOpenHw.addEventListener('click', function() {
-    document.getElementById('assignHomeworkModal').classList.remove('hidden');
+(function () {
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.js-open-extend-modal');
+    if (!btn) return;
+    document.getElementById('extend-hw-title').textContent = btn.dataset.hwTitle;
+    document.getElementById('extend-due-date').value = btn.dataset.hwDue;
+    document.getElementById('form-extend-homework').action = '/homework/' + btn.dataset.hwId + '/extend';
+    document.getElementById('extendHomeworkModal').classList.remove('hidden');
   });
-  var btnCloseHw = document.getElementById('btn-close-hw-modal');
-  if (btnCloseHw) btnCloseHw.addEventListener('click', function() {
-    document.getElementById('assignHomeworkModal').classList.add('hidden');
-  });
 
-  // Extend Modal Logic
-  var extendModal = document.getElementById('extendHomeworkModal');
-  var extendForm = document.getElementById('form-extend-homework');
-  var extendTitle = document.getElementById('extend-hw-title');
-  var extendDueDateInput = document.getElementById('extend-due-date');
-  var btnCloseExtend = document.getElementById('btn-close-extend-modal');
-  var btnCancelExtend = document.getElementById('btn-cancel-extend');
-
-  function closeExtendModal() {
-    if (extendModal) extendModal.classList.add('hidden');
-  }
-
-  if (btnCloseExtend) btnCloseExtend.addEventListener('click', closeExtendModal);
-  if (btnCancelExtend) btnCancelExtend.addEventListener('click', closeExtendModal);
-
-  document.querySelectorAll('.js-open-extend-modal').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      var hwId = this.getAttribute('data-hw-id');
-      var hwTitle = this.getAttribute('data-hw-title');
-      var hwDue = this.getAttribute('data-hw-due');
-
-      if (extendTitle) extendTitle.textContent = hwTitle;
-      if (extendDueDateInput) extendDueDateInput.value = hwDue || '';
-      if (extendForm) extendForm.action = '/homework/' + hwId + '/extend';
-      if (extendModal) extendModal.classList.remove('hidden');
-    });
-  });
-  var batchSelect = document.getElementById('batch_id');
-  if (batchSelect) batchSelect.addEventListener('change', function() { updateTopics(this); });
-  document.querySelectorAll('.js-delete-hw-form').forEach(function(form) {
-    form.addEventListener('submit', function(e) {
-      if (!confirm('Are you sure you want to delete this homework?')) e.preventDefault();
+  // Only the chapters of the chosen class are suggested.
+  var topics = {};
+  {% for course in courses if course.topics %}topics[{{ course.id }}] = {{ course.topics | map(attribute='name') | list | tojson }};
+  {% endfor %}
+  var batch = document.getElementById('batch_id');
+  batch.addEventListener('change', function () {
+    var opt = batch.selectedOptions[0];
+    var list = document.getElementById('topic_list');
+    list.innerHTML = '';
+    (topics[opt && opt.dataset.courseId] || []).forEach(function (name) {
+      var o = document.createElement('option');
+      o.value = name;
+      list.appendChild(o);
     });
   });
 
-  function validateHomeworkForm(e) {
-    var form = e.target;
-    const fileInput = form.querySelector('input[name="additional_material"]');
-    if (fileInput && fileInput.files.length > 0) {
-      const file = fileInput.files[0];
-      if (file.size > 5 * 1024 * 1024) {
-        e.preventDefault();
-        alert("File size must not exceed 5MB.");
-      }
-    }
+  var file = document.getElementById('hw-file');
+  function tooBig() {
+    var big = file.files.length > 0 && file.files[0].size > 5 * 1024 * 1024;
+    document.getElementById('hw-file-error').hidden = !big;
+    return big;
   }
-
-  var hwForm = document.getElementById('form-assign-homework');
-  if (hwForm) {
-    hwForm.addEventListener('submit', function(e) {
-      validateHomeworkForm(e);
-      if (!e.defaultPrevented && window.TutorTrackWin) {
-        window.TutorTrackWin.playWinSound('win');
-        window.TutorTrackWin.triggerWinConfetti();
-      }
-    });
-  }
-
-  function updateTopics(selectEl) {
-    const opt = selectEl.options[selectEl.selectedIndex];
-    const courseId = opt ? opt.getAttribute('data-course-id') : null;
-    if (!courseId) return;
-
-    // Optional dynamic topic filtering
-    const datalist = document.getElementById('topic_list');
-    const topics = datalist.querySelectorAll('option');
-    topics.forEach(topOpt => {
-      const topCourseId = topOpt.getAttribute('data-course-id');
-      if (topCourseId === courseId || !topCourseId) {
-        topOpt.style.display = '';
-      } else {
-        topOpt.style.display = 'none';
-      }
-    });
-  }
+  file.addEventListener('change', tooBig);
+  document.getElementById('form-assign-homework').addEventListener('submit', function (e) {
+    if (tooBig()) { e.preventDefault(); file.focus(); }
+  });
+})();
 </script>
 {% endblock %}

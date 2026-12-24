@@ -1,287 +1,99 @@
 {% extends "base.html" %}
 
-{% block title %}My Classes — TutorTrack AI{% endblock %}
-{% block page_title %}My Classes{% endblock %}
+{% block title %}My Classes — TutorTrack{% endblock %}
 
 {% block content %}
-<header class="mb-7 mt-2 flex items-center justify-between flex-wrap gap-4">
-  <div>
-    <h1 class="type-display text-2xl text-zinc-900">My Classes</h1>
-    <p class="type-body-dense text-zinc-500 mt-1">Manage curriculum cohorts, student limits, and attendance velocity.</p>
+<header class="flex items-center justify-between flex-wrap gap-3">
+  <h1>My Classes</h1>
+  {% if unique_classes %}
+  <div class="flex gap-2 w-full sm:w-auto">
+    <button type="button" id="btn-schedule-class-quick" data-open-modal="scheduleClassModal" class="tt-btn tt-btn-plain flex-1 whitespace-nowrap">Set timings</button>
+    <button type="button" id="btn-create-class-header" data-open-modal="createClassModal" class="tt-btn tt-btn-main flex-1 whitespace-nowrap">New class</button>
   </div>
-  <button id="btn-create-class-header"
-    class="omar-cta-win text-xs font-bold">
-    <span class="material-symbols-outlined text-[16px]">add_circle</span>
-    + New Class
-  </button>
+  {% endif %}
 </header>
 
-<!-- Quick Actions Command Center -->
-<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10 motion-element opacity-0" data-delay="0.1">
-  <button id="btn-create-class-quick"
-    class="omar-card flex items-center gap-4 p-5 group text-left cursor-pointer">
-    <div class="w-12 h-12 rounded-xl bg-[#EBF6F2] text-[#015D47] flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-[#015D47]/20">
-      <span class="material-symbols-outlined text-[22px]">add_task</span>
-    </div>
-    <div class="text-left">
-      <p class="text-sm font-bold text-zinc-900 group-hover:text-forest transition-colors">New Class</p>
-      <p class="type-body-dense text-[11px] text-zinc-400">Add a subject group</p>
-    </div>
-  </button>
-
-  <button id="btn-schedule-class-quick"
-    class="omar-card flex items-center gap-4 p-5 group text-left cursor-pointer">
-    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-amber-200">
-      <span class="material-symbols-outlined text-[22px]">calendar_add_on</span>
-    </div>
-    <div class="text-left">
-      <p class="text-sm font-bold text-zinc-900 group-hover:text-amber-700 transition-colors">Schedule Class</p>
-      <p class="type-body-dense text-[11px] text-zinc-400">Set weekly timings</p>
-    </div>
-  </button>
-
-  <a href="{{ url_for('teacher_api.teacher_ledger') }}"
-    class="omar-card flex items-center gap-4 p-5 group text-left no-underline">
-    <div class="w-12 h-12 rounded-xl bg-[#EBF6F2] text-[#015D47] flex items-center justify-center group-hover:scale-105 transition-transform shrink-0 border border-[#015D47]/20">
-      <span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
-    </div>
-    <div class="text-left">
-      <p class="text-sm font-bold text-zinc-900 group-hover:text-forest transition-colors">Fees Tracker</p>
-      <p class="type-body-dense text-[11px] text-zinc-400">Check payments</p>
-    </div>
-  </a>
-</div>
-
 {% if unique_classes %}
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-  {% for class_item in unique_classes %}
-  {% set progress = class_item.syllabus_pct %}
-  
-  <div class="omar-card p-6 flex flex-col transition-all duration-300 motion-element opacity-0" data-delay="{{ 0.2 + (loop.index0 * 0.05) }}" id="class-card-{{ class_item.grade_level }}">
-
-    <!-- Header -->
-    <div class="flex items-start justify-between mb-5">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-[#EBF6F2] border border-[#015D47]/20 flex items-center justify-center text-[#015D47] font-black text-base shrink-0">
-          C{{ class_item.grade_level }}
-        </div>
-        <div>
-          <h4 class="type-display text-zinc-900 text-base">Class {{ class_item.grade_level }}</h4>
-          <p class="type-body-dense text-xs text-zinc-400">{{ class_item.courses|map(attribute='subject')|join(', ') }}</p>
-        </div>
+<div class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-start">
+  {% for item in unique_classes %}
+  {% set grade = item.grade_level %}
+  <section class="tt-card" id="class-card-{{ grade }}" aria-labelledby="class-name-{{ grade }}">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 id="class-name-{{ grade }}">Class {{ grade }}</h2>
+        <p class="text-base! text-zinc-600">{{ item.courses | map(attribute='subject') | join(', ') }}</p>
       </div>
-    </div>
-
-    <!-- 4-stat KPI grid -->
-    <div class="grid grid-cols-2 gap-3 mb-5">
-      <div class="p-3 bg-[#FAF9F5] rounded-xl border border-stone-200 flex flex-col items-center justify-center group/kpi hover:bg-white hover:border-[#015D47]/30 transition-all">
-        <p class="type-metric text-zinc-900 group-hover/kpi:text-forest transition-colors">{{ class_item.student_count }}</p>
-        <p class="type-label-micro text-zinc-400 mt-1">Students</p>
-      </div>
-      <div class="p-3 bg-[#FAF9F5] rounded-xl border border-stone-200 flex flex-col items-center justify-center group/kpi hover:bg-white hover:border-primary/30 transition-all">
-        <p class="type-metric text-primary">{{ class_item.syllabus_pct }}%</p>
-        <p class="type-label-micro text-zinc-400 mt-1">Syllabus</p>
-      </div>
-    </div>
-
-    <!-- Syllabus progress bar -->
-    <div class="mb-5">
-      <div class="flex justify-between items-end mb-1.5">
-        <span class="type-label-micro text-zinc-400">Syllabus GPS</span>
-        <span class="text-xs font-black text-zinc-900 tabular-nums">{{ progress }}%</span>
-      </div>
-      <div class="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
-        <div class="h-full rounded-full transition-all duration-1000 bg-gradient-to-r from-forest to-primary"
-             style="width: {{ progress or 0 }}%"></div>
-      </div>
-    </div>
-
-    <!-- Actions -->
-    <div class="flex gap-2">
-      <button type="button"
-         class="flex-1 h-10 bg-[#015D47] hover:bg-[#004232] text-white text-xs font-bold rounded-xl flex items-center justify-center transition-all shadow-md shadow-[#015D47]/20 active:scale-95 js-open-class-btn"
-         data-grade="{{ class_item.grade_level }}">
-        Open Class
-      </button>
-      <form action="{{ url_for('teacher.delete_class', class_id=class_item.primary_course_id) }}" method="POST" class="inline js-delete-class-form">
+      <form action="{{ url_for('teacher.delete_class', class_id=item.primary_course_id) }}" method="POST" class="js-delete-class-form -mt-1 -mr-2"
+            data-confirm="Delete Class {{ grade }} {{ item.courses[0].subject }}?" data-confirm-text="Its batches, attendance, marks and homework go too. This cannot be undone." data-confirm-ok="Delete class">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="h-10 w-10 bg-white hover:bg-rose-50 text-zinc-400 hover:text-rose-600 border border-stone-200 hover:border-rose-200 rounded-xl flex items-center justify-center transition-all active:scale-95" title="Delete class">
-          <span class="material-symbols-outlined text-[18px]">delete</span>
-        </button>
+        <button type="submit" title="Delete class" aria-label="Delete Class {{ grade }}" class="w-11 h-11 rounded-xl flex items-center justify-center text-zinc-600 hover:bg-red-50 hover:text-red-700 cursor-pointer"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">delete</span></button>
       </form>
     </div>
+    <p class="mt-2 text-zinc-700">{{ item.student_count }} student{{ '' if item.student_count == 1 else 's' }}, {{ item.syllabus_pct }}% of the syllabus covered</p>
 
-    <!-- Batches Drawer (Accordion) -->
-    <div id="batches-drawer-{{ class_item.grade_level }}" class="hidden mt-6 pt-6 border-t border-zinc-100 animate-in slide-in-from-top duration-200">
-      <h5 class="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-3">Batches</h5>
-      {% if class_item.batches %}
-      <div class="grid grid-cols-1 gap-2 mb-4">
-        {% for batch in class_item.batches %}
-        <a href="{{ url_for('teacher.view_course', course_id=batch.course_class_id) }}?batch_id={{ batch.id }}"
-           class="flex items-center justify-between p-3.5 bg-zinc-50 hover:bg-primary/5 border border-stone-200 hover:border-primary/30 rounded-xl transition-all group js-batch-item-link"
-           id="batch-link-{{ batch.id }}">
-          <div class="flex items-center gap-2.5">
-            <span class="material-symbols-outlined text-zinc-400 group-hover:text-primary transition-colors">layers</span>
-            <span class="text-sm font-bold text-zinc-800 group-hover:text-primary transition-colors">{{ batch.name }}</span>
-          </div>
-          <span class="text-[11px] font-bold text-zinc-500 bg-white border border-stone-200 px-2.5 py-1 rounded-full group-hover:border-primary/20 transition-all">
-            {{ batch.students|length }} students
-          </span>
-        </a>
-        {% endfor %}
-      </div>
+    <div id="batches-drawer-{{ grade }}" class="mt-3">
+      {% for batch in item.batches %}
+      <a href="{{ url_for('teacher.view_course', course_id=batch.course_class_id) }}?batch_id={{ batch.id }}" id="batch-link-{{ batch.id }}"
+         class="js-batch-item-link flex items-center gap-3 min-h-14 px-3 py-2 mb-2 rounded-xl border border-zinc-200 text-sumi no-underline hover:bg-washi">
+        <span class="flex-1 min-w-0">
+          <span class="block text-base font-semibold">{{ batch.name }}</span>
+          <span class="block text-sm text-zinc-600">{{ batch.students | length }} student{{ '' if batch.students | length == 1 else 's' }}</span>
+        </span>
+        <span class="material-symbols-outlined text-zinc-600" aria-hidden="true">chevron_right</span>
+      </a>
       {% else %}
-      <p class="text-xs text-zinc-400 italic mb-4">No batches created for this class yet.</p>
-      {% endif %}
-      
-      <!-- Create Batch Trigger -->
-      <button type="button" class="w-full py-2.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 js-toggle-create-batch" data-grade="{{ class_item.grade_level }}">
-        <span class="material-symbols-outlined text-sm">add</span>
-        Create New Batch
-      </button>
-      
-      <!-- Create Batch Form -->
-      <form id="create-batch-form-{{ class_item.grade_level }}" action="{{ url_for('teacher.create_batch', course_id=class_item.primary_course_id) }}" method="POST" class="hidden mt-3 p-4 bg-zinc-50 border border-zinc-200/60 rounded-xl space-y-3 animate-in slide-in-from-top-1 duration-150">
+      <p class="mb-2 text-zinc-700">No batches yet. Create one to add students.</p>
+      {% endfor %}
+
+      <button type="button" class="js-toggle-create-batch tt-btn tt-btn-plain w-full" data-grade="{{ grade }}" aria-expanded="false" aria-controls="create-batch-form-{{ grade }}">Create new batch</button>
+      <form id="create-batch-form-{{ grade }}" action="{{ url_for('teacher.create_batch', course_id=item.primary_course_id) }}" method="POST" class="hidden mt-2">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="grade_level" value="{{ class_item.grade_level }}">
-        <div>
-          <label class="block text-[9px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Batch Name</label>
-          <input type="text" name="batch_name" placeholder="e.g. Batch A" required
-                 class="w-full h-10 px-3 border border-zinc-200 rounded-lg text-sm bg-white focus:outline-none focus:border-primary">
-        </div>
-        <div class="flex gap-2">
-          <button type="button" class="flex-1 h-9 bg-white border border-zinc-200 text-zinc-600 text-xs font-bold rounded-lg hover:bg-zinc-50 transition-all js-cancel-create-batch" data-grade="{{ class_item.grade_level }}">
-            Cancel
-          </button>
-          <button type="submit" class="flex-1 h-9 bg-[#FD550A] hover:bg-[#D64300] text-white text-xs font-bold rounded-lg transition-all shadow-sm">
-            Create
-          </button>
+        <input type="hidden" name="grade_level" value="{{ grade }}">
+        <label for="batch-name-{{ grade }}" class="tt-label">Batch name</label>
+        <input id="batch-name-{{ grade }}" type="text" name="batch_name" placeholder="Morning batch" required class="tt-field">
+        <div class="mt-3 flex gap-2">
+          <button type="button" class="js-cancel-create-batch tt-btn tt-btn-plain flex-1" data-grade="{{ grade }}">Cancel</button>
+          <button type="submit" class="tt-btn tt-btn-forest flex-1">Create</button>
         </div>
       </form>
     </div>
-
-  </div>
+  </section>
   {% endfor %}
 </div>
 {% else %}
-  {% with empty_title="Ready to start teaching?",
-          empty_body="Create your first class to get started with TutorTrack's AI-powered management system.",
-          empty_action_url="#",
-          empty_action_id="btn-empty-create-class",
-          empty_action_label="Create Your First Class",
-          empty_img="/static/images/empty_states/teacher.png" %}
-    {% include "_partials/empty_state.html" %}
-  {% endwith %}
+<section class="tt-card mt-5 max-w-xl">
+  <h2>Create your first class</h2>
+  <p class="mt-1 text-base! text-zinc-700">Choose the class and subject you teach. Then add your students and mark attendance.</p>
+  <button type="button" id="btn-empty-create-class" data-open-modal="createClassModal" class="tt-btn tt-btn-main w-full mt-4">Create class</button>
+</section>
 {% endif %}
-
-{% endblock %}
-
-{% block after_main %}
-<!-- Modal is now global in base.html -->
 {% endblock %}
 
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
-document.addEventListener('DOMContentLoaded', function() {
-  // Progress bars
-  document.querySelectorAll('.js-progress-bar').forEach(el => {
-    const pct = el.dataset.pct;
-    if (pct) {
-      setTimeout(() => { el.style.width = pct + '%'; }, 100);
-    }
-  });
-
-  // Create Class modal triggers
-  var btnCreateHeader = document.getElementById('btn-create-class-header');
-  if (btnCreateHeader) btnCreateHeader.addEventListener('click', function() {
-    document.getElementById('createClassModal').classList.remove('hidden');
-  });
-  var btnCreateQuick = document.getElementById('btn-create-class-quick');
-  if (btnCreateQuick) btnCreateQuick.addEventListener('click', function() {
-    document.getElementById('createClassModal').classList.remove('hidden');
-  });
-
-  // Schedule Class modal trigger
-  var btnScheduleQuick = document.getElementById('btn-schedule-class-quick');
-  if (btnScheduleQuick) btnScheduleQuick.addEventListener('click', function() {
-    var modal = document.getElementById('scheduleClassModal');
-    if (modal) modal.classList.remove('hidden');
-  });
-
-  // Delete class confirm
-  document.querySelectorAll('.js-delete-class-form').forEach(function(form) {
-    form.addEventListener('submit', function(e) {
-      if (!confirm('Are you sure you want to delete this class?')) e.preventDefault();
-    });
-  });
-
-  // Accordion drawer toggle for unique class cards
-  document.querySelectorAll('.js-open-class-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-      const grade = this.dataset.grade;
-      const drawer = document.getElementById('batches-drawer-' + grade);
-      if (drawer) {
-        drawer.classList.toggle('hidden');
-      }
-    });
-  });
-
-  // Toggle inline create batch form
-  document.querySelectorAll('.js-toggle-create-batch').forEach(btn => {
-    btn.addEventListener('click', function() {
-      const grade = this.dataset.grade;
-      const form = document.getElementById('create-batch-form-' + grade);
-      if (form) {
-        form.classList.remove('hidden');
-        this.classList.add('hidden');
-      }
-    });
-  });
-
-  // Cancel inline create batch form
-  document.querySelectorAll('.js-cancel-create-batch').forEach(btn => {
-    btn.addEventListener('click', function() {
-      const grade = this.dataset.grade;
-      const form = document.getElementById('create-batch-form-' + grade);
-      const trigger = document.querySelector(`.js-toggle-create-batch[data-grade="${grade}"]`);
-      if (form) {
-        form.classList.add('hidden');
-        if (trigger) trigger.classList.remove('hidden');
-      }
-    });
-  });
-
-  // Auto-expand and focus batch creation form if requested via query param
-  const urlParams = new URLSearchParams(window.location.search);
-  const expandGrade = urlParams.get('create_batch_for_grade');
-  if (expandGrade) {
-    const drawer = document.getElementById('batches-drawer-' + expandGrade);
-    const trigger = document.querySelector(`.js-toggle-create-batch[data-grade="${expandGrade}"]`);
-    const form = document.getElementById('create-batch-form-' + expandGrade);
-    
-    if (drawer) drawer.classList.remove('hidden');
-    if (trigger) trigger.classList.add('hidden');
-    if (form) {
-      form.classList.remove('hidden');
-      // Scroll to the card
-      const card = document.getElementById('class-card-' + expandGrade);
-      if (card) {
-        setTimeout(() => {
-          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 300);
-      }
-      // Focus on input
-      const input = form.querySelector('input[name="batch_name"]');
-      if (input) setTimeout(() => input.focus(), 600);
-    }
+(function () {
+  function setBatchForm(grade, open) {
+    var form = document.getElementById('create-batch-form-' + grade);
+    var trigger = document.querySelector('.js-toggle-create-batch[data-grade="' + grade + '"]');
+    if (!form || !trigger) return;
+    form.classList.toggle('hidden', !open);
+    trigger.classList.toggle('hidden', open);
+    trigger.setAttribute('aria-expanded', String(open));
+    if (open) form.elements.batch_name.focus(); else trigger.focus();
   }
-
-  // Empty state CTA
-  var btnEmptyCreate = document.getElementById('btn-empty-create-class');
-  if (btnEmptyCreate) btnEmptyCreate.addEventListener('click', function(e) {
-    e.preventDefault();
-    document.getElementById('createClassModal').classList.remove('hidden');
+  document.addEventListener('click', function (e) {
+    var open = e.target.closest('.js-toggle-create-batch');
+    if (open) setBatchForm(open.dataset.grade, true);
+    var cancel = e.target.closest('.js-cancel-create-batch');
+    if (cancel) setBatchForm(cancel.dataset.grade, false);
   });
-});
+  // The class page links here with ?create_batch_for_grade=10
+  var wanted = new URLSearchParams(location.search).get('create_batch_for_grade');
+  if (wanted && /^\w+$/.test(wanted)) {
+    setBatchForm(wanted, true);
+    var card = document.getElementById('class-card-' + wanted);
+    if (card) card.scrollIntoView({ block: 'center' });
+  }
+})();
 </script>
 {% endblock %}

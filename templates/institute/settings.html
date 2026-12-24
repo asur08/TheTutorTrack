@@ -1,133 +1,46 @@
 {% extends "base.html" %}
 
-{% block title %}Institute Settings — TutorTrack{% endblock %}
+{% block title %}Settings — {{ institute.name }}{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto px-4 md:px-8 py-12">
-  
-  <!-- ── Header ────────────────────────────────────────────────────────── -->
-  <header class="mb-12 motion-element opacity-0" data-delay="0.1">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-8">
-        <div>
-            <h1 class="text-4xl md:text-5xl font-extrabold text-zinc-900 tracking-tight leading-[1.1]">
-                {{ institute.name }} <span class="text-primary">Settings</span>
-            </h1>
-            <p class="text-lg text-zinc-500 font-medium mt-3">Configure your organization details and metadata.</p>
-        </div>
-        
-        <!-- Premium Segmented Control -->
-        <div class="inline-flex p-1.5 bg-zinc-100 rounded-2xl border border-zinc-200/50 shadow-sm">
-            <a href="{{ url_for('institute.dashboard') }}"
-                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
-                <span class="material-symbols-outlined text-[18px]">dashboard</span>
-                Overview
-            </a>
-            <a href="{{ url_for('institute.teachers') }}"
-                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
-                <span class="material-symbols-outlined text-[18px]">group</span>
-                Teachers
-            </a>
-            <a href="{{ url_for('institute.analytics') }}"
-                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
-                <span class="material-symbols-outlined text-[18px]">analytics</span>
-                Analytics
-            </a>
-            <a href="{{ url_for('institute.billing') }}"
-                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
-                <span class="material-symbols-outlined text-[18px]">payments</span>
-                Billing
-            </a>
-            <a href="{{ url_for('institute.settings') }}"
-                class="h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 bg-white text-zinc-900 shadow-md shadow-zinc-900/5">
-                <span class="material-symbols-outlined text-[18px]">settings</span>
-                Settings
-            </a>
-        </div>
+{% set tab = 'settings' %}
+<h1 class="break-words">{{ institute.name }}</h1>
+{% include "institute/_tabs.html" %}
+
+<div class="grid gap-4 lg:grid-cols-2 items-start">
+  <form action="{{ url_for('institute.settings') }}" method="POST" class="tt-card space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <label for="inst-name" class="tt-label">Institute name</label>
+      <input id="inst-name" type="text" name="name" required value="{{ institute.name }}" class="tt-field">
     </div>
-  </header>
-
-  <!-- ── Settings Form ─────────────────────────────────────────────────── -->
-  <div class="max-w-2xl motion-element opacity-0" data-delay="0.2">
-    <div class="bento-card">
-        <form action="{{ url_for('institute.settings') }}" method="POST" class="space-y-6">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-            <div>
-                <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Organization Name</label>
-                <input type="text" name="name" required value="{{ institute.name }}" placeholder="e.g. Angle Tuition Center"
-                    class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-semibold" />
-            </div>
-
-            <div>
-                <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Address</label>
-                <textarea name="address" rows="3" placeholder="e.g. 123 MG Road, Kochi, Kerala"
-                    class="w-full p-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium resize-none">{{ institute.address or '' }}</textarea>
-            </div>
-
-            <div>
-                <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Logo Image URL</label>
-                <input type="url" name="logo_url" value="{{ institute.logo_url or '' }}" placeholder="https://example.com/logo.png"
-                    class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-mono text-zinc-600" />
-            </div>
-
-            <div>
-                <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Institute UPI ID</label>
-                <input type="text" name="upi_id" value="{{ institute.upi_id or '' }}" placeholder="e.g. anglecenter@okaxis"
-                    class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-mono text-zinc-600" />
-                <p class="text-xs text-zinc-400 mt-1.5">Shared with parents as the single payment destination for all fees.</p>
-            </div>
-
-            <div class="pt-4">
-                <button type="submit"
-                    class="h-12 px-8 bg-primary hover:bg-primary-dark text-white text-xs font-black uppercase tracking-[0.2em] rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
-                    Save Settings
-                </button>
-            </div>
-        </form>
+    <div>
+      <label for="inst-address" class="tt-label">Address</label>
+      <textarea id="inst-address" name="address" rows="3" class="tt-field">{{ institute.address or '' }}</textarea>
     </div>
-  </div>
-
-  <!-- ── Join Code Card ─────────────────────────────────────────────────── -->
-  <div class="max-w-2xl mt-8 motion-element opacity-0" data-delay="0.3">
-    <div class="bento-card">
-      <div class="flex items-start justify-between gap-6">
-        <div>
-          <h2 class="text-xs font-black text-zinc-400 uppercase tracking-widest mb-3">Institute Join Code</h2>
-          <p class="font-mono text-3xl font-black text-zinc-900 tracking-[0.2em]">
-            {{ institute.join_code or '—' }}
-          </p>
-          <p class="text-sm text-zinc-500 mt-2">Share this code with teachers so they can request to join your institute. Requests need your approval.</p>
-        </div>
-        <form action="{{ url_for('institute.regenerate_code') }}" method="POST"
-              onsubmit="return confirm('Regenerate code? The old code will stop working immediately.')">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit"
-                  class="flex-shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-200 text-sm font-semibold text-zinc-600 hover:bg-zinc-50 hover:border-zinc-300 transition-all">
-            <span class="material-symbols-outlined text-[16px]">refresh</span>
-            Regenerate
-          </button>
-        </form>
-      </div>
+    <div>
+      <label for="inst-upi" class="tt-label">UPI ID for fees</label>
+      <input id="inst-upi" type="text" name="upi_id" value="{{ institute.upi_id or '' }}" placeholder="yourcentre@okaxis" autocapitalize="none" autocorrect="off" spellcheck="false" class="tt-field" aria-describedby="inst-upi-help">
+      <p id="inst-upi-help" class="mt-1 text-zinc-600">Parents of all your classes pay to this one.</p>
     </div>
-  </div>
+    <div>
+      <label for="inst-logo" class="tt-label">Link to your logo picture (optional)</label>
+      <input id="inst-logo" type="url" name="logo_url" value="{{ institute.logo_url or '' }}" class="tt-field">
+    </div>
+    <button type="submit" class="tt-btn tt-btn-main w-full">Save</button>
+  </form>
 
+  <section class="tt-card" aria-labelledby="code-heading">
+    <h2 id="code-heading">Institute code</h2>
+    <p class="mt-1 text-zinc-700">Give this code to a teacher. They type it in TutorTrack, and you approve them under Requests.</p>
+    <p class="type-metric mt-3 break-all">{{ institute.join_code or 'No code yet' }}</p>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {% if institute.join_code %}<button type="button" data-copy="{{ institute.join_code }}" class="tt-btn tt-btn-plain">Copy code</button>{% endif %}
+      <form action="{{ url_for('institute.regenerate_code') }}" method="POST" data-confirm="Make a new code?" data-confirm-text="The old code stops working straight away." data-confirm-ok="Make new code" data-confirm-danger="false">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="tt-btn tt-btn-plain">Make a new code</button>
+      </form>
+    </div>
+  </section>
 </div>
-{% endblock %}
-
-{% block extra_scripts %}
-<script type="module" nonce="{{ csp_nonce() }}">
-import { animate } from "{{ url_for('static', filename='js/vendor/motion.js', v=asset_version) }}";
-
-document.addEventListener("DOMContentLoaded", () => {
-    const elements = document.querySelectorAll('.motion-element');
-    elements.forEach((el) => {
-        const delay = parseFloat(el.getAttribute('data-delay') || '0');
-        animate(
-            el,
-            { opacity: [0, 1], y: [20, 0] },
-            { duration: 0.6, delay: delay, easing: [0.22, 1, 0.36, 1] }
-        );
-    });
-});
-</script>
 {% endblock %}

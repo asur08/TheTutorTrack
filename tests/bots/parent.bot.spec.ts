@@ -35,7 +35,7 @@ test.describe('Parent Bot', () => {
   test('Health Check: Parent Dashboard', async ({ page }) => {
     await page.goto('/testing/login-as-parent');
     await page.waitForURL('**/parent/dashboard');
-    await expect(page.locator('body')).toContainText(/Logout/i);
+    await expect(page.locator('body')).toContainText(/Log ?out/i);
     console.log("Bot Info: Health Check Passed");
     updateSharedState('last_url', page.url());
   });

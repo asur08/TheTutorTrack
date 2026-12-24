@@ -1,189 +1,57 @@
 {% extends "base.html" %}
 
-{% block title %}Syllabus Manager — TutorTrack AI{% endblock %}
-{% block page_title %}Syllabus Manager{% endblock %}
+{% block title %}Syllabus — TutorTrack{% endblock %}
 
 {% block content %}
-<header class="mb-7 mt-2 flex items-center justify-between flex-wrap gap-4">
-  <div>
-    <h1 class="text-2xl font-bold text-gray-900">Syllabus Manager</h1>
-    <p class="text-gray-500 mt-1">Track curriculum coverage and manage topics across all your batches.</p>
-  </div>
-</header>
-
-<!-- Overall Metrics KPI Section -->
-<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 motion-element opacity-0" data-delay="0.1">
-  <div class="omar-card p-6 flex items-center gap-5">
-    <div class="w-14 h-14 rounded-2xl bg-forest-light text-forest border border-forest/15 flex items-center justify-center flex-shrink-0">
-      <span class="material-symbols-outlined text-[28px]">menu_book</span>
-    </div>
-    <div>
-      <p class="type-label-micro text-zinc-400">Overall Coverage</p>
-      <p id="overall-coverage-pct" class="type-metric text-3xl text-zinc-900 mt-1" data-val="{{ overall_pct }}">{{ overall_pct }}%</p>
-    </div>
-  </div>
-
-  <div class="omar-card p-6 flex items-center gap-5">
-    <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center justify-center flex-shrink-0">
-      <span class="material-symbols-outlined text-[28px]">done_all</span>
-    </div>
-    <div>
-      <p class="type-label-micro text-zinc-400">Completed Topics</p>
-      <p class="type-metric text-3xl text-zinc-900 mt-1">{{ total_completed }} <span class="text-sm font-medium text-zinc-400">/ {{ total_topics }}</span></p>
-    </div>
-  </div>
-
-  <div class="omar-card p-6 flex items-center gap-5">
-    <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200/60 flex items-center justify-center flex-shrink-0">
-      <span class="material-symbols-outlined text-[28px]">school</span>
-    </div>
-    <div>
-      <p class="type-label-micro text-zinc-400">Active Batches</p>
-      <p class="type-metric text-3xl text-zinc-900 mt-1">{{ courses | length }} <span class="text-sm font-medium text-zinc-400">Classes</span></p>
-    </div>
-  </div>
-</div>
-
+<h1>Syllabus</h1>
 {% if course_data %}
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+<p class="mt-1 text-base! text-zinc-600"><strong id="overall-coverage-pct" class="text-sumi">{{ overall_pct }}%</strong> covered, {{ total_completed }} of {{ total_topics }} chapters in all your classes</p>
+
+<div class="mt-5 grid gap-4 lg:grid-cols-2 items-start">
   {% for item in course_data %}
   {% set course = item.course %}
-  {% set progress = item.syllabus_pct %}
-  
-  <div class="omar-card p-6 flex flex-col relative transition-all duration-300 motion-element opacity-0 group" data-delay="{{ 0.2 + (loop.index0 * 0.05) }}">
-    {% if progress >= 100 %}
-    <!-- Japanese Hanko Wax Stamp: Finished -->
-    <div class="hanko-seal-stamp" title="Course Curriculum Completed!">
-      <div class="hanko-seal-inner">
-        <span class="hanko-seal-text">済</span>
-      </div>
+  <section class="tt-card" aria-labelledby="syl-{{ course.id }}">
+    <div class="flex items-start justify-between gap-3">
+      <h2 id="syl-{{ course.id }}" class="min-w-0">Class {{ course.grade_level }} {{ course.subject }}</h2>
+      <span class="shrink-0 font-bold text-forest">{{ item.syllabus_pct }}%</span>
     </div>
+    <div class="h-2 mt-2 rounded-full bg-zinc-200 overflow-hidden"><div class="h-full bg-forest js-progress-bar" data-pct="{{ item.syllabus_pct }}"></div></div>
+    <p class="mt-2 text-zinc-600">{{ item.completed_topics }} of {{ item.total_topics }} chapters covered</p>
+
+    {% set own = item.batches | selectattr('total_topics') | list %}
+    {% if own %}
+    <ul class="mt-2 divide-y divide-zinc-200 border-t border-zinc-200">
+      {% for batch in own %}
+      <li><a href="{{ url_for('teacher.view_course', course_id=course.id, batch_id=batch.id) }}#syllabus" class="flex items-center justify-between gap-3 min-h-12 text-sumi no-underline hover:underline">
+        <span class="min-w-0 text-base font-semibold">{{ batch.name }}</span>
+        <span class="shrink-0 text-sm text-zinc-600">{{ batch.completed_topics }} of {{ batch.total_topics }} covered</span>
+      </a></li>
+      {% endfor %}
+    </ul>
     {% endif %}
 
-    <!-- Course Title & Global Progress -->
-    <div class="flex items-start justify-between border-b border-stone-200/60 pb-5 mb-5">
-      <div>
-        <h4 class="type-display text-zinc-900 text-lg">Class {{ course.grade_level }} · {{ course.subject }}</h4>
-        <p class="type-label-micro text-zinc-400 font-mono mt-1">{{ course.class_code }}</p>
-      </div>
-      <div class="text-right flex flex-col items-end">
-        <span class="type-metric text-xl text-forest">{{ progress }}%</span>
-        <span class="type-label-micro text-zinc-400 mt-0.5">Syllabus GPS</span>
-      </div>
-    </div>
-
-    <!-- Syllabus Progress Bar -->
-    <div class="mb-6">
-      <div class="h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
-        <div class="h-full rounded-full bg-gradient-to-r from-forest to-primary transition-all duration-1000 js-progress-bar"
-             data-pct="{{ progress }}"
-             style="width: 0%"></div>
-      </div>
-    </div>
-
-    <!-- Batches Progress Subsection -->
-    {% if item.batches %}
-    <div class="mb-6 bg-zinc-50 border border-zinc-100 rounded-2xl p-4">
-      <h5 class="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-3">Batch Coverage Breakdown</h5>
-      <div class="grid grid-cols-1 gap-2.5">
-        {% for batch in item.batches %}
-        <div class="flex items-center justify-between p-3 bg-white border border-zinc-150 rounded-xl">
-          <div class="flex items-center gap-3">
-            <span class="material-symbols-outlined text-zinc-400 text-[18px]">layers</span>
-            <span class="text-sm font-bold text-zinc-800">{{ batch.name }}</span>
-          </div>
-          <div class="flex items-center gap-4">
-            <div class="flex flex-col items-end">
-              <span class="text-xs font-bold text-zinc-700">{{ batch.syllabus_pct }}%</span>
-              <span class="text-[9px] text-zinc-400 font-medium">{{ batch.completed_topics }} / {{ batch.total_topics }} done</span>
-            </div>
-            <a href="{{ url_for('teacher.view_course', course_id=course.id) }}?batch_id={{ batch.id }}"
-               class="h-8 px-3.5 bg-zinc-900 text-white text-xs font-bold rounded-lg flex items-center justify-center hover:bg-zinc-800 transition-all active:scale-95">
-              Workspace
-            </a>
-          </div>
-        </div>
+    {% if item.topics %}
+    <details class="mt-2">
+      <summary class="min-h-11 flex items-center font-semibold text-forest cursor-pointer">Show the chapters</summary>
+      <ul id="topics-list-{{ course.id }}" class="space-y-2 pt-1">
+        {% for topic in item.topics %}
+        <li class="flex items-start gap-2 text-base">
+          <span class="material-symbols-outlined text-[20px] mt-0.5 {{ 'text-forest' if topic.is_completed else 'text-zinc-500' }}" aria-hidden="true">{{ 'check_circle' if topic.is_completed else 'radio_button_unchecked' }}</span>
+          <span class="min-w-0">{{ topic.name }}<span class="sr-only">{{ ', covered' if topic.is_completed else ', not covered yet' }}</span></span>
+        </li>
         {% endfor %}
-      </div>
-    </div>
+      </ul>
+    </details>
     {% endif %}
-
-    <!-- Collapsible Topics Section -->
-    <div class="mt-auto border-t border-zinc-100 pt-5">
-      <button class="w-full flex items-center justify-between text-xs font-bold text-zinc-500 hover:text-zinc-900 uppercase tracking-wider transition-colors py-1 cursor-pointer js-toggle-topics"
-              data-target="topics-list-{{ course.id }}">
-        <span>Master Syllabus Chapters ({{ item.completed_topics }}/{{ item.total_topics }})</span>
-        <span class="material-symbols-outlined text-[16px] transform transition-transform duration-200">expand_more</span>
-      </button>
-      
-      <div id="topics-list-{{ course.id }}" class="hidden mt-4 space-y-2.5 overflow-hidden animate-in slide-in-from-top-1 duration-200">
-        {% if item.topics %}
-          {% for topic in item.topics %}
-          <div class="flex items-center gap-3 p-2 hover:bg-zinc-50 rounded-lg transition-colors">
-            <span class="material-symbols-outlined text-[18px] flex-shrink-0 {% if topic.is_completed %}text-primary{% else %}text-zinc-300{% endif %}"
-                  style="font-variation-settings: 'FILL' 1;">
-              {% if topic.is_completed %}check_circle{% else %}radio_button_unchecked{% endif %}
-            </span>
-            <span class="text-sm {% if topic.is_completed %}text-zinc-900 font-medium{% else %}text-zinc-400{% endif %}">
-              {{ topic.name }}
-            </span>
-          </div>
-          {% endfor %}
-        {% else %}
-          <p class="text-xs text-zinc-400 italic">No master syllabus topics loaded for this course.</p>
-        {% endif %}
-      </div>
-    </div>
-
-  </div>
+    <a href="{{ url_for('teacher.view_course', course_id=course.id) }}#syllabus" class="tt-btn tt-btn-plain w-full mt-3">{{ 'Mark chapters covered' if item.topics else 'Add chapters' }}</a>
+  </section>
   {% endfor %}
 </div>
 {% else %}
-  {% with empty_title="No active syllabus data found",
-          empty_body="Create classes and import syllabus maps to track curriculum progress.",
-          empty_action_url=url_for('teacher.my_classes'),
-          empty_action_id="btn-empty-syllabus-create",
-          empty_action_label="Go to My Classes",
-          empty_img="/static/images/empty_states/teacher.png" %}
-    {% include "_partials/empty_state.html" %}
-  {% endwith %}
+<section class="tt-card mt-5 max-w-xl">
+  <h2>First create a class</h2>
+  <p class="mt-1 text-base! text-zinc-700">When you create a class you can add its chapters too, and tick them off as you teach.</p>
+  <a href="{{ url_for('teacher.my_classes') }}" id="btn-empty-syllabus-create" class="tt-btn tt-btn-main w-full mt-4">Go to Classes</a>
+</section>
 {% endif %}
-{% endblock %}
-
-{% block extra_scripts %}
-<script nonce="{{ csp_nonce() }}">
-document.addEventListener('DOMContentLoaded', function() {
-  const coverageEl = document.getElementById('overall-coverage-pct');
-  if (coverageEl && window.TutorTrackWin) {
-    const val = parseInt(coverageEl.dataset.val || '0', 10);
-    window.TutorTrackWin.animateOdometer(coverageEl, 0, val, '', '%');
-  }
-
-  // Trigger progress bars animation on page load
-  document.querySelectorAll('.js-progress-bar').forEach(el => {
-    const pct = el.dataset.pct;
-    if (pct) {
-      setTimeout(() => { el.style.width = pct + '%'; }, 100);
-    }
-  });
-
-  // Collapsible accordion for course syllabus topics list
-  document.querySelectorAll('.js-toggle-topics').forEach(button => {
-    button.addEventListener('click', function() {
-      const targetId = this.dataset.target;
-      const targetContainer = document.getElementById(targetId);
-      const icon = this.querySelector('.material-symbols-outlined');
-      
-      if (targetContainer) {
-        targetContainer.classList.toggle('hidden');
-        if (targetContainer.classList.contains('hidden')) {
-          icon.style.transform = 'rotate(0deg)';
-        } else {
-          icon.style.transform = 'rotate(180deg)';
-        }
-      }
-    });
-  });
-});
-</script>
 {% endblock %}

@@ -3,53 +3,43 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>{% block title %}TutorTrack AI{% endblock %}</title>
+<title>{% block title %}TutorTrack{% endblock %}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
 <style nonce="{{ csp_nonce() }}">
-body { font-family: 'Inter', sans-serif; background-color: #ffffff; }
-.stripe-shadow { box-shadow: 0 2px 5px -1px rgba(50,50,93,0.05), 0 1px 3px -1px rgba(0,0,0,0.03); }
+body { font-family: 'Inter', sans-serif; }
 </style>
 {# PostHog behavior tracking disabled for student data privacy compliance under DPDP Act 2023 #}
 {% block extra_head %}{% endblock %}
 </head>
 
-<body class="bg-background text-on-surface">
+<body class="bg-slate-50 text-sumi">
 
 <!-- Topbar -->
-<header class="bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md flex justify-between items-center h-16 px-6 w-full sticky top-0 z-50 border-b border-zinc-200">
-  <a href="/" class="flex items-center gap-2 hover:opacity-90 transition-opacity">
-    <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack AI" class="h-9 w-auto object-contain">
+<header class="bg-white flex justify-between items-center h-16 px-4 w-full sticky top-0 z-50 border-b border-zinc-200">
+  <a href="/" class="flex items-center min-h-11" aria-label="TutorTrack home">
+    <img src="{{ url_for('static', filename='images/logo_v9_orange.png') }}" alt="TutorTrack" class="h-9 w-auto object-contain">
   </a>
-  <div class="flex items-center gap-3">
+  <div class="flex items-center">
     {% block topbar_actions %}{% endblock %}
     {% if current_user.is_authenticated and (current_user.role != 'student' or current_user.is_student_linked) %}
-    <a href="{{ url_for('pages.settings') }}" class="p-2 rounded-full hover:bg-zinc-50 transition-colors" title="Settings">
-      <span class="material-symbols-outlined text-zinc-500">settings</span>
-    </a>
+    <a href="{{ url_for('pages.settings') }}" class="w-11 h-11 rounded-xl flex items-center justify-center text-zinc-700 hover:bg-washi" title="Settings" aria-label="Settings"><span class="material-symbols-outlined" aria-hidden="true">settings</span></a>
     {% endif %}
-    <a href="{{ url_for('auth.logout') }}" class="p-2 rounded-full hover:bg-zinc-50 transition-colors" title="Logout">
-      <span class="material-symbols-outlined text-zinc-500">logout</span>
-    </a>
-    {% if current_user.is_authenticated %}
-    <div class="h-8 w-8 rounded-full bg-primary-container flex items-center justify-center text-white text-sm font-bold">
-      {{ current_user.username[0]|upper }}
-    </div>
-    {% endif %}
+    <a href="{{ url_for('auth.logout') }}" class="inline-flex items-center gap-1 min-h-11 px-2 rounded-xl text-sm font-semibold text-zinc-700 no-underline hover:bg-washi"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>Log out</a>
   </div>
 </header>
 
 <!-- Flash messages -->
 {% with messages = get_flashed_messages(with_categories=true) %}
 {% if messages %}
-<div class="max-w-[800px] mx-auto px-6 pt-4 space-y-2">
+<div class="max-w-[800px] mx-auto px-4 pt-4 space-y-2">
   {% for category, message in messages %}
-  <div class="px-4 py-3 rounded-xl text-sm font-medium
-    {% if category == 'error' or category == 'danger' %}bg-error-container text-on-error-container
+  <div role="status" class="px-4 py-3 rounded-xl text-sm font-medium
+    {% if category == 'error' or category == 'danger' %}bg-red-50 text-red-800 border border-red-200
     {% elif category == 'success' %}bg-green-50 text-green-800 border border-green-200
     {% elif category == 'warning' %}bg-amber-50 text-amber-800 border border-amber-200
-    {% else %}bg-orange-50 text-orange-800 border border-orange-200{% endif %}">
+    {% else %}bg-white text-sumi border border-zinc-300{% endif %}">
     {{ message }}
   </div>
   {% endfor %}
