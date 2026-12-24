@@ -1,0 +1,13 @@
+{# Institute menu. Before including: {% set tab = 'dashboard' %} (or teachers, requests, fees, analytics, billing, settings). #}
+<nav aria-label="Institute pages" class="tt-tabs mt-3 mb-5">
+  {% for key, label, endpoint in [
+    ('dashboard', 'Overview', 'institute.dashboard'),
+    ('teachers', 'Teachers', 'institute.teachers'),
+    ('requests', 'Requests', 'institute.requests_list'),
+    ('fees', 'Fees', 'institute.fees'),
+    ('analytics', 'Reports', 'institute.analytics'),
+    ('billing', 'Plan', 'institute.billing'),
+    ('settings', 'Settings', 'institute.settings')] %}
+  <a href="{{ url_for(endpoint) }}" class="tt-tab no-underline" {% if tab == key %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>

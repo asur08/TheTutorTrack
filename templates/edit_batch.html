@@ -1,220 +1,91 @@
 {% extends "base.html" %}
 
-{% block title %}Edit Batch — {{ batch.name }}{% endblock %}
+{% block title %}Edit batch: {{ batch.name }}{% endblock %}
 
 {% block content %}
-<div class="max-w-lg mx-auto py-8 px-4">
+{% set back = url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id) %}
+{% set used = batch.dormant_allowance_used or 0 %}
+<div class="max-w-xl mx-auto space-y-4">
+  <header>
+    <a href="{{ back }}" class="inline-flex items-center gap-1 min-h-11 -my-1 text-sm font-semibold text-forest"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Class {{ batch.course_class.grade_level }} {{ batch.course_class.subject }}</a>
+    <h1>Edit batch</h1>
+  </header>
 
-  <div class="mb-6">
-    <a href="{{ url_for('teacher.view_course', course_id=batch.course_class_id) }}"
-       class="text-sm text-secondary hover:text-primary transition-colors flex items-center gap-1 mb-4">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-      </svg>
-      Back to class
-    </a>
-    <h1 class="text-title-lg font-bold text-on-background">Edit Batch</h1>
-    <p class="text-body-sm text-secondary mt-1">{{ batch.course_class.name }}</p>
-  </div>
+  <form action="{{ url_for('teacher.edit_batch', batch_id=batch.id) }}" method="POST" class="tt-card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="batch_name" class="tt-label">Batch name</label>
+    <input type="text" id="batch_name" name="batch_name" value="{{ batch.name }}" required class="tt-field">
+    <div class="mt-4 flex gap-2">
+      <a href="{{ back }}" class="tt-btn tt-btn-plain flex-1">Cancel</a>
+      <button type="submit" class="tt-btn tt-btn-main flex-1">Save name</button>
+    </div>
+  </form>
 
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      {% for category, message in messages %}
-        <div class="mb-4 px-4 py-3 rounded-xl text-sm font-medium
-          {% if category in ('danger','error') %}bg-red-50 text-red-700 border border-red-100
-          {% else %}bg-cta-light text-primary-dark border border-cta-light{% endif %}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    {% endif %}
-  {% endwith %}
-
-  <div class="bg-surface-container rounded-2xl border border-outline-variant p-6">
-    <form action="{{ url_for('teacher.edit_batch', batch_id=batch.id) }}" method="POST">
+  <section class="tt-card" aria-labelledby="pause-heading">
+    <h2 id="pause-heading">Pause this batch</h2>
+    <p class="mt-1 text-zinc-700">For long holidays. A pause lasts at least 15 days. {{ used }} of the 14 free pause days for this year are used.</p>
+    {% if batch.is_dormant %}<p class="mt-2 font-semibold text-amber-900">Paused until {{ batch.dormant_until.strftime('%d %b %Y') if batch.dormant_until else 'you start it again' }}.</p>{% endif %}
+    <form action="{{ url_for('teacher.toggle_dormant', batch_id=batch.id) }}" method="POST" id="dormantForm" class="mt-2">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div class="mb-6">
-        <label for="batch_name" class="block text-label-sm font-semibold text-secondary uppercase tracking-wider mb-2">
-          Batch Name
-        </label>
-        <input
-          type="text"
-          id="batch_name"
-          name="batch_name"
-          value="{{ batch.name }}"
-          required
-          class="w-full px-4 py-2.5 rounded-xl border border-outline-variant text-body-sm text-on-background bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-      </div>
-
-      <div class="flex items-center gap-3">
-        <button type="submit"
-          class="px-6 py-2.5 bg-primary text-white rounded-xl text-body-sm font-semibold hover:bg-primary/90 transition-all active:scale-95">
-          Save Changes
-        </button>
-        <a href="{{ url_for('teacher.view_course', course_id=batch.course_class_id) }}"
-           class="px-6 py-2.5 border border-outline-variant rounded-xl text-body-sm text-secondary hover:text-on-background hover:border-outline transition-all">
-          Cancel
-        </a>
-      </div>
-    </form>
-  </div>
-
-  <!-- New Year Reset -->
-  <div class="mt-8 bg-amber-50 border border-amber-100 rounded-2xl p-6">
-    <h2 class="text-title-sm font-semibold text-amber-800 mb-1 flex items-center gap-2">
-      <i class="ph-fill ph-arrow-counter-clockwise" style="font-size:18px;"></i>
-      Reset Batch for New Year
-    </h2>
-    <p class="text-body-sm text-amber-700 mb-4">
-      Clears all attendance sessions and resets syllabus progress to zero. Students are kept. Optionally promotes the class grade level by 1.
-    </p>
-    <form action="{{ url_for('teacher.reset_batch', batch_id=batch.id) }}" method="POST" id="reset-batch-form">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label class="flex items-center gap-2 mb-4 cursor-pointer select-none">
-        <input type="checkbox" name="grade_bump" value="1"
-          class="w-4 h-4 rounded border border-outline-variant text-primary focus:ring-primary/20">
-        <span class="text-body-sm text-amber-800 font-medium">Promote grade level by 1</span>
+      <label class="flex items-center gap-3 min-h-11 cursor-pointer">
+        <input type="checkbox" name="is_dormant" value="1" {% if batch.is_dormant %}checked{% endif %} class="w-5 h-5 shrink-0 accent-forest">
+        <span class="text-base">Batch is paused</span>
       </label>
-      <button type="submit"
-        class="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-body-sm font-semibold transition-all active:scale-95">
-        Reset for New Year
-      </button>
+      <div id="dormantDurationSection" class="mt-2 {% if not batch.is_dormant %}hidden{% endif %}">
+        <label for="dormant_until" class="tt-label">Classes start again on</label>
+        <input type="date" id="dormant_until" name="dormant_until" value="{{ batch.dormant_until or '' }}" class="tt-field">
+        <p id="dormantWarning" role="alert" class="mt-1 font-semibold text-red-700 hidden">Choose a date at least 15 days from today.</p>
+      </div>
+      <button type="submit" id="submitDormantBtn" class="tt-btn tt-btn-plain w-full mt-3">Save</button>
     </form>
-  </div>
-
-  <!-- Dormant Mode Settings -->
-  <div class="mt-8 bg-zinc-50 border border-zinc-200 rounded-2xl p-6">
-    <h2 class="text-title-sm font-semibold text-zinc-900 mb-1 flex items-center gap-2">
-      <span class="material-symbols-outlined text-primary" style="font-size:20px;">pause_circle</span>
-      Dormant Mode Settings
-    </h2>
-    <p class="text-body-sm text-zinc-500 mb-4">
-      Temporarily suspend batch sessions. Maximum annual allowance: 14 days. Minimum dormant period: 15 days.
-    </p>
-
-    {% if batch.is_dormant %}
-    <div class="bg-cta-light border border-cta-light p-4 rounded-xl text-primary-dark text-sm mb-4">
-      This batch is currently dormant until <strong>{{ batch.dormant_until }}</strong>.
-    </div>
-    {% endif %}
-
-    <form action="{{ url_for('teacher.toggle_dormant', batch_id=batch.id) }}" method="POST" id="dormantForm" class="space-y-4">
+    {% if used >= 14 %}
+    <form action="{{ url_for('teacher.buy_extension', batch_id=batch.id) }}" method="POST" class="mt-4 pt-4 border-t border-zinc-200">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      
-      <div class="flex items-center justify-between">
-        <span class="text-body-sm font-medium text-zinc-700">Annual Allowance Days Used</span>
-        <span class="text-sm font-bold text-zinc-900">{{ batch.dormant_allowance_used or 0 }}/14 days</span>
-      </div>
-
-      <div class="flex items-center gap-4">
-        <label class="flex items-center gap-2 cursor-pointer select-none">
-          <input type="checkbox" name="is_dormant" value="1" {% if batch.is_dormant %}checked{% endif %}
-                 class="w-4 h-4 rounded border border-zinc-200 text-primary focus:ring-primary/20">
-          <span class="text-body-sm text-zinc-800 font-medium">Activate Dormant Mode</span>
-        </label>
-      </div>
-
-      <div id="dormantDurationSection" class="{% if not batch.is_dormant %}hidden{% endif %}">
-        <label for="dormant_until" class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Dormant Until Date</label>
-        <input type="date" id="dormant_until" name="dormant_until" value="{{ batch.dormant_until or '' }}"
-               class="w-full px-4 py-2.5 rounded-xl border border-zinc-200 text-sm text-zinc-900 bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-        <p id="dormantWarning" class="text-xs text-rose-500 font-medium mt-1 hidden">
-          * Minimum dormant period is 15 days.
-        </p>
-      </div>
-
-      <button type="submit" id="submitDormantBtn"
-              class="w-full px-5 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-        Save Dormant Mode
-      </button>
+      <p class="text-zinc-700">All free pause days are used. You can buy 10 more.</p>
+      <button type="submit" class="tt-btn tt-btn-plain w-full mt-2">Buy 10 more days (₹150)</button>
     </form>
-
-    <!-- Buy Extension Pack -->
-    {% if (batch.dormant_allowance_used or 0) >= 14 %}
-    <div class="mt-6 pt-6 border-t border-zinc-100 flex items-center justify-between gap-4">
-      <div>
-        <p class="text-sm font-bold text-zinc-900">Dormant allowance exhausted?</p>
-        <p class="text-xs text-zinc-500 mt-0.5">Purchase a 10-day extension pack to continue placing batches in dormant mode.</p>
-      </div>
-      <form action="{{ url_for('teacher.buy_extension', batch_id=batch.id) }}" method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="px-4 py-2 bg-cta hover:bg-cta-dark text-white text-xs font-bold rounded-xl transition-all shadow-sm">
-          Buy 10-Day Extension (₹150)
-        </button>
-      </form>
-    </div>
     {% endif %}
-  </div>
+  </section>
 
-  <script nonce="{{ csp_nonce() }}">
-    const dormantToggle = document.querySelector('input[name="is_dormant"]');
-    const durationSection = document.getElementById('dormantDurationSection');
-    const dormantUntil = document.getElementById('dormant_until');
-    const dormantWarning = document.getElementById('dormantWarning');
-    const submitBtn = document.getElementById('submitDormantBtn');
-
-    if (dormantToggle) {
-      dormantToggle.addEventListener('change', (e) => {
-        if (e.target.checked) {
-          durationSection.classList.remove('hidden');
-        } else {
-          durationSection.classList.add('hidden');
-          dormantUntil.value = '';
-          dormantWarning.classList.add('hidden');
-          submitBtn.disabled = false;
-        }
-      });
-    }
-
-    if (dormantUntil) {
-      dormantUntil.addEventListener('change', () => {
-        if (dormantToggle.checked && dormantUntil.value) {
-          const selected = new Date(dormantUntil.value);
-          const today = new Date();
-          const diffTime = selected - today;
-          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-          if (diffDays < 15) {
-            dormantWarning.classList.remove('hidden');
-            submitBtn.disabled = true;
-          } else {
-            dormantWarning.classList.add('hidden');
-            submitBtn.disabled = false;
-          }
-        }
-      });
-    }
-
-    var resetForm = document.getElementById('reset-batch-form');
-    if (resetForm) {
-      resetForm.addEventListener('submit', function(e) {
-        if (!confirm('Reset batch for new year? Attendance and syllabus will be cleared. Students are kept.')) e.preventDefault();
-      });
-    }
-
-    var deleteBatchForm = document.getElementById('delete-batch-form');
-    if (deleteBatchForm) {
-      deleteBatchForm.addEventListener('submit', function(e) {
-        var name = deleteBatchForm.dataset.name;
-        if (!confirm('Delete batch "' + name + '" and all its data? This is permanent.')) e.preventDefault();
-      });
-    }
-  </script>
-
-  <!-- Danger Zone -->
-  <div class="mt-4 bg-red-50 border border-red-100 rounded-2xl p-6">
-    <h2 class="text-title-sm font-semibold text-red-700 mb-1">Danger Zone</h2>
-    <p class="text-body-sm text-red-600 mb-4">
-      Deleting this batch removes all students, attendance sessions, exams, and homework in it. This cannot be undone.
-    </p>
-    <form action="{{ url_for('teacher.delete_batch', batch_id=batch.id) }}" method="POST" id="delete-batch-form" data-name="{{ batch.name }}">
+  <section class="tt-card" aria-labelledby="year-heading">
+    <h2 id="year-heading">Start a new year</h2>
+    <p class="mt-1 text-zinc-700">Clears the attendance of this batch and unticks the chapters of the whole class. Students stay.</p>
+    <form action="{{ url_for('teacher.reset_batch', batch_id=batch.id) }}" method="POST" id="reset-batch-form" class="mt-2" data-confirm="Clear this batch for a new year?" data-confirm-text="All its attendance is deleted and the chapters are unticked. This cannot be undone." data-confirm-ok="Clear and start">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit"
-        class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-body-sm font-semibold transition-all active:scale-95">
-        Delete Batch
-      </button>
+      <label class="flex items-center gap-3 min-h-11 cursor-pointer">
+        <input type="checkbox" name="grade_bump" value="1" class="w-5 h-5 shrink-0 accent-forest">
+        <span class="text-base">Also move to Class {{ batch.course_class.grade_level + 1 }}{% if batch.course_class.batches | length > 1 %} (all batches of this class){% endif %}</span>
+      </label>
+      <button type="submit" class="tt-btn tt-btn-plain w-full mt-3">Start new year</button>
     </form>
-  </div>
+  </section>
 
+  <section class="tt-card" aria-labelledby="delete-heading">
+    <h2 id="delete-heading">Delete this batch</h2>
+    <p class="mt-1 text-zinc-700">Its students, attendance, tests and homework are deleted too.</p>
+    <form action="{{ url_for('teacher.delete_batch', batch_id=batch.id) }}" method="POST" id="delete-batch-form" class="mt-3" data-confirm="Delete {{ batch.name }}?" data-confirm-text="Its students, attendance, tests and homework go too. This cannot be undone." data-confirm-ok="Delete batch">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="tt-btn tt-btn-danger w-full">Delete batch</button>
+    </form>
+  </section>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var toggle = document.querySelector('#dormantForm input[name="is_dormant"]');
+  var until = document.getElementById('dormant_until');
+  function check() {
+    document.getElementById('dormantDurationSection').classList.toggle('hidden', !toggle.checked);
+    until.required = toggle.checked;
+    var days = (new Date(until.value) - new Date('{{ today_iso }}')) / 86400000;
+    var short = toggle.checked && !!until.value && days < 15;
+    document.getElementById('dormantWarning').classList.toggle('hidden', !short);
+    document.getElementById('submitDormantBtn').disabled = short;
+  }
+  toggle.addEventListener('change', check);
+  until.addEventListener('change', check);
+})();
+</script>
 {% endblock %}

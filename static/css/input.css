@@ -78,645 +78,197 @@
   --color-cta-aa: #C93E00;
   --color-cta-aa-hover: #B03600;
 
-  --animate-bounce-slow: bounce-slow 3s ease-in-out infinite;
-  --animate-float: float 6s ease-in-out infinite;
-  --animate-glow: glow 2s ease-in-out infinite;
+  /* Named colours the templates use. Without a definition the utility does
+     nothing and borders fall back to black. */
+  --color-outline-variant: #E4E4E7;
+  --color-outline: #71717A;
+  --color-secondary: #4A5A54;
+  --color-secondary-container: #E0F1EB;
+  --color-on-secondary-container: #004232;
+  --color-primary-container: #E0F1EB;
+  --color-on-primary-container: #004232;
+  --color-background: #FAF9F5;
+  --color-on-background: #16221E;
+  --color-on-surface: #16221E;
+  --color-on-surface-variant: #4A5A54;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #FAF9F5;
+  --color-surface-container: #F5F2EB;
+  --color-surface-container-high: #ECE8DF;
+  --color-surface-variant: #ECE8DF;
+  --color-error: #B91C1C;
+  --color-error-container: #FEE2E2;
+  --color-on-error-container: #991B1B;
+  --color-success: #015D47;
 
-  @keyframes bounce-slow {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
+  /* Type sizes: 28 / 18 / 16 / 14, never under 12 */
+  --text-display-lg: 28px;
+  --text-display-lg--line-height: 1.2;
+  --text-display-sm: 28px;
+  --text-display-sm--line-height: 1.2;
+  --text-h1: 28px;
+  --text-h1--line-height: 1.2;
+  --text-h2: 18px;
+  --text-h2--line-height: 1.35;
+  --text-h3: 16px;
+  --text-h3--line-height: 1.4;
+  --text-title-lg: 18px;
+  --text-title-md: 16px;
+  --text-title-sm: 16px;
+  --text-body-lg: 18px;
+  --text-body-md: 16px;
+  --text-body-sm: 14px;
+  --text-body-xs: 12px;
+  --text-label-md: 14px;
+  --text-label-sm: 12px;
+  --text-label-xs: 12px;
+  --text-metadata: 12px;
+}
+
+/* Signed-in pages (base.html). Base layer, so any utility class still wins. */
+@layer base {
+  .tt-app { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+  .tt-app h1 { font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+  .tt-app h2 { font-size: 18px; line-height: 1.35; font-weight: 700; }
+  .tt-app h3 { font-size: 16px; line-height: 1.4; font-weight: 600; }
+  .tt-app p { font-size: 14px; line-height: 1.55; }
+}
+
+/* ── App components ─────────────────────────────────────────────────────── */
+@layer components {
+  .btn-press:active { transform: scale(0.98); }
+
+  /* The one card style: solid white, hairline border, no lift. */
+  .omar-card,
+  .bento-card,
+  .tt-card {
+    position: relative;
+    background: #fff;
+    border: 1px solid #E4E4E7;
+    border-radius: 1rem;
+    padding: 1rem;
+  }
+  @media (min-width: 640px) {
+    .omar-card, .bento-card, .tt-card { padding: 1.25rem; }
   }
 
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
+  /* Buttons. One orange button per screen (tt-btn-main); the rest quieter. */
+  .tt-btn,
+  .omar-cta-win,
+  .omar-cta-forest {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    font-size: 16px;
+    line-height: 1.25;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
   }
+  .omar-cta-win, .tt-btn-main { background: #C93E00; color: #fff; }
+  .omar-cta-win:hover, .tt-btn-main:hover { background: #B03600; }
+  .omar-cta-forest, .tt-btn-forest { background: #015D47; color: #fff; }
+  .omar-cta-forest:hover, .tt-btn-forest:hover { background: #004232; }
+  .tt-btn-plain { background: #fff; color: #16221E; border-color: #D4D4D8; }
+  .tt-btn-plain:hover { background: #FAF9F5; border-color: #A1A1AA; }
+  .tt-btn-whatsapp { background: #EBF6F2; color: #015D47; border-color: #BCE0D3; }
+  .tt-btn-whatsapp:hover { background: #E0F1EB; }
+  .tt-btn-danger { background: #fff; color: #B91C1C; border-color: #FCA5A5; }
+  .tt-btn-danger:hover { background: #FEF2F2; }
+  .tt-btn-delete { background: #B91C1C; color: #fff; }
+  .tt-btn-delete:hover { background: #991B1B; }
+  .tt-btn:disabled, .omar-cta-win:disabled, .omar-cta-forest:disabled,
+  .tt-btn[aria-busy="true"] { opacity: 0.6; cursor: not-allowed; }
 
-  @keyframes glow {
-    0%, 100% { opacity: 0.8; transform: scale(1); }
-    50% { opacity: 1; transform: scale(1.05); }
+  /* Form fields: 16px text stops phones zooming in on focus. */
+  .tt-label { display: block; margin-bottom: 0.375rem; font-size: 14px; font-weight: 600; color: #16221E; }
+  .tt-field {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #A1A1AA;
+    border-radius: 12px;
+    background: #fff;
+    color: #16221E;
+    font-size: 16px;
   }
+  .tt-field::placeholder { color: #71717A; }
+  textarea.tt-field { min-height: 96px; }
+
+  /* A fixed box, so an icon's name never pushes the layout while the font loads. */
+  .material-symbols-outlined { width: 1em; overflow: hidden; white-space: nowrap; flex-shrink: 0; }
+
+  /* Menu links (side menu, drawer, account menu) and the phone bottom bar */
+  .tt-nav-link { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0 0.75rem; border-radius: 12px; font-size: 16px; font-weight: 500; color: #33443E; text-decoration: none; text-align: left; cursor: pointer; }
+  .tt-nav-link .material-symbols-outlined { font-size: 22px; flex-shrink: 0; }
+  .tt-nav-link:hover { background: #F5F2EB; color: #16221E; }
+  .tt-nav-link[aria-current="page"] { background: #E0F1EB; color: #015D47; font-weight: 600; }
+  .tt-bar-link { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 60px; font-size: 12px; line-height: 16px; font-weight: 600; color: #4A5A54; text-decoration: none; cursor: pointer; }
+  .tt-bar-link .material-symbols-outlined { font-size: 24px; display: block; }
+  .tt-bar-link[aria-current="page"] { color: #015D47; }
+
+  /* Pop-up windows: solid panel over a dimmed page */
+  .tt-modal { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgb(22 34 30 / 0.5); }
+  .tt-modal.hidden { display: none; }
+  .tt-modal-panel { width: 100%; max-width: 28rem; max-height: calc(100dvh - 2rem); overflow-y: auto; background: #fff; border: 1px solid #E4E4E7; border-radius: 1rem; padding: 1.25rem; }
+
+  .tt-chip { position: relative; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.625rem; border-radius: 9999px; font-size: 12px; line-height: 20px; font-weight: 600; white-space: nowrap; background: #F4F4F5; color: #3F3F46; }
+  .tt-chip-good { background: #E0F1EB; color: #004232; }
+  .tt-chip-wait { background: #FEF3C7; color: #92400E; }
+  .tt-chip-bad { background: #FEE2E2; color: #991B1B; }
+
+  /* Tabs that scroll sideways inside their own box, never the page. */
+  .tt-tabs { position: relative; display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid #E4E4E7; }
+  .tt-tabs::-webkit-scrollbar { display: none; }
+  .tt-tab { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.875rem; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 16px; font-weight: 600; color: #4A5A54; cursor: pointer; white-space: nowrap; }
+  .tt-tab:hover { color: #16221E; }
+  .tt-tab[aria-selected="true"], .tt-tab[aria-current="page"] { color: #015D47; border-bottom-color: #015D47; }
+
+  .tt-dialog { width: min(100% - 2rem, 28rem); max-height: calc(100dvh - 2rem); margin: auto; padding: 1.25rem; border: 1px solid #E4E4E7; border-radius: 1rem; background: #fff; color: #16221E; overflow-y: auto; }
+  .tt-dialog::backdrop { background: rgb(22 34 30 / 0.5); }
+
+  .tagline { font-size: 14px; font-weight: 600; color: #4A5A54; }
+  .text-muted { font-size: 14px; color: #52525B; }
+  .type-display { font-size: 28px; line-height: 1.2; font-weight: 700; }
+  .type-metric { font-size: 28px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .type-label-micro { font-size: 14px; font-weight: 600; }
+  .type-body-dense { font-size: 14px; line-height: 1.45; }
+
+  .command-palette-backdrop { background: rgb(22 34 30 / 0.5); }
+  .command-palette-dialog { background: #fff; border: 1px solid #E4E4E7; }
+  .command-item:hover, .command-item.is-selected { background: #EBF6F2; color: #015D47; }
 }
 
-/* ──────────────────────────────────────────────────────────────────────────
-   LIQUID GLASS DESIGN SYSTEM UTILITIES
-   ────────────────────────────────────────────────────────────────────────── */
+/* Nothing waits for a script to become visible. */
+.tt-app .motion-element { opacity: 1 !important; transform: none !important; }
 
-/* Liquid Glass Cards */
-.liquid-glass-card {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.15) 100%);
-  backdrop-filter: blur(24px) saturate(220%);
-  -webkit-backdrop-filter: blur(24px) saturate(220%);
-  border: 1.5px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 
-    0 8px 32px 0 rgba(31, 38, 135, 0.08),
-    inset 0 4px 12px 0 rgba(255, 255, 255, 0.3),
-    inset 0 -4px 12px 0 rgba(0, 0, 0, 0.03);
-  transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
-  position: relative;
-  overflow: hidden;
-}
+/* Tab rows on older pages (admin) scroll in their own box on phones. */
+.tt-app main :has(> .tab-btn) { max-width: 100%; overflow-x: auto; }
 
-/* Glass Sheen Hover Effect */
-.liquid-glass-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 200%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.4) 30%,
-    rgba(255, 255, 255, 0.6) 50%,
-    rgba(255, 255, 255, 0.4) 70%,
-    transparent
-  );
-  transform: skewX(-15deg);
-  transition: 0.75s ease;
-  pointer-events: none;
-  opacity: 0;
-  z-index: 10;
-}
+/* No text under 12px, including in older pages. */
+.tt-app .text-\[8px\], .tt-app .text-\[9px\], .tt-app .text-\[10px\], .tt-app .text-\[11px\] { font-size: 12px; }
 
-.liquid-glass-card:hover::before {
-  left: 100%;
-  opacity: 1;
-}
+.no-scrollbar { position: relative; scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
-.liquid-glass-card:hover {
-  transform: translateY(-6px) scale(1.01);
-  border-color: rgba(253, 85, 10, 0.35);
-  box-shadow: 
-    0 20px 40px 0 rgba(253, 85, 10, 0.15),
-    0 0 25px 0 rgba(224, 245, 52, 0.08),
-    inset 0 4px 18px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -4px 18px 0 rgba(1, 93, 71, 0.04);
-}
+.skeleton-pulse { animation: skeleton-pulse 1.4s ease-in-out infinite; }
+@keyframes skeleton-pulse { 50% { opacity: 0.4; } }
 
-/* Liquid Glass Cards - Dark Mode Variant */
-.liquid-glass-card-dark {
-  background: linear-gradient(135deg, rgba(22, 34, 30, 0.75) 0%, rgba(13, 25, 22, 0.55) 100%);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1.5px solid rgba(224, 245, 52, 0.15);
-  box-shadow: 
-    0 12px 40px 0 rgba(0, 0, 0, 0.35),
-    inset 0 4px 12px 0 rgba(255, 255, 255, 0.08),
-    inset 0 -4px 12px 0 rgba(1, 93, 71, 0.2);
-  transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
-  position: relative;
-  overflow: hidden;
-}
-
-.liquid-glass-card-dark::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 200%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.15) 30%,
-    rgba(255, 255, 255, 0.25) 50%,
-    rgba(255, 255, 255, 0.15) 70%,
-    transparent
-  );
-  transform: skewX(-15deg);
-  transition: 0.75s ease;
-  pointer-events: none;
-  opacity: 0;
-  z-index: 10;
-}
-
-.liquid-glass-card-dark:hover::before {
-  left: 100%;
-  opacity: 1;
-}
-
-.liquid-glass-card-dark:hover {
-  transform: translateY(-6px) scale(1.01);
-  border-color: rgba(224, 245, 52, 0.35);
-  box-shadow: 
-    0 24px 50px 0 rgba(0, 0, 0, 0.5),
-    0 0 25px 0 rgba(224, 245, 52, 0.15),
-    inset 0 4px 18px 0 rgba(255, 255, 255, 0.15),
-    inset 0 -4px 18px 0 rgba(1, 93, 71, 0.3);
-}
-
-/* Liquid Glass Badge */
-.liquid-glass-badge {
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
-  border: 1px solid rgba(1, 93, 71, 0.15);
-  box-shadow: 0 4px 12px rgba(1, 93, 71, 0.05);
-  transition: all 0.3s ease;
-}
-.liquid-glass-badge:hover {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(253, 85, 10, 0.35);
-  box-shadow: 0 6px 16px rgba(253, 85, 10, 0.15);
-  transform: translateY(-1px);
-}
-
-/* Liquid Glass Buttons */
-.liquid-glass-btn-accent {
-  position: relative;
-  overflow: hidden;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: linear-gradient(135deg, #FD550A 0%, #D64300 100%);
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-  box-shadow: 0 4px 18px rgba(253, 85, 10, 0.3), inset 0 2px 4px rgba(255, 255, 255, 0.35);
-}
-
-.liquid-glass-btn-accent:hover {
-  transform: translateY(-2px);
-  background: linear-gradient(135deg, #FF6A26 0%, #FD550A 100%);
-  box-shadow: 0 8px 28px rgba(253, 85, 10, 0.45), 0 0 15px rgba(224, 245, 52, 0.15), inset 0 2px 6px rgba(255, 255, 255, 0.5);
-  border-color: rgba(255, 255, 255, 0.6);
-}
-
-.liquid-glass-btn-forest {
-  position: relative;
-  overflow: hidden;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(224, 245, 52, 0.25);
-  background: linear-gradient(135deg, #015D47 0%, #004232 100%);
-  color: #ffffff;
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-  box-shadow: 0 4px 18px rgba(1, 93, 71, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.2);
-}
-
-.liquid-glass-btn-forest:hover {
-  transform: translateY(-2px);
-  background: linear-gradient(135deg, #027A5D 0%, #015D47 100%);
-  box-shadow: 0 8px 28px rgba(1, 93, 71, 0.35), 0 0 16px rgba(224, 245, 52, 0.25);
-  border-color: #E0F534;
-}
-
-.liquid-glass-btn-white {
-  position: relative;
-  overflow: hidden;
-  backdrop-filter: blur(12px) saturate(200%);
-  -webkit-backdrop-filter: blur(12px) saturate(200%);
-  border: 1px solid rgba(1, 93, 71, 0.15);
-  background: rgba(255, 255, 255, 0.8);
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-  box-shadow: 0 4px 12px rgba(1, 93, 71, 0.05), inset 0 2px 4px rgba(255, 255, 255, 0.4);
-}
-
-.liquid-glass-btn-white:hover {
-  transform: translateY(-2px);
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(1, 93, 71, 0.3);
-  box-shadow: 0 8px 20px rgba(1, 93, 71, 0.12), inset 0 2px 6px rgba(255, 255, 255, 0.6);
-}
-
-/* Tactile Button Feedback */
-.btn-press {
-  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.btn-press:active {
-  transform: scale(0.98);
-}
-
-/* Japanese Color Dictionary Utilities */
-.crest-pill {
-  background: #015D47;
-  color: #E0F534;
-  border: 1px solid rgba(224, 245, 52, 0.35);
-  box-shadow: 0 2px 8px rgba(1, 93, 71, 0.25);
-}
-
-.crest-badge {
-  background: #E0F534;
-  color: #014232;
-  border: 1px solid #B2C71B;
-  font-weight: 800;
-  box-shadow: 0 2px 10px rgba(224, 245, 52, 0.35);
-}
-
-/* ──────────────────────────────────────────────────────────────────────────
-   BUILD WITH OMAR: DESIGN PHILOSOPHY SYSTEM UTILITIES
-   "A real type scale, one card style, actions up top, winning CTAs, ⌘K"
-   ────────────────────────────────────────────────────────────────────────── */
-
-/* 1. Typographic Scale */
-.type-display {
-  font-size: 1.75rem !important; /* 28px */
-  line-height: 1.15 !important;
-  font-weight: 800 !important;
-  letter-spacing: -0.03em !important;
-}
-
-.type-metric {
-  font-size: 1.5rem !important; /* 24px */
-  line-height: 1 !important;
-  font-weight: 900 !important;
-  letter-spacing: -0.02em !important;
-  font-feature-settings: "tnum" on, "lnum" on !important;
-  font-variant-numeric: tabular-nums !important;
-}
-
-.type-label-micro {
-  font-size: 0.6875rem !important; /* 11px */
-  font-weight: 800 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.14em !important;
-}
-
-.type-body-dense {
-  font-size: 0.8125rem !important; /* 13px */
-  line-height: 1.45 !important;
-  font-weight: 500 !important;
-}
-
-/* 2. One Card Style (Consistent Unified Container Architecture) */
-.omar-card {
-  background: rgba(255, 255, 255, 0.90);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(1, 93, 71, 0.10);
-  border-radius: 1.25rem;
-  padding: 1.25rem;
-  box-shadow: 
-    0 4px 20px -2px rgba(1, 93, 71, 0.04), 
-    0 2px 6px -1px rgba(0, 0, 0, 0.02),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), 
-              box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), 
-              border-color 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-  position: relative;
-}
-
-.omar-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(253, 85, 10, 0.32);
-  box-shadow: 
-    0 16px 32px -6px rgba(1, 93, 71, 0.09),
-    0 0 0 1px rgba(253, 85, 10, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-/* 3. A CTA That Feels Like a Win When You Hover It */
-.omar-cta-win {
-  position: relative;
-  overflow: hidden;
-  background-color: #FD550A;
-  background: linear-gradient(135deg, #FD550A 0%, #D64300 100%);
-  color: #ffffff !important;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.75rem;
-  padding: 0.625rem 1.25rem;
-  text-decoration: none !important;
-  cursor: pointer;
-  box-shadow: 
-    0 4px 14px rgba(253, 85, 10, 0.30), 
-    inset 0 1px 1px rgba(255, 255, 255, 0.4);
-  transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-}
-
-.omar-cta-win:hover {
-  transform: translateY(-2px) scale(1.02);
-  background-color: #FF6A26;
-  background: linear-gradient(135deg, #FF6A26 0%, #FD550A 100%);
-  box-shadow: 
-    0 8px 24px rgba(253, 85, 10, 0.45), 
-    0 0 16px rgba(224, 245, 52, 0.25), 
-    inset 0 1px 2px rgba(255, 255, 255, 0.6);
-  border-color: rgba(255, 255, 255, 0.5);
-}
-
-.omar-cta-win:active {
-  transform: translateY(0) scale(0.97);
-  box-shadow: 0 2px 8px rgba(253, 85, 10, 0.25);
-}
-
-/* Forest Accent Variant of Winning CTA */
-.omar-cta-forest {
-  position: relative;
-  overflow: hidden;
-  background-color: #015D47;
-  background: linear-gradient(135deg, #015D47 0%, #004232 100%);
-  color: #ffffff !important;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.75rem;
-  padding: 0.625rem 1.25rem;
-  text-decoration: none !important;
-  cursor: pointer;
-  box-shadow: 
-    0 4px 14px rgba(1, 93, 71, 0.25), 
-    inset 0 1px 1px rgba(255, 255, 255, 0.25);
-  transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
-  border: 1px solid rgba(224, 245, 52, 0.25);
-}
-
-.omar-cta-forest:hover {
-  transform: translateY(-2px) scale(1.02);
-  background-color: #027A5D;
-  background: linear-gradient(135deg, #027A5D 0%, #015D47 100%);
-  box-shadow: 
-    0 8px 24px rgba(1, 93, 71, 0.35), 
-    0 0 16px rgba(224, 245, 52, 0.30);
-  border-color: #E0F534;
-}
-
-.omar-cta-forest:active {
-  transform: translateY(0) scale(0.97);
-}
-
-/* 4. Command Palette (⌘K) Architecture */
-.command-palette-backdrop {
-  background: rgba(15, 23, 42, 0.60);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.command-palette-dialog {
-  background: #FFFFFF !important;
-  border: 1px solid rgba(22, 34, 30, 0.12);
-  box-shadow: 
-    0 25px 60px -15px rgba(22, 34, 30, 0.35),
-    0 0 1px 1px rgba(22, 34, 30, 0.08);
-}
-
-.command-item {
-  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
-}
-
-.command-item:hover,
-.command-item.is-selected {
-  background: #EBF6F2;
-  color: #015D47;
-  transform: translateX(2px);
-}
-
-/* ──────────────────────────────────────────────────────────────────────────
-   BUILD WITH OMAR: "FEEL LIKE A WIN" TASK INTERACTION SUITE
-   ────────────────────────────────────────────────────────────────────────── */
-
-/* 1. Japanese Hanko Stamp Animation (済 - Done) */
-.hanko-seal-stamp {
-  position: absolute;
-  top: 1rem;
-  right: 1.25rem;
-  width: 3.5rem;
-  height: 3.5rem;
-  border: 3px double #C23B22; /* Traditional Japanese cinnabar lacquer red */
-  border-radius: 9999px;
-  color: #C23B22;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  z-index: 20;
-  transform: rotate(var(--hanko-rotation, -6deg)) scale(1);
-  animation: hanko-impact 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-  box-shadow: 0 0 0 1px rgba(194, 59, 34, 0.2), inset 0 0 4px rgba(194, 59, 34, 0.25);
-  background: rgba(255, 245, 243, 0.85);
-  backdrop-filter: blur(4px);
-}
-
-.hanko-seal-inner {
-  border: 1px dashed rgba(194, 59, 34, 0.6);
-  border-radius: 9999px;
-  width: 2.75rem;
-  height: 2.75rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.hanko-seal-text {
-  font-family: serif, 'Noto Serif JP', sans-serif;
-  font-weight: 900;
-  font-size: 1.125rem;
-  letter-spacing: 0.05em;
-  line-height: 1;
-}
-
-@keyframes hanko-impact {
-  0% {
-    opacity: 0;
-    transform: rotate(calc(var(--hanko-rotation, -6deg) - 25deg)) scale(2.6);
-  }
-  70% {
-    opacity: 1;
-    transform: rotate(var(--hanko-rotation, -6deg)) scale(0.92);
-  }
-  100% {
-    opacity: 1;
-    transform: rotate(var(--hanko-rotation, -6deg)) scale(1);
-  }
-}
-
-/* 2. Win Pop Bounce for Checklist Items */
-.win-item-pop {
-  animation: win-pop-bounce 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes win-pop-bounce {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.05); }
-  100% { transform: scale(1); }
-}
-
-/* 3. Educator Sunset Zero-Inbox Mode Card */
-.educator-sunset-card {
-  background: linear-gradient(135deg, rgba(255, 248, 240, 0.95) 0%, rgba(253, 242, 248, 0.95) 100%);
-  border: 1px solid rgba(253, 85, 10, 0.2);
-  box-shadow: 0 10px 30px -10px rgba(253, 85, 10, 0.15), 0 0 1px 1px rgba(253, 85, 10, 0.1);
-  position: relative;
-  overflow: hidden;
-}
-
-.educator-sunset-card::before {
-  content: '';
-  position: absolute;
-  top: -50%;
-  right: -20%;
-  width: 300px;
-  height: 300px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(253, 85, 10, 0.15) 0%, rgba(224, 245, 52, 0.08) 50%, transparent 70%);
-  pointer-events: none;
-}
-
-/* 4. Rapid Grader Streak Fire Badge */
-.streak-fire-badge {
-  background: linear-gradient(135deg, #FD550A 0%, #D97706 100%);
-  box-shadow: 0 2px 10px rgba(253, 85, 10, 0.35);
-  animation: streak-pulse 1.8s infinite ease-in-out;
-}
-
-@keyframes streak-pulse {
-  0%, 100% { transform: scale(1); box-shadow: 0 2px 10px rgba(253, 85, 10, 0.35); }
-  50% { transform: scale(1.04); box-shadow: 0 4px 16px rgba(253, 85, 10, 0.55); }
-}
-
-/* 5. 3D Card Birth Flip */
-.card-birth-flip {
-  animation: card-birth-flip-anim 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  perspective: 1000px;
-}
-
-@keyframes card-birth-flip-anim {
-  0% {
-    opacity: 0;
-    transform: translateY(20px) rotateX(-15deg) scale(0.95);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) rotateX(0deg) scale(1);
-  }
-}
-
-/* Background Morphing Liquid Blobs (Japanese Garden Ambience) */
-.liquid-blob-container {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-  filter: blur(70px);
-  -webkit-filter: blur(70px);
-  opacity: 0.65;
-}
-
-.liquid-blob {
-  position: absolute;
-  border-radius: 50%;
-  mix-blend-mode: normal;
-  will-change: transform, border-radius;
-}
-
-.liquid-blob-primary {
-  width: 480px;
-  height: 480px;
-  background: radial-gradient(circle, rgba(253, 85, 10, 0.35) 0%, rgba(253, 85, 10, 0.03) 70%);
-}
-
-.liquid-blob-forest {
-  width: 520px;
-  height: 520px;
-  background: radial-gradient(circle, rgba(1, 93, 71, 0.28) 0%, rgba(1, 93, 71, 0.02) 70%);
-}
-
-.liquid-blob-crest {
-  width: 380px;
-  height: 380px;
-  background: radial-gradient(circle, rgba(224, 245, 52, 0.25) 0%, rgba(224, 245, 52, 0.02) 70%);
-}
-
-.liquid-blob-sky {
-  width: 500px;
-  height: 500px;
-  background: radial-gradient(circle, rgba(235, 246, 242, 0.7) 0%, rgba(1, 93, 71, 0.08) 70%);
-}
-
-.liquid-blob-coral {
-  width: 400px;
-  height: 400px;
-  background: radial-gradient(circle, rgba(255, 244, 237, 0.8) 0%, rgba(253, 85, 10, 0.1) 70%);
-}
-
-.liquid-blob-purple {
-  width: 450px;
-  height: 450px;
-  background: radial-gradient(circle, rgba(235, 246, 242, 0.6) 0%, rgba(1, 93, 71, 0.05) 70%);
-}
-
-/* Animations for Blobs */
-.blob-animate-1 {
-  animation: liquid-morph-1 22s infinite alternate ease-in-out;
-}
-
-.blob-animate-2 {
-  animation: liquid-morph-2 26s infinite alternate ease-in-out;
-}
-
-.blob-animate-3 {
-  animation: liquid-morph-3 30s infinite alternate ease-in-out;
-}
-
-@keyframes liquid-morph-1 {
-  0% {
-    border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%;
-    transform: translate(0, 0) scale(1) rotate(0deg);
-  }
-  33% {
-    border-radius: 70% 30% 52% 48% / 60% 40% 60% 40%;
-    transform: translate(80px, -60px) scale(1.12) rotate(120deg);
-  }
-  66% {
-    border-radius: 28% 72% 35% 65% / 40% 60% 40% 60%;
-    transform: translate(-60px, 90px) scale(0.9) rotate(240deg);
-  }
-  100% {
-    border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%;
-    transform: translate(0, 0) scale(1) rotate(360deg);
-  }
-}
-
-@keyframes liquid-morph-2 {
-  0% {
-    border-radius: 70% 30% 52% 48% / 60% 40% 60% 40%;
-    transform: translate(0, 0) scale(1) rotate(0deg);
-  }
-  33% {
-    border-radius: 35% 65% 28% 72% / 50% 50% 50% 50%;
-    transform: translate(-90px, 80px) scale(0.9) rotate(-120deg);
-  }
-  66% {
-    border-radius: 58% 42% 65% 35% / 45% 55% 45% 55%;
-    transform: translate(60px, -70px) scale(1.15) rotate(-240deg);
-  }
-  100% {
-    border-radius: 70% 30% 52% 48% / 60% 40% 60% 40%;
-    transform: translate(0, 0) scale(1) rotate(-360deg);
-  }
-}
-
-@keyframes liquid-morph-3 {
-  0% {
-    border-radius: 50%;
-    transform: translate(0, 0) scale(1) rotate(0deg);
-  }
-  50% {
-    border-radius: 40% 60% 45% 55% / 55% 45% 55% 45%;
-    transform: translate(100px, 100px) scale(1.1) rotate(180deg);
-  }
-  100% {
-    border-radius: 50%;
-    transform: translate(0, 0) scale(1) rotate(360deg);
-  }
-}
+:focus-visible { outline: 2px solid #015D47; outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .blob-animate-1,
-  .blob-animate-2,
-  .blob-animate-3,
-  .liquid-glass-card::before,
-  .liquid-glass-card-dark::before {
-    animation: none !important;
-    transform: none !important;
-    transition: none !important;
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
-

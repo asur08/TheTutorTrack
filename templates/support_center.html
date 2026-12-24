@@ -1,192 +1,67 @@
 {% extends "base.html" %}
 
-{% block title %}Support Center — TutorTrack AI{% endblock %}
+{% block title %}Support Center — TutorTrack{% endblock %}
 
-{% block meta_description %}Access TutorTrack AI documentation, FAQs, and submit help tickets directly to our educational engineering team.{% endblock %}
+{% block meta_description %}Answers to common questions about TutorTrack, and a form to ask for help.{% endblock %}
+
+{% macro faq(question) %}
+<details class="border-b border-zinc-200 last:border-b-0">
+  <summary class="min-h-12 py-2 flex items-center justify-between gap-3 text-base font-semibold cursor-pointer list-none [&::-webkit-details-marker]:hidden">{{ question }}<span class="material-symbols-outlined text-zinc-600" aria-hidden="true">expand_more</span></summary>
+  <p class="pb-3 text-base! text-zinc-700">{{ caller() }}</p>
+</details>
+{% endmacro %}
 
 {% block content %}
-<div class="max-w-[1600px] mx-auto pb-16">
-    <!-- Header -->
-    <header class="mb-8 motion-element opacity-0" data-delay="0.1">
-        <p class="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-1">Help &amp; Documentation</p>
-        <h1 class="text-h1 text-zinc-900">Support <span class="text-primary">Center</span></h1>
-        <p class="text-body text-zinc-500 font-medium">Find instant answers to common questions or reach out to our team.</p>
-    </header>
+<h1>Support Center</h1>
+<p class="mt-1 text-base! text-zinc-600">Or write to us at <a href="mailto:support@thetutortrack.com" class="font-semibold text-forest">support@thetutortrack.com</a></p>
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        <div class="mb-6 space-y-2">
-          {% for category, message in messages %}
-            <div class="p-4 rounded-xl text-sm font-semibold flex items-center gap-3 {% if category == 'error' %}bg-rose-50 text-rose-800 border border-rose-200{% else %}bg-emerald-50 text-emerald-800 border border-emerald-200{% endif %}">
-              <span class="material-symbols-outlined text-[20px]">{% if category == 'error' %}error{% else %}check_circle{% endif %}</span>
-              <span>{{ message }}</span>
-            </div>
-          {% endfor %}
-        </div>
-      {% endif %}
-    {% endwith %}
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <!-- Left Col: Knowledge Base & FAQs -->
-        <div class="lg:col-span-2 space-y-6">
-            <div class="bento-card motion-element opacity-0" data-delay="0.2">
-                <div class="flex items-center gap-3 mb-6">
-                    <div class="w-10 h-10 bg-orange-50 text-primary rounded-xl flex items-center justify-center border border-orange-200/60 shadow-xs">
-                        <span class="material-symbols-outlined">menu_book</span>
-                    </div>
-                    <div>
-                        <h2 class="text-h2 text-zinc-900">Quick Help &amp; FAQs</h2>
-                        <p class="text-[11px] text-zinc-500">Guides for managing your classes, attendance, fees, and students.</p>
-                    </div>
-                </div>
-
-                <div class="space-y-4">
-                    <!-- FAQ 1 -->
-                    <details class="group bg-zinc-50/70 hover:bg-zinc-50 rounded-xl border border-zinc-200/80 p-4 transition-all">
-                        <summary class="flex items-center justify-between font-bold text-sm text-zinc-900 cursor-pointer list-none select-none">
-                            <span class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-primary text-[18px]">school</span>
-                                How do I create and manage classes?
-                            </span>
-                            <span class="material-symbols-outlined text-zinc-400 group-open:rotate-180 transition-transform text-[18px]">expand_more</span>
-                        </summary>
-                        <p class="mt-3 text-xs text-zinc-600 leading-relaxed pl-6 border-l-2 border-primary/30">
-                            Navigate to <strong class="text-zinc-800">Classes</strong> from the sidebar menu, click <strong class="text-zinc-800">+ Create Class</strong>, choose your subject and target grade, and organize your student batches with tailored timings.
-                        </p>
-                    </details>
-
-                    <!-- FAQ 2 -->
-                    <details class="group bg-zinc-50/70 hover:bg-zinc-50 rounded-xl border border-zinc-200/80 p-4 transition-all">
-                        <summary class="flex items-center justify-between font-bold text-sm text-zinc-900 cursor-pointer list-none select-none">
-                            <span class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-primary text-[18px]">check_circle</span>
-                                How does student attendance tracking work?
-                            </span>
-                            <span class="material-symbols-outlined text-zinc-400 group-open:rotate-180 transition-transform text-[18px]">expand_more</span>
-                        </summary>
-                        <p class="mt-3 text-xs text-zinc-600 leading-relaxed pl-6 border-l-2 border-primary/30">
-                            Open any class from your dashboard and switch to the <strong class="text-zinc-800">Attendance</strong> tab. You can mark students Present, Absent, or Late in a single tap. Daily attendance syncs directly to the student and parent portals.
-                        </p>
-                    </details>
-
-                    <!-- FAQ 3 -->
-                    <details class="group bg-zinc-50/70 hover:bg-zinc-50 rounded-xl border border-zinc-200/80 p-4 transition-all">
-                        <summary class="flex items-center justify-between font-bold text-sm text-zinc-900 cursor-pointer list-none select-none">
-                            <span class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-primary text-[18px]">account_balance_wallet</span>
-                                How do I manage student fee ledgers &amp; pending dues?
-                            </span>
-                            <span class="material-symbols-outlined text-zinc-400 group-open:rotate-180 transition-transform text-[18px]">expand_more</span>
-                        </summary>
-                        <p class="mt-3 text-xs text-zinc-600 leading-relaxed pl-6 border-l-2 border-primary/30">
-                            Go to <strong class="text-zinc-800">Fees</strong> to see your collection breakdown, monthly totals, and pending dues per student. You can mark payments as paid via cash or UPI, generate receipts, and track overdue balances automatically.
-                        </p>
-                    </details>
-
-                    <!-- FAQ 4 -->
-                    <details class="group bg-zinc-50/70 hover:bg-zinc-50 rounded-xl border border-zinc-200/80 p-4 transition-all">
-                        <summary class="flex items-center justify-between font-bold text-sm text-zinc-900 cursor-pointer list-none select-none">
-                            <span class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-primary text-[18px]">family_restroom</span>
-                                How do students and parents log in?
-                            </span>
-                            <span class="material-symbols-outlined text-zinc-400 group-open:rotate-180 transition-transform text-[18px]">expand_more</span>
-                        </summary>
-                        <p class="mt-3 text-xs text-zinc-600 leading-relaxed pl-6 border-l-2 border-primary/30">
-                            Each registered student has a unique <strong class="text-zinc-800">Family Access Code</strong> visible on your class roster. Parents and students use this code on the Parent/Student sign-in tab to access their personalized portal without complicated credentials.
-                        </p>
-                    </details>
-
-                    <!-- FAQ 5 -->
-                    <details class="group bg-zinc-50/70 hover:bg-zinc-50 rounded-xl border border-zinc-200/80 p-4 transition-all">
-                        <summary class="flex items-center justify-between font-bold text-sm text-zinc-900 cursor-pointer list-none select-none">
-                            <span class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-primary text-[18px]">redeem</span>
-                                How does the Educator Referral Program work?
-                            </span>
-                            <span class="material-symbols-outlined text-zinc-400 group-open:rotate-180 transition-transform text-[18px]">expand_more</span>
-                        </summary>
-                        <p class="mt-3 text-xs text-zinc-600 leading-relaxed pl-6 border-l-2 border-primary/30">
-                            Share your referral link found on your dashboard or Settings page. When an invited teacher signs up and upgrades to a paid plan, both of you earn billing credits and referral tier perks.
-                        </p>
-                    </details>
-                </div>
-
-                <!-- Direct Support Channels -->
-                <div class="mt-8 pt-6 border-t border-zinc-100 flex flex-col sm:flex-row items-center justify-between gap-4 bg-orange-50/40 rounded-2xl p-5 border border-orange-100/60">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-orange-100/70 text-primary flex items-center justify-center shrink-0">
-                            <span class="material-symbols-outlined">mark_email_read</span>
-                        </div>
-                        <div>
-                            <h4 class="text-xs font-bold text-zinc-900">Direct Email Support</h4>
-                            <p class="text-[11px] text-zinc-500">Need direct human assistance? Email us anytime at <span class="font-semibold text-zinc-800">support@thetutortrack.com</span></p>
-                        </div>
-                    </div>
-                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0">2–4h response</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Right Col: Raise Ticket & Tickets History -->
-        <div class="lg:col-span-1 space-y-6">
-            <!-- Ticket Form -->
-            <div class="bento-card motion-element opacity-0" data-delay="0.3">
-                <h3 class="text-h3 text-zinc-900 mb-2 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary text-[20px]">confirmation_number</span>
-                    Raise a Ticket
-                </h3>
-                <p class="text-xs text-zinc-500 mb-4">Send a support request directly to our technical desk.</p>
-                <form action="{{ url_for('api.submit_ticket') }}" method="POST" class="space-y-4">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div>
-                        <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5 ml-1">Subject</label>
-                        <input type="text" name="subject" required placeholder="e.g. Question about fee report" 
-                               class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5 ml-1">Details</label>
-                        <textarea name="message" required rows="4" placeholder="Describe the issue or what you need help with..." 
-                                  class="w-full p-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm resize-none"></textarea>
-                    </div>
-                    <button type="submit" class="w-full h-12 bg-zinc-900 hover:bg-black text-white font-bold rounded-xl transition-all active:scale-[0.98] shadow-sm flex items-center justify-center gap-2">
-                        <span>Submit Ticket</span>
-                        <span class="material-symbols-outlined text-[18px]">send</span>
-                    </button>
-                </form>
-            </div>
-
-            <!-- Recent Tickets -->
-            <div class="bento-card motion-element opacity-0 overflow-hidden !p-0" data-delay="0.4">
-                <div class="p-5 border-b border-zinc-100 flex items-center justify-between">
-                    <h3 class="text-h3 text-zinc-900">My Tickets</h3>
-                    <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">History</span>
-                </div>
-                <div class="max-h-[340px] overflow-y-auto custom-scrollbar">
-                    {% if tickets %}
-                        {% for ticket in tickets %}
-                        <div class="p-4 border-b border-zinc-50 hover:bg-zinc-50 transition-colors">
-                            <div class="flex justify-between items-start mb-1">
-                                <h4 class="text-xs font-bold text-zinc-900 truncate pr-2">{{ ticket.subject }}</h4>
-                                <span class="text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-widest 
-                                    {% if ticket.status == 'open' %}bg-amber-100 text-amber-700{% else %}bg-emerald-100 text-emerald-700{% endif %}">
-                                    {{ ticket.status }}
-                                </span>
-                            </div>
-                            <p class="text-[11px] text-zinc-600 line-clamp-2 mt-1">{{ ticket.message }}</p>
-                            <p class="text-[10px] text-zinc-400 font-medium mt-2">{{ ticket.created_at.strftime('%b %d, %Y at %I:%M %p') }}</p>
-                        </div>
-                        {% endfor %}
-                    {% else %}
-                        <div class="p-10 text-center text-zinc-400">
-                            <span class="material-symbols-outlined text-3xl mb-2 opacity-20">history</span>
-                            <p class="text-[10px] font-bold uppercase tracking-widest">No tickets yet</p>
-                            <p class="text-xs text-zinc-400 mt-1">Submitted tickets will appear here with live status updates.</p>
-                        </div>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
+<div class="mt-5 grid gap-4 lg:grid-cols-[3fr_2fr] items-start">
+  <section class="tt-card" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">Quick Help &amp; FAQs</h2>
+    <div class="mt-2">
+      {% call faq('How do I create a class?') %}Open <strong>Classes</strong> and press <strong>New class</strong>. Choose the class and subject. A first batch is made for you, and you can add more.{% endcall %}
+      {% call faq('How do I mark attendance?') %}On <strong>Home</strong>, press <strong>Mark attendance</strong> next to the batch. Everyone starts as present, so you only tap the children who did not come, then save. Parents see it on their page.{% endcall %}
+      {% call faq('How do I collect fees?') %}Open <strong>Fees</strong> to see who has paid and who has not. You can ask a whole class for the month's fee, mark a payment as received, and remind a parent on WhatsApp.{% endcall %}
+      {% call faq('How do parents and students log in?') %}Each student has a <strong>family code</strong>. Open the class and tap the student to see it. Parents type this code on the login page. Share it only with that family, because it opens the child's page.{% endcall %}
+      {% call faq('Are WhatsApp messages sent automatically?') %}On plans with WhatsApp messages, parents are told about absences, fees and marks from TutorTrack. On other plans, <strong>Open WhatsApp</strong> types the message for you and you send it from your own number.{% endcall %}
+      {% call faq('What do I get for inviting another teacher?') %}You get 1 free month when a teacher you invited pays for the first time. Your link is at the bottom of <strong>Home</strong>.{% endcall %}
     </div>
+  </section>
+
+  <div class="space-y-4">
+    <section class="tt-card" aria-labelledby="ticket-heading">
+      <h2 id="ticket-heading">Raise a Ticket</h2>
+      <form action="{{ url_for('api.submit_ticket') }}" method="POST" class="mt-3 space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div>
+          <label for="ticket-subject" class="tt-label">What is it about?</label>
+          <input id="ticket-subject" type="text" name="subject" required class="tt-field">
+        </div>
+        <div>
+          <label for="ticket-message" class="tt-label">Tell us what happened</label>
+          <textarea id="ticket-message" name="message" required rows="4" class="tt-field"></textarea>
+        </div>
+        <button type="submit" class="tt-btn tt-btn-main w-full">Send</button>
+      </form>
+    </section>
+
+    {% if tickets %}
+    <section class="tt-card" aria-labelledby="tickets-heading">
+      <h2 id="tickets-heading">Your tickets</h2>
+      <ul class="mt-2 divide-y divide-zinc-200">
+        {% for ticket in tickets %}
+        <li class="py-3">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="min-w-0 break-words">{{ ticket.subject }}</h3>
+            <span class="tt-chip {{ 'tt-chip-wait' if ticket.status == 'open' else 'tt-chip-good' }}">{{ 'Open' if ticket.status == 'open' else 'Solved' }}</span>
+          </div>
+          <p class="mt-1 text-zinc-700 break-words">{{ ticket.message }}</p>
+          <p class="mt-1 text-zinc-600">{{ ist_text(ticket.created_at) }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}

@@ -1,291 +1,69 @@
 {% extends "base.html" %}
 
-{% block title %}Billing - TutorTrack AI{% endblock %}
-
-{% block page_title %}Billing & Subscription{% endblock %}
+{% block title %}Plan and payments — TutorTrack{% endblock %}
 
 {% block content %}
-<div class="max-w-6xl space-y-6">
+{% set trial = current_user.is_trial_active %}
+<div class="max-w-3xl space-y-4">
+  <h1>Plan and payments</h1>
 
-    <!-- Trial Status Banner -->
-    {% if current_user.is_trial_active %}
-    <div class="relative overflow-hidden bg-cta text-white rounded-2xl p-6 shadow-lg border border-cta/20">
-        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div class="space-y-1">
-                <h2 class="text-h2">{{ current_user.trial_days_left }} days left to explore TutorTrack free</h2>
-                <p class="text-white/90 text-body-sm opacity-90">Enjoy unlimited access to all features during your trial period.</p>
-            </div>
-            <div class="w-full md:w-64 space-y-2">
-                <div class="flex justify-between text-label-sm">
-                    <span>Trial Progress</span>
-                    <span>{{ ((30 - current_user.trial_days_left) / 30 * 100) | round | int }}%</span>
-                </div>
-                {% set trial_progress = ((30 - current_user.trial_days_left) / 30 * 100) | round | int %}
-                <div class="h-2 bg-cta-dark/50 rounded-full overflow-hidden">
-                    <div id="trial-progress-bar" class="h-full bg-white rounded-full transition-all duration-700" data-width="{{ trial_progress }}%"></div>
-                    <script nonce="{{ csp_nonce() }}">
-                        (function() {
-                            var el = document.getElementById('trial-progress-bar');
-                            if (el) el.style.width = el.getAttribute('data-width');
-                            document.querySelectorAll('a[data-disabled="true"]').forEach(function(a) {
-                                a.addEventListener('click', function(e) { e.preventDefault(); });
-                            });
-                        })();
-                    </script>
-                </div>
-            </div>
-        </div>
-        <!-- Decorative bg -->
-        <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
+  <section class="tt-card" aria-labelledby="plan-heading">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 id="plan-heading">{{ bill.plan_name }}</h2>
+        <p class="text-zinc-600">{{ bill.price_display }}/mo, {{ bill.students_billed }} student{{ '' if bill.students_billed == 1 else 's' }}</p>
+      </div>
+      {% if trial %}<span class="tt-chip tt-chip-good">Free trial</span>{% endif %}
     </div>
+    {% if trial %}
+    <p class="mt-3 text-base!"><strong>{{ current_user.trial_days_left }} day{{ '' if current_user.trial_days_left == 1 else 's' }}</strong> of your free trial left. Nothing to pay now.</p>
+    <div class="h-2 mt-2 rounded-full bg-zinc-200 overflow-hidden"><div class="h-full bg-forest js-progress-bar" data-pct="{{ ((30 - current_user.trial_days_left) / 30 * 100) | round | int }}"></div></div>
+    <a href="{{ url_for('auth.app_pricing') }}" class="tt-btn tt-btn-main w-full mt-4">See plans</a>
     {% else %}
-    <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-6 flex items-start gap-4">
-        <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
-            <span class="material-symbols-outlined text-amber-600">info</span>
-        </div>
-        <div class="space-y-1">
-            <h2 class="text-h3">Your free trial is complete</h2>
-            <p class="text-body-sm opacity-80">Here is your bill for {{ bill.billing_month }}. Please complete the payment to ensure uninterrupted service.</p>
-        </div>
+    <p class="mt-3 text-zinc-600">To pay for {{ bill.billing_month }}</p>
+    <p class="type-metric">₹{{ bill.total_due }}</p>
+    <div class="mt-4 flex flex-col sm:flex-row gap-2">
+      {% if bill.total_due %}<a href="{{ url_for('auth.billing_pay') }}" class="tt-btn tt-btn-main flex-1">Pay ₹{{ bill.total_due }} by UPI</a>{% endif %}
+      <a href="{{ url_for('auth.app_pricing') }}" class="tt-btn {{ 'tt-btn-plain' if bill.total_due else 'tt-btn-main' }} flex-1">See plans</a>
     </div>
     {% endif %}
+    <p class="mt-3 text-zinc-600">Paid monthly. Money back within 7 days, see the <a href="{{ url_for('pages.refund') }}" class="font-semibold text-forest">refund policy</a>.</p>
+  </section>
 
-    <!-- Billing Summary Card -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="md:col-span-2 bg-white border border-outline-variant rounded-2xl p-6 stripe-shadow flex flex-col justify-between">
-            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6 border-b border-outline-variant pb-6">
-                <div class="text-xs text-secondary leading-relaxed text-left">
-                    <p class="font-bold text-on-background uppercase tracking-wider text-[10px] mb-1">Invoice Issuer</p>
-                    <p class="font-semibold text-slate-800 text-sm">Common Man Ventures</p>
-                    <p>Muralika, TKRA - 57, Eroor North, Tripunithura</p>
-                    <p>Kochi, Kerala, India</p>
-                    <p class="font-semibold text-primary">support@commonmanventures.com</p>
-                </div>
-                <div class="sm:text-right text-left">
-                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Statement Descriptor</p>
-                    <p class="font-mono text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded border mt-1 w-fit sm:ml-auto">CMV*THETUTORTRACK</p>
-                </div>
-            </div>
-
-            <div class="flex items-center justify-between mb-8">
-                <div>
-                    <h3 class="text-label-sm text-secondary uppercase tracking-widest">Current Billing Period</h3>
-                    <p class="text-h2">{{ bill.billing_month }}</p>
-                </div>
-                <div class="bg-primary/10 text-primary px-3 py-1 rounded-full text-label-sm font-bold">
-                    {{ bill.plan_name }} ({{ bill.price_display }}/mo)
-                </div>
-            </div>
-            
-            <div class="grid grid-cols-2 gap-8">
-                <div>
-                    <p class="text-label-sm text-secondary mb-1">Active Students</p>
-                    <p class="text-display-sm">{{ bill.students_billed }}</p>
-                </div>
-                <div>
-                    <p class="text-label-sm text-secondary mb-1">Total Due</p>
-                    <div class="flex items-baseline gap-2">
-                        <p class="text-display-sm text-primary">₹{{ bill.total_due }}</p>
-                        {% if current_user.is_trial_active %}
-                        <span class="text-label-sm text-primary font-bold bg-cta-light px-2 py-0.5 rounded">Trial Active</span>
-                        {% endif %}
-                    </div>
-                    {% if current_user.is_trial_active %}
-                    <p class="text-body-xs text-secondary mt-1 italic">No charge during trial period.</p>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-
-        <div class="bg-white border border-outline-variant rounded-2xl p-6 stripe-shadow flex flex-col">
-            <h3 class="text-label-md mb-6">Quick Actions</h3>
-            <div class="space-y-3 flex-1">
-                <a href="{{ url_for('auth.billing_pay') }}" 
-                   class="w-full h-12 flex items-center justify-center gap-2 rounded-xl font-bold transition-all
-                   {% if current_user.is_trial_active %}
-                   bg-zinc-100 text-zinc-400 cursor-not-allowed
-                   {% else %}
-                   bg-primary text-white hover:bg-primary-dark shadow-lg shadow-primary/20 active:scale-95
-                   {% endif %}"
-                   {% if current_user.is_trial_active %}data-disabled="true"{% endif %}>
-                    <span class="material-symbols-outlined">payments</span>
-                    {% if current_user.is_trial_active %}
-                    Pay Now — Available after trial
-                    {% else %}
-                    Pay ₹{{ bill.total_due }} via UPI
-                    {% endif %}
-                </a>
-                <a href="{{ url_for('auth.app_pricing') }}" class="w-full h-12 flex items-center justify-center gap-2 rounded-xl font-bold text-secondary border border-outline-variant hover:bg-zinc-50 transition-all">
-                    View Pricing Plans
-                </a>
-            </div>
-            <p class="text-body-xs text-secondary mt-6 text-center leading-relaxed">
-                Subscriptions renew monthly. Covered by our 7-day money-back guarantee under our <a href="{{ url_for('pages.refund') }}" class="underline hover:text-primary">Refund Policy</a>.
-            </p>
-        </div>
+  <section class="tt-card" aria-labelledby="wa-heading">
+    <h2 id="wa-heading">Automatic WhatsApp messages</h2>
+    {% if whatsapp_status.base_quota == 0 and not whatsapp_status.extra_credits %}
+    <p class="mt-1 text-base! text-zinc-700">Your plan has none. Parents get email instead, and you can message them from your own WhatsApp with one tap.</p>
+    {% else %}
+    <dl class="mt-2 grid grid-cols-3 gap-3">
+      <div><dt class="text-sm text-zinc-600">Sent this month</dt><dd class="text-lg font-bold">{{ whatsapp_status.usage_count }}</dd></div>
+      <div><dt class="text-sm text-zinc-600">Left in plan</dt><dd class="text-lg font-bold">{{ 'No limit' if whatsapp_status.base_quota is none else whatsapp_status.remaining_base }}</dd></div>
+      <div><dt class="text-sm text-zinc-600">Extra bought</dt><dd class="text-lg font-bold">{{ whatsapp_status.extra_credits }}</dd></div>
+    </dl>
+    <p class="mt-2 text-zinc-600">When they run out, parents get email instead.{% if whatsapp_status.next_reset_date and whatsapp_status.base_quota %} New messages on {{ whatsapp_status.next_reset_date.strftime('%d %b %Y') }}.{% endif %}</p>
+    {% endif %}
+    <div class="mt-4 pt-4 border-t border-zinc-200">
+      <p class="text-base!"><strong>1,000 more messages for ₹249.</strong> One payment, and they do not expire.</p>
+      <button type="button" id="btn-buy-whatsapp-topup" class="tt-btn tt-btn-plain w-full sm:w-auto mt-2">Buy 1,000 messages</button>
     </div>
+  </section>
 
-    <!-- WhatsApp Messaging Quota & Add-on Top-ups -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="md:col-span-2 bg-white border border-outline-variant rounded-2xl p-6 stripe-shadow flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between mb-4">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-                            <span class="material-symbols-outlined text-xl">chat</span>
-                        </div>
-                        <div>
-                            <h3 class="text-h3 text-slate-800">WhatsApp Parent Alerts</h3>
-                            <p class="text-xs text-secondary">Attendance alerts, report cards, fee receipts & notices</p>
-                        </div>
-                    </div>
-                    {% if whatsapp_status.base_quota is none %}
-                    <span class="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold border border-emerald-200">Unlimited Alerts</span>
-                    {% elif whatsapp_status.base_quota > 0 %}
-                    <span class="bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-bold">
-                        {{ whatsapp_status.base_quota }} Alerts / Month
-                    </span>
-                    {% else %}
-                    <span class="bg-zinc-100 text-zinc-600 px-3 py-1 rounded-full text-xs font-bold border border-zinc-200">
-                        Email Only (0 Quota)
-                    </span>
-                    {% endif %}
-                </div>
+  {% if bill.student_breakdown %}
+  <details class="tt-card py-1!">
+    <summary class="min-h-11 flex items-center text-base font-semibold cursor-pointer">Active students ({{ bill.student_breakdown | length }})</summary>
+    <ul class="pb-2 divide-y divide-zinc-200">
+      {% for item in bill.student_breakdown %}
+      <li class="py-2 flex justify-between gap-3"><span class="min-w-0 text-base">{{ item.name }}</span><span class="shrink-0 text-sm text-zinc-600 text-right">Class {{ item.class }}<br>{{ item.batch }}</span></li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
 
-                <div class="grid grid-cols-3 gap-4 my-6 p-4 rounded-xl bg-zinc-50 border border-outline-variant">
-                    <div>
-                        <p class="text-[11px] font-bold text-secondary uppercase tracking-wider">Used This Cycle</p>
-                        <p class="text-2xl font-extrabold text-slate-800 mt-0.5">{{ whatsapp_status.usage_count }}</p>
-                    </div>
-                    <div>
-                        <p class="text-[11px] font-bold text-secondary uppercase tracking-wider">Remaining Base</p>
-                        <p class="text-2xl font-extrabold {% if whatsapp_status.base_quota and whatsapp_status.remaining_base == 0 %}text-amber-600{% else %}text-slate-800{% endif %} mt-0.5">
-                            {% if whatsapp_status.base_quota is none %}Unlimited{% else %}{{ whatsapp_status.remaining_base }}{% endif %}
-                        </p>
-                    </div>
-                    <div>
-                        <p class="text-[11px] font-bold text-secondary uppercase tracking-wider">Extra Add-on Credits</p>
-                        <p class="text-2xl font-extrabold text-emerald-600 mt-0.5">+{{ whatsapp_status.extra_credits }}</p>
-                    </div>
-                </div>
-
-                <!-- Progress Bar -->
-                {% if whatsapp_status.base_quota and whatsapp_status.base_quota > 0 %}
-                <div class="space-y-1.5 mb-4">
-                    <div class="flex justify-between text-xs text-secondary">
-                        <span>Cycle Usage ({{ whatsapp_status.percent_used }}%)</span>
-                        <span>{{ whatsapp_status.usage_count }} / {{ whatsapp_status.base_quota }} messages</span>
-                    </div>
-                    <div class="h-2.5 w-full bg-zinc-100 rounded-full overflow-hidden border border-zinc-200">
-                        <div class="h-full {% if whatsapp_status.percent_used >= 90 %}bg-rose-500{% elif whatsapp_status.percent_used >= 70 %}bg-amber-500{% else %}bg-emerald-500{% endif %} rounded-full transition-all duration-500"
-                             style="width: {{ whatsapp_status.percent_used }}%;"></div>
-                    </div>
-                </div>
-                {% endif %}
-
-                <p class="text-xs text-secondary leading-relaxed">
-                    <strong class="text-slate-700">Automatic Email Fallback:</strong> If your WhatsApp balance reaches 0, notifications seamlessly fall back to email so parents never miss an alert.
-                    {% if whatsapp_status.next_reset_date %}
-                    Your monthly quota resets on <strong>{{ whatsapp_status.next_reset_date.strftime('%d %b %Y') }}</strong>.
-                    {% endif %}
-                </p>
-            </div>
-        </div>
-
-        <!-- Add-on Purchase Card -->
-        <div class="bg-gradient-to-br from-orange-50/50 via-white to-white border border-outline-variant rounded-2xl p-6 stripe-shadow flex flex-col justify-between">
-            <div>
-                <div class="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center mb-4 border border-orange-200">
-                    <span class="material-symbols-outlined text-2xl">bolt</span>
-                </div>
-                <h3 class="text-h3 text-slate-900 mb-1">WhatsApp Top-up Pack</h3>
-                <p class="text-xs text-secondary mb-4">Never pause parent alerts. Add-on credits carry forward indefinitely with no expiry.</p>
-
-                <div class="mb-5">
-                    <div class="flex items-baseline gap-1.5">
-                        <span class="text-3xl font-extrabold text-primary">₹249</span>
-                        <span class="text-xs text-secondary font-medium">/ 1,000 alerts</span>
-                    </div>
-                    <p class="text-[11px] text-emerald-700 font-semibold mt-1">₹0.25 per message • One-time purchase</p>
-                </div>
-            </div>
-
-            <div class="space-y-3">
-                <button type="button"
-                        id="btn-buy-whatsapp-topup"
-                        class="w-full h-12 flex items-center justify-center gap-2 rounded-xl font-bold bg-primary text-white hover:bg-primary-dark shadow-md shadow-primary/20 active:scale-95 transition-all cursor-pointer">
-                    <span class="material-symbols-outlined text-lg">add_shopping_cart</span>
-                    Buy 1,000 Alerts (₹249)
-                </button>
-                <p class="text-[11px] text-secondary text-center">Secured via Razorpay UPI & Cards</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Student Breakdown Table -->
-    <div class="bg-white border border-outline-variant rounded-2xl overflow-hidden stripe-shadow">
-        <div class="p-6 border-b border-outline-variant flex items-center justify-between">
-            <h3 class="text-h3">Student Breakdown</h3>
-            <span class="text-label-sm text-secondary">{{ bill.student_breakdown | length }} Total Students</span>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="bg-zinc-50 border-b border-outline-variant">
-                        <th class="px-6 py-4 text-label-sm text-secondary uppercase tracking-widest font-bold">Student Name</th>
-                        <th class="px-6 py-4 text-label-sm text-secondary uppercase tracking-widest font-bold">Class & Batch</th>
-                        <th class="px-6 py-4 text-label-sm text-secondary uppercase tracking-widest font-bold">Enrolled On</th>
-                        <th class="px-6 py-4 text-label-sm text-secondary uppercase tracking-widest font-bold">Billable</th>
-                        <th class="px-6 py-4 text-label-sm text-secondary uppercase tracking-widest font-bold">Reason</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-outline-variant">
-                    {% for item in bill.student_breakdown %}
-                    <tr class="hover:bg-zinc-50/50 transition-colors">
-                        <td class="px-6 py-4">
-                            <p class="text-body-sm font-bold text-on-background">{{ item.name }}</p>
-                        </td>
-                        <td class="px-6 py-4">
-                            <p class="text-body-sm text-on-background">{{ item.class }}</p>
-                            <p class="text-body-xs text-secondary">{{ item.batch }}</p>
-                        </td>
-                        <td class="px-6 py-4">
-                            <p class="text-body-sm text-on-background">{{ item.enrolled_on if item.enrolled_on else '—' }}</p>
-                        </td>
-                        <td class="px-6 py-4">
-                            {% if item.billable %}
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cta-light text-primary-dark text-[11px] font-bold border border-cta-light">
-                                <span class="w-1.5 h-1.5 rounded-full bg-cta"></span>
-                                YES
-                            </span>
-                            {% else %}
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-500 text-[11px] font-bold border border-zinc-200">
-                                <span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
-                                NO
-                            </span>
-                            {% endif %}
-                        </td>
-                        <td class="px-6 py-4">
-                            <p class="text-body-xs text-secondary">{{ item.reason }}</p>
-                        </td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="5" class="px-6 py-20 text-center">
-                            <div class="flex flex-col items-center gap-3">
-                                <span class="material-symbols-outlined text-zinc-300 text-4xl">group_off</span>
-                                <p class="text-body-md text-secondary">No active students found in your classes.</p>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-
+  <p class="text-zinc-600">Bills are from Common Man Ventures, Muralika, TKRA - 57, Eroor North, Tripunithura, Kochi, Kerala, India. Your bank shows CMV*THETUTORTRACK. Questions: <a href="mailto:support@commonmanventures.com" class="font-semibold text-forest break-words">support@commonmanventures.com</a></p>
 </div>
+{% endblock %}
 
+{% block extra_scripts %}
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script nonce="{{ csp_nonce() }}">
 (function() {
@@ -295,7 +73,7 @@
     topupBtn.addEventListener('click', function() {
         var originalText = topupBtn.innerHTML;
         topupBtn.disabled = true;
-        topupBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-lg">progress_activity</span> Initializing...';
+        topupBtn.innerHTML = 'Opening payment';
         if (window.ttTrack) {
             window.ttTrack('checkout_started', { payment_type: 'whatsapp_topup', amount_inr: 249 });
         }
@@ -322,16 +100,16 @@
                 key: orderData.key_id || '{{ razorpay_key_id }}',
                 amount: orderData.amount,
                 currency: orderData.currency,
-                name: 'TutorTrack AI',
-                description: '1,000 WhatsApp Alerts Top-up',
+                name: 'TutorTrack',
+                description: '1,000 WhatsApp messages',
                 order_id: orderData.order_id,
                 prefill: {
                     email: '{{ current_user.username }}',
                     contact: '{{ current_user.phone_number or "" }}'
                 },
-                theme: { color: '#FD550A' },
+                theme: { color: '#C93E00' },
                 handler: function(response) {
-                    topupBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-lg">progress_activity</span> Crediting alerts...';
+                    topupBtn.innerHTML = 'Adding your messages';
                     fetch('/payment/verify-payment', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -368,7 +146,7 @@
 
             var rzp = new Razorpay(options);
             rzp.on('payment.failed', function(resp) {
-                alert('Payment failed: ' + (resp.error.description || 'Transaction declined'));
+                window.showToast('Payment failed. ' + (resp.error.description || 'The bank declined it.'), 'error');
                 topupBtn.disabled = false;
                 topupBtn.innerHTML = originalText;
             });
@@ -376,7 +154,7 @@
         })
         .catch(function(err) {
             console.error('Topup error:', err);
-            alert('Failed to initialize checkout. Please try again or contact support.');
+            window.showToast('The payment page did not open. Please try again.', 'error');
             topupBtn.disabled = false;
             topupBtn.innerHTML = originalText;
         });

@@ -3,21 +3,20 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>{% block title %}TutorTrack — Intelligent Tutoring Platform{% endblock %}</title>
+<title>{% block title %}TutorTrack{% endblock %}</title>
+<meta name="csrf-token" content="{{ csrf_token() }}"/>
 <link rel="canonical" href="{{ canonical_url or ('https://thetutortrack.com' + request.path) }}" />
-<meta name="description" content="{% block meta_description %}Empowering Indian educators with real-time academic insights, automated WhatsApp progress cards, and intuitive fee tracking.{% endblock %}" />
+<meta name="description" content="{% block meta_description %}Attendance, homework, marks and fees for tuition teachers in India, with updates to parents on WhatsApp.{% endblock %}" />
 <meta property="og:title" content="TutorTrack" />
-<meta property="og:description" content="Empowering Kochi's best tutors with real-time AI insights and Quest Maps." />
+<meta property="og:description" content="Attendance, homework, marks and fees for tuition teachers in India, with updates to parents on WhatsApp." />
 <meta property="og:url" content="{{ canonical_url or ('https://thetutortrack.com' + request.path) }}" />
 <meta property="og:image" content="https://thetutortrack.com/static/images/icon-512x512.webp" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="TutorTrack" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..700,0..1,-50..200" />
-<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
-<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js" defer></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
 <link rel="icon" href="/static/favicon.ico" sizes="any"/>
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/icon-32x32.png') }}"/>
@@ -83,2202 +82,274 @@
   window.ttTrack = window.ttTrack || function() {};
 </script>
 {% endif %}
-<style nonce="{{ csp_nonce() }}">
-  :root {
-    --grid-unit: 8px;
-    --sidebar-width: 260px;
-    --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
-    --color-forest: #015D47;
-    --color-forest-dark: #004232;
-    --color-forest-light: #EBF6F2;
-    --color-primary: #FD550A;
-    --color-primary-dark: #D64300;
-    --color-mandarin: #FD550A;
-    --color-crest: #E0F534;
-    --color-sumi: #16221E;
-  }
-
-  .btn-press {
-    transition: transform 0.15s var(--ease-expo);
-  }
-  .btn-press:active {
-    transform: scale(0.97);
-  }
-
-  @keyframes skeleton-pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
-  }
-  .skeleton-pulse {
-    animation: skeleton-pulse 1.4s ease-in-out infinite;
-  }
-  
-  body {
-    font-family: 'Inter', sans-serif;
-    -webkit-font-smoothing: antialiased;
-    letter-spacing: -0.01em;
-    display: flex;
-    flex-direction: row;
-    height: 100vh;
-    overflow: hidden;
-  }
-
-  .sidebar-collapsed-hidden {
-    display: none !important;
-  }
-
-  #sidebar-overlay {
-    transition: opacity 0.3s ease;
-  }
-
-  .dark .glass-sidebar {
-    background: rgba(9, 9, 11, 0.8);
-    backdrop-filter: blur(16px);
-    border-right: 1px solid rgba(255, 255, 255, 0.05);
-  }
-
-  .nav-pill {
-    position: relative;
-    transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .nav-pill:focus-visible,
-  #quest-map-block:focus-visible {
-    outline: 2px solid #FD550A;
-    outline-offset: 2px;
-  }
-
-  .nav-pill.active {
-    background: rgba(1, 93, 71, 0.08);
-    color: #015D47;
-  }
-
-  .nav-pill.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    height: 60%;
-    width: 4px;
-    background: #015D47;
-    border-radius: 0 4px 4px 0;
-    box-shadow: 0 0 12px rgba(1, 93, 71, 0.5);
-  }
-
-  .bento-card {
-    background: #ffffff;
-    border: 1px solid rgba(1, 93, 71, 0.08);
-    border-radius: 1.25rem;
-    padding: 1.5rem;
-    box-shadow: 0 2px 6px rgba(1, 93, 71, 0.03);
-    transition: transform 0.3s var(--ease-expo), box-shadow 0.3s var(--ease-expo), border-color 0.3s var(--ease-expo);
-  }
-
-  .bento-card:hover {
-    transform: translateY(-2px) scale(1.02);
-    border-color: rgba(253, 85, 10, 0.35);
-    box-shadow: 0 14px 28px -8px rgba(1, 93, 71, 0.12);
-  }
-
-  /* Global Typography Scale */
-  h1, .text-h1 { font-size: 28px !important; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
-  h2, .text-h2 { font-size: 18px !important; font-weight: 700; letter-spacing: -0.01em; }
-  h3, .text-h3 { font-size: 16px !important; font-weight: 700; }
-  p, .text-body { font-size: 14px !important; line-height: 1.6; }
-  .text-metadata { font-size: 12px !important; font-weight: 600; color: #71717a; }
-
-  .text-muted {
-    color: #71717a;
-    font-weight: 500;
-    font-size: 14px;
-  }
-
-  .tagline {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    font-weight: 800;
-    color: #a1a1aa;
-  }
-
-  .nav-label {
-    white-space: nowrap;
-  }
-
-  /* Custom Scrollbar */
-  ::-webkit-scrollbar { width: 6px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 10px; }
-  ::-webkit-scrollbar-thumb:hover { background: #d4d4d8; }
-
-  /* Hide scrollbars but keep functionality */
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .no-scrollbar {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
-  }
-</style>
 {% block extra_head %}{% endblock %}
 </head>
 
-<body class="bg-[#FAFAFA] text-zinc-900 antialiased h-screen overflow-hidden flex">
+{# Which menu to show. A teacher who is also a parent can switch views. #}
+{% set _signed_in = current_user.is_authenticated %}
+{% set _view = current_user.role if _signed_in else '' %}
+{% if _signed_in and session.get('active_persona') == 'parent' and current_user.has_dual_persona %}{% set _view = 'parent' %}{% endif %}
+{% set _name = (current_user.display_name or (current_user.username.split('@')[0] | title)) if _signed_in else 'Guest' %}
+{% set _initials = (_name.split() | map('first') | join)[:2] | upper %}
+{% set _ep = request.endpoint or '' %}
 
-  <!-- Sidebar Overlay (Mobile) -->
-  <div id="sidebar-overlay" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-[90] hidden lg:hidden"></div>
+{# (key, label, icon, url, badge, bar) ; bar = also shown in the phone bottom bar #}
+{% set _main = [] %}
+{% set _more = [] %}
+{% if _view == 'teacher' %}
+  {% set _main = [
+    ('home', 'Home', 'home', '/dashboard', 0, true),
+    ('classes', 'Classes', 'school', url_for('teacher.my_classes'), 0, true),
+    ('students', 'Students', 'group', '/student-records', pending_enrollments_count | default(0), true),
+    ('homework', 'Homework', 'assignment', '/homework', 0, false),
+    ('syllabus', 'Syllabus', 'menu_book', '/syllabus', 0, false),
+    ('fees', 'Fees', 'payments', url_for('teacher_api.teacher_ledger'), pending_fees_count | default(0), true),
+    ('messages', 'Messages', 'mail', url_for('teacher.teacher_inbox'), 0, false),
+  ] %}
+  {% set _more = [('posts', 'Student posts', 'forum', url_for('teacher.moderate_student_corner'), pending_posts_count | default(0), false)] %}
+  {% if current_user.institute_admin_of %}
+    {% set _more = _more + [('institute', 'Institute', 'corporate_fare', url_for('institute.dashboard'), 0, false)] %}
+  {% elif not current_user.primary_institute_id %}
+    {% set _more = _more + [('institute', 'Join Institute', 'corporate_fare', url_for('institute.join_by_code'), 0, false)] %}
+  {% endif %}
+  {% set _more = _more + [
+    ('plans', 'Plans', 'sell', url_for('auth.app_pricing'), 0, false),
+    ('settings', 'Settings', 'settings', url_for('pages.settings'), 0, false),
+  ] %}
+{% elif _view == 'parent' %}
+  {% set _main = [
+    ('home', 'Home', 'home', url_for('parent.parent_dashboard'), 0, true),
+    ('fees', 'Fees', 'payments', url_for('parent.parent_dashboard') ~ '#fees', 0, true),
+    ('add_child', 'Add a child', 'person_add', url_for('student.claim_student'), 0, false),
+  ] %}
+{% elif _view == 'student' %}
+  {% set _main = [('home', 'Home', 'home', '/dashboard', 0, true)] %}
+  {% if session.get('student_profile_id') %}
+    {% set _main = _main + [
+      ('chapters', 'Chapters', 'menu_book', url_for('student.student_home') ~ '#quest-trail', 0, true),
+      ('fees', 'Fees', 'payments', url_for('student.student_fees'), 0, true),
+    ] %}
+  {% endif %}
+{% elif _view == 'admin' %}
+  {% set _main = [('home', 'Super Admin', 'admin_panel_settings', url_for('admin.admin_dashboard'), (pending_approvals_count or 0) + (open_tickets_count or 0), true)] %}
+{% endif %}
+{% if _signed_in %}
+  {% set _more = _more + [('help', 'Help', 'help', url_for('pages.support_center'), 0, false)] %}
+{% endif %}
 
-  <!-- ── Sidebar ────────────────────────────────────────────────────────── -->
-  <aside id="main-sidebar" class="relative h-screen w-[80px] bg-white border-r border-zinc-100 z-[100] hidden lg:flex flex-col flex-shrink-0 overflow-hidden">
-    <!-- Branding -->
-    <div class="px-6 py-10 flex items-center h-24 overflow-hidden">
-      <div class="flex items-center gap-4 brand-container min-w-[220px]">
-        <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 flex-shrink-0">
-          <span class="material-symbols-outlined text-white text-[20px]">auto_graph</span>
-        </div>
-        <div class="flex flex-col brand-details">
-          <span class="brand-text text-xl font-extrabold text-zinc-900 tracking-tight leading-none">TheTutorTrack</span>
-          <span class="brand-tagline tagline mt-1.5 leading-tight opacity-0">
-            Tracking Simplified.<br/>
-            Insights Amplified.
-          </span>
-        </div>
-      </div>
+{% set _active = {
+  'dashboard': 'home', 'teacher.teacher_dashboard': 'home', 'parent.parent_dashboard': 'home', 'admin.admin_dashboard': 'home',
+  'student.student_home': 'home', 'student.student_dashboard': 'home',
+  'teacher.my_classes': 'classes', 'teacher.view_course': 'classes', 'teacher.view_batch': 'classes', 'teacher.edit_batch': 'classes',
+  'teacher_content.class_detail': 'classes', 'teacher_content.take_attendance': 'classes', 'teacher_content.grade_exam': 'classes',
+  'teacher_content.study_lab': 'classes', 'teacher.student_records': 'students',
+  'teacher_content.homework_and_assignments': 'homework', 'teacher.teacher_syllabus': 'syllabus',
+  'teacher_api.teacher_ledger': 'fees', 'student.student_fees': 'fees', 'student.pay_fee': 'fees',
+  'teacher.teacher_inbox': 'messages', 'teacher.moderate_student_corner': 'posts',
+  'auth.app_pricing': 'plans', 'auth.billing': 'plans', 'pages.settings': 'settings', 'pages.support_center': 'help',
+  'student.claim_student': 'add_child',
+}.get(_ep, 'institute' if request.blueprint == 'institute' else '') %}
+
+{% macro nav_link(item) %}
+<a href="{{ item[3] }}" {% if _active == item[0] %}aria-current="page"{% endif %}
+   class="tt-nav-link">
+  <span class="material-symbols-outlined" aria-hidden="true">{{ item[2] }}</span>
+  <span class="nav-label">{{ item[1] }}</span>
+  {% if item[4] %}<span class="nav-badge ml-auto min-w-6 h-6 px-1.5 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold flex items-center justify-center"><span class="sr-only">Waiting: </span>{{ item[4] }}</span>{% endif %}
+</a>
+{% endmacro %}
+
+<body class="tt-app bg-washi text-sumi antialiased">
+<a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[300] focus:bg-white focus:px-4 focus:py-3 focus:rounded-xl focus:border focus:border-forest">Skip to content</a>
+
+<div class="lg:flex">
+
+  {% if _signed_in %}
+  <!-- Dimmed page behind the phone menu -->
+  <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-[90] hidden"></div>
+
+  <!-- Menu: always open on a computer, a drawer on phones -->
+  <aside id="main-sidebar" aria-label="Menu"
+         class="hidden lg:flex flex-col w-60 shrink-0 h-dvh lg:sticky lg:top-0 bg-white border-r border-zinc-200 z-[100]">
+    <div class="flex items-center justify-between h-16 px-4 shrink-0">
+      <a href="/dashboard" class="flex items-center gap-2.5 no-underline text-sumi">
+        <img src="{{ url_for('static', filename='images/logo_mark.webp') }}" alt="" width="28" height="32" class="h-8 w-auto">
+        <span class="brand-text text-lg font-bold">TutorTrack</span>
+      </a>
+      <button type="button" id="btn-close-sidebar" aria-label="Close menu"
+              class="lg:hidden w-11 h-11 -mr-2 rounded-xl flex items-center justify-center text-zinc-700 hover:bg-zinc-100">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
     </div>
 
-    <!-- Navigation -->
-    <nav class="flex-1 px-4 space-y-1.5 overflow-y-auto overflow-x-hidden">
-      {% if current_user.role == 'teacher' %}
-        <a href="{{ url_for('dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">grid_view</span>
-          <span class="nav-label">Dashboard</span>
+    <nav class="flex-1 overflow-y-auto px-3 pb-4" aria-label="Main menu">
+      <div class="space-y-0.5">
+        {% for item in _main %}{{ nav_link(item) }}{% endfor %}
+      </div>
+      <p class="px-3 pt-5 pb-1 text-sm font-semibold text-zinc-600">More</p>
+      <div class="space-y-0.5">
+        {% for item in _more %}{{ nav_link(item) }}{% endfor %}
+        <a href="{{ url_for('auth.logout') }}" class="tt-nav-link">
+          <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+          <span class="nav-label">Log out</span>
         </a>
-        <a href="{{ url_for('teacher.my_classes') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher.my_classes' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">school</span>
-          <span class="nav-label">My Classes</span>
-        </a>
-        <a href="{{ url_for('teacher_api.teacher_ledger') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher_api.teacher_ledger' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">account_balance_wallet</span>
-          <span class="nav-label">Ledger</span>
-          {% if pending_fees_count and pending_fees_count > 0 %}
-          <span class="ml-auto w-5 h-5 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm nav-badge">{{ pending_fees_count }}</span>
-          {% endif %}
-        </a>
-        <a href="{{ url_for('teacher.moderate_student_corner') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher.moderate_student_corner' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">forum</span>
-          <span class="nav-label">Moderation</span>
-          {% if pending_posts_count and pending_posts_count > 0 %}
-          <span class="ml-auto w-5 h-5 bg-primary text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm nav-badge">{{ pending_posts_count }}</span>
-          {% endif %}
-        </a>
-        <a href="{{ url_for('teacher.teacher_inbox') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'teacher.teacher_inbox' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">mail</span>
-          <span class="nav-label">Inbox</span>
-        </a>
-        {% if current_user.institute_admin_of %}
-        <a href="{{ url_for('institute.dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.blueprint == 'institute' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">corporate_fare</span>
-          <span class="nav-label">Institute Admin</span>
-        </a>
-        <a href="{{ url_for('institute.requests_list') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'institute.requests_list' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">person_add</span>
-          <span class="nav-label">Join Requests</span>
-        </a>
-        {% elif current_user.role == 'teacher' and not current_user.primary_institute_id %}
-        <a href="{{ url_for('institute.join_by_code') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">login</span>
-          <span class="nav-label">Join Institute</span>
-        </a>
-        {% endif %}
-        {% if current_user.role == 'teacher' %}
-        <a href="{{ url_for('auth.app_pricing') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'auth.app_pricing' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0 text-primary">workspace_premium</span>
-          <span class="nav-label">Plans & Billing</span>
-        </a>
-        {% endif %}
-      {% elif current_user.role == 'student' %}
-        <a href="{{ url_for('dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">home</span>
-          <span class="nav-label">Overview</span>
-        </a>
-        <a href="{{ url_for('student.student_home') }}#quest-trail" id="nav-quest-map" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">map</span>
-          <span class="nav-label">Quest Map</span>
-          <span id="nav-quest-rank" class="ml-auto text-[9px] bg-primary/10 text-primary px-1.5 py-0.5 rounded uppercase tracking-widest font-black nav-badge" style="opacity:0;">Lv 0</span>
-        </a>
-      {% elif current_user.role == 'parent' %}
-        <a href="{{ url_for('parent.parent_dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'parent_dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">family_restroom</span>
-          <span class="nav-label">Parent Portal</span>
-        </a>
-        <a href="{{ url_for('student.claim_student') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'student.claim_student' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">person_add</span>
-          <span class="nav-label">Add Child</span>
-        </a>
-      {% elif current_user.role == 'admin' %}
-        <a href="{{ url_for('admin.admin_dashboard') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'admin.admin_dashboard' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">admin_panel_settings</span>
-          <span class="nav-label">Super Admin</span>
-          {% set total_admin_alerts = (pending_approvals_count or 0) + (open_tickets_count or 0) %}
-          {% if total_admin_alerts > 0 %}
-          <span class="ml-auto w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm nav-badge">{{ total_admin_alerts }}</span>
-          {% endif %}
-        </a>
-      {% endif %}
-      
-      <a href="{{ url_for('pages.support_center') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if request.endpoint == 'pages.support_center' %}active{% else %}text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900{% endif %}">
-        <span class="material-symbols-outlined text-[20px] flex-shrink-0">support_agent</span>
-        <span class="nav-label">Support Center</span>
-      </a>
-
-      <a href="{{ url_for('auth.logout') }}" class="nav-pill flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900 transition-all mt-4">
-        <span class="material-symbols-outlined text-[20px] flex-shrink-0">logout</span>
-        <span class="nav-label">Logout</span>
-      </a>
+      </div>
     </nav>
 
-    <!-- Footer Stats / AI Credits -->
-    <div id="sidebar-footer" class="px-4 py-4 pb-6 mt-auto border-t border-zinc-100/50 space-y-3">
-      {% if current_user.is_authenticated and current_user.role == 'student' %}
-      {# Quest Map sidebar widget — populated from /api/student/quest_data #}
-      <a id="quest-map-block" href="{{ url_for('student.student_home') }}#quest-trail"
-         aria-label="Quest Map — view rank, XP and progress"
-         class="block bg-gradient-to-br from-forest-light via-white to-mandarin-light/40 border border-forest/15 rounded-2xl shadow-sm relative overflow-hidden group cursor-pointer hover:shadow-md hover:border-primary/40 transition-colors transition-shadow btn-press">
+    {% if _view == 'student' and session.get('student_profile_id') %}
+    <a id="quest-map-block" href="{{ url_for('student.student_home') }}#quest-trail"
+       class="block m-3 p-3 rounded-xl border border-zinc-200 no-underline text-sumi hover:bg-washi">
+      <span class="flex items-center justify-between text-sm">
+        <span class="font-semibold" id="quest-rank-chip">Novice</span>
+        <span class="tabular-nums"><span id="quest-xp">0</span> points</span>
+      </span>
+      <span class="block h-2 mt-2 rounded-full bg-zinc-200 overflow-hidden"><span id="quest-rank-bar" class="block h-full bg-forest" style="width:0"></span></span>
+      <span class="block mt-2 text-xs text-zinc-600"><span id="quest-mastered">0</span> of <span id="quest-total">0</span> chapters done</span>
+    </a>
+    {% elif _view == 'teacher' %}
+    <a id="ai-credits-block" href="{{ url_for('auth.app_pricing') }}"
+       class="block shrink-0 px-6 py-3 border-t border-zinc-200 text-sm text-zinc-600 no-underline hover:text-sumi">
+      AI credits left: <strong class="text-sumi tabular-nums">{{ current_user.ai_credits or 0 }}</strong>
+    </a>
+    {% endif %}
+  </aside>
+  {% endif %}
 
-        <!-- Expanded View (hidden by default; revealed when sidebar expands) -->
-        <div id="quest-expanded-view" class="p-4" style="display:none; opacity:0;">
-          <div class="flex items-center justify-between mb-3">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold text-forest uppercase tracking-wider">Quest Map</span>
-            <span id="quest-rank-chip" class="text-xs font-extrabold text-forest-dark bg-crest/90 border border-crest-dark/30 px-2 py-0.5 rounded-full uppercase tracking-wider shadow-2xs">Novice</span>
-          </div>
-          </div>
-          <div class="flex items-baseline gap-1.5 mb-1">
-            <span id="quest-xp" class="text-2xl font-extrabold text-zinc-900 tracking-tight tabular-nums">0</span>
-            <span class="text-xs font-bold text-zinc-500 uppercase tracking-wider">XP</span>
-          </div>
-          <p id="quest-rank-sub" class="text-xs text-zinc-600 font-medium mb-3 leading-snug">Start mastering chapters to climb the ranks.</p>
+  <!-- Page -->
+  <div id="page-column" class="flex-1 min-w-0 min-h-dvh flex flex-col">
 
-          <div class="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden mb-3">
-            <div id="quest-rank-bar" class="h-full bg-gradient-to-r from-forest via-primary to-crest rounded-full transition-all duration-700" style="width:0%;"></div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2 mb-3">
-            <div class="bg-white/70 rounded-lg p-2 border border-zinc-100">
-              <p class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider leading-none">Mastered</p>
-              <p class="text-xs font-extrabold text-zinc-900 mt-1 leading-none tabular-nums"><span id="quest-mastered">0</span><span class="text-zinc-300">/</span><span id="quest-total">0</span></p>
-            </div>
-            <div class="bg-white/70 rounded-lg p-2 border border-zinc-100">
-              <p class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider leading-none">Avg</p>
-              <p class="text-xs font-extrabold text-zinc-900 mt-1 leading-none tabular-nums"><span id="quest-avg">0</span>%</p>
-            </div>
-            <div class="bg-white/70 rounded-lg p-2 border border-zinc-100">
-              <p class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider leading-none">Streak</p>
-              <p class="text-xs font-extrabold text-zinc-900 mt-1 leading-none tabular-nums"><span id="quest-streak">0</span>d</p>
-            </div>
-          </div>
-
-          <div id="quest-badges" class="grid grid-cols-4 gap-1.5 mb-2"></div>
-          <p class="text-xs font-bold text-forest uppercase tracking-wider text-center pt-1 border-t border-forest/10 group-hover:text-primary transition-colors">Open Quest Map →</p>
+    <header class="sticky top-0 z-40 h-14 lg:h-16 bg-white border-b border-zinc-200">
+      <div class="h-full flex items-center justify-between gap-3 px-4 lg:px-8 mx-auto w-full max-w-[1280px]">
+        <div class="flex items-center gap-1 min-w-0">
+          {% if _signed_in %}
+          <button type="button" id="btn-open-sidebar" aria-label="Open menu" aria-controls="main-sidebar" aria-expanded="false"
+                  class="lg:hidden w-11 h-11 -ml-2 rounded-xl flex items-center justify-center text-zinc-700 hover:bg-zinc-100">
+            <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+          </button>
+          {% endif %}
+          <a href="/dashboard" class="lg:hidden flex items-center gap-2 no-underline text-sumi min-h-11">
+            <img src="{{ url_for('static', filename='images/logo_mark.webp') }}" alt="" width="24" height="28" class="h-7 w-auto">
+            <span class="text-base font-bold">TutorTrack</span>
+          </a>
+          {% if _view == 'teacher' %}
+          <button type="button" id="global-search-trigger"
+                  class="hidden lg:flex items-center gap-2 h-11 px-3 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-600 hover:border-zinc-400">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+            Find a class or page
+            <kbd class="ml-6 text-xs text-zinc-500">Ctrl K</kbd>
+          </button>
+          {% endif %}
         </div>
 
-        <!-- Collapsed View (rank ring) -->
-        <div id="quest-collapsed-view" class="p-3 flex items-center justify-center">
-          <div class="relative w-12 h-12 flex items-center justify-center group/qring">
-            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
-              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent" class="text-forest/15" />
-              <circle id="quest-collapsed-ring" cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent"
-                      stroke-linecap="round"
-                      stroke-dasharray="125.6"
-                      stroke-dashoffset="125.6"
-                      class="text-primary transition-all duration-700" />
-            </svg>
-            <span class="material-symbols-outlined absolute text-forest text-[18px]">map</span>
-            <!-- Tooltip on hover (collapsed) -->
-            <div class="absolute left-full ml-3 px-2.5 py-1.5 bg-zinc-900 border border-white/10 rounded-lg text-xs font-semibold text-white whitespace-nowrap opacity-0 group-hover/qring:opacity-100 pointer-events-none transition-all duration-200 -translate-x-2 group-hover/qring:translate-x-0 z-[110] shadow-2xl">
-              <span id="quest-tooltip-rank">Novice</span> · <span id="quest-tooltip-xp">0</span> XP
-              <div class="absolute right-full top-1/2 -translate-y-1/2 w-2 h-2 bg-zinc-900 border-l border-t border-white/10 rotate-[-45deg] -mr-1"></div>
+        {% if _signed_in %}
+        <div class="relative">
+          <button type="button" id="profileDropdownBtn" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown"
+                  aria-label="Your account" class="flex items-center gap-2.5 min-h-11 rounded-xl px-1 hover:bg-zinc-100">
+            <span id="nav-display-name-span" class="hidden sm:block text-sm font-semibold">{{ _name }}</span>
+            <span data-testid="avatar" aria-hidden="true" class="w-9 h-9 rounded-full bg-forest-100 text-forest-dark text-sm font-bold flex items-center justify-center">{{ _initials }}</span>
+          </button>
+
+          <div id="profileDropdown" class="hidden absolute right-0 mt-1 w-72 bg-white rounded-2xl border border-zinc-200 shadow-lg p-2 z-50">
+            <div class="px-3 py-2 border-b border-zinc-200 mb-1">
+              <p class="text-base font-semibold truncate" id="dropdown-display-name">{{ _name }}</p>
+              <p class="text-sm text-zinc-600 truncate" id="dropdown-username">{{ current_user.username }}</p>
+              <dl class="mt-2 text-sm space-y-1">
+                <div class="flex gap-2"><dt class="text-zinc-600">WhatsApp</dt>
+                  <dd class="font-medium min-w-0 truncate"><span id="dropdown-phone">{{ current_user.phone_number or 'Not added' }}</span>
+                    <span id="dropdown-phone-badge-verified" class="{% if not current_user.phone_verified %}hidden{% endif %} text-forest text-xs">Verified</span>
+                    <span id="dropdown-phone-badge-pending" class="{% if current_user.phone_verified or not current_user.phone_number %}hidden{% endif %} text-amber-800 text-xs">Not verified</span>
+                  </dd></div>
+                {% if _view == 'teacher' %}
+                <div class="flex gap-2"><dt class="text-zinc-600">UPI</dt><dd class="font-medium truncate" id="dropdown-upi">{{ current_user.upi_id or 'Not added' }}</dd></div>
+                {% endif %}
+              </dl>
             </div>
+            {% if current_user.has_dual_persona %}
+              {% if _view == 'parent' %}
+              <a href="{{ url_for('auth.switch_persona', to='teacher') }}" class="tt-nav-link"><span class="material-symbols-outlined" aria-hidden="true">swap_horiz</span>Switch to Teacher view</a>
+              {% else %}
+              <a href="{{ url_for('auth.switch_persona', to='parent') }}" class="tt-nav-link"><span class="material-symbols-outlined" aria-hidden="true">swap_horiz</span>Switch to Parent view</a>
+              {% endif %}
+            {% endif %}
+            <button type="button" id="btnOpenEditProfileModal" class="tt-nav-link w-full"><span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>Edit my details</button>
+            <button type="button" id="btnOpenChangePasswordModal" class="tt-nav-link w-full"><span class="material-symbols-outlined" aria-hidden="true">lock_reset</span>Change password</button>
+            <a href="{{ url_for('auth.logout') }}" class="tt-nav-link"><span class="material-symbols-outlined" aria-hidden="true">logout</span>Log out</a>
           </div>
         </div>
-      </a>
+        {% endif %}
+      </div>
+    </header>
+
+    <main id="main-content" tabindex="-1" class="page-content flex-1 w-full max-w-[1280px] mx-auto px-4 lg:px-8 pt-5 pb-28 lg:pb-10 outline-none">
+      {% if session.get('impersonator_id') %}
+      <div class="mb-4 bg-amber-100 text-amber-900 border border-amber-300 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <span>Admin mode: you are viewing as <strong>{{ current_user.username }}</strong></span>
+        <a href="{{ url_for('admin.stop_impersonating') }}" class="tt-btn tt-btn-plain">Stop</a>
+      </div>
       {% endif %}
 
-      <div id="ai-credits-block" class="bg-zinc-900 rounded-2xl p-4 shadow-xl shadow-zinc-950/20 relative overflow-hidden group cursor-pointer"
-           {% if current_user.ai_credits is defined %}data-credits="{{ current_user.ai_credits }}"{% else %}data-credits="50"{% endif %} 
-           data-max="50">
-        
-        <!-- Expanded View (Horizontal Bar) — hidden by default (sidebar starts collapsed) -->
-        <div id="ai-expanded-view" class="relative z-10 block-content" style="display:none; opacity:0;">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-semibold text-zinc-300 uppercase tracking-wider label">AI Credits</span>
-            <span class="text-xs font-bold text-primary">{{ current_user.ai_credits or 0 }}/50</span>
-          </div>
-          <div class="h-1.5 w-full bg-white/5 rounded-full overflow-hidden mb-4">
-            <div class="h-full bg-gradient-to-r from-primary to-cta js-progress-bar" 
-                 data-pct="{{ ((current_user.ai_credits or 0) / 50 * 100) | round }}"></div>
-          </div>
-          <a href="{{ url_for('auth.app_pricing') }}" class="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-xs font-bold text-white uppercase tracking-wider transition-colors btn-press upgrade-btn text-center block no-underline">
-            Upgrade Plan
-          </a>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="mb-4 space-y-2" role="status">
+        {% for category, message in messages %}
+        <div class="js-flash-msg flex items-start gap-2.5 px-4 py-3 rounded-xl border text-sm font-medium
+          {% if category in ('error','danger') %}bg-red-50 text-red-800 border-red-200{% elif category == 'warning' %}bg-amber-50 text-amber-900 border-amber-200{% elif category == 'success' %}bg-forest-50 text-forest-dark border-forest-200{% else %}bg-white text-sumi border-zinc-300{% endif %}">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">{% if category in ('error','danger') %}error{% elif category == 'success' %}check_circle{% elif category == 'warning' %}warning{% else %}info{% endif %}</span>
+          <span class="flex-1 min-w-0">{{ message }}</span>
+          <button type="button" data-dismiss aria-label="Close this message" class="shrink-0 -my-2.5 -mr-3 w-11 h-11 flex items-center justify-center"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span></button>
         </div>
-
-        <!-- Collapsed View (Circular Ring) — visible by default (sidebar starts collapsed) -->
-        <a href="{{ url_for('auth.app_pricing') }}" id="ai-collapsed-view" class="absolute inset-0 flex items-center justify-center no-underline" aria-label="Upgrade Plan and view AI Credits">
-          <div class="relative w-12 h-12 flex items-center justify-center group/ring">
-            <svg class="w-full h-full transform -rotate-90">
-              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent" class="text-white/5" />
-              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="3" fill="transparent" 
-                      stroke-dasharray="125.6" 
-                      stroke-dashoffset="{{ 125.6 * (1 - (current_user.ai_credits or 0) / 50) }}" 
-                      class="text-primary" />
-            </svg>
-            <span class="absolute text-[11px] font-bold text-white">{{ current_user.ai_credits or 0 }}</span>
-            
-            <!-- Tooltip -->
-            <div class="absolute left-full ml-4 px-2.5 py-1.5 bg-zinc-900 border border-white/10 rounded-lg text-[10px] font-bold text-white whitespace-nowrap opacity-0 group-hover/ring:opacity-100 pointer-events-none transition-all duration-200 translate-x-[-10px] group-hover/ring:translate-x-0 z-[110] shadow-2xl">
-              AI Energy: {{ current_user.ai_credits or 0 }}/50 · Click to upgrade
-              <div class="absolute right-full top-1/2 -translate-y-1/2 w-2 h-2 bg-zinc-900 border-l border-t border-white/10 rotate-[-45deg] -mr-1"></div>
-            </div>
-          </div>
-        </a>
+        {% endfor %}
       </div>
-    </div>
-  </aside>
-<!-- ═══════════════════════════════════════════════════════════════════════ -->
+      {% endif %}
+      {% endwith %}
 
-<!-- Main area -->
-<main id="main-content" class="flex-1 h-screen overflow-y-auto flex flex-col bg-[#FAFAFA] relative">
-
-  <!-- Topbar -->
-  <header class="sticky top-0 z-40 flex justify-center h-16 w-full bg-white/60 backdrop-blur-xl border-b border-zinc-100">
-    <div class="flex justify-between items-center w-full max-w-[1600px] px-6 lg:px-10">
-      <div class="flex items-center gap-4 flex-1">
-        <button id="btn-open-sidebar" aria-label="Open menu" class="lg:hidden p-2 text-zinc-500 hover:bg-zinc-50 rounded-lg transition-colors">
-          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
-        </button>
-        <div class="flex lg:hidden items-center gap-2">
-          <div class="w-7 h-7 bg-primary rounded-lg flex items-center justify-center shadow-md shadow-primary/20">
-            <span class="material-symbols-outlined text-white text-[14px]">auto_graph</span>
-          </div>
-          <span class="text-sm font-extrabold text-zinc-900 tracking-tight leading-none">TheTutorTrack</span>
-        </div>
-        <!-- Quick ⌘K Search Pill in Global Topbar -->
-        <button type="button" id="global-search-trigger" onclick="window.openCommandPalette && window.openCommandPalette()"
-                class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-100/70 hover:bg-stone-200/80 border border-stone-200/70 text-zinc-500 hover:text-zinc-800 transition-all text-xs font-semibold cursor-pointer active:scale-95"
-                title="Open command palette (⌘K)">
-          <span class="material-symbols-outlined text-[16px] text-forest">search</span>
-          <span class="hidden md:inline">Quick command...</span>
-          <kbd class="px-1.5 py-0.5 text-[10px] font-mono font-bold text-zinc-500 bg-white rounded border border-zinc-200 shadow-2xs">⌘K</kbd>
-        </button>
-      </div>
-  
-      <div class="flex items-center gap-4">
-
-        {% if current_user.is_authenticated and current_user.has_dual_persona %}
-          {% if session.get('active_persona') == 'parent' %}
-            <a href="{{ url_for('auth.switch_persona', to='teacher') }}" 
-               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-primary border border-orange-200/80 text-xs font-bold transition-all shadow-sm active:scale-95"
-               title="Switch to Teacher Dashboard">
-              <span>📚</span>
-              <span>Switch to Teacher View</span>
-            </a>
-          {% else %}
-            <a href="{{ url_for('auth.switch_persona', to='parent') }}" 
-               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 text-xs font-bold transition-all shadow-sm active:scale-95"
-               title="Switch to Parent Portal">
-              <span>🎒</span>
-              <span>Switch to Parent View</span>
-            </a>
-          {% endif %}
-        {% endif %}
-
-        <div class="relative pl-2">
-          {% if current_user.is_authenticated %}
-          <!-- Dropdown Trigger Button -->
-          <button id="profileDropdownBtn" class="flex items-center gap-3 focus:outline-none group">
-            <div class="flex flex-col items-end hidden sm:flex text-right">
-              <span id="nav-display-name-span" class="text-sm font-bold text-zinc-900 leading-none group-hover:text-primary transition-colors">{{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</span>
-              <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">{{ current_user.role | title }}</span>
-            </div>
-            <div class="relative">
-              <img src="https://ui-avatars.com/api/?name={{ current_user.username | urlencode }}&background=eef2ff&color=4f46e5&rounded=true&size=128&bold=true"
-                   alt="Profile" class="w-9 h-9 rounded-lg object-cover ring-2 ring-white shadow-md group-hover:scale-105 transition-transform"/>
-              <div class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
-            </div>
-          </button>
-          
-          <!-- Profile Dropdown Card -->
-          <div id="profileDropdown" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-xl border border-zinc-100 py-3 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-            <!-- User Info Summary -->
-            <div class="px-4 py-3 border-b border-zinc-50">
-              <p class="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">My Account</p>
-              <p class="text-sm font-bold text-zinc-800 leading-snug truncate" id="dropdown-display-name">
-                {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}
-              </p>
-              <p class="text-xs text-zinc-500 truncate mt-0.5" id="dropdown-username">
-                {{ current_user.username }}
-              </p>
-            </div>
-            
-            <!-- Details List -->
-            <div class="px-4 py-3 space-y-2.5 text-xs border-b border-zinc-50">
-              <div>
-                <span class="font-bold text-zinc-400 uppercase tracking-widest block text-[9px] mb-0.5">WhatsApp Phone</span>
-                <div class="flex items-center gap-1.5 mt-0.5">
-                  <span class="text-zinc-700 font-medium truncate" id="dropdown-phone">
-                    {{ current_user.phone_number or 'Not added' }}
-                  </span>
-                  <span id="dropdown-phone-badge-verified" class="{% if not current_user.phone_verified %}hidden{% endif %} flex items-center gap-0.5 text-[8px] font-extrabold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full border border-emerald-100 flex-shrink-0">
-                    Verified
-                  </span>
-                  <span id="dropdown-phone-badge-pending" class="{% if current_user.phone_verified or not current_user.phone_number %}hidden{% endif %} flex items-center gap-0.5 text-[8px] font-extrabold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-full border border-amber-100 flex-shrink-0">
-                    Pending
-                  </span>
-                </div>
-              </div>
-              <div>
-                <span class="font-bold text-zinc-400 uppercase tracking-widest block text-[9px] mb-0.5">UPI ID</span>
-                <span class="text-zinc-700 font-medium block truncate mt-0.5" id="dropdown-upi">
-                  {{ current_user.upi_id or 'Not added' }}
-                </span>
-              </div>
-            </div>
-
-            {% if current_user.has_dual_persona %}
-            <div class="px-3 py-2 border-b border-zinc-100 bg-amber-50/60 rounded-lg mx-2 my-1">
-              <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-700 mb-1">Dual Persona Active</div>
-              {% if session.get('active_persona') == 'parent' %}
-                <a href="{{ url_for('auth.switch_persona', to='teacher') }}" class="flex items-center gap-2 text-xs font-bold text-amber-900 hover:text-amber-950 py-1">
-                  <span>📚</span>
-                  <span>Switch to Teacher Dashboard</span>
-                </a>
-              {% else %}
-                <a href="{{ url_for('auth.switch_persona', to='parent') }}" class="flex items-center gap-2 text-xs font-bold text-indigo-900 hover:text-indigo-950 py-1">
-                  <span>🎒</span>
-                  <span>Switch to Parent Portal</span>
-                </a>
-              {% endif %}
-            </div>
-            {% endif %}
-
-            <!-- Actions -->
-            <div class="px-2 pt-2 pb-1 space-y-1">
-              <button type="button" id="btnOpenEditProfileModal" class="w-full flex items-center gap-2.5 px-3 py-2 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 rounded-lg text-xs font-semibold transition-colors text-left">
-                <span class="material-symbols-outlined text-[18px]">manage_accounts</span>
-                Edit Profile Details
-              </button>
-              <button type="button" id="btnOpenChangePasswordModal" class="w-full flex items-center gap-2.5 px-3 py-2 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 rounded-lg text-xs font-semibold transition-colors text-left">
-                <span class="material-symbols-outlined text-[18px]">lock_reset</span>
-                Change Password
-              </button>
-              {% if current_user.role == 'teacher' %}
-              <a href="{{ url_for('auth.app_pricing') }}" class="w-full flex items-center gap-2.5 px-3 py-2 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 rounded-lg text-xs font-semibold transition-colors text-left">
-                <span class="material-symbols-outlined text-[18px] text-primary">workspace_premium</span>
-                Plans & Upgrade
-              </a>
-              <a href="{{ url_for('pages.settings') }}" class="w-full flex items-center gap-2.5 px-3 py-2 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 rounded-lg text-xs font-semibold transition-colors text-left">
-                <span class="material-symbols-outlined text-[18px]">settings</span>
-                Academy Settings
-              </a>
-              {% endif %}
-              <a href="{{ url_for('auth.logout') }}" class="w-full flex items-center gap-2.5 px-3 py-2 text-rose-600 hover:bg-rose-50 hover:text-rose-700 rounded-lg text-xs font-semibold transition-colors text-left border-t border-zinc-50 pt-2 mt-1">
-                <span class="material-symbols-outlined text-[18px]">logout</span>
-                Logout
-              </a>
-            </div>
-          </div>
-          {% else %}
-          <!-- Guest Avatar -->
-          <div class="flex items-center gap-3">
-            <div class="flex flex-col items-end hidden sm:flex">
-              <span class="text-sm font-bold text-zinc-900 leading-none">Guest</span>
-              <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-1">Visitor</span>
-            </div>
-            <img src="https://ui-avatars.com/api/?name=Guest&background=f4f4f5&color=71717a&rounded=true&size=128&bold=true"
-                 alt="Profile" class="w-9 h-9 rounded-lg object-cover ring-2 ring-white shadow-md"/>
-          </div>
-          {% endif %}
-        </div>
-      </div>
-    </div>
-  </header>
-
-
-  <!-- Impersonation Banner -->
-  {% if session.get('impersonator_id') %}
-  <div class="px-6 pt-4">
-    <div class="bg-amber-500 text-white font-semibold text-[13px] px-5 py-3 rounded-lg flex items-center justify-between shadow-stripe">
-      <div class="flex items-center gap-2">
-        <span class="material-symbols-outlined text-[18px]">visibility</span>
-        <span>Admin Mode: Viewing as <strong>{{ current_user.username }}</strong></span>
-      </div>
-      <a href="{{ url_for('admin.stop_impersonating') }}" class="bg-white/20 hover:bg-white/35 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded transition-all">
-        Stop Impersonating
-      </a>
-    </div>
+      {% block content %}{% endblock %}
+    </main>
   </div>
-  {% endif %}
-
-  <!-- Flash messages -->
-  {% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-  <div class="px-6 pt-4 space-y-2">
-    {% for category, message in messages %}
-    <div class="px-4 py-2.5 rounded-xl text-[13px] font-medium flex items-center gap-2 transition-opacity duration-500 js-flash-msg
-      {% if category in ('error','danger') %}bg-red-50 text-red-700 border border-red-100
-      {% elif category == 'success'         %}bg-cta-light text-primary-dark border border-cta-light
-      {% elif category == 'warning'         %}bg-amber-50 text-amber-800 border border-amber-100
-      {% else                               %}bg-orange-50 text-orange-800 border border-orange-100
-      {% endif %}">
-      <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">
-        {% if category in ('error','danger') %}error
-        {% elif category == 'success'        %}check_circle
-        {% elif category == 'warning'        %}warning
-        {% else                              %}info{% endif %}
-      </span>
-      {{ message }}
-    </div>
-    {% endfor %}
-  </div>
-  {% endif %}
-  {% endwith %}
-
-  <!-- Page content -->
-  <main class="flex-1 px-4 md:px-6 lg:px-10 pt-5 pb-20 md:py-6 page-content">
-    {% block content %}{% endblock %}
-  </main>
-
 </div>
 
-<!-- ═══ Mobile Bottom Nav ════════════════════════════════════════════════ -->
-<nav class="md:hidden fixed bottom-0 inset-x-0 z-30 flex items-center justify-around h-16 px-3 shadow-lg"
-     style="background: rgba(11, 14, 20, 0.98); border-top: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(16px);">
-  {% if current_user.is_authenticated %}
-  <a href="{{ url_for('dashboard') }}"
-     class="flex flex-col items-center justify-center gap-1 min-w-[56px] py-1.5 rounded-xl
-            {% if request.endpoint == 'dashboard' %}text-primary font-bold{% else %}text-zinc-400 hover:text-white{% endif %}
-            transition-colors">
-    <span class="material-symbols-outlined text-[22px]">home</span>
-    <span class="text-xs font-semibold">Home</span>
+{% if _signed_in %}
+<!-- Phone bottom bar -->
+<nav id="bottom-nav" aria-label="Quick menu" class="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white border-t border-zinc-200 flex pb-[env(safe-area-inset-bottom)]">
+  {% for item in _main if item[5] %}
+  <a href="{{ item[3] }}" {% if _active == item[0] %}aria-current="page"{% endif %} class="tt-bar-link">
+    <span class="relative"><span class="material-symbols-outlined" aria-hidden="true">{{ item[2] }}</span>{% if item[4] %}<span class="absolute -top-0.5 -right-1.5 w-2.5 h-2.5 rounded-full bg-amber-500"></span>{% endif %}</span>
+    {{ 'Admin' if _view == 'admin' else item[1] }}{% if item[4] %}<span class="sr-only">, {{ item[4] }} waiting</span>{% endif %}
   </a>
-  {% if current_user.role == 'teacher' %}
-  <a href="{{ url_for('teacher_api.teacher_ledger') }}"
-     class="flex flex-col items-center justify-center gap-1 min-w-[56px] py-1.5 rounded-xl
-            {% if request.endpoint == 'teacher_ledger' %}text-primary font-bold{% else %}text-zinc-400 hover:text-white{% endif %}
-            transition-colors">
-    <span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
-    <span class="text-xs font-semibold">Fees</span>
-  </a>
-  {% elif current_user.role == 'parent' %}
-  <a href="{{ url_for('student.student_fees') }}"
-     class="flex flex-col items-center justify-center gap-1 min-w-[56px] py-1.5 rounded-xl
-            {% if request.endpoint == 'student_fees' %}text-primary font-bold{% else %}text-zinc-400 hover:text-white{% endif %}
-            transition-colors">
-    <span class="material-symbols-outlined text-[22px]">payments</span>
-    <span class="text-xs font-semibold">Fees</span>
-  </a>
-  {% endif %}
-  <a href="{{ url_for('auth.logout') }}"
-     class="flex flex-col items-center justify-center gap-1 min-w-[56px] py-1.5 rounded-xl text-zinc-400 hover:text-white transition-colors">
-    <span class="material-symbols-outlined text-[22px]">logout</span>
-    <span class="text-xs font-semibold">Logout</span>
-  </a>
-  {% endif %}
+  {% endfor %}
+  <button type="button" id="btn-more-menu" aria-controls="main-sidebar" aria-expanded="false" class="tt-bar-link">
+    <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+    More
+  </button>
 </nav>
+{% endif %}
+
+<!-- One confirm box for the whole app. Use data-confirm="Question" on a form, button or link. -->
+<dialog id="tt-confirm" class="tt-dialog" aria-labelledby="tt-confirm-title">
+  <h2 id="tt-confirm-title" class="text-lg font-bold">Are you sure?</h2>
+  <p id="tt-confirm-text" class="mt-2 text-base text-zinc-700"></p>
+  <div class="mt-5 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+    <button type="button" id="tt-confirm-cancel" class="tt-btn tt-btn-plain">Cancel</button>
+    <button type="button" id="tt-confirm-ok" class="tt-btn tt-btn-delete">Yes</button>
+  </div>
+</dialog>
+<div id="tt-toasts" role="status" aria-live="polite" class="fixed z-[320] inset-x-4 bottom-24 lg:bottom-6 lg:left-auto lg:right-6 lg:w-96 flex flex-col gap-2 pointer-events-none"></div>
+
+<script src="{{ url_for('static', filename='js/app_shell.js') }}?v={{ asset_version }}"></script>
+
+{% if _view == 'teacher' %}
+  {% include "_partials/schedule_class_modal.html" %}
+  {% include "_partials/create_class_modal.html" %}
+  {% include "_partials/find_box.html" %}
+{% endif %}
+{% if _signed_in %}
+  {% include "_partials/account_modals.html" %}
+  <script src="{{ url_for('static', filename='js/account_modals.js') }}?v={{ asset_version }}"></script>
+{% endif %}
 
 {% block after_main %}{% endblock %}
 {% block extra_scripts %}{% endblock %}
 
-{% if current_user.is_authenticated and current_user.role == 'teacher' %}
-<!-- Modal for creating a class / scheduling session -->
-<div id="scheduleClassModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
-  style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
-  <div class="bg-white rounded-2xl p-7 w-full max-w-md shadow-2xl border border-zinc-200">
-    <div class="flex items-center justify-between mb-6">
-      <div>
-        <h3 class="text-h2 text-zinc-900">Schedule New Class</h3>
-        <p class="text-body-sm text-zinc-500">Conflicts will be checked automatically.</p>
-      </div>
-      <button id="btn-close-schedule-modal"
-        class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
-        <span class="material-symbols-outlined text-zinc-400">close</span>
-      </button>
-    </div>
-    <form id="scheduleClassFormGlobal" class="space-y-5">
-      <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Select Class / Batch</label>
-        <select id="schedule_batch_id_global" required
-          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm">
-          {% if teacher_courses_load_error %}
-            {# A DB or network error occurred while fetching — surface it clearly #}
-            <option value="" disabled selected>⚠ Could not load classes. Please refresh.</option>
-          {% elif all_teacher_courses is undefined %}
-            {# Context processor failed to inject (should not normally reach here) #}
-            <option value="" disabled selected>Loading classes…</option>
-          {% elif all_teacher_courses | length == 0 %}
-            {# Teacher has no active classes yet #}
-            <option value="" disabled selected>No active classes found. Create a class first.</option>
-          {% else %}
-            <option value="" disabled selected>Choose a Class / Batch…</option>
-            {% for course in all_teacher_courses %}
-              {% if course.batches %}
-                <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
-                  {% for b in course.batches %}
-                    <option value="{{ b.id }}">{{ b.name }}</option>
-                  {% endfor %}
-                </optgroup>
-              {% else %}
-                <optgroup label="Class {{ course.grade_level }} · {{ course.subject }}">
-                  <option value="course_{{ course.id }}">Class {{ course.grade_level }} – {{ course.subject }} (Default Batch)</option>
-                </optgroup>
-              {% endif %}
-            {% endfor %}
-          {% endif %}
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Class Title</label>
-        <input type="text" id="schedule_title_global" placeholder="e.g. Weekly Math Session" required
-          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Date</label>
-        <input type="date" id="schedule_date_global" required
-          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
-      </div>
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Start Time</label>
-          <input type="time" id="schedule_start_time_global" required
-            class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">End Time</label>
-          <input type="time" id="schedule_end_time_global" required
-            class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm" />
-        </div>
-      </div>
-      <div class="flex items-center gap-3 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
-        <input type="checkbox" id="schedule_is_recurring_global"
-          class="w-4 h-4 rounded border-zinc-300 text-primary focus:ring-primary" />
-        <label for="schedule_is_recurring_global" class="text-sm font-medium text-zinc-700">Recurring Weekly</label>
-      </div>
-      <button type="submit"
-        class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
-        CREATE CLASS
-      </button>
-    </form>
-  </div>
-</div>
-{% endif %}
-
-<script nonce="{{ csp_nonce() }}">
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function() {
-      navigator.serviceWorker.register('/static/sw.js')
-        .then(function(reg) { console.log('Service Worker registered:', reg.scope); })
-        .catch(function(err) { console.error('Service Worker registration failed:', err); });
-    });
-  }
-
-  document.querySelectorAll('.js-progress-bar[data-pct]').forEach(function(el) {
-
-    el.style.width = el.dataset.pct + '%';
-  });
-
-  function openSidebar() {
-    const sidebar = document.getElementById('main-sidebar');
-    const overlay = document.getElementById('sidebar-overlay');
-    if (!sidebar) return;
-    
-    if (window.innerWidth < 1024) {
-      sidebar.classList.remove('hidden');
-      sidebar.classList.add('fixed', 'inset-y-0', 'left-0', 'z-[100]', 'shadow-2xl');
-      sidebar.style.width = '260px';
-      
-      const brandText = sidebar.querySelector('.brand-text');
-      const brandTagline = sidebar.querySelector('.brand-tagline');
-      const navLabels = sidebar.querySelectorAll('.nav-label');
-      const navBadges = sidebar.querySelectorAll('.nav-badge');
-      const aiExpanded = sidebar.querySelector('#ai-expanded-view');
-      const aiCollapsed = sidebar.querySelector('#ai-collapsed-view');
-      
-      [brandText, brandTagline, ...navLabels, ...navBadges].forEach(el => {
-        if (el) el.style.opacity = '1';
-      });
-      if (aiCollapsed) aiCollapsed.style.display = 'none';
-      if (aiExpanded) {
-        aiExpanded.style.display = 'block';
-        aiExpanded.style.opacity = '1';
-        aiExpanded.style.transform = 'none';
-      }
-    } else {
-      sidebar.classList.remove('-translate-x-full');
-    }
-    if (overlay) overlay.classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeSidebar() {
-    const sidebar = document.getElementById('main-sidebar');
-    const overlay = document.getElementById('sidebar-overlay');
-    if (!sidebar) return;
-    
-    if (window.innerWidth < 1024) {
-      sidebar.classList.add('hidden');
-      sidebar.classList.remove('fixed', 'inset-y-0', 'left-0', 'z-[100]', 'shadow-2xl');
-      sidebar.style.width = '';
-    } else {
-      sidebar.classList.add('-translate-x-full');
-    }
-    if (overlay) overlay.classList.add('hidden');
-    document.body.style.overflow = '';
-  }
-
-  async function handleScheduleClassGlobal(event) {
-    event.preventDefault();
-    const batch_id = document.getElementById('schedule_batch_id_global').value;
-    const title = document.getElementById('schedule_title_global').value;
-    const date = document.getElementById('schedule_date_global').value;
-    const start_time = document.getElementById('schedule_start_time_global').value;
-    const end_time = document.getElementById('schedule_end_time_global').value;
-    const is_recurring = document.getElementById('schedule_is_recurring_global').checked;
-
-    // Combine date and times for start_time and end_time
-    const combined_start = date + 'T' + start_time;
-    const combined_end = date + 'T' + end_time;
-
-    try {
-      const response = await fetch('/api/schedule/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': '{{ csrf_token() }}'
-        },
-        body: JSON.stringify({ batch_id, title, start_time: combined_start, end_time: combined_end, is_recurring })
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        alert(data.error || data.message || 'Error scheduling class.');
-        return;
-      }
-      if (data.success) {
-        alert(data.message);
-        document.getElementById('scheduleClassModal').classList.add('hidden');
-        document.getElementById('scheduleClassFormGlobal').reset();
-        window.location.reload(); 
-      } else {
-        alert(data.message || 'Error scheduling class');
-      }
-    } catch (err) {
-      console.error('Network error scheduling class:', err);
-      alert('A network error occurred. Please try again later.');
-    }
-  }
-
-  // --- Auto-dismiss flash messages after 10s ---
-  function initFlashMessages() {
-    document.querySelectorAll('.js-flash-msg').forEach(el => {
-      setTimeout(() => {
-        el.style.opacity = '0';
-        setTimeout(() => el.remove(), 500);
-      }, 10000);
-    });
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initFlashMessages);
-  } else {
-    initFlashMessages();
-  }
-
-  // --- Global Sidebar Logic (Expand-on-Hover) ---
-  function initSidebar() {
-    if (window.sidebarInitialized) return;
-    window.sidebarInitialized = true;
-    const sidebar = document.getElementById('main-sidebar');
-    if (!sidebar) return;
-
-    const brandText = sidebar.querySelector('.brand-text');
-    const brandTagline = sidebar.querySelector('.brand-tagline');
-    const navLabels = sidebar.querySelectorAll('.nav-label');
-    const navBadges = sidebar.querySelectorAll('.nav-badge');
-    const aiExpanded = sidebar.querySelector('#ai-expanded-view');
-    const aiCollapsed = sidebar.querySelector('#ai-collapsed-view');
-    const questExpanded = sidebar.querySelector('#quest-expanded-view');
-    const questCollapsed = sidebar.querySelector('#quest-collapsed-view');
-
-    // Initial State: Hidden labels on desktop, visible on mobile
-    if (window.innerWidth >= 1024) {
-        [brandText, brandTagline, ...navLabels, ...navBadges].forEach(el => {
-            if (el) el.style.opacity = '0';
-        });
-    } else {
-        [brandText, brandTagline, ...navLabels, ...navBadges].forEach(el => {
-            if (el) el.style.opacity = '1';
-        });
-        if (aiCollapsed) aiCollapsed.style.display = 'none';
-        if (aiExpanded) {
-            aiExpanded.style.display = 'block';
-            aiExpanded.style.opacity = '1';
-            aiExpanded.style.transform = 'none';
-        }
-        if (questCollapsed) questCollapsed.style.display = 'none';
-        if (questExpanded) {
-            questExpanded.style.display = 'block';
-            questExpanded.style.opacity = '1';
-        }
-    }
-
-    import("{{ url_for('static', filename='js/vendor/motion.js', v=asset_version) }}").then(({ animate, stagger, spring }) => {
-        const sidebarSpring = { type: "spring", stiffness: 400, damping: 30 };
-
-        const expand = () => {
-            if (window.innerWidth < 1024) return; // Skip on mobile
-            animate(sidebar, { width: 260 }, sidebarSpring);
-            animate([brandText, brandTagline, ...navLabels, ...navBadges],
-                { opacity: 1 },
-                { delay: stagger(0.04), duration: 0.3 }
-            );
-
-            // Cross-fade AI Credits
-            if (aiCollapsed) {
-                animate(aiCollapsed, { opacity: 0, scale: 0.8 }, { duration: 0.2 }).then(() => {
-                    aiCollapsed.style.display = 'none';
-                });
-            }
-            if (aiExpanded) {
-                aiExpanded.style.display = 'block';
-                animate(aiExpanded, { opacity: 1, scale: 1 }, { duration: 0.3 });
-            }
-
-            // Cross-fade Quest Map
-            if (questCollapsed) {
-                animate(questCollapsed, { opacity: 0, scale: 0.8 }, { duration: 0.2 }).then(() => {
-                    questCollapsed.style.display = 'none';
-                });
-            }
-            if (questExpanded) {
-                questExpanded.style.display = 'block';
-                animate(questExpanded, { opacity: 1, scale: 1 }, { duration: 0.3 });
-            }
-        };
-
-        const collapse = () => {
-            if (window.innerWidth < 1024) return; // Skip on mobile
-            animate(sidebar, { width: 80 }, sidebarSpring);
-            animate([brandText, brandTagline, ...navLabels, ...navBadges],
-                { opacity: 0 },
-                { duration: 0.2 }
-            );
-
-            // Cross-fade AI Credits
-            if (aiExpanded) {
-                animate(aiExpanded, { opacity: 0, scale: 0.8 }, { duration: 0.2 }).then(() => {
-                    aiExpanded.style.display = 'none';
-                });
-            }
-            if (aiCollapsed) {
-                aiCollapsed.style.display = 'flex';
-                animate(aiCollapsed, { opacity: 1, scale: 1 }, { duration: 0.3 });
-            }
-
-            // Cross-fade Quest Map
-            if (questExpanded) {
-                animate(questExpanded, { opacity: 0, scale: 0.8 }, { duration: 0.2 }).then(() => {
-                    questExpanded.style.display = 'none';
-                });
-            }
-            if (questCollapsed) {
-                questCollapsed.style.display = 'flex';
-                animate(questCollapsed, { opacity: 1, scale: 1 }, { duration: 0.3 });
-            }
-        };
-
-        sidebar.addEventListener('mouseenter', expand);
-        sidebar.addEventListener('mouseleave', collapse);
-    });
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initSidebar);
-  } else {
-    initSidebar();
-  }
-
-  // --- Quest Map sidebar widget hydrate ---
-  function animateCount(id, target, duration) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const start = 0;
-    const startTime = performance.now();
-    const tick = (now) => {
-      const t = Math.min(1, (now - startTime) / duration);
-      const eased = 1 - Math.pow(1 - t, 3); // ease-out cubic
-      el.textContent = Math.round(start + (target - start) * eased);
-      if (t < 1) requestAnimationFrame(tick);
-      else el.textContent = target;
-    };
-    requestAnimationFrame(tick);
-  }
-
-  function initQuestSidebar() {
-    const block = document.getElementById('quest-map-block');
-    if (!block) return;
-    const skeletonIds = ['quest-xp', 'quest-mastered', 'quest-total', 'quest-avg', 'quest-streak', 'quest-rank-chip'];
-    skeletonIds.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('skeleton-pulse'); });
-    fetch('/api/student/quest_data', { credentials: 'same-origin' })
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        skeletonIds.forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('skeleton-pulse'); });
-        if (!data || !data.quest) return;
-        const q = data.quest;
-        const rank = q.rank || {};
-        const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-        animateCount('quest-xp', q.total_points || 0, 600);
-        animateCount('quest-mastered', q.mastered_count || 0, 500);
-        setText('quest-total', q.total_count);
-        animateCount('quest-avg', q.avg_score || 0, 500);
-        animateCount('quest-streak', q.streak_days || 0, 400);
-        setText('quest-rank-chip', rank.name || 'Novice');
-        setText('quest-tooltip-rank', rank.name || 'Novice');
-        setText('quest-tooltip-xp', q.total_points);
-        const sub = document.getElementById('quest-rank-sub');
-        if (sub) {
-          sub.textContent = rank.next_name
-            ? `${rank.to_next} XP to ${rank.next_name}`
-            : 'Top tier reached — Grandmaster';
-        }
-        const bar = document.getElementById('quest-rank-bar');
-        if (bar) bar.style.width = (rank.progress_pct || 0) + '%';
-
-        const ring = document.getElementById('quest-collapsed-ring');
-        if (ring) {
-          const pct = q.total_count ? (q.mastered_count / q.total_count) : 0;
-          ring.setAttribute('stroke-dashoffset', String(125.6 * (1 - pct)));
-        }
-
-        const navChip = document.getElementById('nav-quest-rank');
-        if (navChip) {
-          navChip.textContent = 'Lv ' + (rank.level || 0);
-          navChip.style.opacity = '';
-        }
-
-        const badgeGrid = document.getElementById('quest-badges');
-        if (badgeGrid) {
-          while (badgeGrid.firstChild) badgeGrid.removeChild(badgeGrid.firstChild);
-          const rarityClass = {
-            legendary: 'aspect-square rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 text-white border border-amber-300 flex items-center justify-center text-[9px] font-black tracking-tight shadow-sm',
-            rare: 'aspect-square rounded-lg bg-gradient-to-br from-indigo-400 to-violet-500 text-white border border-indigo-300 flex items-center justify-center text-[9px] font-black tracking-tight shadow-sm',
-            common: 'aspect-square rounded-lg bg-gradient-to-br from-emerald-300 to-teal-400 text-white border border-emerald-200 flex items-center justify-center text-[9px] font-black tracking-tight shadow-sm',
-          };
-          const recent = q.badges_recent || [];
-          recent.forEach(b => {
-            const cell = document.createElement('div');
-            cell.className = rarityClass[b.rarity] || rarityClass.common;
-            cell.title = b.name || '';
-            cell.textContent = (b.name || '?').slice(0, 2).toUpperCase();
-            badgeGrid.appendChild(cell);
-          });
-          for (let i = recent.length; i < 4; i++) {
-            const empty = document.createElement('div');
-            empty.className = 'aspect-square rounded-lg bg-zinc-50 border border-dashed border-zinc-200 flex items-center justify-center text-zinc-300';
-            const icon = document.createElement('span');
-            icon.className = 'material-symbols-outlined text-[14px]';
-            icon.textContent = 'lock';
-            empty.appendChild(icon);
-            badgeGrid.appendChild(empty);
-          }
-        }
-      })
-      .catch(() => { /* widget stays in default empty state */ });
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initQuestSidebar);
-  } else {
-    initQuestSidebar();
-  }
-
-  window.showToast = function(message, type = 'success') {
-    if (typeof Toastify === 'undefined') {
-      // Toastify loads with defer; show the message once it has arrived.
-      window.addEventListener('load', function () { window.showToast(message, type); }, { once: true });
-      return;
-    }
-    Toastify({
-      text: message,
-      duration: 3000,
-      close: true,
-      gravity: "top",
-      position: "right",
-      stopOnFocus: true,
-      style: {
-        background: type === 'success' ? "#10b981" : "#ef4444",
-        borderRadius: "12px",
-        boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1)"
-      }
-    }).showToast();
-  }
-
-
-  // Sidebar open/close
-  var btnOpenSidebar = document.getElementById('btn-open-sidebar');
-  if (btnOpenSidebar) btnOpenSidebar.addEventListener('click', openSidebar);
-  var sidebarOverlay = document.getElementById('sidebar-overlay');
-  if (sidebarOverlay) sidebarOverlay.addEventListener('click', closeSidebar);
-
-  // Schedule class modal close
-  var btnCloseScheduleModal = document.getElementById('btn-close-schedule-modal');
-  if (btnCloseScheduleModal) {
-    btnCloseScheduleModal.addEventListener('click', function() {
-      document.getElementById('scheduleClassModal').classList.add('hidden');
-    });
-  }
-
-  // Schedule class form submit
-  var scheduleForm = document.getElementById('scheduleClassFormGlobal');
-  if (scheduleForm) scheduleForm.addEventListener('submit', handleScheduleClassGlobal);
-</script>
-
-
-{% if current_user.role == 'teacher' %}
-  {% include "_partials/create_class_modal.html" %}
-{% endif %}
-
-<script type="module" nonce="{{ csp_nonce() }}">
-  // Failsafe: if Motion library fails to load or animation takes too long, force visibility
-  setTimeout(() => {
-    document.querySelectorAll('.motion-element').forEach(el => {
-      if (window.getComputedStyle(el).opacity === '0') {
-        el.style.opacity = '1';
-        el.style.transform = 'none';
-        el.classList.remove('opacity-0');
-      }
-    });
-  }, 2000);
-
-  try {
-    const { animate, stagger } = await import("{{ url_for('static', filename='js/vendor/motion.js', v=asset_version) }}");
-
-    const initModuleScripts = () => {
-    // ── Staggered entry animations ──
-    const elements = document.querySelectorAll('.motion-element');
-    elements.forEach((el) => {
-        const delay = parseFloat(el.getAttribute('data-delay') || '0');
-        animate(
-            el,
-            { opacity: [0, 1], y: [10, 0] },
-            { duration: 0.5, delay: delay, easing: [0.22, 1, 0.36, 1] }
-        );
-    });
-
-        // ── Dashboard Animation Orchestration ─────────────────────────
-        const dashCards = document.querySelectorAll('.page-content .bento-card, .page-content .motion-element');
-        if (dashCards.length > 0) {
-            animate(
-                dashCards,
-                { opacity: [0, 1], y: [10, 0], scale: [0.98, 1] },
-                { 
-                    delay: stagger(0.04), 
-                    duration: 0.4, 
-                    easing: [0.22, 1, 0.36, 1] 
-                }
-            );
-        }
-
-        // ── Global Event Handlers ─────────────────────────────────────
-        // 1. Data-Href redirection
-        document.addEventListener('click', (e) => {
-            const clickable = e.target.closest('[data-href]');
-            if (clickable && !e.target.closest('a, button')) {
-                window.location.href = clickable.dataset.href;
-            }
-        });
-
-        // 2. Automated Progress Bars
-        const initProgressBars = () => {
-            document.querySelectorAll('.js-progress-bar').forEach(bar => {
-                const pct = bar.dataset.pct || 0;
-                bar.style.width = pct + '%';
-            });
-        };
-        setTimeout(initProgressBars, 500);
-
-        // 3. Form Double-Tap Protection
-        document.querySelectorAll('form').forEach(form => {
-            form.addEventListener('submit', function(e) {
-                if (this.dataset.submitting === 'true') {
-                    e.preventDefault();
-                    return;
-                }
-                this.dataset.submitting = 'true';
-                const submitBtn = this.querySelector('button[type="submit"]');
-                if (submitBtn) {
-                    submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
-                    submitBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[20px] inline-block align-middle">progress_activity</span>';
-                }
-            });
-        });
-    };
-    if (document.readyState === 'loading') {
-        document.addEventListener("DOMContentLoaded", initModuleScripts);
-    } else {
-        initModuleScripts();
-    }
-  } catch (e) {
-    console.warn("Motion library failed to load, using fallback visibility.");
-  }
-</script>
-{% if current_user.is_authenticated %}
-<!-- Edit Profile Modal -->
-<div id="editProfileModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
-  style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
-  <div class="bg-white rounded-2xl p-7 w-full max-w-lg shadow-2xl border border-zinc-200 max-h-[90vh] overflow-y-auto no-scrollbar">
-    <div class="flex items-center justify-between mb-5">
-      <div>
-        <h3 class="text-h2 text-zinc-900">Edit Profile Details</h3>
-        <p class="text-xs text-zinc-500">Update your generic account bio and settings.</p>
-      </div>
-      <button id="btnCloseEditProfileModal"
-        class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
-        <span class="material-symbols-outlined text-zinc-400">close</span>
-      </button>
-    </div>
-    
-    <form id="editProfileForm" class="space-y-4">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Display Name</label>
-        <input type="text" name="display_name" value="{{ current_user.display_name or '' }}" placeholder="e.g. Priya Menon"
-          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Email Address</label>
-        <input type="email" name="email" value="{{ current_user.username or '' }}" placeholder="e.g. name@example.com" required
-          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Coaching Center / Institute Name</label>
-        <input type="text" name="institute_name" value="{{ current_user.institute_name or (current_user.primary_institute.name if current_user.primary_institute else '') }}" placeholder="e.g. Angle Tuition Center or Apex Academy"
-          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">UPI ID</label>
-        <input type="text" name="upi_id" value="{{ current_user.upi_id or '' }}" placeholder="e.g. name@okaxis"
-          class="w-full h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
-      </div>
-
-      <!-- WhatsApp phone verification block -->
-      <div class="border-t border-zinc-100 pt-4 mt-2">
-        <div class="flex items-center justify-between mb-2">
-          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest">WhatsApp Phone</label>
-          <span id="modal-verification-badge" class="{% if not current_user.phone_verified %}hidden{% endif %} flex items-center gap-1 text-[9px] font-extrabold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-            Verified
-          </span>
-        </div>
-        <div class="flex gap-2">
-          <div class="flex rounded-xl border border-zinc-200 bg-zinc-50 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10 overflow-hidden flex-1">
-            <div class="relative flex items-center bg-white border-r border-zinc-200">
-              <select id="modal_country_code" class="appearance-none bg-transparent pl-3 pr-6 py-2.5 text-xs font-bold text-zinc-700 outline-none cursor-pointer" {% if current_user.phone_verified %}disabled{% endif %}>
-                <option value="+91" selected>🇮🇳 +91</option>
-                <option value="+971">🇦🇪 +971</option>
-                <option value="+966">🇸🇦 +966</option>
-                <option value="+974">🇶🇦 +974</option>
-                <option value="+968">🇴🇲 +968</option>
-                <option value="+965">🇰🇼 +965</option>
-                <option value="+973">🇧🇭 +973</option>
-                <option value="+44">🇬🇧 +44</option>
-                <option value="+1">🇺🇸 +1</option>
-                <option value="+65">🇸🇬 +65</option>
-                <option value="+60">🇲🇾 +60</option>
-                <option value="+61">🇦🇺 +61</option>
-              </select>
-              <span class="pointer-events-none absolute right-2 text-zinc-400 text-[10px]">▼</span>
-            </div>
-            <input type="tel" id="modal-phone-input" name="phone_number" value="{{ current_user.phone_number or '' }}" placeholder="98765 43210"
-              {% if current_user.phone_verified %}readonly{% endif %}
-              class="flex-1 bg-transparent px-3 py-2 text-sm font-medium text-zinc-900 outline-none placeholder:text-zinc-400 read-only:bg-zinc-100 read-only:text-zinc-500" />
-          </div>
-          <button type="button" id="modal-send-otp-btn" {% if current_user.phone_verified %}disabled{% endif %}
-            class="h-11 px-4 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-xl transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none flex-shrink-0">
-            Send OTP
-          </button>
-        </div>
-
-        <!-- Inline OTP inputs -->
-        <div id="modal-otp-input-group" class="hidden space-y-3 pt-3 mt-3 border-t border-zinc-100 animate-in fade-in duration-200">
-          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest">Enter 6-Digit OTP</label>
-          <div class="flex gap-2">
-            <input type="text" id="modal-otp-code-input" placeholder="------" maxlength="6" pattern="[0-9]{6}"
-              class="flex-1 h-11 px-4 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm text-center font-mono tracking-[0.5em]" />
-            <button type="button" id="modal-verify-otp-btn"
-              class="h-11 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all active:scale-[0.98] flex-shrink-0">
-              Verify
-            </button>
-          </div>
-          <div class="flex justify-between items-center text-[10px] font-semibold mt-1">
-            <button type="button" id="modal-resend-otp-link" class="text-primary hover:underline disabled:text-zinc-400" disabled>
-              Resend Code <span id="modal-cooldown-timer"></span>
-            </button>
-            <button type="button" id="modal-change-phone-link" class="text-zinc-500 hover:underline">
-              Change Number
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="pt-4 border-t border-zinc-100">
-        <button type="submit"
-          class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
-          SAVE CHANGES
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- Change Password Modal -->
-<div id="changePasswordModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
-  style="background: rgba(0,0,0,0.4); backdrop-filter: blur(8px);">
-  <div class="bg-white rounded-2xl p-7 w-full max-w-md shadow-2xl border border-zinc-200">
-    <div class="flex items-center justify-between mb-5">
-      <div>
-        <h3 class="text-h2 text-zinc-900">Change Password</h3>
-        <p class="text-xs text-zinc-500">Update your login security credentials.</p>
-      </div>
-      <button id="btnCloseChangePasswordModal"
-        class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
-        <span class="material-symbols-outlined text-zinc-400">close</span>
-      </button>
-    </div>
-
-    {% if current_user.app_metadata.get('provider') == 'google' %}
-    <div class="mb-4 p-3.5 bg-primary-light border border-primary/10 rounded-xl flex items-start gap-2.5">
-      <span class="material-symbols-outlined text-primary text-[18px] mt-0.5">info</span>
-      <p class="text-xs font-semibold text-primary-dark leading-normal">
-        You are currently using Google Login. Setting a password will enable manual email login.
-      </p>
-    </div>
-    {% endif %}
-
-    <form id="changePasswordFormModal" class="space-y-4">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      
-      {% if current_user.app_metadata.get('provider') != 'google' %}
-      <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Current Password</label>
-        <div class="relative">
-          <input type="password" id="modal_current_password" name="current_password" required placeholder="Your current password"
-            class="w-full h-11 pl-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
-          <button type="button" id="btn-modal-eye0" aria-label="Show password" class="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-600">
-            <span id="modal-eye0" class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">visibility</span>
-          </button>
-        </div>
-      </div>
-      {% endif %}
-
-      <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">New Password</label>
-        <div class="relative">
-          <input type="password" id="modal_new_password" name="new_password" required minlength="10" placeholder="Minimum 10 characters"
-            class="w-full h-11 pl-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
-          <button type="button" id="btn-modal-eye1" aria-label="Show password" class="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-600">
-            <span id="modal-eye1" class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">visibility</span>
-          </button>
-        </div>
-        <!-- Strength bar -->
-        <div class="mt-2 h-1 rounded-full bg-zinc-100 overflow-hidden">
-          <div id="modalStrengthBar" class="h-full rounded-full transition-all duration-300" style="width:0%;"></div>
-        </div>
-        <p id="modalStrengthLabel" class="text-[10px] mt-1 font-semibold text-zinc-400"></p>
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1.5">Confirm New Password</label>
-        <div class="relative">
-          <input type="password" id="modal_confirm_password" name="confirm_password" required minlength="10" placeholder="Re-enter new password"
-            class="w-full h-11 pl-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium" />
-          <button type="button" id="btn-modal-eye2" aria-label="Show password" class="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-600">
-            <span id="modal-eye2" class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">visibility</span>
-          </button>
-        </div>
-        <p id="modalMatchError" class="mt-1 text-[11px] font-semibold hidden" style="color:#ef4444;">Passwords do not match.</p>
-      </div>
-
-      <button type="submit" id="modalChangePwBtn"
-        class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
-        UPDATE PASSWORD
-      </button>
-    </form>
-  </div>
-</div>
-
-<!-- Teacher Onboarding Setup Pop-up Modal (Displayed automatically upon login if setup incomplete) -->
-{% if current_user.role in ('teacher', 'admin') and not current_user.has_completed_profile_onboarding %}
-<div id="onboardingProfileModal" class="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
-  <div class="bg-white rounded-3xl p-6 sm:p-8 w-full max-w-lg shadow-2xl border border-stone-200/80 max-h-[92vh] overflow-y-auto no-scrollbar relative animate-in fade-in zoom-in-95 duration-200">
-    
-    <!-- Header -->
-    <div class="text-center mb-6">
-      <div class="w-14 h-14 bg-forest/10 text-forest rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner border border-forest/15">
-        <i data-lucide="sparkles" class="w-7 h-7 text-forest"></i>
-      </div>
-      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-light text-forest text-[10px] font-extrabold uppercase tracking-widest mb-2 border border-forest/15">
-        <span>🎉 Welcome to TutorTrack AI</span>
-      </div>
-      <h3 class="text-2xl font-black text-slate-900 tracking-tight">Set Up Your Profile</h3>
-      <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Personalize your classroom, configure direct fee collection, and activate your account benefits.</p>
-    </div>
-
-    <!-- Form -->
-    <form id="onboardingProfileForm" class="space-y-4">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <!-- Full / Educator Name -->
-      <div>
-        <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1.5 ml-1">
-          Full / Educator Name <span class="text-rose-500">*</span>
-        </label>
-        <div class="relative">
-          <input type="text" name="display_name" id="onboarding_display_name" required
-                 value="{{ current_user.display_name or '' }}"
-                 placeholder="e.g. Dr. Ramesh Sharma"
-                 class="w-full h-11 px-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium transition-all" />
-          <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-zinc-400">
-            <i data-lucide="user" class="w-4 h-4"></i>
-          </div>
-        </div>
-        <p class="text-[10px] text-zinc-400 mt-1 ml-1 font-medium">This is how your students and parents will see your name.</p>
-      </div>
-
-      <!-- Coaching Center / Institute Name -->
-      <div>
-        <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1.5 ml-1">
-          Coaching Center / Institute Name <span class="text-zinc-400 font-normal lowercase">(optional)</span>
-        </label>
-        <div class="relative">
-          <input type="text" name="institute_name" id="onboarding_institute_name"
-                 value="{{ current_user.institute_name or (current_user.primary_institute.name if current_user.primary_institute else '') }}"
-                 placeholder="e.g. Angle Tuition Center or Apex Academy"
-                 class="w-full h-11 px-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 text-sm font-medium transition-all" />
-          <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-zinc-400">
-            <i data-lucide="building" class="w-4 h-4"></i>
-          </div>
-        </div>
-        <p class="text-[10px] text-zinc-400 mt-1 ml-1 font-medium">Centralize classrooms, invite assistant tutors, and brand reports.</p>
-      </div>
-
-      <!-- UPI ID for Fee Collection -->
-      <div>
-        <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1.5 ml-1">
-          UPI ID for Fee Collection <span class="text-zinc-400 font-normal lowercase">(optional)</span>
-        </label>
-        <div class="relative">
-          <input type="text" name="upi_id" id="onboarding_upi_id"
-                 value="{{ current_user.upi_id or '' }}"
-                 placeholder="e.g. yourname@okhdfcbank"
-                 class="w-full h-11 px-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 font-mono text-sm font-medium transition-all" />
-          <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-zinc-400">
-            <i data-lucide="credit-card" class="w-4 h-4"></i>
-          </div>
-        </div>
-        <p class="text-[10px] text-zinc-400 mt-1 ml-1 font-medium">Parents settle monthly tuition fees directly to your personal UPI.</p>
-      </div>
-
-      <!-- Referral or Promo Code -->
-      <div>
-        <div class="flex items-center justify-between mb-1.5 ml-1">
-          <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest">
-            Referral or Offer Code <span class="text-zinc-400 font-normal lowercase">(e.g. WELCOME2027)</span>
-          </label>
-          {% if request.args.get('ref') or request.args.get('coupon') or request.args.get('code') %}
-          <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
-            Offer Detected
-          </span>
-          {% endif %}
-        </div>
-        <div class="relative">
-          <input type="text" name="referral_code" id="onboarding_referral_code"
-                 value="{{ request.args.get('ref') or request.args.get('coupon') or request.args.get('code') or '' }}"
-                 placeholder="e.g. WELCOME2027 or TCH-XXXX"
-                 class="w-full h-11 px-4 pr-10 rounded-xl border border-zinc-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none bg-zinc-50 uppercase font-mono text-sm font-medium transition-all" />
-          <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-zinc-400">
-            <i data-lucide="tag" class="w-4 h-4"></i>
-          </div>
-        </div>
-        <p class="text-[10px] text-emerald-700 font-medium mt-1 ml-1">Enter <span class="font-bold">WELCOME2027</span> to activate complimentary Founding Educator Pro access through March 2027.</p>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="pt-2 space-y-2">
-        <button type="submit" id="btn-save-onboarding"
-                class="w-full h-12 bg-primary hover:bg-primary-dark text-white font-extrabold text-sm rounded-xl shadow-lg shadow-primary/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
-          <span>Complete Setup & Launch</span>
-          <i data-lucide="arrow-right" class="w-4 h-4"></i>
-        </button>
-
-        <button type="button" id="btn-skip-onboarding"
-                class="w-full py-2.5 text-xs font-bold text-zinc-400 hover:text-zinc-600 transition-colors text-center">
-          Skip for now (configure in Settings anytime)
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
-{% endif %}
-{% endif %}
-
-<script nonce="{{ csp_nonce() }}">
-  // ── Profile Dropdown and Modals Event Handlers ───────────────────────────
-  function initProfileControls() {
-    if (window.profileControlsInitialized) return;
-    window.profileControlsInitialized = true;
-    const dropdownBtn = document.getElementById('profileDropdownBtn');
-    const dropdown = document.getElementById('profileDropdown');
-
-    if (dropdownBtn && dropdown) {
-      dropdownBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        dropdown.classList.toggle('hidden');
-      });
-
-      document.addEventListener('click', (e) => {
-        if (!dropdown.contains(e.target) && !dropdownBtn.contains(e.target)) {
-          dropdown.classList.add('hidden');
-        }
-      });
-    }
-
-    const editProfileModal = document.getElementById('editProfileModal');
-    const btnOpenEditProfile = document.getElementById('btnOpenEditProfileModal');
-    const btnCloseEditProfile = document.getElementById('btnCloseEditProfileModal');
-
-    if (btnOpenEditProfile && editProfileModal) {
-      btnOpenEditProfile.addEventListener('click', () => {
-        if (dropdown) dropdown.classList.add('hidden');
-        editProfileModal.classList.remove('hidden');
-      });
-    }
-    if (btnCloseEditProfile && editProfileModal) {
-      btnCloseEditProfile.addEventListener('click', () => {
-        editProfileModal.classList.add('hidden');
-      });
-    }
-
-    const changePasswordModal = document.getElementById('changePasswordModal');
-    const btnOpenChangePassword = document.getElementById('btnOpenChangePasswordModal');
-    const btnCloseChangePassword = document.getElementById('btnCloseChangePasswordModal');
-
-    if (btnOpenChangePassword && changePasswordModal) {
-      btnOpenChangePassword.addEventListener('click', () => {
-        if (dropdown) dropdown.classList.add('hidden');
-        changePasswordModal.classList.remove('hidden');
-      });
-    }
-    if (btnCloseChangePassword && changePasswordModal) {
-      btnCloseChangePassword.addEventListener('click', () => {
-        changePasswordModal.classList.add('hidden');
-      });
-    }
-
-    // Modal Close on click outside
-    if (editProfileModal) {
-      editProfileModal.addEventListener('click', (e) => {
-        if (e.target === editProfileModal) editProfileModal.classList.add('hidden');
-      });
-    }
-    if (changePasswordModal) {
-      changePasswordModal.addEventListener('click', (e) => {
-        if (e.target === changePasswordModal) changePasswordModal.classList.add('hidden');
-      });
-    }
-
-    // Password strength & visibility toggles in modal
-    const modalNewPw = document.getElementById('modal_new_password');
-    const modalStrengthBar = document.getElementById('modalStrengthBar');
-    const modalStrengthLabel = document.getElementById('modalStrengthLabel');
-
-    if (modalNewPw) {
-      modalNewPw.addEventListener('input', function() {
-        const pw = this.value;
-        let score = 0;
-        if (pw.length >= 10)  score++;
-        if (pw.length >= 14) score++;
-        if (/[A-Z]/.test(pw)) score++;
-        if (/[0-9]/.test(pw)) score++;
-        if (/[^A-Za-z0-9]/.test(pw)) score++;
-
-        const pct   = (score / 5) * 100;
-        const color = score <= 1 ? '#ef4444' : score <= 3 ? '#f59e0b' : '#10b981';
-        const label = score <= 1 ? 'Weak (Needs min. 10 chars, uppercase, digit)' : score <= 3 ? 'Fair' : score === 4 ? 'Good' : 'Strong';
-
-        if (modalStrengthBar) {
-          modalStrengthBar.style.width = pct + '%';
-          modalStrengthBar.style.background = color;
-        }
-        if (modalStrengthLabel) {
-          modalStrengthLabel.textContent = pw.length ? label : '';
-          modalStrengthLabel.style.color = color;
-        }
-      });
-    }
-
-    const modalConfirmPw = document.getElementById('modal_confirm_password');
-    const modalMatchError = document.getElementById('modalMatchError');
-    const modalChangePwBtn = document.getElementById('modalChangePwBtn');
-
-    function validateModalPwMatch() {
-      if (!modalConfirmPw || !modalNewPw) return;
-      const mismatch = modalConfirmPw.value.length > 0 && modalNewPw.value !== modalConfirmPw.value;
-      if (modalMatchError) modalMatchError.classList.toggle('hidden', !mismatch);
-      if (modalChangePwBtn) modalChangePwBtn.disabled = mismatch;
-    }
-
-    if (modalNewPw) modalNewPw.addEventListener('input', validateModalPwMatch);
-    if (modalConfirmPw) modalConfirmPw.addEventListener('input', validateModalPwMatch);
-
-    function toggleModalPwVis(inputId, iconId) {
-      const input = document.getElementById(inputId);
-      const icon = document.getElementById(iconId);
-      if (input && icon) {
-        if (input.type === 'password') {
-          input.type = 'text';
-          icon.textContent = 'visibility_off';
-        } else {
-          input.type = 'password';
-          icon.textContent = 'visibility';
-        }
-      }
-    }
-
-    const eye0Btn = document.getElementById('btn-modal-eye0');
-    if (eye0Btn) eye0Btn.addEventListener('click', () => toggleModalPwVis('modal_current_password', 'modal-eye0'));
-    const eye1Btn = document.getElementById('btn-modal-eye1');
-    if (eye1Btn) eye1Btn.addEventListener('click', () => toggleModalPwVis('modal_new_password', 'modal-eye1'));
-    const eye2Btn = document.getElementById('btn-modal-eye2');
-    if (eye2Btn) eye2Btn.addEventListener('click', () => toggleModalPwVis('modal_confirm_password', 'modal-eye2'));
-
-    // Change Password Form AJAX submit
-    const changePasswordForm = document.getElementById('changePasswordFormModal');
-    if (changePasswordForm) {
-      changePasswordForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById('modalChangePwBtn');
-        const currentVal = document.getElementById('modal_current_password')?.value;
-        const newVal = modalNewPw.value;
-        const confirmVal = modalConfirmPw.value;
-
-        btn.disabled = true;
-        const origText = btn.textContent;
-        btn.textContent = 'Updating…';
-
-        try {
-          const response = await fetch('/settings/change-password', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'X-CSRFToken': '{{ csrf_token() }}'
-            },
-            body: JSON.stringify({
-              current_password: currentVal,
-              new_password: newVal,
-              confirm_password: confirmVal
-            })
-          });
-          const data = await response.json();
-          if (response.ok) {
-            window.showToast('Password updated successfully!');
-            changePasswordForm.reset();
-            if (modalStrengthBar) modalStrengthBar.style.width = '0%';
-            if (modalStrengthLabel) modalStrengthLabel.textContent = '';
-            changePasswordModal.classList.add('hidden');
-          } else {
-            window.showToast(data.error || 'Failed to update password.', 'error');
-          }
-        } catch (err) {
-          window.showToast('Network error updating password.', 'error');
-        } finally {
-          btn.disabled = false;
-          btn.textContent = origText;
-        }
-      });
-    }
-
-    // Profile Edit Form AJAX submit
-    const editProfileForm = document.getElementById('editProfileForm');
-    if (editProfileForm) {
-      editProfileForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const submitBtn = editProfileForm.querySelector('button[type="submit"]');
-        const origText = submitBtn.textContent;
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Saving…';
-
-        const formData = new FormData(editProfileForm);
-        const postData = {};
-        formData.forEach((val, key) => { postData[key] = val; });
-
-        try {
-          const response = await fetch('/settings/update-profile', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'X-CSRFToken': '{{ csrf_token() }}'
-            },
-            body: JSON.stringify(postData)
-          });
-          const data = await response.json();
-          if (response.ok) {
-            window.showToast('Profile updated successfully!');
-            
-            // Dynamically update UI
-            const displayNameSpan = document.getElementById('nav-display-name-span');
-            if (displayNameSpan) displayNameSpan.textContent = data.user.display_name || data.user.username.split('@')[0];
-            
-            const dropDisplayName = document.getElementById('dropdown-display-name');
-            if (dropDisplayName) dropDisplayName.textContent = data.user.display_name || data.user.username.split('@')[0];
-            
-            const dropUsername = document.getElementById('dropdown-username');
-            if (dropUsername) dropUsername.textContent = data.user.username;
-            
-            const dropPhone = document.getElementById('dropdown-phone');
-            if (dropPhone) dropPhone.textContent = data.user.phone_number || 'Not added';
-
-            const dropUpi = document.getElementById('dropdown-upi');
-            if (dropUpi) dropUpi.textContent = data.user.upi_id || 'Not added';
-
-            const badgeVerified = document.getElementById('dropdown-phone-badge-verified');
-            const badgePending = document.getElementById('dropdown-phone-badge-pending');
-            const modalBadge = document.getElementById('modal-verification-badge');
-            
-            if (data.user.phone_verified) {
-              badgeVerified?.classList.remove('hidden');
-              badgePending?.classList.add('hidden');
-              modalBadge?.classList.remove('hidden');
-            } else {
-              badgeVerified?.classList.add('hidden');
-              if (data.user.phone_number) {
-                badgePending?.classList.remove('hidden');
-              } else {
-                badgePending?.classList.add('hidden');
-              }
-              modalBadge?.classList.add('hidden');
-            }
-
-            editProfileModal.classList.add('hidden');
-          } else {
-            window.showToast(data.error || 'Failed to update profile.', 'error');
-          }
-        } catch (err) {
-          window.showToast('Network error updating profile.', 'error');
-        } finally {
-          submitBtn.disabled = false;
-          submitBtn.textContent = origText;
-        }
-      });
-    }
-
-    // ── Teacher Onboarding Pop-up Form AJAX Submit ──────────────────────
-    const onboardingProfileModal = document.getElementById('onboardingProfileModal');
-    const onboardingProfileForm = document.getElementById('onboardingProfileForm');
-    const btnSkipOnboarding = document.getElementById('btn-skip-onboarding');
-
-    if (btnSkipOnboarding && onboardingProfileModal) {
-      btnSkipOnboarding.addEventListener('click', () => {
-        onboardingProfileModal.classList.add('hidden');
-      });
-    }
-
-    if (onboardingProfileForm && onboardingProfileModal) {
-      onboardingProfileForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const submitBtn = document.getElementById('btn-save-onboarding');
-        const origContent = submitBtn.innerHTML;
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="inline-block animate-spin mr-2">⏳</span><span>Saving Profile...</span>';
-
-        const formData = new FormData(onboardingProfileForm);
-        const postData = {};
-        formData.forEach((val, key) => { postData[key] = val; });
-
-        try {
-          const response = await fetch('/settings/update-profile', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'X-CSRFToken': '{{ csrf_token() }}'
-            },
-            body: JSON.stringify(postData)
-          });
-          const data = await response.json();
-          if (response.ok && data.success) {
-            // Tactile win celebration
-            if (typeof window.fireConfetti === 'function') window.fireConfetti();
-            if (typeof window.playWinChime === 'function') window.playWinChime();
-            if (typeof window.showToast === 'function') {
-              window.showToast(data.message || 'Profile setup complete! Welcome to TutorTrack.');
-            }
-
-            // Dynamically update UI
-            const displayNameSpan = document.getElementById('nav-display-name-span');
-            if (displayNameSpan && data.user.display_name) {
-              displayNameSpan.textContent = data.user.display_name;
-            }
-            const dropDisplayName = document.getElementById('dropdown-display-name');
-            if (dropDisplayName && data.user.display_name) {
-              dropDisplayName.textContent = data.user.display_name;
-            }
-            const dropUpi = document.getElementById('dropdown-upi');
-            if (dropUpi && data.user.upi_id) {
-              dropUpi.textContent = data.user.upi_id;
-            }
-
-            // Close onboarding modal
-            onboardingProfileModal.classList.add('hidden');
-          } else {
-            if (typeof window.showToast === 'function') {
-              window.showToast(data.error || 'Failed to save profile.', 'error');
-            } else {
-              alert(data.error || 'Failed to save profile.');
-            }
-          }
-        } catch (err) {
-          console.error('Onboarding profile submit error:', err);
-          if (typeof window.showToast === 'function') {
-            window.showToast('Network error while saving profile.', 'error');
-          }
-        } finally {
-          submitBtn.disabled = false;
-          submitBtn.innerHTML = origContent;
-        }
-      });
-    }
-
-    // WhatsApp OTP Flow in Modal
-    const modalSendOtpBtn = document.getElementById('modal-send-otp-btn');
-    const modalVerifyOtpBtn = document.getElementById('modal-verify-otp-btn');
-    const modalPhoneInput = document.getElementById('modal-phone-input');
-    const modalCountryCodeSelect = document.getElementById('modal_country_code');
-    const modalOtpInput = document.getElementById('modal-otp-code-input');
-    const modalOtpGroup = document.getElementById('modal-otp-input-group');
-    const modalBadge = document.getElementById('modal-verification-badge');
-    const modalResendLink = document.getElementById('modal-resend-otp-link');
-    const modalChangeLink = document.getElementById('modal-change-phone-link');
-    const modalTimerSpan = document.getElementById('modal-cooldown-timer');
-
-    // Parse existing country code if already present on modal input
-    if (modalPhoneInput && modalPhoneInput.value && modalCountryCodeSelect) {
-      const val = modalPhoneInput.value.trim();
-      if (val.startsWith('+')) {
-        const knownCodes = ['+971', '+966', '+974', '+968', '+965', '+973', '+91', '+44', '+1', '+65', '+60', '+61'];
-        for (const code of knownCodes) {
-          if (val.startsWith(code)) {
-            modalCountryCodeSelect.value = code;
-            modalPhoneInput.value = val.slice(code.length).trim();
-            break;
-          }
-        }
-      }
-    }
-
-    let modalCooldown = 0;
-    let modalCooldownInterval;
-
-    function startModalCooldown(seconds) {
-      modalCooldown = seconds;
-      if (modalResendLink) modalResendLink.disabled = true;
-      if (modalTimerSpan) modalTimerSpan.textContent = `(${modalCooldown}s)`;
-      clearInterval(modalCooldownInterval);
-      modalCooldownInterval = setInterval(() => {
-        modalCooldown--;
-        if (modalCooldown <= 0) {
-          clearInterval(modalCooldownInterval);
-          if (modalResendLink) modalResendLink.disabled = false;
-          if (modalTimerSpan) modalTimerSpan.textContent = '';
-        } else {
-          if (modalTimerSpan) modalTimerSpan.textContent = `(${modalCooldown}s)`;
-        }
-      }, 1000);
-    }
-
-    if (modalSendOtpBtn) {
-      modalSendOtpBtn.addEventListener('click', async () => {
-        let phone = modalPhoneInput.value.trim();
-        if (!phone) {
-          window.showToast('Please enter a phone number first.', 'error');
-          return;
-        }
-
-        if (!phone.startsWith('+')) {
-          const prefix = modalCountryCodeSelect ? modalCountryCodeSelect.value : '+91';
-          const clean = phone.replace(/[^0-9]/g, '');
-          phone = `${prefix}${clean}`;
-        }
-
-        modalSendOtpBtn.disabled = true;
-        modalSendOtpBtn.textContent = 'Sending…';
-
-        try {
-          const response = await fetch('/api/auth/teacher/request-otp', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'X-CSRFToken': '{{ csrf_token() }}'
-            },
-            body: JSON.stringify({ phone })
-          });
-          const data = await response.json();
-          if (response.ok) {
-            window.showToast('OTP sent to your WhatsApp number!');
-            if (modalOtpGroup) modalOtpGroup.classList.remove('hidden');
-            if (modalPhoneInput) modalPhoneInput.readOnly = true;
-            startModalCooldown(60);
-          } else {
-            window.showToast(data.error || 'Failed to send OTP.', 'error');
-            modalSendOtpBtn.disabled = false;
-          }
-        } catch (err) {
-          window.showToast('Network error sending OTP.', 'error');
-          modalSendOtpBtn.disabled = false;
-        } finally {
-          modalSendOtpBtn.textContent = 'Send OTP';
-        }
-      });
-    }
-
-    if (modalVerifyOtpBtn) {
-      modalVerifyOtpBtn.addEventListener('click', async () => {
-        const otp = modalOtpInput.value.trim();
-        if (otp.length < 6) {
-          window.showToast('Please enter the 6-digit OTP code.', 'error');
-          return;
-        }
-
-        modalVerifyOtpBtn.disabled = true;
-        modalVerifyOtpBtn.textContent = 'Verifying…';
-
-        try {
-          const response = await fetch('/api/auth/teacher/verify-otp', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'X-CSRFToken': '{{ csrf_token() }}'
-            },
-            body: JSON.stringify({ otp })
-          });
-          const data = await response.json();
-          if (response.ok) {
-            window.showToast('Phone number verified successfully!');
-            if (modalBadge) modalBadge.classList.remove('hidden');
-            if (modalOtpGroup) modalOtpGroup.classList.add('hidden');
-            if (modalSendOtpBtn) modalSendOtpBtn.disabled = true;
-            
-            // Sync verify status to phone input readOnly
-            if (modalPhoneInput) modalPhoneInput.readOnly = true;
-            
-            // Dynamically update dropdown Phone Verification badges
-            const badgeVerified = document.getElementById('dropdown-phone-badge-verified');
-            const badgePending = document.getElementById('dropdown-phone-badge-pending');
-            if (badgeVerified) badgeVerified.classList.remove('hidden');
-            if (badgePending) badgePending.classList.add('hidden');
-            
-            // Retrieve actual phone number from input and sync it to dropdown phone label
-            const dropPhone = document.getElementById('dropdown-phone');
-            if (dropPhone) {
-              const raw = modalPhoneInput.value.trim();
-              const prefix = modalCountryCodeSelect ? modalCountryCodeSelect.value : '+91';
-              dropPhone.textContent = raw.startsWith('+') ? raw : `${prefix}${raw.replace(/[^0-9]/g, '')}`;
-            }
-          } else {
-            window.showToast(data.error || 'Verification failed.', 'error');
-          }
-        } catch (err) {
-          window.showToast('Network error during verification.', 'error');
-        } finally {
-          modalVerifyOtpBtn.disabled = false;
-          modalVerifyOtpBtn.textContent = 'Verify';
-        }
-      });
-    }
-
-    if (modalResendLink) {
-      modalResendLink.addEventListener('click', () => {
-        modalSendOtpBtn.click();
-      });
-    }
-
-    if (modalChangeLink) {
-      modalChangeLink.addEventListener('click', () => {
-        if (modalOtpGroup) modalOtpGroup.classList.add('hidden');
-        if (modalPhoneInput) modalPhoneInput.readOnly = false;
-        if (modalSendOtpBtn) modalSendOtpBtn.disabled = false;
-        if (modalBadge) modalBadge.classList.add('hidden');
-        
-        const badgeVerified = document.getElementById('dropdown-phone-badge-verified');
-        const badgePending = document.getElementById('dropdown-phone-badge-pending');
-        if (badgeVerified) badgeVerified.classList.add('hidden');
-        if (badgePending) badgePending.classList.add('hidden');
-      });
-    }
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initProfileControls);
-  } else {
-    initProfileControls();
-  }
-</script>
-
-<!-- ──────────────────────────────────────────────────────────────────────────
-     BUILD WITH OMAR: ⌘K COMMAND PALETTE
-     Global Keyboard-First Command & Search Center
-     ────────────────────────────────────────────────────────────────────────── -->
-<div id="command-palette-modal" class="command-palette-backdrop fixed inset-0 z-[250] hidden flex-col items-center justify-start pt-20 px-4 transition-all duration-200 opacity-0" aria-modal="true" role="dialog">
-  <div id="command-palette-container" class="command-palette-dialog bg-white w-full max-w-xl rounded-2xl overflow-hidden shadow-2xl transform scale-95 transition-all duration-200">
-    <!-- Header Input Bar -->
-    <div class="flex items-center px-4 py-3.5 border-b border-stone-200 bg-[#FAF9F5] gap-3">
-      <span class="material-symbols-outlined text-forest text-22px flex-shrink-0">search</span>
-      <input id="command-palette-input" type="text" autocomplete="off" spellcheck="false"
-             placeholder="Search commands, classes, students, or jump to... (Press ↑↓ to navigate)"
-             class="w-full text-sm font-semibold bg-transparent text-sumi placeholder:text-zinc-400 outline-none" />
-      <span class="flex items-center gap-1">
-        <kbd class="px-2 py-0.5 text-[10px] font-mono font-bold text-zinc-500 bg-zinc-100 rounded border border-zinc-200 shadow-2xs">ESC</kbd>
-      </span>
-    </div>
-
-    <!-- Commands & Quick Results -->
-    <div id="command-palette-list" class="max-h-[380px] overflow-y-auto p-2 space-y-1 bg-white">
-      <!-- Section: Navigation & Workflows -->
-      <div class="px-3 pt-2 pb-1 text-[10px] font-extrabold text-forest uppercase tracking-[0.14em]">Workflows &amp; Actions</div>
-      
-      <a href="{{ url_for('teacher.my_classes') }}" class="command-item group flex items-center justify-between px-3 py-2.5 rounded-xl text-sumi hover:bg-[#EBF6F2] hover:text-forest transition-all text-xs font-bold no-underline">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-mandarin-light text-primary flex items-center justify-center flex-shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
-            <span class="material-symbols-outlined text-[18px]">add_circle</span>
-          </div>
-          <div>
-            <div class="font-bold text-zinc-900 group-hover:text-forest">Create New Class</div>
-            <div class="text-[11px] text-zinc-400 font-medium">Add curriculum, subject, grade, and batch limits</div>
-          </div>
-        </div>
-        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-400 bg-zinc-50 group-hover:bg-white rounded border border-zinc-200">C</kbd>
-      </a>
-
-      <a href="{{ url_for('teacher.my_classes') }}" class="command-item group flex items-center justify-between px-3 py-2.5 rounded-xl text-sumi hover:bg-[#EBF6F2] hover:text-forest transition-all text-xs font-bold no-underline">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-forest-light text-forest flex items-center justify-center flex-shrink-0 group-hover:bg-forest group-hover:text-crest transition-colors">
-            <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
-          </div>
-          <div>
-            <div class="font-bold text-zinc-900 group-hover:text-forest">Take Daily Attendance</div>
-            <div class="text-[11px] text-zinc-400 font-medium">Mark present, absent, and auto-dispatch parent alerts</div>
-          </div>
-        </div>
-        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-400 bg-zinc-50 group-hover:bg-white rounded border border-zinc-200">A</kbd>
-      </a>
-
-      <a href="{{ url_for('teacher_api.teacher_ledger') }}" class="command-item group flex items-center justify-between px-3 py-2.5 rounded-xl text-sumi hover:bg-[#EBF6F2] hover:text-forest transition-all text-xs font-bold no-underline">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center flex-shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-colors">
-            <span class="material-symbols-outlined text-[18px]">payments</span>
-          </div>
-          <div>
-            <div class="font-bold text-zinc-900 group-hover:text-forest">Record Fee Payment</div>
-            <div class="text-[11px] text-zinc-400 font-medium">Issue receipts and update pending balances</div>
-          </div>
-        </div>
-        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-400 bg-zinc-50 group-hover:bg-white rounded border border-zinc-200">F</kbd>
-      </a>
-
-      <a href="{{ url_for('teacher.teacher_inbox') }}" class="command-item group flex items-center justify-between px-3 py-2.5 rounded-xl text-sumi hover:bg-[#EBF6F2] hover:text-forest transition-all text-xs font-bold no-underline">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center flex-shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-            <span class="material-symbols-outlined text-[18px]">chat</span>
-          </div>
-          <div>
-            <div class="font-bold text-zinc-900 group-hover:text-forest">Parent Interaction Desk</div>
-            <div class="text-[11px] text-zinc-400 font-medium">Review queries, progress acknowledgments, and notes</div>
-          </div>
-        </div>
-        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-400 bg-zinc-50 group-hover:bg-white rounded border border-zinc-200">P</kbd>
-      </a>
-
-      <!-- Section: System & Navigation -->
-      <div class="px-3 pt-3 pb-1 text-[10px] font-extrabold text-zinc-400 uppercase tracking-[0.14em]">System &amp; Settings</div>
-
-      <a href="{{ url_for('pages.settings') }}" class="command-item group flex items-center justify-between px-3 py-2 rounded-xl text-sumi hover:bg-[#EBF6F2] hover:text-forest transition-all text-xs font-semibold no-underline">
-        <div class="flex items-center gap-3">
-          <span class="material-symbols-outlined text-[20px] text-zinc-400 group-hover:text-forest">settings</span>
-          <span>Account &amp; Institute Settings</span>
-        </div>
-        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-400 bg-zinc-50 rounded border border-zinc-200">S</kbd>
-      </a>
-
-      <a href="{{ url_for('pages.support_center') }}" class="command-item group flex items-center justify-between px-3 py-2 rounded-xl text-sumi hover:bg-[#EBF6F2] hover:text-forest transition-all text-xs font-semibold no-underline">
-        <div class="flex items-center gap-3">
-          <span class="material-symbols-outlined text-[20px] text-zinc-400 group-hover:text-forest">support_agent</span>
-          <span>Help &amp; Support Hub</span>
-        </div>
-        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold text-zinc-400 bg-zinc-50 rounded border border-zinc-200">H</kbd>
-      </a>
-    </div>
-
-    <!-- Footer Shortcuts Info -->
-    <div class="px-4 py-2.5 bg-[#FAF9F5] border-t border-forest/10 flex items-center justify-between text-[11px] text-zinc-400 font-medium">
-      <div class="flex items-center gap-3">
-        <span><kbd class="px-1.5 py-0.5 bg-white border border-zinc-200 rounded font-mono text-[10px]">↑↓</kbd> to navigate</span>
-        <span><kbd class="px-1.5 py-0.5 bg-white border border-zinc-200 rounded font-mono text-[10px]">↵</kbd> to select</span>
-        <span><kbd class="px-1.5 py-0.5 bg-white border border-zinc-200 rounded font-mono text-[10px]">ESC</kbd> to exit</span>
-      </div>
-      <span class="text-xs font-mono font-bold text-zinc-400">⌘K</span>
-    </div>
-  </div>
-</div>
-
-<script nonce="{{ csp_nonce() }}">
-  (function initCommandPalette() {
-    const modal = document.getElementById('command-palette-modal');
-    const container = document.getElementById('command-palette-container');
-    const input = document.getElementById('command-palette-input');
-    const list = document.getElementById('command-palette-list');
-    const globalTrigger = document.getElementById('global-search-trigger');
-    let selectedIndex = -1;
-
-    if (globalTrigger) {
-      globalTrigger.addEventListener('click', (e) => {
-        e.preventDefault();
-        openPalette();
-      });
-    }
-
-    function getItems() {
-      return Array.from(list.querySelectorAll('.command-item:not(.hidden)'));
-    }
-
-    function openPalette() {
-      if (!modal) return;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      requestAnimationFrame(() => {
-        modal.classList.remove('opacity-0');
-        container.classList.remove('scale-95');
-        container.classList.add('scale-100');
-        if (input) {
-          input.value = '';
-          input.focus();
-        }
-        filterItems('');
-      });
-    }
-
-    function closePalette() {
-      if (!modal) return;
-      modal.classList.add('opacity-0');
-      container.classList.remove('scale-100');
-      container.classList.add('scale-95');
-      setTimeout(() => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        selectedIndex = -1;
-      }, 200);
-    }
-
-    function updateSelection(items) {
-      items.forEach((item, idx) => {
-        if (idx === selectedIndex) {
-          item.classList.add('is-selected');
-          item.scrollIntoView({ block: 'nearest' });
-        } else {
-          item.classList.remove('is-selected');
-        }
-      });
-    }
-
-    function filterItems(query) {
-      const q = query.toLowerCase().trim();
-      const allItems = Array.from(list.querySelectorAll('.command-item'));
-      allItems.forEach(item => {
-        const text = item.textContent.toLowerCase();
-        if (!q || text.includes(q)) {
-          item.classList.remove('hidden');
-        } else {
-          item.classList.add('hidden');
-        }
-      });
-      const visible = getItems();
-      selectedIndex = visible.length > 0 ? 0 : -1;
-      updateSelection(visible);
-    }
-
-    // Keyboard global listener (⌘K / Ctrl+K / /)
-    window.addEventListener('keydown', (e) => {
-      // ⌘K or Ctrl+K
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        if (modal.classList.contains('hidden')) {
-          openPalette();
-        } else {
-          closePalette();
-        }
-      }
-      // ESC closes
-      if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-        e.preventDefault();
-        closePalette();
-      }
-    });
-
-    // Arrow keys & Enter inside palette
-    if (input) {
-      input.addEventListener('input', (e) => {
-        filterItems(e.target.value);
-      });
-
-      input.addEventListener('keydown', (e) => {
-        const visible = getItems();
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          if (visible.length > 0) {
-            selectedIndex = (selectedIndex + 1) % visible.length;
-            updateSelection(visible);
-          }
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          if (visible.length > 0) {
-            selectedIndex = (selectedIndex - 1 + visible.length) % visible.length;
-            updateSelection(visible);
-          }
-        } else if (e.key === 'Enter') {
-          e.preventDefault();
-          if (selectedIndex >= 0 && selectedIndex < visible.length) {
-            visible[selectedIndex].click();
-            closePalette();
-          }
-        }
-      });
-    }
-
-    // Close on backdrop click
-    if (modal) {
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
-          closePalette();
-        }
-      });
-    }
-
-    // Expose openPalette to window so header buttons can trigger it
-    window.openCommandPalette = openPalette;
-    window.closeCommandPalette = closePalette;
-  })();
-</script>
-
-<!-- Build with Omar: Tactile Win Micro-Interactions Engine -->
 <script src="{{ url_for('static', filename='js/win_effects.js') }}?v={{ asset_version }}" defer></script>
-
 </body>
 </html>

@@ -34,7 +34,7 @@
           "name": "How does the 30-day trial work?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sign up for any paid plan and get full access for 30 days. We ask for a card on day 20 to continue. If you cancel before day 30, you are never charged."
+            "text": "Sign up for any paid plan and use everything in it for 30 days. No card is needed to start. After 30 days you pay to go on, or stay on the free Starter plan."
           }
         },
         {
@@ -167,7 +167,7 @@
           <div class="flex items-center gap-2 bg-white p-1.5 rounded-full border border-forest/15 shadow-sm w-fit">
             <button id="toggle-monthly" class="px-6 py-2.5 rounded-full font-bold text-sm bg-forest text-white shadow-sm shadow-forest/20 transition-all">Monthly</button>
             <button id="toggle-annual" class="px-6 py-2.5 rounded-full font-bold text-sm text-slate-500 hover:text-forest transition-all">
-              Annual <span class="text-primary ml-1 font-extrabold">-20%</span>
+              Annual <span class="text-primary ml-1 font-extrabold">2 months free</span>
             </button>
           </div>
 
@@ -209,8 +209,8 @@
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Basic Progress Notes</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">10 AI Credits / mo</span></li>
             <li class="flex items-center gap-3"><i data-lucide="lock" class="w-5 h-5 text-slate-300 flex-shrink-0"></i><span class="text-sm font-medium line-through text-slate-400">AI Monthly Reports</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="lock" class="w-5 h-5 text-slate-300 flex-shrink-0"></i><span class="text-sm font-medium line-through text-slate-400">Parent Portal</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="lock" class="w-5 h-5 text-slate-300 flex-shrink-0"></i><span class="text-sm font-medium line-through text-slate-400">WhatsApp Updates</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Parent Portal</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">One-tap messages from your own WhatsApp</span></li>
           </ul>
 
           {% if current_user.is_authenticated %}
@@ -254,11 +254,11 @@
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 50 Students</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">3 Classes / Batches</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">AI Monthly Reports (Email)</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Parent Portal (read-only)</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Parent Portal</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Basic Fee Tracking</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">150 AI Credits / mo</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">NCERT Syllabus Maps</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="lock" class="w-5 h-5 text-slate-300 flex-shrink-0"></i><span class="text-sm font-medium line-through text-slate-400">WhatsApp Delivery</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">One-tap messages from your own WhatsApp</span></li>
           </ul>
 
           <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-4">
@@ -314,10 +314,10 @@
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 100 Students</span></li>
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">5 Classes / Batches</span></li>
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">500 WhatsApp Alerts / mo</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">WhatsApp PDF Report Cards</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">WhatsApp Marks &amp; Fee Messages</span></li>
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">WhatsApp Attendance Alerts</span></li>
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Interactive Parent Portal</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">AI Quizzes + Vision Grading</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">AI Quizzes</span></li>
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">300 AI Credits / mo</span></li>
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Full Fee Ledger + Receipts</span></li>
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Priority 24hr Support</span></li>
@@ -371,8 +371,7 @@
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 8 Tutors / Teachers</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Unlimited Classes / Batches</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">1,500 WhatsApp Alerts / mo</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">WhatsApp Bulk Broadcasts</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Full Fee Ledger & Reconciliation</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Fees of all teachers in one place</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Branded Reports (your logo)</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">1,000 AI Credits / mo</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Multi-Tutor Analytics & Roles</span></li>
@@ -434,7 +433,7 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-900">Dedicated Org Features:</span>
               </li>
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-slate-900 flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Centralized Admin Dashboard</span></li>
-              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-slate-900 flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Consolidated timetables & schedules</span></li>
+              <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-slate-900 flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">One timetable for all teachers (coming soon)</span></li>
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-slate-900 flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 8 Tutors / Teachers</span></li>
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-slate-900 flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Shared parent/student portal across classes</span></li>
               <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-slate-900 flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Centralized billing (owner pays for all seats)</span></li>
@@ -477,9 +476,9 @@
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Unlimited Students</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Unlimited Tutors / Instructors</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Multi-location / Franchise Panel</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">White-label Option (custom domain)</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Custom API Access & Integrations</span></li>
-            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">SSO + Bulk Onboarding</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">White-label with your own domain (coming soon)</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">API access (coming soon)</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Help moving your data in</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Dedicated Account Manager</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Guaranteed High Availability SLA</span></li>
           </ul>
@@ -511,7 +510,7 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {% for addon in ADDONS %}
+        {% for addon in ADDONS if addon.id != 'sms_pack' %}
         <div class="p-6 bg-gradient-to-br from-orange-50/60 to-white rounded-3xl border border-slate-100 hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all">
           <div class="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center mb-5">
             <i data-lucide="{{ addon.icon }}" class="w-6 h-6 text-accent"></i>
@@ -538,14 +537,14 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {% set features = [
-          ('Student Portal', 'graduation-cap', 'Gamified learning engagement for every student.'),
+          ('Student Portal', 'graduation-cap', 'Homework, marks and chapters in one place for every student.'),
           ('Performance Analytics', 'bar-chart-3', 'Identify weak points and track growth instantly.'),
           ('NCERT Syllabus Maps', 'map', 'Visual learning journeys aligned to curriculum.'),
-          ('Attendance Tracking', 'calendar-check', 'One-tap attendance with parent notifications.'),
+          ('Attendance Tracking', 'calendar-check', 'Mark a whole batch in a few taps. Parents see it the same day.'),
           ('AI-Powered Reports', 'file-text', 'Generate professional progress reports in seconds.'),
-          ('Parent Portal', 'users', 'Real-time updates for peace of mind.'),
+          ('Parent Portal', 'users', 'Attendance, marks and fees on their phone, with no app to install.'),
           ('Fee Management', 'wallet', 'Track payments, send reminders, generate receipts.'),
-          ('WhatsApp Integration', 'message-square', 'Automated parent communication on WhatsApp.')
+          ('WhatsApp Integration', 'message-square', 'Automatic on plans with WhatsApp messages. On the others, one tap from your own WhatsApp.')
         ] %}
         {% for feature, icon, desc in features %}
         <div class="flex flex-col gap-3 p-7 bg-white rounded-3xl border border-slate-100 hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 group h-full">
@@ -574,7 +573,7 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         {% set faqs = [
-          ('How does the 30-day trial work?', 'Sign up for any paid plan and get full access for 30 days. We ask for a card on day 20 to continue. If you cancel before day 30, you are never charged.'),
+          ('How does the 30-day trial work?', 'Sign up for any paid plan and use everything in it for 30 days. No card is needed to start. After 30 days you pay to go on, or stay on the free Starter plan.'),
           ('What happens when I hit my student limit?', 'We will notify you gently. You can add a student pack (' ~ ADDONS[1].price_display ~ ADDONS[1].period ~ ' for 50 more) or upgrade tiers seamlessly without losing data.'),
           ('What if I run out of AI credits?', 'Your existing features keep working — only AI generation pauses. Top up 100 credits anytime for ' ~ ADDONS[0].price_display ~ ', or wait for your monthly reset.'),
           ('Is there a contract or lock-in?', 'No. Monthly plans cancel anytime. Annual plans save 2 months and can be cancelled with a prorated refund for unused months.'),
@@ -602,14 +601,14 @@
       <div class="text-center">
         <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-5 py-2 rounded-full mb-8 border border-white/10">
           <div class="w-2 h-2 bg-accent rounded-full animate-pulse"></div>
-          <span class="text-sm font-bold text-white/80 tracking-wide uppercase">14-Day Free Trial</span>
+          <span class="text-sm font-bold text-white/80 tracking-wide uppercase">30-Day Free Trial</span>
         </div>
 
         <h2 class="text-4xl md:text-6xl font-extrabold text-white mb-6 tracking-tight leading-[1.05]">
           Ready to automate <br><span class="text-accent">your academy?</span>
         </h2>
         <p class="text-xl text-slate-300 mb-12 max-w-2xl mx-auto leading-relaxed">
-          Start free with 10 students, or try any paid plan with a full 14-day trial. Card required on day 7 only.
+          Start free with 10 students, or try any paid plan free for 30 days. No card needed to start.
         </p>
 
         <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
