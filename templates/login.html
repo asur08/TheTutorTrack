@@ -597,8 +597,6 @@ function switchTab(tab) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const formSide = document.getElementById('form-side');
-  const motionElements = document.querySelectorAll('.motion-element');
   const loginBtn = document.getElementById('btn-login-main');
   const googleBtn = document.getElementById('btn-google-main');
 
@@ -877,15 +875,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('teacher_email_input')?.focus();
   });
 
-  // Entrance Animations for Form Side
-  animate(formSide, { x: [100, 0], opacity: [0, 1] }, {
-    type: "spring", stiffness: 100, damping: 20
-  });
 
-  motionElements.forEach(el => {
-    const delay = parseFloat(el.dataset.delay || 0.1);
-    animate(el, { opacity: [0, 1], y: [20, 0] }, { delay, duration: 0.6 });
-  });
 
   if (loginBtn) {
     loginBtn.onmouseenter = () => animate(loginBtn, { scale: 1.02 });
