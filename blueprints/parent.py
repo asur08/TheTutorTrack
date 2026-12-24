@@ -7,12 +7,14 @@ from flask import (
 )
 from flask_login import login_required, current_user
 
-from app import Attendance, ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, ParentInteraction, db
+from app import Exam, FeeLedger, Homework, HomeworkStatus, Score, ParentInteraction, db
 from app.helpers import safe_commit  # noqa: E402
 from app.extensions import limiter
+from app.utils import to_ist
+from app.services.payment_service import payment_service
 from services.ai_service import call_gemini, AIUnavailableError, AIResponseError
 
-import re
+from services.family_access import attendance_summary, child_of, children_of, family_fees, portal_token
 
 bp = Blueprint('parent', __name__)
 
@@ -30,27 +32,19 @@ def _is_parent_authorized(user) -> bool:
 @bp.route('/parent/dashboard')
 @login_required
 def parent_dashboard():
-# Local import removed
 
     if not _is_parent_authorized(current_user):
         abort(403)
 
-    children = StudentProfile.query.filter(
-        db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
-    ).all()
-    if not children and current_user.phone_number:
-        clean = re.sub(r'[^0-9]', '', current_user.phone_number)
-        ten_digit = clean[-10:] if len(clean) >= 10 else clean
-        if ten_digit:
-            phone_children = StudentProfile.query.filter(
-                StudentProfile.parent_phone.ilike(f"%{ten_digit}%")
-            ).all()
-            if phone_children:
-                children = phone_children
-                for pc in phone_children:
-                    if not pc.parent_id:
-                        pc.parent_id = current_user.id
-                db.session.commit()
+    # Linked children, plus those whose parent phone is this account's
+    # verified phone. An unverified number gives nothing (services/family_access).
+    children = children_of(current_user)
+    not_linked_yet = [c for c in children if not c.parent_id]
+    if not_linked_yet:
+        for c in not_linked_yet:
+            c.parent_id = current_user.id
+        safe_commit()
+        children = children_of(current_user)
     children_data = []
     for child in children:
         # DPDP Gating: structurally withhold child metrics if consent is not granted
@@ -60,8 +54,7 @@ def parent_dashboard():
                 'exam_labels': [],
                 'exam_scores': [],
                 'pending_hw': [],
-                'attendance_rate': 0,
-                'total_sessions': 0,
+                'attendance': {'present': 0, 'total': 0, 'rate': None},
                 'syllabus_pct': 0,
                 'covered_topics': 0,
                 'total_topics': 0,
@@ -92,13 +85,6 @@ def parent_dashboard():
                 pending_titles.append(
                     {'title': hw.title, 'due': hw.due_date.strftime('%d %b')})
 
-        total_sessions = ClassSession.query.filter_by(
-            batch_id=child.batch_id).count()
-        present_count = Attendance.query.filter_by(
-            student_id=child.id, is_present=True).count()
-        attendance_rate = round(
-            present_count / total_sessions * 100) if total_sessions else None
-
         cc = child.batch.course_class if child.batch else None
         if cc:
             total_topics = len(cc.topics)
@@ -116,19 +102,19 @@ def parent_dashboard():
         ai_narrative = _cached_insight(child.id)
 
         # Fetch fee information
-        fee_records = FeeLedger.query.filter_by(student_id=child.id).order_by(FeeLedger.created_at.desc()).all()
-        pending_fees_count = sum(1 for f in fee_records if f.status != 'confirmed')
+        fee_records = family_fees(FeeLedger.belongs_to_profile(child))
+        pending_fees_count = sum(1 for f in fee_records if f.status == 'unpaid')
 
         # Fetch parent interactions
         interactions = ParentInteraction.query.filter_by(student_id=child.id).order_by(ParentInteraction.created_at.desc()).all()
 
         children_data.append({
             'child': child,
+            'portal_token': portal_token(child),
             'exam_labels': exam_labels,
             'exam_scores': exam_scores,
             'pending_hw': pending_titles,
-            'attendance_rate': attendance_rate,
-            'total_sessions': total_sessions,
+            'attendance': attendance_summary(child),
             'syllabus_pct': syllabus_pct,
             'covered_topics': covered_topics,
             'total_topics': total_topics,
@@ -138,7 +124,13 @@ def parent_dashboard():
             'interactions': interactions,
         })
 
-    return render_template('parent_dashboard.html', children_data=children_data)
+    return render_template(
+        'parent_dashboard.html',
+        children_data=children_data,
+        phone_unverified=bool(current_user.phone_number) and not current_user.phone_verified,
+        card_payments=payment_service.is_configured,
+        to_ist=to_ist,
+    )
 
 _INSIGHT_TTL_SECONDS = 24 * 60 * 60
 
@@ -165,10 +157,7 @@ def child_insight(student_id):
     import time
     if not _is_parent_authorized(current_user) or not current_user.consent_granted:
         return jsonify({'error': 'Not allowed'}), 403
-    child = StudentProfile.query.filter(
-        db.cast(StudentProfile.id, db.String) == str(student_id),
-        db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
-    ).first()
+    child = child_of(current_user, student_id)
     if not child:
         return jsonify({'error': 'Not found'}), 404
     if not getattr(child, 'has_deep_insight', False):
@@ -178,9 +167,8 @@ def child_insight(student_id):
     if cached:
         return jsonify({'insight': cached, 'cached': True})
 
-    total_sessions = ClassSession.query.filter_by(batch_id=child.batch_id).count()
-    present_count = Attendance.query.filter_by(student_id=child.id, is_present=True).count()
-    attendance_rate = round(present_count / total_sessions * 100) if total_sessions else 0
+    rate = attendance_summary(child)['rate']
+    attendance_text = f"{rate}%" if rate is not None else "not recorded yet"
     cc = child.batch.course_class if child.batch else None
     total_topics = len(cc.topics) if cc else 0
     covered = sum(1 for t in cc.topics if t.is_completed) if cc else 0
@@ -188,7 +176,7 @@ def child_insight(student_id):
 
     prompt = (
         f"Write a brief 1-sentence AI performance analysis for student {child.name}. "
-        f"Syllabus covered: {syllabus_pct}%. Attendance: {attendance_rate}%."
+        f"Syllabus covered: {syllabus_pct}%. Attendance: {attendance_text}."
     )
     text = f"{child.name} is making steady progress."
     try:
@@ -206,10 +194,7 @@ def child_insight(student_id):
 def unlock_insight(student_id):
     # SEC-M4: the Deep AI insight is a paid feature (Rs 99). Unlocking it now
     # goes through checkout; payment.fulfill_order switches it on once paid.
-    child = StudentProfile.query.filter(
-        db.cast(StudentProfile.id, db.String) == str(student_id),
-        db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
-    ).first()
+    child = child_of(current_user, student_id)
     if not child:
         abort(404)
     if child.has_deep_insight:
@@ -224,10 +209,7 @@ def parent_interact(student_id):
     if not _is_parent_authorized(current_user):
         abort(403)
 
-    child = StudentProfile.query.filter(
-        db.cast(StudentProfile.id, db.String) == str(student_id),
-        db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)
-    ).first()
+    child = child_of(current_user, student_id)
     if not child:
         abort(404)
 
@@ -258,7 +240,6 @@ def parent_interact(student_id):
 @bp.route('/api/parent/radar-data')
 @login_required
 def parent_radar_data():
-# Local import removed
     if not _is_parent_authorized(current_user):
         return jsonify({"error": "Unauthorized"}), 403
     if not getattr(current_user, 'consent_granted', False):
@@ -266,13 +247,7 @@ def parent_radar_data():
     student_id = request.args.get('student_id', type=int)
     if not student_id:
         return jsonify({"error": "student_id required"}), 400
-    child = StudentProfile.query.filter(
-        db.cast(StudentProfile.id, db.String) == str(student_id),
-        (
-            (db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)) |
-            (StudentProfile.parent_phone.ilike(f"%{current_user.phone_number[-10:]}%") if current_user.phone_number else False)
-        )
-    ).first()
+    child = child_of(current_user, student_id)
     if not child:
         return jsonify({"error": "Not found"}), 404
     exams = Exam.query.filter_by(
@@ -293,13 +268,7 @@ def parent_update_child_avatar(student_id):
     if not _is_parent_authorized(current_user):
         return jsonify({"error": "Unauthorized"}), 403
 
-    child = StudentProfile.query.filter(
-        db.cast(StudentProfile.id, db.String) == str(student_id),
-        (
-            (db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)) |
-            (StudentProfile.parent_phone.ilike(f"%{current_user.phone_number[-10:]}%") if current_user.phone_number else False)
-        )
-    ).first()
+    child = child_of(current_user, student_id)
 
     if not child:
         return jsonify({"error": "Student profile not found or not linked to parent"}), 404

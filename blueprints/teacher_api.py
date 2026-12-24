@@ -1,5 +1,5 @@
 """
-Teacher blueprint (API): schedule, dashboard stats, ledger, fees, monthly reports.
+Teacher blueprint (API): schedule, ledger, fees, monthly reports.
 
 All routes require @login_required. Teacher-role gating is inline per route.
 """
@@ -8,14 +8,22 @@ from flask import (
     url_for, flash, jsonify, current_app
 )
 from flask_login import login_required, current_user
-from sqlalchemy.orm import joinedload
 import datetime
+import re
 
-from app import Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment, FeeLedger, StudentProfile, StudentRoster, SyllabusTopic, TestScore, Topic, db, parse_ist, send_smart_email, to_ist, to_utc
+from app import Batch, ClassSchedule, CourseClass, Enrollment, FeeLedger, StudentRoster, Topic, db, parse_ist, send_smart_email, to_ist, to_utc
 from app.services import DataScopingService
-from app.helpers import safe_commit, safe_int
-from app.helpers import public_url  # noqa: E402
+from app.helpers import public_url, safe_commit, safe_int
+from app.utils import current_fee_month
+from services.class_fee_service import (
+    MAX_FEE, nudge_student_fee, raise_classroom_fee_request, record_payments, reminder_chat_link,
+    rupees, verify_or_record_payment,
+)
+from services.family_access import own_profiles, portal_link
+from services.fee_overview import fee_overview
+
 bp = Blueprint('teacher_api', __name__)
+bp.add_app_template_filter(rupees, "rupees")
 
 # ---------------------------------------------------------------------------
 # Routes
@@ -24,7 +32,6 @@ bp = Blueprint('teacher_api', __name__)
 @bp.route('/api/schedule/create', methods=['POST'])
 @login_required
 def schedule_create():
-# Local import removed
     if current_user.role != 'teacher':
         return jsonify({'success': False, 'message': 'Only teachers can create classes'}), 403
 
@@ -83,10 +90,10 @@ def schedule_create():
     if start_dt >= end_dt:
         return jsonify({'success': False, 'message': 'Start time must be before end time'}), 400
 
-    start_utc = to_utc(start_dt)
-    end_utc = to_utc(end_dt)
+    # Stored without a time zone, always UTC: compare and save the same way.
+    start_utc = to_utc(start_dt).replace(tzinfo=None)
+    end_utc = to_utc(end_dt).replace(tzinfo=None)
 
-# Local import removed
     existing_classes = ClassSchedule.query.filter(
         db.cast(ClassSchedule.teacher_id, db.String) == str(current_user.id)
     ).all()
@@ -120,7 +127,6 @@ def schedule_create():
 @bp.route('/api/schedule/upcoming', methods=['GET'])
 @login_required
 def schedule_upcoming():
-# Local import removed
     now_utc = datetime.datetime.utcnow()
 
     if current_user.role == 'teacher':
@@ -129,8 +135,8 @@ def schedule_upcoming():
             ClassSchedule.end_time >= now_utc
         ).order_by(ClassSchedule.start_time.asc()).all()
     else:
-        enrollments = Enrollment.query.filter(db.cast(Enrollment.student_id, db.String) == str(current_user.id), status='approved').all()
-        profiles = StudentProfile.query.filter(db.cast(StudentProfile.parent_id, db.String) == str(current_user.id)).all()
+        enrollments = Enrollment.query.filter_by(student_id=current_user.id, status='approved').all()
+        profiles = own_profiles(current_user)
         batch_ids = set()
         for enr in enrollments:
             for b in enr.course.batches:
@@ -170,120 +176,12 @@ def schedule_upcoming():
 
     return jsonify({'success': True, 'upcoming_classes': res})
 
-@bp.route('/api/teacher/dashboard_stats', methods=['GET'])
-@login_required
-def dashboard_stats_v0():
-# Local import removed
-    if current_user.role != 'teacher':
-        return jsonify({'error': 'Unauthorized'}), 403
-
-    try:
-        # Fetch batches for this teacher
-        batches = DashboardBatch.query.filter(
-            db.cast(DashboardBatch.teacher_id, db.String) == str(current_user.id)
-        ).all()
-        batch_ids = [b.id for b in batches]
-
-        if not batch_ids:
-            return jsonify({
-                "kpi_data": {
-                    "total_students": 0,
-                    "avg_attendance": 0,
-                    "syllabus_progress": 0,
-                    "avg_test_score": 0
-                },
-                "weekly_progress": [],
-                "chart_data": [],
-                "active_batches": []
-            })
-
-        # KPI: Total students (unique names in test_scores)
-        students = db.session.query(TestScore.student_name).filter(TestScore.batch_id.in_(batch_ids)).distinct().count()
-
-        # KPI: Avg Attendance (Mocked for dashboard since not in new schema, default to 92)
-        avg_attendance = 92
-
-        # KPI: Syllabus Progress
-        topics = SyllabusTopic.query.filter(SyllabusTopic.batch_id.in_(batch_ids)).all()
-        total_topics = len(topics)
-        completed_topics = sum(1 for t in topics if t.status == 'completed')
-        syllabus_progress = round((completed_topics / total_topics) * 100) if total_topics > 0 else 0
-
-        # KPI: Avg Test Score
-        scores = TestScore.query.filter(TestScore.batch_id.in_(batch_ids)).all()
-        avg_test_score = round(sum(s.score for s in scores) / len(scores)) if scores else 0
-
-        # Weekly Progress
-        weekly_progress = []
-        for t in topics:
-            weekly_progress.append({
-                "name": t.topic_name,
-                "planned": t.planned_hours,
-                "taught": t.taught_hours
-            })
-
-        # Chart Data (Avg score by month for last 6 months)
-        # Group scores by month
-        from collections import defaultdict
-        import calendar
-        month_scores = defaultdict(list)
-        for s in scores:
-            month_name = calendar.month_abbr[s.test_date.month]
-            month_scores[month_name].append(s.score)
-
-        chart_data = []
-        # Hardcode last 6 months order for display purposes based on current date
-        for m in ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']:
-            if m in month_scores:
-                chart_data.append({
-                    "name": m,
-                    "score": round(sum(month_scores[m]) / len(month_scores[m]))
-                })
-            else:
-                chart_data.append({"name": m, "score": 0})
-
-        # Active Batches
-        active_batches = []
-        for b in batches:
-            batch_topics = [t for t in topics if t.batch_id == b.id]
-            batch_completed = sum(1 for t in batch_topics if t.status == 'completed')
-            batch_progress = round((batch_completed / len(batch_topics)) * 100) if batch_topics else 0
-
-            # Count unique students for this batch
-            batch_students = db.session.query(TestScore.student_name).filter(TestScore.batch_id == b.id).distinct().count()
-
-            active_batches.append({
-                "id": b.id,
-                "name": b.batch_name,
-                "subject": b.subject,
-                "student_count": batch_students,
-                "progress_percentage": batch_progress
-            })
-
-        return jsonify({
-            "kpi_data": {
-                "total_students": students,
-                "avg_attendance": avg_attendance,
-                "syllabus_progress": syllabus_progress,
-                "avg_test_score": avg_test_score
-            },
-            "weekly_progress": weekly_progress,
-            "chart_data": chart_data,
-            "active_batches": active_batches
-        })
-    except Exception as e:
-        current_app.logger.error(f"[DASHBOARD STATS ERROR] {e}", exc_info=True)
-        return jsonify({"error": "Internal Server Error"}), 500
-
-
 @bp.route('/api/teacher/active-batches', methods=['GET'])
 @login_required
 def active_batches():
-# Local import removed
     if current_user.role != 'teacher':
         return jsonify({'error': 'Unauthorized'}), 403
 
-# Local import removed
     courses = DataScopingService.scope_courses(current_user).all()
     batches_data = []
 
@@ -304,198 +202,210 @@ def active_batches():
     return jsonify(batches_data)
 
 
+def _teacher_fee_or_error(ledger_id):
+    """(fee, None) if this teacher may handle the fee, else (None, response)."""
+    if current_user.role != 'teacher':
+        return None, ("Unauthorized", 403)
+    fee = FeeLedger.query.get_or_404(ledger_id)
+    if not DataScopingService.has_resource_access(current_user, CourseClass, fee.class_id):
+        return None, ("Unauthorized", 403)
+    return fee, None
+
+
+def _family_email(fee):
+    """An address a person reads, or None. Code-and-PIN logins have a made-up one."""
+    child = fee.child
+    for user in (child.parent if child else None, fee.student_user, child.student_user if child else None):
+        address = (user.username or '') if user else ''
+        if '@' in address and not re.match(r'student_\d+@', address):
+            return address
+    return None
+
+
+def _email_reminder(fee, address):
+    child = fee.child
+    return send_smart_email(
+        address,
+        f"Fee Reminder: {fee.month_year} - TutorTrack AI",
+        "fee_reminder",
+        record=fee,
+        # The family link opens without a login.
+        payment_url=portal_link(child) if child else public_url('student.pay_fee', ledger_id=fee.id),
+        tutor=current_user,
+    )
+
+
 @bp.route('/ledger')
 @login_required
 def teacher_ledger():
-# Local import removed
     if current_user.role != 'teacher':
         return "Unauthorized", 403
-# Local import removed
-    courses = DataScopingService.scope_courses(current_user).all()
-    current_month = datetime.datetime.now().strftime("%B %Y")
+    return render_template('teacher_ledger.html', **fee_overview(current_user))
 
-    # Verification queue: all claimed_paid records across teacher's classes
-    course_ids = [c.id for c in courses]
-    claimed_records = FeeLedger.query.filter(
-        FeeLedger.class_id.in_(course_ids),
-        FeeLedger.status == 'claimed_paid'
-    ).options(joinedload(FeeLedger.student_user), joinedload(FeeLedger.course)).all() if course_ids else []
 
-    # Full roster for current month
-    roster = FeeLedger.query.filter(
-        FeeLedger.class_id.in_(course_ids),
-        FeeLedger.month_year == current_month
-    ).options(joinedload(FeeLedger.student_user), joinedload(FeeLedger.course)).order_by(FeeLedger.class_id).all() if course_ids else []
-
-    return render_template('teacher_ledger.html',
-                           courses=courses,
-                           current_month=current_month,
-                           claimed_records=claimed_records,
-                           roster=roster)
+_UPI_ID = re.compile(r'[A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9.-]+')
 
 
 @bp.route('/teacher/save_fee_settings', methods=['POST'])
 @login_required
 def save_fee_settings():
-# Local import removed
+    """Save the UPI ID and/or monthly fees. Only what the form sends is changed."""
     if current_user.role != 'teacher':
         return "Unauthorized", 403
-    upi_id = request.form.get('upi_id', '').strip()
-    current_user.upi_id = upi_id
+    back = redirect(url_for('teacher_api.teacher_ledger'))
 
-    class_id = request.form.get('class_id')
-    monthly_fee = request.form.get('monthly_fee', 0, type=int)
-    if class_id:
-        cid = safe_int(class_id)
-        if cid:
-            course = db.session.get(CourseClass, cid)
-            if course and DataScopingService.has_resource_access(current_user, CourseClass, course.id):
-                course.monthly_fee = monthly_fee
+    old_upi = current_user.upi_id
+    new_upi = old_upi
+    if 'upi_id' in request.form:
+        new_upi = request.form['upi_id'].strip() or None
+        if new_upi and (len(new_upi) > 100 or not _UPI_ID.fullmatch(new_upi)):
+            flash('That UPI ID does not look right. It should look like name@okaxis.', 'error')
+            return back
 
-    if not safe_commit('Settings updated.'):
-        pass  # flash already shown by safe_commit
-    return redirect(url_for('teacher_api.teacher_ledger'))
+    wanted = {}
+    if request.form.get('class_id'):
+        wanted[safe_int(request.form.get('class_id'))] = request.form.get('monthly_fee', '')
+    for field, value in request.form.items():
+        if field.startswith('fee_'):
+            wanted[safe_int(field[4:])] = value
+    for class_id, value in wanted.items():
+        course = db.session.get(CourseClass, class_id) if class_id else None
+        if not course or not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+            continue
+        amount = safe_int(value.strip() or 0)
+        if amount is None or not 0 <= amount <= MAX_FEE:
+            db.session.rollback()
+            flash(f'Please write the monthly fee as a plain number, up to {rupees(MAX_FEE)}.', 'error')
+            return back
+        course.monthly_fee = amount
+
+    current_user.upi_id = new_upi
+    if safe_commit('Saved.') and new_upi != old_upi:
+        # Same warning email as the profile page: this is where money goes.
+        from blueprints.pages import _send_upi_change_alert
+        _send_upi_change_alert(current_user, old_upi, new_upi)
+    return back
 
 
 @bp.route('/fee/remind/<int:ledger_id>', methods=['POST'])
 @login_required
 def remind_fee(ledger_id):
-# Local import removed
-    if current_user.role != 'teacher':
-        return "Unauthorized", 403
-
-    record = FeeLedger.query.get_or_404(ledger_id)
-    # Security check: Does this course belong to this teacher?
-    if not DataScopingService.has_resource_access(current_user, CourseClass, record.class_id):
-        return "Unauthorized", 403
-
-    # Get the parent email
-    # Note: record.student_user is the Parent/Student record in FeeLedger.student_id
-    parent_email = record.student_user.username # Assuming username is email
-
-    payment_url = public_url('student.pay_fee', ledger_id=record.id)
-
-    success = send_smart_email(
-        parent_email,
-        f"Fee Reminder: {record.month_year} - TutorTrack AI",
-        "fee_reminder",
-        record=record,
-        payment_url=payment_url,
-        tutor=current_user
-    )
-
-    if success:
-        flash(f'Reminder sent to {parent_email}.', 'success')
+    fee, error = _teacher_fee_or_error(ledger_id)
+    if error:
+        return error
+    address = _family_email(fee)
+    if fee.status != 'unpaid':
+        flash('No reminder needed. This fee is already paid or waiting for you to confirm.', 'info')
+    elif not address:
+        flash('We have no email address for this family. Use the "Open WhatsApp" button instead.', 'error')
+    elif _email_reminder(fee, address):
+        flash(f'A reminder email is on its way to {address}.', 'success')
     else:
-        flash('Failed to send email. Please check your configuration.', 'error')
-
+        flash('The email could not be sent. Use the "Open WhatsApp" button instead.', 'error')
     return redirect(url_for('teacher_api.teacher_ledger'))
 
 
 @bp.route('/teacher/generate_dues', methods=['POST'])
 @login_required
 def generate_dues():
-# Local import removed
+    """Create this month's fees for one class, or for all of them. Messages nobody."""
     if current_user.role != 'teacher':
         return "Unauthorized", 403
-    class_id = safe_int(request.form.get('class_id'))
-    if not class_id:
-        flash('Invalid class selected.', 'error')
-        return redirect(url_for('teacher_api.teacher_ledger'))
-    course = CourseClass.query.get_or_404(class_id)
-    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
-        return "Unauthorized", 403
+    back = redirect(url_for('teacher_api.teacher_ledger'))
+    chosen = request.form.get('class_id')
+    if chosen == 'all':
+        # "All" means the classes I teach, not every class of the institute.
+        courses = [c for c in DataScopingService.scope_courses(current_user).all() if c.user_id == current_user.id]
+    else:
+        class_id = safe_int(chosen)
+        if not class_id:
+            flash('Please choose a class.', 'error')
+            return back
+        course = CourseClass.query.get_or_404(class_id)
+        if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+            return "Unauthorized", 403
+        courses = [course]
 
-    current_month = datetime.datetime.now().strftime("%B %Y")
-
-    # Get all approved enrollments for this class
-    approved_enrollments = Enrollment.query.filter_by(
-        class_id=class_id, status='approved').all()
-
-    created_count = 0
-    for enrollment in approved_enrollments:
-        # Check if record already exists for this student/class/month
-        existing = FeeLedger.query.filter_by(
-            student_id=enrollment.student_id,
-            class_id=class_id,
-            month_year=current_month
-        ).first()
-        if not existing:
-            record = FeeLedger(
-                student_id=enrollment.student_id,
-                class_id=class_id,
-                month_year=current_month,
-                amount_due=course.monthly_fee or 0,
-                status='unpaid',
-                institute_id=current_user.primary_institute_id
-            )
-            db.session.add(record)
-            created_count += 1
-
-    if not safe_commit(f'Generated dues for {created_count} student(s) for {current_month}.'):
-        pass  # safe_commit flashes error
-    return redirect(url_for('teacher_api.teacher_ledger'))
+    created, problems = 0, []
+    for course in courses:
+        label = f"Class {course.grade_level} {course.subject}"
+        result = raise_classroom_fee_request(course, current_user, send_whatsapp=False)
+        created += result['created_count']
+        if result['error']:
+            problems.append(f"{label}: {result['error']}")
+    month = current_fee_month()
+    if created:
+        flash(
+            f"{created} fee{'s' if created != 1 else ''} created for {month}. No message was sent. "
+            'Use "Open WhatsApp" to remind a parent.', 'success')
+    elif not problems:
+        flash(f"Everyone already has a fee for {month}. Nothing was added.", 'info')
+    for problem in problems:
+        flash(problem, 'error')
+    return back
 
 
 @bp.route('/teacher/confirm_payment/<int:ledger_id>', methods=['POST'])
 @login_required
 def confirm_payment(ledger_id):
-# Local import removed
-    if current_user.role != 'teacher':
-        return "Unauthorized", 403
-    record = FeeLedger.query.get_or_404(ledger_id)
-    if not DataScopingService.has_resource_access(current_user, CourseClass, record.class_id):
-        return "Unauthorized", 403
-    # VULN-04 FIX: enforce state machine. Without this guard, a teacher could
-    # call this endpoint directly on any 'unpaid' record, silently confirming
-    # a payment that was never claimed — breaking the financial audit trail.
-    if record.status != 'claimed_paid':
+    """The teacher has seen the money a parent said they paid."""
+    fee, error = _teacher_fee_or_error(ledger_id)
+    if error:
+        return error
+    # VULN-04: this button only answers a claim. Money that arrived without
+    # one goes through mark_paid, where the teacher says how it was paid.
+    if fee.status != 'claimed_paid':
         flash('Payment can only be confirmed after the parent has claimed it.', 'error')
         return redirect(url_for('teacher_api.teacher_ledger'))
-    record.status = 'confirmed'
-    if not safe_commit():
-        flash('Failed to confirm payment.', 'error')
-        return redirect(url_for('teacher_api.teacher_ledger'))
-
-    # Dispatch WhatsApp payment confirmation if student's parent phone is found
-    try:
-        from app.services.whatsapp_service import whatsapp_service
-        sp = StudentProfile.query.filter(
-            db.or_(
-                StudentProfile.student_user_id == record.student_id,
-                StudentProfile.parent_id == record.student_id,
-            )
-        ).first()
-        parent_phone = sp.parent_phone if sp else None
-        student_name = sp.name if sp else (record.student_user.display_name or record.student_user.username if record.student_user else "Student")
-        if parent_phone:
-            whatsapp_service.send_fee_payment_confirmed(
-                to_number=parent_phone,
-                parent_name="Parent",
-                student_name=student_name,
-                amount=str(record.amount_due / 100 if record.amount_due else 0),
-                month_year=record.month_year or "Current Month",
-                receipt_id=f"REC-{record.id}",
-            )
-    except Exception as wa_err:
-        current_app.logger.warning("Failed to dispatch WhatsApp fee confirmation: %s", wa_err)
-
-    # Award Early Bird badge if applicable
-    try:
-        from utils.badge_logic import check_fee_badges
-        check_fee_badges(record)
-    except Exception as e:
-        current_app.logger.error(f"Badge award failed: {e}")
-
-    flash(f'Payment confirmed for {record.student_user.username}.', 'success')
+    name = fee.child_name
+    ok, message = verify_or_record_payment(fee.id, current_user, 'confirm', payment_method='upi')
+    flash(f'{message[:-1]} ({name}). The receipt is under "Paid".' if ok else message, 'success' if ok else 'error')
     return redirect(url_for('teacher_api.teacher_ledger'))
+
+
+@bp.route('/teacher/reject_payment/<int:ledger_id>', methods=['POST'])
+@login_required
+def reject_payment(ledger_id):
+    """The money did not arrive, or was marked paid by mistake."""
+    fee, error = _teacher_fee_or_error(ledger_id)
+    if error:
+        return error
+    name, month = fee.child_name, fee.month_year
+    ok, message = verify_or_record_payment(fee.id, current_user, 'reject')
+    flash(f"{name}'s {month} fee is back under \"Not paid yet\"." if ok else message, 'success' if ok else 'error')
+    return redirect(url_for('teacher_api.teacher_ledger'))
+
+
+@bp.route('/teacher/mark_paid', methods=['POST'])
+@login_required
+def mark_paid():
+    """The teacher received money directly, for one or more months of a child."""
+    if current_user.role != 'teacher':
+        return "Unauthorized", 403
+    back = redirect(url_for('teacher_api.teacher_ledger'))
+    ledger_ids = request.form.getlist('ledger_id', type=int)
+    method = request.form.get('payment_method')
+    if not ledger_ids:
+        flash('Please tick at least one month.', 'error')
+        return back
+    if method not in ('cash', 'upi', 'bank'):
+        flash('Please choose how the fee was paid.', 'error')
+        return back
+    paid, problems = record_payments(ledger_ids, current_user, method)
+    if paid:
+        total = rupees(sum(f.amount_due or 0 for f in paid))
+        flash(f'{total} marked as paid for {paid[0].child_name}. The receipt is under "Paid".', 'success')
+    elif not problems:
+        flash('That was already marked as paid.', 'info')
+    if problems:
+        flash('Some months could not be saved. Please check and try again.', 'error')
+    return back
 
 
 @bp.route('/api/ledger/remind/<int:fee_id>', methods=['POST'])
 @login_required
 def api_remind_fee(fee_id):
-# Local import removed
-    """API version of remind_fee for AJAX calls if needed."""
+    """Remind one family by email and WhatsApp. Says what was really sent."""
     if current_user.role != 'teacher':
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
 
@@ -503,57 +413,33 @@ def api_remind_fee(fee_id):
     # C4 FIX: verify teacher owns this course before sending reminders
     if not DataScopingService.has_resource_access(current_user, CourseClass, fee.class_id):
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
-    parent_email = fee.student_user.username
-    payment_url = public_url('student.pay_fee', ledger_id=fee.id)
+    if fee.status != 'unpaid':
+        return jsonify({'success': False, 'message': 'No reminder needed: this fee is already paid or waiting for you.'})
 
-    success = send_smart_email(
-        parent_email,
-        f"Fee Reminder: {fee.month_year} - TutorTrack AI",
-        "fee_reminder",
-        record=fee,
-        tutor=current_user,
-        payment_url=payment_url
-    )
+    address = _family_email(fee)
+    emailed = bool(address and _email_reminder(fee, address))
 
-    # Dispatch WhatsApp fee reminder if quota available
-    try:
-        from app.services.whatsapp_service import whatsapp_service
+    whatsapped = False
+    child = fee.child
+    if child and child.parent_phone:
         from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
-        sp = StudentProfile.query.filter(
-            db.or_(
-                StudentProfile.student_user_id == fee.student_id,
-                StudentProfile.parent_id == fee.student_id,
-            )
-        ).first()
-        parent_phone = sp.parent_phone if sp else None
-        student_name = sp.name if sp else (fee.student_user.display_name or fee.student_user.username if fee.student_user else "Student")
-        if parent_phone:
-            wa_status = get_user_whatsapp_status(current_user)
-            if wa_status["can_send"]:
-                wa_ok = whatsapp_service.send_fee_payment_reminder(
-                    to_number=parent_phone,
-                    parent_name="Parent",
-                    student_name=student_name,
-                    amount=str(fee.amount_due / 100 if fee.amount_due else 0),
-                    month_year=fee.month_year or "Current Month",
-                    upi_pay_link=payment_url,
-                )
-                if wa_ok:
-                    record_whatsapp_dispatch(current_user)
-            else:
-                current_app.logger.info(
-                    "WhatsApp fee reminder skipped for user %s: quota exceeded. Email reminder was dispatched.",
-                    current_user.id,
-                )
-    except Exception as wa_err:
-        current_app.logger.warning("Failed to dispatch WhatsApp fee reminder: %s", wa_err)
+        if get_user_whatsapp_status(current_user)["can_send"]:
+            whatsapped, _ = nudge_student_fee(fee.id, current_user)
+            if whatsapped:
+                record_whatsapp_dispatch(current_user)
 
-    return jsonify({'success': success, 'message': 'Reminder sent' if success else 'Failed to send'})
+    ways = [w for w, done in (('WhatsApp', whatsapped), ('email', emailed)) if done]
+    message = f"Reminder sent by {' and '.join(ways)}." if ways else (
+        'No reminder was sent. Use the "Open WhatsApp" button to message the parent yourself.')
+    return jsonify({
+        'success': bool(ways), 'message': message, 'emailed': emailed, 'whatsapp_sent': whatsapped,
+        'wa_url': reminder_chat_link(child, fee.course, [fee]),
+    })
+
 
 @bp.route('/api/v1/reports/dispatch-monthly', methods=['POST'])
 @login_required
 def dispatch_monthly_reports():
-# Local import removed
     if current_user.role != 'teacher':
         return jsonify({"success": False, "message": "Unauthorized"}), 403
 
@@ -628,77 +514,3 @@ def dispatch_monthly_reports():
                 "Please refresh and try again — if it keeps failing, contact support."
             ),
         }), 500
-
-
-@bp.route('/api/whatsapp_import', methods=['POST'])
-@login_required
-def whatsapp_import():
-    if current_user.role != 'teacher':
-        return jsonify({'success': False, 'message': 'Unauthorized'}), 403
-
-    # CourseClass.user_id is VARCHAR(36) but User.id is INTEGER. Passing the
-    # raw int to a string column makes Postgres throw:
-    #   operator does not exist: character varying = integer
-    # which surfaces to the browser as a generic "Network error" (the 500 page
-    # is HTML, so `await response.json()` rejects in the fetch handler).
-    # Cast both sides explicitly.
-    teacher_uid = str(current_user.id)
-
-    try:
-        data = request.get_json(silent=True) or {}
-        batch_id = data.get('batch_id')
-
-        if not batch_id:
-            # If no batch_id, create a default class and batch for the teacher
-            import secrets
-            course = (
-                DataScopingService.scope_courses(current_user)
-                .filter(CourseClass.subject == "Stability Test Batch")
-                .first()
-            )
-            if not course:
-                course = CourseClass(
-                    user_id=teacher_uid,
-                    subject="Stability Test Batch",
-                    grade_level=10,
-                    class_code=secrets.token_hex(4).upper(),
-                    institute_id=current_user.primary_institute_id
-                )
-                db.session.add(course)
-                safe_commit()
-
-            batch = Batch.query.filter_by(course_class_id=course.id).first()
-            if not batch:
-                batch = Batch(name="Morning Batch", course_class_id=course.id, institute_id=current_user.primary_institute_id)
-                db.session.add(batch)
-                safe_commit()
-            batch_id = batch.id
-
-        # `_generate_family_code` is needed on main — StudentProfile requires a
-        # family_access_code at insert time (NOT NULL on that column).
-        from app import _generate_family_code
-
-        batch = Batch.query.get_or_404(batch_id)
-
-        # Simulate importing 2 students
-        s1 = StudentProfile(name="John Doe",  batch_id=batch.id, parent_id=current_user.id,
-                            account_status='active', family_access_code=_generate_family_code(),
-                            institute_id=current_user.primary_institute_id)
-        s2 = StudentProfile(name="Jane Smith", batch_id=batch.id, parent_id=current_user.id,
-                            account_status='active', family_access_code=_generate_family_code(),
-                            institute_id=current_user.primary_institute_id)
-        db.session.add(s1)
-        db.session.add(s2)
-        if not safe_commit():
-            return jsonify({'success': False, 'message': 'Failed to import students.'}), 500
-
-        return jsonify({
-            'success': True,
-            'message': 'Successfully imported 2 students from WhatsApp.',
-            'batch_id': batch.id
-        })
-
-    except Exception as e:
-        db.session.rollback()
-        current_app.logger.exception("[whatsapp_import] Unhandled error: %s", e)
-        return jsonify({'success': False, 'message': 'Import failed. Please try again.'}), 500

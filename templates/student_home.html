@@ -9,29 +9,19 @@
     <header class="mb-8 motion-element opacity-0" data-delay="0.1">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <p class="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-1">Student Portal</p>
-          <h1 class="text-h1 text-zinc-900">
-            Hi, <span class="text-primary">{{ student.name }}</span>!
-          </h1>
-          <p class="text-body text-zinc-500 font-medium">Your learning journey is progressing nicely.</p>
+          <h1 class="text-zinc-900">Hi, {{ student.name }}</h1>
+          <p class="text-zinc-600">{% if student.batch.course_class %}Class {{ student.batch.course_class.grade_level }} {{ student.batch.course_class.subject }} · {% endif %}{{ student.batch.name }}</p>
         </div>
-        <div class="flex items-center gap-3">
-          <div class="bg-white border border-zinc-100 rounded-xl px-3 py-2 flex items-center gap-3 shadow-sm h-10">
-            <div class="w-7 h-7 bg-cta-light rounded-lg flex items-center justify-center text-primary">
-              <span class="material-symbols-outlined text-[16px]">school</span>
-            </div>
-            <div>
-              <p class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none">Batch</p>
-              <p class="text-xs font-black text-zinc-900 leading-none">{{ student.batch.name }}</p>
-            </div>
-          </div>
-          <form action="{{ url_for('student.exit_class') }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to exit this class? This will permanently delete your scores, attendance records, homework status, and earned achievements. This action cannot be undone.');">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="flex items-center gap-2 h-10 px-4 bg-rose-50 hover:bg-rose-100 border border-rose-100 text-rose-600 rounded-xl text-xs font-black uppercase tracking-widest transition-colors btn-press cursor-pointer shadow-sm">
-              <span class="material-symbols-outlined text-[16px]">logout</span>
-              Exit Class
-            </button>
-          </form>
+        <div class="flex items-center gap-3 whitespace-nowrap">
+          <a href="{{ url_for('student.student_fees') }}" class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-900 hover:bg-zinc-50"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">payments</span>My fees</a>
+          <details class="relative">
+            <summary class="flex min-h-11 cursor-pointer list-none items-center rounded-xl px-3 text-sm font-semibold text-zinc-600 hover:underline">Leave class</summary>
+            <form action="{{ url_for('student.exit_class') }}" method="POST" class="absolute right-0 z-20 mt-2 w-72 whitespace-normal space-y-3 rounded-2xl border border-zinc-200 bg-white p-4 text-left shadow-lg">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <p class="text-sm text-zinc-900">You will stop seeing this class. Your teacher keeps your marks, attendance and fees.</p>
+              <button type="submit" class="min-h-11 w-full rounded-xl bg-red-700 px-4 text-sm font-bold text-white hover:bg-red-800">Yes, leave this class</button>
+            </form>
+          </details>
         </div>
       </div>
     </header>
@@ -41,15 +31,8 @@
       <div class="bento-card !p-6 border border-zinc-200 shadow-sm relative overflow-hidden bg-gradient-to-br from-white via-zinc-50/60 to-primary/5">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></span>
-              <p class="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Consolidated Feed</p>
-            </div>
-            <h2 class="text-2xl font-extrabold text-zinc-900 tracking-tight flex items-center gap-2.5 mt-0.5">
-              <span class="material-symbols-outlined text-primary text-[26px]">campaign</span>
-              Teacher Updates & Lined Up Events
-            </h2>
-            <p class="text-xs text-zinc-500 font-medium mt-0.5">Consolidated assignments, scheduled test dates, and scores across all your teachers.</p>
+            <h2 class="font-bold text-zinc-900">Homework and tests</h2>
+            <p class="text-zinc-600">From all your teachers.</p>
           </div>
 
           <!-- Subject & Teacher Filter Pills -->

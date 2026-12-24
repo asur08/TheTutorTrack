@@ -222,6 +222,13 @@ class WhatsAppService:
         pid, token, _ = self._get_meta_config()
         return bool(pid and token)
 
+    @property
+    def can_send(self) -> bool:
+        """True if at least one way of sending WhatsApp messages is set up.
+        When False every send_* method returns False: nothing was sent, and
+        the page must say so (tests stub the send_* method they need)."""
+        return self.is_configured or self.is_meta_configured
+
     def clean_phone(self, phone_number: str) -> str:
         """Strip whatsapp: prefix, plus signs, spaces and hyphens."""
         cleaned = phone_number.replace("whatsapp:", "").lstrip("+").strip()
@@ -438,8 +445,8 @@ class WhatsAppService:
 
         # Fallback to Gupshup
         if not self.is_configured:
-            logger.info(f"[MOCK WHATSAPP TEXT] To: {clean_dest} | Message: {message}")
-            return True
+            logger.info(f"[WHATSAPP NOT SET UP, NOT SENT: TEXT] To: {clean_dest} | Message: {message}")
+            return False
 
         url = f"{GUPSHUP_BASE_URL}/msg"
         payload = urllib.parse.urlencode({
@@ -485,9 +492,9 @@ class WhatsAppService:
 
         if not self.is_configured:
             logger.info(
-                f"[MOCK WHATSAPP DOCUMENT] To: {clean_dest} | URL: {document_url} | File: {filename} | Caption: {caption}"
+                f"[WHATSAPP NOT SET UP, NOT SENT: DOCUMENT] To: {clean_dest} | URL: {document_url} | File: {filename} | Caption: {caption}"
             )
-            return True
+            return False
 
         url = f"{GUPSHUP_BASE_URL}/msg"
         message_payload = {
@@ -569,9 +576,9 @@ class WhatsAppService:
         clean_dest = self.clean_phone(to_number)
         if not self.is_configured:
             logger.info(
-                f"[MOCK WHATSAPP QUICK REPLIES] To: {clean_dest} | Text: {text} | Buttons: {button_titles}"
+                f"[WHATSAPP NOT SET UP, NOT SENT: QUICK REPLIES] To: {clean_dest} | Text: {text} | Buttons: {button_titles}"
             )
-            return True
+            return False
 
         url = f"{GUPSHUP_BASE_URL}/msg"
         options = [
@@ -618,9 +625,9 @@ class WhatsAppService:
         clean_dest = self.clean_phone(to_number)
         if not self.is_configured:
             logger.info(
-                f"[MOCK WHATSAPP TEMPLATE] To: {clean_dest} | Template: {template_id} | Params: {params}"
+                f"[WHATSAPP NOT SET UP, NOT SENT: TEMPLATE] To: {clean_dest} | Template: {template_id} | Params: {params}"
             )
-            return True
+            return False
 
         resolved_template_id = GUPSHUP_TEMPLATE_MAP.get(template_id, template_id)
         url = f"{GUPSHUP_BASE_URL}/template/msg"
@@ -816,7 +823,7 @@ class WhatsAppService:
             f"💳 *TutorTrack AI — Fee Payment Reminder*\n\n"
             f"Dear {p_name},\n"
             f"A tuition fee payment of *₹{amount}* for *{student_name}* ({month_year}) is currently due.\n\n"
-            f"📲 *Pay via UPI:*\n{upi_pay_link}"
+            f"*See and pay it here:*\n{upi_pay_link}"
         )
         return self._dispatch_template_or_sandbox_text(
             to_number=to_number,

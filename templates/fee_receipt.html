@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include '_partials/family_head.html' %}
+  <title>Fee receipt REC-{{ fee.id }}</title>
+</head>
+{% set payee_name = fee.payee[0] %}
+{% set tutor = fee.course.tutor %}
+{% set methods = {'cash': 'Cash', 'upi': 'UPI', 'bank': 'Bank transfer', 'razorpay': 'Paid online', 'online': 'Paid online'} %}
+<body class="min-h-screen bg-zinc-50 text-zinc-900 antialiased print:bg-white">
+  <main class="mx-auto max-w-lg px-4 py-6">
+    <article class="bg-white rounded-2xl border border-zinc-200 p-6">
+      <div class="flex items-start justify-between gap-4 border-b border-zinc-200 pb-4">
+        <div>
+          <h1 class="text-2xl font-bold">Fee receipt</h1>
+          <p class="mt-1 text-sm text-zinc-600">REC-{{ fee.id }}</p>
+        </div>
+        <p class="inline-flex items-center gap-1 text-base font-bold text-forest"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>Paid</p>
+      </div>
+      <p class="py-6 text-center"><strong class="text-4xl">{{ fee.amount_due|rupees }}</strong></p>
+      <dl class="divide-y divide-zinc-200 border-t border-zinc-200 text-sm">
+        {% for label, value in [
+          ('Student', student.name),
+          ('Class', fee.class_label),
+          ('Month', fee.month_year),
+          ('Paid by', methods.get(fee.payment_method, fee.payment_method|replace('_', ' ')|capitalize if fee.payment_method else 'Not recorded')),
+          ('Paid on', to_ist(fee.paid_at).strftime('%d %B %Y') if fee.paid_at else 'Date not recorded'),
+          ('Received by', payee_name),
+        ] %}
+        <div class="flex justify-between gap-4 py-3"><dt class="text-zinc-600">{{ label }}</dt><dd class="text-right font-semibold">{{ value }}</dd></div>
+        {% endfor %}
+        {% if tutor and (tutor.display_name or tutor.username) != payee_name %}
+        <div class="flex justify-between gap-4 py-3"><dt class="text-zinc-600">Teacher</dt><dd class="text-right font-semibold">{{ tutor.display_name or tutor.username }}</dd></div>
+        {% endif %}
+      </dl>
+    </article>
+
+    <div class="mt-4 space-y-3 print:hidden">
+      {% if share_url %}
+      <a href="{{ share_url }}" target="_blank" rel="noopener" class="flex min-h-11 w-full items-center justify-center rounded-xl bg-cta-aa px-4 text-sm font-bold text-white hover:bg-cta-aa-hover">Share on WhatsApp</a>
+      {% endif %}
+      <button type="button" id="print-receipt" class="flex min-h-11 w-full items-center justify-center rounded-xl border border-zinc-300 bg-white px-4 text-sm font-bold text-zinc-900 hover:bg-zinc-50">Print or save</button>
+      <a href="{{ url_for('teacher_api.teacher_ledger') if for_teacher else url_for('student.public_student_portal', access_token=portal_token) }}" class="flex min-h-11 w-full items-center justify-center text-sm font-semibold text-zinc-600 hover:underline">Back</a>
+    </div>
+  </main>
+  <script nonce="{{ csp_nonce() }}">
+    document.getElementById('print-receipt').addEventListener('click', function () { window.print(); });
+  </script>
+</body>
+</html>

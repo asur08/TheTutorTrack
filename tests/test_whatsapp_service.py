@@ -16,47 +16,47 @@ def test_mock_template_dispatch(monkeypatch):
     monkeypatch.delenv("GUPSHUP_SOURCE_NUMBER", raising=False)
     svc = WhatsAppService()
     assert svc.is_configured is False
-    # In mock mode, should log and return True safely
-    assert svc.send_parent_auth_otp("9846000000", "123456") is True
+    # In mock mode, should log and say nothing was sent
+    assert svc.send_parent_auth_otp("9846000000", "123456") is False
     assert svc.send_parent_class_invite(
         "9846000000", "Anand", "Sharma Sir", "Rohan", "https://thetutortrack.com/login"
-    ) is True
+    ) is False
     assert svc.send_student_family_code_welcome(
         "9846000000", "Anand", "Rohan", "XYZ123", "https://thetutortrack.com/login"
-    ) is True
+    ) is False
     assert svc.send_fee_payment_reminder(
         "9846000000", "Anand", "Rohan", "1500", "November 2026", "upi://pay?pa=test@upi"
-    ) is True
+    ) is False
     assert svc.send_fee_payment_confirmed(
         "9846000000", "Anand", "Rohan", "1500", "November 2026", "PAY123"
-    ) is True
+    ) is False
     assert svc.send_homework_due_alert(
         "9846000000", "Anand", "Rohan", "Calculus Worksheet 4", "Tomorrow 5 PM", "Math"
-    ) is True
+    ) is False
     assert svc.send_upcoming_exam_reminder(
         "9846000000", "Anand", "Rohan", "Mid-term Physics", "12 Nov 2026 10 AM", "Physics"
-    ) is True
+    ) is False
     assert svc.send_monthly_progress_report(
         "9846000000", "Anand", "Rohan", "November 2026", "https://thetutortrack.com/portal/p/token"
-    ) is True
+    ) is False
     assert svc.send_attendance_absent_alert(
         "9846000000", "Anand", "Rohan", "16 Nov 2026", "Grade 10 Mathematics", "Sharma Sir"
-    ) is True
+    ) is False
     assert svc.send_exam_result_published(
         "9846000000", "Anand", "Rohan", "Physics Unit 2", "23", "25", "92.0", "Great progress!"
-    ) is True
+    ) is False
     assert svc.send_teacher_interaction_reply(
         "9846000000", "Anand", "Rohan", "Sharma Sir", "Yes, extra class is scheduled for Saturday at 10 AM."
-    ) is True
+    ) is False
     assert svc.send_urgent_class_notice(
         "9846000000", "Anand", "Rohan", "Physics Morning", "Class delayed by 30 mins due to rain.", "Tomorrow 10:30 AM"
-    ) is True
+    ) is False
     assert svc.send_quick_reply_buttons(
         "9846000000", "Choose an option:", ["Attendance", "Scores", "Fees"]
-    ) is True
+    ) is False
     assert svc.send_document(
         "9846000000", "https://thetutortrack.com/reports/report_1.pdf", "Report_Rohan.pdf", "Monthly report"
-    ) is True
+    ) is False
 
 
 def test_conversational_automation_service(monkeypatch):

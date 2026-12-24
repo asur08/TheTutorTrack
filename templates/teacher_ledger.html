@@ -1,237 +1,231 @@
 {% extends "base.html" %}
 
-{% block title %}Fee Ledger - TutorTrack AI{% endblock %}
+{% block title %}Fees - TutorTrack{% endblock %}
+{% block page_title %}Fees{% endblock %}
 
-{% block page_title %}Fee Ledger{% endblock %}
+{% set field = "block min-h-11 w-full rounded-xl border border-zinc-300 bg-white px-3 text-base text-zinc-900" %}
+{% set main_btn = "inline-flex min-h-11 items-center justify-center rounded-xl bg-cta-aa px-4 text-sm font-bold text-white hover:bg-cta-aa-hover" %}
+{% set plain_btn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-900 hover:bg-zinc-50" %}
+
+{% macro fee_setup() %}
+<section id="setup" class="scroll-mt-4 space-y-4">
+  <h2 class="text-lg font-bold text-zinc-900">Fee setup</h2>
+  {% if not courses %}
+  <p class="bg-white rounded-2xl border border-zinc-200 p-4 text-zinc-600">Make a class first, then come back to set its fee.</p>
+  {% else %}
+  <form action="{{ url_for('teacher_api.save_fee_settings') }}" method="POST" class="bg-white rounded-2xl border border-zinc-200 p-4 space-y-5">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <label for="upi_id" class="mb-1 block text-sm font-semibold text-zinc-900">Your UPI ID</label>
+      <input id="upi_id" type="text" name="upi_id" value="{{ current_user.upi_id or '' }}" placeholder="name@okaxis" autocapitalize="none" autocomplete="off" class="{{ field }} sm:max-w-sm">
+      <p class="mt-1 text-sm text-zinc-600">Parents pay straight into this account.</p>
+      {% for name, upi in payees.values()|unique if upi and upi != current_user.upi_id %}
+      <p class="mt-1 text-sm text-zinc-600">Some of these classes are paid to {{ name }} ({{ upi }}).</p>
+      {% endfor %}
+    </div>
+    <fieldset class="space-y-3">
+      <legend class="text-sm font-semibold text-zinc-900">Monthly fee for each class</legend>
+      {% for course in courses %}
+      <div class="flex items-center justify-between gap-3">
+        <label for="fee_{{ course.id }}" class="min-w-0 text-sm text-zinc-900">Class {{ course.grade_level }} {{ course.subject }}{% if course.user_id != current_user.id and course.tutor %}<span class="block text-xs text-zinc-600">{{ course.tutor.display_name or course.tutor.username }}</span>{% endif %}</label>
+        <div class="flex shrink-0 items-center gap-2">
+          <span class="text-zinc-600" aria-hidden="true">₹</span>
+          <input id="fee_{{ course.id }}" type="number" inputmode="numeric" name="fee_{{ course.id }}" min="0" max="1000000" value="{{ course.monthly_fee or 0 }}" class="block min-h-11 w-28 rounded-xl border border-zinc-300 bg-white px-3 text-right text-base text-zinc-900">
+        </div>
+      </div>
+      {% endfor %}
+    </fieldset>
+    <button type="submit" class="{{ plain_btn }} w-full sm:w-auto">Save</button>
+  </form>
+
+  <form action="{{ url_for('teacher_api.generate_dues') }}" method="POST" class="bg-white rounded-2xl border border-zinc-200 p-4 space-y-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <label for="dues_class" class="mb-1 block text-sm font-semibold text-zinc-900">Ask for {{ current_month }} fees</label>
+      <select id="dues_class" name="class_id" required class="{{ field }} sm:max-w-sm">
+        <option value="all">All my classes</option>
+        {% for course in courses %}
+        <option value="{{ course.id }}">Class {{ course.grade_level }} {{ course.subject }} ({{ (course.monthly_fee or 0)|rupees }})</option>
+        {% endfor %}
+      </select>
+      <p class="mt-1 text-sm text-zinc-600">This adds the month to every child's fee page. It does not send a message. A child who already has a {{ current_month }} fee is not asked twice.</p>
+    </div>
+    <button type="submit" class="{{ plain_btn }} w-full sm:w-auto">Create {{ current_month }} fees</button>
+  </form>
+  {% endif %}
+</section>
+{% endmacro %}
 
 {% block content %}
-{% set unpaid_total = roster|selectattr("status", "equalto", "unpaid")|sum(attribute="amount_due") if roster else 0 %}
-{% set confirmed_count = roster|selectattr("status", "equalto", "confirmed")|list|length if roster else 0 %}
-{% set collection_rate = ((confirmed_count / roster|length) * 100)|round(0)|int if roster and roster|length > 0 else 0 %}
+<div class="mx-auto max-w-3xl space-y-8 pb-8">
+  <h1 class="text-2xl font-bold text-zinc-900">Fees</h1>
 
-<div class="max-w-4xl">
-  <!-- Summary stats -->
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-    <div class="omar-card p-5 group">
-      <div class="flex items-center justify-between mb-2">
-        <span class="type-label-micro text-zinc-500">Outstanding Dues</span>
-        <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
-          <span class="material-symbols-outlined text-[18px]">payments</span>
-        </div>
-      </div>
-      <p id="outstanding-amount-val" class="type-metric text-zinc-900" data-val="{{ unpaid_total }}">₹{{ unpaid_total }}</p>
-      <p class="type-body-dense text-[11px] text-zinc-400 mt-1 flex items-center gap-1">
-        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Uncollected balances
-      </p>
+  <section aria-label="Summary" class="bg-white rounded-2xl border border-zinc-200 p-4">
+    {% if total_owed %}
+    <p class="text-sm text-zinc-600">Not paid yet</p>
+    <div class="text-4xl font-bold text-zinc-900">{{ total_owed|rupees }}</div>
+    <div class="mt-1 text-base text-zinc-900">from {{ family_count }} {{ 'family' if family_count == 1 else 'families' }}</div>
+    {% elif claims or paid %}
+    <div class="text-2xl font-bold text-forest">Nobody owes you money</div>
+    {% else %}
+    <div class="text-xl font-bold text-zinc-900">No fees asked yet</div>
+    <p class="mt-1 text-sm text-zinc-600">Set the monthly fee below, then create this month's fees.</p>
+    {% endif %}
+    <dl class="mt-4 grid grid-cols-2 gap-4 border-t border-zinc-200 pt-4">
+      <div><dt class="text-sm text-zinc-600">Waiting for you to check</dt><dd class="text-xl font-bold text-zinc-900">{{ waiting_total|rupees }}</dd></div>
+      <div><dt class="text-sm text-zinc-600">Received this month</dt><dd class="text-xl font-bold text-forest">{{ collected|rupees }}</dd></div>
+    </dl>
+  </section>
+
+  {% if missing_upi %}{{ fee_setup() }}{% endif %}
+
+  {% if claims %}
+  <section id="check" class="space-y-3">
+    <div>
+      <h2 class="text-lg font-bold text-zinc-900">Check these payments</h2>
+      <p class="text-sm text-zinc-600">These parents say they have paid. Look in your bank or UPI app first.</p>
     </div>
-
-    <div class="omar-card p-5 group">
-      <div class="flex items-center justify-between mb-2">
-        <span class="type-label-micro text-zinc-500">Verification Queue</span>
-        <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
-          <span class="material-symbols-outlined text-[18px]">fact_check</span>
-        </div>
-      </div>
-      <p class="type-metric text-zinc-900">{{ claimed_records|length if claimed_records else 0 }}</p>
-      <p class="type-body-dense text-[11px] text-zinc-400 mt-1 flex items-center gap-1">
-        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Awaiting teacher review
-      </p>
-    </div>
-
-    <div class="omar-card p-5 group">
-      <div class="flex items-center justify-between mb-2">
-        <span class="type-label-micro text-zinc-500">Collection Rate</span>
-        <div class="w-8 h-8 rounded-lg bg-forest-light text-forest flex items-center justify-center">
-          <span class="material-symbols-outlined text-[18px]">trending_up</span>
-        </div>
-      </div>
-      <p class="type-metric text-forest">{{ collection_rate }}%</p>
-      <p class="type-body-dense text-[11px] text-zinc-400 mt-1 flex items-center gap-1">
-        <span class="w-1.5 h-1.5 rounded-full bg-forest"></span> Target: 95%+
-      </p>
-    </div>
-  </div>
-
-  <!-- Tabs -->
-  <div class="omar-card p-0 overflow-hidden mb-12">
-    <div class="flex border-b border-stone-200/60 px-4 bg-[#FAF9F5]/70 gap-2">
-      <button class="ledger-tab-btn px-4 py-3 text-xs font-bold text-forest border-b-2 border-forest -mb-px transition-colors cursor-pointer" data-tab="setup">Fee Setup</button>
-      <button class="ledger-tab-btn px-4 py-3 text-xs font-bold text-zinc-500 border-b-2 border-transparent -mb-px transition-colors hover:text-zinc-900 cursor-pointer flex items-center gap-1.5" data-tab="verify">
-        <span>Verification Queue</span>
-        {% if claimed_records %}<span class="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded-full font-bold border border-amber-200">{{ claimed_records|length }}</span>{% endif %}
-      </button>
-      <button class="ledger-tab-btn px-4 py-3 text-xs font-bold text-zinc-500 border-b-2 border-transparent -mb-px transition-colors hover:text-zinc-900 cursor-pointer" data-tab="roster">Fee Roster</button>
-    </div>
-
-    <!-- Fee Setup Tab -->
-    <div id="setup" class="ledger-tab-content p-6">
-      <h2 class="type-display text-zinc-900 text-base mb-4">Fee Configuration</h2>
-      <form action="{{ url_for('teacher_api.save_fee_settings') }}" method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-          <div class="bg-[#FAF9F5]/70 rounded-xl p-4 border border-stone-200/60">
-            <label class="type-label-micro text-zinc-500 block mb-1.5">Your Direct UPI ID</label>
-            <input type="text" name="upi_id" value="{{ current_user.upi_id or '' }}"
-              placeholder="e.g. yourname@upi"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest font-mono">
+    <ul class="space-y-3">
+      {% for row in claims %}
+      <li class="bg-white rounded-2xl border border-zinc-200 p-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-base font-bold text-zinc-900">{{ row.name }}</div>
+            <p class="text-sm text-zinc-600">{{ row.class_label }}<br>{{ row.fee.month_year }}</p>
+            {% if row.fee.transaction_ref %}<p class="mt-1 break-all text-sm text-zinc-900">Payment number: <strong>{{ row.fee.transaction_ref }}</strong></p>{% endif %}
           </div>
-          <div class="bg-[#FAF9F5]/70 rounded-xl p-4 border border-stone-200/60">
-            <label class="type-label-micro text-zinc-500 block mb-1.5">Monthly Fee for Class</label>
-            <div class="flex gap-2">
-              <select name="class_id" required
-                class="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest">
-                {% for course in courses %}
-                <option value="{{ course.id }}">Class {{ course.grade_level }} {{ course.subject }} (₹{{ course.monthly_fee }})</option>
-                {% endfor %}
-              </select>
-              <input type="number" name="monthly_fee" min="0" placeholder="₹ Amount" required
-                class="w-28 px-3 py-2 rounded-xl border border-stone-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest font-bold">
-            </div>
-          </div>
+          <div class="shrink-0 text-xl font-bold text-zinc-900">{{ row.fee.amount_due|rupees }}</div>
         </div>
-        <button type="submit" class="omar-cta-forest text-xs font-bold">
-          Save Settings
-        </button>
-      </form>
-
-      <form action="{{ url_for('teacher_api.generate_dues') }}" method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="mt-6 p-4 bg-[#FAF9F5] rounded-xl border border-stone-200/60 flex flex-col sm:flex-row gap-4 sm:items-end justify-between">
-          <div class="flex-1 w-full">
-            <label class="type-label-micro text-zinc-500 block mb-1.5">Generate Invoices For</label>
-            <select name="class_id" required
-              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest">
-              {% for course in courses %}
-              <option value="{{ course.id }}">Class {{ course.grade_level }} {{ course.subject }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <button type="submit" class="omar-cta-win text-xs font-bold whitespace-nowrap">
-            Generate Invoices for {{ current_month }}
-          </button>
-        </div>
-      </form>
-    </div>
-
-    <!-- Verification Queue Tab -->
-    <div id="verify" class="ledger-tab-content hidden p-6">
-      <h2 class="type-display text-zinc-900 text-base mb-4">Payments Awaiting Verification</h2>
-      {% if claimed_records %}
-      <div class="space-y-3">
-        {% for record in claimed_records %}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-[#FAF9F5]/70 rounded-xl border border-stone-200/60 hover:bg-white transition-all group">
-          <div class="flex items-center gap-3">
-            <div class="h-10 w-10 rounded-xl bg-forest-light border border-forest/15 flex items-center justify-center text-forest text-sm font-bold flex-shrink-0">
-              {{ record.student_user.username[0]|upper }}
-            </div>
-            <div>
-              <p class="text-xs font-bold text-zinc-900">{{ record.student_user.username }}</p>
-              <p class="type-body-dense text-[11px] text-zinc-400">Class {{ record.course.grade_level }} {{ record.course.subject }} · {{ record.month_year }} · <span class="font-extrabold text-zinc-900">₹{{ record.amount_due }}</span></p>
-            </div>
-          </div>
-          <form action="{{ url_for('teacher_api.confirm_payment', ledger_id=record.id) }}" method="POST" class="confirm-payment-form w-full sm:w-auto">
+        <div class="mt-3 grid grid-cols-2 gap-3">
+          <form action="{{ url_for('teacher_api.reject_payment', ledger_id=row.fee.id) }}" method="POST">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="omar-cta-forest w-full sm:w-auto text-xs font-bold">
-              <span class="material-symbols-outlined text-[16px]">verified</span>
-              <span>Confirm &amp; Issue Receipt</span>
-            </button>
+            <button type="submit" class="{{ plain_btn }} w-full">Not received</button>
+          </form>
+          <form action="{{ url_for('teacher_api.confirm_payment', ledger_id=row.fee.id) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="{{ main_btn }} w-full">Confirm</button>
           </form>
         </div>
-        {% endfor %}
-      </div>
-      {% else %}
-      <div class="text-center py-12 text-zinc-400">
-        <span class="material-symbols-outlined text-4xl mb-2 text-forest/40">task_alt</span>
-        <p class="type-body-dense text-xs">All caught up! No payments awaiting verification.</p>
-      </div>
-      {% endif %}
-    </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
 
-    <!-- Fee Roster Tab -->
-    <div id="roster" class="ledger-tab-content hidden p-6">
-      <h2 class="text-h3 font-semibold text-on-background mb-5">{{ current_month }} — Fee Roster</h2>
-      {% if roster %}
-      <div class="overflow-x-auto w-full">
-        <table class="w-full min-w-[500px] sm:min-w-0">
-          <thead>
-            <tr class="border-b border-outline-variant">
-              <th class="text-left py-3 px-2 text-label-sm text-secondary uppercase tracking-wider">Student</th>
-              <th class="text-left py-3 px-2 text-label-sm text-secondary uppercase tracking-wider">Class</th>
-              <th class="text-left py-3 px-2 text-label-sm text-secondary uppercase tracking-wider">Amount</th>
-              <th class="text-left py-3 px-2 text-label-sm text-secondary uppercase tracking-wider">Status</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-outline-variant/30">
-            {% for record in roster %}
-            <tr class="hover:bg-surface-container-low transition-colors">
-              <td class="py-3.5 px-2 text-body-sm text-on-background">{{ record.student_user.username }}</td>
-              <td class="py-3.5 px-2 text-body-sm text-secondary">Class {{ record.course.grade_level }} {{ record.course.subject }}</td>
-              <td class="py-3.5 px-2 text-body-sm font-semibold text-on-background">₹{{ record.amount_due }}</td>
-              <td class="py-3.5 px-2">
-                {% if record.status == 'unpaid' %}
-                <div class="flex items-center gap-3">
-                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container text-label-sm">● Due</span>
-                  <form action="{{ url_for('teacher_api.remind_fee', ledger_id=record.id) }}" method="POST">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="text-primary hover:text-primary-container text-label-sm font-semibold transition-colors flex items-center gap-1">
-                      <i class="ph ph-paper-plane-tilt"></i> Remind
-                    </button>
-                  </form>
-                </div>
-                {% elif record.status == 'claimed_paid' %}
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-label-sm">● Verifying</span>
-                {% elif record.status == 'confirmed' %}
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-cta-light text-primary-dark text-label-sm">● Paid</span>
-                {% endif %}
-              </td>
-            </tr>
+  {% if owing %}
+  <section id="owing" class="space-y-3">
+    <h2 class="text-lg font-bold text-zinc-900">Not paid yet</h2>
+    {% if owing|length > 8 %}
+    <label class="block"><span class="sr-only">Find a child</span>
+      <input type="search" id="owing-search" placeholder="Find a child" class="{{ field }}"></label>
+    {% endif %}
+    <ul class="space-y-3" id="owing-list">
+      {% for row in owing %}
+      <li class="bg-white rounded-2xl border border-zinc-200 p-4" data-find="{{ row.name|lower }} {{ row.class_label|lower }}">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-base font-bold text-zinc-900">{{ row.name }}</div>
+            <p class="text-sm text-zinc-600">{{ row.class_label }}</p>
+            <p class="text-sm {% if row.late %}font-semibold text-red-700{% else %}text-zinc-600{% endif %}">{{ row.months }}{% if row.late %} · late{% endif %}</p>
+          </div>
+          <div class="shrink-0 text-xl font-bold text-zinc-900">{{ row.total|rupees }}</div>
+        </div>
+        <div class="mt-3 flex flex-wrap gap-3">
+          {% if row.wa_url %}
+          <a href="{{ row.wa_url }}" target="_blank" rel="noopener" class="{{ main_btn }} flex-1">Open WhatsApp</a>
+          {% elif row.child %}
+          <p class="flex-1 text-sm text-zinc-600">Add this parent's phone number to remind them on WhatsApp.</p>
+          {% else %}
+          <form action="{{ url_for('teacher_api.remind_fee', ledger_id=row.fees[0].id) }}" method="POST" class="flex-1">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="{{ plain_btn }} w-full">Email a reminder</button>
+          </form>
+          {% endif %}
+          <button type="button" class="{{ plain_btn }} flex-1" data-opens="paid-{{ loop.index }}" aria-expanded="false" aria-controls="paid-{{ loop.index }}">Mark as paid</button>
+        </div>
+        <form id="paid-{{ loop.index }}" action="{{ url_for('teacher_api.mark_paid') }}" method="POST" class="mt-3 hidden space-y-3 border-t border-zinc-200 pt-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <fieldset>
+            <legend class="text-sm font-semibold text-zinc-900">Which months?</legend>
+            {% for fee in row.fees %}
+            <label class="flex min-h-11 items-center gap-3 text-base text-zinc-900">
+              <input type="checkbox" name="ledger_id" value="{{ fee.id }}" checked class="h-5 w-5 shrink-0 accent-forest">
+              <span class="flex-1">{{ fee.month_year }}</span><span class="font-semibold">{{ fee.amount_due|rupees }}</span>
+            </label>
             {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      {% else %}
-      <div class="text-center py-12 text-secondary">
-        <p class="text-body-sm">No dues generated for {{ current_month }} yet. Use the "Fee Setup" tab to generate dues.</p>
-      </div>
-      {% endif %}
-    </div>
-  </div>
+          </fieldset>
+          <fieldset>
+            <legend class="text-sm font-semibold text-zinc-900">How did they pay?</legend>
+            <div class="flex flex-wrap gap-x-6">
+              {% for value, label in [('cash', 'Cash'), ('upi', 'UPI'), ('bank', 'Bank transfer')] %}
+              <label class="flex min-h-11 items-center gap-2 text-base text-zinc-900"><input type="radio" name="payment_method" value="{{ value }}" required class="h-5 w-5 accent-forest">{{ label }}</label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          <button type="submit" class="{{ main_btn }} w-full">Save as paid</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    <p id="owing-none" class="hidden text-sm text-zinc-600">No child with that name owes a fee.</p>
+  </section>
+  {% endif %}
+
+  {% if paid %}
+  <section id="paid" class="space-y-3">
+    <h2 class="text-lg font-bold text-zinc-900">Paid</h2>
+    <ul class="divide-y divide-zinc-200 bg-white rounded-2xl border border-zinc-200 px-4">
+      {% for row in paid %}
+      <li class="py-3">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-base font-semibold text-zinc-900">{{ row.name }}</div>
+            <p class="text-sm text-zinc-600">{{ row.class_label }}<br>{{ row.fee.month_year }}</p>
+          </div>
+          <div class="shrink-0 text-base font-bold text-forest">{{ row.fee.amount_due|rupees }}</div>
+        </div>
+        <div class="flex flex-wrap gap-x-5">
+          {% if row.receipt_url %}<a href="{{ row.receipt_url }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-cta-aa hover:underline">Receipt</a>{% endif %}
+          {% if row.wa_url %}<a href="{{ row.wa_url }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center text-sm font-semibold text-cta-aa hover:underline">Share on WhatsApp</a>{% endif %}
+          {% if row.fee.payment_method != 'razorpay' %}
+          <details class="group">
+            <summary class="flex min-h-11 cursor-pointer items-center text-sm text-zinc-600 hover:underline">Marked by mistake?</summary>
+            <form action="{{ url_for('teacher_api.reject_payment', ledger_id=row.fee.id) }}" method="POST" class="pb-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="{{ plain_btn }}">Change back to not paid</button>
+            </form>
+          </details>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if paid|length == paid_limit %}<p class="text-sm text-zinc-600">Showing the last {{ paid_limit }}. Open a class to see its older months.</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if not missing_upi %}{{ fee_setup() }}{% endif %}
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
-function showLedgerTab(tabId, btn) {
-  document.querySelectorAll('.ledger-tab-content').forEach(t => {
-    t.classList.add('hidden');
+document.querySelectorAll('[data-opens]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    const open = document.getElementById(btn.dataset.opens).classList.toggle('hidden');
+    btn.setAttribute('aria-expanded', String(!open));
   });
-  document.querySelectorAll('.ledger-tab-btn').forEach(b => {
-    b.classList.remove('text-primary', 'border-primary');
-    b.classList.add('text-secondary', 'border-transparent');
-  });
-  document.getElementById(tabId).classList.remove('hidden');
-  btn.classList.remove('text-secondary', 'border-transparent');
-  btn.classList.add('text-primary', 'border-primary');
-}
-
-document.querySelectorAll('.ledger-tab-btn').forEach(function(btn) {
-  btn.addEventListener('click', function() { showLedgerTab(btn.dataset.tab, btn); });
 });
-
-document.addEventListener('DOMContentLoaded', function() {
-  const outstandingEl = document.getElementById('outstanding-amount-val');
-  if (outstandingEl && window.TutorTrackWin) {
-    const val = parseInt(outstandingEl.dataset.val || '0', 10);
-    window.TutorTrackWin.animateOdometer(outstandingEl, 0, val, '₹');
-  }
-
-  document.querySelectorAll('.confirm-payment-form').forEach(form => {
-    form.addEventListener('submit', function() {
-      if (window.TutorTrackWin) {
-        window.TutorTrackWin.playWinSound('coin');
-      }
-    });
+const search = document.getElementById('owing-search');
+if (search) search.addEventListener('input', function () {
+  const words = search.value.trim().toLowerCase();
+  let shown = 0;
+  document.querySelectorAll('#owing-list > li').forEach(function (row) {
+    const match = row.dataset.find.includes(words);
+    row.classList.toggle('hidden', !match);
+    if (match) shown++;
   });
+  document.getElementById('owing-none').classList.toggle('hidden', shown > 0);
 });
 </script>
 {% endblock %}

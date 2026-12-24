@@ -29,6 +29,7 @@ from flask import Blueprint, jsonify, request
 
 from app.extensions import db
 from app.models.finance import FeeLedger
+from app.utils import ist_today
 from app.models.user import User
 from app.models.student import StudentProfile
 from app.models.course import CourseClass, Batch
@@ -116,7 +117,7 @@ def overdue_fees():
 
     days_overdue_min = max(1, request.args.get("days_overdue", 1, type=int))
     limit = min(200, request.args.get("limit", 100, type=int))
-    today = date.today()
+    today = ist_today()
     earliest_due = today - timedelta(days=max(days_overdue_min, REMINDER_DAYS[0]))
 
     due_expr = db.func.coalesce(FeeLedger.due_date, db.func.date(FeeLedger.created_at))
@@ -140,10 +141,8 @@ def overdue_fees():
             break
         if not is_due_for_reminder(ledger, today):
             continue
-        sp = ledger.student_profile
-        student_user = db.session.get(User, ledger.student_id) if ledger.student_id else None
-        if sp is None and ledger.student_id:
-            sp = StudentProfile.query.filter_by(parent_id=ledger.student_id).first()
+        sp = ledger.child
+        student_user = ledger.student_user
         student_name = sp.name if sp else (student_user.display_name or student_user.username if student_user else "Unknown")
         parent_email = _parent_email(sp) if sp else (student_user.username if student_user else "")
         parent_phone = (sp.parent_phone or "") if sp else ""
@@ -236,14 +235,14 @@ def revenue_summary():
     days = request.args.get("days", 7, type=int)
     since = date.today() - timedelta(days=days)
 
-    # FeeLedger has no confirmed_at; use created_at as confirmation proxy
+    # The day the money was confirmed; old rows without one count from creation.
+    confirmed_on = db.func.date(db.func.coalesce(FeeLedger.paid_at, FeeLedger.created_at))
     rows = (
         db.session.query(FeeLedger, CourseClass)
         .join(CourseClass, CourseClass.id == FeeLedger.class_id)
         .filter(
             FeeLedger.status == "confirmed",
-            FeeLedger.created_at.isnot(None),
-            db.func.date(FeeLedger.created_at) >= since,
+            confirmed_on >= since,
         )
         .all()
     )
@@ -261,7 +260,7 @@ def revenue_summary():
                 "period_days": days,
                 "since": str(since),
             }
-        teachers[tid]["total_inr"] += (ledger.amount_due or 0) / 100
+        teachers[tid]["total_inr"] += ledger.amount_due or 0
         teachers[tid]["confirmed_count"] += 1
 
     results = list(teachers.values())
@@ -285,13 +284,12 @@ def daily_stats():
     """
     today = date.today()
 
-    # FeeLedger has no confirmed_at or due_date; use created_at as proxy
+    confirmed_on = db.func.date(db.func.coalesce(FeeLedger.paid_at, FeeLedger.created_at))
     confirmed_today = (
         db.session.query(db.func.sum(FeeLedger.amount_due))
         .filter(
             FeeLedger.status == "confirmed",
-            FeeLedger.created_at.isnot(None),
-            db.func.date(FeeLedger.created_at) == today,
+            confirmed_on == today,
         )
         .scalar()
         or 0
@@ -322,8 +320,8 @@ def daily_stats():
 
     payload = {
         "date": str(today),
-        "revenue_confirmed_today_inr": confirmed_today / 100,
-        "pending_fees_total_inr": pending_fees_total / 100,
+        "revenue_confirmed_today_inr": confirmed_today,
+        "pending_fees_total_inr": pending_fees_total,
         "overdue_fee_count": overdue_count,
         "total_active_teachers": total_teachers,
         "total_students": total_students,
@@ -358,10 +356,10 @@ def overdue_homework():
     limit = min(200, request.args.get("limit", 100, type=int))
 
     if due_tomorrow:
-        target_date = date.today() + timedelta(days=1)
+        target_date = ist_today() + timedelta(days=1)
         filter_cond = (Homework.due_date == target_date)
     else:
-        filter_cond = (Homework.due_date < date.today())
+        filter_cond = (Homework.due_date < ist_today())
 
     rows = (
         db.session.query(Homework, HomeworkStatus, StudentProfile, Batch, CourseClass)
@@ -384,7 +382,7 @@ def overdue_homework():
                 "homework_id": hw.id,
                 "homework_title": hw.title,
                 "due_date": str(hw.due_date),
-                "days_overdue": (date.today() - hw.due_date).days if not due_tomorrow else 0,
+                "days_overdue": (ist_today() - hw.due_date).days if not due_tomorrow else 0,
                 "student_name": sp.name,
                 "parent_email": _parent_email(sp),
                 "parent_phone": sp.parent_phone or "",

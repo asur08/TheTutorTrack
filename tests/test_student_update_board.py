@@ -1,6 +1,7 @@
 import datetime
 from unittest.mock import patch
 from app.models.user import User
+from app.utils import ist_today
 from app.models.assessment import Homework, HomeworkStatus, Exam, Score
 from app.models.course import CourseClass, Batch
 from app.models.student import StudentProfile
@@ -35,7 +36,7 @@ def test_teacher_extend_homework_success(client, db):
     db.session.add(sp)
     db.session.commit()
 
-    original_due = datetime.date.today() + datetime.timedelta(days=2)
+    original_due = ist_today() + datetime.timedelta(days=2)
     hw = Homework(
         batch_id=batch.id,
         title='Lens Ray Tracing',
@@ -52,7 +53,7 @@ def test_teacher_extend_homework_success(client, db):
     with client.session_transaction() as sess:
         sess['_user_id'] = str(teacher.id)
 
-    new_due = datetime.date.today() + datetime.timedelta(days=7)
+    new_due = ist_today() + datetime.timedelta(days=7)
 
     with patch('app.services.whatsapp_service.whatsapp_service.send_homework_extended_alert') as mock_wa:
         mock_wa.return_value = True
@@ -92,7 +93,7 @@ def test_teacher_extend_homework_unauthorized(client, db):
     db.session.add(batch)
     db.session.commit()
 
-    hw = Homework(batch_id=batch.id, title='Cell Division', due_date=datetime.date.today())
+    hw = Homework(batch_id=batch.id, title='Cell Division', due_date=ist_today())
     db.session.add(hw)
     db.session.commit()
 
@@ -148,7 +149,7 @@ def test_student_consolidated_update_board(client, db):
     db.session.add_all([math_sp, sci_sp])
     db.session.commit()
 
-    today = datetime.date.today()
+    today = ist_today()
 
     # 1. Homework from Math Teacher: due in 3 days, extended
     hw = Homework(
@@ -221,7 +222,7 @@ def test_student_consolidated_update_board(client, db):
     html = resp.data.decode('utf-8')
 
     # Verify hero board elements are present
-    assert 'Teacher Updates &amp; Lined Up Events' in html or 'Teacher Updates & Lined Up Events' in html
+    assert 'Homework and tests' in html
     assert 'Quadratic Equations Ex 4.2' in html
     assert 'Extended' in html
     assert 'Physics Midterm 1' in html

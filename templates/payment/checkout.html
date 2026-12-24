@@ -3,94 +3,25 @@
 {% block title %}{{ title or "Checkout" }} — TutorTrack{% endblock %}
 
 {% block content %}
-<div class="max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
-    <div class="bg-white rounded-3xl border border-zinc-100 shadow-sm overflow-hidden flex flex-col md:flex-row">
-        
-        <!-- Left Side: Order Summary -->
-        <div class="p-8 md:p-12 md:w-1/2 bg-zinc-50 border-b md:border-b-0 md:border-r border-zinc-100">
-            <p class="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-2">Order Summary</p>
-            <h2 class="text-3xl font-black text-zinc-900 mb-6">
-                {% if payment_type == 'premium_insight' %}
-                    AI Deep Dive
-                {% elif payment_type == 'student_fee' %}
-                    Monthly Fees
-                {% elif payment_type == 'subscription_upgrade' %}
-                    TutorTrack Pro Upgrade
-                {% else %}
-                    {{ title or 'Standard Checkout' }}
-                {% endif %}
-            </h2>
-            
-            <ul class="space-y-4 mb-8">
-                {% if payment_type == 'premium_insight' %}
-                    <li class="flex items-center gap-3 text-zinc-600 font-medium">
-                        <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
-                        Advanced Performance Analysis
-                    </li>
-                    <li class="flex items-center gap-3 text-zinc-600 font-medium">
-                        <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
-                        Predictive Learning Gaps
-                    </li>
-                {% elif payment_type == 'student_fee' %}
-                    <li class="flex items-center gap-3 text-zinc-600 font-medium">
-                        <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
-                        Official Fee Payment
-                    </li>
-                    <li class="flex items-center gap-3 text-zinc-600 font-medium">
-                        <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
-                        Instant Confirmation Receipt
-                    </li>
-                {% else %}
-                    <li class="flex items-center gap-3 text-zinc-600 font-medium">
-                        <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
-                        Instant Secure Payment
-                    </li>
-                    <li class="flex items-center gap-3 text-zinc-600 font-medium">
-                        <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
-                        UPI, Cards, Netbanking & Wallets
-                    </li>
-                    <li class="flex items-center gap-3 text-zinc-600 font-medium">
-                        <span class="material-symbols-outlined text-primary text-xl">check_circle</span>
-                        End-to-end 256-bit Encryption
-                    </li>
-                {% endif %}
-            </ul>
-            
-            <div class="pt-6 border-t border-zinc-200">
-                <div class="flex justify-between items-center">
-                    <span class="text-zinc-500 font-bold">Total Payable</span>
-                    <span id="display-amount" class="text-2xl font-black text-zinc-900">
-                        ₹{{ "%.2f"|format(amount_inr if amount_inr is defined else ((order.amount / 100) if order else 500.0)) }}
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Right Side: Action & Razorpay Checkout -->
-        <div class="p-8 md:p-12 md:w-1/2 flex flex-col justify-center items-center text-center">
-            <div class="w-20 h-20 bg-cta-light text-primary rounded-2xl flex items-center justify-center mb-6">
-                <span class="material-symbols-outlined text-[40px]">account_balance_wallet</span>
-            </div>
-            <h3 class="text-2xl font-extrabold text-zinc-900 mb-2">Secure Checkout</h3>
-            <p class="text-zinc-500 mb-6 max-w-xs mx-auto">
-                {{ description or "Complete your payment safely using Razorpay standard checkout." }}
-            </p>
-
-            <!-- Status & Alert Messages -->
-            <div id="payment-alert" class="w-full mb-6 hidden rounded-xl p-4 text-sm font-semibold text-left transition-all"></div>
-            
-            <button id="rzp-button" type="button" class="w-full h-14 bg-primary hover:bg-primary-dark text-white rounded-2xl text-lg font-bold transition-all shadow-xl shadow-primary/20 flex items-center justify-center gap-3 active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-                <span id="btn-text">Pay ₹{{ "%.2f"|format(amount_inr if amount_inr is defined else ((order.amount / 100) if order else 500.0)) }} Now</span>
-                <span id="btn-icon" class="material-symbols-outlined">arrow_forward</span>
-            </button>
-            
-            <div class="mt-8 flex items-center justify-center gap-2 opacity-50 grayscale">
-                <img src="https://razorpay.com/assets/razorpay-glyph.svg" alt="Razorpay" class="h-4">
-                <span class="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Powered by Razorpay</span>
-            </div>
-        </div>
-
+{% set to_pay = amount_inr if amount_inr is defined else ((order.amount / 100) if order else 500) %}
+{% set amount_text = ("₹{:,.0f}" if to_pay == to_pay|int else "₹{:,.2f}").format(to_pay) %}
+<div class="mx-auto max-w-md pb-8">
+  <h1 class="mb-4 text-2xl font-bold text-zinc-900">Pay by card or UPI</h1>
+  <div class="bg-white rounded-2xl border border-zinc-200 p-4">
+    <div class="text-base text-zinc-900">
+      {%- if payment_type == 'premium_insight' %}AI summary of your child's progress
+      {%- elif payment_type == 'student_fee' %}Monthly fee
+      {%- elif payment_type == 'subscription_upgrade' %}TutorTrack Pro
+      {%- else %}{{ title or 'Your payment' }}{% endif -%}
     </div>
+    <div id="display-amount" class="text-4xl font-bold text-zinc-900">{{ amount_text }}</div>
+    <p class="mt-2 text-zinc-600">{{ description or "The payment opens in a Razorpay window. You can use UPI, a card or net banking." }}</p>
+    <div id="payment-alert" role="status" class="mt-4 hidden"></div>
+    <button id="rzp-button" type="button" class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-cta-aa px-4 text-base font-bold text-white hover:bg-cta-aa-hover disabled:opacity-50">
+      <span id="btn-text">Pay {{ amount_text }}</span>
+    </button>
+    <div class="mt-3 text-center text-xs text-zinc-600">Powered by Razorpay</div>
+  </div>
 </div>
 
 <!-- Razorpay Standard Web Checkout SDK -->
@@ -99,7 +30,6 @@
 (function() {
     const payBtn = document.getElementById('rzp-button');
     const btnText = document.getElementById('btn-text');
-    const btnIcon = document.getElementById('btn-icon');
     const alertBox = document.getElementById('payment-alert');
 
     const defaultAmountPaise = {{ amount_paise if amount_paise is defined else ((order.amount) if order else 50000) }};
@@ -109,7 +39,7 @@
     const userEmail = "{{ (user.username or user.email) if user else '' }}";
 
     function showAlert(message, type) {
-        alertBox.className = "w-full mb-6 rounded-xl p-4 text-sm font-semibold text-left transition-all " +
+        alertBox.className = "mt-4 rounded-xl p-4 text-sm font-semibold " +
             (type === 'error' ? 'bg-red-50 text-red-700 border border-red-200' :
              type === 'warning' ? 'bg-amber-50 text-amber-800 border border-amber-200' :
              type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' :
@@ -120,15 +50,13 @@
 
     function resetButton() {
         payBtn.disabled = false;
-        btnText.textContent = "Pay ₹" + (defaultAmountPaise / 100).toFixed(2) + " Now";
-        btnIcon.classList.remove('hidden');
+        btnText.textContent = {{ ("Pay " ~ amount_text)|tojson }};
     }
 
     payBtn.addEventListener('click', async function(e) {
         e.preventDefault();
         payBtn.disabled = true;
-        btnText.textContent = "Preparing Checkout...";
-        btnIcon.classList.add('hidden');
+        btnText.textContent = "One moment...";
         alertBox.classList.add('hidden');
 
         try {
@@ -145,7 +73,7 @@
 
             // If order was not pre-created on server, create order via POST /api/create-order
             if (!orderId) {
-                btnText.textContent = "Creating Order...";
+                btnText.textContent = "One moment...";
                 const createResp = await fetch("/api/create-order", {
                     method: "POST",
                     headers: {
@@ -171,7 +99,7 @@
                 }
             }
 
-            btnText.textContent = "Opening Razorpay...";
+            btnText.textContent = "Opening payment window...";
 
             // Configure Razorpay Standard Checkout options
             const options = {
@@ -184,8 +112,8 @@
                 "image": "/static/images/logo_v9_orange.png",
                 "handler": async function(response) {
                     // On payment success: verify signature via POST /api/verify-payment
-                    btnText.textContent = "Verifying Payment...";
-                    showAlert("Payment received by Razorpay. Verifying cryptographic signature...", "info");
+                    btnText.textContent = "Checking your payment...";
+                    showAlert("Payment made. We are checking it now. Please keep this page open.", "info");
 
                     try {
                         const verifyResp = await fetch("/api/verify-payment", {
@@ -208,18 +136,18 @@
                                     amount_inr: orderAmount / 100
                                 });
                             }
-                            showAlert("Payment Verified Successfully! Reference: " + response.razorpay_payment_id, "success");
-                            btnText.textContent = "Payment Successful";
+                            showAlert("Payment done. Your payment number is " + response.razorpay_payment_id, "success");
+                            btnText.textContent = "Paid";
                             setTimeout(() => {
                                 window.location.href = verifyData.redirect || "/payment/checkout?payment=success";
                             }, 2000);
                         } else {
-                            showAlert("Signature verification failed: " + (verifyData.error || verifyData.message || "Invalid signature"), "error");
+                            showAlert("We could not check this payment. Please do not pay again. Contact us with payment number " + response.razorpay_payment_id, "error");
                             resetButton();
                         }
                     } catch (verifyErr) {
                         console.error("Verification error:", verifyErr);
-                        showAlert("Network error during payment verification. Please contact support with payment ID: " + response.razorpay_payment_id, "error");
+                        showAlert("The internet dropped while we checked your payment. Please do not pay again. Contact us with payment number " + response.razorpay_payment_id, "error");
                         resetButton();
                     }
                 },
@@ -232,7 +160,7 @@
                 },
                 "modal": {
                     "ondismiss": function() {
-                        showAlert("Payment cancelled. You closed the Razorpay checkout window.", "warning");
+                        showAlert("You closed the payment window. Nothing was paid.", "warning");
                         resetButton();
                     }
                 }
@@ -244,7 +172,7 @@
             rzp.on('payment.failed', function(failureResponse) {
                 console.error("Razorpay Payment Failed:", failureResponse.error);
                 const desc = failureResponse.error.description || failureResponse.error.reason || "Payment could not be processed.";
-                showAlert("Payment Failed: " + desc, "error");
+                showAlert("The payment did not go through. " + desc, "error");
                 resetButton();
             });
 
@@ -252,7 +180,7 @@
 
         } catch (err) {
             console.error("Checkout initiation error:", err);
-            showAlert("Could not start checkout: " + (err.message || "Unknown error"), "error");
+            showAlert("We could not open the payment window. Please try again.", "error");
             resetButton();
         }
     });

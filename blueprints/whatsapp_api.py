@@ -22,7 +22,10 @@ from app.services.whatsapp_service import (
     parent_state_manager,
     ParentConversationStateManager,
 )
+from app.utils import ist_today, whatsapp_chat_link
+from services.class_fee_service import rupees
 from services.enrollment_service import create_whatsapp_student_profile
+from services.family_access import attendance_summary, family_fees, portal_link
 
 bp = Blueprint('whatsapp_api', __name__)
 
@@ -45,11 +48,11 @@ def send_whatsapp_document_message(
     app_name = os.environ.get('GUPSHUP_APP_NAME')
 
     if not api_key or not app_name or api_key == 'sk_rotated_gupshup_api_key':
-        current_app.logger.warning("Gupshup credentials not found or placeholder key used. Mocking WhatsApp document.")
+        current_app.logger.warning("Gupshup is not set up. WhatsApp document NOT sent.")
         current_app.logger.info(
-            f"[MOCK WHATSAPP DOCUMENT] To: {to_number} | URL: {document_url} | File: {filename} | Caption: {caption}"
+            f"[NOT SENT: DOCUMENT] To: {to_number} | URL: {document_url} | File: {filename} | Caption: {caption}"
         )
-        return True
+        return False
 
     clean_number = to_number.replace('whatsapp:', '').lstrip('+').strip()
     clean_number = "".join(filter(str.isdigit, clean_number))
@@ -214,7 +217,11 @@ def send_student_access_link():
 
     return jsonify({
         'success': True,
-        'message': f'WhatsApp access link sent to {formatted_dest}!',
+        # success = the link is ready; api_dispatched = we really sent it.
+        'message': (
+            f'WhatsApp access link sent to {formatted_dest}!' if invite_sent
+            else 'The link is ready but not sent. Use the "Open WhatsApp" button to send it yourself.'
+        ),
         'phone': clean_dest,
         'wa_url': wa_url,
         'access_token': access_token,
@@ -327,8 +334,17 @@ def invite_parent():
             f"To get started, please reply with your child's full name."
         )
         sent = _send_whatsapp_message(phone_number, msg)
-    if sent:
-        record_whatsapp_dispatch(current_user)
+    if not sent:
+        return jsonify({
+            'success': False,
+            'message': 'The invite was not sent. Use the "Open WhatsApp" button to message the parent yourself.',
+            'wa_url': whatsapp_chat_link(
+                phone_number,
+                f"Namaste, this is {teacher_name}. I use TutorTrack for my classes. "
+                "Please send me your child's full name so I can add them.",
+            ),
+        }), 503
+    record_whatsapp_dispatch(current_user)
     return jsonify({'success': True, 'message': 'Invite sent via WhatsApp!'})
 
 
@@ -468,10 +484,19 @@ def bulk_invite_parents():
         )
         if not success:
             success = _send_whatsapp_message(phone_number, msg)
-        if success and record_whatsapp_dispatch(current_user):
+        if success:
+            record_whatsapp_dispatch(current_user)
             sent_count += 1
 
-    return jsonify({'success': True, 'message': f'Extracted and sent invites to {sent_count} unique valid phone numbers!'})
+    if not sent_count:
+        return jsonify({
+            'success': False, 'sent_count': 0,
+            'message': 'No invites were sent. Use the "Open WhatsApp" button to message parents yourself.',
+        }), 503
+    return jsonify({
+        'success': True, 'sent_count': sent_count,
+        'message': f'Invites sent to {sent_count} of {len(phone_numbers)} phone numbers.',
+    })
 
 def _verify_gupshup_signature(payload_bytes: bytes) -> bool:
     """Verify webhook signature using HMAC-SHA256 (supports GUPSHUP_WEBHOOK_SECRET and META_APP_SECRET)."""
@@ -562,6 +587,63 @@ def _send_concierge_menu(
 
     # 2. Fallback: Only send numbered text menu if interactive list dispatch failed
     return _reply_whatsapp(to_number, menu_text)
+
+
+def _attendance_text(student) -> str:
+    """Attendance out of the classes where this child was marked. A class where
+    attendance was not taken, or still to come, is not an absence."""
+    summary = attendance_summary(student)
+    if summary["rate"] is None:
+        return (
+            f"📊 *Attendance Summary for {student.name}:*\n\nNot recorded yet.\n\n"
+            f"Reply *MENU* to view other options."
+        )
+    recent = (
+        db.session.query(ClassSession, Attendance)
+        .join(Attendance, Attendance.session_id == ClassSession.id)
+        .filter(Attendance.student_id == student.id)
+        .order_by(ClassSession.date.desc(), ClassSession.id.desc()).limit(3).all()
+    )
+    history = "\n".join(
+        f"• {s.date.strftime('%d %b') if s.date else 'Class'} ({s.label or 'Class'}): "
+        f"{'✅ Present' if att.is_present else '❌ Absent'}"
+        for s, att in recent
+    )
+    return (
+        f"📊 *Attendance Summary for {student.name}:*\n\n"
+        f"• Overall Attendance: *{summary['rate']}%* "
+        f"({summary['present']}/{summary['total']} classes attended)\n\n"
+        f"*Recent Sessions:*\n{history}\n\n"
+        f"Reply *MENU* to view other options."
+    )
+
+
+def _fees_text(student) -> str:
+    """What this child owes, with a link to pay whoever teaches them. Amounts
+    are stored in rupees. No UPI ID on record means no UPI line."""
+    fees = family_fees(FeeLedger.belongs_to_profile(student))
+    unpaid = [f for f in fees if f.status == "unpaid"]
+    waiting = [f for f in fees if f.status == "claimed_paid"]
+    menu = "Reply *MENU* for other options."
+    portal = f"See your fees and receipts:\n{portal_link(student)}\n\n"
+    if not fees:
+        return f"💳 No fees have been asked for *{student.name}* yet.\n\n{menu}"
+    waiting_line = (
+        f"• Waiting for the teacher to confirm: *{rupees(sum(f.amount_due or 0 for f in waiting))}*\n" if waiting else ""
+    )
+    if not unpaid and not waiting:
+        return f"🎉 All tuition fees for *{student.name}* are fully paid!\n\nNo pending dues. {menu}"
+    if not unpaid:
+        return f"💳 *Fee Status for {student.name}:*\n\n{waiting_line}\n{portal}{menu}"
+    lines = "".join(f"• {f.month_year}: *{rupees(f.amount_due)}*\n" for f in unpaid)
+    total = sum(f.amount_due or 0 for f in unpaid)
+    # The oldest unpaid month first: one link pays one fee, so it can be matched.
+    first = unpaid[0]
+    upi = f"🔗 *Pay {first.month_year} by UPI:*\n{first.upi_link}\n\n" if first.upi_link else ""
+    return (
+        f"💳 *Fee Status for {student.name}:*\n\n{lines}"
+        f"• Total to pay: *{rupees(total)}*\n{waiting_line}\n{upi}{portal}{menu}"
+    )
 
 
 def _handle_inbound_message(
@@ -827,31 +909,7 @@ def _handle_inbound_message(
     # ---------------------------------------------------------------------------
     if action_id == 'cmd_attendance':
         parent_state_manager.reset(clean_digits)
-        total_sessions = ClassSession.query.filter_by(batch_id=student.batch_id).count()
-        present_count = Attendance.query.filter_by(student_id=student.id, is_present=True).count()
-        att_rate = round(present_count / total_sessions * 100) if total_sessions else 100
-
-        recent_sessions = (
-            ClassSession.query.filter_by(batch_id=student.batch_id)
-            .order_by(ClassSession.date.desc())
-            .limit(3)
-            .all()
-        )
-        history_lines = []
-        for s in recent_sessions:
-            att = Attendance.query.filter_by(student_id=student.id, session_id=s.id).first()
-            status_icon = "✅ Present" if (att and att.is_present) else "❌ Absent"
-            date_str = s.date.strftime("%d %b") if s.date else "Session"
-            history_lines.append(f"• {date_str} ({s.label or 'Class'}): {status_icon}")
-
-        history_text = "\n".join(history_lines) if history_lines else "No recent sessions logged yet."
-        resp_text = (
-            f"📊 *Attendance Summary for {student.name}:*\n\n"
-            f"• Overall Attendance: *{att_rate}%* ({present_count}/{total_sessions} classes attended)\n\n"
-            f"*Recent Sessions:*\n{history_text}\n\n"
-            f"Reply *MENU* to view other options."
-        )
-        reply_button( resp_text)
+        reply_button(_attendance_text(student))
         return
 
     if action_id == 'cmd_scores':
@@ -883,47 +941,7 @@ def _handle_inbound_message(
 
     if action_id == 'cmd_fees':
         parent_state_manager.reset(clean_digits)
-        unpaid_fees = FeeLedger.query.filter(
-            FeeLedger.student_id == student.id,
-            FeeLedger.status != 'confirmed'
-        ).order_by(FeeLedger.created_at.desc()).all()
-
-        if not unpaid_fees:
-            resp_text = (
-                f"🎉 All tuition fees for *{student.name}* are fully paid!\n\n"
-                f"No pending dues. Reply *MENU* for other options."
-            )
-        else:
-            total_due = sum(f.amount_due for f in unpaid_fees if f.amount_due) / 100
-            latest_month = unpaid_fees[0].month_year or "Current Term"
-            teacher = (
-                student.batch.course_class.tutor
-                if (student.batch and student.batch.course_class)
-                else None
-            )
-            inst = getattr(teacher, 'primary_institute', None) if teacher else None
-            upi_id = getattr(inst, 'upi_id', None) or "payments@tutortrack"
-            inst_name = getattr(inst, 'name', None) or "TutorTrack"
-            safe_student_name = student.name.replace(' ', '_')
-            upi_link = (
-                f"upi://pay?pa={upi_id}&pn={urllib.parse.quote(inst_name)}"
-                f"&am={total_due}&cu=INR&tn=TutorTrack_{safe_student_name}"
-            )
-            portal_link = (
-                f"https://thetutortrack.com/portal/p/{student.access_token}"
-                if student.access_token
-                else "https://thetutortrack.com/login"
-            )
-
-            resp_text = (
-                f"💳 *Fee Status for {student.name}:*\n\n"
-                f"• Pending Amount: *₹{total_due:.2f}* ({latest_month})\n"
-                f"• Records: {len(unpaid_fees)} pending invoice(s)\n\n"
-                f"🔗 *1-Click UPI Pay Link:*\n{upi_link}\n\n"
-                f"Or view breakdown & digital receipts:\n{portal_link}\n\n"
-                f"Reply *MENU* for other options."
-            )
-        reply_button( resp_text)
+        reply_button(_fees_text(student))
         return
 
     if action_id == 'cmd_report':
@@ -945,7 +963,7 @@ def _handle_inbound_message(
 
     if action_id == 'cmd_schedule':
         parent_state_manager.reset(clean_digits)
-        now = datetime.datetime.now()
+        now = datetime.datetime.utcnow()  # stored in UTC
         schedules = []
         if student.batch_id:
             schedules = (
@@ -974,7 +992,7 @@ def _handle_inbound_message(
             next_session = (
                 ClassSession.query.filter(
                     ClassSession.batch_id == student.batch_id,
-                    ClassSession.date >= datetime.date.today(),
+                    ClassSession.date >= ist_today(),
                 )
                 .order_by(ClassSession.date.asc())
                 .first()
@@ -1226,31 +1244,7 @@ def _handle_inbound_message(
         or upper_msg in ('CHECK ATTENDANCE', 'ATTENDANCE SUMMARY', 'VIEW ATTENDANCE', 'MY ATTENDANCE')
     ):
         parent_state_manager.reset(clean_digits)
-        total_sessions = ClassSession.query.filter_by(batch_id=student.batch_id).count()
-        present_count = Attendance.query.filter_by(student_id=student.id, is_present=True).count()
-        att_rate = round(present_count / total_sessions * 100) if total_sessions else 100
-
-        recent_sessions = (
-            ClassSession.query.filter_by(batch_id=student.batch_id)
-            .order_by(ClassSession.date.desc())
-            .limit(3)
-            .all()
-        )
-        history_lines = []
-        for s in recent_sessions:
-            att = Attendance.query.filter_by(student_id=student.id, session_id=s.id).first()
-            status_icon = "✅ Present" if (att and att.is_present) else "❌ Absent"
-            date_str = s.date.strftime("%d %b") if s.date else "Session"
-            history_lines.append(f"• {date_str} ({s.label or 'Class'}): {status_icon}")
-
-        history_text = "\n".join(history_lines) if history_lines else "No recent sessions logged yet."
-        resp_text = (
-            f"📊 *Attendance Summary for {student.name}:*\n\n"
-            f"• Overall Attendance: *{att_rate}%* ({present_count}/{total_sessions} classes attended)\n\n"
-            f"*Recent Sessions:*\n{history_text}\n\n"
-            f"Reply *MENU* to view other options."
-        )
-        reply_button( resp_text)
+        reply_button(_attendance_text(student))
         return
 
     # 5. Test & Exam Scores (Keyword: SCORES, 2)
@@ -1292,47 +1286,7 @@ def _handle_inbound_message(
         or upper_msg in ('CHECK FEE DUES', 'CHECK FEES', 'PAY FEES', 'FEE BALANCE', 'PAY TUITION FEES', 'FEE DUES')
     ):
         parent_state_manager.reset(clean_digits)
-        unpaid_fees = FeeLedger.query.filter(
-            FeeLedger.student_id == student.id,
-            FeeLedger.status != 'confirmed'
-        ).order_by(FeeLedger.created_at.desc()).all()
-
-        if not unpaid_fees:
-            resp_text = (
-                f"🎉 All tuition fees for *{student.name}* are fully paid!\n\n"
-                f"No pending dues. Reply *MENU* for other options."
-            )
-        else:
-            total_due = sum(f.amount_due for f in unpaid_fees if f.amount_due) / 100
-            latest_month = unpaid_fees[0].month_year or "Current Term"
-            teacher = (
-                student.batch.course_class.tutor
-                if (student.batch and student.batch.course_class)
-                else None
-            )
-            inst = getattr(teacher, 'primary_institute', None) if teacher else None
-            upi_id = getattr(inst, 'upi_id', None) or "payments@tutortrack"
-            inst_name = getattr(inst, 'name', None) or "TutorTrack"
-            safe_student_name = student.name.replace(' ', '_')
-            upi_link = (
-                f"upi://pay?pa={upi_id}&pn={urllib.parse.quote(inst_name)}"
-                f"&am={total_due}&cu=INR&tn=TutorTrack_{safe_student_name}"
-            )
-            portal_link = (
-                f"https://thetutortrack.com/portal/p/{student.access_token}"
-                if student.access_token
-                else "https://thetutortrack.com/login"
-            )
-
-            resp_text = (
-                f"💳 *Fee Status for {student.name}:*\n\n"
-                f"• Pending Amount: *₹{total_due:.2f}* ({latest_month})\n"
-                f"• Records: {len(unpaid_fees)} pending invoice(s)\n\n"
-                f"🔗 *1-Click UPI Pay Link:*\n{upi_link}\n\n"
-                f"Or view breakdown & digital receipts:\n{portal_link}\n\n"
-                f"Reply *MENU* for other options."
-            )
-        reply_button( resp_text)
+        reply_button(_fees_text(student))
         return
 
     # 7. Monthly Progress Report (Keyword: REPORT, 4)
@@ -1364,7 +1318,7 @@ def _handle_inbound_message(
         or upper_msg in ('CLASS SCHEDULE', 'VIEW SCHEDULE', 'CHECK SCHEDULE')
     ):
         parent_state_manager.reset(clean_digits)
-        now = datetime.datetime.now()
+        now = datetime.datetime.utcnow()  # stored in UTC
         schedules = []
         if student.batch_id:
             schedules = (
@@ -1393,7 +1347,7 @@ def _handle_inbound_message(
             next_session = (
                 ClassSession.query.filter(
                     ClassSession.batch_id == student.batch_id,
-                    ClassSession.date >= datetime.date.today(),
+                    ClassSession.date >= ist_today(),
                 )
                 .order_by(ClassSession.date.asc())
                 .first()

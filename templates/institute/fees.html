@@ -1,115 +1,86 @@
 {% extends "base.html" %}
-{% block title %}Fee Collection — {{ institute.name }}{% endblock %}
+{% block title %}Fees — {{ institute.name }}{% endblock %}
+{% block page_title %}Fees{% endblock %}
 {% block content %}
-<div class="max-w-6xl mx-auto px-4 md:px-8 py-12">
-
-  <header class="mb-10">
-    <h1 class="text-4xl font-extrabold text-zinc-900 tracking-tight">
-      Fee <span class="text-primary">Collection</span>
-    </h1>
-    <p class="text-zinc-500 mt-2">Aggregated fee status across all classes in {{ institute.name }}.</p>
-  </header>
-
-  <!-- Summary cards -->
-  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
-    <div class="bg-white rounded-2xl border border-zinc-200/60 shadow-sm p-6">
-      <p class="text-xs font-black text-zinc-400 uppercase tracking-widest mb-2">Total Collected</p>
-      <p class="text-2xl font-extrabold text-emerald-600">{{ summary.total_confirmed }}</p>
-    </div>
-    <div class="bg-white rounded-2xl border border-zinc-200/60 shadow-sm p-6">
-      <p class="text-xs font-black text-zinc-400 uppercase tracking-widest mb-2">Outstanding</p>
-      <p class="text-2xl font-extrabold text-red-600">{{ summary.total_unpaid }}</p>
-    </div>
-    <div class="bg-white rounded-2xl border border-zinc-200/60 shadow-sm p-6">
-      <p class="text-xs font-black text-zinc-400 uppercase tracking-widest mb-2">Awaiting Verify</p>
-      <p class="text-2xl font-extrabold text-amber-600">{{ summary.total_claimed }}</p>
-    </div>
-    <div class="bg-white rounded-2xl border border-zinc-200/60 shadow-sm p-6">
-      <p class="text-xs font-black text-zinc-400 uppercase tracking-widest mb-2">Collection Rate</p>
-      <p class="text-2xl font-extrabold text-zinc-900">{{ summary.collection_pct }}%</p>
-    </div>
+<div class="mx-auto max-w-4xl space-y-6 pb-8">
+  <div>
+    <h1 class="text-2xl font-bold text-zinc-900">Fees</h1>
+    <p class="text-sm text-zinc-600">All classes in {{ institute.name }}</p>
   </div>
 
-  {% if institute.upi_id %}
-  <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex items-center gap-4 mb-10">
-    <span class="material-symbols-outlined text-emerald-600 text-[24px]">payments</span>
-    <div>
-      <p class="text-sm font-bold text-emerald-800">Institute UPI ID</p>
-      <p class="text-base font-mono font-bold text-emerald-900">{{ institute.upi_id }}</p>
-      <p class="text-xs text-emerald-700 mt-0.5">Share this UPI ID with parents for all fee payments.</p>
-    </div>
-  </div>
-  {% else %}
-  <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex items-center gap-4 mb-10">
-    <span class="material-symbols-outlined text-amber-600 text-[24px]">info</span>
-    <div>
-      <p class="text-sm font-bold text-amber-800">No institute UPI ID set</p>
-      <p class="text-xs text-amber-700 mt-0.5">
-        <a href="{{ url_for('institute.settings') }}" class="underline font-semibold">Add one in Settings</a> so parents have a single payment destination.
-      </p>
-    </div>
-  </div>
-  {% endif %}
-
-  <!-- Monthly breakdown -->
-  {% if months %}
-  <div class="space-y-4">
-    {% for month, data in months %}
-    <div class="bg-white rounded-2xl border border-zinc-200/60 shadow-sm overflow-hidden">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-6 py-4 border-b border-zinc-100">
-        <h3 class="font-bold text-zinc-900">{{ month }}</h3>
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <span class="text-emerald-600 font-semibold">₹{{ "{:,.0f}".format(data.confirmed) }} collected</span>
-          <span class="text-red-500 font-semibold">₹{{ "{:,.0f}".format(data.unpaid) }} unpaid</span>
-          {% if data.claimed_paid > 0 %}
-          <span class="text-amber-600 font-semibold">₹{{ "{:,.0f}".format(data.claimed_paid) }} pending verify</span>
-          {% endif %}
-        </div>
-      </div>
-      <div class="overflow-x-auto w-full">
-        <table class="w-full min-w-[400px] sm:min-w-0 text-left text-sm">
-          <tbody class="divide-y divide-zinc-50">
-            {% for entry in data.entries %}
-            <tr class="hover:bg-zinc-50/50 transition-colors">
-              <td class="py-3 px-6 font-medium text-zinc-700">
-                {{ (entry.student_profile.name if entry.student_profile else (entry.student_user.display_name or entry.student_user.username) if entry.student_user else 'Unknown Student') }}
-              </td>
-              <td class="py-3 px-6 text-zinc-500">₹{{ "{:,.0f}".format(entry.amount_due) }}</td>
-              <td class="py-3 px-6">
-                {% if entry.status == 'confirmed' %}
-                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Paid</span>
-                {% elif entry.status == 'claimed_paid' %}
-                <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Claimed</span>
-                {% else %}
-                <span class="text-xs font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded-full">Unpaid</span>
-                {% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+  <dl class="grid grid-cols-2 gap-3 md:grid-cols-4">
+    {% for label, value, tone in [
+      ('Received', summary.total_confirmed, 'text-forest'),
+      ('Not paid yet', summary.total_unpaid, 'text-red-700'),
+      ('Waiting to be checked', summary.total_claimed, 'text-zinc-900'),
+      ('Share received', summary.collection_pct ~ '%', 'text-zinc-900'),
+    ] %}
+    <div class="bg-white rounded-2xl border border-zinc-200 p-4">
+      <dt class="text-sm text-zinc-600">{{ label }}</dt>
+      <dd class="mt-1 text-xl font-bold {{ tone }}">{{ value }}</dd>
     </div>
     {% endfor %}
+  </dl>
+
+  <div class="bg-white rounded-2xl border border-zinc-200 p-4">
+    {% if institute.upi_id %}
+    <p class="text-sm text-zinc-600">Parents pay to this UPI ID</p>
+    <div class="break-all text-base font-bold text-zinc-900">{{ institute.upi_id }}</div>
+    {% else %}
+    <p class="text-sm text-zinc-900">There is no institute UPI ID, so parents pay each teacher directly.
+      <a href="{{ url_for('institute.settings') }}" class="inline-flex min-h-11 items-center font-semibold text-cta-aa hover:underline">Add one in Settings</a></p>
+    {% endif %}
   </div>
+
+  {% for month, data in months %}
+  <section class="space-y-3">
+    <div>
+      <h2 class="text-lg font-bold text-zinc-900">{{ month }}</h2>
+      <p class="text-sm text-zinc-600">{{ data.confirmed|rupees }} received · {{ data.unpaid|rupees }} not paid{% if data.claimed_paid %} · {{ data.claimed_paid|rupees }} to check{% endif %}</p>
+    </div>
+    {% for teacher in data.teachers %}
+    <details class="bg-white rounded-2xl border border-zinc-200" {% if data.teachers|length == 1 %}open{% endif %}>
+      <summary class="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4">
+        <span class="text-base font-bold text-zinc-900">{{ teacher.name }}</span>
+        <span class="flex flex-wrap gap-x-4 text-sm">
+          <span class="font-semibold text-forest">{{ teacher.confirmed|rupees }} received</span>
+          {% if teacher.claimed_paid %}<span class="text-zinc-900">{{ teacher.claimed_paid|rupees }} to check</span>{% endif %}
+          <span class="font-semibold {{ 'text-red-700' if teacher.unpaid else 'text-zinc-600' }}">{{ teacher.unpaid|rupees }} not paid</span>
+        </span>
+      </summary>
+      <div class="space-y-4 border-t border-zinc-200 p-4">
+        {% for class in teacher.classes %}
+        <div>
+          <h3 class="text-sm font-bold text-zinc-900">{{ class.label }}</h3>
+          <ul class="divide-y divide-zinc-200">
+            {% for entry in class.entries %}
+            <li class="flex items-center justify-between gap-3 py-2.5 text-sm">
+              <span class="min-w-0 text-zinc-900">{{ entry.payer_name }}</span>
+              <span class="flex shrink-0 items-center gap-3">
+                <span class="text-zinc-900">{{ entry.amount_due|rupees }}</span>
+                {% if entry.status == 'confirmed' %}<span class="w-16 text-right font-semibold text-forest">Paid</span>
+                {% elif entry.status == 'claimed_paid' %}<span class="w-16 text-right font-semibold text-zinc-900">To check</span>
+                {% else %}<span class="w-16 text-right font-semibold text-red-700">Not paid</span>{% endif %}
+              </span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endfor %}
+      </div>
+    </details>
+    {% endfor %}
+  </section>
+  {% else %}
+  <p class="bg-white rounded-2xl border border-zinc-200 p-4 text-zinc-600">No fees yet. They show here when teachers create fees for their classes.</p>
+  {% endfor %}
+
   {% if page_count > 1 %}
-  <nav class="flex items-center justify-between mt-6 text-sm" aria-label="Fee months pages">
-    {% if page > 1 %}
-    <a href="{{ url_for('institute.fees', page=page - 1) }}" class="font-semibold text-zinc-700 hover:underline">Newer months</a>
-    {% else %}<span></span>{% endif %}
-    <span class="text-zinc-500">Page {{ page }} of {{ page_count }}</span>
-    {% if page < page_count %}
-    <a href="{{ url_for('institute.fees', page=page + 1) }}" class="font-semibold text-zinc-700 hover:underline">Older months</a>
-    {% else %}<span></span>{% endif %}
+  <nav class="flex items-center justify-between text-sm" aria-label="Months">
+    {% if page > 1 %}<a href="{{ url_for('institute.fees', page=page - 1) }}" class="inline-flex min-h-11 items-center font-semibold text-cta-aa hover:underline">Newer months</a>{% else %}<span></span>{% endif %}
+    <span class="text-zinc-600">Page {{ page }} of {{ page_count }}</span>
+    {% if page < page_count %}<a href="{{ url_for('institute.fees', page=page + 1) }}" class="inline-flex min-h-11 items-center font-semibold text-cta-aa hover:underline">Older months</a>{% else %}<span></span>{% endif %}
   </nav>
   {% endif %}
-  {% else %}
-  <div class="bg-zinc-50 border border-zinc-100 rounded-2xl p-10 text-center">
-    <span class="material-symbols-outlined text-zinc-300 text-[48px]">receipt_long</span>
-    <p class="text-zinc-500 font-medium mt-3">No fee records yet</p>
-    <p class="text-sm text-zinc-400 mt-1">Fee records appear here as teachers add students and generate fee ledgers.</p>
-  </div>
-  {% endif %}
-
 </div>
 {% endblock %}
