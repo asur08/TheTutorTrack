@@ -116,7 +116,7 @@
 
 {% block extra_scripts %}
 <script type="module" nonce="{{ csp_nonce() }}">
-import { animate } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
+import { animate } from "{{ url_for('static', filename='js/vendor/motion.js', v=asset_version) }}";
 
 document.addEventListener("DOMContentLoaded", () => {
     const elements = document.querySelectorAll('.motion-element');

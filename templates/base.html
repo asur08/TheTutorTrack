@@ -931,7 +931,7 @@
         }
     }
 
-    import("https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm").then(({ animate, stagger, spring }) => {
+    import("{{ url_for('static', filename='js/vendor/motion.js', v=asset_version) }}").then(({ animate, stagger, spring }) => {
         const sidebarSpring = { type: "spring", stiffness: 400, damping: 30 };
 
         const expand = () => {
@@ -1158,7 +1158,7 @@
   }, 2000);
 
   try {
-    const { animate, stagger } = await import("https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm");
+    const { animate, stagger } = await import("{{ url_for('static', filename='js/vendor/motion.js', v=asset_version) }}");
 
     const initModuleScripts = () => {
     // ── Staggered entry animations ──

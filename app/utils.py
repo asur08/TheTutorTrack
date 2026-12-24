@@ -1,6 +1,6 @@
 import random
 import pytz
-from datetime import datetime
+from datetime import date, datetime
 import string
 from urllib.parse import urlparse, urljoin
 from flask import request, render_template, current_app
@@ -82,3 +82,45 @@ def to_ist(dt):
     if dt.tzinfo is None:
         dt = pytz.UTC.localize(dt)
     return dt.astimezone(IST)
+
+
+def ist_now():
+    """Current time in India. Use this, never the server clock, for "today"."""
+    return datetime.now(pytz.UTC).astimezone(IST)
+
+
+def ist_today():
+    """Today's date in India (the server runs on UTC, 5h30m behind)."""
+    return ist_now().date()
+
+
+def current_fee_month():
+    """The month label stored in FeeLedger.month_year, e.g. "December 2026"."""
+    return ist_now().strftime("%B %Y")
+
+
+def fee_month_key(label):
+    """Sort key for a stored month label. Unreadable labels sort first."""
+    for fmt in ("%B %Y", "%b %Y"):
+        try:
+            return datetime.strptime((label or "").strip(), fmt).date()
+        except ValueError:
+            continue
+    return date.min
+
+
+def whatsapp_chat_link(phone, text):
+    """A wa.me link that opens the teacher's own WhatsApp with ``text`` typed in.
+
+    It opens a chat, it does not send anything, so never report it as "sent".
+    Returns None when the number is not usable.
+    """
+    import re
+    import urllib.parse
+
+    digits = re.sub(r"\D", "", phone or "").lstrip("0")
+    if len(digits) == 10:
+        digits = "91" + digits
+    if not 11 <= len(digits) <= 15:
+        return None
+    return f"https://wa.me/{digits}?text={urllib.parse.quote(text)}"

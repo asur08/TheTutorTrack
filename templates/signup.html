@@ -295,7 +295,7 @@
 
 {% block extra_scripts %}
 <script type="module" nonce="{{ csp_nonce() }}">
-import { animate, spring, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
+import { animate, spring, stagger } from "{{ url_for('static', filename='js/vendor/motion.js', v=asset_version) }}";
 
 // Carousel Showcase Data
 const carouselData = [

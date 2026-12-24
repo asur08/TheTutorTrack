@@ -3,6 +3,7 @@
 import datetime
 
 from app.extensions import db
+from app.utils import ist_today
 
 
 class FeeLedger(db.Model):
@@ -31,7 +32,7 @@ class FeeLedger(db.Model):
     # Overdue reminders go out on days 3, 7 and 14 after due_date, then stop
     # (services/fee_reminder_schedule.py, audit point 6). Old rows without a
     # due date count from created_at.
-    due_date = db.Column(db.Date, nullable=True, default=lambda: datetime.date.today())
+    due_date = db.Column(db.Date, nullable=True, default=ist_today)
     reminder_count = db.Column(db.Integer, nullable=False, default=0, server_default="0")
     last_reminded_at = db.Column(db.DateTime, nullable=True)
 
@@ -53,6 +54,53 @@ class FeeLedger(db.Model):
         backref=db.backref("fee_records", cascade="all, delete-orphan"),
     )
     institute = db.relationship("Institute", backref="fee_records", lazy=True)
+
+    @classmethod
+    def belongs_to_profile(cls, profile):
+        """SQL condition for "this fee is for this child".
+
+        ``student_id`` holds a *users* id and ``student_profile_id`` a
+        *student_profiles* id. Comparing one with the other shows a family
+        somebody else's fees, so every lookup by child must go through here.
+        Old rows have no profile id: match those on the child's own accounts,
+        and only inside the child's own class.
+        """
+        user_ids = [i for i in (profile.student_user_id, profile.parent_id) if i]
+        own = cls.student_profile_id == profile.id
+        class_id = profile.batch.course_class_id if profile.batch else None
+        if not user_ids or class_id is None:
+            return own
+        return db.or_(
+            own,
+            db.and_(
+                cls.student_profile_id.is_(None),
+                cls.class_id == class_id,
+                cls.student_id.in_(user_ids),
+            ),
+        )
+
+    @property
+    def payer_name(self) -> str:
+        """The child's name, whichever kind of row this is."""
+        if self.student_profile:
+            return self.student_profile.name
+        if self.student_user:
+            return self.student_user.display_name or self.student_user.username
+        return "Student"
+
+    @property
+    def payee(self):
+        """(name, upi_id) of who collects this fee: the institute if the class
+        belongs to one with a UPI ID, otherwise the class's own teacher."""
+        course = self.course
+        if course is None:
+            return ("Teacher", None)
+        if course.institute and course.institute.upi_id:
+            return (course.institute.name, course.institute.upi_id)
+        tutor = course.tutor
+        if tutor is None:
+            return ("Teacher", None)
+        return (tutor.display_name or tutor.username, tutor.upi_id)
 
     @property
     def is_paid(self) -> bool:
