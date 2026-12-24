@@ -1,216 +1,248 @@
 {% extends "base.html" %}
 
-{% block title %}Student Records — TutorTrack AI{% endblock %}
-{% block page_title %}Student Records{% endblock %}
+{% block title %}Students — TutorTrack AI{% endblock %}
+{% block page_title %}Students{% endblock %}
+
+{% macro field_class() %}w-full min-h-11 px-3 rounded-xl border border-zinc-300 bg-white text-sm text-zinc-900 focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none{% endmacro %}
 
 {% block content %}
-<header class="mb-7 mt-2 flex items-center justify-between flex-wrap gap-4">
+{% set batches = [] %}
+{% for course in courses %}{% for batch in course.batches %}{% set _ = batches.append((course, batch)) %}{% endfor %}{% endfor %}
+
+<header class="mt-2 mb-5 flex flex-wrap items-center justify-between gap-3">
   <div>
-    <h1 class="text-2xl font-bold text-gray-900">Student Records</h1>
-    <p class="text-gray-500 mt-1">All students enrolled across your classes.</p>
+    <h1 class="text-2xl font-bold text-zinc-900">Students</h1>
+    <p class="text-sm text-zinc-600 mt-1"><span id="shownCount">{{ students|length }}</span> of {{ students|length }} shown</p>
   </div>
-  <a href="{{ url_for('teacher.export_students_csv') }}" 
-     class="h-10 px-5 bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-50 hover:border-zinc-300 text-sm font-semibold rounded-lg transition-all flex items-center gap-2 shadow-sm">
-    <span class="material-symbols-outlined text-[18px]">download</span>
-    Export Students (CSV)
-  </a>
+  <div class="flex items-center gap-2 w-full sm:w-auto">
+    {% if students %}
+    <a href="{{ url_for('teacher.export_students_csv') }}"
+       class="min-h-11 px-4 bg-white border border-zinc-200 text-zinc-700 text-sm font-semibold rounded-xl flex items-center gap-2">
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+      Download list
+    </a>
+    {% endif %}
+    {% if batches %}
+    <button type="button" id="openAdd" class="min-h-11 px-4 flex-1 sm:flex-none bg-cta-aa text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2">
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+      Add student
+    </button>
+    {% endif %}
+  </div>
 </header>
 
-<!-- Summary Strip -->
-<div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-  <div class="bg-white border border-outline-variant rounded-xl p-4 flex items-center gap-3 card-lift">
-    <div class="bg-cta-light p-2.5 rounded-lg">
-      <span class="material-symbols-outlined text-primary" style="font-size:20px;">group</span>
-    </div>
-    <div>
-      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Total</p>
-      <p class="text-xl font-bold text-gray-900">{{ all_students|length }}</p>
-    </div>
-  </div>
-  <div class="bg-white border border-outline-variant rounded-xl p-4 flex items-center gap-3 card-lift">
-    <div class="bg-cta-light p-2.5 rounded-lg">
-      <span class="material-symbols-outlined text-primary" style="font-size:20px;">payments</span>
-    </div>
-    <div>
-      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Fees Paid</p>
-      <p class="text-xl font-bold text-gray-900">{{ all_students|selectattr("fee_status")|list|length }}</p>
-    </div>
-  </div>
-  <div class="bg-white border border-outline-variant rounded-xl p-4 flex items-center gap-3 card-lift">
-    <div class="bg-red-50 p-2.5 rounded-lg">
-      <span class="material-symbols-outlined text-red-500" style="font-size:20px;">receipt_long</span>
-    </div>
-    <div>
-      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Fees Pending</p>
-      <p class="text-xl font-bold text-gray-900">{{ all_students|rejectattr("fee_status")|list|length }}</p>
-    </div>
-  </div>
-  <div class="bg-white border border-outline-variant rounded-xl p-4 flex items-center gap-3 card-lift">
-    <div class="bg-cta-light p-2.5 rounded-lg">
-      <span class="material-symbols-outlined text-primary" style="font-size:20px;">school</span>
-    </div>
-    <div>
-      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Classes</p>
-      <p class="text-xl font-bold text-gray-900">{{ courses|length }}</p>
-    </div>
-  </div>
+{% if students %}
+<div class="grid grid-cols-2 sm:flex gap-2 mb-4">
+  <input type="search" id="studentSearch" aria-label="Search by name or phone" placeholder="Search by name or phone"
+         class="{{ field_class() }} col-span-2 sm:flex-1">
+  <select id="classFilter" aria-label="Class" class="{{ field_class() }} sm:w-auto">
+    <option value="">All classes</option>
+    {% for course in courses %}<option value="{{ course.id }}">Class {{ course.grade_level }} {{ course.subject }}</option>{% endfor %}
+  </select>
+  <select id="feeFilter" aria-label="Fee this month" class="{{ field_class() }} sm:w-auto">
+    <option value="">All fees</option>
+    <option value="unpaid">Not paid</option>
+    <option value="claimed_paid">Says paid</option>
+    <option value="confirmed">Paid</option>
+    <option value="none">No fee yet</option>
+  </select>
 </div>
 
-<!-- Search & Filter -->
-<div class="bg-white border border-outline-variant rounded-xl overflow-hidden">
-  <div class="flex items-center justify-between px-6 py-4 border-b border-outline-variant flex-wrap gap-3">
-    <div class="relative">
-      <span class="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-        <span class="material-symbols-outlined text-gray-400" style="font-size:17px;">search</span>
-      </span>
-      <input type="text" id="studentSearch" placeholder="Search students..."
-        class="h-9 pl-9 pr-4 rounded-lg border border-outline-variant text-body-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none bg-white"/>
+<div class="hidden lg:grid grid-cols-12 gap-3 px-4 pb-2 text-xs font-semibold text-zinc-600" aria-hidden="true">
+  <span class="col-span-3">Student</span>
+  <span class="col-span-3">Class and batch</span>
+  <span class="col-span-2">Parent phone</span>
+  <span class="col-span-2">Fee this month</span>
+  <span class="col-span-1">Marks</span>
+</div>
+<ul id="studentList" class="space-y-2">
+  {% for s in students %}
+  <li class="student-row bg-white rounded-2xl border border-zinc-200 p-4 grid grid-cols-2 lg:grid-cols-12 gap-3 items-center"
+      data-find="{{ s.name|lower }} {{ s.parent_phone }}" data-class="{{ s.class_id }}" data-fee="{{ s.fee_status or 'none' }}">
+    <div class="col-span-2 lg:col-span-3 min-w-0">
+      <p class="text-base lg:text-sm font-semibold text-zinc-900 truncate">{{ s.name }}</p>
+      {% if s.family_code %}<p class="text-xs text-zinc-600">Family code: <span class="font-semibold">{{ s.family_code }}</span></p>{% endif %}
     </div>
-    <div class="flex items-center gap-2">
-      <select id="classFilter"
-        class="h-9 px-3 rounded-lg border border-outline-variant text-body-sm bg-white outline-none focus:border-primary">
-        <option value="">All Classes</option>
-        {% for course in courses %}
-        <option value="{{ course.id }}">Class {{ course.grade_level }} · {{ course.subject }}</option>
-        {% endfor %}
-      </select>
-      <select id="feeFilter"
-        class="h-9 px-3 rounded-lg border border-outline-variant text-body-sm bg-white outline-none focus:border-primary">
-        <option value="">All Fee Status</option>
-        <option value="paid">Paid</option>
-        <option value="pending">Pending</option>
-      </select>
+    <div class="col-span-2 lg:col-span-3 min-w-0 text-sm text-zinc-600">
+      <p class="truncate">{{ s.class_name }}</p>
+      <p class="text-xs truncate">{{ s.batch_name }}</p>
     </div>
-  </div>
-
-  {% if all_students %}
-  <div class="overflow-x-auto">
-    <table class="w-full" id="studentsTable">
-      <thead>
-        <tr style="background: #f9fafb;">
-          <th class="text-left text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-6">Student</th>
-          <th class="text-left text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-4">Class</th>
-          <th class="text-left text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-4">Batch</th>
-          <th class="text-left text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-4">Fee Status</th>
-          <th class="text-right text-label-sm font-semibold text-secondary uppercase tracking-widest py-3 px-6">Actions</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-outline-variant" id="studentsBody">
-        {% for student in all_students %}
-        <tr class="hover:bg-surface-container transition-colors student-row"
-            data-name="{{ student.name|lower }}"
-            data-class="{{ student.course.id }}"
-            data-fee="{{ 'paid' if student.fee_status else 'pending' }}">
-          <td class="py-3.5 px-6">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-label-sm font-bold flex-shrink-0">
-                {{ student.name[0].upper() }}
-              </div>
-              <div>
-                <p class="text-body-sm font-medium text-on-background">{{ student.name }}</p>
-                {% if student.family_access_code %}
-                <p class="text-[10px] text-gray-400 font-mono">PIN: {{ student.family_access_code }}</p>
-                {% endif %}
-              </div>
-            </div>
-          </td>
-          <td class="py-3.5 px-4 text-body-sm text-secondary">
-            Class {{ student.course.grade_level }} · {{ student.course.subject }}
-          </td>
-          <td class="py-3.5 px-4 text-body-sm text-secondary">
-            {{ student.batch.name if student.batch else '—' }}
-          </td>
-          <td class="py-3.5 px-4">
-            {% if student.fee_status %}
-            <span class="inline-flex items-center gap-1.5 bg-cta-light text-primary-dark text-label-sm font-semibold px-2.5 py-1 rounded-full">
-              <span class="w-1.5 h-1.5 rounded-full bg-cta"></span> Paid
-            </span>
-            {% else %}
-            <span class="inline-flex items-center gap-1.5 bg-red-50 text-red-600 text-label-sm font-semibold px-2.5 py-1 rounded-full">
-              <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Pending
-            </span>
-            {% endif %}
-          </td>
-          <td class="py-3.5 px-6 text-right">
-            <div class="flex items-center justify-end gap-2">
-              <a href="{{ url_for('teacher.view_course', course_id=student.course.id) }}"
-                class="h-8 px-3 border border-outline-variant text-secondary text-label-sm font-semibold rounded-lg hover:bg-surface-container transition-all flex items-center gap-1">
-                <span class="material-symbols-outlined" style="font-size:15px;">open_in_new</span>
-                Class
-              </a>
-              <form action="{{ url_for('teacher.toggle_fee', student_id=student.id) }}" method="POST" class="inline">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                {% if student.fee_status %}
-                <button type="submit"
-                  class="h-8 px-3 bg-red-50 text-red-600 text-label-sm font-semibold rounded-lg hover:bg-red-100 border border-red-100 transition-all">
-                  Mark Pending
-                </button>
-                {% else %}
-                <button type="submit"
-                  class="h-8 px-3 bg-cta-light text-primary-dark text-label-sm font-semibold rounded-lg hover:bg-cta-light border border-cta-light transition-all">
-                  Mark Paid
-                </button>
-                {% endif %}
-              </form>
-              <form action="{{ url_for('teacher.delete_student_from_roster', student_id=student.id) }}" method="POST" class="js-delete-student-form inline">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="h-8 w-8 bg-red-50 hover:bg-red-100 text-red-600 border border-red-100 rounded-lg flex items-center justify-center transition-colors">
-                  <span class="material-symbols-outlined" style="font-size:16px;">delete</span>
-                </button>
-              </form>
-            </div>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  <div id="noResults" class="hidden text-center py-10">
-    <span class="material-symbols-outlined text-gray-300 text-[36px] block mb-2">search_off</span>
-    <p class="text-body-sm text-secondary">No students match your filters.</p>
-  </div>
-
+    <div class="lg:col-span-2 text-sm">
+      <p class="lg:hidden text-xs text-zinc-600">Parent phone</p>
+      {% if s.parent_phone %}<a href="tel:{{ s.parent_phone }}" class="text-zinc-900 inline-flex items-center min-h-11">{{ s.parent_phone }}</a>
+      {% else %}<span class="text-zinc-600 inline-flex items-center min-h-11">Not added</span>{% endif %}
+    </div>
+    <div class="lg:col-span-2">
+      <p class="lg:hidden text-xs text-zinc-600 mb-1">Fee this month</p>
+      <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold
+        {% if s.fee_status == 'confirmed' %}bg-green-50 text-green-700{% elif s.fee_status == 'claimed_paid' %}bg-amber-50 text-amber-800{% elif s.fee_status == 'unpaid' %}bg-red-50 text-red-700{% else %}bg-zinc-100 text-zinc-600{% endif %}">{{ s.fee_label }}</span>
+    </div>
+    <div class="lg:col-span-1 text-sm text-zinc-900">
+      <p class="lg:hidden text-xs text-zinc-600">Average marks</p>
+      {% if s.average_pct is not none %}{{ s.average_pct }}%{% else %}<span class="text-xs text-zinc-600">No marks</span>{% endif %}
+    </div>
+    <div class="lg:col-span-1 flex justify-end">
+      <a href="{{ url_for('teacher.view_course', course_id=s.class_id) }}" aria-label="Open the class of {{ s.name }}" title="Open class"
+         class="w-11 h-11 flex items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+      </a>
+      <button type="button" class="js-remove w-11 h-11 flex items-center justify-center rounded-xl text-red-700 hover:bg-red-50"
+              data-url="{{ url_for('teacher.delete_student_from_roster', student_id=s.id) }}" data-name="{{ s.name }}"
+              aria-label="Remove {{ s.name }}" title="Remove">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+      </button>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+<p id="noResults" class="hidden text-center text-sm text-zinc-600 py-10">No student matches. Try another name or class.</p>
+{% else %}
+<div class="bg-white rounded-2xl border border-zinc-200 p-4 py-12 text-center">
+  <span class="material-symbols-outlined text-[36px] text-zinc-400" aria-hidden="true">group</span>
+  <p class="text-base font-semibold text-zinc-900 mt-2">No students yet</p>
+  {% if batches %}
+  <p class="text-sm text-zinc-600 mt-1">Tap "Add student" to add the first one.</p>
   {% else %}
-  <div class="text-center py-16">
-    <span class="material-symbols-outlined text-gray-300 text-[40px] block mb-3">group</span>
-    <p class="text-body-sm text-secondary">No students enrolled yet. Share your class code with students to get started.</p>
-  </div>
+  <p class="text-sm text-zinc-600 mt-1">Make a class with a batch first. Then you can add students to it.</p>
+  <a href="{{ url_for('dashboard') }}" class="mt-4 inline-flex items-center min-h-11 px-4 bg-cta-aa text-white text-sm font-semibold rounded-xl">Go to my classes</a>
   {% endif %}
 </div>
+{% endif %}
+
+<dialog id="addDialog" aria-labelledby="addTitle" class="m-auto rounded-2xl border border-zinc-200 p-0 bg-white">
+  <form id="addForm" class="p-5 space-y-4" style="width:min(24rem,88vw)">
+    <h2 id="addTitle" class="text-lg font-bold text-zinc-900">Add student</h2>
+    <div>
+      <label for="addName" class="block text-sm font-semibold text-zinc-700 mb-1">Student's name</label>
+      <input id="addName" required maxlength="100" autocomplete="off" class="{{ field_class() }}">
+    </div>
+    <div>
+      <label for="addPhone" class="block text-sm font-semibold text-zinc-700 mb-1">Parent's phone</label>
+      <input id="addPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="off" class="{{ field_class() }}">
+      <p class="text-xs text-zinc-600 mt-1">Used for fee reminders. You can leave it empty.</p>
+    </div>
+    <div>
+      <label for="addBatch" class="block text-sm font-semibold text-zinc-700 mb-1">Class and batch</label>
+      <select id="addBatch" required class="{{ field_class() }}">
+        {% for course, batch in batches %}<option value="{{ batch.id }}">Class {{ course.grade_level }} {{ course.subject }}, {{ batch.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <p id="addError" role="alert" class="hidden text-sm text-red-700"></p>
+    <div class="flex gap-2">
+      <button type="button" class="js-close min-h-11 px-4 flex-1 rounded-xl border border-zinc-200 text-sm font-semibold text-zinc-700">Cancel</button>
+      <button type="submit" id="addSave" class="min-h-11 px-4 flex-1 rounded-xl bg-cta-aa text-white text-sm font-semibold">Add student</button>
+    </div>
+  </form>
+  <div id="addDone" class="hidden p-5 space-y-4" style="width:min(24rem,88vw)">
+    <h2 class="text-lg font-bold text-zinc-900"><span id="doneName"></span> is added</h2>
+    <p class="text-sm text-zinc-600">Give this family code to the parent. They need it to sign in.</p>
+    <p id="doneCode" class="text-2xl font-bold text-zinc-900 text-center bg-zinc-50 rounded-xl py-3"></p>
+    <div class="flex gap-2">
+      <button type="button" id="addAnother" class="min-h-11 px-4 flex-1 rounded-xl border border-zinc-200 text-sm font-semibold text-zinc-700">Add another</button>
+      <button type="button" class="js-close min-h-11 px-4 flex-1 rounded-xl bg-cta-aa text-white text-sm font-semibold">Done</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="removeDialog" aria-labelledby="removeTitle" class="m-auto rounded-2xl border border-zinc-200 p-0 bg-white">
+  <div class="p-5 space-y-4" style="width:min(24rem,88vw)">
+    <h2 id="removeTitle" class="text-lg font-bold text-zinc-900"></h2>
+    <p id="removeText" class="text-sm text-zinc-600"></p>
+    <div class="flex gap-2">
+      <button type="button" class="js-close min-h-11 px-4 flex-1 rounded-xl border border-zinc-200 text-sm font-semibold text-zinc-700">Keep</button>
+      <button type="button" id="removeYes" class="min-h-11 px-4 flex-1 rounded-xl bg-red-600 text-white text-sm font-semibold">Remove</button>
+    </div>
+  </div>
+</dialog>
 {% endblock %}
 
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
-const searchInput = document.getElementById('studentSearch');
-const classFilter = document.getElementById('classFilter');
-const feeFilter   = document.getElementById('feeFilter');
-const rows        = document.querySelectorAll('.student-row');
-const noResults   = document.getElementById('noResults');
+(function () {
+  const $ = id => document.getElementById(id);
+  const csrf = {{ csrf_token()|tojson }};
+  const send = (url, body) => fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRFToken': csrf},
+    body: JSON.stringify(body)
+  }).then(r => r.json());
 
-function filterTable() {
-  const q    = searchInput.value.toLowerCase();
-  const cls  = classFilter.value;
-  const fee  = feeFilter.value;
-  let visible = 0;
+  // ── Search and filters ──
+  const rows = document.querySelectorAll('.student-row');
+  function filter() {
+    const q = $('studentSearch').value.trim().toLowerCase();
+    let shown = 0;
+    rows.forEach(row => {
+      const ok = row.dataset.find.includes(q)
+        && (!$('classFilter').value || row.dataset.class === $('classFilter').value)
+        && (!$('feeFilter').value || row.dataset.fee === $('feeFilter').value);
+      row.classList.toggle('hidden', !ok);
+      row.classList.toggle('grid', ok);
+      if (ok) shown++;
+    });
+    $('shownCount').textContent = shown;
+    $('noResults').classList.toggle('hidden', shown > 0);
+  }
+  if (rows.length) ['studentSearch', 'classFilter', 'feeFilter'].forEach(id => $(id).addEventListener('input', filter));
 
-  rows.forEach(row => {
-    const nameMatch  = row.dataset.name.includes(q);
-    const classMatch = !cls || row.dataset.class === cls;
-    const feeMatch   = !fee || row.dataset.fee === fee;
-    const show = nameMatch && classMatch && feeMatch;
-    row.style.display = show ? '' : 'none';
-    if (show) visible++;
+  // ── Add a student ──
+  const addDialog = $('addDialog');
+  let added = false;
+  function showForm() {
+    $('addForm').classList.remove('hidden');
+    $('addDone').classList.add('hidden');
+    $('addName').value = $('addPhone').value = '';
+    $('addError').classList.add('hidden');
+    $('addName').focus();
+  }
+  $('openAdd')?.addEventListener('click', () => { addDialog.showModal(); showForm(); });
+  $('addAnother').addEventListener('click', showForm);
+  addDialog.addEventListener('close', () => { if (added) location.reload(); });
+  $('addForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('addSave').disabled = true;
+    $('addError').classList.add('hidden');
+    try {
+      const res = await send({{ url_for('teacher.student_records')|tojson }}, {
+        student_name: $('addName').value, parent_phone: $('addPhone').value, batchId: $('addBatch').value
+      });
+      if (!res.success) throw new Error(res.message || res.error);
+      added = true;
+      $('doneName').textContent = $('addName').value.trim();
+      $('doneCode').textContent = res.family_access_code;
+      $('addForm').classList.add('hidden');
+      $('addDone').classList.remove('hidden');
+    } catch (err) {
+      $('addError').textContent = err instanceof SyntaxError || err instanceof TypeError
+        ? 'Could not add the student. Check your internet and try again.' : err.message;
+      $('addError').classList.remove('hidden');
+    }
+    $('addSave').disabled = false;
   });
 
-  noResults.classList.toggle('hidden', visible > 0);
-}
-
-[searchInput, classFilter, feeFilter].forEach(el => el.addEventListener('input', filterTable));
-
-document.querySelectorAll('.js-delete-student-form').forEach(function(form) {
-    form.addEventListener('submit', function(e) {
-        if (!confirm('Are you sure you want to delete this student?')) e.preventDefault();
-    });
-});
+  // ── Remove a student ──
+  const removeDialog = $('removeDialog');
+  let target = null, feesOk = false;
+  document.querySelectorAll('.js-remove').forEach(btn => btn.addEventListener('click', () => {
+    target = btn; feesOk = false;
+    $('removeTitle').textContent = 'Remove ' + btn.dataset.name + '?';
+    $('removeText').textContent = 'Their attendance, marks and homework will be erased. You cannot undo this.';
+    $('removeYes').textContent = 'Remove';
+    removeDialog.showModal();
+  }));
+  $('removeYes').addEventListener('click', async () => {
+    $('removeYes').disabled = true;
+    try {
+      const res = await send(target.dataset.url, feesOk ? {confirm_fees: '1'} : {});
+      if (res.success) { location.reload(); return; }
+      $('removeText').textContent = res.message || 'Could not remove this student.';
+      if (res.needs_confirm) { feesOk = true; $('removeYes').textContent = 'Remove anyway'; }
+    } catch (err) {
+      $('removeText').textContent = 'Could not remove this student. Check your internet and try again.';
+    }
+    $('removeYes').disabled = false;
+  });
+  document.querySelectorAll('.js-close').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+})();
 </script>
 {% endblock %}

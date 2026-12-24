@@ -6,15 +6,19 @@ teacher-facing route and the n8n internal endpoint. Long term the n8n cron
 workflow drives this per teacher, re-calling with the returned `remaining`
 list until empty (built-in continuation under the time budget).
 """
-import datetime
 import logging
 import os
+
+from markupsafe import escape
 
 from app import (
     Attendance, Batch, QuizAttempt, StudentBadge,
     db, send_report_email, send_smart_email,
 )
 from app.services import DataScopingService
+from app.helpers import has_real_email
+from app.utils import ist_today
+from services.enrollment_service import ensure_profiles
 from services.ai_service import call_gemini, AIUnavailableError
 from services.report_pdf import generate_monthly_report_pdf
 
@@ -40,22 +44,9 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
     """
     courses = DataScopingService.scope_courses(teacher).all()
 
-    students = []
+    ensure_profiles(courses)
+    students = [sp for c in courses for b in c.batches for sp in b.students]
     student_remarks = {}
-
-    # Pull roster students
-    for c in courses:
-        for s in c.students:
-            if s not in students:
-                students.append(s)
-
-    # Pull batch student profiles
-    for c in courses:
-        for b in c.batches:
-            for sp in b.students:
-                # Avoid duplicates by name
-                if not any(x.name == sp.name for x in students):
-                    students.append(sp)
 
     if not students:
         return {'dispatched': 0, 'remaining': [], 'error': 'no_students'}
@@ -104,7 +95,8 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
             round(a.score / a.total_marks * 100)
             for a in attempts if a.total_marks and a.total_marks > 0
         ]
-        avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
+        # Say "none yet" instead of a made-up 0% or 100%.
+        avg_quiz = f"{round(sum(quiz_scores) / len(quiz_scores))}%" if quiz_scores else "no quizzes yet"
 
         # Attendance rate (for AI prompt)
         att_total = Attendance.query.filter(
@@ -114,7 +106,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
             Attendance.student_id == student.id,
             Attendance.is_present.is_(True),
         ).count()
-        attendance_rate = round(att_present / att_total * 100) if att_total else 100
+        attendance_rate = f"{round(att_present / att_total * 100)}%" if att_total else "not recorded"
 
         # Badges earned
         earned_badges = StudentBadge.query.filter(
@@ -126,8 +118,8 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
         remark_str = f" Teacher's remark: {teacher_remark}." if teacher_remark else ""
         prompt = (
             f"Write a brief 2-3 sentence AI narrative performance report for "
-            f"{student.name}. Attendance rate: {attendance_rate}%. "
-            f"Average quiz score: {avg_quiz}%.{remark_str} "
+            f"{student.name}. Attendance rate: {attendance_rate}. "
+            f"Average quiz score: {avg_quiz}.{remark_str} "
             f"Suggest exactly one focus area."
         )
 
@@ -163,7 +155,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
 
         # Prepare report metadata
         safe_name = student.name.replace(" ", "_")
-        month_tag = datetime.date.today().strftime("%b_%Y")
+        month_tag = ist_today().strftime("%b_%Y")
         pdf_filename = f"TutorTrack_Report_{safe_name}_{month_tag}.pdf"
         report_url = None
 
@@ -172,7 +164,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
             try:
                 from app.services.file_service import upload_file, compute_file_hash
                 file_hash = compute_file_hash(pdf_bytes)
-                storage_path = f"monthly_reports/{datetime.date.today().year}/{student.id}_{file_hash[:8]}_{pdf_filename}"
+                storage_path = f"monthly_reports/{ist_today().year}/{student.id}_{file_hash[:8]}_{pdf_filename}"
                 report_url = upload_file(pdf_bytes, storage_path, content_type="application/pdf")
             except Exception as upload_err:
                 logger.warning("Failed to upload report PDF to storage: %s", upload_err)
@@ -203,7 +195,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
                     or "TutorTrack"
                 )
                 caption = (
-                    f"Academic Progress Report for {student.name} ({datetime.date.today().strftime('%B %Y')})\n"
+                    f"Academic Progress Report for {student.name} ({ist_today().strftime('%B %Y')})\n"
                     f"From: {inst_name}\n\n"
                     f"{ai_narrative}"
                 )
@@ -226,18 +218,16 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
 
         # 2. Deliver via Email with PDF attachment
         email_sent = False
-        recipient = (
-            student.parent.username
-            if student.parent and student.parent.username and "@" in student.parent.username
-            else (student.name + "@thetutortrack.com" if not whatsapp_sent else None)
-        )
-        if recipient and "@" in recipient and not recipient.endswith("@thetutortrack.com"):
+        # Only a real address a parent signed up with. (This used to email the
+        # report to "<child's name>@thetutortrack.com" when there was none.)
+        recipient = student.parent.username if student.parent else None
+        if has_real_email(recipient):
             subject = f"Monthly Report for {student.name} — TutorTrack AI"
             if pdf_bytes:
                 body_html = (
                     f"<p>Hi,</p>"
                     f"<p>Please find attached the monthly progress report "
-                    f"for <strong>{student.name}</strong>.</p>"
+                    f"for <strong>{escape(student.name)}</strong>.</p>"
                     f"<p>— TutorTrack AI</p>"
                 )
                 send_report_email(
@@ -255,20 +245,6 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
                     description=ai_narrative,
                 )
                 email_sent = True
-        elif recipient and not whatsapp_sent:
-            # Fallback for simulated accounts
-            subject = f"Monthly Report for {student.name} — TutorTrack AI"
-            if pdf_bytes:
-                send_report_email(
-                    recipient, subject, "<p>Report</p>", pdf_bytes, pdf_filename
-                )
-            else:
-                send_smart_email(
-                    recipient, subject, 'homework_assigned',
-                    title=f"Monthly Academic Report for {student.name}",
-                    description=ai_narrative,
-                )
-            email_sent = True
 
         if whatsapp_sent or email_sent:
             dispatched += 1

@@ -10,6 +10,7 @@ import json
 import uuid
 from werkzeug.security import generate_password_hash
 
+from app.utils import ist_today
 from app import (
     User, CourseClass, Batch, StudentProfile, ClassSession,
     Attendance, Exam, Score, FeeLedger, _generate_family_code
@@ -385,7 +386,7 @@ def test_attendance_dispatches_whatsapp_absent_alert(client, monkeypatch, db):
         db, batch_id=batch.id, name="Ishaan Absent", parent_phone="+919800000002"
     )
 
-    session = ClassSession(batch_id=batch.id, date=datetime.date(2026, 11, 16), label="Trig")
+    session = ClassSession(batch_id=batch.id, date=ist_today(), label="Trig")
     db.session.add(session)
     db.session.commit()
 
@@ -444,7 +445,7 @@ def test_exam_dispatches_whatsapp_result(client, monkeypatch, db):
     _login_as(client, teacher)
     resp = client.post(
         f"/batch/{batch.id}/grade/{exam.id}",
-        data={f"marks_{student.id}": "45"},
+        data={f"marks_{student.id}": "45", "notify_parents": "1"},
         follow_redirects=True,
     )
     assert resp.status_code == 200
@@ -452,9 +453,9 @@ def test_exam_dispatches_whatsapp_result(client, monkeypatch, db):
     to_num, s_name, marks, total, pct = dispatched_scores[0]
     assert to_num == "+919800000003"
     assert s_name == "Maya Patel"
-    assert marks == "45.0"
+    assert marks == "45"
     assert total == "50"
-    assert pct == "90.0"
+    assert pct == "90"
 
 
 def test_teacher_reply_dispatches_whatsapp(client, monkeypatch, db):

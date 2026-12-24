@@ -377,7 +377,7 @@
   <!-- Stats -->
   <div class="stats-row">
     <div class="stat-box attendance">
-      <div class="value">{{ attendance_pct }}%</div>
+      <div class="value"{% if attendance_pct is none %} style="font-size:13px"{% endif %}>{% if attendance_pct is none %}Not recorded{% else %}{{ attendance_pct }}%{% endif %}</div>
       <div class="label">Attendance</div>
     </div>
     <div class="stat-box score">

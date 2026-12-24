@@ -47,7 +47,7 @@ def teachers():
 @enforce_allowlist(INSTITUTE_INVITE_ALLOWED_FIELDS, allowed_roles=ALLOWED_INSTITUTE_INVITE_ROLES)
 def invite():
     inst_id = current_user.primary_institute_id
-    email = request.form.get('email', '').strip()
+    email = request.form.get('email', '').strip().lower()
     role = request.form.get('role', 'instructor').strip()
 
     if not email:
@@ -58,7 +58,7 @@ def invite():
         role = 'instructor'
 
     # Check if user is already a member
-    user = User.query.filter_by(username=email).first()
+    user = User.query.filter(db.func.lower(User.username) == email).first()
     if user:
         existing = InstituteTeacher.query.filter_by(
             institute_id=inst_id, user_id=user.id
@@ -78,7 +78,9 @@ def invite():
         _send_invitation_email(inv, institute)
         flash(f'Invitation sent to {email}.', 'success')
     except Exception as e:
-        flash(f'Error inviting teacher: {str(e)}', 'error')
+        db.session.rollback()
+        log.error("Inviting %s failed: %s", email, e, exc_info=True)
+        flash('We could not send this invitation. Please try again.', 'error')
 
     return redirect(url_for('institute.teachers'))
 

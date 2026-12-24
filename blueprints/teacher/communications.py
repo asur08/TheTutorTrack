@@ -5,7 +5,7 @@ Covers: moderate_student_corner, moderate_post, teacher_inbox, reply_to_interact
 """
 import datetime
 
-from flask import render_template, request, redirect, url_for, flash
+from flask import abort, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 
 from app import CourseClass, ParentInteraction, StudentPost, StudentProfile
@@ -30,7 +30,7 @@ def moderate_student_corner():
 @login_required
 def moderate_post():
     if current_user.role != 'teacher':
-        return "Unauthorized", 403
+        abort(403)
     post_id = request.form.get('post_id')
     action = request.form.get('action')  # 'approve' or 'reject'
     post = StudentPost.query.get_or_404(post_id)
@@ -38,14 +38,14 @@ def moderate_post():
     # Check that this post belongs to a batch the teacher owns
     course = CourseClass.query.get_or_404(post.batch.course_class_id)
     if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
-        return "Unauthorized", 403
+        abort(403)
 
     if action == 'approve':
         post.status = 'Published'
     elif action == 'reject':
         post.status = 'Rejected'
 
-    if not safe_commit(f'Post has been {post.status.lower()}ed.'):
+    if not safe_commit(f'Post {post.status.lower()}.'):
         return redirect(url_for('dashboard'))
     return redirect(url_for('dashboard'))
 
@@ -54,7 +54,7 @@ def moderate_post():
 @login_required
 def teacher_inbox():
     if current_user.role != 'teacher':
-        return "Unauthorized", 403
+        abort(403)
 
     interactions = ParentInteraction.query.filter_by(teacher_id=current_user.id).order_by(
         ParentInteraction.is_resolved.asc(),
@@ -68,12 +68,12 @@ def teacher_inbox():
 @login_required
 def reply_to_interaction(interaction_id):
     if current_user.role != 'teacher':
-        return "Unauthorized", 403
+        abort(403)
 
     interaction = ParentInteraction.query.get_or_404(interaction_id)
     if not (str(interaction.teacher_id) == str(current_user.id) or
             DataScopingService.has_resource_access(current_user, StudentProfile, interaction.student_id)):
-        return "Unauthorized", 403
+        abort(403)
 
     reply = request.form.get('reply', '').strip()
     if not reply:

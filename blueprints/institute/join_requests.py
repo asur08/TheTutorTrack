@@ -133,8 +133,9 @@ def regenerate_code():
     try:
         new_code = InstituteService.regenerate_join_code(inst_id)
         flash(f'New join code generated: {new_code}', 'success')
-    except Exception as e:
-        flash(f'Error regenerating code: {str(e)}', 'error')
+    except Exception:
+        log.exception('Institute change failed')
+        flash('Could not make a new code. Please try again.', 'error')
     return redirect(url_for('institute.settings'))
 
 

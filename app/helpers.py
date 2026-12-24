@@ -30,6 +30,34 @@ def is_safe_url(target: Optional[str]) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Phone numbers
+# ---------------------------------------------------------------------------
+
+def normalise_phone(raw: Optional[str]) -> Optional[str]:
+    """'98765 00001', '098765 00001' and '+91 98765 00001' are all
+    +919876500001. Returns None when it can't be a phone number."""
+    digits = _re.sub(r"\D", "", raw or "").lstrip("0")
+    if len(digits) == 10:
+        digits = "91" + digits
+    if not 11 <= len(digits) <= 15:
+        return None
+    return "+" + digits
+
+
+def phone_owner(phone: str, exclude_user_id: Optional[int] = None):
+    """The other account that already has this number, however it was saved."""
+    from app.models.user import User
+
+    wanted = normalise_phone(phone)
+    if not wanted:
+        return None
+    for user in User.query.filter(User.phone_number.like(f"%{wanted[-4:]}")):
+        if user.id != exclude_user_id and normalise_phone(user.phone_number) == wanted:
+            return user
+    return None
+
+
+# ---------------------------------------------------------------------------
 # Password strength
 # ---------------------------------------------------------------------------
 
@@ -89,6 +117,15 @@ def _deliver_async(app, msg) -> None:
             mail.send(msg)
         except Exception as e:  # noqa: BLE001
             app.logger.warning(f"[email] background send failed to {msg.recipients}: {e}")
+
+
+def has_real_email(address: Optional[str]) -> bool:
+    """False for the made-up addresses given to accounts opened with a family
+    code (parent_...@tutortrack.local, student_...@thetutortrack.com)."""
+    address = (address or "").strip().lower()
+    return "@" in address and not address.endswith(
+        ("@tutortrack.local", "@thetutortrack.com", "@tutortrack.ai")
+    )
 
 
 def send_email_async(msg) -> bool:
@@ -360,6 +397,19 @@ def safe_int(value, default: Optional[int] = None) -> Optional[int]:
         return int(value)
     except (ValueError, TypeError):
         return default
+
+
+def parse_marks(raw, total) -> Optional[float]:
+    """Marks typed by a teacher, or None when they aren't a number from 0 to
+    *total* ("nan", "inf", "-3" and "95" out of 80 are all refused)."""
+    import math
+    try:
+        marks = float(str(raw).strip())
+    except (ValueError, TypeError):
+        return None
+    if not math.isfinite(marks) or marks < 0 or marks > (total or 0):
+        return None
+    return marks
 
 
 # ---------------------------------------------------------------------------

@@ -5,20 +5,21 @@ Usage:
     pdf_bytes = generate_monthly_report_pdf(student_profile, batch, ...)
 """
 
-import datetime
 from pathlib import Path
 from typing import Optional
 
 from flask import render_template
 
+from app.utils import ist_today
 
-def _calc_attendance(student_profile, attendance_model, db) -> int:
-    """Return attendance percentage for a student profile."""
+
+def _calc_attendance(student_profile, attendance_model, db) -> Optional[int]:
+    """Attendance percentage, or None when no attendance was ever taken."""
     total = attendance_model.query.filter(
         attendance_model.student_id == student_profile.id
     ).count()
     if not total:
-        return 100
+        return None
     present = attendance_model.query.filter(
         attendance_model.student_id == student_profile.id,
         attendance_model.is_present.is_(True),
@@ -101,7 +102,7 @@ def generate_monthly_report_pdf(
     logo_file = static_dir / "logo_v9_orange.png"
     logo_path = f"file://{logo_file}" if logo_file.exists() else ""
 
-    today = datetime.date.today()
+    today = ist_today()
 
     context = {
         "logo_path": logo_path,
@@ -116,7 +117,7 @@ def generate_monthly_report_pdf(
         "badges": badges,
         "ai_narrative": ai_narrative,
         "teacher_comment": teacher_comment,
-        "teacher_name": getattr(teacher, "name", None) or teacher.username,
+        "teacher_name": teacher.display_name or teacher.username,
         "teacher_phone": getattr(teacher, "phone", None) or "",
         "generated_date": today.strftime("%d %B %Y"),
     }

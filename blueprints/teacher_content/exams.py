@@ -20,47 +20,76 @@ from app import (
     Batch, CourseClass, Exam, Score, check_teacher_onboarding, db,
 )
 from app.decorators import require_ai_credits as _require_ai_credits
-from app.helpers import safe_commit
+from app.helpers import parse_marks, safe_commit, safe_int
 from app.services import DataScopingService
 
+from services.enrollment_service import ensure_profiles
+
 from . import bp
+from .attendance import whatsapp_reach
+
+
+def _batch_or_403(batch_id):
+    batch = Batch.query.get_or_404(batch_id)
+    if current_user.role not in ('teacher', 'admin') or not DataScopingService.has_resource_access(
+        current_user, CourseClass, batch.course_class_id
+    ):
+        abort(403)
+    return batch
+
+
+def _exam_or_404(batch, exam_id):
+    """The exam, only if it belongs to this batch. Without that check any
+    teacher could open or change another teacher's marks by exam id."""
+    exam = Exam.query.get_or_404(exam_id)
+    if exam.batch_id != batch.id:
+        abort(404)
+    return exam
 
 
 @bp.route('/batch/<int:batch_id>/create_exam', methods=['POST'])
 @login_required
 def create_exam(batch_id):
-    batch = Batch.query.get_or_404(batch_id)
-    course = CourseClass.query.get_or_404(batch.course_class_id)
-    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
-        abort(403)
+    batch = _batch_or_403(batch_id)
 
     name = request.form.get('name', '').strip()
     date_str = request.form.get('date', '').strip()
     total_marks_str = request.form.get('total_marks', '').strip()
+    class_page = url_for('teacher.view_course', course_id=batch.course_class_id)
     if not name or not date_str or not total_marks_str:
-        flash('All exam fields are required.', 'danger')
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
-
+        flash('Please fill in the test name, the date and the total marks.', 'error')
+        return redirect(class_page)
     try:
-        exam_date = datetime.datetime.strptime(date_str, '%Y-%m-%d').date()
-        total_marks = int(total_marks_str)
+        exam_date = datetime.date.fromisoformat(date_str)
     except ValueError:
-        flash('Invalid date or marks value.', 'danger')
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+        flash('Please pick a real date.', 'error')
+        return redirect(class_page)
+    total_marks = safe_int(total_marks_str)
+    if total_marks is None or not 1 <= total_marks <= 10000:
+        flash('Total marks must be a whole number, 1 or more.', 'error')
+        return redirect(class_page)
 
-    exam = Exam(batch_id=batch_id, name=name, date=exam_date, total_marks=total_marks)
+    exam = Exam(
+        batch_id=batch_id, name=name[:200], date=exam_date, total_marks=total_marks,
+        institute_id=batch.institute_id or batch.course_class.institute_id,
+    )
     db.session.add(exam)
-    if not safe_commit(f'Exam "{name}" created. Now enter scores.'):
+    if not safe_commit(f'"{name}" is ready. Now type in the marks.'):
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
     return redirect(url_for('teacher_content.grade_exam', batch_id=batch_id, exam_id=exam.id))
 
 
-def _send_exam_results(exam_name, total_marks, messages):
+def _send_exam_results(teacher_id, exam_name, total_marks, messages):
     """Send one WhatsApp result message per parent. Runs in the background."""
+    from app import User
     from app.services.whatsapp_service import whatsapp_service
+    from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
+    teacher = db.session.get(User, teacher_id)
     for m in messages:
+        if not get_user_whatsapp_status(teacher)["can_send"]:
+            break
         try:
-            whatsapp_service.send_exam_result_published(
+            sent = whatsapp_service.send_exam_result_published(
                 to_number=m["to_number"],
                 parent_name="Parent",
                 student_name=m["student_name"],
@@ -70,6 +99,8 @@ def _send_exam_results(exam_name, total_marks, messages):
                 percentage=str(m["pct"]),
                 remark_or_link=f"Score: {m['marks']}/{total_marks} ({m['pct']}%)",
             )
+            if sent:
+                record_whatsapp_dispatch(teacher)
         except Exception as wa_err:  # noqa: BLE001
             current_app.logger.warning(
                 "Failed to dispatch WhatsApp score alert for %s: %s", m["student_name"], wa_err
@@ -79,57 +110,70 @@ def _send_exam_results(exam_name, total_marks, messages):
 @bp.route('/batch/<int:batch_id>/grade/<int:exam_id>', methods=['GET', 'POST'])
 @login_required
 def grade_exam(batch_id, exam_id):
-    batch = Batch.query.get_or_404(batch_id)
-    course = CourseClass.query.get_or_404(batch.course_class_id)
-    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
-        abort(403)
+    batch = _batch_or_403(batch_id)
 
-    exam = Exam.query.get_or_404(exam_id)
+    exam = _exam_or_404(batch, exam_id)
+    ensure_profiles(batch.course_class)
 
     if request.method == 'POST':
-        scored_students = []
+        institute_id = batch.institute_id or batch.course_class.institute_id
         existing_by_student = {
-            sc.student_id: sc for sc in Score.query.filter_by(exam_id=exam_id).all()
+            sc.student_id: sc for sc in Score.query.filter_by(exam_id=exam.id).all()
         }
+        result_messages, wrong, saved, removed = [], [], 0, 0
         for student in batch.students:
-            raw = request.form.get(f'marks_{student.id}', '').strip()
-            if raw == '':
+            raw = request.form.get(f'marks_{student.id}')
+            if raw is None:  # not on the form, e.g. added since it was opened
                 continue
-            try:
-                marks = float(raw)
-            except ValueError:
-                continue
-            scored_students.append((student, marks))
             existing = existing_by_student.get(student.id)
+            if raw.strip() == '':
+                if existing:
+                    db.session.delete(existing)
+                    removed += 1
+                continue
+            marks = parse_marks(raw, exam.total_marks)
+            if marks is None:
+                wrong.append(student.name)
+                continue
+            saved += 1
             if existing:
                 existing.marks_obtained = marks
             else:
                 db.session.add(Score(
-                    exam_id=exam_id, student_id=student.id, marks_obtained=marks
+                    exam_id=exam.id, student_id=student.id, marks_obtained=marks,
+                    institute_id=institute_id,
                 ))
-
-        if not safe_commit():
-            flash('Failed to save scores.', 'error')
-            return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
-
-        # WhatsApp results go out after the page returns, so a big class no
-        # longer makes the teacher wait or hits the 45 s limit (audit point 9).
-        result_messages = []
-        for student, marks in scored_students:
             if student.parent_phone:
-                pct = round(marks / exam.total_marks * 100, 1) if exam.total_marks else 0
                 result_messages.append({
                     "to_number": student.parent_phone,
                     "student_name": student.name,
-                    "marks": marks,
-                    "pct": pct,
+                    "marks": f"{marks:g}",
+                    "pct": f"{marks / exam.total_marks * 100:.1f}".removesuffix('.0'),
                 })
-        sent_later = False
-        if result_messages:
+
+        class_page = url_for('teacher.view_course', course_id=batch.course_class_id)
+        exam_name, exam_total = exam.name, exam.total_marks
+        if not safe_commit():
+            return redirect(class_page)
+
+        parts = [f'Marks saved for {saved} student{"" if saved == 1 else "s"}.'] if saved else []
+        if removed:
+            parts.append(f'Marks removed for {removed} student{"" if removed == 1 else "s"}.')
+        if request.form.get('notify_parents') == '1' and saved:
+            # Sent after the page returns, so a big class doesn't make the
+            # teacher wait or hit the 45 s limit (audit point 9).
+            reach = whatsapp_reach(current_user, [m["to_number"] for m in result_messages])
             from app.services.background import run_in_background
-            sent_later = run_in_background(
-                _send_exam_results, exam.name, exam.total_marks, result_messages
-            )
+            if result_messages:
+                run_in_background(
+                    _send_exam_results, current_user.id, exam_name, exam_total, result_messages
+                )
+            if reach:
+                parts.append(f'Sending the marks to {reach} parent{"" if reach == 1 else "s"} on WhatsApp.')
+            elif not result_messages:
+                parts.append('No parent phone numbers are saved, so no messages were sent.')
+            else:
+                parts.append('No WhatsApp messages were sent: WhatsApp is not set up or your plan has none left.')
 
         try:
             from utils.badge_logic import check_exam_badges
@@ -140,11 +184,17 @@ def grade_exam(batch_id, exam_id):
             current_app.logger.error(f"Exam badge check failed: {e}")
 
         check_teacher_onboarding(current_user)
-        if sent_later:
-            flash('Scores saved. WhatsApp updates are being sent to parents.', 'success')
-        else:
-            flash('Scores saved and WhatsApp updates sent.', 'success')
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
+        if parts:
+            flash(' '.join(parts), 'success')
+        elif not wrong:
+            flash('No marks were typed in, so nothing was saved.', 'info')
+        if wrong:
+            flash(
+                f'Not saved: {", ".join(wrong)}. Marks must be a number from 0 to {exam_total}.',
+                'error',
+            )
+            return redirect(url_for('teacher_content.grade_exam', batch_id=batch_id, exam_id=exam_id))
+        return redirect(class_page)
 
     score_rows = Score.query.filter_by(exam_id=exam_id).all()
     existing_scores = {s.student_id: s.marks_obtained for s in score_rows}
@@ -164,14 +214,12 @@ def grade_exam(batch_id, exam_id):
 @login_required
 @_require_ai_credits
 def draft_batch_analysis(batch_id, exam_id):
-    batch = Batch.query.get_or_404(batch_id)
-    course = CourseClass.query.get_or_404(batch.course_class_id)
-    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
-        abort(403)
+    batch = _batch_or_403(batch_id)
 
-    exam = Exam.query.get_or_404(exam_id)
+    exam = _exam_or_404(batch, exam_id)
     from services.ai_service import call_gemini
 
+    drafted = 0
     for student in batch.students:
         score_row = Score.query.filter_by(exam_id=exam_id, student_id=student.id).first()
         if not score_row:
@@ -195,9 +243,12 @@ def draft_batch_analysis(batch_id, exam_id):
             continue
         if msg:
             score_row.drafted_message = msg
+            drafted += 1
 
-    if not safe_commit('AI messages drafted. Review and send below.'):
-        pass  # safe_commit flashes error
+    if not drafted:
+        flash('The AI could not write any messages just now. Save some marks first, or try again later.', 'error')
+    elif safe_commit():
+        flash(f'{drafted} message{"" if drafted == 1 else "s"} written. Read them below before you send.', 'success')
     return redirect(url_for('teacher_content.grade_exam', batch_id=batch_id, exam_id=exam_id))
 
 
@@ -205,7 +256,9 @@ def draft_batch_analysis(batch_id, exam_id):
 @login_required
 def class_radar_data(class_id):
     course = CourseClass.query.get_or_404(class_id)
-    if current_user.role != 'teacher' or str(course.user_id) != str(current_user.id):
+    if current_user.role != 'teacher' or not DataScopingService.has_resource_access(
+        current_user, CourseClass, course.id
+    ):
         return jsonify({"error": "Unauthorized"}), 403
 
     labels = []
@@ -214,7 +267,7 @@ def class_radar_data(class_id):
         exams = Exam.query.filter_by(batch_id=batch.id).order_by(Exam.date).all()
         for exam in exams:
             scored = [s for s in exam.scores if s.marks_obtained is not None]
-            if not scored:
+            if not scored or not exam.total_marks:
                 continue
             avg_pct = round(
                 sum(s.marks_obtained / exam.total_marks * 100 for s in scored) / len(scored), 1

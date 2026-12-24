@@ -1,12 +1,10 @@
 """
-Student roster management routes.
+Student roster management routes. Every student id here is a StudentProfile id.
 
 Covers: student_records, add_student, add_student_to_batch, bulk_onboard,
         approve_request, reject_request, delete_student_from_roster,
         assign_roster_student, link_student_by_code, export_students_csv.
 """
-import secrets
-
 from flask import request, redirect, url_for, flash, jsonify, abort, current_app
 from flask_login import login_required, current_user
 
@@ -15,18 +13,94 @@ from app import (
     StudentRoster, User, db,
 )
 from app.services import DataScopingService
-from app.helpers import queue_analytics_event, safe_commit
+from app.helpers import _generate_family_code, is_safe_url, queue_analytics_event, safe_commit
+from app.utils import current_fee_month
 from services.enrollment_service import (
+    FeesNeedConfirm,
+    add_open_homework,
     approve_enrollment,
     bulk_enroll_from_csv,
     enroll_student_to_batch,
     enroll_student_to_course,
+    ensure_profiles,
     link_student_by_code as svc_link_student_by_code,
     reject_enrollment,
     remove_student,
 )
 from . import bp
 from app.helpers import public_base_url  # noqa: E402
+
+
+# How this month's fee is shown on the Students page and in the CSV.
+FEE_LABELS = {
+    'confirmed': 'Paid',
+    'claimed_paid': 'Says paid',
+    'unpaid': 'Not paid',
+    None: 'No fee yet',
+}
+
+
+def _student_rows(teacher):
+    """(classes, one row per student) for the Students page and the CSV."""
+    from sqlalchemy.orm import selectinload
+    from app import FeeLedger
+
+    courses = (
+        DataScopingService.scope_courses(teacher)
+        .options(selectinload(CourseClass.batches).selectinload(Batch.students))
+        .order_by(CourseClass.grade_level, CourseClass.subject)
+        .all()
+    )
+    ensure_profiles(courses)
+
+    found = [(c, b, sp) for c in courses for b in c.batches for sp in b.students]
+    StudentProfile.preload_scores([sp for _, _, sp in found])
+
+    # This month's fees in one query. Old rows have no profile id: those match
+    # on the child's own accounts, inside the same class (see
+    # FeeLedger.belongs_to_profile, which does this for a single child).
+    by_profile, by_user = {}, {}
+    if courses:
+        fees = FeeLedger.query.filter(
+            FeeLedger.class_id.in_([c.id for c in courses]),
+            FeeLedger.month_year == current_fee_month(),
+        )
+        for fee in fees:
+            if fee.student_profile_id:
+                by_profile.setdefault(fee.student_profile_id, []).append(fee.status or 'unpaid')
+            elif fee.student_id:
+                by_user.setdefault((fee.class_id, fee.student_id), []).append(fee.status or 'unpaid')
+
+    rows = []
+    for course, batch, sp in found:
+        statuses = by_profile.get(sp.id) or [
+            status for user_id in {sp.student_user_id, sp.parent_id} if user_id
+            for status in by_user.get((course.id, user_id), [])
+        ]
+        # Two fees this month count as paid only when both are.
+        fee = next((st for st in ('unpaid', 'claimed_paid', 'confirmed') if st in statuses), None)
+        rows.append({
+            'id': sp.id,
+            'name': sp.name,
+            'class_id': course.id,
+            'class_name': f'Class {course.grade_level} {course.subject}',
+            'grade_level': course.grade_level,
+            'subject': course.subject,
+            'batch_id': batch.id,
+            'batch_name': batch.name,
+            'parent_phone': sp.parent_phone or '',
+            'family_code': sp.family_access_code,
+            'fee_status': fee,
+            'fee_label': FEE_LABELS[fee],
+            'average_pct': round(sp.average_percentage) if sp.test_records else None,
+        })
+    rows.sort(key=lambda r: (r['name'].casefold(), r['id']))
+    return courses, rows
+
+
+def _back(default):
+    """Back to the page the form was on."""
+    return redirect(request.referrer if is_safe_url(request.referrer) else default)
 
 
 @bp.route('/student-records', methods=['GET', 'POST'])
@@ -78,7 +152,7 @@ def student_records():
 
             return jsonify({
                 "success": True,
-                "message": f"Student '{student_name}' enrolled successfully. Family Code: {family_code}",
+                "message": f"{sp.name} added. Family code: {family_code}",
                 "student_id": sp.id,
                 "family_access_code": family_code,
                 "access_token": sp.access_token,
@@ -90,12 +164,8 @@ def student_records():
             current_app.logger.error("Error in student-records POST: %s", e, exc_info=True)
             return jsonify({"error": "Internal Server Error", "message": "An unexpected error occurred while processing the request"}), 500
 
-    courses = DataScopingService.scope_courses(current_user).all()
-    all_students = []
-    for c in courses:
-        all_students.extend(c.students)
-
-    return render_template('student_records.html', courses=courses, all_students=all_students)
+    courses, rows = _student_rows(current_user)
+    return render_template('student_records.html', courses=courses, students=rows)
 
 
 @bp.route('/course/<int:course_id>/add_student', methods=['POST'])
@@ -104,7 +174,7 @@ def add_student(course_id):
     # VULN-01 FIX: explicit role + ownership check prevents IDOR.
     course = CourseClass.query.get_or_404(course_id)
     if current_user.role != 'teacher' or not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
-        return "Unauthorized", 403
+        abort(403)
 
     name = request.form.get('student_name', '').strip()
     roll_number = request.form.get('roll_number', '')
@@ -115,7 +185,7 @@ def add_student(course_id):
             current_user, course, name, roll_number=roll_number, parent_phone=parent_phone
         )
         queue_analytics_event("student_added", {"source": "course"})
-        flash(f'Student "{name}" enrolled successfully! Family Access Code: {family_code}', 'success')
+        flash(f'Student "{name}" added. Family code: {family_code}', 'success')
     except ValueError as exc:
         flash(str(exc), 'error')
     return redirect(url_for('teacher.view_course', course_id=course_id))
@@ -125,10 +195,10 @@ def add_student(course_id):
 @login_required
 def add_student_to_batch(batch_id):
     if current_user.role != 'teacher':
-        return "Unauthorized", 403
+        abort(403)
     batch = Batch.query.get_or_404(batch_id)
     if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
-        return "Unauthorized", 403
+        abort(403)
 
     name = request.form.get('student_name', '').strip()
     age_raw = request.form.get('age', '').strip()
@@ -140,7 +210,7 @@ def add_student_to_batch(batch_id):
             current_user, batch, name, age=age, parent_phone=parent_phone or None
         )
         queue_analytics_event("student_added", {"source": "batch"})
-        flash(f'Student "{name}" added successfully! Family Access Code: {family_code}', 'success')
+        flash(f'Student "{name}" added. Family code: {family_code}', 'success')
     except ValueError as exc:
         flash(str(exc), 'error')
     return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
@@ -150,10 +220,10 @@ def add_student_to_batch(batch_id):
 @login_required
 def bulk_onboard(batch_id):
     if current_user.role != 'teacher':
-        return "Unauthorized", 403
+        abort(403)
     batch = Batch.query.get_or_404(batch_id)
     if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
-        return "Unauthorized", 403
+        abort(403)
 
     if current_user.plan_type not in ['center', 'enterprise']:
         flash('Bulk CSV Student Onboarding is a premium feature exclusive to Center and Enterprise plans.', 'error')
@@ -186,7 +256,7 @@ def bulk_onboard(batch_id):
 @login_required
 def approve_request(enrollment_id):
     if current_user.role != 'teacher':
-        return "Unauthorized", 403
+        abort(403)
 
     ok, msg = approve_enrollment(current_user, enrollment_id)
     if not ok:
@@ -200,7 +270,7 @@ def approve_request(enrollment_id):
 @login_required
 def reject_request(enrollment_id):
     if current_user.role != 'teacher':
-        return "Unauthorized", 403
+        abort(403)
 
     ok, msg = reject_enrollment(current_user, enrollment_id)
     if not ok:
@@ -220,93 +290,82 @@ def delete_student_from_roster(student_id):
         return redirect(url_for('dashboard'))
 
     is_json = request.is_json or request.headers.get('Accept') == 'application/json' or request.method == 'DELETE'
-    ok, msg = remove_student(current_user, student_id)
+    data = request.get_json(silent=True) if request.is_json else None
+    confirm = (data or {}).get('confirm_fees') if isinstance(data, dict) else None
+    confirm = str(confirm or request.values.get('confirm_fees') or '') in ('1', 'true', 'True')
+    here = url_for('teacher.student_records')
 
-    if ok:
+    try:
+        ok, msg = remove_student(current_user, student_id, confirm_fees=confirm)
+    except FeesNeedConfirm as need:
         if is_json:
-            return jsonify({'success': True, 'message': msg}), 200
-        flash(msg, 'success')
-        return redirect(url_for('dashboard'))
-    else:
-        status = 404 if "not found" in msg.lower() else (403 if "denied" in msg.lower() else 500)
-        if is_json:
-            return jsonify({'success': False, 'message': msg}), status
-        flash(msg, 'error')
-        return redirect(url_for('dashboard'))
+            return jsonify({
+                'success': False, 'needs_confirm': True, 'message': str(need),
+                'fee_count': need.count, 'fee_amount': need.amount,
+            }), 409
+        flash(f'{need} If you are sure, remove them on the Students page.', 'error')
+        return _back(here)
 
-
-@bp.route('/teacher/student/<int:student_id>/toggle_fee', methods=['POST'])
-@login_required
-def toggle_fee(student_id):
-    if current_user.role != 'teacher':
-        if request.is_json:
-            return jsonify({'success': False, 'message': 'Permission denied.'}), 403
-        flash('Permission denied.', 'error')
-        return redirect(url_for('teacher.teacher_dashboard'))
-
-    from app.models.student import Student
-    student = Student.query.get_or_404(student_id)
-    if not DataScopingService.has_resource_access(current_user, CourseClass, student.course_id):
-        abort(403)
-
-    student.fee_status = not bool(student.fee_status)
-    if not safe_commit():
-        flash("Failed to update fee status.", "error")
-    else:
-        status_label = "Paid" if student.fee_status else "Pending"
-        flash(f"Updated fee status for {student.name} to {status_label}.", "success")
-
-    return redirect(request.referrer or url_for('teacher.student_records'))
+    if is_json:
+        status = 200 if ok else 404 if "not found" in msg.lower() else 403 if "denied" in msg.lower() else 500
+        return jsonify({'success': ok, 'message': msg}), status
+    flash(msg, 'success' if ok else 'error')
+    return _back(here)
 
 
 @bp.route('/api/teacher/assign_roster_student', methods=['POST'])
 @login_required
 def assign_roster_student():
     if current_user.role != 'teacher':
-        return "Unauthorized", 403
-    roster_id = request.form.get('roster_id')
-    batch_id = request.form.get('batch_id')
+        abort(403)
+    roster_id = request.form.get('roster_id', type=int)
+    batch_id = request.form.get('batch_id', type=int)
     status = request.form.get('status', 'Active')
 
     if not roster_id:
         return jsonify({"error": "Bad Request", "details": "Missing roster_id in payload"}), 400
 
     entry = StudentRoster.query.get_or_404(roster_id)
-
-    same_inst = False
-    if str(entry.teacher_id) != str(current_user.id):
+    if entry.teacher_id != current_user.id:
         from app.models import InstituteTeacher
-        if current_user.primary_institute_id:
-            other_teacher_membership = InstituteTeacher.query.filter_by(
-                institute_id=current_user.primary_institute_id,
-                user_id=entry.teacher_id,
-                is_active=True
-            ).first()
-            if other_teacher_membership:
-                same_inst = True
-        if not same_inst:
-            return "Unauthorized", 403
+        same_institute = current_user.primary_institute_id and InstituteTeacher.query.filter_by(
+            institute_id=current_user.primary_institute_id,
+            user_id=entry.teacher_id,
+            is_active=True,
+        ).first()
+        if not same_institute:
+            abort(403)
 
-    profile = StudentProfile.query.filter_by(parent_id=entry.student_id, batch_id=batch_id).first()
-    if not profile and batch_id:
-        batch = db.session.get(Batch, batch_id)
-        if batch:
-            import string
-            code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
+    if batch_id:
+        batch = Batch.query.get_or_404(batch_id)
+        if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+            abort(403)
+        profile = StudentProfile.query.filter(
+            StudentProfile.batch_id == batch.id,
+            db.or_(StudentProfile.parent_id == entry.student_id,
+                   StudentProfile.student_user_id == entry.student_id),
+        ).first()
+        if not profile:
+            from app.plan_limits import can_add_student
+            allowed, reason = can_add_student(current_user)
+            if not allowed:
+                flash(reason, 'error')
+                return redirect(url_for('dashboard'))
             student_user = db.session.get(User, entry.student_id)
             profile = StudentProfile(
                 name=student_user.display_name or student_user.username.split('@')[0],
-                batch_id=batch_id,
+                batch_id=batch.id,
                 parent_id=entry.student_id,
-                family_access_code=code,
+                family_access_code=_generate_family_code(),
                 account_status='active',
-                institute_id=current_user.primary_institute_id
+                institute_id=batch.institute_id or current_user.primary_institute_id,
             )
             db.session.add(profile)
+            db.session.flush()
+            add_open_homework(profile)
 
-    entry.status = status
-    if not safe_commit('Student roster entry updated successfully!'):
-        return redirect(url_for('dashboard'))
+    entry.status = status[:50]
+    safe_commit('Student added to the batch.' if batch_id else 'Student updated.')
     return redirect(url_for('dashboard'))
 
 
@@ -314,10 +373,10 @@ def assign_roster_student():
 @login_required
 def link_student_by_code(batch_id):
     if current_user.role != 'teacher':
-        return "Unauthorized", 403
+        abort(403)
     batch = Batch.query.get_or_404(batch_id)
     if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
-        return "Unauthorized", 403
+        abort(403)
 
     student_code = request.form.get('student_code', '').strip().upper()
     ok, msg = svc_link_student_by_code(current_user, batch, student_code)
@@ -328,7 +387,7 @@ def link_student_by_code(batch_id):
 @bp.route('/export/students.csv')
 @login_required
 def export_students_csv():
-    """Download all students across all classes as CSV. Gated to Pro plan+."""
+    """Download the Students page as a CSV file. Pro plan and above."""
     import csv
     import io
     from flask import Response
@@ -342,34 +401,31 @@ def export_students_csv():
     # Starter has max_courses == 1; Pro and above have 3 or None.
     if cfg['max_courses'] == 1:
         flash(
-            f'CSV export is available on the Pro Tutor plan and above. '
-            f'You are currently on the {plan_name} plan.', 'error'
+            f'Downloading the student list needs the Pro Tutor plan or above. '
+            f'You are on the {plan_name} plan.', 'error'
         )
-        return redirect(url_for('teacher.teacher_dashboard'))
+        return redirect(url_for('teacher.student_records'))
 
-    courses = DataScopingService.scope_courses(current_user).all()
+    courses, rows = _student_rows(current_user)
 
     output = io.StringIO()
 
     # SEC-L7: stop spreadsheet apps running cells that start like formulas.
     def _cell(value):
         text = '' if value is None else str(value)
-        return "'" + text if text[:1] in ('=', '+', '-', '@', '\t', '\r') else text
+        return "'" + text if text.lstrip()[:1] in ('=', '+', '-', '@') or text[:1] in ('\t', '\r') else text
 
     writer = csv.writer(output)
-    writer.writerow(['Student Name', 'Roll Number', 'Parent Phone', 'Class Name', 'Grade', 'Subject'])
-
-    for course in courses:
-        class_label = f"Grade {course.grade_level} – {course.subject}"
-        for student in course.students:
-            writer.writerow([
-                _cell(student.name),
-                _cell(student.roll_number or ''),
-                _cell(student.parent_phone or ''),
-                _cell(class_label),
-                course.grade_level,
-                _cell(course.subject),
-            ])
+    writer.writerow([
+        'Student Name', 'Class', 'Batch', 'Parent Phone',
+        f'Fee ({current_fee_month()})', 'Average Marks (%)',
+    ])
+    for row in rows:
+        writer.writerow([
+            _cell(row['name']), _cell(row['class_name']), _cell(row['batch_name']),
+            _cell(row['parent_phone']), row['fee_label'],
+            '' if row['average_pct'] is None else row['average_pct'],
+        ])
 
     output.seek(0)
 
@@ -380,7 +436,7 @@ def export_students_csv():
         ip_addr = request.headers.get("CF-Connecting-IP") or request.headers.get("X-Forwarded-For", request.remote_addr)
         if ip_addr and "," in ip_addr:
             ip_addr = ip_addr.split(",")[0].strip()
-        total_students = sum(len(c.students) for c in courses)
+        total_students = len(rows)
         log_entry = AuditLog(
             user_id=current_user.id,
             action="EXPORT_STUDENTS_CSV",

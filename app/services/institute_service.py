@@ -161,13 +161,29 @@ class InstituteService:
 
     @staticmethod
     def invite_teacher(institute_id: int, email: str, role: str = "instructor", inviter_id: int | None = None) -> InstituteInvitation:
-        """Create a token-based invitation for a teacher to join the institute."""
-        token = secrets.token_urlsafe(32)
+        """Create a token-based invitation for a teacher to join the institute.
+
+        Inviting the same address again renews the waiting invitation (same
+        link, seven more days) instead of adding a second one."""
+        email = email.strip().lower()
         expires_at = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=7)
+
+        waiting = InstituteInvitation.query.filter(
+            InstituteInvitation.institute_id == institute_id,
+            db.func.lower(InstituteInvitation.email) == email,
+        ).order_by(InstituteInvitation.id).all()
+        if waiting:
+            inv = waiting[0]
+            inv.expires_at, inv.role = expires_at, role
+            for extra in waiting[1:]:
+                db.session.delete(extra)
+            db.session.commit()
+            return inv
+        token = secrets.token_urlsafe(32)
 
         inv = InstituteInvitation(
             institute_id=institute_id,
-            email=email.strip().lower(),
+            email=email,
             token=token,
             role=role,
             expires_at=expires_at,
