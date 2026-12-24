@@ -176,8 +176,12 @@ class Config:
     )
     MAIL_USERNAME: str | None = os.environ.get("MAIL_USERNAME")
     MAIL_PASSWORD: str | None = os.environ.get("MAIL_PASSWORD")
-    MAIL_DEFAULT_SENDER: str = os.environ.get(
-        "MAIL_USERNAME", "support@thetutortrack.com"
+    # The sender must be its own setting: with an SMTP service like Resend the
+    # login name ("resend") is not an email address.
+    MAIL_DEFAULT_SENDER: str = (
+        os.environ.get("MAIL_DEFAULT_SENDER")
+        or os.environ.get("MAIL_USERNAME")
+        or "support@thetutortrack.com"
     )
 
     # --- Rate Limiter ---
