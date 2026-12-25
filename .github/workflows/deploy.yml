@@ -44,7 +44,7 @@ jobs:
     steps:
       - name: Pick the tested commit
         id: pick
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           INPUT_COMMIT: ${{ github.event.inputs.commit }}
         with:
