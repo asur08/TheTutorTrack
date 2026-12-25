@@ -10,6 +10,7 @@ import json
 import uuid
 from werkzeug.security import generate_password_hash
 
+from app.utils import ist_today
 from app import (
     User, CourseClass, Batch, StudentProfile, ClassSession,
     Attendance, Exam, Score, FeeLedger, _generate_family_code
@@ -273,6 +274,7 @@ def test_gupshup_webhook_fees_query(client, monkeypatch, db):
     """Parent sending '3' or 'FEES' receives pending balance and UPI pay link."""
     monkeypatch.setenv("GUPSHUP_WEBHOOK_SECRET", TEST_SECRET)
     teacher = _make_teacher(db, "fees_teacher@test.com")
+    teacher.upi_id = "teacher@upi"
     course = CourseClass(grade_level=9, subject="Biology", user_id=teacher.id)
     db.session.add(course)
     db.session.flush()
@@ -291,9 +293,9 @@ def test_gupshup_webhook_fees_query(client, monkeypatch, db):
 
     # Create unpaid fee
     fee = FeeLedger(
-        student_id=student.id,
+        student_profile_id=student.id,
         class_id=course.id,
-        amount_due=150000,  # 1500.00 INR
+        amount_due=1500,  # amounts are stored in rupees
         month_year="November 2026",
         status="unpaid",
     )
@@ -312,7 +314,7 @@ def test_gupshup_webhook_fees_query(client, monkeypatch, db):
     assert resp.status_code == 200
     assert len(captured_replies) == 1
     _, text = captured_replies[0]
-    assert "₹1500.00" in text
+    assert "₹1,500" in text
     assert "November 2026" in text
     assert "upi://pay?" in text
     assert "portal/p/tok_dia_001" in text
@@ -384,7 +386,7 @@ def test_attendance_dispatches_whatsapp_absent_alert(client, monkeypatch, db):
         db, batch_id=batch.id, name="Ishaan Absent", parent_phone="+919800000002"
     )
 
-    session = ClassSession(batch_id=batch.id, date=datetime.date(2026, 11, 16), label="Trig")
+    session = ClassSession(batch_id=batch.id, date=ist_today(), label="Trig")
     db.session.add(session)
     db.session.commit()
 
@@ -443,7 +445,7 @@ def test_exam_dispatches_whatsapp_result(client, monkeypatch, db):
     _login_as(client, teacher)
     resp = client.post(
         f"/batch/{batch.id}/grade/{exam.id}",
-        data={f"marks_{student.id}": "45"},
+        data={f"marks_{student.id}": "45", "notify_parents": "1"},
         follow_redirects=True,
     )
     assert resp.status_code == 200
@@ -451,9 +453,9 @@ def test_exam_dispatches_whatsapp_result(client, monkeypatch, db):
     to_num, s_name, marks, total, pct = dispatched_scores[0]
     assert to_num == "+919800000003"
     assert s_name == "Maya Patel"
-    assert marks == "45.0"
+    assert marks == "45"
     assert total == "50"
-    assert pct == "90.0"
+    assert pct == "90"
 
 
 def test_teacher_reply_dispatches_whatsapp(client, monkeypatch, db):
@@ -636,7 +638,8 @@ def test_conversational_components_slash_commands(client, monkeypatch, db):
         "payload": {"source": "919988776655", "payload": {"text": "/fees"}},
     })
     assert resp.status_code == 200
-    assert any("Fee Status" in t[1] or "fully paid" in t[1] for t in captured_replies)
+    # No fee was ever asked, so it must not claim "fully paid".
+    assert any("No fees have been asked" in t[1] for t in captured_replies)
 
     # 4. /report
     captured_replies.clear()
@@ -706,7 +709,8 @@ def test_conversational_components_ice_breakers(client, monkeypatch, db):
         "payload": {"source": "919123456780", "payload": {"text": "Check Fee Dues"}},
     })
     assert resp.status_code == 200
-    assert any("Fee Status" in t[1] or "fully paid" in t[1] for t in captured_replies)
+    # No fee was ever asked, so it must not claim "fully paid".
+    assert any("No fees have been asked" in t[1] for t in captured_replies)
 
     # Ice Breaker 4: "Academic Progress & Menu"
     captured_replies.clear()

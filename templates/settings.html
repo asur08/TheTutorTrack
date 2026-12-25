@@ -1,179 +1,56 @@
 {% extends "base.html" %}
 
-{% block title %}Settings - TutorTrack AI{% endblock %}
-
-{% block page_title %}Account Settings{% endblock %}
+{% block title %}Settings — TutorTrack{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl space-y-6">
+<div class="max-w-2xl space-y-4">
+  <h1>Settings</h1>
 
-
+  <section class="tt-card" aria-labelledby="profile-heading">
+    <h2 id="profile-heading">Your profile</h2>
+    <p class="mt-1 text-base! text-zinc-700 break-words">{{ current_user.display_name or current_user.username }}{% if current_user.display_name %}<br><span class="text-zinc-600">{{ current_user.username }}</span>{% endif %}</p>
+    <button type="button" data-open-modal="editProfileModal" class="tt-btn tt-btn-plain w-full sm:w-auto mt-3">{{ 'Change name, photo or UPI ID' if current_user.role == 'teacher' else 'Change name or photo' }}</button>
+  </section>
 
   {% if current_user.role == 'teacher' %}
-  <!-- Subscription & Trial Section -->
-  <div class="bg-white border border-outline-variant rounded-xl p-6 stripe-shadow">
-    <div class="flex items-center justify-between mb-6">
-      <h2 class="text-h2 text-on-background">Subscription & Trial</h2>
-      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cta-light text-primary-dark text-xs font-bold border border-cta-light">
-        <span class="w-1.5 h-1.5 rounded-full bg-cta"></span>
-        30-Day Free Trial
-      </span>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-6">
-      <div class="space-y-4">
-        <div>
-          <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-1">Trial Started</p>
-          <p class="text-body-md font-medium text-on-background">{{ current_user.trial_started_at.strftime('%B %d, %Y') if current_user.trial_started_at else '—' }}</p>
-        </div>
-        <div>
-          <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-2">Progress</p>
-          <div class="h-1.5 bg-zinc-100 rounded-full overflow-hidden">
-            <div class="h-full bg-cta transition-all duration-1000 js-progress-bar" data-pct="{{ ((30 - current_user.trial_days_left) / 30 * 100) | round | int }}"></div>
-          </div>
-        </div>
-      </div>
-      
-      <div class="flex flex-col justify-center items-center md:items-end text-center md:text-right">
-        <p class="text-label-sm text-on-surface-variant tracking-widest uppercase mb-1">Remaining</p>
-        <div class="flex items-baseline gap-2">
-          <span class="text-display-sm text-primary">{{ current_user.trial_days_left }}</span>
-          <span class="text-h3 text-primary/60 font-medium">Days</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="border-t border-outline-variant pt-5">
-      <a href="{{ url_for('auth.billing') }}" class="inline-flex items-center gap-2 text-primary hover:text-primary-dark font-bold text-sm transition-colors group">
-        View full billing breakdown
-        <span class="material-symbols-outlined transition-transform group-hover:translate-x-1">arrow_forward</span>
-      </a>
-    </div>
-  </div>
-  {% endif %}
-
-  <!-- Academy Branding Section -->
-  {% if current_user.role == 'teacher' %}
-  <div class="bg-white border border-outline-variant rounded-xl p-6 stripe-shadow relative overflow-hidden">
-    {% if current_user.plan_type not in ['center', 'enterprise'] %}
-    <!-- Premium Upgrade Overlay -->
-    <div class="absolute inset-0 bg-white/80 backdrop-blur-[2px] z-10 flex flex-col items-center justify-center text-center p-6">
-      <span class="material-symbols-outlined text-primary text-4xl mb-3">workspace_premium</span>
-      <h3 class="text-lg font-bold text-zinc-900 mb-1">Unlock Academy Branding</h3>
-      <p class="text-xs text-zinc-500 max-w-sm mb-4 leading-relaxed">
-        Customize progress reports, automated emails, and the parent dashboard with your own Coaching Academy logo to build your professional brand.
-      </p>
-      <a href="{{ url_for('auth.billing') }}" class="h-10 px-5 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-lg transition-all flex items-center justify-center shadow-lg hover:shadow-primary/20 active:scale-95">
-        Upgrade to Center Plan
-      </a>
-    </div>
+  <section class="tt-card" aria-labelledby="plan-heading">
+    <h2 id="plan-heading">Your plan</h2>
+    {% if current_user.is_trial_active %}
+    <p class="mt-1 text-base! text-zinc-700">Free trial, <strong>{{ current_user.trial_days_left }} day{{ '' if current_user.trial_days_left == 1 else 's' }} left</strong>{% if current_user.trial_started_at %} (started {{ ist_text(current_user.trial_started_at, '%d %b %Y') }}){% endif %}</p>
+    <div class="h-2 mt-2 rounded-full bg-zinc-200 overflow-hidden"><div class="h-full bg-forest js-progress-bar" data-pct="{{ ((30 - current_user.trial_days_left) / 30 * 100) | round | int }}"></div></div>
     {% endif %}
+    <a href="{{ url_for('auth.billing') }}" class="tt-btn tt-btn-plain w-full sm:w-auto mt-3">See plan and payments</a>
+  </section>
 
-    <div class="flex items-center gap-3 mb-5">
-      <div class="w-9 h-9 rounded-lg bg-cta-light flex items-center justify-center flex-shrink-0">
-        <span class="material-symbols-outlined text-primary" style="font-size:18px;">branding_watermark</span>
-      </div>
-      <div>
-        <h2 class="text-base font-bold text-gray-900">Academy Branding</h2>
-        <p class="text-xs text-gray-400 mt-0.5">Personalize reports, emails, and portals with your academy's logo.</p>
-      </div>
-    </div>
-
-    <div class="space-y-4">
-      {% if current_user.app_metadata.get('logo_url') %}
-      <div class="flex items-center gap-4 p-4 bg-zinc-50 rounded-xl border border-zinc-100">
-        <div class="h-16 w-16 bg-white border border-zinc-200 rounded-lg flex items-center justify-center p-1 flex-shrink-0">
-          <img src="{{ current_user.app_metadata.get('logo_url') }}" alt="Academy Logo" class="max-h-full max-w-full object-contain" />
-        </div>
-        <div>
-          <p class="text-sm font-bold text-zinc-800">Active Academy Logo</p>
-          <p class="text-xs text-zinc-400">Successfully configured for all progress reports & portals.</p>
-        </div>
-      </div>
-      {% endif %}
-
-      <form action="{{ url_for('pages.upload_logo') }}" method="POST" enctype="multipart/form-data" class="space-y-3">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div>
-          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Upload New Logo</label>
-          <div class="flex items-center justify-center w-full">
-            <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-zinc-200 rounded-xl cursor-pointer bg-zinc-50 hover:bg-zinc-100/50 hover:border-primary transition-all">
-              <div class="flex flex-col items-center justify-center pt-5 pb-6">
-                <span class="material-symbols-outlined text-zinc-400 mb-2" style="font-size: 28px;">upload_file</span>
-                <p class="mb-1 text-xs text-zinc-500 font-semibold">Click to upload logo</p>
-                <p class="text-[10px] text-zinc-400">PNG, JPG, SVG or WEBP (Max 2MB)</p>
-              </div>
-              <input type="file" name="logo" id="logo-file-input" required accept="image/*" class="hidden" />
-            </label>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
+  <section class="tt-card" aria-labelledby="logo-heading">
+    <h2 id="logo-heading">Your centre's logo</h2>
+    {% if current_user.plan_type in ['center', 'enterprise'] %}
+    <p class="mt-1 text-zinc-700">Shown on progress reports, emails and the parents' page.</p>
+    {% if current_user.app_metadata.get('logo_url') %}
+    <img src="{{ current_user.app_metadata.get('logo_url') }}" alt="Your logo now" class="mt-3 h-16 max-w-full object-contain">
+    {% endif %}
+    <form action="{{ url_for('pages.upload_logo') }}" method="POST" enctype="multipart/form-data" class="mt-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="logo-file-input" class="tt-label">Choose a picture (PNG, JPG or WEBP)</label>
+      <input type="file" name="logo" id="logo-file-input" required accept="image/png,image/jpeg,image/webp" class="tt-field text-sm!">
+      <button type="submit" class="tt-btn tt-btn-forest w-full sm:w-auto mt-3">Save logo</button>
+    </form>
+    {% else %}
+    <p class="mt-1 text-zinc-700">On the Coaching Center plan, your own logo is shown on progress reports, emails and the parents' page.</p>
+    <a href="{{ url_for('auth.app_pricing') }}" class="tt-btn tt-btn-plain w-full sm:w-auto mt-3">See plans</a>
+    {% endif %}
+  </section>
   {% endif %}
 
-  <!-- Danger Zone -->
   {% if not current_user.is_superadmin %}
-  <div class="border border-red-200 rounded-xl p-6 bg-red-50">
-    <h2 class="text-h3 text-red-700 mb-2">Danger Zone</h2>
-    <p class="text-body-sm text-red-600 mb-5 leading-relaxed">
-      Deleting your account is permanent. All your classes, students, and data will become inaccessible. This action cannot be undone.
-    </p>
-    <button type="button" id="btn-delete-modal"
-      class="px-5 py-2.5 bg-red-600 text-white text-label-md rounded-lg hover:bg-red-700 active:scale-95 transition-all">
-      Delete My Account
-    </button>
-  </div>
+  <section class="tt-card" aria-labelledby="delete-heading">
+    <h2 id="delete-heading">Delete your account</h2>
+    <p class="mt-1 text-zinc-700">{{ 'Your classes, students and records are removed for good.' if current_user.role == 'teacher' else 'Your account and its data are removed for good.' }}</p>
+    <form action="{{ url_for('pages.delete_my_account') }}" method="POST" class="mt-3" data-confirm="Delete your account?" data-confirm-text="Everything in it is removed. This cannot be undone." data-confirm-ok="Delete my account">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" id="btn-delete-modal" class="tt-btn tt-btn-danger w-full sm:w-auto">Delete my account</button>
+    </form>
+  </section>
   {% endif %}
-
 </div>
-{% endblock %}
-
-{% block after_main %}
-<!-- Delete Confirmation Modal -->
-<div id="deleteModal" style="display:none"
-  class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-  <div class="bg-white rounded-2xl p-8 max-w-sm w-11/12 text-center stripe-shadow">
-    <h3 class="text-h3 text-red-700 mb-3">Delete Your Account?</h3>
-    <p class="text-body-sm text-on-surface-variant mb-8 leading-relaxed">
-      Are you sure? This action cannot be undone. All your data, classes, and student records will be permanently removed.
-    </p>
-    <div class="flex gap-3 justify-center">
-      <button type="button" id="btn-hide-delete-modal"
-        class="px-5 py-2.5 bg-surface-container text-on-background text-label-md rounded-lg hover:bg-surface-container-high transition-colors">
-        Cancel
-      </button>
-      <form action="{{ url_for('pages.delete_my_account') }}" method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit"
-          class="px-5 py-2.5 bg-red-600 text-white text-label-md rounded-lg hover:bg-red-700 transition-colors">
-          Yes, Delete My Account
-        </button>
-      </form>
-    </div>
-  </div>
-</div>
-{% endblock %}
-
-{% block extra_scripts %}
-<script nonce="{{ csp_nonce() }}">
-  function showDeleteModal() {
-    document.getElementById('deleteModal').style.display = 'flex';
-  }
-  function hideDeleteModal() {
-    document.getElementById('deleteModal').style.display = 'none';
-  }
-  document.getElementById('deleteModal').addEventListener('click', function(e) {
-    if (e.target === this) hideDeleteModal();
-  });
-
-  // ── Delete modal ─────────────────────────────────────────────────────────
-  var btnDeleteModal = document.getElementById('btn-delete-modal');
-  if (btnDeleteModal) btnDeleteModal.addEventListener('click', showDeleteModal);
-  document.getElementById('btn-hide-delete-modal').addEventListener('click', hideDeleteModal);
-
-  // ── Logo file input auto-submit ───────────────────────────────────────────
-  var logoInput = document.getElementById('logo-file-input');
-  if (logoInput) logoInput.addEventListener('change', function() { this.form.submit(); });
-</script>
 {% endblock %}

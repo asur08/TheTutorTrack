@@ -4,7 +4,6 @@ Teacher class/course management routes.
 Covers: my_classes, create_course, view_course, delete_class,
         teacher_syllabus, add_topic, toggle_topic, delete_topic.
 """
-import datetime
 import secrets
 
 from flask import render_template, request, redirect, url_for, flash, jsonify, abort
@@ -12,11 +11,56 @@ from flask_login import login_required, current_user
 
 from app import (
     Batch, CourseClass, Enrollment, MasterSyllabus,
-    Student, StudentProfile, SyllabusTopic, Topic, db
+    StudentProfile, SyllabusTopic, Topic, db
 )
 from app.services import DataScopingService
 from app.helpers import safe_commit
+from app.utils import ist_now
+from services.enrollment_service import delete_course, fees_block, ensure_profiles, first_batch
 from . import bp
+
+
+def _batch_exams(batches):
+    """Every exam in these batches, newest first, for the class page."""
+    from app import Exam, Score
+    names = {b.id: b.name for b in batches}
+    if not names:
+        return []
+    exams = Exam.query.filter(Exam.batch_id.in_(list(names))).order_by(
+        Exam.date.desc(), Exam.id.desc()
+    ).all()
+    # Marks of children who have since moved to another batch still count
+    # towards the average, never towards "x of y marked".
+    marks = {
+        row.exam_id: row for row in db.session.query(
+            Score.exam_id,
+            db.func.sum(db.case((StudentProfile.batch_id == Exam.batch_id, 1), else_=0)).label('graded'),
+            db.func.avg(Score.marks_obtained).label('mean'),
+        )
+        .join(Exam, Exam.id == Score.exam_id)
+        .join(StudentProfile, StudentProfile.id == Score.student_id)
+        .filter(Exam.batch_id.in_(list(names)))
+        .group_by(Score.exam_id)
+    }
+    sizes = dict(
+        db.session.query(StudentProfile.batch_id, db.func.count(StudentProfile.id))
+        .filter(StudentProfile.batch_id.in_(list(names)))
+        .group_by(StudentProfile.batch_id).all()
+    )
+    return [{
+        'id': e.id,
+        'batch_id': e.batch_id,
+        'batch_name': names[e.batch_id],
+        'name': e.name,
+        'date': e.date,
+        'total_marks': e.total_marks,
+        'graded': int(marks[e.id].graded) if e.id in marks else 0,
+        'student_count': sizes.get(e.batch_id, 0),
+        'average_pct': (
+            round(marks[e.id].mean / e.total_marks * 100, 1)
+            if e.id in marks and e.total_marks else None
+        ),
+    } for e in exams]
 
 
 @bp.route('/classes')
@@ -33,7 +77,6 @@ def my_classes():
         DataScopingService.scope_courses(current_user)
         .options(
             selectinload(CourseClass.topics),
-            selectinload(CourseClass.students),
             selectinload(CourseClass.batches).selectinload(Batch.students),
             selectinload(CourseClass.batches)
             .selectinload(Batch.sessions)
@@ -44,15 +87,17 @@ def my_classes():
         )
         .all()
     )
+    ensure_profiles(courses)
 
-    from collections import defaultdict
-    grouped_classes = defaultdict(list)
-    for c in courses:
-        grouped_classes[c.grade_level].append(c)
-
+    # One card per class and subject. (Class 10 Maths and Class 10 Science used
+    # to share a card, where "Delete" removed only the first of them.)
     unique_classes = []
     course_stats = {}
-    for grade, grade_courses in sorted(grouped_classes.items()):
+    seen_grades = set()
+    for course in sorted(courses, key=lambda c: (c.grade_level, (c.subject or '').lower(), c.id)):
+        grade, grade_courses = course.grade_level, [course]
+        key = str(grade) if grade not in seen_grades else f'{grade}-{course.id}'
+        seen_grades.add(grade)
         all_batches = []
         student_count = 0
         syllabus_pct_sum = 0
@@ -86,7 +131,7 @@ def my_classes():
                 'syllabus_pct': syllabus_pct,
                 'attendance_pct': attendance_pct,
                 'avg_score': avg_score,
-                'student_count': len(c.students),
+                'student_count': sum(len(b.students) for b in c.batches),
                 'batch_count': len(c.batches),
             }
 
@@ -98,6 +143,7 @@ def my_classes():
         primary_course = grade_courses[0]
 
         unique_classes.append({
+            'key': key,
             'grade_level': grade,
             'primary_course_id': primary_course.id,
             'student_count': student_count,
@@ -113,7 +159,7 @@ def my_classes():
 @login_required
 def create_course():
     if current_user.role != 'teacher' or not bool(current_user.is_approved):
-        return "Unauthorized", 403
+        abort(403)
 
     from app.plan_limits import can_create_course
     allowed, reason = can_create_course(current_user)
@@ -134,12 +180,16 @@ def create_course():
     except ValueError:
         return jsonify({"error": "Bad Request", "details": "grade_level must be an integer"}), 400
 
-    # Enforce unique class constraint per teacher
-    existing = DataScopingService.scope_courses(current_user).filter(
-        CourseClass.grade_level == grade_level
+    # The same class and subject twice is a slip. Another subject for the same
+    # class is normal, and so is a colleague teaching the same class.
+    subject = subject.strip()
+    existing = CourseClass.query.filter(
+        CourseClass.user_id == current_user.id,
+        CourseClass.grade_level == grade_level,
+        db.func.lower(CourseClass.subject) == subject.lower(),
     ).first()
     if existing:
-        flash(f"Class {grade_level} already exists.", "warning")
+        flash(f"You already have Class {grade_level} {subject}. Add a batch to it instead.", "warning")
         return redirect(url_for('teacher.my_classes'))
 
     # Generate unique 6-character code
@@ -194,7 +244,6 @@ def view_course(course_id):
         CourseClass.query
         .options(
             subqueryload(CourseClass.batches),
-            subqueryload(CourseClass.students).subqueryload(Student.test_records),
             subqueryload(CourseClass.topics)
         )
         .get_or_404(course_id)
@@ -202,14 +251,19 @@ def view_course(course_id):
 
     if current_user.role == 'teacher':
         if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
-            return "Unauthorized", 403
+            abort(403)
     elif current_user.role == 'student':
         enrollment = Enrollment.query.filter_by(
             student_id=current_user.id, class_id=course.id, status='approved').first()
         if not enrollment:
-            return "Unauthorized. You are not approved for this class.", 403
+            abort(403)
     else:
-        return "Unauthorized", 403
+        abort(403)
+
+    ensure_profiles(course)
+    if not course.batches:  # every class has at least one batch
+        first_batch(course)
+        safe_commit()
 
     class SimpleTopic:
         def __init__(self, id, name, is_completed, is_custom=False):
@@ -221,31 +275,6 @@ def view_course(course_id):
     batch_id = request.args.get('batch_id', type=int)
     active_batch = None
 
-    # Ensure at least one default batch exists for the course
-    if not course.batches:
-        default_batch = Batch(
-            name="Main Batch",
-            course_class_id=course.id,
-            institute_id=course.institute_id or current_user.primary_institute_id,
-        )
-        db.session.add(default_batch)
-        db.session.flush()
-        # Mirror any legacy students to student profiles so they have family access codes
-        for ls in course.students:
-            sp_check = StudentProfile.query.filter_by(name=ls.name, batch_id=default_batch.id).first()
-            if not sp_check:
-                from app.helpers import _generate_family_code
-                db.session.add(StudentProfile(
-                    name=ls.name,
-                    batch_id=default_batch.id,
-                    parent_phone=ls.parent_phone or None,
-                    access_token=secrets.token_urlsafe(24),
-                    family_access_code=_generate_family_code(),
-                    account_status="pending",
-                    institute_id=course.institute_id or current_user.primary_institute_id,
-                ))
-        safe_commit()
-
     rendered_batches = course.batches
 
     if batch_id:
@@ -255,8 +284,6 @@ def view_course(course_id):
         if active_batch.course_class_id != course.id:
             abort(403)
         rendered_batches = [active_batch]
-
-        students = StudentProfile.query.filter_by(batch_id=active_batch.id).all()
 
         db_topics = SyllabusTopic.query.filter_by(batch_id=active_batch.id).order_by(SyllabusTopic.order_index).all()
         topics = []
@@ -268,13 +295,17 @@ def view_course(course_id):
                 is_custom=False
             ))
     else:
-        if course.batches:
-            active_batch = course.batches[0]
-            batch_students = StudentProfile.query.filter_by(batch_id=active_batch.id).all()
-            students = batch_students if batch_students else course.students
-        else:
-            students = course.students
+        active_batch = course.batches[0] if course.batches else None
         topics = course.topics
+
+    students = StudentProfile.query.filter_by(
+        batch_id=active_batch.id
+    ).order_by(StudentProfile.name).all() if active_batch else []
+    if current_user.role == 'student':
+        # Classmates' names, marks and family codes are not for other students.
+        students = [
+            s for s in students if current_user.id in (s.student_user_id, s.parent_id)
+        ]
 
     pending_topics = [t for t in topics if not t.is_completed]
     covered_topics = [t for t in topics if t.is_completed]
@@ -296,12 +327,12 @@ def view_course(course_id):
             elif s.average_percentage > (class_average * 1.1):
                 top_performers.append(s)
 
-    current_date = datetime.datetime.now().strftime("%A, %B %d, %Y")
-    now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
-    is_trial_expired = False
-    if current_user.role == 'student' and current_user.trial_ends_at:
-        if current_user.trial_ends_at < now:
-            is_trial_expired = True
+    current_date = ist_now().strftime("%A, %B %d, %Y")
+    is_trial_expired = (
+        current_user.role == 'student'
+        and bool(current_user.trial_ends_at)
+        and not current_user.is_trial_active
+    )
 
     fee_month = request.args.get('fee_month')
     fee_data = None
@@ -318,7 +349,10 @@ def view_course(course_id):
                            class_average=class_average, top_performers=top_performers,
                            needs_support=needs_support, current_date=current_date,
                            is_trial_expired=is_trial_expired, active_batch=active_batch,
-                           rendered_batches=rendered_batches, fee_data=fee_data)
+                           rendered_batches=rendered_batches, fee_data=fee_data,
+                           batch_exams=(
+                               _batch_exams(rendered_batches) if current_user.role == 'teacher' else []
+                           ))
 
 
 @bp.route('/course/<int:course_id>/add_topic', methods=['POST'])
@@ -328,7 +362,7 @@ def add_topic(course_id):
     # A student could POST /course/999/add_topic and inject topics into any class.
     course = CourseClass.query.get_or_404(course_id)
     if current_user.role != 'teacher' or not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
-        return "Unauthorized", 403
+        abort(403)
     name = request.form.get('topic_name', '').strip()
     if not name:
         flash('Topic name is required.', 'error')
@@ -336,6 +370,9 @@ def add_topic(course_id):
 
     batch_id = request.args.get('batch_id', type=int) or request.form.get('batch_id', type=int)
     if batch_id:
+        batch = Batch.query.get_or_404(batch_id)
+        if batch.course_class_id != course.id:
+            abort(403)
         t = SyllabusTopic(topic_name=name, batch_id=batch_id, status='pending', order_index=99)
         db.session.add(t)
         safe_commit()
@@ -350,10 +387,12 @@ def add_topic(course_id):
 @bp.route('/topic/<int:topic_id>/toggle', methods=['POST'])
 @login_required
 def toggle_topic(topic_id):
-    topic = db.session.get(Topic, topic_id)
+    # The two kinds of chapter have separate, overlapping numbers, so the page
+    # says which one it means.
+    topic = None if request.form.get('kind') == 'batch' else db.session.get(Topic, topic_id)
     if topic:
         if not DataScopingService.has_resource_access(current_user, CourseClass, topic.course_id):
-            return "Unauthorized", 403
+            abort(403)
         topic.is_completed = not topic.is_completed
         safe_commit()
         return redirect(url_for('teacher.view_course', course_id=topic.course_id))
@@ -364,7 +403,7 @@ def toggle_topic(topic_id):
             flash('Batch not found.', 'error')
             return redirect(url_for('dashboard'))
         if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
-            return "Unauthorized", 403
+            abort(403)
         if syllabus_topic.status.lower() == 'completed':
             syllabus_topic.status = 'pending'
         else:
@@ -376,10 +415,12 @@ def toggle_topic(topic_id):
 @bp.route('/topic/<int:topic_id>/delete', methods=['POST'])
 @login_required
 def delete_topic(topic_id):
-    topic = db.session.get(Topic, topic_id)
+    # The two kinds of chapter have separate, overlapping numbers, so the page
+    # says which one it means.
+    topic = None if request.form.get('kind') == 'batch' else db.session.get(Topic, topic_id)
     if topic:
         if not DataScopingService.has_resource_access(current_user, CourseClass, topic.course_id):
-            return "Unauthorized", 403
+            abort(403)
         course_id = topic.course_id
         db.session.delete(topic)
         safe_commit()
@@ -391,7 +432,7 @@ def delete_topic(topic_id):
             flash('Batch not found.', 'error')
             return redirect(url_for('dashboard'))
         if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
-            return "Unauthorized", 403
+            abort(403)
         course_id = batch.course_class_id
         db.session.delete(syllabus_topic)
         safe_commit()
@@ -447,7 +488,7 @@ def teacher_syllabus():
 
     overall_pct = round((total_completed_all / total_topics_all) * 100) if total_topics_all > 0 else 0
 
-    current_date = datetime.datetime.now().strftime("%A, %B %d, %Y")
+    current_date = ist_now().strftime("%A, %B %d, %Y")
 
     return render_template(
         'syllabus.html',
@@ -470,9 +511,14 @@ def delete_class(class_id):
 
     course = CourseClass.query.get_or_404(class_id)
     if DataScopingService.has_resource_access(current_user, CourseClass, class_id):
-        db.session.delete(course)
-        if not safe_commit('Class removed successfully.'):
-            pass  # flash already shown by safe_commit
+        kept = fees_block(CourseClass.id == course.id)
+        if kept and request.form.get('confirm_fees') != '1':
+            flash(kept, 'error')
+            return redirect(url_for('teacher.my_classes', confirm_delete=course.id))
+        elif delete_course(course.id):
+            flash('Class deleted.', 'success')
+        else:
+            flash('We could not delete this class. Please try again.', 'error')
     else:
         flash('Class not found or access denied.', 'error')
 
@@ -513,15 +559,19 @@ def raise_classroom_fees(course_id):
         send_in_background=True,
     )
 
-    if result.get('notified_count') is None:
-        sent_msg = f"Sending {result['queued_count']} WhatsApp payment link(s) to parents now."
+    if result['error']:
+        flash(result['error'], 'error')
+        return redirect(url_for('teacher.view_course', course_id=course_id, tab='fees'))
+    n = result['created_count']
+    parts = [f"Fees for {result['month_year']} added for {n} student{'' if n == 1 else 's'}."
+             if n else f"Everyone already has a fee for {result['month_year']}."]
+    if result['notified_count'] is None:
+        parts.append(f"Sending {result['queued_count']} WhatsApp message(s) to parents now.")
+    elif result['notified_count']:
+        parts.append(f"Sent {result['notified_count']} WhatsApp message(s) to parents.")
     else:
-        sent_msg = f"Dispatched {result['notified_count']} WhatsApp payment link(s) to parents."
-    flash(
-        f"Generated fee request for {result['created_count']} student(s) for {result['month_year']}. "
-        + sent_msg,
-        "success"
-    )
+        parts.append('To remind parents, tap "Open WhatsApp" next to a name.')
+    flash(' '.join(parts), 'success')
     return redirect(url_for('teacher.view_course', course_id=course_id, fee_month=result['month_year'], tab='fees'))
 
 

@@ -1,176 +1,99 @@
 {% extends "base.html" %}
-{% block title %}Attendance — {{ cs.label or cs.date.strftime('%d %b %Y') }}{% endblock %}
-
-{% block page_title %}Attendance Roll Call{% endblock %}
+{% block title %}Attendance, {{ cs.date.strftime('%d %b %Y') }}{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto space-y-6">
+{% set absent_contacts = absent_contacts | default([]) %}
+<div class="max-w-2xl mx-auto">
+  <a href="{{ url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id) }}#attendance" class="inline-flex items-center gap-1 min-h-11 -my-1 text-sm font-semibold text-forest"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Class {{ batch.course_class.grade_level }} {{ batch.course_class.subject }}</a>
+  <h1>Attendance</h1>
+  <p class="mt-1 text-base! text-zinc-600">{{ batch.name }}, {{ cs.date.strftime('%A, %d %B %Y') }}{% if cs.label %} ({{ cs.label }}){% endif %}</p>
 
-  <!-- Session header -->
-  <div class="omar-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-    <div>
-      <div class="flex items-center gap-2 mb-1">
-        <span class="type-label-micro text-forest bg-forest-light px-2.5 py-0.5 rounded-full border border-forest/15 font-mono uppercase">{{ batch.name }}</span>
-        <span class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-          <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span> Roll Call
-        </span>
-      </div>
-      <h2 class="type-display text-zinc-900 text-xl sm:text-2xl mt-1">
-        {{ cs.label or 'Class Session Attendance' }}
-      </h2>
-      <p class="type-body-dense text-zinc-400 text-xs mt-1">{{ cs.date.strftime('%A, %d %B %Y') }}</p>
-    </div>
-    <div class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FAF9F5] border border-stone-200/60 text-xs font-bold text-zinc-700">
-      <span class="material-symbols-outlined text-forest text-[18px]">groups</span>
-      <span>{{ students|length }} Enrolled</span>
-    </div>
-  </div>
+  {% if just_saved | default(false) %}
+  <section class="tt-card mt-4" aria-labelledby="saved-heading">
+    <h2 id="saved-heading" class="flex items-center gap-2"><span class="material-symbols-outlined text-forest" aria-hidden="true">check_circle</span>Attendance saved</h2>
+    {% if absent_contacts %}
+    <p class="mt-1 text-base! text-zinc-700">{{ absent_contacts | length }} absent. Tell the parents from your own WhatsApp:</p>
+    <ul class="mt-2 divide-y divide-zinc-200">
+      {% for c in absent_contacts %}
+      <li class="py-2 flex items-center justify-between gap-3">
+        <span class="min-w-0 text-base font-semibold">{{ c.name }}</span>
+        {% if c.wa_url %}<a href="{{ c.wa_url }}" target="_blank" rel="noopener" class="tt-btn tt-btn-whatsapp shrink-0" aria-label="Open WhatsApp for {{ c.name }}">Open WhatsApp</a>
+        {% else %}<span class="shrink-0 text-sm text-zinc-600">No phone number</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mt-1 text-base! text-zinc-700">Everyone came.</p>
+    {% endif %}
+    <a href="{{ url_for('teacher.teacher_dashboard') }}" class="tt-btn tt-btn-plain w-full mt-3">Back to Home</a>
+  </section>
+  {% endif %}
 
   {% if students %}
-  <form id="attendance-form" method="POST" class="space-y-4">
+  <form id="attendance-form" method="POST" class="mt-4">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-    <!-- Quick actions bar -->
-    <div class="flex items-center justify-between px-1">
-      <div class="flex items-center gap-2">
-        <button type="button" id="mark-all-present"
-          class="px-3 py-1.5 rounded-xl bg-forest-light text-forest hover:bg-forest hover:text-crest transition-all text-xs font-bold border border-forest/20 flex items-center gap-1.5 cursor-pointer shadow-2xs">
-          <span class="material-symbols-outlined text-[15px]">done_all</span>
-          <span>Domino Mark All Present</span>
-        </button>
-        <button type="button" id="mark-all-absent"
-          class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-zinc-600 transition-all text-xs font-semibold border border-stone-200/60 cursor-pointer">
-          Reset All
-        </button>
-      </div>
-      <div class="text-[11px] font-bold text-zinc-400">
-        <span id="present-count" class="font-extrabold text-forest text-sm">{{ existing_records.values()|selectattr('__eq__', 'equalto', True)|list|length if existing_records else students|length }}</span> / {{ students|length }} Present
-      </div>
+    <div class="flex items-center justify-between gap-3">
+      <p class="text-base! text-zinc-700">Tap a name to mark absent.</p>
+      <button type="button" id="mark-all-present" class="tt-btn tt-btn-plain shrink-0">Mark all present</button>
     </div>
 
-    <!-- Student list -->
-    <div class="omar-card p-0 overflow-hidden divide-y divide-stone-200/50">
+    <div class="tt-card p-0! mt-3 overflow-hidden divide-y divide-zinc-200">
       {% for student in students %}
       {% set is_present = existing_records.get(student.id, True) %}
-      <div class="flex items-center justify-between px-5 py-3.5 student-row transition-all
-                  {% if not is_present %}bg-rose-50/50{% else %}hover:bg-[#FAF9F5]/60{% endif %}"
-           data-student-id="{{ student.id }}">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-full bg-forest-light text-forest flex items-center justify-center font-bold text-xs border border-forest/15 flex-shrink-0">
-            {{ student.name[:2] | upper }}
-          </div>
-          <div>
-            <span class="text-sm font-bold text-zinc-900 block leading-tight">{{ student.name }}</span>
-            <span class="type-label-micro text-zinc-400 text-[10px]">Roll: {{ student.roll_number or 'Auto' }}</span>
-          </div>
-        </div>
-        <label class="relative inline-flex items-center cursor-pointer">
-          <input type="checkbox" name="present" value="{{ student.id }}"
-                 class="sr-only peer attendance-checkbox"
-                 {% if is_present %}checked{% endif %}>
-          <div class="w-11 h-6 bg-zinc-200 rounded-full peer
-                      peer-checked:bg-forest
-                      peer-focus:ring-2 peer-focus:ring-forest/30
-                      after:content-[''] after:absolute after:top-0.5 after:left-0.5
-                      after:bg-white after:rounded-full after:h-5 after:w-5
-                      after:transition-transform after:shadow-sm
-                      peer-checked:after:translate-x-5"></div>
-          <span class="ml-2.5 text-xs font-bold status-label w-14
-                       {% if is_present %}text-forest{% else %}text-zinc-400{% endif %}">
-            {% if is_present %}Present{% else %}Absent{% endif %}
+      <div class="student-row" data-student-id="{{ student.id }}">
+        <label class="flex items-center gap-3 min-h-15 px-4 py-2 cursor-pointer select-none has-[input:not(:checked)]:bg-red-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-forest">
+          <input type="checkbox" name="present" value="{{ student.id }}" class="sr-only attendance-checkbox" {% if is_present %}checked{% endif %}>
+          <span class="flex-1 min-w-0 text-base font-semibold">{{ student.name }}</span>
+          <span class="mark shrink-0 inline-flex items-center gap-1 font-semibold {{ 'text-forest' if is_present else 'text-red-700' }}">
+            <span class="material-symbols-outlined" aria-hidden="true">{{ 'check_circle' if is_present else 'cancel' }}</span>
+            <span class="status-label w-16">{{ 'Present' if is_present else 'Absent' }}</span>
           </span>
         </label>
       </div>
       {% endfor %}
     </div>
 
-    <!-- Summary & Winning CTA Bar -->
-    <div class="omar-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-forest animate-pulse"></span>
-        <span class="type-body-dense text-zinc-600 text-xs">Parent WhatsApp notifications queued automatically</span>
-      </div>
-      <button type="submit" id="btn-save-attendance"
-        class="omar-cta-win w-full sm:w-auto text-xs font-bold">
-        <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
-        <span>Save Roll Call &amp; Dispatch</span>
-      </button>
+    <div class="sticky z-30 bottom-[calc(68px+env(safe-area-inset-bottom))] lg:bottom-4 mt-4 flex items-center gap-3 rounded-2xl border border-zinc-300 bg-white p-3">
+      <p class="shrink-0 text-base!" aria-live="polite"><strong id="present-count">{{ students | length }}</strong> of {{ students | length }} came</p>
+      <button type="submit" id="btn-save-attendance" class="tt-btn tt-btn-main flex-1">Save attendance</button>
     </div>
   </form>
-
   {% else %}
-  <div class="bg-white rounded-xl border border-zinc-200 px-6 py-12 text-center text-zinc-400">
-    <span class="material-symbols-outlined text-4xl mb-2 block">person_off</span>
-    No students in this batch yet.
+  <div class="tt-card mt-4">
+    <h2>No students in this batch yet</h2>
+    <p class="mt-1 text-base! text-zinc-700">Add your students first, then mark who came.</p>
+    <a href="{{ url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id) }}#students" class="tt-btn tt-btn-main w-full mt-3">Add students</a>
   </div>
   {% endif %}
-
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script nonce="{{ csp_nonce() }}">
-  const checkboxes = document.querySelectorAll('.attendance-checkbox');
-
-  function updateRow(cb) {
-    const row = cb.closest('.student-row');
-    const label = row.querySelector('.status-label');
-    if (cb.checked) {
-      row.classList.remove('bg-rose-50/50');
-      label.textContent = 'Present';
-      label.className = 'ml-2.5 text-xs font-bold status-label w-14 text-forest';
-    } else {
-      row.classList.add('bg-rose-50/50');
-      label.textContent = 'Absent';
-      label.className = 'ml-2.5 text-xs font-bold status-label w-14 text-zinc-400';
-    }
-    updateCount();
+(function () {
+  var form = document.getElementById('attendance-form');
+  if (!form) return;
+  var boxes = Array.from(form.querySelectorAll('.attendance-checkbox'));
+  var count = document.getElementById('present-count');
+  function draw(box) {
+    var mark = box.closest('.student-row').querySelector('.mark');
+    mark.classList.toggle('text-forest', box.checked);
+    mark.classList.toggle('text-red-700', !box.checked);
+    mark.querySelector('.material-symbols-outlined').textContent = box.checked ? 'check_circle' : 'cancel';
+    mark.querySelector('.status-label').textContent = box.checked ? 'Present' : 'Absent';
   }
-
-  function updateCount() {
-    const n = document.querySelectorAll('.attendance-checkbox:checked').length;
-    document.getElementById('present-count').textContent = n;
+  function drawAll() {
+    boxes.forEach(draw);
+    count.textContent = boxes.filter(function (b) { return b.checked; }).length;
   }
-
-  checkboxes.forEach(cb => {
-    cb.addEventListener('change', () => {
-      updateRow(cb);
-      if (cb.checked && window.TutorTrackWin) {
-        window.TutorTrackWin.playWinSound('pop');
-      }
-    });
+  form.addEventListener('change', drawAll);
+  document.getElementById('mark-all-present').addEventListener('click', function () {
+    boxes.forEach(function (b) { b.checked = true; });
+    drawAll();
   });
-
-  const btnDominoPresent = document.getElementById('mark-all-present');
-  if (btnDominoPresent) {
-    btnDominoPresent.addEventListener('click', () => {
-      if (window.TutorTrackWin) {
-        window.TutorTrackWin.triggerDominoCheck(Array.from(checkboxes), () => {
-          checkboxes.forEach(cb => updateRow(cb));
-          window.TutorTrackWin.triggerWinConfetti();
-        });
-      } else {
-        checkboxes.forEach(cb => { cb.checked = true; updateRow(cb); });
-      }
-    });
-  }
-
-  const btnMarkAbsent = document.getElementById('mark-all-absent');
-  if (btnMarkAbsent) {
-    btnMarkAbsent.addEventListener('click', () => {
-      checkboxes.forEach(cb => { cb.checked = false; updateRow(cb); });
-    });
-  }
-
-  const attendanceForm = document.getElementById('attendance-form');
-  if (attendanceForm) {
-    attendanceForm.addEventListener('submit', (e) => {
-      if (window.TutorTrackWin) {
-        window.TutorTrackWin.playWinSound('win');
-      }
-    });
-  }
-
-  updateCount();
+  window.addEventListener('pageshow', drawAll); // the browser may restore ticks after Back
+  drawAll();
+})();
 </script>
 {% endblock %}

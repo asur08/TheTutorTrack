@@ -18,16 +18,23 @@ from flask_login import current_user, login_required
 
 from app import CourseClass, StudyResource, db
 from app.helpers import safe_commit
+from app.services import DataScopingService
 
 from . import bp
+
+
+def _may_teach(course) -> bool:
+    return current_user.role in ('teacher', 'admin') and DataScopingService.has_resource_access(
+        current_user, CourseClass, course.id
+    )
 
 
 @bp.route('/class/<int:class_id>')
 @login_required
 def class_detail(class_id):
     course = CourseClass.query.get_or_404(class_id)
-    if current_user.role != 'teacher' or str(course.user_id) != str(current_user.id):
-        return "Unauthorized", 403
+    if not _may_teach(course):
+        abort(403)
 
     topics = course.topics
     covered = sum(1 for t in topics if t.is_completed)
@@ -58,12 +65,7 @@ def class_detail(class_id):
 def study_lab(class_id):
     course = CourseClass.query.get_or_404(class_id)
 
-    if current_user.role == 'teacher':
-        if str(course.user_id) != str(current_user.id):
-            abort(403)
-    elif current_user.role == 'student':
-        pass  # simplified: allow if student profile linked
-    else:
+    if not _may_teach(course) and not DataScopingService.is_family_of_course(current_user, course):
         abort(403)
 
     resources = (
@@ -75,8 +77,7 @@ def study_lab(class_id):
 
     other_classes = []
     if current_user.role == 'teacher':
-        other_classes = CourseClass.query.filter(
-            CourseClass.user_id == current_user.id,
+        other_classes = DataScopingService.scope_courses(current_user).filter(
             CourseClass.id != class_id,
         ).all()
 
@@ -92,7 +93,7 @@ def study_lab(class_id):
 @login_required
 def upload_resource(class_id):
     course = CourseClass.query.get_or_404(class_id)
-    if str(course.user_id) != str(current_user.id):
+    if not _may_teach(course):
         abort(403)
 
     file = request.files.get('file')
@@ -110,8 +111,13 @@ def upload_resource(class_id):
         flash('That file is not a valid PDF.', 'error')
         return redirect(url_for('teacher_content.study_lab', class_id=class_id))
 
-    other_class_ids = request.form.getlist('other_class_ids')
-    target_class_ids = set([class_id] + [int(cid) for cid in other_class_ids if cid.isdigit()])
+    # Every class picked must be one this teacher may use.
+    targets = [course]
+    for other_id in {int(c) for c in request.form.getlist('other_class_ids') if c.isdigit()} - {class_id}:
+        other = db.session.get(CourseClass, other_id)
+        if other is None or not _may_teach(other):
+            abort(403)
+        targets.append(other)
 
     import hashlib
     from werkzeug.utils import secure_filename
@@ -120,16 +126,16 @@ def upload_resource(class_id):
     file_hash = hashlib.sha256(file_bytes).hexdigest()
     file.seek(0)
 
-    existing_resource = StudyResource.query.filter_by(file_hash=file_hash).first()
+    # Reuse a file this teacher already has. The same PDF uploaded by a
+    # stranger stays theirs: sharing the row would let one delete the other's.
+    existing_resource = next(
+        (r for r in StudyResource.query.filter_by(file_hash=file_hash) if _may_change(r)), None
+    )
     if existing_resource:
-        for target_id in target_class_ids:
-            target_class = db.session.get(CourseClass, target_id)
-            if target_class and target_class not in existing_resource.assigned_courses:
-                existing_resource.assigned_courses.append(target_class)
-        if not safe_commit(
-            f'Found existing file "{existing_resource.title}". Assigned to selected classes.'
-        ):
-            pass  # safe_commit flashes error
+        for target in targets:
+            if target not in existing_resource.assigned_courses:
+                existing_resource.assigned_courses.append(target)
+        safe_commit(f'"{existing_resource.title}" was already uploaded. It is now shared with the classes you picked.')
     else:
         filename = secure_filename(file.filename)
         unique_filename = f"{uuid.uuid4().hex}_{filename}"
@@ -144,36 +150,39 @@ def upload_resource(class_id):
 
         resource = StudyResource(
             title=filename,
+            course_id=course.id,
             file_path=upload_path,
             content_text=text,
             file_hash=file_hash,
         )
-        for target_id in target_class_ids:
-            target_class = db.session.get(CourseClass, target_id)
-            if target_class:
-                resource.assigned_courses.append(target_class)
+        resource.assigned_courses.extend(targets)
 
         db.session.add(resource)
-        if not safe_commit(
-            f'Uploaded {filename}. AI has processed the text for Study Lab '
-            f'across {len(target_class_ids)} classes.'
-        ):
-            pass  # safe_commit flashes error
+        count = len(targets)
+        safe_commit(f'{filename} uploaded for {count} class{"" if count == 1 else "es"}.')
 
     return redirect(url_for('teacher_content.study_lab', class_id=class_id))
+
+
+def _may_change(res) -> bool:
+    """Whoever teaches the class the file was uploaded for. Old rows don't say
+    which class that was, so all the classes that use it must be theirs."""
+    if res.course:
+        return _may_teach(res.course)
+    return bool(res.assigned_courses) and all(_may_teach(c) for c in res.assigned_courses)
 
 
 @bp.route('/resource/delete/<int:resource_id>', methods=['POST'])
 @login_required
 def delete_resource(resource_id):
     res = StudyResource.query.get_or_404(resource_id)
-    if res.course and str(res.course.user_id) != str(current_user.id):
+    if not _may_change(res):
         abort(403)
 
-    if os.path.exists(res.file_path):
-        os.remove(res.file_path)
-
+    class_id = res.course_id or res.assigned_courses[0].id
+    file_path = res.file_path
+    res.assigned_courses.clear()
     db.session.delete(res)
-    if not safe_commit('Resource removed.'):
-        pass  # safe_commit flashes error
-    return redirect(url_for('teacher_content.study_lab', class_id=res.course_id))
+    if safe_commit('File removed.') and file_path and os.path.exists(file_path):
+        os.remove(file_path)
+    return redirect(url_for('teacher_content.study_lab', class_id=class_id))

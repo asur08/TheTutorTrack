@@ -622,6 +622,7 @@ def assign_ai_questions():
                 resource_url=resource_url,
                 topic_name=ai_set.topic_name,
                 file_hash=file_hash,
+                institute_id=real_batch.institute_id or real_batch.course_class.institute_id,
             )
             db.session.add(hw)
             db.session.flush()

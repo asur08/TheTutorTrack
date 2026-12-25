@@ -1,42 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Join an Institute — TutorTrack{% endblock %}
+
 {% block content %}
-<div class="max-w-lg mx-auto px-4 md:px-8 py-12">
+<div class="max-w-xl">
+  <h1>Join an institute</h1>
+  <p class="mt-1 text-base! text-zinc-700">Type the code the owner of your tuition centre gave you. They will approve you.</p>
 
-  <header class="mb-10 text-center">
-    <div class="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
-      <span class="material-symbols-outlined text-primary text-[32px]">login</span>
-    </div>
-    <h1 class="text-4xl font-extrabold text-zinc-900 tracking-tight">Join an Institute</h1>
-    <p class="text-zinc-500 mt-3 text-base">Enter the code your institute owner shared with you.</p>
-  </header>
-
-  <form method="POST" action="{{ url_for('institute.join_by_code') }}"
-        class="bg-white rounded-3xl border border-zinc-200/60 shadow-lg p-8 space-y-6">
+  <form method="POST" action="{{ url_for('institute.join_by_code') }}" class="tt-card mt-5 space-y-4">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
     <div>
-      <label for="join_code" class="block text-sm font-bold text-zinc-700 mb-2">
-        Institute Code <span class="text-red-500">*</span>
-      </label>
-      <input type="text" id="join_code" name="join_code" required
-             placeholder="e.g. ANG-4K7M"
-             maxlength="20"
-             class="w-full h-12 px-4 rounded-xl border border-zinc-300 bg-zinc-50 text-zinc-900 text-base font-mono font-bold placeholder:text-zinc-400 uppercase focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all tracking-widest"
-             oninput="this.value = this.value.toUpperCase()">
-      <p class="text-xs text-zinc-400 mt-2">Ask your institute owner for this code. It looks like ANG-4K7M.</p>
+      <label for="join_code" class="tt-label">Institute code</label>
+      <input type="text" id="join_code" name="join_code" required placeholder="ANG-4K7M" maxlength="20" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" class="tt-field uppercase">
     </div>
-
-    <button type="submit"
-            class="w-full h-12 bg-primary text-white font-bold text-sm uppercase tracking-widest rounded-xl hover:bg-primary/90 transition-all shadow-md cursor-pointer">
-      Join Institute
-    </button>
-
-    <p class="text-center text-sm text-zinc-400">
-      Looking to set up a Coaching Center?
-      <a href="{{ url_for('auth.app_pricing', plan='center') }}" class="text-primary font-semibold hover:underline">Explore plans</a>
-    </p>
+    <button type="submit" class="tt-btn tt-btn-main w-full">Ask to join</button>
   </form>
-
+  <p class="mt-4 text-base! text-zinc-700">Do you run a tuition centre? <a href="{{ url_for('auth.app_pricing', plan='center') }}" class="font-semibold text-forest">See the plans for centres</a></p>
 </div>
 {% endblock %}

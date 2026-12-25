@@ -1,505 +1,233 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard — TutorTrack AI{% endblock %}
+{% block title %}Home — TutorTrack{% endblock %}
+
+{% macro whatsapp_link(url, name) %}
+<a href="{{ url }}" target="_blank" rel="noopener noreferrer" class="tt-btn tt-btn-whatsapp shrink-0" aria-label="Open WhatsApp to message {{ name }}'s parent">
+  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chat</span><span>Open WhatsApp</span>
+</a>
+{% endmacro %}
+
+{% macro class_card(item, main) %}
+<li class="tt-card">
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h3 class="text-base">{{ item.batch.name }}</h3>
+      <p class="text-zinc-600">Class {{ item.course.grade_level }} {{ item.course.subject }}, {{ item.students }} student{{ '' if item.students == 1 else 's' }}</p>
+    </div>
+    {% if item.start %}<p class="shrink-0 text-base font-semibold tabular-nums">{{ item.start.strftime('%I:%M %p').lstrip('0') }}</p>{% endif %}
+  </div>
+  <div class="mt-3">
+    {% if item.done %}
+    <a href="{{ url_for('teacher_content.take_attendance', session_id=item.done.session_id) }}" class="tt-btn tt-btn-plain w-full text-forest!">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+      <span>Done: {{ item.done.came }} of {{ item.done.total }} came</span>
+    </a>
+    {% elif item.students %}
+    <form method="POST" action="/batch/{{ item.batch.id }}/attendance-today">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="tt-btn {{ 'tt-btn-main' if main else 'tt-btn-plain' }} w-full" aria-label="Mark attendance for {{ item.batch.name }}">Mark attendance</button>
+    </form>
+    {% else %}
+    <a href="/batch/{{ item.batch.id }}" class="tt-btn tt-btn-plain w-full">Add students</a>
+    {% endif %}
+  </div>
+</li>
+{% endmacro %}
+
+{# The first class still to be marked gets the orange button. #}
+{% macro class_list(items) %}
+{% set ns = namespace(main_used=false) %}
+<ul class="grid gap-3 md:grid-cols-2">
+  {% for item in items %}
+    {% set main = not ns.main_used and not item.done and item.students > 0 %}
+    {% if main %}{% set ns.main_used = true %}{% endif %}
+    {{ class_card(item, main) }}
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro start_list() %}
+{% set done = [setup.has_class, setup.has_students, setup.has_attendance] | select | list | length %}
+{% set first = courses[0] if courses else none %}
+<section class="tt-card max-w-xl" aria-labelledby="start-title">
+  <h2 id="start-title">Three steps to start</h2>
+  <p class="mt-1 text-zinc-600">{{ done }} of 3 done</p>
+  <div class="mt-2 h-2 rounded-full bg-zinc-200 overflow-hidden" aria-hidden="true"><div class="h-full bg-forest" style="width: {{ (done / 3 * 100) | round | int }}%"></div></div>
+  <ol class="mt-4 space-y-1">
+    {% for ok, label, note in [
+      (setup.has_class, 'Create your first class', 'Pick the class and subject.'),
+      (setup.has_students, 'Add students', 'Name and a parent\'s phone number is enough.'),
+      (setup.has_attendance, 'Mark attendance', 'Everyone starts as present. Tap who is absent.')] %}
+    <li class="flex items-start gap-3 py-2">
+      {% if ok %}
+      <span class="material-symbols-outlined text-forest text-[28px]" aria-hidden="true">check_circle</span>
+      {% else %}
+      <span class="w-7 h-7 rounded-full border-2 border-zinc-300 text-sm font-semibold flex items-center justify-center shrink-0" aria-hidden="true">{{ loop.index }}</span>
+      {% endif %}
+      <div><p class="text-base font-semibold">{{ label }}{% if ok %}<span class="sr-only"> (done)</span>{% endif %}</p>
+      {% if not ok %}<p class="text-zinc-600">{{ note }}</p>{% endif %}</div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% if not setup.has_class %}
+  <button type="button" id="btn-new-class-empty" data-open-modal="createClassModal" class="tt-btn tt-btn-main w-full mt-3">Create your first class</button>
+  {% elif not setup.has_students %}
+  <a href="{{ url_for('teacher.view_course', course_id=first.id) }}#students" class="tt-btn tt-btn-main w-full mt-3">Add students</a>
+  {% endif %}
+</section>
+{% endmacro %}
 
 {% block content %}
+{% if unapproved_teacher %}
+<section class="tt-card max-w-md mx-auto mt-12 text-center">
+  <span class="material-symbols-outlined text-amber-700 text-[40px]" aria-hidden="true">hourglass_empty</span>
+  <h1 class="mt-2 text-2xl">Account Pending</h1>
+  <p class="mt-2 text-base text-zinc-700">We are checking your teacher account. You can create classes as soon as it is approved.</p>
+  <a href="{{ url_for('pages.support_center') }}" class="tt-btn tt-btn-plain mt-4">Contact us</a>
+</section>
+{% else %}
+
+<header class="mb-5">
+  <h1>Hello, {{ teacher_name.split()[0] if teacher_name.split() else 'Teacher' }}</h1>
+  <p class="mt-1 text-base text-zinc-600">{{ now_ist.strftime('%A') }}, {{ now_ist.day }} {{ now_ist.strftime('%B %Y') }}</p>
+</header>
 
 {% if notification_alert %}
-<div id="notificationAlertOverlay" class="fixed top-5 right-5 z-[200] max-w-sm bg-zinc-900 border border-zinc-800 text-white rounded-xl p-4 shadow-2xl flex items-start gap-3 animate-bounce-short">
-  <div class="p-1.5 bg-primary/20 rounded-lg text-primary flex-shrink-0">
-    <span class="material-symbols-outlined text-[20px]">notifications_active</span>
-  </div>
-  <div class="flex-1 min-w-0">
-    <p class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-0.5">TutorTrack AI</p>
-    <p class="text-sm font-medium leading-relaxed text-zinc-100">{{ notification_alert }}</p>
-  </div>
-  <button id="btn-close-notification" class="text-zinc-400 hover:text-white transition-colors">
-    <span class="material-symbols-outlined text-[18px]">close</span>
-  </button>
-</div>
-<script nonce="{{ csp_nonce() }}">
-  setTimeout(() => {
-    const el = document.getElementById('notificationAlertOverlay');
-    if (el) el.remove();
-  }, 8000);
-  var btnCloseNotif = document.getElementById('btn-close-notification');
-  if (btnCloseNotif) btnCloseNotif.addEventListener('click', function() {
-    var ov = document.getElementById('notificationAlertOverlay');
-    if (ov) ov.remove();
-  });
-</script>
+<p class="mb-5 px-4 py-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-900" role="status">{{ notification_alert }}</p>
 {% endif %}
 
-{% if unapproved_teacher %}
-<!-- ── Pending Approval ────────────────────────────────────────────────── -->
-<div class="max-w-md mx-auto mt-32 text-center motion-element opacity-0" data-delay="0.1">
-  <div class="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center mx-auto mb-6 ring-8 ring-amber-50/50">
-    <span class="material-symbols-outlined text-amber-500 text-[32px]">hourglass_empty</span>
-  </div>
-  <h2 class="text-h1 text-zinc-900 mb-3">Account Pending</h2>
-  <p class="text-body text-zinc-500 max-w-sm mx-auto">
-    Your teacher account is under review. You'll be able to create and manage classes once approved.
-  </p>
-</div>
+{% if not setup.has_class or not setup.has_students %}
+  {{ start_list() }}
+{% else %}
+<div class="grid gap-8 lg:grid-cols-3 lg:gap-6 items-start">
 
-{% elif current_user.is_authenticated %}
+  <div class="lg:col-span-2 space-y-8">
+    <section aria-labelledby="today-title" id="today">
+      <h2 id="today-title" class="mb-3">Today's classes</h2>
+      {% if today_classes %}
+        {{ class_list(today_classes) }}
+      {% else %}
+        <p class="mb-3 text-base text-zinc-700">Nothing on the timetable today. Had a class anyway? Mark it here.</p>
+        {% if other_batches %}
+          {{ class_list(other_batches[:6]) }}
+          {% if other_batches | length > 6 %}<a href="{{ url_for('teacher.my_classes') }}" class="inline-flex items-center min-h-11 mt-1 font-semibold text-forest">See all {{ other_batches | length }} batches</a>{% endif %}
+        {% endif %}
+      {% endif %}
+    </section>
 
-<!-- ── BUILD WITH OMAR: Executive Top Action Bar (Grouped hierarchy with actions up top) ────────────────────────────────────────────────── -->
-<div class="mb-8 motion-element opacity-0" data-delay="0.05">
-  <div class="omar-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-    <!-- Left: Context & Status Pulse -->
-    <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-forest-light text-forest border border-forest/20 flex items-center justify-center shrink-0">
-        <span class="material-symbols-outlined text-[20px]">school</span>
+    <section aria-labelledby="fees-title">
+      <div class="flex items-center justify-between gap-3 mb-1">
+        <h2 id="fees-title">Fees to collect</h2>
+        <a href="{{ url_for('teacher_api.teacher_ledger') }}" class="inline-flex items-center min-h-11 font-semibold text-forest">All fees</a>
       </div>
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="type-display text-zinc-900 text-lg sm:text-xl">
-            {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}'s Studio
-          </h1>
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-forest/10 text-forest border border-forest/20">
-            <span class="w-1.5 h-1.5 rounded-full bg-forest animate-pulse"></span> Live
-          </span>
-        </div>
-        <p class="type-body-dense text-zinc-500 text-xs">
-          Academic Workspace &middot; IST active &middot; <span class="text-zinc-700 font-semibold">{{ courses|length }} Classes</span> enrolled
-        </p>
-      </div>
-    </div>
-
-    <!-- Right: High-Impact Grouped Action CTAs -->
-    <div class="flex items-center gap-2.5 flex-wrap">
-      <a href="{{ url_for('teacher.my_classes') }}" class="omar-cta-forest inline-flex items-center gap-2 text-xs font-bold no-underline" title="Quickly record class attendance">
-        <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
-        <span>Take Attendance</span>
-      </a>
-
-      <button id="btn-new-class" class="omar-cta-win inline-flex items-center gap-2 text-xs font-bold" title="Create a new class curriculum">
-        <span class="material-symbols-outlined text-[16px]">add_circle</span>
-        <span>+ New Class</span>
-      </button>
-    </div>
-  </div>
-</div>
-
-{% set today_sessions = this_week_sessions|selectattr('is_today', 'equalto', true)|list if this_week_sessions else [] %}
-{% if today_sessions|length == 0 %}
-<!-- ── BUILD WITH OMAR: The "Educator Sunset" Zero-Inbox Card ────────────────────────────────────── -->
-<div class="mb-8 omar-card educator-sunset-card p-4 sm:p-5 flex items-center justify-between gap-4 motion-element opacity-0" data-delay="0.08">
-  <div class="flex items-center gap-3.5">
-    <div class="w-10 h-10 rounded-xl bg-orange-100/90 text-primary border border-orange-200/60 flex items-center justify-center shrink-0 shadow-2xs">
-      <span class="material-symbols-outlined text-[22px]">wb_twilight</span>
-    </div>
-    <div>
-      <div class="flex items-center gap-2">
-        <h4 class="text-xs font-bold text-zinc-900 uppercase tracking-wider">Educator Sunset &middot; Zero Pending Admin</h4>
-        <span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200/60">All Clear</span>
-      </div>
-      <p class="type-body-dense text-xs text-zinc-600 mt-0.5">
-        No unrecorded roll calls for today. Your academic schedule is completely caught up! 🌸
-      </p>
-    </div>
-  </div>
-  <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/70 border border-stone-200/60 text-xs font-bold text-forest">
-    <span class="material-symbols-outlined text-[16px]">spa</span>
-    <span>Reclaim your evening</span>
-  </div>
-</div>
-{% endif %}
-
-{% set ns = namespace(students=0, batches=0) %}
-{% for c in courses %}
-  {% set ns.students = ns.students + c.students|length %}
-  {% set ns.batches = ns.batches + c.batches|length %}
-{% endfor %}
-
-<!-- ── BUILD WITH OMAR: 4 Stat Cards with One Card Style & Unified Type Scale ──────────────────────────────────────────── -->
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 motion-element opacity-0" data-delay="0.15">
-  <!-- Card 1: Total Students -->
-  <div class="omar-card p-5 group flex flex-col justify-between">
-    <div class="flex items-center justify-between mb-3">
-      <span class="type-label-micro text-zinc-500">Total Students</span>
-      <div class="w-8 h-8 rounded-lg bg-forest-light text-forest flex items-center justify-center group-hover:scale-105 transition-transform">
-        <span class="material-symbols-outlined text-[18px]">groups</span>
-      </div>
-    </div>
-    <div>
-      <div id="stat-students-num" class="type-metric text-zinc-900" data-val="{{ ns.students }}">{{ ns.students }}</div>
-      <p class="type-body-dense text-zinc-500 text-xs mt-1 flex items-center gap-1.5">
-        <span class="w-1.5 h-1.5 rounded-full bg-forest"></span> Across {{ courses|length }} classes
-      </p>
-    </div>
-  </div>
-
-  <!-- Card 2: Active Batches -->
-  <div class="omar-card p-5 group flex flex-col justify-between">
-    <div class="flex items-center justify-between mb-3">
-      <span class="type-label-micro text-zinc-500">Active Batches</span>
-      <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center group-hover:scale-105 transition-transform">
-        <span class="material-symbols-outlined text-[18px]">layers</span>
-      </div>
-    </div>
-    <div>
-      <div id="stat-batches-num" class="type-metric text-zinc-900" data-val="{{ ns.batches }}">{{ ns.batches }}</div>
-      <p class="type-body-dense text-zinc-500 text-xs mt-1 flex items-center gap-1.5">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live curriculum tracks
-      </p>
-    </div>
-  </div>
-
-  <!-- Card 3: Daily Attendance -->
-  <div class="omar-card p-5 group flex flex-col justify-between">
-    <div class="flex items-center justify-between mb-3">
-      <span class="type-label-micro text-zinc-500">Daily Attendance</span>
-      <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center group-hover:scale-105 transition-transform">
-        <span class="material-symbols-outlined text-[18px]">fact_check</span>
-      </div>
-    </div>
-    <div>
-      <div class="type-metric text-zinc-900">{{ summary_metrics.overall_attendance if summary_metrics.overall_attendance else '0%' }}</div>
-      <p class="type-body-dense text-zinc-500 text-xs mt-1 flex items-center gap-1.5">
-        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> 7-day average rate
-      </p>
-    </div>
-  </div>
-
-  <!-- Card 4: Pending Fees -->
-  <div class="omar-card p-5 group flex flex-col justify-between">
-    <div class="flex items-center justify-between mb-3">
-      <span class="type-label-micro text-zinc-500">Pending Fees</span>
-      <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-        <span class="material-symbols-outlined text-[18px]">payments</span>
-      </div>
-    </div>
-    <div>
-      <div class="type-metric text-zinc-900">{{ summary_metrics.unpaid_dues if summary_metrics.unpaid_dues else '₹0' }}</div>
-      <p class="type-body-dense text-zinc-500 text-xs mt-1 flex items-center gap-1.5">
-        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Outstanding dues
-      </p>
-    </div>
-  </div>
-</div>
-
-{% if courses|length > 0 %}
-<!-- ── BUILD WITH OMAR: 3-Column Bento Grid with One Card Style ──────────────────────────────────────────── -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20">
-  
-  <!-- Row 1: Analytics & Schedule -->
-  <!-- Active Classes Overview (Wide: 2 Cols) -->
-  <div class="lg:col-span-2 space-y-6">
-    <div class="omar-card p-6 motion-element opacity-0" data-delay="0.2">
-      <div class="flex items-center justify-between mb-6">
-        <div>
-          <h2 class="type-display text-zinc-900 text-base sm:text-lg">Active Learning Streams</h2>
-          <p class="type-body-dense text-zinc-500 text-xs">Curriculum velocity and enrolled capacity</p>
-        </div>
-        <a href="{{ url_for('teacher.my_classes') }}" class="text-xs font-bold text-forest uppercase tracking-wider flex items-center gap-1 hover:text-primary transition-colors no-underline">
-          View All
-          <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
-        </a>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {% for course in courses[:4] %}
-        {% set stats = course_stats[course.id] %}
-        <a href="{{ url_for('teacher.view_course', course_id=course.id) }}" class="p-4 bg-[#FAF9F5]/70 hover:bg-white border border-stone-200/60 rounded-xl group hover:border-forest/40 transition-all block no-underline shadow-2xs">
-          <div class="flex justify-between items-start mb-3">
-            <div>
-              <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider leading-none mb-1">Class {{ course.grade_level }}</p>
-              <h4 class="text-sm font-bold text-zinc-900 group-hover:text-forest transition-colors">{{ course.subject }}</h4>
-            </div>
-            <div class="text-xs font-mono font-bold text-zinc-500 bg-white px-2 py-0.5 rounded border border-zinc-200">{{ course.class_code }}</div>
-          </div>
-          <div class="flex items-center gap-4">
-            <div class="flex-1">
-              <div class="flex justify-between text-xs font-semibold text-zinc-500 uppercase mb-1">
-                <span>Progress</span>
-                <span class="text-primary font-bold">{{ stats.syllabus_pct }}%</span>
-              </div>
-              <div class="h-1.5 w-full bg-zinc-200/80 rounded-full overflow-hidden">
-                <div class="h-full bg-gradient-to-r from-forest to-primary rounded-full transition-all duration-1000 js-progress-bar" data-pct="{{ stats.syllabus_pct }}"></div>
-              </div>
-            </div>
-            <div class="text-right">
-              <p class="text-xs font-semibold text-zinc-500 uppercase">Enrolled</p>
-              <p class="text-sm font-black text-zinc-900 tabular-nums">{{ stats.student_count }}</p>
-            </div>
-          </div>
-        </a>
-        {% endfor %}
-      </div>
-    </div>
-  </div>
-
-  <!-- Upcoming Sessions (Single Col) -->
-  <div class="lg:col-span-1">
-    <div id="timeline-widget" class="omar-card p-6 motion-element opacity-0 h-full flex flex-col" data-delay="0.3">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <h2 class="type-display text-zinc-900 text-base sm:text-lg">Timeline</h2>
-          <p class="type-body-dense text-zinc-500 text-xs">Upcoming scheduled lectures</p>
-        </div>
-        <span class="text-xs font-bold text-forest uppercase bg-forest-light px-2.5 py-0.5 rounded-full border border-forest/15">{{ this_week_sessions|length }} sessions</span>
-      </div>
-
-      <div class="flex-1 space-y-3 overflow-y-auto custom-scrollbar pr-1 max-h-[320px]">
-        {% if this_week_sessions %}
-          {% for item in this_week_sessions[:5] %}
-          <div class="p-3 bg-[#FAF9F5]/70 border border-stone-200/60 rounded-xl hover:bg-white hover:border-forest/30 transition-all group flex items-center gap-3 shadow-2xs">
-            <div class="w-10 h-10 flex flex-col items-center justify-center rounded-lg {% if item.is_today %}bg-primary text-white shadow-sm shadow-primary/25{% else %}bg-white text-zinc-600 border border-zinc-200/80{% endif %}">
-              <span class="text-[11px] font-extrabold uppercase leading-none">{{ item.start_time_ist.strftime('%a') }}</span>
-              <span class="text-sm font-black tabular-nums leading-tight mt-0.5">{{ item.start_time_ist.strftime('%d') }}</span>
-            </div>
-            <div class="flex-1 min-w-0">
-              <p class="text-xs font-bold text-zinc-900 truncate">{{ item.course.subject }}</p>
-              <p class="text-xs text-zinc-500 truncate">{{ item.batch.name }}</p>
-            </div>
-            {% if item.is_today %}
-            <a href="{{ url_for('teacher_content.take_attendance', session_id=item.session.id) }}" class="w-8 h-8 bg-forest-light text-forest rounded-lg flex items-center justify-center hover:bg-forest hover:text-crest transition-all" title="Mark Attendance">
-              <span class="material-symbols-outlined text-[18px]">how_to_reg</span>
-            </a>
-            {% endif %}
-          </div>
-          {% endfor %}
+      <div class="tt-card">
+        {% if fees.count %}
+        <p class="text-[28px]! leading-tight font-bold tabular-nums">₹{{ '{:,}'.format(fees.total) }}</p>
+        <p class="text-zinc-600">from {{ fees.count }} student{{ '' if fees.count == 1 else 's' }}</p>
         {% else %}
-        <div class="h-full flex flex-col items-center justify-center text-center opacity-50 py-10">
-          <span class="material-symbols-outlined text-3xl mb-2 text-zinc-400">event_busy</span>
-          <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">No scheduled sessions</p>
-        </div>
+        <p class="text-base">No unpaid fees.</p>
+        {% endif %}
+        {% if pending_fees_count %}
+        <a href="{{ url_for('teacher_api.teacher_ledger') }}" class="mt-3 flex items-center gap-2 min-h-11 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-semibold no-underline">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">pending_actions</span>
+          {{ pending_fees_count }} parent{{ '' if pending_fees_count == 1 else 's' }} said they paid. Please check.
+        </a>
+        {% endif %}
+        {% if fees.top %}
+        <ul class="mt-3 divide-y divide-zinc-200">
+          {% for f in fees.top %}
+          <li class="py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 last:pb-0">
+            <div class="min-w-0">
+              <p class="text-base font-semibold">{{ f.name }}</p>
+              <p class="text-zinc-600"><span class="font-semibold text-sumi tabular-nums">₹{{ '{:,}'.format(f.amount) }}</span> for {{ f.months | join(', ') if f.months | length < 4 else (f.months | length ~ ' months') }}</p>
+            </div>
+            {% if f.wa_url %}{{ whatsapp_link(f.wa_url, f.name) }}{% else %}<span class="text-sm text-zinc-600">No phone number</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
         {% endif %}
       </div>
-    </div>
+    </section>
   </div>
 
-  <!-- Row 2: Secondary Insights -->
-  <!-- Curriculum Progress -->
-  <div class="omar-card p-5 motion-element opacity-0 flex flex-col justify-between" data-delay="0.4">
-    <div>
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 bg-forest-light text-forest rounded-lg flex items-center justify-center">
-            <span class="material-symbols-outlined text-[18px]">auto_stories</span>
-          </div>
-          <span class="type-label-micro text-zinc-500">Curriculum</span>
-        </div>
-        <span class="text-[10px] font-bold text-forest uppercase tracking-wider bg-forest/10 px-2 py-0.5 rounded-full">Syllabus</span>
-      </div>
-      <div class="flex items-baseline gap-1">
-        <h3 class="type-metric text-zinc-900">{{ summary_metrics.overall_syllabus }}</h3>
-        <span class="text-lg text-zinc-400 font-bold">%</span>
-      </div>
-    </div>
-    <div class="mt-4">
-      <div class="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
-        <div class="h-full bg-gradient-to-r from-forest to-primary rounded-full js-progress-bar" style="width: 0%;" data-pct="{{ summary_metrics.overall_syllabus }}"></div>
-      </div>
-      <p class="type-body-dense text-zinc-400 text-[11px] mt-2">Overall cohort curriculum completed</p>
-    </div>
-  </div>
-
-  <!-- Financials Overview -->
-  <div data-href="{{ url_for('teacher_api.teacher_ledger') }}" class="omar-card p-5 motion-element opacity-0 cursor-pointer group flex flex-col justify-between" data-delay="0.5">
-    <div>
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 bg-rose-50 rounded-lg flex items-center justify-center text-rose-600 group-hover:scale-105 transition-transform">
-            <span class="material-symbols-outlined text-[18px]">payments</span>
-          </div>
-          <span class="type-label-micro text-zinc-500">Financials</span>
-        </div>
-        {% if pending_fees_count > 0 %}
-        <span class="bg-rose-500 text-white text-xs px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">ACTION</span>
+  <div class="space-y-8">
+    <section aria-labelledby="check-title">
+      <h2 id="check-title" class="mb-3">Children to check on</h2>
+      <div class="tt-card">
+        {% if attention %}
+        <ul class="divide-y divide-zinc-200">
+          {% for child in attention %}
+          <li class="py-3 first:pt-0 last:pb-0">
+            <p class="text-base font-semibold">{{ child.name }}</p>
+            <p class="text-zinc-600">{{ batch_labels.get(child.batch_id, '') }}</p>
+            <ul class="mt-1 text-sm text-red-800">{% for r in child.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+            {% if child.wa_url %}<div class="mt-2">{{ whatsapp_link(child.wa_url, child.name) }}</div>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-base">Nobody right now.</p>
+        <p class="mt-1 text-zinc-600">A child appears here after missing classes or homework, or when marks fall.</p>
         {% endif %}
       </div>
-      <div class="flex items-baseline gap-1">
-        <h3 class="type-metric text-zinc-900">{{ summary_metrics.unpaid_dues }}</h3>
-        <span class="text-zinc-400 font-bold text-xs ml-1">Pending</span>
+    </section>
+
+    <section id="timeline-widget" aria-labelledby="coming-title">
+      <h2 id="coming-title" class="mb-3">Coming up</h2>
+      <div class="tt-card">
+        {% if coming_up %}
+        <ul class="divide-y divide-zinc-200 mb-3">
+          {% for item in coming_up %}
+          <li class="py-2.5 first:pt-0 flex justify-between gap-3">
+            <div class="min-w-0"><p class="text-base font-semibold">{{ item.batch.name }}</p><p class="text-zinc-600">{{ item.title }}</p></div>
+            <p class="shrink-0 text-right tabular-nums">{{ item.day.strftime('%a') }} {{ item.day.day }} {{ item.day.strftime('%b') }}<br>{{ item.start.strftime('%I:%M %p').lstrip('0') }}</p>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="mb-3 text-zinc-700">No class times for the next 7 days.</p>
+        {% endif %}
+        <button type="button" data-open-modal="scheduleClassModal" class="tt-btn tt-btn-plain w-full">Add a class time</button>
       </div>
-    </div>
-    <div class="mt-4 flex items-center justify-between text-xs text-zinc-500 border-t border-forest/10 pt-3">
-      <span>Click to view ledger</span>
-      <span class="text-forest font-bold group-hover:translate-x-1 transition-transform flex items-center gap-0.5">Open &rarr;</span>
-    </div>
+    </section>
   </div>
+</div>
+{% endif %}
 
-  <!-- Support Hub -->
-  <a href="{{ url_for('pages.support_center') }}" class="omar-card p-5 motion-element opacity-0 bg-zinc-900/90 text-white border-zinc-800/80 relative overflow-hidden group hover:border-forest/40 transition-all block no-underline flex flex-col justify-between" data-delay="0.6">
-    <div class="absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,rgba(253,85,10,0.12),transparent)] pointer-events-none"></div>
-    <div class="relative z-10 flex flex-col justify-between h-full">
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 bg-white/10 border border-white/10 rounded-lg flex items-center justify-center text-crest group-hover:scale-105 transition-transform">
-            <span class="material-symbols-outlined text-[18px]">help</span>
-          </div>
-          <p class="text-xs font-bold text-white/70 uppercase tracking-wider">Help & Support</p>
-        </div>
-      </div>
-      <div>
-        <p class="text-xs text-zinc-300 leading-relaxed">
-          Need help managing classes or configuring parents' notifications? Visit our Help Center.
-        </p>
-        <div class="mt-4 w-full py-2 bg-white/10 group-hover:bg-white/15 border border-white/10 rounded-xl text-xs font-bold uppercase tracking-wider transition-all text-center text-white">
-          VISIT SUPPORT HUB &rarr;
-        </div>
-      </div>
-    </div>
-  </a>
-
-  <!-- Referral Hub: Invite & Earn -->
-  {% if referral_stats and referral_stats.referral_code %}
-  <div class="omar-card p-5 motion-element opacity-0 relative overflow-hidden flex flex-col justify-between transition-all" data-delay="0.7">
-    <div>
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 bg-forest-light text-forest border border-forest/20 rounded-lg flex items-center justify-center shadow-xs">
-            <span class="material-symbols-outlined text-[18px]">card_giftcard</span>
-          </div>
-          <div>
-            <p class="text-xs font-bold text-zinc-900 uppercase tracking-wider">Invite & Earn</p>
-            <p class="text-xs font-bold text-forest">Teacher Referral Rewards</p>
-          </div>
-        </div>
-        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold {% if referral_stats.cap_reached %}bg-emerald-50 text-emerald-800 border border-emerald-200/60{% else %}bg-forest text-crest border border-crest/30{% endif %}">
-          {{ referral_stats.free_months_banked }}/{{ referral_stats.max_free_months }} Free Months
+{% if setup.has_class %}
+<section class="mt-8" aria-labelledby="classes-title">
+  <div class="flex items-center justify-between gap-3 mb-1">
+    <h2 id="classes-title">Your classes</h2>
+    <button type="button" id="btn-new-class" data-open-modal="createClassModal" class="inline-flex items-center gap-1 min-h-11 font-semibold text-forest"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>New class</button>
+  </div>
+  <ul class="tt-card p-0! divide-y divide-zinc-200 overflow-hidden">
+    {% for row in class_rows %}
+    <li>
+      <a href="{{ url_for('teacher.view_course', course_id=row.course.id) }}" class="flex items-center gap-3 px-4 py-3 min-h-14 no-underline text-sumi hover:bg-washi">
+        <span class="flex-1 min-w-0">
+          <span class="block text-base font-semibold">Class {{ row.course.grade_level }} {{ row.course.subject }}</span>
+          <span class="block text-sm text-zinc-600">{{ row.students }} student{{ '' if row.students == 1 else 's' }}, {{ row.batches }} batch{{ '' if row.batches == 1 else 'es' }}{% if row.syllabus_pct is not none %}, {{ row.syllabus_pct }}% of syllabus covered{% endif %}</span>
         </span>
-      </div>
-
-      <p class="text-xs text-zinc-600 leading-snug mb-3">
-        Give fellow teachers <strong class="text-zinc-900">50% off for 3 months</strong>. Earn <strong class="text-forest font-bold">1 month free</strong> on their first subscription!
-      </p>
-
-      <!-- Code & Copy Row -->
-      <div class="flex items-center gap-2 mb-3 bg-[#FAF9F5] p-2 rounded-xl border border-forest/15">
-        <div class="flex-1 min-w-0">
-          <span class="text-xs font-semibold text-zinc-500 block uppercase tracking-wider">Your Referral Code</span>
-          <span class="font-mono font-extrabold text-sm text-forest-dark tracking-wider select-all">{{ referral_stats.referral_code }}</span>
-        </div>
-        <button type="button" onclick="navigator.clipboard.writeText('{{ referral_stats.share_url }}'); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy Link', 2000);" class="px-2.5 py-1.5 bg-white hover:bg-forest-light border border-forest/20 text-forest text-xs font-bold rounded-lg transition-colors flex items-center gap-1 shadow-xs">
-          <span class="material-symbols-outlined text-[13px]">content_copy</span>
-          Copy Link
-        </button>
-      </div>
-    </div>
-
-    <!-- WhatsApp Share CTA -->
-    <a href="https://wa.me/?text={{ referral_stats.whatsapp_share_text | urlencode }}" target="_blank" rel="noopener noreferrer" class="omar-cta-forest w-full py-2 text-center text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 no-underline">
-      <span class="material-symbols-outlined text-[15px]">share</span>
-      Share on WhatsApp
-    </a>
-  </div>
-  {% endif %}
-
-</div>
-{% else %}
-<!-- ── BUILD WITH OMAR: The "Get Started" Hero (Empty State) ──────────────────────────────────────────── -->
-<div class="omar-card p-10 text-center shadow-sm motion-element opacity-0 mb-8 max-w-2xl mx-auto" data-delay="0.2">
-  <div class="w-16 h-16 bg-forest-light text-forest rounded-2xl flex items-center justify-center mx-auto mb-5 border border-forest/20">
-    <span class="material-symbols-outlined text-[32px]">rocket_launch</span>
-  </div>
-  <h2 class="type-display text-zinc-900 text-2xl mb-2">Welcome to TutorTrack, {{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</h2>
-  <p class="type-body-dense text-zinc-500 max-w-md mx-auto mb-6">Automate class rosters, send attendance notifications in one click, and reclaim your teaching flow.</p>
-  
-  <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-    <button id="btn-new-class-empty" class="omar-cta-win px-6 py-3 text-xs font-bold flex items-center gap-2">
-      <span class="material-symbols-outlined text-[18px]">add_circle</span>
-      Create First Class
-    </button>
-  </div>
-</div>
-
-{% if referral_stats and referral_stats.referral_code %}
-<!-- ── Empty State Referral Banner ─────────────────────────────────────────── -->
-<div class="mb-8 p-5 omar-card flex flex-col md:flex-row items-center justify-between gap-4 motion-element opacity-0" data-delay="0.25">
-  <div class="flex items-center gap-3">
-    <div class="w-12 h-12 bg-forest-light text-forest border border-forest/20 rounded-xl flex items-center justify-center shrink-0 shadow-xs">
-      <span class="material-symbols-outlined text-[24px]">card_giftcard</span>
-    </div>
-    <div>
-      <div class="flex items-center gap-2">
-        <h4 class="text-sm font-bold text-zinc-900">Invite Colleagues &amp; Earn Free Months</h4>
-        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-forest text-crest border border-crest/30">
-          {{ referral_stats.free_months_banked }}/{{ referral_stats.max_free_months }} Free Months
-        </span>
-      </div>
-      <p class="text-xs text-zinc-600 mt-0.5">
-        Share your referral code <strong class="font-mono text-forest-dark bg-forest-light/60 px-1.5 py-0.5 rounded border border-forest/15">{{ referral_stats.referral_code }}</strong> — colleagues get 50% off for 3 months, and you get 1 free month!
-      </p>
-    </div>
-  </div>
-  <div class="flex items-center gap-2 w-full md:w-auto shrink-0">
-    <button type="button" onclick="navigator.clipboard.writeText('{{ referral_stats.share_url }}'); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy Link', 2000);" class="px-3 py-2 bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-800 text-xs font-bold rounded-xl transition-all shadow-xs">
-      Copy Link
-    </button>
-    <a href="https://wa.me/?text={{ referral_stats.whatsapp_share_text | urlencode }}" target="_blank" rel="noopener noreferrer" class="omar-cta-forest px-3 py-2 text-xs font-bold flex items-center gap-1 no-underline">
-      <span class="material-symbols-outlined text-[16px]">share</span>
-      WhatsApp
-    </a>
-  </div>
-</div>
+        <span class="material-symbols-outlined text-zinc-500" aria-hidden="true">chevron_right</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
 {% endif %}
 
-<!-- ── Recent Activity Placeholder ──────────────────────────────────────────── -->
-<div class="mb-20 motion-element opacity-0" data-delay="0.3">
-  <h3 class="type-display text-zinc-900 text-base mb-4">Recent Activity</h3>
-  <div class="p-8 omar-card text-center bg-zinc-50/50">
-    <p class="type-body-dense text-xs text-zinc-400">Your recent student updates and fee logs will appear here.</p>
+{% if setup.has_students and referral_stats and referral_stats.referral_code %}
+<section class="mt-8 tt-card flex flex-wrap items-center justify-between gap-3" aria-label="Invite another teacher">
+  <div class="min-w-0 flex-1 basis-64">
+    <h3>Invite another teacher</h3>
+    <p class="text-zinc-600">They get 50% off for 3 months. You get 1 free month when they pay for the first time ({{ referral_stats.free_months_banked }} of {{ referral_stats.max_free_months }} earned). Your code: <strong class="text-sumi">{{ referral_stats.referral_code }}</strong></p>
   </div>
-</div>
-{% endif %}
-{% else %}
-<!-- ── Guest / Marketing View ────────────────────────────────────────── -->
-<div class="max-w-4xl mx-auto py-20 text-center">
-  <h1 class="text-6xl font-black text-zinc-900 mb-6">
-    Empower Your <span class="text-primary italic">Teaching</span> with AI
-  </h1>
-  <p class="text-xl text-zinc-600 mb-10 max-w-2xl mx-auto">
-    The all-in-one platform for modern educators to manage classes, track attendance, and automate student performance reports.
-  </p>
-  <div class="flex items-center justify-center gap-4">
-    <a href="/signup" class="px-8 py-4 bg-primary text-white rounded-2xl font-bold text-lg shadow-xl shadow-primary/20 hover:scale-105 transition-transform">
-      Get Started for Free
-    </a>
-    <a href="/login" class="px-8 py-4 bg-white border border-zinc-200 text-zinc-900 rounded-2xl font-bold text-lg hover:bg-zinc-50 transition-colors">
-      Sign In
-    </a>
+  <div class="flex gap-2">
+    <button type="button" data-copy="{{ referral_stats.share_url }}" class="tt-btn tt-btn-plain">Copy link</button>
+    <a href="https://wa.me/?text={{ referral_stats.whatsapp_share_text | urlencode }}" target="_blank" rel="noopener noreferrer" class="tt-btn tt-btn-whatsapp">WhatsApp</a>
   </div>
-</div>
+</section>
 {% endif %}
-
-{% endblock %}
-
-{% block extra_scripts %}
-<script nonce="{{ csp_nonce() }}">
-  function openCreateClassModal() {
-    const modal = document.getElementById('createClassModal');
-    if (modal) modal.classList.remove('hidden');
-  }
-
-  document.addEventListener("DOMContentLoaded", () => {
-    document.querySelectorAll('.js-progress-bar').forEach(function(el) {
-      el.style.width = el.dataset.pct + '%';
-    });
-
-    // Odometer roll on dashboard load
-    if (window.TutorTrackWin) {
-      const stuEl = document.getElementById('stat-students-num');
-      if (stuEl) {
-        const val = parseInt(stuEl.dataset.val || '0', 10);
-        window.TutorTrackWin.animateOdometer(stuEl, 0, val);
-      }
-      const batchEl = document.getElementById('stat-batches-num');
-      if (batchEl) {
-        const val = parseInt(batchEl.dataset.val || '0', 10);
-        window.TutorTrackWin.animateOdometer(batchEl, 0, val);
-      }
-    }
-
-    var btnNewClass = document.getElementById('btn-new-class');
-    if (btnNewClass) btnNewClass.addEventListener('click', openCreateClassModal);
-
-    var btnNewClassEmpty = document.getElementById('btn-new-class-empty');
-    if (btnNewClassEmpty) btnNewClassEmpty.addEventListener('click', openCreateClassModal);
-  });
-</script>
-
+{% endif %}
 {% endblock %}

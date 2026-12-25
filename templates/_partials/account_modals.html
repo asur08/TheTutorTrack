@@ -1,0 +1,138 @@
+{# Pop-ups for "Edit my details", "Change password" and a new teacher's first details.
+   Behaviour: static/js/account_modals.js (forms) and app_shell.js (open, close, focus). #}
+{% set _is_teacher = current_user.role in ('teacher', 'admin') %}
+
+<div id="editProfileModal" class="tt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="edit-profile-title">
+  <div class="tt-modal-panel">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="edit-profile-title">Edit my details</h2>
+      <button type="button" id="btnCloseEditProfileModal" data-close-modal aria-label="Close" class="w-11 h-11 -mr-2 rounded-xl hover:bg-zinc-100 flex items-center justify-center">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+    <form id="editProfileForm" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div>
+        <label class="tt-label" for="ep_name">Your name</label>
+        <input id="ep_name" type="text" name="display_name" autocomplete="name" value="{{ current_user.display_name or '' }}" class="tt-field">
+      </div>
+      <div>
+        <label class="tt-label" for="ep_email">Email</label>
+        <input id="ep_email" type="email" name="email" autocomplete="email" value="{{ current_user.username or '' }}" required class="tt-field">
+      </div>
+      {% if _is_teacher %}
+      <div>
+        <label class="tt-label" for="ep_inst">Tuition centre name <span class="font-normal text-zinc-600">(if you have one)</span></label>
+        <input id="ep_inst" type="text" name="institute_name" value="{{ current_user.institute_name or (current_user.primary_institute.name if current_user.primary_institute else '') }}" class="tt-field">
+      </div>
+      <div>
+        <label class="tt-label" for="ep_upi">UPI ID</label>
+        <input id="ep_upi" type="text" name="upi_id" value="{{ current_user.upi_id or '' }}" placeholder="name@okaxis" autocapitalize="none" spellcheck="false" class="tt-field">
+        <p class="mt-1 text-zinc-600">Parents pay fees to this UPI ID.</p>
+      </div>
+      {% endif %}
+
+      <div class="border-t border-zinc-200 pt-4">
+        <label class="tt-label" for="modal-phone-input">WhatsApp number
+          <span id="modal-verification-badge" class="{% if not current_user.phone_verified %}hidden{% endif %} tt-chip tt-chip-good ml-1">Verified</span>
+        </label>
+        <div class="flex gap-2">
+          <select id="modal_country_code" aria-label="Country code" class="tt-field w-24 shrink-0" {% if current_user.phone_verified %}disabled{% endif %}>
+            <option value="+91" selected>+91</option>
+            {% for c in ['+971', '+966', '+974', '+968', '+965', '+973', '+44', '+1', '+65', '+60', '+61'] %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+          </select>
+          <input type="tel" inputmode="tel" id="modal-phone-input" name="phone_number" value="{{ current_user.phone_number or '' }}" placeholder="98765 43210"
+            {% if current_user.phone_verified %}readonly{% endif %} class="tt-field min-w-0 read-only:bg-zinc-100">
+        </div>
+        <button type="button" id="modal-send-otp-btn" class="tt-btn tt-btn-plain w-full mt-2" {% if current_user.phone_verified %}disabled{% endif %}>Send code</button>
+
+        <div id="modal-otp-input-group" class="hidden mt-3 space-y-2">
+          <label class="tt-label" for="modal-otp-code-input">Enter the 6-digit code from WhatsApp</label>
+          <div class="flex gap-2">
+            <input type="text" id="modal-otp-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="tt-field min-w-0 text-center tabular-nums">
+            <button type="button" id="modal-verify-otp-btn" class="tt-btn tt-btn-forest shrink-0">Verify</button>
+          </div>
+          <div class="flex justify-between text-sm">
+            <button type="button" id="modal-resend-otp-link" class="min-h-11 font-semibold text-forest disabled:text-zinc-500" disabled>Send again <span id="modal-cooldown-timer"></span></button>
+            <button type="button" id="modal-change-phone-link" class="min-h-11 font-semibold text-forest">Change number</button>
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="tt-btn tt-btn-main w-full">Save</button>
+    </form>
+  </div>
+</div>
+
+<div id="changePasswordModal" class="tt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="change-pw-title">
+  <div class="tt-modal-panel">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="change-pw-title">Change password</h2>
+      <button type="button" id="btnCloseChangePasswordModal" data-close-modal aria-label="Close" class="w-11 h-11 -mr-2 rounded-xl hover:bg-zinc-100 flex items-center justify-center">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+    {% set _google = current_user.app_metadata.get('provider') == 'google' %}
+    {% if _google %}
+    <p class="mb-4 text-zinc-700">You sign in with Google. If you set a password here you can also sign in with your email.</p>
+    {% endif %}
+    {% macro pw(id, name, label, eye, auto, min='') %}
+    <div>
+      <label class="tt-label" for="{{ id }}">{{ label }}</label>
+      <div class="relative">
+        <input type="password" id="{{ id }}" name="{{ name }}" required autocomplete="{{ auto }}" {% if min %}minlength="{{ min }}"{% endif %} class="tt-field pr-12">
+        <button type="button" id="btn-{{ eye }}" aria-label="Show {{ label | lower }}" class="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-zinc-600">
+          <span id="{{ eye }}" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+        </button>
+      </div>
+      {{ caller() if caller }}
+    </div>
+    {% endmacro %}
+    <form id="changePasswordFormModal" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if not _google %}{{ pw('modal_current_password', 'current_password', 'Current password', 'modal-eye0', 'current-password') }}{% endif %}
+      {% call pw('modal_new_password', 'new_password', 'New password', 'modal-eye1', 'new-password', 10) %}
+        <div class="mt-2 h-1.5 rounded-full bg-zinc-200 overflow-hidden"><div id="modalStrengthBar" class="h-full" style="width:0%"></div></div>
+        <p id="modalStrengthLabel" class="mt-1 text-zinc-600">At least 10 characters</p>
+      {% endcall %}
+      {% call pw('modal_confirm_password', 'confirm_password', 'New password again', 'modal-eye2', 'new-password', 10) %}
+        <p id="modalMatchError" class="hidden mt-1 text-red-700" role="alert">The two passwords are different.</p>
+      {% endcall %}
+      <button type="submit" id="modalChangePwBtn" class="tt-btn tt-btn-main w-full">Change password</button>
+    </form>
+  </div>
+</div>
+
+{% if current_user.role == 'teacher' and not current_user.has_completed_profile_onboarding and current_user.is_approved %}
+{% set _code = request.args.get('ref') or request.args.get('coupon') or request.args.get('code') or '' %}
+<div id="onboardingProfileModal" class="tt-modal" data-stay-open role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+  <div class="tt-modal-panel">
+    <h2 id="onboarding-title">Welcome to TutorTrack</h2>
+    <p class="mt-1 mb-4 text-zinc-600">Tell us a little about you. You can change this later in Settings.</p>
+    <form id="onboardingProfileForm" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div>
+        <label class="tt-label" for="onboarding_display_name">Your name</label>
+        <input type="text" name="display_name" id="onboarding_display_name" required autocomplete="name" value="{{ current_user.display_name or '' }}" class="tt-field">
+        <p class="mt-1 text-zinc-600">Parents and students will see this name.</p>
+      </div>
+      <div>
+        <label class="tt-label" for="onboarding_institute_name">Tuition centre name <span class="font-normal text-zinc-600">(optional)</span></label>
+        <input type="text" name="institute_name" id="onboarding_institute_name" value="{{ current_user.institute_name or (current_user.primary_institute.name if current_user.primary_institute else '') }}" class="tt-field">
+        <p class="mt-1 text-zinc-600">Leave this empty if you teach on your own.</p>
+      </div>
+      <div>
+        <label class="tt-label" for="onboarding_upi_id">UPI ID for fees <span class="font-normal text-zinc-600">(optional)</span></label>
+        <input type="text" name="upi_id" id="onboarding_upi_id" value="{{ current_user.upi_id or '' }}" placeholder="name@okaxis" autocapitalize="none" spellcheck="false" class="tt-field">
+        <p class="mt-1 text-zinc-600">Parents pay you directly at this UPI ID.</p>
+      </div>
+      <div>
+        <label class="tt-label" for="onboarding_referral_code">Referral or offer code <span class="font-normal text-zinc-600">(optional)</span></label>
+        <input type="text" name="referral_code" id="onboarding_referral_code" value="{{ _code }}" autocapitalize="characters" class="tt-field uppercase">
+        <p class="mt-1 text-zinc-600">For the first 10 teachers: code WELCOME2027 gives Pro free until 31 March 2027.</p>
+      </div>
+      <button type="submit" id="btn-save-onboarding" class="tt-btn tt-btn-main w-full">Save and start</button>
+      <button type="button" id="btn-skip-onboarding" class="tt-btn w-full text-forest">Do this later</button>
+    </form>
+  </div>
+</div>
+{% endif %}

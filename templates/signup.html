@@ -194,15 +194,15 @@
                 class="input-dark"
                 placeholder="10-20"/>
             </div>
-            <div>
+            <div id="parent-email-field">
               <label for="parent_guardian_email" class="label-dim">Parent Email</label>
               <input type="email" id="parent_guardian_email" name="parent_guardian_email"
                 class="input-dark"
                 placeholder="parent@example.com"/>
             </div>
           </div>
-          <p class="text-xs leading-relaxed text-slate-500">
-            We'll notify your parent that you've joined. No approval required.
+          <p id="parent-email-help" class="text-xs leading-relaxed text-slate-600">
+            Under 18? We will email your parent a link to say yes before you can start.
           </p>
         </div>
 
@@ -211,7 +211,9 @@
           <label for="password" class="label-dim">Password</label>
           <input type="password" id="password" name="password" required
             class="input-dark"
-            placeholder="Min. 8 characters"/>
+            minlength="10" autocomplete="new-password" aria-describedby="password-help"
+            placeholder="At least 10 characters"/>
+          <p id="password-help" class="text-xs text-slate-600 mt-1">Use 10 or more characters with a capital letter, a small letter and a number.</p>
         </div>
 
         <!-- Confirm Password -->
@@ -220,6 +222,7 @@
           <input type="password" id="confirm_password" name="confirm_password" required
             class="input-dark"
             placeholder="Repeat password"/>
+          <p id="confirm-password-error" class="hidden text-xs text-red-600 mt-1" role="alert">The two passwords are not the same.</p>
         </div>
 
         <!-- UPI ID Group (Teacher Only) -->
@@ -256,8 +259,7 @@
           <input type="text" id="join_code" name="join_code"
             class="input-dark"
             placeholder="e.g. ANG-4K7M"
-            maxlength="20"
-            oninput="this.value = this.value.toUpperCase()"/>
+            maxlength="20"/>
         </div>
 
         <!-- Bot Protection (Cloudflare Turnstile) -->
@@ -295,7 +297,7 @@
 
 {% block extra_scripts %}
 <script type="module" nonce="{{ csp_nonce() }}">
-import { animate, spring, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
+import { animate } from "{{ url_for('static', filename='js/vendor/motion.js', v=asset_version) }}";
 
 // Carousel Showcase Data
 const carouselData = [
@@ -430,11 +432,39 @@ function updateGoogleRole(role) {
   }
 }
 
+// Only students under 18 need a parent's email.
+function updateParentEmail() {
+  var isStudent = !studentOnlyFields.classList.contains('hidden');
+  var adult = ageInput.value !== '' && Number(ageInput.value) >= 18;
+  parentEmailInput.required = isStudent && !adult;
+  document.getElementById('parent-email-field').classList.toggle('hidden', adult);
+  document.getElementById('parent-email-help').classList.toggle('hidden', adult);
+  if (adult) parentEmailInput.value = '';
+}
+ageInput.addEventListener('input', updateParentEmail);
+
+// Say so right away when the two passwords differ.
+var passwordInput = document.getElementById('password');
+var confirmInput = document.getElementById('confirm_password');
+var confirmError = document.getElementById('confirm-password-error');
+function checkPasswords() {
+  var differ = confirmInput.value !== '' && confirmInput.value !== passwordInput.value;
+  confirmInput.setCustomValidity(differ ? 'The two passwords are not the same.' : '');
+  confirmError.classList.toggle('hidden', !differ);
+}
+passwordInput.addEventListener('input', checkPasswords);
+confirmInput.addEventListener('input', checkPasswords);
+
+var joinCodeField = document.getElementById('join_code');
+if (joinCodeField) joinCodeField.addEventListener('input', function() {
+  joinCodeField.value = joinCodeField.value.toUpperCase();
+});
+
 function updateFormFields(role) {
   if (role === 'student') {
     studentOnlyFields.classList.remove('hidden');
     ageInput.required = true;
-    parentEmailInput.required = true;
+    updateParentEmail();
     if (upiGroup) upiGroup.classList.add('hidden');
     referralGroup.classList.add('hidden');
     if (instituteCodeGroup) instituteCodeGroup.classList.add('hidden');
@@ -494,11 +524,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Entrance animations
-  const formSide = document.getElementById('form-side');
-  animate(formSide, { x: [100, 0], opacity: [0, 1] }, { 
-    easing: spring({ stiffness: 100, damping: 20 }) 
-  });
 });
 </script>
 {% endblock %}

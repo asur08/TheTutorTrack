@@ -10,8 +10,9 @@ GET  /api/classes/<batch_id>/workspace         get_batch_workspace
 from flask import current_app, jsonify, request
 from flask_login import current_user, login_required
 
-from app import DashboardBatch, StudentProfile, SyllabusTopic, db
+from app import Batch, DashboardBatch, StudentProfile, SyllabusTopic, db
 from app.helpers import safe_commit
+from app.services import DataScopingService
 
 from . import bp
 
@@ -84,7 +85,12 @@ def get_batch_workspace(batch_id):
             for t in syllabus_topics
         ]
 
-        students = StudentProfile.query.filter_by(batch_id=batch_id).all()
+        # Dashboard batches and real batches are numbered separately, so this
+        # number can be another teacher's batch. Show names only if it's ours.
+        students = (
+            StudentProfile.query.filter_by(batch_id=batch_id).all()
+            if DataScopingService.has_resource_access(current_user, Batch, batch_id) else []
+        )
         roster_data = [
             {
                 "id": s.id,

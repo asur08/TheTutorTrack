@@ -1,205 +1,36 @@
 {% extends "base_student.html" %}
+{% import '_partials/fee_family.html' as family with context %}
 
-{% block title %}Quest Hub — TheTutorTrack{% endblock %}
+{% block title %}Join your class — TutorTrack{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto px-4 md:px-8 py-12">
-    
-    <!-- ── Dashboard Header ────────────────────────────────────────────────── -->
-    <header class="mb-12 motion-element opacity-0" data-delay="0.1">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-8">
-            <div>
-                <h1 class="text-4xl md:text-5xl font-extrabold text-zinc-900 tracking-tight leading-[1.1]">
-                    Welcome, <span class="text-primary">{{ current_user.display_name or (current_user.username.split('@')[0] | title) }}</span>
-                </h1>
-                <p class="text-lg text-zinc-500 font-medium mt-3">Ready to master your subjects today?</p>
-            </div>
-            
-            <div class="flex items-center gap-3">
-                <div class="bg-white border border-zinc-100 rounded-2xl px-5 py-3.5 flex items-center gap-4 shadow-sm hover:border-primary/30 transition-all group">
-                    <div class="w-10 h-10 bg-cta-light rounded-xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                        <span class="material-symbols-outlined text-[20px]">id_card</span>
-                    </div>
-                    <div>
-                        <p class="tagline mb-0.5">My Student ID</p>
-                        <p id="studentCodeDisplay" class="text-base font-mono font-bold text-zinc-900 tracking-widest leading-none">{{ current_user.student_code }}</p>
-                    </div>
-                    <button id="btn-copy-student-code" data-student-code="{{ current_user.student_code }}" class="p-2 hover:bg-zinc-50 rounded-lg text-zinc-400 hover:text-primary transition-colors ml-2" title="Copy Code">
-                        <span class="material-symbols-outlined text-[18px]">content_copy</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </header>
+<main class="mx-auto max-w-3xl space-y-4 px-4 py-6">
+  <div>
+    <h1 class="text-2xl font-bold text-zinc-900">You are not in a class yet</h1>
+    <div class="mt-1 text-base text-zinc-600">Hi {{ current_user.display_name or current_user.username.split('@')[0] }}. Your teacher has to add you. Here is how.</div>
+  </div>
 
-    <!-- ── Bento Grid ──────────────────────────────────────────────────────── -->
-    <div class="grid grid-cols-1 md:grid-cols-6 gap-6 mb-12">
-        
-        <!-- Welcome / Status Card -->
-        <div class="md:col-span-4 bento-card relative overflow-hidden group motion-element opacity-0" data-delay="0.2">
-            <div class="relative z-10 flex flex-col md:flex-row items-center gap-10">
-                <div class="w-48 h-48 flex-shrink-0">
-                    <img src="/static/images/empty_states/student.png" alt="Hero" class="w-full h-full object-contain animate-float drop-shadow-2xl">
-                </div>
-                <div class="text-center md:text-left">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-[10px] font-black uppercase tracking-widest mb-4">
-                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                        Linking Required
-                    </div>
-                    <h2 class="text-3xl font-extrabold text-zinc-900 mb-3 tracking-tight">Begin Your Adventure</h2>
-                    <p class="text-zinc-500 font-medium leading-relaxed max-w-md mb-8">
-                        Your personalized learning quest map is being prepared. Share your student ID with your teacher to get started.
-                    </p>
-                    <div class="flex flex-wrap items-center justify-center md:justify-start gap-4">
-                        <a href="{{ url_for('student.sample_quiz') }}" class="h-12 px-8 bg-zinc-900 text-white font-bold rounded-xl hover:bg-zinc-800 transition-all flex items-center gap-2.5 shadow-xl shadow-zinc-900/10">
-                            <span class="material-symbols-outlined text-[18px]">quiz</span>
-                            Take Sample Quiz
-                        </a>
-                        <button id="btn-preview-quest-map" class="h-12 px-8 bg-white text-zinc-900 border border-zinc-200 font-bold rounded-xl hover:bg-zinc-50 transition-all">
-                            Preview Quest Map
-                        </button>
-                    </div>
-                </div>
-            </div>
-            <div class="absolute -right-20 -bottom-20 w-64 h-64 bg-primary/5 rounded-full blur-3xl group-hover:bg-primary/10 transition-colors duration-1000"></div>
-        </div>
-
-        <!-- Mini Stats Bento -->
-        <div class="md:col-span-2 space-y-6">
-            <div class="bento-card !p-6 motion-element opacity-0" data-delay="0.3">
-                <div class="flex items-center gap-4 mb-4">
-                    <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
-                        <span class="material-symbols-outlined text-[20px]">bolt</span>
-                    </div>
-                    <p class="tagline">Learning Streak</p>
-                </div>
-                <h3 class="text-4xl font-extrabold text-zinc-900 tracking-tight">0 <span class="text-sm text-zinc-400 font-bold ml-1 uppercase">Days</span></h3>
-            </div>
-            <div class="bento-card !p-6 motion-element opacity-0" data-delay="0.4">
-                <div class="flex items-center gap-4 mb-4">
-                    <div class="w-10 h-10 bg-cta-light rounded-xl flex items-center justify-center text-primary">
-                        <span class="material-symbols-outlined text-[20px]">military_tech</span>
-                    </div>
-                    <p class="tagline">XP Earned</p>
-                </div>
-                <h3 class="text-4xl font-extrabold text-zinc-900 tracking-tight">150 <span class="text-sm text-zinc-400 font-bold ml-1 uppercase">Points</span></h3>
-            </div>
-        </div>
-
-        <!-- Quest Map Preview (Hidden) -->
-        <div id="quest-map" class="hidden md:col-span-6 bento-card bg-zinc-950 border-zinc-800 relative overflow-hidden group motion-element opacity-0" data-delay="0.5">
-            <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(124,58,237,0.15),transparent)]"></div>
-            <div class="relative z-10 py-24 flex flex-col items-center justify-center text-center">
-                <div class="w-20 h-20 bg-white/5 border border-white/10 rounded-full flex items-center justify-center mb-8 shadow-2xl">
-                    <span class="material-symbols-outlined text-primary text-[40px] animate-pulse">map</span>
-                </div>
-                <h3 class="text-2xl font-bold text-white mb-3">Quest Map: Initializing...</h3>
-                <p class="text-zinc-500 font-medium max-w-md">Our AI is charting your personalized learning path based on your grade and subjects.</p>
-                <div class="mt-10 flex items-center gap-4">
-                    <span class="w-2 h-2 rounded-full bg-cta animate-ping"></span>
-                    <span class="text-[10px] font-black text-primary uppercase tracking-[0.3em]">AI Engine Status: Active</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Instructions Column -->
-        <div class="md:col-span-3 bento-card motion-element opacity-0" data-delay="0.6">
-            <h3 class="text-xl font-bold text-zinc-900 mb-8 flex items-center gap-3">
-                <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
-                    <span class="material-symbols-outlined text-[20px]">auto_fix_high</span>
-                </div>
-                How to get started
-            </h3>
-            <ul class="space-y-6">
-                <li class="flex gap-5 group">
-                    <div class="w-10 h-10 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center font-black text-zinc-400 flex-shrink-0 group-hover:bg-primary group-hover:text-white transition-all shadow-sm">1</div>
-                    <div class="pt-1">
-                        <p class="text-sm font-bold text-zinc-900">Share your ID</p>
-                        <p class="text-[13px] text-zinc-500 font-medium mt-1">Copy your unique student ID and send it to your teacher.</p>
-                    </div>
-                </li>
-                <li class="flex gap-5 group">
-                    <div class="w-10 h-10 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center font-black text-zinc-400 flex-shrink-0 group-hover:bg-primary group-hover:text-white transition-all shadow-sm">2</div>
-                    <div class="pt-1">
-                        <p class="text-sm font-bold text-zinc-900">Wait for Linking</p>
-                        <p class="text-[13px] text-zinc-500 font-medium mt-1">Your teacher will add you to your specific learning batch.</p>
-                    </div>
-                </li>
-                <li class="flex gap-5 group">
-                    <div class="w-10 h-10 rounded-2xl bg-zinc-50 border border-zinc-100 flex items-center justify-center font-black text-zinc-400 flex-shrink-0 group-hover:bg-primary group-hover:text-white transition-all shadow-sm">3</div>
-                    <div class="pt-1">
-                        <p class="text-sm font-bold text-zinc-900">Enter Quest Hub</p>
-                        <p class="text-[13px] text-zinc-500 font-medium mt-1">Once linked, your full learning dashboard will activate here.</p>
-                    </div>
-                </li>
-            </ul>
-        </div>
-
-        <!-- Sample Content / Support Bento -->
-        <div class="md:col-span-3 space-y-6">
-            <div class="bento-card bg-cta-light border-cta-light !p-8 relative overflow-hidden motion-element opacity-0" data-delay="0.7">
-                <div class="relative z-10">
-                    <h3 class="text-xl font-bold text-primary-dark mb-3 tracking-tight">Forever Free</h3>
-                    <p class="text-[13px] text-primary-dark/80 leading-relaxed max-w-[80%] font-medium">TutorTrack is always free for students. Your teachers handle the heavy lifting while you focus on mastering your skills.</p>
-                </div>
-                <span class="material-symbols-outlined absolute -bottom-8 -right-8 text-[120px] text-cta-light/40 rotate-12">auto_awesome</span>
-            </div>
-            
-            <div class="bento-card bg-zinc-900 border-zinc-800 !p-8 text-white group cursor-pointer motion-element opacity-0" data-delay="0.8">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center text-white">
-                        <span class="material-symbols-outlined text-[20px]">help</span>
-                    </div>
-                    <span class="material-symbols-outlined text-white/30 group-hover:text-white transition-colors">arrow_forward</span>
-                </div>
-                <h3 class="text-lg font-bold">Need Help?</h3>
-                <p class="text-[13px] text-zinc-500 font-medium mt-1">Check out our student guide or contact support.</p>
-            </div>
-        </div>
-
+  {% if current_user.student_code %}
+  <section class="bg-white rounded-2xl border border-zinc-200 p-4">
+    <h2 class="text-lg font-bold text-zinc-900">Give your teacher this student ID</h2>
+    <div class="mt-3 flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 py-1 pl-4 pr-1">
+      <strong class="break-all text-xl text-zinc-900">{{ current_user.student_code }}</strong>
+      <button type="button" data-copy="{{ current_user.student_code }}" class="min-h-11 shrink-0 rounded-lg px-4 text-sm font-semibold text-cta-aa hover:bg-white">Copy</button>
     </div>
-</div>
+    <p class="mt-3 text-sm text-zinc-600">When your teacher adds you, your homework, tests and fees will show here.</p>
+    <a href="{{ url_for('student.student_dashboard') }}" class="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-cta-aa px-5 text-sm font-bold text-white hover:bg-cta-aa-hover sm:w-auto">My teacher added me, check again</a>
+  </section>
+  {% endif %}
+
+  <section class="bg-white rounded-2xl border border-zinc-200 p-4">
+    <h2 class="text-lg font-bold text-zinc-900">Did your teacher give you a family code?</h2>
+    <p class="mt-1 text-sm text-zinc-600">Use the code to choose a PIN. Then log out, and log in with the code and your PIN.</p>
+    <a href="{{ url_for('student.claim_student') }}" class="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-zinc-300 bg-white px-5 text-sm font-semibold text-zinc-900 hover:bg-zinc-50 sm:w-auto">I have a family code</a>
+  </section>
+
+  <p class="text-center"><a href="{{ url_for('student.student_fees') }}" class="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-zinc-600 hover:underline">My old fees</a>
+  <a href="{{ url_for('student.sample_quiz') }}" class="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-zinc-600 hover:underline">Try a sample quiz</a></p>
+</main>
 {% endblock %}
 
-{% block extra_scripts %}
-<script type="module" nonce="{{ csp_nonce() }}">
-import { animate, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
-
-document.addEventListener("DOMContentLoaded", () => {
-    const elements = document.querySelectorAll('.motion-element');
-    elements.forEach((el) => {
-        const delay = parseFloat(el.getAttribute('data-delay') || '0');
-        animate(
-            el,
-            { opacity: [0, 1], y: [20, 0] },
-            { duration: 0.6, delay: delay, easing: [0.22, 1, 0.36, 1] }
-        );
-    });
-
-    var btnCopyCode = document.getElementById('btn-copy-student-code');
-    if (btnCopyCode) btnCopyCode.addEventListener('click', function() {
-        window.copyCode(this.dataset.studentCode, this);
-    });
-
-    var btnPreviewMap = document.getElementById('btn-preview-quest-map');
-    if (btnPreviewMap) btnPreviewMap.addEventListener('click', function() {
-        document.getElementById('quest-map').classList.remove('hidden');
-        this.remove();
-    });
-});
-
-window.copyCode = function(code, btn) {
-    navigator.clipboard.writeText(code).then(() => {
-        const icon = btn.querySelector('span');
-        const originalText = icon.textContent;
-        icon.textContent = 'check';
-        btn.classList.add('text-green-600', 'bg-green-50');
-        
-        setTimeout(() => {
-            icon.textContent = originalText;
-            btn.classList.remove('text-green-600', 'bg-green-50');
-        }, 2000);
-    });
-}
-</script>
-{% endblock %}
+{% block extra_scripts %}{{ family.copy_script() }}{% endblock %}

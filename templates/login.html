@@ -395,63 +395,36 @@
 
       <!-- Form 3: Student (Hidden initially) -->
       <div id="form-student" class="hidden space-y-6">
-        <form id="student-login-form" class="space-y-4">
+        <form action="{{ url_for('auth.login', next=next) }}" method="POST" class="space-y-4">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="login_type" value="student">
           <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5 ml-1">Parent's Mobile Number</label>
-            <div class="flex rounded-xl border border-slate-200 bg-slate-50 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10 overflow-hidden transition-all">
-              <div class="relative flex items-center bg-white border-r border-slate-200">
-                <select id="student_country_code" class="appearance-none bg-transparent pl-3 pr-6 py-2.5 text-xs font-bold text-slate-700 outline-none cursor-pointer">
-                  <option value="+91" selected>🇮🇳 +91</option>
-                  <option value="+971">🇦🇪 +971</option>
-                  <option value="+966">🇸🇦 +966</option>
-                  <option value="+974">🇶🇦 +974</option>
-                  <option value="+968">🇴🇲 +968</option>
-                  <option value="+965">🇰🇼 +965</option>
-                  <option value="+973">🇧🇭 +973</option>
-                  <option value="+44">🇬🇧 +44</option>
-                  <option value="+1">🇺🇸 +1</option>
-                  <option value="+65">🇸🇬 +65</option>
-                  <option value="+60">🇲🇾 +60</option>
-                  <option value="+61">🇦🇺 +61</option>
-                </select>
-                <span class="pointer-events-none absolute right-2 text-slate-400 text-[10px]">▼</span>
-              </div>
-              <input type="tel" id="student_parent_phone" class="flex-1 bg-transparent px-3 py-2.5 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400" placeholder="98765 43210" required/>
-            </div>
+            <label for="student_family_code" class="block text-sm font-bold text-slate-700 mb-1.5">Family code</label>
+            <input type="text" name="family_access_code" id="student_family_code" required maxlength="20"
+              class="w-full input-refined uppercase tracking-wider font-semibold placeholder:normal-case placeholder:tracking-normal placeholder:font-normal"
+              placeholder="Ask your teacher for it" autocomplete="off" autocapitalize="characters" spellcheck="false"/>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5 ml-1">Student's Date of Birth</label>
-            <input type="date" id="student_dob" class="w-full input-refined" required/>
+            <label for="student_pin_input" class="block text-sm font-bold text-slate-700 mb-1.5">4-digit PIN</label>
+            <input type="password" name="student_pin" id="student_pin_input" required maxlength="4" inputmode="numeric" pattern="[0-9]{4}"
+              class="w-full input-refined" placeholder="Your secret PIN" autocomplete="current-password"/>
           </div>
-          <button type="submit" class="w-full btn-primary-refined mt-2">
-            Enter Classroom
-          </button>
+          {% if cf_turnstile_site_key %}
+          <div class="cf-turnstile my-2 flex justify-center" data-sitekey="{{ cf_turnstile_site_key }}" data-theme="auto"></div>
+          <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer nonce="{{ csp_nonce() }}"></script>
+          {% endif %}
+          <button type="submit" class="w-full btn-primary-refined mt-2">Log in</button>
         </form>
+        <div class="grid grid-cols-2 gap-3">
+          <a href="{{ url_for('student.claim_student') }}" class="min-h-11 px-3 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center justify-center text-center">Set my PIN</a>
+          <button type="button" id="btn-student-email" class="min-h-11 px-3 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">Use my email</button>
+        </div>
+        <p class="text-xs text-slate-600 text-center">First time here? Tap "Set my PIN" and pick 4 numbers.</p>
       </div>
 
     </div>
   </div>
 
-</div>
-
-<!-- Sibling Selection Modal (DPDP Sibling Edge Case) -->
-<div id="sibling-modal" class="fixed inset-0 z-[150] hidden items-center justify-center bg-slate-900/40 backdrop-blur-md">
-  <div class="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-2xl w-full max-w-sm mx-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
-    <div class="text-center mb-6">
-      <div class="w-12 h-12 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
-        <span class="material-symbols-outlined text-[24px]">group</span>
-      </div>
-      <h3 class="text-xl font-bold text-slate-900">Select Profile</h3>
-      <p class="text-xs text-slate-500 mt-2">Multiple students registered under this parent phone and DOB. Who is entering the classroom?</p>
-    </div>
-    <div id="sibling-list" class="space-y-3">
-      <!-- Sibling cards dynamically loaded here -->
-    </div>
-    <button id="sibling-cancel" class="w-full mt-6 py-2.5 bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold rounded-xl text-xs transition-all text-center">
-      Cancel
-    </button>
-  </div>
 </div>
 
 <style nonce="{{ csp_nonce() }}">
@@ -498,7 +471,7 @@
 <script type="module" nonce="{{ csp_nonce() }}">
 function __esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");} /* SEC-M6: escape data before putting it into HTML */
 
-import { animate, spring, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
+import { animate } from "{{ url_for('static', filename='js/vendor/motion.js', v=asset_version) }}";
 
 // Carousel Data (Placeholders for now)
 const carouselData = [
@@ -624,18 +597,13 @@ function switchTab(tab) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const formSide = document.getElementById('form-side');
-  const motionElements = document.querySelectorAll('.motion-element');
   const loginBtn = document.getElementById('btn-login-main');
   const googleBtn = document.getElementById('btn-google-main');
 
-  // --- Student token bypass on app boot ---
-  const existingToken = localStorage.getItem('tutortrack_student_token');
   const queryParams = new URLSearchParams(window.location.search);
-  if (existingToken && queryParams.get('clear_cache') !== '1') {
-    window.location.href = "/student-dashboard";
-    return;
-  }
+  // Left over from the old birthday login, which is gone.
+  localStorage.removeItem('tutortrack_student_token');
+  document.cookie = 'tutortrack_student_token=; path=/; max-age=0';
 
   initCarousel();
 
@@ -901,103 +869,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── End Parent Magic Link Flow ───────────────────────────────────────────
   // ── End parent OTP flow ──────────────────────────────────────────────────
 
-  // Student login form submission interceptor
-  const studentForm = document.getElementById('student-login-form');
-  if (studentForm) {
-    studentForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const phoneRaw = document.getElementById('student_parent_phone')?.value.trim() || '';
-      const dob = document.getElementById('student_dob')?.value || '';
-      const codeEl = document.getElementById('student_country_code');
-      const prefix = codeEl ? codeEl.value : '+91';
-      const cleanDigits = phoneRaw.replace(/[^0-9]/g, '');
-      const parent_phone = phoneRaw.startsWith('+') ? phoneRaw : `${prefix}${cleanDigits}`;
-      await executeStudentLogin(parent_phone, dob);
-    });
-  }
-
-  // Sibling selection modal cancel action
-  const siblingCancel = document.getElementById('sibling-cancel');
-  if (siblingCancel) {
-    siblingCancel.addEventListener('click', () => {
-      const modal = document.getElementById('sibling-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    });
-  }
-
-  async function executeStudentLogin(parent_phone, dob, student_id = null) {
-    try {
-      const csrf_token = document.querySelector('input[name="csrf_token"]').value;
-      const payload = { parent_phone, date_of_birth: dob };
-      if (student_id) {
-        payload.student_id = student_id;
-      }
-      
-      const response = await fetch('/api/auth/student/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': csrf_token
-        },
-        body: JSON.stringify(payload)
-      });
-      
-      const data = await response.json();
-      if (!response.ok) {
-        alert(data.error || 'Login failed.');
-        return;
-      }
-      
-      if (data.requires_name_selection) {
-        // Render Sibling split selection modal
-        const modal = document.getElementById('sibling-modal');
-        const list = document.getElementById('sibling-list');
-        list.innerHTML = '';
-        
-        data.students.forEach(student => {
-          const btn = document.createElement('button');
-          btn.className = "w-full p-4 border border-slate-100 hover:border-primary hover:bg-primary/5 rounded-2xl flex items-center justify-between text-left transition-all font-semibold text-slate-800 text-sm";
-          btn.innerHTML = `
-            <div class="flex items-center space-x-3">
-              <span class="text-xl">${student.avatar_emoji || '🎓'}</span>
-              <span>${student.name}</span>
-            </div>
-            <span class="material-symbols-outlined text-[18px] text-primary">arrow_forward</span>
-          `;
-          btn.onclick = async () => {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            await executeStudentLogin(parent_phone, dob, student.id);
-          };
-          list.appendChild(btn);
-        });
-        
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        return;
-      }
-      
-      if (data.success && data.token) {
-        localStorage.setItem('tutortrack_student_token', data.token);
-        document.cookie = "tutortrack_student_token=" + data.token + "; path=/; max-age=86400; Secure; SameSite=Strict";
-        window.location.href = "/student-dashboard";
-      }
-    } catch (err) {
-      console.error("Student login failed:", err);
-      alert("A network error occurred. Please try again later.");
-    }
-  }
-
-  // Entrance Animations for Form Side
-  animate(formSide, { x: [100, 0], opacity: [0, 1] }, { 
-    easing: spring({ stiffness: 100, damping: 20 }) 
+  // Students who signed up by email use the same form as everyone else.
+  document.getElementById('btn-student-email')?.addEventListener('click', () => {
+    switchTab('teacher');
+    document.getElementById('teacher_email_input')?.focus();
   });
 
-  motionElements.forEach(el => {
-    const delay = parseFloat(el.dataset.delay || 0.1);
-    animate(el, { opacity: [0, 1], y: [20, 0] }, { delay, duration: 0.6 });
-  });
+
 
   if (loginBtn) {
     loginBtn.onmouseenter = () => animate(loginBtn, { scale: 1.02 });

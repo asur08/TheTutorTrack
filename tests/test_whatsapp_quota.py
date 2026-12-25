@@ -5,6 +5,7 @@ add-on extra credit deduction, and fallback to email.
 import datetime
 from app.extensions import db
 from app.models.user import User
+from app.utils import ist_today
 from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
 
 
@@ -236,7 +237,7 @@ def test_attendance_absent_alert_fallback_to_email(client, app, monkeypatch):
         db.session.add(student)
         db.session.commit()
 
-        cs = ClassSession(batch_id=batch.id, date=datetime.date.today())
+        cs = ClassSession(batch_id=batch.id, date=ist_today())
         db.session.add(cs)
         db.session.commit()
 

@@ -9,11 +9,12 @@ from flask import request, redirect, url_for, flash, abort, current_app
 from flask_login import login_required, current_user
 
 from app import (
-    Batch, CourseClass, Homework, HomeworkStatus, Student, StudentProfile,
-    TestRecord, db, supabase_client,
+    Batch, Exam, Homework, HomeworkStatus, Score, StudentProfile,
+    db, supabase_client,
 )
 from app.services import DataScopingService
-from app.helpers import safe_commit, safe_int
+from app.helpers import is_safe_url, parse_marks, safe_commit, safe_int
+from app.utils import ist_today
 from . import bp
 
 
@@ -22,59 +23,62 @@ from . import bp
 def add_marks(student_id):
     # VULN-05 FIX: explicit teacher role guard.
     if current_user.role != 'teacher':
-        return "Unauthorized", 403
+        abort(403)
 
-    topic_name = request.form.get('topic_name', '').strip()
-    marks_obtained = safe_int(request.form.get('marks_obtained'))
-    total_marks = safe_int(request.form.get('total_marks', 100), default=100)
-    test_date_str = request.form.get('test_date', '').strip()
+    student = StudentProfile.query.get_or_404(student_id)
+    batch = student.batch
+    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+        abort(403)
 
-    if not topic_name or marks_obtained is None or not test_date_str:
-        flash('Topic name, marks, and test date are required.', 'error')
-        return redirect(request.referrer or url_for('dashboard'))
+    class_page = url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id)
 
+    def refuse(message):
+        flash(message, 'error')
+        return redirect(request.referrer if is_safe_url(request.referrer) else class_page)
+
+    name = request.form.get('topic_name', '').strip()
+    typed_marks = request.form.get('marks_obtained', '').strip()
+    typed_total = request.form.get('total_marks', '').strip()
+    if not name or not typed_marks or not request.form.get('test_date', '').strip():
+        return refuse('Please fill in the test name, the marks and the date.')
+    if len(name) > 200:
+        return refuse('That test name is too long.')
     try:
-        test_date = datetime.datetime.strptime(test_date_str, "%Y-%m-%d").date()
+        test_date = datetime.date.fromisoformat(request.form['test_date'].strip())
     except ValueError:
-        flash('Invalid date format.', 'error')
-        return redirect(request.referrer or url_for('dashboard'))
+        return refuse('Please pick a real date.')
 
-    student = db.session.get(Student, student_id)
-    if student:
-        if not DataScopingService.has_resource_access(current_user, CourseClass, student.course_id):
-            return "Unauthorized", 403
-        record = TestRecord(student_id=student.id, topic_name=topic_name, marks_obtained=marks_obtained,
-                            total_marks=total_marks, test_date=test_date)
-        db.session.add(record)
-        if not safe_commit():
-            return redirect(request.referrer or url_for('dashboard'))
-        return redirect(url_for('teacher.view_course', course_id=student.course_id))
+    # The same test name in the same batch is the same test, so it has one
+    # total. Reusing it with another total would turn 18/20 into 18/100.
+    exam = Exam.query.filter(
+        Exam.batch_id == batch.id, db.func.lower(Exam.name) == name.lower()
+    ).order_by(Exam.date.desc(), Exam.id.desc()).first()
+    total = safe_int(typed_total) if typed_total else (exam.total_marks if exam else 100)
+    if total is None or not 1 <= total <= 10000:
+        return refuse('Total marks must be a whole number, 1 or more.')
+    if exam and exam.total_marks != total:
+        return refuse(
+            f'"{exam.name}" is already saved out of {exam.total_marks}, not {total}. '
+            f'Use {exam.total_marks} as the total, or give this test a different name.'
+        )
+    marks = parse_marks(typed_marks, total)
+    if marks is None:
+        return refuse(f'Marks must be a number from 0 to {total}. Nothing was saved.')
+
+    institute_id = batch.institute_id or batch.course_class.institute_id
+    if not exam:
+        exam = Exam(batch_id=batch.id, name=name, date=test_date, total_marks=total,
+                    institute_id=institute_id)
+        db.session.add(exam)
+        db.session.flush()
+    score = Score.query.filter_by(exam_id=exam.id, student_id=student.id).first()
+    if score:
+        score.marks_obtained = marks
     else:
-        from app.models.assessment import Exam, Score
-        student_profile = StudentProfile.query.get_or_404(student_id)
-        batch = db.session.get(Batch, student_profile.batch_id)
-        if not batch:
-            flash('Batch not found.', 'error')
-            return redirect(url_for('dashboard'))
-        if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
-            return "Unauthorized", 403
-
-        exam = Exam.query.filter_by(batch_id=batch.id, name=topic_name).first()
-        if not exam:
-            exam = Exam(batch_id=batch.id, name=topic_name, date=test_date, total_marks=total_marks, institute_id=current_user.primary_institute_id)
-            db.session.add(exam)
-            db.session.flush()
-
-        score = Score.query.filter_by(exam_id=exam.id, student_id=student_profile.id).first()
-        if not score:
-            score = Score(exam_id=exam.id, student_id=student_profile.id, marks_obtained=marks_obtained, institute_id=current_user.primary_institute_id)
-            db.session.add(score)
-        else:
-            score.marks_obtained = marks_obtained
-
-        if not safe_commit():
-            return redirect(request.referrer or url_for('dashboard'))
-        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
+        db.session.add(Score(exam_id=exam.id, student_id=student.id,
+                             marks_obtained=marks, institute_id=institute_id))
+    safe_commit(f'Marks saved for {student.name}.')
+    return redirect(class_page)
 
 
 @bp.route('/homework/delete/<int:hw_id>', methods=['POST'])
@@ -142,6 +146,13 @@ def extend_homework(hw_id):
         if request.is_json:
             return {'error': 'Invalid date format (expected YYYY-MM-DD).'}, 400
         flash('Invalid date format.', 'error')
+        return redirect(request.referrer or url_for('teacher_content.homework_and_assignments'))
+
+    if new_due_date < ist_today():
+        message = 'The new date is already over. Please pick today or a later day.'
+        if request.is_json:
+            return {'error': message}, 400
+        flash(message, 'error')
         return redirect(request.referrer or url_for('teacher_content.homework_and_assignments'))
 
     if not hw.original_due_date:

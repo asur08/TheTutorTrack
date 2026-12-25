@@ -12,7 +12,6 @@ GET      /api/homework/pending/<student_id> pending_homework_api
 """
 import datetime
 import os
-import secrets
 
 from flask import (
     abort, current_app, flash, jsonify, redirect,
@@ -24,8 +23,10 @@ from app import (
     Batch, CourseClass, Enrollment, Homework, HomeworkStatus,
     StudentProfile, StudentRoster, db, send_smart_email, supabase_client,
 )
-from app.helpers import safe_commit
+from app.helpers import _generate_family_code, safe_commit
 from app.services import DataScopingService
+from app.utils import ist_today
+from services.enrollment_service import add_open_homework, ensure_profiles
 
 from . import bp, logger
 
@@ -86,6 +87,8 @@ def _upload_homework_file(file):
         upload_dir = os.path.join(current_app.config['UPLOAD_FOLDER'], 'homework')
         os.makedirs(upload_dir, exist_ok=True)
         file.seek(0)
+        # Two teachers can both upload "worksheet.pdf": keep both.
+        filename = f"{file_hash[:16]}_{filename}"
         file.save(os.path.join(upload_dir, filename))
         resource_url = f'/uploads/homework/{filename}'
 
@@ -103,6 +106,7 @@ def homework_and_assignments():
         abort(403)
 
     courses = DataScopingService.scope_courses(current_user).all()
+    ensure_profiles(courses)
     batch_ids = [b.id for c in courses for b in c.batches]
 
     if request.method == 'POST':
@@ -149,6 +153,7 @@ def homework_and_assignments():
             resource_url=resource_url or None,
             topic_name=topic_name or None,
             file_hash=file_hash,
+            institute_id=batch.institute_id or course.institute_id,
         )
         db.session.add(hw)
         db.session.flush()
@@ -176,6 +181,7 @@ def create_homework(batch_id):
     if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
         abort(403)
 
+    ensure_profiles(course)
     title = request.form.get('title', '').strip()
     description = request.form.get('description', '').strip()
     due_date_str = request.form.get('due_date', '').strip()
@@ -196,6 +202,7 @@ def create_homework(batch_id):
         description=description or None,
         due_date=due_date,
         resource_url=resource_url,
+        institute_id=batch.institute_id or course.institute_id,
     )
     db.session.add(hw)
     db.session.flush()
@@ -256,6 +263,7 @@ def api_create_homework():
         due_date = datetime.datetime.strptime(due_date_str, '%Y-%m-%d').date()
     except ValueError:
         return jsonify({"error": "Invalid date format."}), 400
+    ensure_profiles(course)
 
     resource_url = None
     file_hash = None
@@ -279,6 +287,7 @@ def api_create_homework():
         resource_url=resource_url or None,
         topic_name=topic_name or None,
         file_hash=file_hash,
+        institute_id=batch.institute_id or course.institute_id,
     )
     db.session.add(hw)
     db.session.flush()
@@ -311,7 +320,10 @@ def toggle_homework(status_id):
 
     student_profile_id = session.get('student_profile_id')
     if not student_profile_id and current_user.is_authenticated:
-        sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
+        sp = StudentProfile.query.filter(db.or_(
+            StudentProfile.student_user_id == current_user.id,
+            StudentProfile.parent_id == current_user.id,
+        )).first()
         if sp:
             student_profile_id = sp.id
     if not student_profile_id:
@@ -355,20 +367,25 @@ def toggle_homework_api(hw_id):
     if not (is_enrolled or is_rostered or is_linked):
         return {"error": "You are not enrolled in this class"}, 403
 
-    sp = StudentProfile.query.filter_by(parent_id=current_user.id, batch_id=hw.batch_id).first()
+    # Students who log in with a family code are linked by student_user_id.
+    # Looking at parent_id alone added the same child a second time.
+    sp = StudentProfile.query.filter(
+        StudentProfile.batch_id == hw.batch_id,
+        db.or_(StudentProfile.student_user_id == current_user.id,
+               StudentProfile.parent_id == current_user.id),
+    ).first()
     if not sp:
-        import string
-        code = ''.join(
-            secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6)
-        )
         sp = StudentProfile(
             name=current_user.display_name or current_user.username.split('@')[0],
             batch_id=hw.batch_id,
             parent_id=current_user.id,
-            family_access_code=code,
+            family_access_code=_generate_family_code(),
             account_status='active',
+            institute_id=batch.institute_id or course.institute_id,
         )
         db.session.add(sp)
+        db.session.flush()
+        add_open_homework(sp)
         if not safe_commit():
             return {"error": "Failed to create student profile"}, 500
 
@@ -388,29 +405,41 @@ def toggle_homework_api(hw_id):
 @bp.route('/api/homework/pending/<int:student_id>')
 @login_required
 def pending_homework_api(student_id):
+    """Homework still to be handed in. ``student_id`` is a *users* id here: it
+    is the signed-in student, or one of a teacher's own students."""
     if current_user.id != student_id and current_user.role != 'teacher':
         return {"error": "Unauthorized"}, 403
 
-    today = datetime.date.today()
     enrollments = Enrollment.query.filter_by(student_id=student_id, status='approved').all()
-    pending = []
-    for enr in enrollments:
-        for batch in enr.course.batches:
-            for hw in batch.homeworks:
-                if hw.due_date >= today:
-                    stat = HomeworkStatus.query.filter_by(
-                        homework_id=hw.id, student_id=student_id
-                    ).first()
-                    is_completed = stat.is_completed if stat else False
-                    pending.append({
-                        'id': hw.id,
-                        'title': hw.title,
-                        'subject': enr.course.subject,
-                        'description': hw.description,
-                        'due_date': str(hw.due_date),
-                        'is_completed': is_completed,
-                    })
-    return {"pending_homework": pending}
+    if current_user.id != student_id:
+        enrollments = [
+            e for e in enrollments
+            if DataScopingService.has_resource_access(current_user, CourseClass, e.class_id)
+        ]
+    done = {
+        row.homework_id for row in db.session.query(HomeworkStatus.homework_id)
+        .join(StudentProfile, StudentProfile.id == HomeworkStatus.student_id)
+        .filter(
+            HomeworkStatus.is_completed.is_(True),
+            db.or_(StudentProfile.student_user_id == student_id,
+                   StudentProfile.parent_id == student_id),
+        )
+    }
+    today = ist_today()
+    return {"pending_homework": [
+        {
+            'id': hw.id,
+            'title': hw.title,
+            'subject': enr.course.subject,
+            'description': hw.description,
+            'due_date': str(hw.due_date),
+            'is_completed': hw.id in done,
+        }
+        for enr in enrollments
+        for batch in enr.course.batches
+        for hw in batch.homeworks
+        if hw.due_date >= today
+    ]}
 
 
 @bp.route('/homework/<int:hw_id>/extend', methods=['POST'])

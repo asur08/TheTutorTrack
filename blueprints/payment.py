@@ -21,15 +21,13 @@ def _fire_fee_event_webhook(
 ) -> None:
     """Build fee event payload and fire to n8n. Never raises — best-effort only."""
     try:
-        student_id = ledger.student_profile_id or ledger.student_id
-        student = db.session.get(StudentProfile, student_id) if student_id else None
         course = db.session.get(CourseClass, ledger.class_id)
         teacher = db.session.get(User, course.user_id) if course else None
         payload = {
             "event": event,
             "payment_id": payment_id,
             "ledger_id": ledger.id,
-            "student_name": student.name if student else f"Student #{student_id}",
+            "student_name": ledger.child_name,
             "amount_inr": ledger.amount_due,
             "month_year": ledger.month_year,
             "class_name": (
@@ -119,12 +117,8 @@ def _authed_user():
 
 
 def _owns_fee_ledger(user, ledger) -> bool:
-    student = db.session.get(StudentProfile, ledger.student_id) if ledger.student_id else None
-    if student and student.parent_id == user.id:
-        return True
-    if student and getattr(student, "student_user_id", None) == user.id:
-        return True
-    return False
+    from services.family_access import may_pay
+    return may_pay(user, ledger)
 
 
 def _price_order(data):
@@ -286,16 +280,17 @@ def fulfill_order(order_id, payment_id):
 
     elif payment_type == "student_fee":
         ledger = db.session.get(FeeLedger, _safe_int(notes.get("item_id")))
+        # Students can pay too, and the parent page is closed to them.
+        redirect_url = url_for('student.pay_fee', ledger_id=ledger.id) if ledger else url_for('dashboard')
         if ledger and ledger.status != "confirmed":
             ledger.status = "confirmed"
-            ledger.paid_at = datetime.datetime.now(datetime.UTC)
+            ledger.paid_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
             ledger.payment_method = "razorpay"
             ledger.transaction_ref = payment_id
             _record_fulfilled(order_id, buyer.id if buyer else None)
             if safe_commit():
                 _fire_fee_event_webhook(ledger, payment_id, event="fee_paid")
-            return url_for('parent.parent_dashboard')
-        redirect_url = url_for('parent.parent_dashboard')
+            return redirect_url
 
     elif payment_type in ("plan_upgrade", "subscription_upgrade") and buyer:
         target_plan = notes.get("plan_type")
@@ -491,12 +486,14 @@ def checkout(payment_type, item_id):
     elif payment_type == "student_fee":
         ledger = FeeLedger.query.get_or_404(item_id)
         # C-02 FIX: Verify caller owns this student's ledger
-        student = db.session.get(StudentProfile, ledger.student_id)
-        if not student or str(student.parent_id) != str(current_user.id):
+        if not _owns_fee_ledger(current_user, ledger):
             abort(403)
+        if ledger.status == "confirmed":
+            flash("This fee is already paid.", "info")
+            return redirect(url_for('student.pay_fee', ledger_id=ledger.id))
         amount = int(ledger.amount_due * 100) # Convert to paisa
         notes["month_year"] = ledger.month_year
-        notes["student_id"] = ledger.student_id
+        notes["user_id"] = str(current_user.id)
     else:
         flash("Invalid payment type.", "error")
         return redirect(url_for('parent.parent_dashboard'))

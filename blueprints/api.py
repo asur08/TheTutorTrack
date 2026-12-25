@@ -22,8 +22,14 @@ bp = Blueprint('api', __name__)
 def get_students_api():
     if current_user.role != 'teacher':
         return jsonify({"error": "Unauthorized"}), 403
-    # Logic for fetching students for a teacher... (extracted from app.py)
-    return jsonify({"students": []})
+    from app.services import DataScopingService
+    from services.enrollment_service import ensure_profiles
+    courses = DataScopingService.scope_courses(current_user).all()
+    ensure_profiles(courses)
+    return jsonify({"students": [
+        {"id": sp.id, "name": sp.name, "class_id": c.id, "batch_id": b.id, "batch_name": b.name}
+        for c in courses for b in c.batches for sp in b.students
+    ]})
 
 @bp.route('/api/students', methods=['POST'])
 @login_required
@@ -44,109 +50,61 @@ def create_student_api():
     if not class_id or not name:
         return jsonify({"error": "Bad Request", "message": "Missing required field: classId or student details"}), 400
 
-    # Ensure context exists
-    import secrets
-    from app import Batch, CourseClass, Student, StudentProfile, db, _generate_family_code
+    from app import Batch, CourseClass, db
+    from app.plan_limits import can_add_student
+    from app.services import DataScopingService
+    from services.enrollment_service import enroll_student_to_batch, enroll_student_to_course
 
-    batch = db.session.get(Batch, class_id)
-    if batch:
-        course = batch.course_class
-    else:
-        course = db.session.get(CourseClass, class_id)
+    try:
+        class_id = int(class_id)
+        age = int(data['age']) if data.get('age') else None
+    except (TypeError, ValueError):
+        return jsonify({"error": "Bad Request", "message": "Class and age must be numbers."}), 400
+    name = str(name)
+    parent_phone = str(parent_phone).strip() if parent_phone else None
 
-    if not course:
+    # "classId" has always meant a batch or a class, and the two are numbered
+    # separately. Take the one this teacher can use, batches first.
+    def allowed_one(model):
+        return db.session.get(model, class_id) if DataScopingService.has_resource_access(
+            current_user, model, class_id) else None
+
+    only_batch = not (data.get('classId') or data.get('class_id'))
+    batch = allowed_one(Batch)
+    course = None if batch or only_batch else allowed_one(CourseClass)
+    if not batch and not course:
+        exists = db.session.get(Batch, class_id) or (
+            not only_batch and db.session.get(CourseClass, class_id))
+        if exists:
+            return jsonify({"error": "Unauthorized"}), 403
         return jsonify({"error": "Bad Request", "message": "Class or batch not found"}), 400
 
-    # Verify authorization/ownership
-    if str(course.user_id) != str(current_user.id):
-        return jsonify({"error": "Unauthorized"}), 403
-
-    # Check tier/plan limits
-    from app.plan_limits import can_add_student
     allowed, reason = can_add_student(current_user)
     if not allowed:
         return jsonify({"error": "Plan Limit Reached", "message": reason}), 402
 
-    # Save to roster database
     try:
-        family_code = _generate_family_code()
-        access_token = secrets.token_urlsafe(24)
-
         if batch:
-            # Check duplicate enrollment in batch
-            existing_sp = StudentProfile.query.filter_by(batch_id=batch.id, name=name).first()
-            if existing_sp:
-                return jsonify({"error": "Conflict", "message": f'Student "{name}" is already enrolled in this batch.'}), 409
-
-            age = data.get('age')
-            sp = StudentProfile(
-                name=name,
-                age=int(age) if age else None,
-                batch_id=batch.id,
-                parent_phone=parent_phone or None,
-                access_token=access_token,
-                family_access_code=family_code,
-                account_status='pending',
-                institute_id=current_user.primary_institute_id,
-            )
-            db.session.add(sp)
-            db.session.flush()
-            student_id = sp.id
+            sp, family_code = enroll_student_to_batch(
+                current_user, batch, name, age=age, parent_phone=parent_phone)
         else:
-            # Course-level enrollment
-            existing_s = Student.query.filter_by(course_id=course.id, name=name).first()
-            if existing_s:
-                return jsonify({"error": "Conflict", "message": f'Student "{name}" is already enrolled in this class.'}), 409
-
-            # Ensure default batch exists for course
-            batch = course.batches[0] if course.batches else None
-            if not batch:
-                batch = Batch(
-                    name="Main Batch",
-                    course_class_id=course.id,
-                    institute_id=current_user.primary_institute_id,
-                )
-                db.session.add(batch)
-                db.session.flush()
-
-            new_student = Student(
-                name=name,
-                roll_number=roll_number,
-                parent_phone=parent_phone,
-                course_id=course.id
-            )
-            db.session.add(new_student)
-
-            sp = StudentProfile(
-                name=name,
-                batch_id=batch.id,
-                parent_phone=parent_phone or None,
-                access_token=access_token,
-                family_access_code=family_code,
-                account_status='pending',
-                institute_id=current_user.primary_institute_id,
-            )
-            db.session.add(sp)
-            db.session.flush()
-            student_id = new_student.id
-
-        if not safe_commit():
-            return jsonify({"error": "Internal Server Error", "message": "Failed to register student."}), 500
-
-        base_url = public_base_url()
-        portal_url = f"{base_url}/portal/p/{access_token}" if access_token else ""
-        return jsonify({
-            "success": True,
-            "id": student_id,
-            "family_access_code": family_code,
-            "access_token": access_token,
-            "portal_url": portal_url,
-        }), 201
-
+            sp, family_code = enroll_student_to_course(
+                current_user, course, name, roll_number=str(roll_number), parent_phone=parent_phone or '')
+    except ValueError as exc:
+        status = 409 if 'already enrolled' in str(exc) else 400
+        return jsonify({"error": "Conflict" if status == 409 else "Bad Request", "message": str(exc)}), status
     except Exception as e:
         db.session.rollback()
         current_app.logger.error("API student registration failure: %s", e, exc_info=True)
         return jsonify({"error": "Internal Server Error", "message": "An unexpected error occurred. Please try again."}), 500
+
+    return jsonify({
+        "success": True,
+        "id": sp.id,
+        "family_access_code": family_code,
+        "access_token": sp.access_token,
+        "portal_url": f"{public_base_url()}/portal/p/{sp.access_token}",
+    }), 201
 
 
 @bp.route('/submit_ticket', methods=['POST'])
@@ -228,22 +186,32 @@ def contact_submit():
 @bp.route('/ai_insight/<int:student_id>', methods=['GET'])
 @login_required
 def ai_insight(student_id):
-    from app import Student, TestRecord
+    from app import Exam, Score, StudentProfile, db
+    from app.services import DataScopingService
 
     if current_user.role != 'teacher':
         return jsonify({"error": "Unauthorized"}), 403
 
-    student = Student.query.get_or_404(student_id)
-    if str(student.course.user_id) != str(current_user.id):
+    student = db.session.get(StudentProfile, student_id)
+    if student is None:
+        return jsonify({"error": "Student not found."}), 404
+    if not DataScopingService.has_resource_access(current_user, StudentProfile, student_id):
         return jsonify({"error": "Unauthorized"}), 403
 
-    records = TestRecord.query.filter_by(student_id=student_id).order_by(TestRecord.test_date.desc()).limit(5).all()
+    records = (
+        db.session.query(Score, Exam)
+        .join(Exam, Score.exam_id == Exam.id)
+        .filter(Score.student_id == student.id)
+        .order_by(Exam.date.desc(), Exam.id.desc())
+        .limit(5)
+        .all()
+    )
     if not records:
-        return jsonify({"error": f"No test records found for student {student.name}. Add a test record first."}), 404
+        return jsonify({"error": f"{student.name} has no marks yet. Add a test mark first."}), 404
 
     marks_text = "\n".join(
-        f"- {r.test_date} ({r.topic_name}): {r.marks_obtained}/{r.total_marks}"
-        for r in reversed(records)
+        f"- {exam.date} ({exam.name}): {score.marks_obtained:g}/{exam.total_marks}"
+        for score, exam in reversed(records)
     )
     prompt = (
         f"Analyze these test marks for student {student.name}. "
@@ -258,7 +226,8 @@ def ai_insight(student_id):
     except InsufficientCreditsError as e:
         return jsonify({"error": str(e)}), 402
     except AIUnavailableError:
-        return jsonify({"error": "AI not configured. Please contact support."}), 500
+        # Raised before any credit is taken.
+        return jsonify({"error": "AI tips are not switched on yet. No credit was used."}), 503
     except Exception as e:
         current_app.logger.error(f"Gemini error in ai_insight: {e}")
         return jsonify({"error": "Failed to generate insight. Please try again."}), 500

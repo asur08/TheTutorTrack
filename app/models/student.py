@@ -1,6 +1,7 @@
 """Student, StudentProfile, StudentRoster, StudentPost, Badge, StudentBadge."""
 
 import datetime
+import re
 import uuid
 
 from werkzeug.security import check_password_hash
@@ -118,6 +119,23 @@ class StudentProfile(db.Model):
             return False
         return check_password_hash(self.student_pin, pin)
 
+    # ── Parent by phone ─────────────────────────────────────────────────
+    @classmethod
+    def query_for_verified_phone(cls, user):
+        """Children whose saved parent phone is this user's own number.
+
+        Only for a number the user has *proved* is theirs (phone_verified), and
+        only when all ten digits are the same. Typing somebody else's number
+        into your profile must never open their child's records.
+        """
+        digits = re.sub(r"\D", "", user.phone_number or "")
+        if not user.phone_verified or len(digits) < 10:
+            return cls.query.filter(db.false())
+        stored = cls.parent_phone
+        for mark in (" ", "-", "(", ")", "."):
+            stored = db.func.replace(stored, mark, "")
+        return cls.query.filter(stored.like("%" + digits[-10:]))
+
     # ── Scores ──────────────────────────────────────────────────────────
     # Pages that show many students call ``StudentProfile.preload_scores``
     # first: one query loads every student's scores and exams, instead of
@@ -170,10 +188,6 @@ class StudentProfile(db.Model):
                 total_perc += (score.marks_obtained / exam.total_marks) * 100
                 valid_count += 1
         return total_perc / valid_count if valid_count > 0 else 0.0
-
-    @property
-    def roll_number(self):
-        return self.family_access_code
 
     @property
     def test_records(self):

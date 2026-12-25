@@ -1,713 +1,78 @@
 {% extends "base.html" %}
-{% block title %}{{ course.name }} — TutorTrack AI{% endblock %}
-{% block page_title %}{{ course.name }}{% endblock %}
-
-{% block extra_head %}
-<style nonce="{{ csp_nonce() }}">
-  /* ── Card shell ── */
-  .cd-card {
-    background: rgba(13,17,23,0.92);
-    border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 1rem;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.35);
-  }
-  /* ── Stat badges ── */
-  .stat-badge {
-    background: rgba(234, 88, 12, 0.06);
-    border: 1px solid rgba(234, 88, 12, 0.15);
-    border-radius: 0.75rem;
-    padding: 1rem 1.25rem;
-  }
-  /* ── Tabs ── */
-  .cd-tab {
-    cursor: pointer;
-    padding: 0.55rem 1.1rem;
-    border-radius: 0.5rem;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: rgba(255,255,255,0.38);
-    transition: all 0.18s;
-    white-space: nowrap;
-  }
-  .cd-tab:hover { color: rgba(255,255,255,0.65); background: rgba(255,255,255,0.04); }
-  .cd-tab.active {
-    background: rgba(253, 85, 10, 0.12);
-    color: #FD550A;
-    border: 1px solid rgba(253, 85, 10, 0.25);
-  }
-  /* ── Inputs ── */
-  .cd-input {
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.10);
-    border-radius: 0.5rem;
-    color: #e5e7eb;
-    padding: 0.55rem 0.85rem;
-    font-size: 0.8125rem;
-    width: 100%;
-    outline: none;
-    transition: border-color 0.15s;
-  }
-  .cd-input:focus { border-color: rgba(253, 85, 10, 0.45); }
-  /* ── Indigo button (Mandarin Orange Daidai-iro) ── */
-  .cd-btn-indigo {
-    background: linear-gradient(135deg, #FD550A 0%, #D64300 100%);
-    color: #fff; font-weight: 700; font-size: 0.8125rem;
-    padding: 0.55rem 1.4rem;
-    border-radius: 0.5rem;
-    border: none; cursor: pointer;
-    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-    display: inline-flex; align-items: center; gap: 0.4rem;
-  }
-  .cd-btn-indigo:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(253, 85, 10, 0.3); }
-  .cd-btn-indigo:active { transform: scale(0.98); }
-  /* ── Topic pill ── */
-  .topic-done  { color: #FD550A; }
-  .topic-todo  { color: rgba(255,255,255,0.45); }
-  /* ── Student avatar ── */
-  .stu-avatar {
-    width: 32px; height: 32px; border-radius: 50%;
-    display: inline-flex; align-items: center; justify-content: center;
-    font-size: 0.75rem; font-weight: 700; color: #fff;
-    background: linear-gradient(135deg, #FD550A, #D64300);
-    flex-shrink: 0;
-  }
-  /* ── Session row ── */
-  .sess-row {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0.65rem 0;
-    border-top: 1px solid rgba(255,255,255,0.05);
-  }
-  .sess-row:first-child { border-top: none; }
-  /* ── Tab panel ── */
-  .tab-panel { display: none; }
-  .tab-panel.active { display: block; }
-</style>
-{% endblock %}
+{% set class_name = 'Class ' ~ course.grade_level ~ ' ' ~ course.subject %}
+{% block title %}{{ class_name }} report — TutorTrack{% endblock %}
 
 {% block content %}
-<div class="-mx-6 -my-6 min-h-screen px-6 py-8"
-     style="background: linear-gradient(160deg, #0d1117 0%, #0f1923 100%);">
+<a href="{{ url_for('teacher.view_course', course_id=course.id) }}" id="cd-back-btn" class="inline-flex items-center gap-1 min-h-11 -my-1 text-sm font-semibold text-forest"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>{{ class_name }}</a>
+<h1>Class report</h1>
+<p class="mt-1 text-base! text-zinc-600">{{ class_name }}, all batches together</p>
 
-  <!-- ── Page header ── -->
-  <div class="flex items-center gap-3 mb-7">
-    <a href="{{ url_for('teacher.view_course', course_id=course.id) }}"
-       id="cd-back-btn"
-       class="flex items-center justify-center w-9 h-9 rounded-lg transition-colors"
-       style="background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.50);">
-      <span class="material-symbols-outlined text-[18px]">arrow_back</span>
-    </a>
-    <div>
-      <h1 class="text-xl font-bold text-white tracking-tight">{{ course.name }}</h1>
-      <p class="text-[11px]" style="color: rgba(255, 255, 255, 0.35);">Class analytics &amp; management</p>
-    </div>
-  </div>
+{% set ns = namespace(taken=0) %}
+{% for item in all_sessions if item.session.attendance %}{% set ns.taken = ns.taken + 1 %}{% endfor %}
+<dl class="tt-card mt-4 grid grid-cols-3 gap-3 text-center">
+  <div><dt class="text-sm text-zinc-600">Students</dt><dd class="type-metric mt-1">{{ total_students }}</dd></div>
+  <div><dt class="text-sm text-zinc-600">Classes held</dt><dd class="type-metric mt-1">{{ ns.taken }}</dd></div>
+  <div><dt class="text-sm text-zinc-600">Syllabus</dt><dd class="type-metric mt-1">{{ syllabus_pct }}%</dd></div>
+</dl>
 
-  <!-- ── Stats strip ── -->
-  <div class="grid grid-cols-3 gap-4 mb-6">
-    <div class="stat-badge text-center">
-      <p class="text-2xl font-bold" style="color: #FD550A;">{{ syllabus_pct }}%</p>
-      <p class="text-[11px] mt-0.5" style="color: rgba(255, 255, 255, 0.38);">Syllabus covered</p>
-    </div>
-    <div class="stat-badge text-center">
-      <p class="text-2xl font-bold text-white">{{ total_students }}</p>
-      <p class="text-[11px] mt-0.5" style="color: rgba(255, 255, 255, 0.38);">Students</p>
-    </div>
-    <div class="stat-badge text-center">
-      <p class="text-2xl font-bold text-white">{{ all_sessions | length }}</p>
-      <p class="text-[11px] mt-0.5" style="color: rgba(255, 255, 255, 0.38);">Sessions held</p>
-    </div>
-  </div>
+<div class="mt-4 grid gap-4 lg:grid-cols-2 items-start">
+  <section class="tt-card" aria-labelledby="marks-heading">
+    <h2 id="marks-heading">Class average in each test</h2>
+    <ul id="test-averages" class="mt-3 space-y-3" data-url="/api/analytics/radar/{{ course.id }}"><li class="text-zinc-600">Loading</li></ul>
+  </section>
 
-  <!-- ── Tab bar ── -->
-  <div class="flex gap-2 mb-5 flex-wrap">
-    <button class="cd-tab active" data-tab="overview">Overview</button>
-    <button class="cd-tab" data-tab="students">Students</button>
-    <button class="cd-tab" data-tab="schedule">Schedule</button>
-    <button class="cd-tab" data-tab="attendance">Attendance</button>
-    <button class="cd-tab" data-tab="homework">Homework</button>
-    <a href="{{ url_for('teacher_content.study_lab', class_id=course.id) }}" class="cd-tab no-underline">Study Lab</a>
-  </div>
-
-  <!-- ════════════════════════════ OVERVIEW TAB ════════════════════════════ -->
-  <div id="tab-overview" class="tab-panel active">
-    <div class="grid gap-5 lg:grid-cols-2">
-
-      <!-- Radar chart -->
-      <div class="cd-card p-5">
-        <p class="text-xs font-bold uppercase tracking-widest mb-4"
-           style="color: rgba(234, 88, 12, 0.65);">Class Performance Radar</p>
-        <div style="position: relative;">
-          <canvas id="classRadar" height="220"></canvas>
-          <div id="radar-overlay"
-               style="position: absolute; inset: 0; display: none;
-                      background: rgba(13,17,23,0.60); backdrop-filter: blur(2px);
-                      border-radius: 0.5rem; align-items: center; justify-content: center;
-                      flex-direction: column; gap: 0.5rem; text-align: center;">
-            <span class="material-symbols-outlined" style="font-size: 28px; color: rgba(124, 58, 237, 0.40);">radar</span>
-            <p style="color: rgba(255, 255, 255, 0.55); font-size: 0.8125rem; font-weight: 600;">Waiting for Data</p>
-            <p style="color: rgba(255, 255, 255, 0.28); font-size: 0.7rem;">Add exams &amp; scores to see real results</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Syllabus progress -->
-      <div class="cd-card p-5">
-        <p class="text-xs font-bold uppercase tracking-widest mb-4"
-           style="color: rgba(234, 88, 12, 0.65);">Syllabus ({{ covered }}/{{ total_topics }} topics)</p>
-
-        <!-- Progress bar -->
-        <div class="w-full rounded-full h-2 mb-4" style="background: rgba(255,255,255,0.07);">
-          <div class="h-2 rounded-full transition-all js-progress-bar"
-               data-pct="{{ syllabus_pct }}"
-               style="background: linear-gradient(90deg, #015D47, #FD550A);"></div>
-        </div>
-
-        <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
-          {% if topics %}
-            {% for topic in topics %}
-            <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-[16px] flex-shrink-0
-                           {% if topic.is_completed %}topic-done{% else %}topic-todo{% endif %}"
-                    style="font-variation-settings: 'FILL' 1;">
-                {% if topic.is_completed %}check_circle{% else %}radio_button_unchecked{% endif %}
-              </span>
-              <span class="text-[13px] {% if topic.is_completed %}text-white{% else %}text-white/40{% endif %}">
-                {{ topic.name }}
-              </span>
-            </div>
-            {% endfor %}
-          {% else %}
-            <div class="flex flex-col items-center py-6 gap-2 text-center">
-              <span class="material-symbols-outlined" style="font-size: 32px; color: rgba(234, 88, 12, 0.20);">menu_book</span>
-              <p class="text-[13px] font-semibold" style="color: rgba(255, 255, 255, 0.35);">No topics loaded yet</p>
-              <p class="text-[11px]" style="color: rgba(255,255,255,0.20);">
-                Create a new class with "Import NCERT syllabus" checked<br>to auto-populate 13 topics.
-              </p>
-            </div>
-          {% endif %}
-        </div>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ════════════════════════════ STUDENTS TAB ════════════════════════════ -->
-  <div id="tab-students" class="tab-panel">
-    <div class="flex items-center justify-between mb-6">
-      <h2 class="text-xs font-bold uppercase tracking-widest text-white/40">Student Batches</h2>
-      <button class="cd-btn-indigo" id="add-batch-btn">
-        <span class="material-symbols-outlined text-[18px]">group_add</span>
-        Add New Batch
-      </button>
-    </div>
-
-    {% if course.batches %}
-      {% for batch in course.batches %}
-      <div class="cd-card p-5 mb-4">
-        <p class="text-xs font-bold uppercase tracking-widest mb-4"
-           style="color: rgba(234, 88, 12, 0.65);">{{ batch.name }}</p>
-        {% if batch.students %}
-        <div class="space-y-3">
-          {% for stu in batch.students %}
-          <div class="flex items-center gap-3">
-            <div class="stu-avatar">
-              {{ stu.name[:2] | upper }}
-            </div>
-            <div class="flex-1 min-w-0">
-              <p class="text-sm font-semibold text-white truncate">{{ stu.name }}</p>
-              <p class="text-[11px]" style="color: rgba(255,255,255,0.35);">
-                Code: <span style="color: #FD550A; font-family: monospace;">{{ stu.family_access_code }}</span>
-              </p>
-            </div>
-            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full
-                         {% if stu.parent %}bg-cta/10 text-primary border border-cta/20{% else %}bg-white/5 text-white/30 border border-white/10{% endif %}">
-              {% if stu.parent %}active{% else %}pending{% endif %}
-            </span>
-            <form action="{{ url_for('teacher.delete_student_from_roster', student_id=stu.id) }}" method="POST"
-                  class="js-remove-student-cd-form" data-name="{{ stu.name }}">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" title="Remove student" class="js-cd-delete-btn"
-                style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 5px 7px; cursor: pointer; transition: all 200ms;">
-                <i class="ph ph-trash" style="font-size: 14px; color: rgba(255, 255, 255, 0.40); pointer-events: none;"></i>
-              </button>
-            </form>
-          </div>
-          {% endfor %}
-        </div>
-        {% else %}
-          <p class="text-sm" style="color: rgba(255,255,255,0.30);">No students in this batch yet.</p>
-        {% endif %}
-      </div>
-      {% endfor %}
-    {% else %}
-      <div class="cd-card p-8 text-center">
-        <span class="material-symbols-outlined text-[40px] mb-3"
-              style="color: rgba(255,255,255,0.18);">group</span>
-        <p style="color: rgba(255,255,255,0.35);">No batches created yet.</p>
-      </div>
-    {% endif %}
-  </div>
-
-  <!-- ════════════════════════════ SCHEDULE TAB ════════════════════════════ -->
-  <div id="tab-schedule" class="tab-panel">
-    <div class="cd-card p-5 mb-5">
-      <p class="text-xs font-bold uppercase tracking-widest mb-4"
-         style="color: rgba(234, 88, 12, 0.65);">Add New Session</p>
-
-      {% if course.batches %}
-      <form id="scheduleForm" method="POST"
-            action="{{ url_for('teacher_content.create_session', batch_id=course.batches[0].id) }}">
-        <div class="grid gap-4 sm:grid-cols-3">
-          <!-- Batch selector -->
-          <div>
-            <label class="block text-[11px] font-semibold uppercase tracking-wide mb-1.5"
-                   style="color: rgba(255,255,255,0.40);">Batch</label>
-            <select class="cd-input" id="schedule-batch-select">
-              {% for batch in course.batches %}
-              <option value="{{ url_for('teacher_content.create_session', batch_id=batch.id) }}">{{ batch.name }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <!-- Date -->
-          <div>
-            <label class="block text-[11px] font-semibold uppercase tracking-wide mb-1.5"
-                   style="color: rgba(255,255,255,0.40);">Date</label>
-            <input type="date" name="date" required class="cd-input">
-          </div>
-          <!-- Label -->
-          <div>
-            <label class="block text-[11px] font-semibold uppercase tracking-wide mb-1.5"
-                   style="color: rgba(255,255,255,0.40);">Label (optional)</label>
-            <input type="text" name="label" class="cd-input" placeholder="e.g. Chapter 3 intro">
-          </div>
-        </div>
-        <div class="mt-4">
-          <button type="submit" class="cd-btn-indigo">
-            <span class="material-symbols-outlined text-[16px]">add_circle</span>
-            Add Session
-          </button>
-        </div>
-      </form>
-      {% else %}
-        <p class="text-sm" style="color: rgba(255,255,255,0.35);">Create a batch first to add sessions.</p>
-      {% endif %}
-    </div>
-
-    <!-- Recent sessions by batch -->
-    {% for batch in course.batches %}
-    {% set batch_sessions = all_sessions | selectattr('batch.id', 'equalto', batch.id) | list %}
-    {% if batch_sessions %}
-    <div class="cd-card p-5 mb-4">
-      <p class="text-xs font-bold uppercase tracking-widest mb-3"
-         style="color: rgba(234, 88, 12, 0.65);">{{ batch.name }} Sessions</p>
-      {% for item in batch_sessions %}
-      <div class="sess-row">
-        <div>
-          <p class="text-sm font-semibold text-white">
-            {{ item.session.label or item.session.date.strftime('%b %d, %Y') }}
-          </p>
-          <p class="text-[11px]" style="color: rgba(255,255,255,0.35);">
-            {{ item.session.date.strftime('%a, %b %d %Y') }}
-          </p>
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-    {% endif %}
-    {% endfor %}
-  </div>
-
-  <!-- ════════════════════════════ ATTENDANCE TAB ════════════════════════════ -->
-  <div id="tab-attendance" class="tab-panel">
+  <section class="tt-card" aria-labelledby="held-heading">
+    <h2 id="held-heading">Attendance, latest first</h2>
     {% if all_sessions %}
-    <div class="cd-card p-5">
-      <p class="text-xs font-bold uppercase tracking-widest mb-4"
-         style="color: rgba(234, 88, 12, 0.65);">All Sessions — Attendance</p>
-      {% for item in all_sessions %}
-      {% set session = item.session %}
-      {% set batch = item.batch %}
-      {% set total_stu = batch.students | length %}
-      {% set present_count = session.attendance | selectattr('is_present', 'equalto', true) | list | length %}
-      <div class="sess-row">
-        <div class="flex-1">
-          <p class="text-sm font-semibold text-white">
-            {{ session.label or session.date.strftime('%b %d, %Y') }}
-            <span class="ml-2 text-[10px] font-normal" style="color: rgba(255,255,255,0.35);">
-              {{ batch.name }}
-            </span>
-          </p>
-          <p class="text-[11px]" style="color: rgba(255,255,255,0.35);">
-            {{ session.date.strftime('%a, %b %d %Y') }}
-          </p>
-        </div>
-        <div class="flex items-center gap-3">
-          {% if session.attendance | length > 0 %}
-          <span class="text-[12px] font-semibold {% if present_count == total_stu %}text-primary{% else %}text-white/55{% endif %}">
-            {{ present_count }}/{{ total_stu }}
-          </span>
-          {% else %}
-          <span class="text-[11px]" style="color: rgba(255,255,255,0.28);">Not taken</span>
-          {% endif %}
-          <a href="{{ url_for('teacher_content.take_attendance', session_id=session.id) }}"
-             class="cd-btn-indigo" style="padding: 0.35rem 0.85rem; font-size: 0.75rem;">
-            <span class="material-symbols-outlined text-[14px]">how_to_reg</span>
-            {% if session.attendance | length > 0 %}Edit{% else %}Mark{% endif %}
-          </a>
-        </div>
-      </div>
+    <ul class="mt-2 divide-y divide-zinc-200">
+      {% for item in all_sessions[:12] %}
+      {% set roll = item.session.attendance %}
+      <li>
+        <a href="{{ url_for('teacher_content.take_attendance', session_id=item.session.id) }}" class="flex items-center justify-between gap-3 min-h-13 py-2 text-sumi no-underline hover:underline">
+          <span class="min-w-0"><span class="block text-base font-semibold">{{ item.session.date.strftime('%a, %d %b') }}</span><span class="block text-sm text-zinc-600">{{ item.batch.name }}{% if item.session.label %}, {{ item.session.label }}{% endif %}</span></span>
+          {% if roll %}<span class="shrink-0 text-sm font-semibold">{{ roll | selectattr('is_present') | list | length }} of {{ roll | length }} came</span>
+          {% else %}<span class="tt-chip tt-chip-wait">Not marked</span>{% endif %}
+        </a>
+      </li>
       {% endfor %}
-    </div>
+    </ul>
     {% else %}
-    <div class="cd-card p-8 text-center">
-      <span class="material-symbols-outlined text-[40px] mb-3"
-            style="color: rgba(255,255,255,0.18);">event_busy</span>
-      <p style="color: rgba(255,255,255,0.35);">No sessions scheduled yet.</p>
-    </div>
+    <p class="mt-2 text-base! text-zinc-700">No attendance yet.</p>
     {% endif %}
-  </div>
-
-  <!-- ════════════════════════════ HOMEWORK TAB ════════════════════════════ -->
-  <div id="tab-homework" class="tab-panel">
-    {% for batch in course.batches %}
-    <div class="cd-card p-5 mb-5">
-      <div class="flex items-center justify-between mb-4">
-        <p class="text-xs font-bold uppercase tracking-widest"
-           style="color: rgba(234, 88, 12, 0.65);">Homework Management — {{ batch.name }}</p>
-        <button class="cd-btn-indigo js-hw-toggle" data-hw-batch="{{ batch.id }}" style="padding: 0.35rem 0.85rem; font-size: 0.75rem;">
-          <span class="material-symbols-outlined text-[14px]">add</span>
-          New Assignment
-        </button>
-      </div>
-
-      <!-- Create Homework Form -->
-      <div id="hw-form-{{ batch.id }}" class="hidden mb-6 bg-white/5 p-4 rounded-xl border border-white/10 animate-fade-in">
-        <form action="{{ url_for('teacher_content.create_homework', batch_id=batch.id) }}" method="POST" class="space-y-4">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Assignment Title</label>
-              <input type="text" name="title" required placeholder="e.g. Algebra Exercise 1" class="cd-input" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Due Date</label>
-              <input type="date" name="due_date" required class="cd-input" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Description (Optional)</label>
-            <textarea name="description" placeholder="Instructions for students..." rows="2" class="cd-input resize-none"></textarea>
-          </div>
-          <div class="flex items-center justify-between pt-2">
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" name="notify_parents" class="w-3.5 h-3.5 rounded border-white/20 bg-white/5 text-cta focus:ring-0" />
-              <span class="text-[11px] text-zinc-400">Notify parents via email</span>
-            </label>
-            <button type="submit" class="cd-btn-indigo">Assign to {{ batch.students|length }} Students</button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Homework List -->
-      {% if batch.homeworks %}
-      <div class="space-y-2.5">
-        {% for hw in batch.homeworks | sort(attribute='due_date', reverse=True) %}
-        <div class="flex items-center justify-between p-3 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2 mb-0.5">
-              <p class="text-sm font-semibold text-white truncate">{{ hw.title }}</p>
-              <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-white/5 text-zinc-400 border border-white/10">
-                Due {{ hw.due_date.strftime('%b %d') }}
-              </span>
-              {% if hw.is_extended %}
-              <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                Extended
-              </span>
-              {% endif %}
-            </div>
-            {% if hw.description %}
-            <p class="text-[11px] text-zinc-500 truncate">{{ hw.description }}</p>
-            {% endif %}
-          </div>
-          <div class="flex items-center gap-2 ml-4">
-            <button type="button" class="text-zinc-500 hover:text-primary transition-colors js-open-extend-hw-modal"
-              data-hw-id="{{ hw.id }}" data-hw-title="{{ hw.title }}" data-hw-due="{{ hw.due_date.strftime('%Y-%m-%d') if hw.due_date else '' }}" title="Extend Due Date">
-              <span class="material-symbols-outlined text-[18px]">edit_calendar</span>
-            </button>
-            <form action="{{ url_for('teacher.delete_homework', hw_id=hw.id) }}" method="POST"
-                  class="js-delete-homework-form">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="text-zinc-500 hover:text-red-400 transition-colors" title="Delete Homework">
-                <span class="material-symbols-outlined text-[18px]">delete</span>
-              </button>
-            </form>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-      {% else %}
-      <div class="text-center py-6 border border-dashed border-white/10 rounded-xl">
-        <p class="text-[11px]" style="color: rgba(255,255,255,0.25);">No homework assigned to this batch yet.</p>
-      </div>
-      {% endif %}
-    </div>
-    {% endfor %}
-  </div>
-
+  </section>
 </div>
 
-<!-- Create Batch Modal -->
-<div id="createBatchModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
-     style="background: rgba(0,0,0,0.45); backdrop-filter: blur(8px);">
-  <div class="bg-white rounded-2xl p-7 w-full max-w-sm shadow-modal">
-    <div class="flex items-center justify-between mb-6">
-      <div>
-        <h3 class="text-lg font-bold text-zinc-900">Add New Batch</h3>
-        <p class="text-xs text-zinc-500 mt-1">Group your students into batches for easier management.</p>
-      </div>
-      <button id="btn-close-batch-modal-top"
-        class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center transition-colors">
-        <span class="material-symbols-outlined text-zinc-400" style="font-size:18px;">close</span>
-      </button>
-    </div>
-
-    <form action="{{ url_for('teacher.create_batch', course_id=course.id) }}" method="POST" class="space-y-4">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div>
-        <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-2">Batch Name</label>
-        <input type="text" name="batch_name" required placeholder="e.g. Evening Batch A"
-          class="w-full h-11 px-4 rounded-xl border border-zinc-200 bg-zinc-50 focus:border-cta focus:ring-4 focus:ring-cta/5 outline-none text-sm font-medium">
-      </div>
-      <div class="flex gap-3 pt-2">
-        <button type="button" id="btn-close-batch-modal-cancel"
-          class="flex-1 h-11 border border-zinc-200 rounded-xl text-sm font-bold text-zinc-500 hover:bg-zinc-50 transition-all">
-          Cancel
-        </button>
-        <button type="submit"
-          class="flex-1 h-11 bg-cta hover:bg-cta-dark text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-cta/20">
-          Create Batch
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- Extend Homework Modal -->
-<div id="extendHomeworkModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4"
-     style="background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);">
-  <div class="rounded-2xl max-w-md w-full p-6 shadow-2xl border border-white/10"
-       style="background: #18181b;">
-    <div class="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
-      <div>
-        <h3 class="text-base font-bold text-white">Extend Due Date</h3>
-        <p id="extend-hw-title" class="text-xs text-zinc-400 truncate max-w-[280px]">Assignment</p>
-      </div>
-      <button id="btn-close-extend-top" type="button"
-        class="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center transition-colors text-zinc-400">
-        <span class="material-symbols-outlined text-[18px]">close</span>
-      </button>
-    </div>
-
-    <form id="form-extend-homework" method="POST" action="" class="space-y-4">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div>
-        <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1.5">New Due Date</label>
-        <input type="date" id="extend-due-date" name="due_date" required
-          class="w-full h-11 px-4 rounded-xl border border-white/10 focus:border-primary outline-none text-white text-sm font-semibold"
-          style="background: #27272a;" />
-      </div>
-
-      <div class="p-3 rounded-xl border border-white/10" style="background: rgba(255,255,255,0.03);">
-        <label class="flex items-start gap-3 cursor-pointer">
-          <input type="checkbox" name="notify_whatsapp" value="on" checked
-            class="mt-0.5 rounded border-zinc-600 text-primary focus:ring-primary h-4 w-4 bg-zinc-800" />
-          <div>
-            <span class="text-xs font-bold text-white block">Notify via WhatsApp</span>
-            <span class="text-[11px] text-zinc-400 block leading-tight">Send an immediate WhatsApp update to students and parents about the new deadline.</span>
-          </div>
-        </label>
-      </div>
-
-      <div class="flex items-center justify-end gap-3 pt-2">
-        <button type="button" id="btn-close-extend-cancel"
-          class="px-4 py-2.5 rounded-xl border border-white/10 text-zinc-300 text-xs font-bold hover:bg-white/5 transition-colors">
-          Cancel
-        </button>
-        <button type="submit"
-          class="px-5 py-2.5 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-xl shadow-md shadow-primary/20 transition-all active:scale-[0.98]">
-          Save Extension
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
+<a href="{{ url_for('teacher_content.study_lab', class_id=course.id) }}" class="tt-card mt-4 flex items-center gap-3 text-sumi no-underline hover:bg-washi">
+  <span class="material-symbols-outlined text-forest" aria-hidden="true">folder_open</span>
+  <span class="flex-1 min-w-0"><span class="block text-base font-semibold">Study material</span><span class="block text-sm text-zinc-600">Notes, PDFs and links shared with this class</span></span>
+  <span class="material-symbols-outlined text-zinc-600" aria-hidden="true">chevron_right</span>
+</a>
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script nonce="{{ csp_nonce() }}">
-  // ── Tab switcher ──────────────────────────────────────────────────────────
-  function showTab(name, btn) {
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.cd-tab').forEach(b => b.classList.remove('active'));
-    document.getElementById('tab-' + name).classList.add('active');
-    if (btn) btn.classList.add('active');
+(function () {
+  var list = document.getElementById('test-averages');
+  function say(text) {
+    list.innerHTML = '<li class="text-base text-zinc-700"></li>';
+    list.firstChild.textContent = text;
   }
-
-  // ── Schedule form batch routing ───────────────────────────────────────────
-  function updateScheduleAction(sel) {
-    document.getElementById('scheduleForm').action = sel.value;
-  }
-
-  // ── Radar chart ───────────────────────────────────────────────────────────
-  (async () => {
-    let data = {};
-    let isSuccess = false;
-    
-    try {
-      const res = await fetch('/api/analytics/radar/{{ course.id }}');
-      data = await res.json();
-      if (res.ok) {
-        isSuccess = true;
-      } else {
-        console.error("Failed to fetch radar analytics:", data.error || data.details);
-      }
-    } catch (err) {
-      console.error("Network error fetching radar analytics:", err);
-    }
-
-    const isEmpty = !isSuccess || !data.labels || data.labels.length === 0;
-    const labels  = isEmpty ? ['Quiz 1', 'Quiz 2', 'Midterm', 'Assignment', 'Final'] : data.labels;
-    const scores  = isEmpty ? [62, 74, 55, 80, 66] : data.scores;
-
-    const alpha = isEmpty ? 0.06 : 0.12;
-    const border = isEmpty ? 'rgba(253, 85, 10, 0.2)' : '#FD550A';
-    const point  = isEmpty ? 'rgba(253, 85, 10, 0.2)' : '#FD550A';
-    const labelColor = isEmpty ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0.55)';
-
-    new Chart(document.getElementById('classRadar'), {
-      type: 'radar',
-      data: {
-        labels,
-        datasets: [{
-          label: 'Avg Score %',
-          data: scores,
-          backgroundColor: `rgba(249, 115, 22, ${alpha})`,
-          borderColor: border,
-          pointBackgroundColor: point,
-          pointRadius: isEmpty ? 3 : 4,
-          borderWidth: isEmpty ? 1 : 2,
-          borderDash: isEmpty ? [4, 4] : [],
-        }]
-      },
-      options: {
-        responsive: true,
-        plugins: { legend: { display: false } },
-        scales: {
-          r: {
-            min: 0, max: 100,
-            ticks: { color: 'rgba(255,255,255,0.25)', stepSize: 25, font: { size: 10 } },
-            grid: { color: 'rgba(255,255,255,0.06)' },
-            pointLabels: { color: labelColor, font: { size: 11 } },
-            angleLines: { color: 'rgba(255,255,255,0.06)' },
-          }
-        }
-      }
-    });
-
-    if (isEmpty) {
-      const overlay = document.getElementById('radar-overlay');
-      overlay.style.display = 'flex';
-    }
-  })();
-
-  document.querySelectorAll('.cd-tab[data-tab]').forEach(function(btn) {
-    btn.addEventListener('click', function() { showTab(btn.dataset.tab, btn); });
-  });
-
-  var addBatchBtn = document.getElementById('add-batch-btn');
-  if (addBatchBtn) addBatchBtn.addEventListener('click', function() {
-    document.getElementById('createBatchModal').classList.remove('hidden');
-  });
-
-  document.querySelectorAll('.js-hw-toggle').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      document.getElementById('hw-form-' + btn.dataset.hwBatch).classList.toggle('hidden');
-    });
-  });
-
-  function closeBatchModal() { document.getElementById('createBatchModal').classList.add('hidden'); }
-  var btnCloseTop = document.getElementById('btn-close-batch-modal-top');
-  if (btnCloseTop) btnCloseTop.addEventListener('click', closeBatchModal);
-  var btnCloseCancel = document.getElementById('btn-close-batch-modal-cancel');
-  if (btnCloseCancel) btnCloseCancel.addEventListener('click', closeBatchModal);
-
-  // Back button hover
-  var cdBackBtn = document.getElementById('cd-back-btn');
-  if (cdBackBtn) {
-    cdBackBtn.addEventListener('mouseover', function() { this.style.background = 'rgba(255,255,255,0.09)'; });
-    cdBackBtn.addEventListener('mouseout',  function() { this.style.background = 'rgba(255,255,255,0.05)'; });
-  }
-
-  // Delete student button hover (delegated for Jinja loop items)
-  document.querySelectorAll('.js-cd-delete-btn').forEach(function(btn) {
-    btn.addEventListener('mouseover', function() {
-      this.style.background = 'rgba(239, 68, 68, 0.15)';
-      this.style.borderColor = 'rgba(239, 68, 68, 0.3)';
-    });
-    btn.addEventListener('mouseout', function() {
-      this.style.background = 'rgba(255, 255, 255, 0.05)';
-      this.style.borderColor = 'rgba(255, 255, 255, 0.08)';
-    });
-  });
-
-  // Remove student confirm (Jinja loop)
-  document.querySelectorAll('.js-remove-student-cd-form').forEach(function(form) {
-    form.addEventListener('submit', function(e) {
-      var name = form.dataset.name;
-      if (!confirm('Remove ' + name + '? All scores and attendance deleted.')) e.preventDefault();
-    });
-  });
-
-  // Delete homework confirm (Jinja loop)
-  document.querySelectorAll('.js-delete-homework-form').forEach(function(form) {
-    form.addEventListener('submit', function(e) {
-      if (!confirm('Permanently delete this assignment and all student progress?')) e.preventDefault();
-    });
-  });
-
-  // Extend homework modal
-  var extendHwModal = document.getElementById('extendHomeworkModal');
-  var extendHwForm = document.getElementById('form-extend-homework');
-  var extendHwTitle = document.getElementById('extend-hw-title');
-  var extendHwDueDate = document.getElementById('extend-due-date');
-  var btnCloseExtendTop = document.getElementById('btn-close-extend-top');
-  var btnCloseExtendCancel = document.getElementById('btn-close-extend-cancel');
-
-  function closeExtendHwModal() {
-    if (extendHwModal) extendHwModal.classList.add('hidden');
-  }
-
-  if (btnCloseExtendTop) btnCloseExtendTop.addEventListener('click', closeExtendHwModal);
-  if (btnCloseExtendCancel) btnCloseExtendCancel.addEventListener('click', closeExtendHwModal);
-
-  document.querySelectorAll('.js-open-extend-hw-modal').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      var hwId = this.getAttribute('data-hw-id');
-      var hwTitle = this.getAttribute('data-hw-title');
-      var hwDue = this.getAttribute('data-hw-due');
-
-      if (extendHwTitle) extendHwTitle.textContent = hwTitle;
-      if (extendHwDueDate) extendHwDueDate.value = hwDue || '';
-      if (extendHwForm) extendHwForm.action = '/homework/' + hwId + '/extend';
-      if (extendHwModal) extendHwModal.classList.remove('hidden');
-    });
-  });
-
-  // Schedule batch select
-  var scheduleBatchSelect = document.getElementById('schedule-batch-select');
-  if (scheduleBatchSelect) {
-    scheduleBatchSelect.addEventListener('change', function() { updateScheduleAction(this); });
-  }
+  fetch(list.dataset.url, { credentials: 'same-origin' })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (d) {
+      if (!d.labels.length) { say('No marks yet. They show here after your first test.'); return; }
+      list.innerHTML = '';
+      d.labels.forEach(function (name, i) {
+        var pct = Math.max(0, Math.min(100, d.scores[i]));
+        var li = document.createElement('li');
+        li.innerHTML = '<span class="flex justify-between gap-3 text-base"><span class="n min-w-0"></span><strong class="v shrink-0"></strong></span><span class="block h-2 mt-1 rounded-full bg-zinc-200 overflow-hidden"><span class="b block h-full bg-forest"></span></span>';
+        li.querySelector('.n').textContent = name;
+        li.querySelector('.v').textContent = Math.round(d.scores[i]) + '%';
+        li.querySelector('.b').style.width = pct + '%';
+        list.appendChild(li);
+      });
+    })
+    .catch(function () { say('Could not load the marks. Please refresh the page.'); });
+})();
 </script>
 {% endblock %}
