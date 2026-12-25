@@ -457,3 +457,28 @@ def test_class_drafts_use_one_credit_per_student(client, db, monkeypatch):
 
     resp = client.post(f"/batch/{batch.id}/grade/{exam.id}/draft")
     assert resp.status_code == 302 and "upgrade" in resp.headers["Location"]
+
+
+def test_every_icon_on_a_page_is_in_the_downloaded_list():
+    """Pages download only the icons in app/material_icons.py (plan F1).
+
+    An icon missing from the list would show as its name in plain text. Run
+    scripts/update_icon_list.py after adding icons.
+    """
+    import pathlib
+    import re
+
+    from app.material_icons import ICON_NAMES
+
+    root = pathlib.Path(__file__).resolve().parent.parent / "templates"
+    span = re.compile(r'class="[^"]*material-symbols[^"]*"[^>]*>\s*([a-z0-9_]+)\s*<')
+    used = set()
+    for path in root.rglob("*.html"):
+        used |= set(span.findall(path.read_text(encoding="utf-8")))
+    assert used - set(ICON_NAMES) == set()
+
+
+def test_pages_use_the_trimmed_icon_file(client):
+    resp = client.get("/login")
+    assert b"icon_names=" in resp.data
+    assert b"opsz,wght,FILL,GRAD" not in resp.data
