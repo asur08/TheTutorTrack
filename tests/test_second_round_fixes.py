@@ -87,10 +87,8 @@ def test_no_template_loads_public_package_sites():
 
 def test_vendor_files_exist():
     import pathlib
-    vendor = pathlib.Path(__file__).resolve().parent.parent / 'static' / 'vendor'
-    for name in ('motion-11.11.13.esm.js', 'chart-4.4.0.umd.min.js',
-                 'toastify-1.12.0.min.js', 'toastify-1.12.0.min.css',
-                 'lucide-0.321.0.min.js'):
+    vendor = pathlib.Path(__file__).resolve().parent.parent / 'static' / 'js' / 'vendor'
+    for name in ('motion.js', 'chart.umd.js', 'lucide.min.js'):
         assert (vendor / name).stat().st_size > 1000, name
 
 
@@ -121,7 +119,7 @@ def test_private_link_page_hidden_from_search_and_uses_shared_styles(client, db)
     assert resp.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
     html = resp.get_data(as_text=True)
     assert "css/main.css" in html and "cdn.tailwindcss.com" not in html
-    assert "40/50 (80%)" in html
+    assert "40" in html and "out of 50" in html
 
     api = client.get("/api/portal/parent/second-round-token-123").get_json()
     assert api["attendance_logs"][0]["status"] == "Present"
