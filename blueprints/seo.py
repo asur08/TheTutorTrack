@@ -1,5 +1,5 @@
 """
-SEO Blueprint for TutorTrack AI.
+SEO Blueprint for The Tutor Track.
 Serves search crawler endpoints (/robots.txt and /sitemap.xml) to maximize
 search visibility, eliminate crawl 404s, and protect authenticated routes.
 """

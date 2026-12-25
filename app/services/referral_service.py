@@ -267,7 +267,7 @@ class ReferralService:
 
         share_url = f"{base_url.rstrip('/')}/signup?ref={code}&role=teacher" if code else ""
         wa_share_text = (
-            f"Hey! I use TutorTrack AI to manage my classes, track student attendance, and automatically generate report cards. "
+            f"Hey! I use The Tutor Track to manage my classes, track student attendance, and automatically generate report cards. "
             f"Sign up with my link to get 50% off for 3 months: {share_url}"
         )
 

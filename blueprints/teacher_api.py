@@ -226,7 +226,7 @@ def _email_reminder(fee, address):
     child = fee.child
     return send_smart_email(
         address,
-        f"Fee Reminder: {fee.month_year} - TutorTrack AI",
+        f"Fee Reminder: {fee.month_year} - The Tutor Track",
         "fee_reminder",
         record=fee,
         # The family link opens without a login.

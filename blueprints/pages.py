@@ -230,10 +230,10 @@ def _send_email_change_confirmation(user, new_email):
     token = _email_serializer().dumps({'uid': user.id, 'email': new_email}, salt=_EMAIL_CHANGE_SALT)
     link = public_url('pages.confirm_email_change', token=token)
     msg = Message(
-        "Confirm your new TutorTrack email",
+        "Confirm your new The Tutor Track email",
         recipients=[new_email],
         body=(
-            "Someone asked to use this address for a TutorTrack account.\n\n"
+            "Someone asked to use this address for an account on The Tutor Track.\n\n"
             f"If it was you, confirm within one hour:\n{link}\n\n"
             "If it wasn't you, ignore this email and nothing will change."
         ),
@@ -251,7 +251,7 @@ def _send_email_change_alert(user, new_email):
     if not has_real_email(user.username):
         return
     msg = Message(
-        "Your TutorTrack email is about to change",
+        "Your The Tutor Track email is about to change",
         recipients=[user.username],
         body=(
             f"Someone signed in to your account asked to change its email to {new_email}. "
@@ -271,7 +271,7 @@ def _send_upi_change_alert(user, old_upi, new_upi):
     if not user.username or '@' not in user.username:
         return
     msg = Message(
-        "Your TutorTrack UPI ID was changed",
+        "Your The Tutor Track UPI ID was changed",
         recipients=[user.username],
         body=(
             f"The UPI ID that parents pay fees to was changed from {old_upi or 'none'} "

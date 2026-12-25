@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ title or "Checkout" }} — TutorTrack{% endblock %}
+{% block title %}{{ title or "Checkout" }} — The Tutor Track{% endblock %}
 
 {% block content %}
 {% set to_pay = amount_inr if amount_inr is defined else ((order.amount / 100) if order else 500) %}
@@ -11,7 +11,7 @@
     <div class="text-base text-zinc-900">
       {%- if payment_type == 'premium_insight' %}AI summary of your child's progress
       {%- elif payment_type == 'student_fee' %}Monthly fee
-      {%- elif payment_type == 'subscription_upgrade' %}TutorTrack Pro
+      {%- elif payment_type == 'subscription_upgrade' %}The Tutor Track Pro
       {%- else %}{{ title or 'Your payment' }}{% endif -%}
     </div>
     <div id="display-amount" class="text-4xl font-bold text-zinc-900">{{ amount_text }}</div>

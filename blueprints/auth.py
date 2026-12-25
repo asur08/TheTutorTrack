@@ -439,18 +439,18 @@ def _send_parental_consent_email(student_user):
         )
 
     msg = Message(
-        subject=f"{student_user.display_name or 'Your child'} just joined TutorTrack",
+        subject=f"{student_user.display_name or 'Your child'} just joined The Tutor Track",
         recipients=[parent_email],
     )
     msg.body = (
         f"Hi,\n\n"
-        f"{student_user.display_name or 'Your child'} created a free TutorTrack "
+        f"{student_user.display_name or 'Your child'} created a free The Tutor Track "
         f"account.\n\n"
         f"{consent_block}"
         f"Create a parent account to monitor progress at: "
         f"{public_url('auth.signup', role='parent')}\n\n"
-        f"— TutorTrack AI Team\n\n"
-        f"You are receiving this email because you have an account with TheTutorTrack, "
+        f"— The Tutor Track Team\n\n"
+        f"You are receiving this email because you have an account with The Tutor Track, "
         f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
     )
     send_email_async(msg)
@@ -644,11 +644,11 @@ def signup():
             log.warning(f"Failed to link teacher referral for user {new_user.id}: {ref_err}")
 
     try:
-        msg = Message("Your TutorTrack AI Verification Code",
+        msg = Message("Your The Tutor Track Verification Code",
                       recipients=[username])
         msg.body = (
             f"Your verification code is: {otp}. It expires in 10 minutes.\n\n"
-            f"You are receiving this email because you have an account with TheTutorTrack, "
+            f"You are receiving this email because you have an account with The Tutor Track, "
             f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
         )
         send_email_async(msg)
@@ -953,10 +953,10 @@ def login():
         try:
             from app import send_email_async
             msg = Message(
-                "Your TutorTrack AI Verification Code", recipients=[user.username])
+                "Your The Tutor Track Verification Code", recipients=[user.username])
             msg.body = (
                 f"Your new verification code is: {otp}. It expires in 10 minutes.\n\n"
-                f"You are receiving this email because you have an account with TheTutorTrack, "
+                f"You are receiving this email because you have an account with The Tutor Track, "
                 f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
             )
             send_email_async(msg)
@@ -1384,7 +1384,7 @@ def api_parent_request_otp():
                 log.warning(f"Failed to dispatch WhatsApp template to {clean_dest}: {e}")
 
             wa_msg = (
-                f"📊 *TutorTrack AI — Parent Portal Access*\n\n"
+                f"📊 *The Tutor Track — Parent Portal Access*\n\n"
                 f"Dear Parent,\n\n"
                 f"Here is your secure access link for *{p.name}*:\n"
                 f"🔑 *Family Access Code:* *{p.family_access_code}*\n\n"
@@ -1555,7 +1555,7 @@ def onboarding():
             # Send welcome email from founder@thetutortrack.com
             send_smart_email(
                 current_user.username,
-                "Welcome to TutorTrack AI!",
+                "Welcome to The Tutor Track!",
                 "welcome",
                 sender="founder@thetutortrack.com",
                 teacher_name=current_user.display_name or current_user.username
@@ -1818,7 +1818,7 @@ def api_teacher_request_otp():
     # Dispatch OTP via WhatsApp
     try:
         body = (
-            f"Your TutorTrack verification code is: *{otp}*\n"
+            f"Your The Tutor Track verification code is: *{otp}*\n"
             f"It is valid for 5 minutes. Do not share this code."
         )
         sent = _send_whatsapp_message(cleaned_phone, body)

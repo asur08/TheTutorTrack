@@ -258,7 +258,7 @@ def take_attendance(session_id):
 
 
 def whatsapp_reach(teacher, phones):
-    """How many of these numbers TutorTrack can message right now: 0 when
+    """How many of these numbers The Tutor Track can message right now: 0 when
     WhatsApp isn't set up or the plan has no messages left."""
     from app.services.whatsapp_service import whatsapp_service
     from services.whatsapp_quota_service import get_user_whatsapp_status

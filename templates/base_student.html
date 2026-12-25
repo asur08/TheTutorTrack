@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>{% block title %}TutorTrack{% endblock %}</title>
+<title>{% block title %}The Tutor Track{% endblock %}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
@@ -18,8 +18,8 @@ body { font-family: 'Inter', sans-serif; }
 
 <!-- Topbar -->
 <header class="bg-white flex justify-between items-center h-16 px-4 w-full sticky top-0 z-50 border-b border-zinc-200">
-  <a href="/" class="flex items-center min-h-11" aria-label="TutorTrack home">
-    <img src="{{ url_for('static', filename='images/logo_mark.webp') }}" alt="" class="h-9 w-auto object-contain"><span class="ml-2 font-bold text-zinc-900">TutorTrack</span>
+  <a href="/" class="flex items-center min-h-11" aria-label="The Tutor Track home">
+    <img src="{{ url_for('static', filename='images/logo_mark.webp') }}" alt="" class="h-9 w-auto object-contain"><span class="ml-2 font-bold text-zinc-900">The Tutor Track</span>
   </a>
   <div class="flex items-center">
     {% block topbar_actions %}{% endblock %}

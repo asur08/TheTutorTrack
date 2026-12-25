@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Plan and payments — TutorTrack{% endblock %}
+{% block title %}Plan and payments — The Tutor Track{% endblock %}
 
 {% block content %}
 {% set trial = current_user.is_trial_active %}
@@ -100,7 +100,7 @@
                 key: orderData.key_id || '{{ razorpay_key_id }}',
                 amount: orderData.amount,
                 currency: orderData.currency,
-                name: 'TutorTrack',
+                name: 'The Tutor Track',
                 description: '1,000 WhatsApp messages',
                 order_id: orderData.order_id,
                 prefill: {

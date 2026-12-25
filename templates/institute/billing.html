@@ -26,7 +26,7 @@
         <p class="font-semibold">{{ info.price }}</p>
       </div>
       {% if plan_id == 'enterprise' or info.price == 'Custom Pricing' %}
-      <a href="mailto:hello@thetutortrack.com?subject=TutorTrack%20Enterprise%20Plan%20Inquiry" class="tt-btn tt-btn-plain shrink-0">Write to us</a>
+      <a href="mailto:hello@thetutortrack.com?subject=The Tutor Track%20Enterprise%20Plan%20Inquiry" class="tt-btn tt-btn-plain shrink-0">Write to us</a>
       {% else %}
       <a href="{{ url_for('auth.app_pricing', plan=plan_id) }}" class="tt-btn tt-btn-plain shrink-0">Choose {{ info.name }}</a>
       {% endif %}

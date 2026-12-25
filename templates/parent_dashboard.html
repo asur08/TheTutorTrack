@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import '_partials/fee_family.html' as family with context %}
 
-{% block title %}My children — TutorTrack{% endblock %}
+{% block title %}My children — The Tutor Track{% endblock %}
 {% block page_title %}My children{% endblock %}
 
 {% set card = "bg-white rounded-2xl border border-zinc-200 p-4" %}
@@ -14,7 +14,7 @@
   <section class="{{ card }} space-y-4">
     <h1 class="text-2xl font-bold text-zinc-900">First, your permission</h1>
     <div class="text-base text-zinc-900">
-      To show you {% if children_data %}{{ children_data|map(attribute='child')|map(attribute='name')|join(' and ') }}'s{% else %}your child's{% endif %} attendance, marks, lessons and fees, TutorTrack needs a parent's permission.
+      To show you {% if children_data %}{{ children_data|map(attribute='child')|map(attribute='name')|join(' and ') }}'s{% else %}your child's{% endif %} attendance, marks, lessons and fees, The Tutor Track needs a parent's permission.
       This is the law in India (Digital Personal Data Protection Act, 2023).
     </div>
     <p class="text-sm text-zinc-600">We keep your child's records private and never use them for advertising.</p>
