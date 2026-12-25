@@ -181,7 +181,7 @@ document.getElementById('btn-accept-consent').addEventListener('click', async fu
 });
 </script>
 {% else %}
-<script src="{{ url_for('static', filename='js/vendor/chart.umd.js', v=asset_version) }}"></script>
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.js', v=asset_version) }}" defer></script>
 <script nonce="{{ csp_nonce() }}">
 document.addEventListener('DOMContentLoaded', () => {
     // Fill in AI summaries after the page has drawn.

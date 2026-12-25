@@ -108,8 +108,13 @@ if _sentry_dsn and not _is_testing:
         environment=_app_env,
         before_send=_sentry_before_send,
         send_default_pii=False,         # never send PII to Sentry
-        traces_sample_rate=1.0 if _app_env == 'production' else 0.1,
-        profiles_sample_rate=1.0 if _app_env == 'production' else 0.1,
+        # F8: this was backwards (every visit on the live site). Errors are
+        # always sent; only speed traces are sampled. SENTRY_TRACES_SAMPLE_RATE
+        # can change it without a code change.
+        traces_sample_rate=float(os.environ.get(
+            'SENTRY_TRACES_SAMPLE_RATE', '0.05' if _app_env == 'production' else '0.1')),
+        profiles_sample_rate=float(os.environ.get(
+            'SENTRY_PROFILES_SAMPLE_RATE', '0.05' if _app_env == 'production' else '0.1')),
     )
 
 # Global logger for blueprints

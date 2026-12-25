@@ -16,6 +16,7 @@ class Student(db.Model):
     name = db.Column(db.String(150), nullable=False)
     roll_number = db.Column(db.String(50))
     parent_phone = db.Column(db.String(20), nullable=True)
+    parent_phone_last10 = db.Column(db.String(10), nullable=True, index=True)  # F7
     fee_status = db.Column(db.Boolean, default=False)
     course_id = db.Column(
         db.Integer, db.ForeignKey("course_classes.id"), nullable=False
@@ -84,6 +85,7 @@ class StudentProfile(db.Model):
         db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     parent_phone = db.Column(db.String(20), nullable=True)
+    parent_phone_last10 = db.Column(db.String(10), nullable=True, index=True)  # F7
     access_token = db.Column(
         db.String(100),
         unique=True,
@@ -131,10 +133,8 @@ class StudentProfile(db.Model):
         digits = re.sub(r"\D", "", user.phone_number or "")
         if not user.phone_verified or len(digits) < 10:
             return cls.query.filter(db.false())
-        stored = cls.parent_phone
-        for mark in (" ", "-", "(", ")", "."):
-            stored = db.func.replace(stored, mark, "")
-        return cls.query.filter(stored.like("%" + digits[-10:]))
+        # F7: the stored last 10 digits are indexed, so this is one quick lookup.
+        return cls.query.filter(cls.parent_phone_last10 == digits[-10:])
 
     # ── Scores ──────────────────────────────────────────────────────────
     # Pages that show many students call ``StudentProfile.preload_scores``

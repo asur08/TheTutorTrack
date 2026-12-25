@@ -25,7 +25,7 @@
 </div>
 
 <!-- Razorpay Standard Web Checkout SDK -->
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 <script nonce="{{ csp_nonce() }}">
 (function() {
     const payBtn = document.getElementById('rzp-button');

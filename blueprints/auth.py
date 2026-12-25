@@ -909,9 +909,10 @@ def login():
         clean_digits = re.sub(r'[^0-9]', '', username)
         if len(clean_digits) >= 10:
             ten_digit = clean_digits[-10:]
+            # F7: one indexed lookup instead of a pattern search over every account.
             user = User.query.filter(
                 (User.username == username) |
-                (User.phone_number.ilike(f"%{ten_digit}"))
+                (User.phone_last10 == ten_digit)
             ).first()
         elif country_code and clean_digits:
             combined = f"{country_code}{clean_digits}"
@@ -1321,18 +1322,16 @@ def api_parent_request_otp():
             return jsonify({'error': 'Please enter a valid 10-digit mobile number or Family Access Code.'}), 400
 
         def children_of_number():
-            return [
-                p for p in StudentProfile.query.filter(StudentProfile.parent_phone.isnot(None))
-                if (d := re.sub(r'[^0-9]', '', p.parent_phone or ''))[-10:] == clean_10 and len(d) >= 10
-            ]
+            # F7: an indexed lookup on the stored last 10 digits, not a loop
+            # over every student in the database.
+            return StudentProfile.query.filter(StudentProfile.parent_phone_last10 == clean_10).all()
 
         matching_profiles = children_of_number()
         if not matching_profiles:
             # A child still only in the old table: move their class over, look again.
             old_courses = {
-                row.course_id for row in db.session.query(Student.course_id, Student.parent_phone)
-                .filter(Student.parent_phone.isnot(None))
-                if re.sub(r'[^0-9]', '', row.parent_phone or '')[-10:] == clean_10
+                row.course_id for row in db.session.query(Student.course_id)
+                .filter(Student.parent_phone_last10 == clean_10)
             }
             if old_courses:
                 from services.enrollment_service import ensure_profiles

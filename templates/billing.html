@@ -74,7 +74,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 <script nonce="{{ csp_nonce() }}">
 (function() {
     var topupBtn = document.getElementById('btn-buy-whatsapp-topup');

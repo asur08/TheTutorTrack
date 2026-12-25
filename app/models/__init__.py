@@ -87,3 +87,11 @@ __all__ = [
     "AuditLog",
     "BackgroundJob",
 ]
+
+
+# F7: keep the stored last-10-digit phone numbers in step.
+from ._phone import keep_in_step as _keep_in_step  # noqa: E402
+
+_keep_in_step(User, "phone_number", "phone_last10")
+_keep_in_step(StudentProfile, "parent_phone", "parent_phone_last10")
+_keep_in_step(Student, "parent_phone", "parent_phone_last10")
