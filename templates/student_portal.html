@@ -103,18 +103,18 @@
           });
           const data = await response.json();
           if (!response.ok) {
-            alert(data.error || data.message || 'Verification failed.');
+            window.showToast(data.error || data.message || 'Verification failed.');
             return;
           }
           if (data.success) {
-            alert(data.message);
-            window.location.reload();
+            window.showToast(data.message);
+            setTimeout(function () { window.location.reload(); }, 1500);
           } else {
-            alert(data.message || 'Verification failed');
+            window.showToast(data.message || 'Verification failed');
           }
         } catch (err) {
           console.error('Error validating code:', err);
-          alert('A network error occurred. Please try again later.');
+          window.showToast('A network error occurred. Please try again later.');
         }
       }
       var onboardForm = document.getElementById('form-onboard-code');
@@ -300,7 +300,7 @@
       const data = await response.json();
       
       if (!response.ok) {
-        alert(data.error || data.details || 'An error occurred while toggling homework status.');
+        window.showToast(data.error || data.details || 'An error occurred while toggling homework status.');
         return;
       }
       
@@ -315,7 +315,7 @@
       }
     } catch (err) {
       console.error('Error toggling homework:', err);
-      alert('A network error occurred. Please try again later.');
+      window.showToast('A network error occurred. Please try again later.');
     }
   }
   document.addEventListener('click', function(e) {

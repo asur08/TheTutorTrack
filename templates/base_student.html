@@ -51,6 +51,19 @@ body { font-family: 'Inter', sans-serif; }
 {% block content %}{% endblock %}
 
 {% block after_main %}{% endblock %}
+<div id="tt-student-note" class="fixed inset-x-4 bottom-4 z-50 flex flex-col items-center gap-2 pointer-events-none" aria-live="polite"></div>
+<script nonce="{{ csp_nonce() }}">
+  // In-page message in place of the browser's alert box (E9).
+  window.showToast = window.showToast || function (message) {
+    var box = document.getElementById('tt-student-note');
+    if (!box) return;
+    var el = document.createElement('p');
+    el.className = 'pointer-events-auto max-w-md w-full rounded-xl bg-zinc-900 px-4 py-3 text-base text-white shadow-lg';
+    el.textContent = message;
+    box.appendChild(el);
+    setTimeout(function () { el.remove(); }, 6000);
+  };
+</script>
 {% block extra_scripts %}{% endblock %}
 </body>
 </html>

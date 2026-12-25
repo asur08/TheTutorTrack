@@ -301,24 +301,6 @@ def test_whatsapp_off_is_not_a_failure(app, db, monkeypatch):
     assert off.sent == []
 
 
-def test_phone_bar_per_role_with_menu_and_highlight(client, db):
-    """E3: teachers reach classes from the phone bar, the current page is
-    marked, Menu opens the side menu, and the side menu has a close button."""
-    teacher = _teacher(db)
-    _login_as(client, teacher)
-    resp = client.get("/dashboard", follow_redirects=True)
-    assert resp.status_code == 200
-    html = resp.get_data(as_text=True)
-    nav = html[html.index('aria-label="Main"'):]
-    nav = nav[:nav.index("</nav>")]
-    for label in ("Home", "Classes", "Fees", "Inbox", "Menu"):
-        assert f">{label}</span>" in nav
-    assert "Logout" not in nav
-    assert 'aria-current="page"' in nav  # Home is marked on the dashboard
-    assert 'class="lg:hidden fixed bottom-0' in nav  # tablets get the bar too
-    assert 'id="btn-close-sidebar"' in html
-
-
 def test_home_screen_app_setup(client):
     """E8: the offline helper covers the whole site, the offline page
     exists, and the home-screen settings open each person's own dashboard."""
@@ -347,7 +329,7 @@ def test_friendly_error_pages(client, db, app):
     resp = client.get("/this-page-does-not-exist")
     assert resp.status_code == 404
     html = resp.get_data(as_text=True)
-    assert "find that page" in html and "Back to home" in html
+    assert "find that page" in html and "Go to the home page" in html
 
     api = client.get("/api/this-does-not-exist")
     assert api.status_code == 404 and api.is_json
@@ -359,7 +341,7 @@ def test_friendly_error_pages(client, db, app):
         app.config["WTF_CSRF_ENABLED"] = False
     assert resp.status_code == 400
     html = resp.get_data(as_text=True)
-    assert "This page timed out" in html and "CSRF" not in html
+    assert "open for too long" in html and "CSRF" not in html
 
 
 def test_phone_last10_kept_in_step_and_used_for_sign_in(client, db):

@@ -383,7 +383,10 @@ function showTab(id) {
 }
 
 async function deleteUser(userId, username) {
-    if (!confirm(`Are you sure you want to delete user "${username}"? This is a soft-delete.`)) return;
+    const sure = await window.ttConfirm(`Delete the account "${username}"?`, {
+        ok: 'Delete', text: 'The account is switched off and hidden. Its records are kept.', danger: true,
+    });
+    if (!sure) return;
     
     try {
         const response = await fetch(`/admin/delete_user/${userId}`, {
