@@ -107,7 +107,7 @@ jobs:
       DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'ubuntu' }}
     steps:
       - name: Checkout the tested commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.gate.outputs.sha }}
 
