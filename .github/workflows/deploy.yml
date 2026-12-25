@@ -78,9 +78,11 @@ jobs:
             // CI must have passed on this exact commit, from a push to main.
             const { data: ci } = await github.rest.actions.listWorkflowRuns({
               owner, repo, workflow_id: 'ci-checks.yml',
-              event: 'push', branch: 'main', head_sha: sha, status: 'success', per_page: 1,
+              event: 'push', branch: 'main', head_sha: sha, per_page: 20,
             });
-            if (ci.total_count === 0) {
+            // Read the result here: GitHub's own status=success filter can
+            // miss a run for a while after it has passed.
+            if (!ci.workflow_runs.some((run) => run.conclusion === 'success')) {
               core.setFailed(`No passing "CI Safety Checks" run for ${sha.slice(0, 7)} on main; not deploying.`);
               return;
             }
