@@ -22,6 +22,9 @@
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/icon-32x32.png') }}"/>
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}"/>
 <link rel="manifest" href="/static/manifest.json">
+<meta name="theme-color" content="#FD550A">
+<meta name="apple-mobile-web-app-title" content="Tutor Track">
+<meta name="apple-mobile-web-app-capable" content="yes">
 
 {% set _is_student_session = current_user.is_authenticated and current_user.role == 'student' %}
 {% if not _is_student_session %}
