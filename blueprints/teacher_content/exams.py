@@ -19,7 +19,6 @@ from flask_login import current_user, login_required
 from app import (
     Batch, CourseClass, Exam, Score, check_teacher_onboarding, db,
 )
-from app.decorators import require_ai_credits as _require_ai_credits
 from app.helpers import parse_marks, safe_commit, safe_int
 from app.services import DataScopingService
 
@@ -218,25 +217,56 @@ def grade_exam(batch_id, exam_id):
         existing_scores=existing_scores,
         drafted_scores=drafted_scores,
         has_scores=has_scores,
+        undrafted_count=sum(1 for sid in existing_scores if sid not in drafted_scores),
     )
+
+
+# B5: stay well under gunicorn's 45-second limit (gunicorn_config.py).
+DRAFT_TIME_BUDGET_SECONDS = 30
 
 
 @bp.route('/batch/<int:batch_id>/grade/<int:exam_id>/draft', methods=['POST'])
 @login_required
-@_require_ai_credits
 def draft_batch_analysis(batch_id, exam_id):
+    """Draft a parent message for every student with a mark.
+
+    Uses 1 AI credit per message drafted (Anand's choice, Dec 24 2026). The
+    old @require_ai_credits wrapper never charged here, because this page
+    answers with a redirect and the wrapper only charged on 2xx answers.
+    """
     batch = _batch_or_403(batch_id)
-
     exam = _exam_or_404(batch, exam_id)
-    from services.ai_service import call_gemini
+    import time
 
+    from app.plan_limits import AI_CREDIT_COSTS
+    from services.ai_service import InsufficientCreditsError, call_gemini
+
+    cost = AI_CREDIT_COSTS['batch_analysis_draft']
+    if current_user.ai_credits is not None and current_user.ai_credits < cost:
+        flash("You have used all your AI credits. Buy more or upgrade to continue.", "error")
+        return redirect(url_for('pages.upgrade_prompt'))
+
+    # B5: the server stops a page after 45 seconds, and one AI message can
+    # take several. Work for at most DRAFT_TIME_BUDGET seconds, save each
+    # draft as it arrives, skip students who already have one, and tell the
+    # teacher to press again for the rest.
+    deadline = time.monotonic() + DRAFT_TIME_BUDGET_SECONDS
+    exam_name = (exam.name or "Assessment")[:100]
+    scores = {s.student_id: s for s in Score.query.filter_by(exam_id=exam_id).all()}
+    if request.form.get('redo') == '1':
+        # "Regenerate": start again for everyone.
+        for row in scores.values():
+            row.drafted_message = None
+        db.session.commit()
+    waiting = [st for st in batch.students
+               if st.id in scores and not scores[st.id].drafted_message]
     drafted = 0
-    for student in batch.students:
-        score_row = Score.query.filter_by(exam_id=exam_id, student_id=student.id).first()
-        if not score_row:
-            continue
+    out_of_credits = False
+    for student in waiting:
+        if time.monotonic() >= deadline:
+            break
+        score_row = scores[student.id]
         student_name = (student.name or "Student")[:50]
-        exam_name = (exam.name or "Assessment")[:100]
         prompt = (
             f"You are an empathetic tuition assistant. A student named {student_name} scored "
             f"{score_row.marks_obtained}/{exam.total_marks} in a test called {exam_name}. "
@@ -245,8 +275,12 @@ def draft_batch_analysis(batch_id, exam_id):
             f"Keep it under 50 words. Format: Plain Text."
         )
         try:
-            # credits=0: @_require_ai_credits on this route already deducts.
-            msg = call_gemini(current_user, prompt, temperature=0.7)
+            # The credit is taken only when a draft comes back.
+            msg = call_gemini(current_user, prompt, credits=cost,
+                              temperature=0.7, deadline=deadline)
+        except InsufficientCreditsError:
+            out_of_credits = True
+            break
         except Exception as e:
             current_app.logger.warning(
                 "draft_batch_analysis: AI draft failed for student %s: %s", student.id, e
@@ -254,12 +288,22 @@ def draft_batch_analysis(batch_id, exam_id):
             continue
         if msg:
             score_row.drafted_message = msg
+            db.session.commit()
             drafted += 1
 
-    if not drafted:
-        flash('The AI could not write any messages just now. Save some marks first, or try again later.', 'error')
-    elif safe_commit():
-        flash(f'{drafted} message{"" if drafted == 1 else "s"} written. Read them below before you send.', 'success')
+    left = len(waiting) - drafted
+    if out_of_credits:
+        flash(f'{drafted} of {len(waiting)} notes written, then your AI credits ran out. '
+              f'Buy more on the Billing page to write the other {left}.', 'warning')
+    elif not waiting:
+        flash('Every child with marks already has a note.', 'info')
+    elif not drafted:
+        flash('The AI could not write any notes just now. Please try again later.', 'error')
+    elif left:
+        flash(f'{drafted} of {len(waiting)} notes written. '
+              f'Press "Write the rest" for the other {left}.', 'warning')
+    else:
+        flash(f'{drafted} note{"" if drafted == 1 else "s"} written. Read them below before you send.', 'success')
     return redirect(url_for('teacher_content.grade_exam', batch_id=batch_id, exam_id=exam_id))
 
 

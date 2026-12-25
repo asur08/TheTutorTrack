@@ -344,7 +344,7 @@ def test_verify_payment_ai_credits_topup_once(client, app, mock_razorpay_client)
     created = client.post("/api/create-order", json={
         "notes": {"payment_type": "ai_credits_topup", "credits": 1000000},
     }).get_json()
-    assert created["amount"] == 2500
+    assert created["amount"] == 14900  # 100 credits for Rs 149 (Dec 24 decision)
     order_id = created["order_id"]
     payment_id = "pay_topup_test_2"
     body = {
@@ -356,4 +356,4 @@ def test_verify_payment_ai_credits_topup_once(client, app, mock_razorpay_client)
     assert client.post("/api/verify-payment", json=body).get_json()["status"] == "success"
 
     with app.app_context():
-        assert db.session.get(User, uid).ai_credits == 75
+        assert db.session.get(User, uid).ai_credits == 125

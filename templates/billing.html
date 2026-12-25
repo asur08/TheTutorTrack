@@ -48,6 +48,16 @@
     </div>
   </section>
 
+  {# The one AI credit pack sold anywhere in the app (Dec 24 2026). #}
+  <section class="tt-card" id="ai-credits" aria-labelledby="ai-heading">
+    <h2 id="ai-heading">AI credits</h2>
+    <p class="mt-1 text-base! text-zinc-700">You have {{ current_user.ai_credits or 0 }} left. One credit is one AI action, such as a quiz or a note to one parent. Bought credits are added on top of your monthly ones.</p>
+    <div class="mt-4 pt-4 border-t border-zinc-200">
+      <p class="text-base!"><strong>{{ ai_pack.credits }} more credits for {{ ai_pack.price_display }}.</strong> One payment, and they do not expire.</p>
+      <button type="button" id="btn-buy-ai-credits" class="tt-btn tt-btn-plain w-full sm:w-auto mt-2">Buy {{ ai_pack.credits }} credits ({{ ai_pack.price_display }})</button>
+    </div>
+  </section>
+
   {% if bill.student_breakdown %}
   <details class="tt-card py-1!">
     <summary class="min-h-11 flex items-center text-base font-semibold cursor-pointer">Active students ({{ bill.student_breakdown | length }})</summary>
@@ -157,6 +167,62 @@
             window.showToast('The payment page did not open. Please try again.', 'error');
             topupBtn.disabled = false;
             topupBtn.innerHTML = originalText;
+        });
+    });
+})();
+</script>
+<script nonce="{{ csp_nonce() }}">
+(function() {
+    var btn = document.getElementById('btn-buy-ai-credits');
+    if (!btn) return;
+    btn.addEventListener('click', function() {
+        var originalText = btn.innerHTML;
+        function reset() { btn.disabled = false; btn.innerHTML = originalText; }
+        btn.disabled = true;
+        btn.innerHTML = 'Opening payment';
+        // The server sets the price and credits from the pack; nothing here decides them.
+        fetch('/payment/api/create-order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ currency: 'INR', notes: { payment_type: 'ai_credits_topup' } })
+        })
+        .then(function(res) { if (!res.ok) throw new Error('Order creation failed'); return res.json(); })
+        .then(function(orderData) {
+            var rzp = new Razorpay({
+                key: orderData.key_id || '{{ razorpay_key_id }}',
+                amount: orderData.amount,
+                currency: orderData.currency,
+                name: 'The Tutor Track',
+                description: '{{ ai_pack.credits }} AI credits',
+                order_id: orderData.order_id,
+                prefill: { email: '{{ current_user.username }}', contact: '{{ current_user.phone_number or "" }}' },
+                theme: { color: '#C93E00' },
+                handler: function(response) {
+                    btn.innerHTML = 'Adding your credits';
+                    fetch('/payment/verify-payment', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_signature: response.razorpay_signature,
+                            notes: { payment_type: 'ai_credits_topup' }
+                        })
+                    })
+                    .then(function() { window.location.href = '/billing#ai-credits'; })
+                    .catch(function() { window.location.reload(); });
+                },
+                modal: { ondismiss: reset }
+            });
+            rzp.on('payment.failed', function(resp) {
+                window.showToast('Payment failed. ' + (resp.error.description || 'The bank declined it.'), 'error');
+                reset();
+            });
+            rzp.open();
+        })
+        .catch(function() {
+            window.showToast('The payment page did not open. Please try again.', 'error');
+            reset();
         });
     });
 })();

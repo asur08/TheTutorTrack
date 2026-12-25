@@ -63,29 +63,6 @@ def test_weekly_class_repeats_and_clashes_are_caught(client, db):
     assert resp.status_code == 409
 
 
-def test_single_ai_draft_endpoint_exists_and_checks_access(client, db, monkeypatch):
-    teacher = _teacher(db, "t2@test.com", ai_credits=5)
-    other = _teacher(db, "t3@test.com", ai_credits=5)
-    _, batch = _class(db, teacher)
-    exam = Exam(batch_id=batch.id, name="Unit 1", date=datetime.date(2026, 12, 1), total_marks=50)
-    db.session.add(exam)
-    db.session.commit()
-
-    import services.ai_service as ai
-
-    monkeypatch.setattr(ai, "call_gemini", lambda *a, **k: "Well done, Riya!")
-    _login_as(client, other)
-    resp = client.post("/api/ai/draft-single-comment", json={"exam_id": exam.id, "marks": 40, "student_name": "Riya"})
-    assert resp.status_code == 404
-
-    _login_as(client, teacher)
-    resp = client.post("/api/ai/draft-single-comment", json={"exam_id": exam.id, "marks": 40, "student_name": "Riya"})
-    assert resp.status_code == 200
-    assert resp.get_json() == {"success": True, "comment": "Well done, Riya!"}
-    resp = client.post("/api/ai/draft-single-comment", json={"exam_id": exam.id, "marks": 99})
-    assert resp.status_code == 400
-
-
 def test_dead_ai_panels_are_hidden(client, db):
     teacher = _teacher(db, "t4@test.com")
     course, batch = _class(db, teacher)

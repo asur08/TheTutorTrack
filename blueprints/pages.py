@@ -400,9 +400,9 @@ def topup_credits():
     if current_user.role != 'teacher':
         return jsonify({"error": "Forbidden: Teachers only"}), 403
 
-    # C7: this route grants credits without any payment verification. Until a
-    # Razorpay top-up flow exists, it must not run in production (the upgrade
-    # page advertises this as a paid Rs.25 pack). ALLOW_FREE_TOPUP=true keeps
+    # C7: this route grants credits without any payment, so it never runs in
+    # production. Real purchases go through Razorpay from the Billing page
+    # (ai_credits_topup, 100 credits for Rs 149). ALLOW_FREE_TOPUP=true keeps
     # it usable in dev/staging/demo environments.
     # SEC-L9: free credits only when a server is explicitly marked as a demo
     # (ALLOW_FREE_TOPUP=true). Any server we can't prove is a dev box counts
@@ -420,8 +420,10 @@ def topup_credits():
         flash("Top-up purchases are temporarily unavailable. Please contact support.", "error")
         return redirect(url_for('pages.upgrade_prompt'))
 
-    current_user.ai_credits = (current_user.ai_credits or 0) + 50
-    if not safe_commit('Successfully topped up with 50 AI credits!'):
+    from app.plan_limits import ai_credit_pack
+    pack_credits = ai_credit_pack()['credits']
+    current_user.ai_credits = (current_user.ai_credits or 0) + pack_credits
+    if not safe_commit(f'Successfully topped up with {pack_credits} AI credits!'):
         if request.is_json or request.headers.get('Accept') == 'application/json':
             return jsonify({"error": "Failed to top up credits."}), 500
         return redirect(url_for('pages.upgrade_prompt'))

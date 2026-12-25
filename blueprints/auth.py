@@ -287,6 +287,7 @@ def auth_reconcile():
 @login_required
 def billing():
     from app import calculate_teacher_bill
+    from app.plan_limits import ai_credit_pack
     from services.whatsapp_quota_service import get_user_whatsapp_status
     from app.services.payment_service import payment_service
 
@@ -302,6 +303,7 @@ def billing():
         bill=bill_data,
         whatsapp_status=whatsapp_status,
         razorpay_key_id=razorpay_key_id,
+        ai_pack=ai_credit_pack(),
     )
 
 

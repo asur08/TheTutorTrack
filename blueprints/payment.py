@@ -98,7 +98,9 @@ def _fire_plan_purchase_event_webhook(
 #   * fulfilment reads notes only from Razorpay's copy of the order;
 #   * each order is fulfilled once (recorded in audit_logs).
 
-AI_CREDIT_PACK = {"price_inr": 25, "credits": 50}
+# One price everywhere: taken from the pricing page's add-on list.
+from app.plan_limits import ai_credit_pack as _ai_credit_pack  # noqa: E402
+AI_CREDIT_PACK = _ai_credit_pack()
 WHATSAPP_PACK = {"price_inr": 249, "whatsapp_credits": 1000}
 PREMIUM_INSIGHT_PRICE_INR = 99
 _FULFILLED_ACTION = "payment_fulfilled"

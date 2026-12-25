@@ -264,6 +264,7 @@ def inject_pricing() -> dict:
     from app.plan_limits import (
         PLAN_CONFIG,
         ADDON_CONFIG,
+        ai_credit_pack,
         get_public_individual_plans,
         get_public_institution_plans,
         get_pricing_tiers_for_refund,
@@ -271,6 +272,7 @@ def inject_pricing() -> dict:
     return {
         "PLANS": PLAN_CONFIG,
         "ADDONS": ADDON_CONFIG,
+        "ai_credit_pack": ai_credit_pack,
         "INDIVIDUAL_PLANS": get_public_individual_plans(),
         "INSTITUTION_PLANS": get_public_institution_plans(),
         "REFUND_PLANS": get_pricing_tiers_for_refund(),
