@@ -6,7 +6,7 @@ from flask import (
     url_for, flash, jsonify, session, current_app, g,
 )
 from flask_login import login_required, current_user
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
 from app.helpers import normalise_phone, phone_owner, public_url, safe_commit, send_email_async, validate_password_strength  # noqa: E402
@@ -101,6 +101,21 @@ def update_profile():
             flash('Invalid email format.', 'error')
             return redirect(url_for('pages.settings'))
 
+        from app.helpers import is_internal_address
+        from blueprints.auth import is_admin_email
+        error, status = None, 400
+        if is_internal_address(email) and not is_admin_email(email):
+            error = 'Please use your own email address.'
+        elif not check_password_hash(current_user.password_hash or '', str(data.get('current_password') or '')):
+            error, status = (
+                'To change your email, type your current password. If you sign in with Google, '
+                'use "Forgot password?" on the login page to set one first.'), 403
+        if error:
+            if request.is_json or request.headers.get('Accept') == 'application/json':
+                return jsonify({'error': error}), status
+            flash(error, 'error')
+            return redirect(url_for('pages.settings'))
+
         # Check uniqueness (case-insensitive)
         existing = User.query.filter(
             db.func.lower(User.username) == email, User.id != current_user.id
@@ -112,6 +127,7 @@ def update_profile():
             return redirect(url_for('pages.settings'))
 
         _send_email_change_confirmation(current_user, email)
+        _send_email_change_alert(current_user, email)
         pending_email_message = f'We sent a confirmation link to {email}. Your email changes once you open it.'
 
     # Phone number first: a refused number must leave everything unchanged
@@ -226,6 +242,27 @@ def _send_email_change_confirmation(user, new_email):
         send_email_async(msg)
     except Exception as exc:  # pragma: no cover - mail outages shouldn't 500
         current_app.logger.warning("email change confirmation not sent: %s", exc)
+
+
+def _send_email_change_alert(user, new_email):
+    """Tell the present address that a change was asked for."""
+    from flask_mail import Message
+    from app.helpers import has_real_email
+    if not has_real_email(user.username):
+        return
+    msg = Message(
+        "Your TutorTrack email is about to change",
+        recipients=[user.username],
+        body=(
+            f"Someone signed in to your account asked to change its email to {new_email}. "
+            "It changes once that address is confirmed.\n\n"
+            "If this wasn't you, change your password now and contact support."
+        ),
+    )
+    try:
+        send_email_async(msg)
+    except Exception as exc:  # pragma: no cover
+        current_app.logger.warning("email change alert not sent: %s", exc)
 
 
 def _send_upi_change_alert(user, old_upi, new_upi):

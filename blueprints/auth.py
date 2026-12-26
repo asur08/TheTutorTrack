@@ -24,13 +24,14 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from itsdangerous import SignatureExpired, BadSignature
 from flask_mail import Message
 import datetime
+import hashlib
 import hmac
 import logging
 import os
 import secrets
 import string
 
-from app.helpers import normalise_phone, phone_owner, queue_analytics_event, safe_commit, validate_password_strength
+from app.helpers import is_internal_address, normalise_phone, phone_owner, queue_analytics_event, safe_commit, validate_password_strength
 from app.extensions import db, limiter
 from app.security import (
     ALLOWED_SIGNUP_ROLES,
@@ -57,22 +58,22 @@ bp = Blueprint('auth', __name__)
 _SELF_SERVE_TRIAL_PLANS = frozenset({'starter', 'pro_lite', 'pro', 'pro_whatsapp'})
 
 
-def _recent_failures(action: str, key: str, window_minutes: int) -> int:
+def _recent_failures(action: str, key: str, window_minutes: int, status: str = 'failed') -> int:
     from app.models import AuditLog
     since = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) - datetime.timedelta(minutes=window_minutes)
     return AuditLog.query.filter(
         AuditLog.action == action,
-        AuditLog.status == 'failed',
+        AuditLog.status == status,
         AuditLog.details == key,
         AuditLog.timestamp >= since,
     ).count()
 
 
-def _record_failure(action: str, key: str, user_id=None) -> None:
+def _record_failure(action: str, key: str, user_id=None, status: str = 'failed') -> None:
     from app.models import AuditLog
     try:
         db.session.add(AuditLog(
-            user_id=user_id, action=action, status='failed', details=key,
+            user_id=user_id, action=action, status=status, details=key,
             ip_address=(request.remote_addr or '')[:45],
         ))
         db.session.commit()
@@ -92,6 +93,8 @@ def _record_failure(action: str, key: str, user_id=None) -> None:
 def _start_session(user, extra=None):
     """Fresh session (no fixation), log in, set the active persona."""
     session.clear()
+    session.pop('impersonator_id', None)
+    session.pop('impersonator_mark', None)
     login_user(user)
     session['active_persona'] = 'teacher' if user.role in ('teacher', 'admin') else user.role
     for key, value in (extra or {}).items():
@@ -120,8 +123,7 @@ def _send_teacher_welcome_once(user):
         return
     try:
         from app.services.whatsapp_service import whatsapp_service
-        clean_phone = whatsapp_service.clean_phone(user.phone_number)
-        if whatsapp_service.send_teacher_welcome(clean_phone, user.display_name or "Educator"):
+        if whatsapp_service.send_teacher_welcome(user.phone_number, user.display_name or "Educator"):
             meta['welcome_whatsapp_sent'] = True
             user.app_metadata = meta
             safe_commit()
@@ -506,6 +508,13 @@ def signup():
         flash('Email/username is required.', 'error')
         return redirect(url_for('auth.signup'))
 
+    if is_internal_address(username) and not is_admin_email(username):
+        err = 'Please use your own email address.'
+        if request.is_json:
+            return jsonify({'success': False, 'error': err}), 400
+        flash(err, 'error')
+        return redirect(url_for('auth.signup'))
+
     # VULN-08 FIX: enforce password strength at registration.
     is_strong, pw_error = validate_password_strength(password)
     if not is_strong:
@@ -846,9 +855,14 @@ def login():
 
             # Ensure dynamic student user is loaded or initialized so @login_required routes pass
             student_username = f"student_{sp.id}@thetutortrack.com"
-            student_user = User.query.filter_by(username=student_username).first()
-            if not student_user and sp.student_user_id:
-                student_user = db.session.get(User, sp.student_user_id)
+            student_user = db.session.get(User, sp.student_user_id) if sp.student_user_id else None
+            if not student_user:
+                student_user = User.query.filter_by(username=student_username).first()
+            # A PIN only ever opens a student account.
+            if student_user and student_user.role != 'student':
+                log.error("Student login for profile %s points at a non-student account", sp.id)
+                flash('We could not sign you in. Please ask your teacher for help.', 'error')
+                return back
             if not student_user:
                 import os
                 student_user = User(
@@ -886,8 +900,10 @@ def login():
     country_code = (request.form.get('country_code') or '').strip()
     user = User.query.filter(db.func.lower(User.username) == username.lower()).first() if username else None
 
-    if not user and username:
-        import re
+    # Only a phone number on its own is looked up as one, never digits inside
+    # some other address.
+    import re
+    if not user and re.fullmatch(r'[\d\s+().-]+', username):
         clean_digits = re.sub(r'[^0-9]', '', username)
         if len(clean_digits) >= 10:
             ten_digit = clean_digits[-10:]
@@ -937,7 +953,7 @@ def login():
         try:
             from app import send_email_async
             msg = Message(
-                "Your TutorTrack AI Verification Code", recipients=[username])
+                "Your TutorTrack AI Verification Code", recipients=[user.username])
             msg.body = (
                 f"Your new verification code is: {otp}. It expires in 10 minutes.\n\n"
                 f"You are receiving this email because you have an account with TheTutorTrack, "
@@ -1358,7 +1374,7 @@ def api_parent_request_otp():
             clean_dest = whatsapp_service.clean_phone(phone_to_notify)
             try:
                 whatsapp_service.send_student_family_code_welcome(
-                    to_number=clean_dest,
+                    to_number=phone_to_notify,
                     parent_name="Parent",
                     student_name=p.name,
                     family_code=p.family_access_code,
@@ -1548,9 +1564,8 @@ def onboarding():
             if current_user.phone_number and current_user.role in ('teacher', 'admin'):
                 try:
                     from app.services.whatsapp_service import whatsapp_service
-                    clean_phone = whatsapp_service.clean_phone(current_user.phone_number)
                     t_name = current_user.display_name or "Educator"
-                    whatsapp_service.send_teacher_welcome(clean_phone, t_name)
+                    whatsapp_service.send_teacher_welcome(current_user.phone_number, t_name)
                 except Exception as wa_err:
                     log.warning("Teacher onboarding WhatsApp welcome dispatch: %s", wa_err)
             # Log action
@@ -1734,6 +1749,15 @@ def confirm_child(token):
 # Teacher WhatsApp OTP Verification
 # ---------------------------------------------------------------------------
 
+_DAY = 24 * 60
+
+
+def _phone_otp_keys(user_id, phone) -> tuple[str, str]:
+    """What the daily limits count: this account, and this number on any
+    account. The number is hashed so the log does not hold it."""
+    return f'account:{user_id}', 'number:' + hashlib.sha256(phone.encode()).hexdigest()[:32]
+
+
 def _phone_otp_hash(user_id, phone, code) -> str:
     """Ties a WhatsApp code to the account and the exact number it was sent to."""
     message = f"phone-otp:{user_id}:{phone}:{code}".encode()
@@ -1770,6 +1794,12 @@ def api_teacher_request_otp():
         remaining = int((current_user.otp_cooldown_ends_at - now).total_seconds())
         return jsonify({'error': f'Please wait {remaining} seconds before requesting a new OTP.'}), 429
 
+    # Daily limits. Asking for a new code does not reset them.
+    account_key, number_key = _phone_otp_keys(current_user.id, cleaned_phone)
+    if (_recent_failures('phone_otp_sent', account_key, _DAY, 'sent') >= 5
+            or _recent_failures('phone_otp_sent', number_key, _DAY, 'sent') >= 10):
+        return jsonify({'error': 'Too many codes requested today. Please try again tomorrow.'}), 429
+
     # Generate 6-digit OTP and set expiry (5 minutes)
     otp = str(secrets.randbelow(900000) + 100000)
     current_user.phone_otp_hash = _phone_otp_hash(current_user.id, cleaned_phone, otp)
@@ -1781,6 +1811,9 @@ def api_teacher_request_otp():
     from app.helpers import safe_commit
     if not safe_commit():
         return jsonify({'error': 'Database error. Please try again.'}), 500
+
+    _record_failure('phone_otp_sent', account_key, current_user.id, status='sent')
+    _record_failure('phone_otp_sent', number_key, current_user.id, status='sent')
 
     # Dispatch OTP via WhatsApp
     try:
@@ -1816,6 +1849,11 @@ def api_teacher_verify_otp():
     if not current_user.phone_otp_hash or not current_user.temp_phone:
         return jsonify({'error': 'No pending OTP verification request found.'}), 400
 
+    account_key, number_key = _phone_otp_keys(current_user.id, current_user.temp_phone)
+    if (_recent_failures('phone_otp_failed', account_key, _DAY) >= 10
+            or _recent_failures('phone_otp_failed', number_key, _DAY) >= 20):
+        return jsonify({'error': 'Too many wrong codes today. Please try again tomorrow.'}), 429
+
     # Limit attempts
     if current_user.otp_attempts >= 3:
         return jsonify({'error': 'Too many failed attempts. Please request a new OTP.'}), 429
@@ -1830,6 +1868,8 @@ def api_teacher_verify_otp():
     if not hmac.compare_digest(current_user.phone_otp_hash, expected):
         current_user.otp_attempts = (current_user.otp_attempts or 0) + 1
         db.session.commit()
+        _record_failure('phone_otp_failed', account_key, current_user.id)
+        _record_failure('phone_otp_failed', number_key, current_user.id)
         return jsonify({'error': 'Invalid OTP code. Please check and try again.'}), 401
 
     # Update phone status

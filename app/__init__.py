@@ -381,6 +381,9 @@ def create_app(test_config=None):
         if user is not None and user.session_token:
             if session.get('_sess_tok') != user.session_token:
                 return None
+        from app.helpers import view_as_is_valid
+        if user is not None and not view_as_is_valid(session):
+            return None
         return user
 
     from flask_login import user_logged_in

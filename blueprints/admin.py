@@ -11,7 +11,7 @@ from flask_login import login_required, current_user, login_user
 import datetime
 import secrets
 
-from app.helpers import safe_commit  # noqa: E402
+from app.helpers import admin_session_mark, safe_commit  # noqa: E402
 
 bp = Blueprint('admin', __name__)
 
@@ -87,6 +87,11 @@ def admin_impersonate(user_id):
     from app.extensions import db
 
     target_user = User.query.get_or_404(user_id)
+    if target_user.is_superadmin:
+        flash('You cannot view the site as another admin.', 'danger')
+        return redirect(url_for('admin.admin_dashboard'))
+    if not current_user.session_token:
+        current_user.session_token = secrets.token_hex(16)
     db.session.add(AuditLog(
         user_id=current_user.id, action='admin_impersonate', status='success',
         details=f'target_user_id={target_user.id}',
@@ -94,6 +99,7 @@ def admin_impersonate(user_id):
     ))
     db.session.commit()
     session['impersonator_id'] = current_user.id
+    session['impersonator_mark'] = admin_session_mark(current_user)
     login_user(target_user)
     flash(f'Admin Mode: Viewing as {target_user.username}', 'success')
     return redirect(url_for('dashboard'))
@@ -104,7 +110,9 @@ def admin_impersonate(user_id):
 def stop_impersonating():
     from app.models.user import User
 
+    # An outdated "view as" session never gets here: load_user refuses it.
     impersonator_id = session.pop('impersonator_id', None)
+    session.pop('impersonator_mark', None)
     if not impersonator_id:
         flash('Not currently impersonating.', 'danger')
         return redirect(url_for('dashboard'))

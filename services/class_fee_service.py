@@ -319,7 +319,7 @@ def raise_classroom_fee_request(
         for sp, ledger in to_remind:
             _, upi_id = ledger.payee
             reminders.append({
-                "to_number": whatsapp_service.clean_phone(sp.parent_phone),
+                "to_number": sp.parent_phone,
                 "parent_name": f"Parent of {sp.name}",
                 "student_name": sp.name,
                 "amount": str(ledger.amount_due),
@@ -511,7 +511,7 @@ def nudge_student_fee(ledger_id: int, teacher: User) -> Tuple[bool, str]:
 
     _, upi_id = ledger.payee
     ok = whatsapp_service.send_fee_payment_reminder(
-        to_number=whatsapp_service.clean_phone(sp.parent_phone),
+        to_number=sp.parent_phone,
         parent_name=f"Parent of {sp.name}",
         student_name=sp.name,
         amount=str(ledger.amount_due),

@@ -231,10 +231,11 @@ class WhatsAppService:
 
     def clean_phone(self, phone_number: str) -> str:
         """Strip whatsapp: prefix, plus signs, spaces and hyphens."""
-        cleaned = phone_number.replace("whatsapp:", "").lstrip("+").strip()
-        cleaned = "".join(filter(str.isdigit, cleaned))
-        # If 10 digits given without country code, default to Indian country code 91
-        if len(cleaned) == 10 and cleaned[0] in "6789":
+        raw = phone_number.replace("whatsapp:", "").strip()
+        cleaned = "".join(filter(str.isdigit, raw))
+        # Ten digits with no country code are an Indian number. With a "+" the
+        # country code is already there (+65 9123 4567 also has ten digits).
+        if not raw.startswith("+") and len(cleaned) == 10 and cleaned[0] in "6789":
             cleaned = "91" + cleaned
         return cleaned
 

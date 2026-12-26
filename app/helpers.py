@@ -24,6 +24,10 @@ def is_safe_url(target: Optional[str]) -> bool:
     """Reject open-redirect targets."""
     if not target:
         return False
+    # Browsers drop tabs and newlines, read "\\" as "/", and treat any run of
+    # leading slashes as the start of another site's address.
+    if _re.search(r"[\x00-\x20\\]", target) or target.startswith("//"):
+        return False
     ref_url = urlparse(request.host_url)
     test_url = urlparse(urljoin(request.host_url, target))
     return test_url.scheme in ("http", "https") and ref_url.netloc == test_url.netloc
@@ -119,12 +123,39 @@ def _deliver_async(app, msg) -> None:
             app.logger.warning(f"[email] background send failed to {msg.recipients}: {e}")
 
 
-def has_real_email(address: Optional[str]) -> bool:
-    """False for the made-up addresses given to accounts opened with a family
-    code (parent_...@tutortrack.local, student_...@thetutortrack.com)."""
-    address = (address or "").strip().lower()
-    return "@" in address and not address.endswith(
+def is_internal_address(address: Optional[str]) -> bool:
+    """True for the domains used by accounts that the app opens itself
+    (parent_...@tutortrack.local, student_...@thetutortrack.com)."""
+    return (address or "").strip().lower().endswith(
         ("@tutortrack.local", "@thetutortrack.com", "@tutortrack.ai")
+    )
+
+
+def has_real_email(address: Optional[str]) -> bool:
+    """False for the made-up addresses given to accounts opened with a family code."""
+    return "@" in (address or "") and not is_internal_address(address)
+
+
+def admin_session_mark(admin) -> str:
+    """Ties a "view as" session to the admin's own sessions: it changes when
+    their session token does (password change, reset, "end all sessions")."""
+    import hashlib
+    return hashlib.sha256(f"view-as:{admin.id}:{admin.session_token}".encode()).hexdigest()
+
+
+def view_as_is_valid(sess) -> bool:
+    """False when an admin's "view as" session has outlived the admin's rights."""
+    import hmac
+    from app.extensions import db
+    from app.models.user import User
+
+    admin_id = sess.get("impersonator_id")
+    if not admin_id:
+        return True
+    admin = db.session.get(User, admin_id)
+    return bool(
+        admin and admin.is_superadmin and admin.is_active_account
+        and hmac.compare_digest(str(sess.get("impersonator_mark") or ""), admin_session_mark(admin))
     )
 
 

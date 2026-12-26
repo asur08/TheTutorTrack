@@ -379,7 +379,15 @@ def link_student_by_code(batch_id):
         abort(403)
 
     student_code = request.form.get('student_code', '').strip().upper()
+    # Codes are short, so guessing is limited.
+    from blueprints.auth import _recent_failures, _record_failure
+    key = f'account:{current_user.id}'
+    if _recent_failures('student_code_failed', key, 60) >= 10:
+        flash('Too many wrong codes. Please wait one hour and try again.', 'error')
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
     ok, msg = svc_link_student_by_code(current_user, batch, student_code)
+    if not ok:
+        _record_failure('student_code_failed', key, current_user.id)
     flash(msg, 'success' if ok else 'error')
     return redirect(url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id))
 
