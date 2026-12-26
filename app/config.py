@@ -91,6 +91,17 @@ def _validate_env() -> None:
             )
 
 
+def _mail_sender() -> str:
+    """The "from" address. The mail login is only used when it is an address
+    itself: some providers have a fixed login name (Resend: "resend")."""
+    login = os.environ.get("MAIL_USERNAME", "")
+    return (
+        os.environ.get("MAIL_DEFAULT_SENDER")
+        or (login if "@" in login else "")
+        or "support@thetutortrack.com"
+    )
+
+
 def _resolve_db_uri() -> str:
     url = os.environ.get("DATABASE_URL", "")
     if url:
@@ -176,9 +187,8 @@ class Config:
     )
     MAIL_USERNAME: str | None = os.environ.get("MAIL_USERNAME")
     MAIL_PASSWORD: str | None = os.environ.get("MAIL_PASSWORD")
-    MAIL_DEFAULT_SENDER: str = os.environ.get(
-        "MAIL_USERNAME", "support@thetutortrack.com"
-    )
+    MAIL_DEFAULT_SENDER: str = _mail_sender()
+    SUPPORT_EMAIL: str = os.environ.get("SUPPORT_EMAIL") or "support@thetutortrack.com"
 
     # --- Rate Limiter ---
     RATELIMIT_STORAGE_URI: str = _resolve_limiter_storage_uri()
