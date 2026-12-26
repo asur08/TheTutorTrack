@@ -259,7 +259,7 @@ def send_reset_email(user) -> None:
     reset_url = public_url("auth.reset_password", token=token)
     msg = Message(
         subject="Password Reset Request - TutorTrack AI",
-        sender=os.environ.get("MAIL_DEFAULT_SENDER", "tutortrackerai@gmail.com"),
+        sender=current_app.config["MAIL_DEFAULT_SENDER"],
         recipients=[user.username],
         body=(
             f"Hi,\n\n"

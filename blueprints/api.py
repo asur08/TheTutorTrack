@@ -170,7 +170,7 @@ def contact_submit():
 
     try:
         subject = f"Contact Form Submission from {name} ({role})"
-        recipients = [current_app.config.get('MAIL_USERNAME', 'support@thetutortrack.com') or 'support@thetutortrack.com']
+        recipients = [current_app.config['SUPPORT_EMAIL']]
 
         msg = Message(subject, recipients=recipients)
         msg.body = f"Name: {name}\nEmail: {email}\nRole: {role}\nMessage:\n{message}"
