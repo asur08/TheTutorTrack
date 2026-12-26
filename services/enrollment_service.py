@@ -482,6 +482,7 @@ def link_student_by_code(
                 name=safe_name,
                 batch_id=batch.id,
                 parent_id=student_user.id,
+                student_user_id=student_user.id,
                 family_access_code=family_code,
                 account_status="active",
                 age=student_user.age,
@@ -630,6 +631,8 @@ def _delete_profiles(profile_ids: list[int]) -> None:
     keys = {(course_of.get(p.batch_id), _name_key(p.name)) for p in rows}
     links = [(p.batch_id, i) for p in rows for i in (p.student_user_id, p.parent_id) if i]
 
+    accounts = {(course_of.get(batch_id), user_id) for batch_id, user_id in links}
+
     db.session.flush()
     for model, column in (
         (Score, Score.student_id),
@@ -651,7 +654,23 @@ def _delete_profiles(profile_ids: list[int]) -> None:
             synchronize_session=False,
         )
     _delete(StudentProfile, StudentProfile.id.in_(profile_ids))
+    _end_enrollments({(course_id, user_id) for course_id, user_id in accounts if course_id})
     _delete_old_rows(keys)
+
+
+def _end_enrollments(accounts: set) -> None:
+    """An approved enrollment opens the class by itself, so it goes with the
+    child, unless the account still has another child in that class."""
+    for course_id, user_id in accounts:
+        still_there = (
+            db.session.query(StudentProfile.id)
+            .join(Batch, StudentProfile.batch_id == Batch.id)
+            .filter(Batch.course_class_id == course_id,
+                    db.or_(StudentProfile.student_user_id == user_id, StudentProfile.parent_id == user_id))
+            .first()
+        )
+        if not still_there:
+            _delete(Enrollment, db.and_(Enrollment.class_id == course_id, Enrollment.student_id == user_id))
 
 
 def _delete_old_rows(keys: set) -> None:

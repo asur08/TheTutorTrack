@@ -1,12 +1,29 @@
 {% set _is_student_ctx = (current_user and current_user.is_authenticated and current_user.role == 'student') or (request.endpoint == 'auth.signup' and request.args.get('role') == 'student') %}
-{% if config.get('POSTHOG_KEY') and not _is_student_ctx %}
+{# Never on pages for parents, or pages whose address holds a private link. #}
+{% set _is_private_ctx = (current_user and current_user.is_authenticated and (current_user.role == 'parent' or session.get('active_persona') == 'parent'))
+    or request.args.get('invite_token')
+    or request.endpoint in ('auth.reset_password', 'auth.confirm_child', 'auth.parent_consent_verify') %}
+{% if config.get('POSTHOG_KEY') and not _is_student_ctx and not _is_private_ctx %}
 <script nonce="{{ csp_nonce() }}">
     !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]);t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+" (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys onSessionId setPersonProperties".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||(window.posthog=[]));
     posthog.init({{ config.get("POSTHOG_KEY") | tojson }}, {
         api_host: 'https://us.i.posthog.com',
         person_profiles: 'identified_only',
         capture_pageview: true,
-        autocapture: true,
+        // Clicked elements can hold family codes, names and private links.
+        autocapture: false,
+        before_send: function(event) {
+            function clean(props) {
+                Object.keys(props || {}).forEach(function(key) {
+                    if (typeof props[key] !== 'string') return;
+                    props[key] = props[key]
+                        .replace(/\/(portal\/p|reset-password|join|confirm-child|parent-consent|confirm-email)\/[^\/?#]+/g, '/$1/hidden')
+                        .replace(/([?&](?:invite_token|token|join_code|code|email)=)[^&#]*/g, '$1hidden');
+                });
+            }
+            if (event) { clean(event.properties); clean(event.$set); clean(event.$set_once); }
+            return event;
+        },
     });
     {% if current_user and current_user.is_authenticated and current_user.role != 'student' %}
     posthog.identify({{ (current_user.id | string) | tojson }}, {

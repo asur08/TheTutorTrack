@@ -20,6 +20,10 @@
         <label class="tt-label" for="ep_email">Email</label>
         <input id="ep_email" type="email" name="email" autocomplete="email" value="{{ current_user.username or '' }}" required class="tt-field">
       </div>
+      <div>
+        <label class="tt-label" for="ep_password">Current password <span class="font-normal text-zinc-600">(only to change your email)</span></label>
+        <input id="ep_password" type="password" name="current_password" autocomplete="current-password" class="tt-field">
+      </div>
       {% if _is_teacher %}
       <div>
         <label class="tt-label" for="ep_inst">Tuition centre name <span class="font-normal text-zinc-600">(if you have one)</span></label>

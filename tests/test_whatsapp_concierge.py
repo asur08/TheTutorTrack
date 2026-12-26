@@ -133,7 +133,7 @@ def test_gupshup_webhook_concierge_menu(client, monkeypatch, db):
     assert resp.status_code == 200
     assert len(captured_replies) == 1
     dest, text = captured_replies[0]
-    assert dest == "919876543210"
+    assert dest == "+919876543210"  # the country code is kept
     assert "Rohan Verma" in text
     assert "ATTENDANCE" in text
     assert "SCORES" in text

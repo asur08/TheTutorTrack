@@ -166,7 +166,9 @@
           });
           const data = await response.json();
           if (response.ok) {
-            window.showToast('Details saved');
+            window.showToast(data.message || 'Details saved');
+            const passwordField = document.getElementById('ep_password');
+            if (passwordField) passwordField.value = '';
             
             // Dynamically update UI
             const displayNameSpan = document.getElementById('nav-display-name-span');

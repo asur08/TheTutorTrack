@@ -6,9 +6,10 @@ and responds to inbound parent messages with instant auto-replies.
 import hashlib
 import hmac
 import logging
+import os
 from typing import Optional
 
-from fastapi import FastAPI, Request, Query, HTTPException, BackgroundTasks
+from fastapi import FastAPI, Header, Request, Query, HTTPException, BackgroundTasks
 from fastapi.responses import PlainTextResponse, JSONResponse
 from pydantic import BaseModel
 
@@ -239,7 +240,11 @@ class TestMessageRequest(BaseModel):
 
 
 @app.post("/test-send")
-def test_send_message(req: TestMessageRequest):
-    """Endpoint to trigger a manual test message via curl or Postman."""
+def test_send_message(req: TestMessageRequest, x_test_secret: str = Header(default="")):
+    """Send a manual test message. Off unless WHATSAPP_TEST_SEND_SECRET is set;
+    the caller sends the same value in the X-Test-Secret header."""
+    secret = os.environ.get("WHATSAPP_TEST_SEND_SECRET", "")
+    if not secret or not hmac.compare_digest(x_test_secret.encode(), secret.encode()):
+        raise HTTPException(status_code=404)
     res = sender.send_message(to_number=req.to, message=req.message, provider=req.provider)
     return res

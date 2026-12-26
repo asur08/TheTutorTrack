@@ -147,6 +147,7 @@ PROFILE_UPDATE_ALLOWED_FIELDS: frozenset[str] = frozenset({
     "display_name",
     "institute_name",
     "email",
+    "current_password",
     "upi_id",
     "phone_number",
     "referral_code",

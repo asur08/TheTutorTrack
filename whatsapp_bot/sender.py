@@ -17,10 +17,11 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(na
 
 def clean_phone(phone_number: str) -> str:
     """Normalize phone number to digits only (E.164 without plus sign)."""
-    clean = str(phone_number).replace("whatsapp:", "").lstrip("+").strip()
-    digits = "".join(filter(str.isdigit, clean))
-    # If 10-digit Indian number without country code, prefix with 91
-    if len(digits) == 10 and digits[0] in "6789":
+    raw = str(phone_number).replace("whatsapp:", "").strip()
+    digits = "".join(filter(str.isdigit, raw))
+    # Ten digits with no country code are an Indian number. With a "+" the
+    # country code is already there (+65 9123 4567 also has ten digits).
+    if not raw.startswith("+") and len(digits) == 10 and digits[0] in "6789":
         digits = "91" + digits
     return digits
 

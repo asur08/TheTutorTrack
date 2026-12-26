@@ -54,10 +54,7 @@ def send_whatsapp_document_message(
         )
         return False
 
-    clean_number = to_number.replace('whatsapp:', '').lstrip('+').strip()
-    clean_number = "".join(filter(str.isdigit, clean_number))
-    if len(clean_number) == 10 and clean_number[0] in "6789":
-        clean_number = "91" + clean_number
+    clean_number = whatsapp_service.clean_phone(to_number)
 
     import json
     message_dict = {
@@ -231,6 +228,31 @@ def send_student_access_link():
     })
 
 
+def _own_batch(batch_id) -> bool:
+    try:
+        return DataScopingService.has_resource_access(current_user, Batch, int(batch_id))
+    except (TypeError, ValueError):
+        return False
+
+
+def _start_onboarding(phone_number: str, batch_id: int) -> bool:
+    """Start (or restart) the parent's sign-up chat for this teacher. False if
+    the parent is in the middle of another teacher's, for up to a week."""
+    state = WhatsAppOnboardingState.query.filter_by(phone_number=phone_number).first()
+    if state is None:
+        state = WhatsAppOnboardingState(phone_number=phone_number)
+        db.session.add(state)
+    elif state.teacher_id != current_user.id and state.step != 'COMPLETED':
+        week_ago = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) - datetime.timedelta(days=7)
+        if state.updated_at and state.updated_at.replace(tzinfo=None) > week_ago:
+            return False
+    state.teacher_id = current_user.id
+    state.batch_id = batch_id
+    state.step = 'AWAITING_STUDENT_NAME'
+    state.student_name = None
+    return True
+
+
 @bp.route('/api/whatsapp/invite', methods=['POST'])
 @login_required
 def invite_parent():
@@ -249,6 +271,8 @@ def invite_parent():
 
     if not phone_number:
         return jsonify({'success': False, 'message': 'Phone number is required'}), 400
+    if batch_id and not _own_batch(batch_id):
+        return jsonify({'success': False, 'message': 'You cannot use this batch.'}), 403
 
     from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
     wa_status = get_user_whatsapp_status(current_user)
@@ -290,21 +314,11 @@ def invite_parent():
     elif not re.match(r'^\+[1-9]\d{1,14}$', phone_number):
         return jsonify({'success': False, 'message': 'Invalid phone number format. Please include country code and use E.164 format (e.g. +1234567890)'}), 400
 
-    # Check if a state already exists and reset it, or create a new one
-    state = WhatsAppOnboardingState.query.filter_by(phone_number=phone_number).first()
-    if state:
-        state.teacher_id = current_user.id
-        state.batch_id = batch_id
-        state.step = 'AWAITING_STUDENT_NAME'
-        state.student_name = None
-    else:
-        state = WhatsAppOnboardingState(
-            phone_number=phone_number,
-            teacher_id=current_user.id,
-            batch_id=batch_id,
-            step='AWAITING_STUDENT_NAME'
-        )
-        db.session.add(state)
+    if not _start_onboarding(phone_number, batch_id):
+        return jsonify({
+            'success': False,
+            'message': 'This parent has not finished an invite from another teacher. Please try again in a week.',
+        }), 409
 
     if not safe_commit():
         return jsonify({'success': False, 'message': 'Failed to save onboarding state.'}), 500
@@ -366,6 +380,8 @@ def bulk_invite_parents():
 
     if not raw_text:
         return jsonify({'success': False, 'message': 'Please provide the raw pasted text containing phone numbers'}), 400
+    if batch_id and not _own_batch(batch_id):
+        return jsonify({'success': False, 'message': 'You cannot use this batch.'}), 403
 
     import re
     # Split text by newlines, commas, or semicolons to identify individual inputs
@@ -401,11 +417,7 @@ def bulk_invite_parents():
         }), 400
 
     # Remove duplicates preserving order
-    unique_phone_numbers = []
-    for num in phone_numbers:
-        if num not in unique_phone_numbers:
-            unique_phone_numbers.append(num)
-    phone_numbers = unique_phone_numbers
+    phone_numbers = list(dict.fromkeys(phone_numbers))
 
     from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
     wa_status = get_user_whatsapp_status(current_user)
@@ -452,21 +464,8 @@ def bulk_invite_parents():
         if not phone_number.startswith('+'):
             continue  # Skip for now if we strictly require country code, or we could prepend one
 
-        # Check if a state already exists and reset it, or create a new one
-        state = WhatsAppOnboardingState.query.filter_by(phone_number=phone_number).first()
-        if state:
-            state.teacher_id = current_user.id
-            state.batch_id = batch_id
-            state.step = 'AWAITING_STUDENT_NAME'
-            state.student_name = None
-        else:
-            state = WhatsAppOnboardingState(
-                phone_number=phone_number,
-                teacher_id=current_user.id,
-                batch_id=batch_id,
-                step='AWAITING_STUDENT_NAME'
-            )
-            db.session.add(state)
+        if not _start_onboarding(phone_number, batch_id):
+            continue
 
         if not safe_commit():
             continue  # skip this number, try next
@@ -654,16 +653,13 @@ def _handle_inbound_message(
 ) -> None:
     """Process a single inbound WhatsApp message for onboarding or concierge."""
     clean_digits = "".join(filter(str.isdigit, from_number))
-    ten_digit = clean_digits[-10:] if len(clean_digits) >= 10 else clean_digits
-    db_phone_number = from_number if from_number.startswith('+') else f"+{clean_digits}"
-    phone_candidates = {
-        db_phone_number,
-        from_number,
-        f"+{clean_digits}",
-        f"+91{ten_digit}",
-        f"+1{ten_digit}",
-        ten_digit,
-    }
+    # WhatsApp always sends the country code, with or without the "+". Keep it:
+    # the last ten digits alone can belong to people in several countries.
+    db_phone_number = f"+{clean_digits}"
+    from_number = db_phone_number
+    phone_candidates = {db_phone_number, clean_digits}
+    if len(clean_digits) == 12 and clean_digits.startswith("91"):
+        phone_candidates.add(clean_digits[2:])  # Indian numbers saved without +91
 
     state = WhatsAppOnboardingState.query.filter(
         WhatsAppOnboardingState.phone_number.in_(phone_candidates)
@@ -733,13 +729,6 @@ def _handle_inbound_message(
     linked_students = StudentProfile.query.filter(
         StudentProfile.parent_phone.in_(phone_candidates)
     ).all()
-
-    if not linked_students:
-        # Check if parent account exists via User email or state
-        if state and state.student_name:
-            linked_students = StudentProfile.query.filter_by(
-                name=state.student_name, batch_id=state.batch_id
-            ).all()
 
     if not linked_students:
         # Check if caller is a registered user (e.g. dual-persona Teacher A) with linked children

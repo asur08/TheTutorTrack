@@ -917,6 +917,12 @@ def purge_student_compliance():
         StudentBadge.query.filter_by(student_profile_id=student.id).delete()
         ParentInteraction.query.filter_by(student_id=student.id).delete()
 
+        if is_parent:
+            # Fees are the teacher's accounts. They stay, without the child.
+            FeeLedger.query.filter_by(student_profile_id=student.id).update(
+                {'student_profile_id': None}, synchronize_session=False)
+            db.session.expire(student)
+
         # Delete the profile itself
         db.session.delete(student)
         if not safe_commit():

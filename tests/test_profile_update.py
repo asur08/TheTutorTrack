@@ -25,6 +25,7 @@ def test_update_profile_success(client, app):
     r = client.post('/settings/update-profile', json={
         'display_name': 'Priya Menon',
         'email': 'profile_new@example.com',
+        'current_password': 'Password123!',
         'upi_id': 'priya@okaxis',
         'phone_number': '+919876543211'
     })
@@ -72,7 +73,8 @@ def test_update_profile_uniqueness_checks(client, app):
 
     # Test Email duplication
     r = client.post('/settings/update-profile', json={
-        'email': 'user2@example.com'
+        'email': 'user2@example.com',
+        'current_password': 'Password123!',
     })
     assert r.status_code == 409
     assert b'already in use' in r.data
@@ -216,7 +218,7 @@ def test_email_case_trick_is_blocked(client, app):
         uid = user.id
     with client.session_transaction() as sess:
         sess['_user_id'] = str(uid)
-    r = client.post('/settings/update-profile', json={'email': 'BOSS@example.com'})
+    r = client.post('/settings/update-profile', json={'email': 'BOSS@example.com', 'current_password': 'Password123!'})
     assert r.status_code == 409
     with app.app_context():
         u = application.db.session.get(application.User, uid)
