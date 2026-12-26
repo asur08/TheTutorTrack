@@ -37,11 +37,12 @@ def _get_teacher_courses() -> list:
         return g.teacher_courses
 
     from app.models.course import CourseClass
+    from app.services import DataScopingService
 
     try:
         courses = (
             CourseClass.query
-            .filter(CourseClass.user_id == current_user.id)
+            .filter(DataScopingService.own_courses(current_user))
             .options(subqueryload(CourseClass.batches))
             .order_by(CourseClass.grade_level, CourseClass.subject)
             .all()
@@ -197,7 +198,7 @@ def inject_teacher_notifications() -> dict:
                     StudentPost.query.join(Batch)
                     .join(CourseClass)
                     .filter(
-                        CourseClass.user_id == current_user.id,
+                        CourseClass.id.in_(course_ids),
                         StudentPost.status == "Pending",
                     )
                     .count()

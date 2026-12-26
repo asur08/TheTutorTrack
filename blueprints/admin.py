@@ -169,6 +169,7 @@ def suspend_user(user_id):
         flash('Cannot suspend a superadmin account.', 'error')
         return redirect(url_for('admin.admin_dashboard'))
     user.is_suspended = True
+    user.end_all_sessions()
     if not safe_commit(f'User {user.username} has been suspended.'):
         pass  # safe_commit flashes error
     return redirect(url_for('admin.admin_dashboard'))
@@ -220,6 +221,7 @@ def delete_user(user_id):
         user.google_id = None
         user.is_approved = False
         user.is_suspended = True
+        user.end_all_sessions()
 
         if not safe_commit():
             return jsonify({"success": False, "message": "Failed to delete user."}), 500
@@ -251,6 +253,8 @@ def update_role(user_id):
     if new_role not in ['teacher', 'student', 'parent', 'admin']:
         flash('Invalid role selected.', 'error')
         return redirect(url_for('admin.admin_dashboard'))
+    if user.role != new_role:
+        user.end_all_sessions()
     user.role = new_role
     if not safe_commit('User role updated successfully.'):
         pass  # safe_commit flashes error

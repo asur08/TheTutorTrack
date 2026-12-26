@@ -798,12 +798,12 @@ def delete_course(course_id: int) -> bool:
 def create_whatsapp_student_profile(
     batch_id: int,
     student_name: str,
-    parent_id: int,
+    parent_id: Optional[int],
     parent_phone: Optional[str] = None,
 ) -> tuple[StudentProfile, str]:
     """
-    Create a StudentProfile during WhatsApp onboarding, after the parent
-    account has been created/resolved.
+    Create a StudentProfile during WhatsApp onboarding. ``parent_id`` is None
+    until the parent confirms their email address.
 
     Returns:
         (StudentProfile, family_code) on success.

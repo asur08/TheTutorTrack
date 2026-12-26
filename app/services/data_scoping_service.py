@@ -5,6 +5,36 @@ from app.extensions import db
 
 class DataScopingService:
     @staticmethod
+    def institutes_of(user) -> set[int]:
+        """Ids of the institutes this user belongs to now."""
+        from app.models import Institute, InstituteTeacher
+        ids = {user.primary_institute_id, user.institute_admin_of}
+        ids.update(r.institute_id for r in db.session.query(InstituteTeacher.institute_id).filter_by(
+            user_id=user.id, is_active=True))
+        ids.update(r.id for r in db.session.query(Institute.id).filter_by(admin_user_id=user.id))
+        return ids - {None}
+
+    @staticmethod
+    def teaches(user, course) -> bool:
+        """True if this is the user's own class. An institute's class stops
+        being theirs when they leave the institute."""
+        if course is None or user is None or course.user_id != user.id:
+            return False
+        return course.institute_id is None or course.institute_id in DataScopingService.institutes_of(user)
+
+    @staticmethod
+    def own_courses(user):
+        """SQL condition for the same rule as ``teaches``."""
+        from app.models import CourseClass
+        return db.and_(
+            CourseClass.user_id == user.id,
+            db.or_(
+                CourseClass.institute_id.is_(None),
+                CourseClass.institute_id.in_(DataScopingService.institutes_of(user)),
+            ),
+        )
+
+    @staticmethod
     def scope_courses(user):
         """Scope CourseClass query to user's institute or individual courses."""
         from app.models import CourseClass
@@ -18,7 +48,7 @@ class DataScopingService:
                     ),
                 )
             )
-        return CourseClass.query.filter_by(user_id=user.id)
+        return CourseClass.query.filter(DataScopingService.own_courses(user))
 
     @staticmethod
     def scope_batches(user):
@@ -31,15 +61,15 @@ class DataScopingService:
                     db.and_(
                         Batch.institute_id.is_(None),
                         Batch.course_class_id.in_(
-                            db.session.query(CourseClass.id).filter_by(
-                                user_id=user.id
+                            db.session.query(CourseClass.id).filter(
+                                DataScopingService.own_courses(user)
                             )
                         ),
                     ),
                 )
             )
         return Batch.query.join(CourseClass).filter(
-            CourseClass.user_id == user.id
+            DataScopingService.own_courses(user)
         )
 
     @staticmethod
@@ -55,7 +85,7 @@ class DataScopingService:
                         StudentProfile.batch_id.in_(
                             db.session.query(Batch.id)
                             .join(CourseClass)
-                            .filter(CourseClass.user_id == user.id)
+                            .filter(DataScopingService.own_courses(user))
                         ),
                     ),
                 )
@@ -63,7 +93,7 @@ class DataScopingService:
         return (
             StudentProfile.query.join(Batch)
             .join(CourseClass)
-            .filter(CourseClass.user_id == user.id)
+            .filter(DataScopingService.own_courses(user))
         )
 
     @staticmethod
@@ -77,15 +107,15 @@ class DataScopingService:
                     db.and_(
                         FeeLedger.institute_id.is_(None),
                         FeeLedger.class_id.in_(
-                            db.session.query(CourseClass.id).filter_by(
-                                user_id=user.id
+                            db.session.query(CourseClass.id).filter(
+                                DataScopingService.own_courses(user)
                             )
                         ),
                     ),
                 )
             )
         return FeeLedger.query.join(CourseClass).filter(
-            CourseClass.user_id == user.id
+            DataScopingService.own_courses(user)
         )
 
     @staticmethod
@@ -102,7 +132,7 @@ class DataScopingService:
                             db.session.query(StudentProfile.id)
                             .join(Batch)
                             .join(CourseClass)
-                            .filter(CourseClass.user_id == user.id)
+                            .filter(DataScopingService.own_courses(user))
                         ),
                     ),
                 )
@@ -111,7 +141,7 @@ class DataScopingService:
             Attendance.query.join(StudentProfile)
             .join(Batch)
             .join(CourseClass)
-            .filter(CourseClass.user_id == user.id)
+            .filter(DataScopingService.own_courses(user))
         )
 
     @staticmethod
@@ -127,13 +157,13 @@ class DataScopingService:
                         Exam.batch_id.in_(
                             db.session.query(Batch.id)
                             .join(CourseClass)
-                            .filter(CourseClass.user_id == user.id)
+                            .filter(DataScopingService.own_courses(user))
                         ),
                     ),
                 )
             )
         return Exam.query.join(Batch).join(CourseClass).filter(
-            CourseClass.user_id == user.id
+            DataScopingService.own_courses(user)
         )
 
     @staticmethod
@@ -150,7 +180,7 @@ class DataScopingService:
                             db.session.query(StudentProfile.id)
                             .join(Batch)
                             .join(CourseClass)
-                            .filter(CourseClass.user_id == user.id)
+                            .filter(DataScopingService.own_courses(user))
                         ),
                     ),
                 )
@@ -159,7 +189,7 @@ class DataScopingService:
             Score.query.join(StudentProfile)
             .join(Batch)
             .join(CourseClass)
-            .filter(CourseClass.user_id == user.id)
+            .filter(DataScopingService.own_courses(user))
         )
 
     @staticmethod
@@ -175,13 +205,13 @@ class DataScopingService:
                         Homework.batch_id.in_(
                             db.session.query(Batch.id)
                             .join(CourseClass)
-                            .filter(CourseClass.user_id == user.id)
+                            .filter(DataScopingService.own_courses(user))
                         ),
                     ),
                 )
             )
         return Homework.query.join(Batch).join(CourseClass).filter(
-            CourseClass.user_id == user.id
+            DataScopingService.own_courses(user)
         )
 
     @staticmethod
@@ -197,13 +227,13 @@ class DataScopingService:
         if not resource:
             return False
 
-        # Direct user ownership
-        if hasattr(resource, "user_id") and resource.user_id == user.id:
-            return True
-
         # Everything below a class belongs to whoever teaches that class.
         course = DataScopingService._course_of(resource)
-        if course is not None and course.user_id == user.id:
+        if DataScopingService.teaches(user, course):
+            return True
+
+        # Direct user ownership of something that isn't part of a class
+        if course is None and hasattr(resource, "user_id") and resource.user_id == user.id:
             return True
 
         # Someone else in the same institute. Some older rows have no

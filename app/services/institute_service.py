@@ -265,6 +265,36 @@ class InstituteService:
         return False, msg
 
     @staticmethod
+    def _split_records(institute, user_id: int) -> None:
+        """Part a leaving teacher's classes from the institute's.
+
+        The institute's classes go to its admin. The teacher's private classes
+        stay theirs, and the rows below them lose the institute's stamp.
+        """
+        from app.models import (
+            Attendance, Batch, CourseClass, Exam, FeeLedger, Homework, Score, StudentProfile,
+        )
+        CourseClass.query.filter_by(institute_id=institute.id, user_id=user_id).update(
+            {"user_id": institute.admin_user_id})
+
+        courses = [r.id for r in db.session.query(CourseClass.id).filter_by(
+            user_id=user_id, institute_id=None)]
+        batches = [r.id for r in db.session.query(Batch.id).filter(Batch.course_class_id.in_(courses))]
+        students = [r.id for r in db.session.query(StudentProfile.id).filter(
+            StudentProfile.batch_id.in_(batches))]
+        for model, column, ids in (
+            (Batch, Batch.id, batches),
+            (StudentProfile, StudentProfile.id, students),
+            (Exam, Exam.batch_id, batches),
+            (Homework, Homework.batch_id, batches),
+            (Score, Score.student_id, students),
+            (Attendance, Attendance.student_id, students),
+            (FeeLedger, FeeLedger.class_id, courses),
+        ):
+            model.query.filter(column.in_(ids), model.institute_id == institute.id).update(
+                {"institute_id": None}, synchronize_session=False)
+
+    @staticmethod
     def remove_teacher(institute_id: int, user_id: int) -> bool:
         """Remove a teacher from the institute and update their user record."""
         membership = InstituteTeacher.query.filter_by(
@@ -274,6 +304,7 @@ class InstituteService:
             return False
 
         db.session.delete(membership)
+        InstituteService._split_records(membership.institute, user_id)
 
         user = db.session.get(User, user_id)
         if user:
@@ -289,4 +320,5 @@ class InstituteService:
                 user.institute_admin_of = None
 
         db.session.commit()
+        db.session.expire_all()
         return True

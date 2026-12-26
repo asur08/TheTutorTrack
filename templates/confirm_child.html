@@ -1,0 +1,22 @@
+{% extends "base_auth.html" %}
+
+{% block title %}Confirm your child — TutorTrack AI{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center p-6 bg-slate-50">
+  <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200/60 shadow-xl shadow-slate-100/40 p-8 text-center">
+    {% if child %}
+    <h2 class="text-2xl font-bold text-slate-900 tracking-tight mb-2">Is {{ child.name }} your child?</h2>
+    <p class="text-sm text-slate-500 mb-8 leading-relaxed">Confirm to add {{ child.name }} to the parent account for {{ email }}.</p>
+    <form action="{{ url_for('auth.confirm_child', token=token) }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn-indigo">Yes, this is my child</button>
+    </form>
+    <p class="mt-6 text-sm text-slate-500">Not your child? Close this page and nothing will change.</p>
+    {% else %}
+    <h2 class="text-2xl font-bold text-slate-900 tracking-tight mb-2">This link doesn't work</h2>
+    <p class="text-sm text-slate-500 leading-relaxed">It may have expired. Please ask your teacher for help.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

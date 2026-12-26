@@ -10,6 +10,7 @@ One place for the rules, so no page invents its own:
 from __future__ import annotations
 
 import re
+import secrets
 
 from flask import current_app
 
@@ -177,3 +178,68 @@ def _fire_claim_event(ledger_id: int) -> None:
     ledger = db.session.get(FeeLedger, ledger_id)
     if ledger:
         _fire_fee_event_webhook(ledger, None, event="fee_claimed")
+
+
+_CHILD_LINK_SALT = "whatsapp-child-link"
+_CHILD_LINK_MAX_AGE = 7 * 86400
+
+
+def send_child_link_email(child, email: str) -> None:
+    """Ask the owner of ``email`` to confirm before the child joins their account."""
+    from flask_mail import Message
+
+    from app import ts
+    from app.helpers import public_url, send_email_async
+
+    email = email.strip().lower()
+    token = ts.dumps({"child": child.id, "email": email}, salt=_CHILD_LINK_SALT)
+    msg = Message(subject="Confirm your TutorTrack parent account", recipients=[email])
+    msg.body = (
+        f"Hi,\n\n"
+        f"Someone signed up a child on WhatsApp and gave this email address for the parent.\n\n"
+        f"If that was you, confirm here within 7 days:\n"
+        f"{public_url('auth.confirm_child', token=token)}\n\n"
+        f"If it wasn't you, ignore this email and nothing will change.\n\n"
+        f"TutorTrack AI Team"
+    )
+    try:
+        send_email_async(msg)
+    except Exception as exc:  # noqa: BLE001
+        current_app.logger.warning("Child link email not sent: %s", exc)
+
+
+def read_child_link(token: str):
+    """(child, email) from a confirmation link, or None if it is not valid."""
+    from itsdangerous import BadSignature
+
+    from app import ts
+
+    try:
+        data = ts.loads(token, salt=_CHILD_LINK_SALT, max_age=_CHILD_LINK_MAX_AGE)
+    except BadSignature:  # also covers an expired link
+        return None
+    child = db.session.get(StudentProfile, data["child"])
+    return (child, data["email"]) if child else None
+
+
+def link_confirmed_parent(child, email: str) -> bool:
+    """Link the child to the account of a confirmed email address."""
+    from werkzeug.security import generate_password_hash
+
+    from app.models.user import User
+
+    parent = User.query.filter(db.func.lower(User.username) == email).first()
+    if child.parent_id is not None:
+        return parent is not None and child.parent_id == parent.id
+    if parent is None:
+        parent = User(
+            username=email, role="parent", is_verified=True, is_approved=True,
+            password_hash=generate_password_hash(secrets.token_hex(32)),
+        )
+        db.session.add(parent)
+        db.session.flush()
+    elif parent.role not in ("parent", "teacher") or not parent.is_active_account:
+        return False
+    child.parent_id = parent.id
+    db.session.commit()
+    return True

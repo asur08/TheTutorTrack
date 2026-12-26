@@ -1,4 +1,6 @@
 -- Supabase Schema for Academic Command Center Dashboard
+-- After running this file, run supabase_lockdown.sql. Without it, the other
+-- tables stay open to anyone who has the public key.
 
 -- Create Batches Table
 CREATE TABLE IF NOT EXISTS public.dashboard_batches (

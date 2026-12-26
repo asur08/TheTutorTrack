@@ -692,29 +692,21 @@ def _handle_inbound_message(
             _reply_whatsapp(from_number, "Hmm, that doesn't look like an email address. Could you try typing it one more time?")
             return
 
-        # 1. Create or find the parent account
-        parent = User.query.filter_by(username=email).first()
-        if not parent:
-            import secrets
-            parent = User(
-                username=email,
-                role='parent',
-                password_hash=secrets.token_hex(16)
-            )
-            db.session.add(parent)
-            db.session.flush()
-
-        # 2. Create the student profile with phone and frictionless token
+        # 1. Create the student profile with phone and frictionless token. Anyone
+        # can type any email here, so no account is linked until its owner
+        # confirms from their inbox.
         student, family_code = create_whatsapp_student_profile(
             batch_id=state.batch_id,
             student_name=state.student_name,
-            parent_id=parent.id,
+            parent_id=None,
             parent_phone=db_phone_number,
         )
 
-        # 3. Mark state as completed
+        # 2. Mark state as completed
         state.step = 'COMPLETED'
-        safe_commit()
+        if safe_commit():
+            from services.family_access import send_child_link_email
+            send_child_link_email(student, email)
 
         portal_url = (
             f"https://thetutortrack.com/portal/p/{student.access_token}"
@@ -725,7 +717,7 @@ def _handle_inbound_message(
         _reply_whatsapp(
             from_number,
             f"Perfect! You are all set. 🎉\n\n"
-            f"Your parent account has been linked to {email}.\n\n"
+            f"To connect a parent account, open the email we sent to {email} and confirm.\n\n"
             f"• Student: *{state.student_name}*\n"
             f"• Family Access Code: *{family_code}*\n\n"
             f"View live attendance, test results, and syllabus progress anytime without passwords:\n"
