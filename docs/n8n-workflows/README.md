@@ -255,7 +255,7 @@ When a teacher purchases or upgrades a plan (via standard checkout or server-sid
    - **URL**: `https://the-tutor-track.odoo.com`
    - **Database**: `the-tutor-track`
    - **Username**: API username / email
-   - **API Key / Password**: `65a998ef0e55f73a9dc6674a25407b3acf19eed5_oak`
+   - **API Key / Password**: `<your Odoo API key, kept only in the n8n credential store>`
 3. Select this Odoo credential in all Odoo nodes (`Search Customer`, `Create Customer`, `Create Invoice`, `Confirm Invoice`).
 4. In the **Send Invoice Email to Teacher** node, select your existing **SMTP** credential.
 5. In your n8n environment variables (or node header expressions), ensure Meta WhatsApp Cloud API credentials are set:

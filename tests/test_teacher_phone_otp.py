@@ -2,6 +2,9 @@
 Unit and integration tests for WhatsApp-based teacher phone OTP verification.
 """
 import datetime
+import re
+from unittest.mock import patch
+
 from werkzeug.security import generate_password_hash
 import app as application
 
@@ -28,6 +31,12 @@ def login_user(client, user_id):
         sess['_user_id'] = str(user_id)
         sess['_fresh'] = True
 
+def request_code(client, phone='+919876543210'):
+    """Ask for a code and return the one sent on WhatsApp."""
+    with patch('blueprints.whatsapp_api._send_whatsapp_message', return_value=True) as send:
+        client.post('/api/auth/teacher/request-otp', json={'phone': phone})
+    return re.search(r'\d{6}', send.call_args[0][1]).group()
+
 # ---------------------------------------------------------------------------
 # OTP Requests
 # ---------------------------------------------------------------------------
@@ -48,9 +57,9 @@ def test_request_otp_success(client, db):
     # Check database state
     refreshed = db.session.get(application.User, teacher.id)
     assert refreshed.temp_phone == '+919876543210'
-    assert refreshed.otp_code is not None
-    assert len(refreshed.otp_code) == 6
-    assert refreshed.otp_expiry > datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+    assert refreshed.phone_otp_hash is not None
+    assert refreshed.otp_code is None  # that column is only for emailed codes
+    assert refreshed.phone_otp_expiry > datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
     assert refreshed.otp_attempts == 0
     assert refreshed.otp_cooldown_ends_at is not None
 
@@ -150,12 +159,7 @@ def test_verify_otp_success(client, db):
     teacher = create_teacher(db)
     login_user(client, teacher.id)
 
-    # Trigger request first to get a code
-    client.post('/api/auth/teacher/request-otp', json={'phone': '+919876543210'})
-
-    # Get the code from the DB
-    refreshed = db.session.get(application.User, teacher.id)
-    otp_code = refreshed.otp_code
+    otp_code = request_code(client)
 
     # Verify
     response = client.post(
@@ -169,10 +173,10 @@ def test_verify_otp_success(client, db):
     refreshed_after = db.session.get(application.User, teacher.id)
     assert refreshed_after.phone_number == '+919876543210'
     assert refreshed_after.phone_verified is True
-    assert refreshed_after.otp_code is None
+    assert refreshed_after.phone_otp_hash is None
     assert refreshed_after.temp_phone is None
     assert refreshed_after.otp_attempts == 0
-    assert refreshed_after.otp_expiry is None
+    assert refreshed_after.phone_otp_expiry is None
     assert refreshed_after.otp_cooldown_ends_at is None
 
 
@@ -222,16 +226,16 @@ def test_verify_otp_expired(client, db):
     teacher = create_teacher(db)
     login_user(client, teacher.id)
 
-    client.post('/api/auth/teacher/request-otp', json={'phone': '+919876543210'})
+    otp_code = request_code(client)
 
     # Manually expire OTP in the DB
     refreshed = db.session.get(application.User, teacher.id)
-    refreshed.otp_expiry = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) - datetime.timedelta(seconds=1)
+    refreshed.phone_otp_expiry = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) - datetime.timedelta(seconds=1)
     db.session.commit()
 
     response = client.post(
         '/api/auth/teacher/verify-otp',
-        json={'otp': refreshed.otp_code}
+        json={'otp': otp_code}
     )
     assert response.status_code == 400
     assert 'OTP has expired' in response.get_json()['error']

@@ -184,19 +184,26 @@ def send_report_email(
     return send_email_async(msg)
 
 
+DEFAULT_BASE_URL = "https://thetutortrack.com"
+
+
 def public_base_url() -> str:
     """Return the site's public base URL (no trailing slash).
 
     SEC-H1: links that are emailed or sent on WhatsApp must never be built from
     the incoming request's Host / X-Forwarded-Host headers, because an attacker
-    controls those. Set BASE_APP_URL (e.g. https://thetutortrack.com) in prod.
+    controls those. Set BASE_APP_URL to use another address than the live site.
+    Only a developer's own machine may use the address in the request.
     """
     from flask import request
 
     base = (os.environ.get("BASE_APP_URL") or current_app.config.get("BASE_APP_URL") or "").strip()
     if base:
         return base.rstrip("/")
-    return request.url_root.rstrip("/")
+    host = (request.host or "").split(":")[0].lower()
+    if host in ("localhost", "127.0.0.1") and not current_app.config.get("IS_PRODUCTION"):
+        return request.url_root.rstrip("/")
+    return DEFAULT_BASE_URL
 
 
 def public_url(endpoint: str, **values) -> str:

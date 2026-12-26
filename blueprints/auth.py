@@ -230,6 +230,9 @@ def setup_master():
     current_user.is_superadmin = True
     current_user.role = 'admin'
     current_user.is_approved = True
+    # Sessions opened before the promotion must not become admin sessions.
+    current_user.end_all_sessions()
+    session['_sess_tok'] = current_user.session_token
 
     log_entry = AuditLog(
         user_id=current_user.id,
@@ -1176,6 +1179,17 @@ def auth_google_callback():
                     log.warning("UserVerification skipped for %s: %s", email, _vr_err)
         else:
             session.pop('oauth_role', None)
+            # Google has just proved who owns this address. If nobody had proved
+            # it before, someone else may have set the password: drop it.
+            if user.is_verified is False:
+                user.password_hash = generate_password_hash(os.urandom(32).hex(), method='pbkdf2:sha256')
+                user.is_verified = True
+                user.otp_code = None
+                user.otp_expiry = None
+                user.end_all_sessions()
+                if not safe_commit():
+                    flash('Google sign-in failed. Please try again.', 'error')
+                    return redirect(url_for('auth.login'))
             meta = user.app_metadata or {}
             if not meta.get('provider'):
                 meta['provider'] = 'google'
@@ -1184,13 +1198,16 @@ def auth_google_callback():
 
             # Promotion for existing users via Google OAuth as well
             if is_admin_email(email):
+                if not user.is_superadmin:
+                    # Sessions opened before the promotion must not become admin sessions.
+                    user.end_all_sessions()
                 user.is_superadmin = True
                 user.role = 'admin'
                 user.is_approved = True
                 safe_commit()  # admin promotion, non-blocking
 
-        if bool(getattr(user, 'is_suspended', False)):
-            flash('Your account has been suspended.', 'error')
+        if not user.is_active_account:
+            flash('This account is suspended or deleted. Please contact support.', 'error')
             return redirect(url_for('auth.login'))
 
         join_code = session.pop('oauth_join_code', None)
@@ -1239,14 +1256,13 @@ def api_parent_request_otp():
     SECURITY (Solution A): When looked up via phone number, access tokens and portal
     URLs are NEVER returned in the HTTP response to prevent unauthorized callers from
     viewing a child's records with just a phone number. Delivery is strictly out-of-band via WhatsApp.
-    Only when the secret Family Access Code (STU-XXXXXX) is provided is direct web access granted.
+    A Family Access Code opens that one child's page. It never signs in to an account.
     """
     import re
     import urllib.parse
     import secrets
     from app.models.student import StudentProfile, Student
     from app.models.course import CourseClass
-    from app.models.user import User
     from app.services.whatsapp_service import whatsapp_service
 
     data = request.get_json(silent=True) or {}
@@ -1319,43 +1335,6 @@ def api_parent_request_otp():
     base_url = public_base_url()
     students_data = []
 
-    # If user provided a secret Family Access Code, establish an authenticated parent session.
-    # SEC-C2: the code may only ever sign in a *parent* account. Teacher, admin and
-    # student accounts are never reachable through a family code, and accounts are
-    # never matched by a partial ("contains") phone or email search.
-    if is_code_login:
-        first_profile = resolved_profiles[0]
-        p_digits = re.sub(r'[^0-9]', '', first_profile.parent_phone or '')
-        phone_10 = p_digits[-10:] if len(p_digits) >= 10 else ''
-        phone_tag = phone_10 or (first_profile.family_access_code or str(first_profile.id)).lower()
-        parent_username = f"parent_{phone_tag}@tutortrack.local"
-
-        parent_user = None
-        if first_profile.parent_id:
-            linked = db.session.get(User, first_profile.parent_id)
-            if linked and linked.role == 'parent':
-                parent_user = linked
-        if parent_user is None:
-            parent_user = User.query.filter_by(username=parent_username, role='parent').first()
-        if parent_user is None:
-            if User.query.filter_by(username=parent_username).first():
-                # Username taken by a non-parent account: refuse rather than merge.
-                return jsonify({'error': 'Please ask your teacher to resend your access link.'}), 409
-            parent_user = User(
-                username=parent_username,
-                password_hash=generate_password_hash(secrets.token_hex(16)),
-                role='parent',
-                is_verified=True,
-                is_approved=True,
-                consent_granted=True,
-                display_name='Parent',
-            )
-            db.session.add(parent_user)
-            safe_commit()
-        elif not parent_user.consent_granted:
-            parent_user.consent_granted = True
-            safe_commit()
-
     for p in resolved_profiles:
         # Ensure secure access token exists
         if not p.access_token:
@@ -1366,14 +1345,6 @@ def api_parent_request_otp():
             from app.helpers import _generate_family_code
             p.family_access_code = _generate_family_code()
             safe_commit()
-
-        if is_code_login and p.parent_id != parent_user.id:
-            current_link = db.session.get(User, p.parent_id) if p.parent_id else None
-            # Only fill an empty link, or replace one that wrongly points at a
-            # non-parent account (left over from the old loose phone matching).
-            if current_link is None or current_link.role != 'parent':
-                p.parent_id = parent_user.id
-                safe_commit()
 
         portal_url = f"{base_url}/portal/p/{p.access_token}"
 
@@ -1415,13 +1386,9 @@ def api_parent_request_otp():
             'wa_url': wa_url
         })
 
-    # Case 1: Family Access Code provided -> Direct Web Authentication allowed
+    # Case 1: Family Access Code provided -> open that one child's page. The
+    # teacher knows this code too, so it never signs in to the parent's account.
     if is_code_login:
-        try:
-            _start_session(parent_user)
-        except Exception as e:
-            log.warning(f"Parent session login error: {e}")
-
         primary = students_data[0]
         return jsonify({
             'success': True,
@@ -1743,9 +1710,35 @@ def parent_consent_verify(token):
     return redirect(url_for('auth.login'))
 
 
+@bp.route('/auth/confirm-child/<token>', methods=['GET', 'POST'])
+@limiter.limit("30 per minute")
+def confirm_child(token):
+    """The owner of an email address agrees to add a child to their account.
+    Only the button (POST) links anything: mail scanners open links too."""
+    from services.family_access import link_confirmed_parent, read_child_link
+
+    found = read_child_link(token)
+    if found is None:
+        return render_template('confirm_child.html', child=None), 400
+    child, email = found
+    if request.method == 'GET':
+        return render_template('confirm_child.html', child=child, email=email, token=token)
+    if link_confirmed_parent(child, email):
+        flash('Your child is connected. Sign in, or use "Forgot password?" to choose a password.', 'success')
+    else:
+        flash('This child could not be connected to your account. Please ask your teacher for help.', 'error')
+    return redirect(url_for('auth.login'))
+
+
 # ---------------------------------------------------------------------------
 # Teacher WhatsApp OTP Verification
 # ---------------------------------------------------------------------------
+
+def _phone_otp_hash(user_id, phone, code) -> str:
+    """Ties a WhatsApp code to the account and the exact number it was sent to."""
+    message = f"phone-otp:{user_id}:{phone}:{code}".encode()
+    return hmac.new(current_app.secret_key.encode(), message, "sha256").hexdigest()
+
 
 @bp.route('/api/auth/teacher/request-otp', methods=['POST'])
 @login_required
@@ -1779,14 +1772,11 @@ def api_teacher_request_otp():
 
     # Generate 6-digit OTP and set expiry (5 minutes)
     otp = str(secrets.randbelow(900000) + 100000)
-    current_user.otp_code = otp
-    current_user.otp_expiry = now + datetime.timedelta(minutes=5)
+    current_user.phone_otp_hash = _phone_otp_hash(current_user.id, cleaned_phone, otp)
+    current_user.phone_otp_expiry = now + datetime.timedelta(minutes=5)
     current_user.temp_phone = cleaned_phone
     current_user.otp_attempts = 0
     current_user.otp_cooldown_ends_at = now + datetime.timedelta(seconds=60) # 60s cooldown
-
-    # In test/sandbox environments, log the OTP for testing
-    current_app.logger.info(f"[WHATSAPP OTP] For teacher {current_user.username}: {otp}")
 
     from app.helpers import safe_commit
     if not safe_commit():
@@ -1823,7 +1813,7 @@ def api_teacher_verify_otp():
     if not otp_input:
         return jsonify({'error': 'OTP is required.'}), 400
 
-    if not current_user.otp_code or not current_user.temp_phone:
+    if not current_user.phone_otp_hash or not current_user.temp_phone:
         return jsonify({'error': 'No pending OTP verification request found.'}), 400
 
     # Limit attempts
@@ -1832,11 +1822,12 @@ def api_teacher_verify_otp():
 
     # Expiry check
     now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
-    if current_user.otp_expiry and current_user.otp_expiry < now:
+    if not current_user.phone_otp_expiry or current_user.phone_otp_expiry < now:
         return jsonify({'error': 'OTP has expired. Please request a new one.'}), 400
 
     # Constant-time comparison
-    if not hmac.compare_digest(current_user.otp_code, otp_input):
+    expected = _phone_otp_hash(current_user.id, current_user.temp_phone, str(otp_input))
+    if not hmac.compare_digest(current_user.phone_otp_hash, expected):
         current_user.otp_attempts = (current_user.otp_attempts or 0) + 1
         db.session.commit()
         return jsonify({'error': 'Invalid OTP code. Please check and try again.'}), 401
@@ -1846,8 +1837,8 @@ def api_teacher_verify_otp():
     current_user.phone_verified = True
 
     # Clear OTP columns
-    current_user.otp_code = None
-    current_user.otp_expiry = None
+    current_user.phone_otp_hash = None
+    current_user.phone_otp_expiry = None
     current_user.temp_phone = None
     current_user.otp_attempts = 0
     current_user.otp_cooldown_ends_at = None

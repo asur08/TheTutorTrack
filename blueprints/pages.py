@@ -407,6 +407,7 @@ def delete_my_account():
         flash('Superadmin accounts cannot be self-deleted.', 'error')
         return redirect(url_for('pages.settings'))
     user.account_status = 'deleted'
+    user.end_all_sessions()
     if not safe_commit('Your account has been deleted. We are sorry to see you go.'):
         return redirect(url_for('pages.settings'))
     logout_user()

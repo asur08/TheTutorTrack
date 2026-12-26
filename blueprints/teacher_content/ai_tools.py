@@ -213,7 +213,8 @@ def generate_ai_quiz(topic_id):
 
     topic = Topic.query.get_or_404(topic_id)
     # C7 IDOR fix: Topic -> CourseClass (topic.course) must belong to caller.
-    if not topic.course or str(topic.course.user_id) != str(current_user.id):
+    from app.services import DataScopingService
+    if not DataScopingService.teaches(current_user, topic.course):
         return jsonify({'error': 'Unauthorized'}), 403
 
     subject = topic.course.subject or 'Education'

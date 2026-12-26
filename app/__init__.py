@@ -372,6 +372,9 @@ def create_app(test_config=None):
     @login_manager.user_loader
     def load_user(user_id):
         user = db.session.get(User, int(user_id))
+        # A suspended or deleted account loses the sessions it already has.
+        if user is not None and not user.is_active_account:
+            return None
         # SEC-M3: a session is only valid while it carries the account's current
         # session_token. Changing or resetting the password rotates the token,
         # which signs out every other device.
@@ -541,11 +544,16 @@ def create_app(test_config=None):
                 response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
             return response
 
+        # Anything sent to a signed-in user is theirs alone. Cloudflare would
+        # otherwise keep some downloads (such as .csv) and serve them to others.
+        if current_user.is_authenticated:
+            response.headers['Cache-Control'] = 'private, no-store, no-cache, must-revalidate, max-age=0'
+            return response
+
         # HTML responses: protect private routes, allow public marketing pages to cache
         if response.content_type and response.content_type.startswith('text/html'):
             is_private = (
-                current_user.is_authenticated
-                or any(request.path.startswith(p) for p in (
+                any(request.path.startswith(p) for p in (
                     '/dashboard', '/teacher', '/student', '/parent', '/institute',
                     '/batch', '/class', '/session', '/ledger', '/settings', '/api',
                     '/payment', '/upgrade'

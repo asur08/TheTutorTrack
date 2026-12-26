@@ -66,10 +66,7 @@ def test_family_code_cannot_log_in_as_teacher(client, app):
     resp = client.post("/api/auth/parent/request-otp", json={"code": "ABCD1234"})
     assert resp.status_code == 200
     with client.session_transaction() as sess:
-        logged_in_as = sess.get("_user_id")
-    assert logged_in_as is not None
-    assert int(logged_in_as) != victim.id
-    assert db.session.get(User, int(logged_in_as)).role == "parent"
+        assert sess.get("_user_id") is None  # the code opens the child's page only
 
 
 def test_parent_link_needs_exact_verified_phone(app):

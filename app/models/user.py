@@ -2,6 +2,7 @@
 
 import datetime
 import json
+import secrets
 
 from flask_login import UserMixin
 
@@ -46,6 +47,8 @@ class User(UserMixin, db.Model):
         "session_token",
         "otp_code",
         "otp_expiry",
+        "phone_otp_hash",
+        "phone_otp_expiry",
         "app_metadata_json",
     })
 
@@ -96,6 +99,9 @@ class User(UserMixin, db.Model):
     phone_number = db.Column(db.String(20), unique=True, nullable=True)
     phone_verified = db.Column(db.Boolean, default=False)
     temp_phone = db.Column(db.String(20), nullable=True)
+    # Kept apart from otp_code, which is only for codes sent by email.
+    phone_otp_hash = db.Column(db.String(64), nullable=True)
+    phone_otp_expiry = db.Column(db.DateTime, nullable=True)
     otp_attempts = db.Column(db.Integer, default=0)
     otp_cooldown_ends_at = db.Column(db.DateTime, nullable=True)
     session_token = db.Column(db.String(64), nullable=True)
@@ -247,6 +253,15 @@ class User(UserMixin, db.Model):
         if self.account_status == "deleted":
             return "bg-outline"
         return "bg-primary"
+
+    @property
+    def is_active(self) -> bool:
+        """Flask-Login: a suspended or deleted account can't sign in."""
+        return self.is_active_account
+
+    def end_all_sessions(self) -> None:
+        """Sign this account out everywhere. The caller commits."""
+        self.session_token = secrets.token_hex(16)
 
     @property
     def is_active_account(self) -> bool:

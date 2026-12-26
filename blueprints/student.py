@@ -627,7 +627,8 @@ def pay_fee(ledger_id):
         return jsonify({"error": "Unauthenticated"}), 401
 
     record = FeeLedger.query.get_or_404(ledger_id)
-    is_teacher = str(record.course.user_id) == str(current_user.id)
+    from app.services import DataScopingService
+    is_teacher = DataScopingService.teaches(current_user, record.course)
     if not (is_teacher or current_user.is_superadmin or may_pay(current_user, record)):
         abort(403)
 
@@ -894,7 +895,8 @@ def purge_student_compliance():
 
     if current_user.role == 'teacher':
         # Check if the student belongs to a batch/course owned by this teacher
-        if student.batch and student.batch.course_class and str(student.batch.course_class.user_id) == str(current_user.id):
+        from app.services import DataScopingService
+        if student.batch and DataScopingService.teaches(current_user, student.batch.course_class):
             is_teacher = True
     elif current_user.role == 'parent':
         # Check if the student is linked to this parent
