@@ -10,7 +10,7 @@ from app.models.attendance import Attendance, ClassSession
 
 def test_teacher_extend_homework_success(client, db):
     # Setup teacher, course, batch, homework
-    teacher = User(username='teacher_ext@test.com', password_hash='hash', role='teacher')
+    teacher = User(username='teacher_ext@test.com', password_hash='hash', role='teacher', whatsapp_extra_credits=5)
     db.session.add(teacher)
     db.session.commit()
 

@@ -122,7 +122,7 @@ def homework_and_assignments():
 
         batch = Batch.query.get_or_404(batch_id)
         course = CourseClass.query.get_or_404(batch.course_class_id)
-        if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+        if not DataScopingService.can_manage(current_user, CourseClass, course.id):
             abort(403)
 
         try:
@@ -178,7 +178,7 @@ def homework_and_assignments():
 def create_homework(batch_id):
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+    if not DataScopingService.can_manage(current_user, CourseClass, course.id):
         abort(403)
 
     ensure_profiles(course)
@@ -256,7 +256,7 @@ def api_create_homework():
 
     batch = Batch.query.get_or_404(batch_id)
     course = CourseClass.query.get_or_404(batch.course_class_id)
-    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+    if not DataScopingService.can_manage(current_user, CourseClass, course.id):
         return jsonify({"error": "Unauthorized"}), 403
 
     try:

@@ -8,6 +8,7 @@ import datetime
 from flask import abort, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 
+from app.extensions import limiter
 from app import CourseClass, ParentInteraction, StudentPost, StudentProfile
 from app.services import DataScopingService
 from app.helpers import safe_commit
@@ -37,7 +38,7 @@ def moderate_post():
 
     # Check that this post belongs to a batch the teacher owns
     course = CourseClass.query.get_or_404(post.batch.course_class_id)
-    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+    if not DataScopingService.can_manage(current_user, CourseClass, course.id):
         abort(403)
 
     if action == 'approve':
@@ -60,19 +61,22 @@ def teacher_inbox():
         ParentInteraction.is_resolved.asc(),
         ParentInteraction.created_at.desc()
     ).all()
+    # A teacher who left an institute no longer sees its parents' messages.
+    interactions = [i for i in interactions
+                    if DataScopingService.can_manage(current_user, StudentProfile, i.student_id)]
 
     return render_template('teacher_inbox.html', interactions=interactions)
 
 
 @bp.route('/teacher/interaction/<int:interaction_id>/reply', methods=['POST'])
 @login_required
+@limiter.limit('100 per hour', key_func=lambda: f'user:{current_user.get_id()}')
 def reply_to_interaction(interaction_id):
     if current_user.role != 'teacher':
         abort(403)
 
     interaction = ParentInteraction.query.get_or_404(interaction_id)
-    if not (str(interaction.teacher_id) == str(current_user.id) or
-            DataScopingService.has_resource_access(current_user, StudentProfile, interaction.student_id)):
+    if not DataScopingService.can_manage(current_user, StudentProfile, interaction.student_id):
         abort(403)
 
     reply = request.form.get('reply', '').strip()
@@ -95,13 +99,17 @@ def reply_to_interaction(interaction_id):
             if interaction.parent and getattr(interaction.parent, 'display_name', None):
                 parent_name = interaction.parent.display_name
             teacher_name = getattr(current_user, 'display_name', None) or "Your teacher"
-            whatsapp_service.send_teacher_interaction_reply(
+            from services.whatsapp_quota_service import send_counted
+            sent = send_counted(
+                current_user, whatsapp_service.send_teacher_interaction_reply,
                 to_number=student.parent_phone,
                 parent_name=parent_name,
                 student_name=student.name,
                 teacher_name=teacher_name,
                 reply_text=reply,
             )
+            if not sent:
+                flash('The reply was saved but not sent on WhatsApp. Please message the parent yourself.', 'info')
     except Exception as e:
         # Don't let WhatsApp delivery failure block the teacher UI
         import logging

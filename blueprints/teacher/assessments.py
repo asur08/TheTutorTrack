@@ -8,6 +8,7 @@ import datetime
 from flask import request, redirect, url_for, flash, abort, current_app
 from flask_login import login_required, current_user
 
+from app.extensions import limiter
 from app import (
     Batch, Exam, Homework, HomeworkStatus, Score, StudentProfile,
     db, supabase_client,
@@ -27,7 +28,7 @@ def add_marks(student_id):
 
     student = StudentProfile.query.get_or_404(student_id)
     batch = student.batch
-    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+    if not DataScopingService.can_manage(current_user, Batch, batch.id):
         abort(403)
 
     class_page = url_for('teacher.view_course', course_id=batch.course_class_id, batch_id=batch.id)
@@ -86,7 +87,7 @@ def add_marks(student_id):
 def delete_homework(hw_id):
     hw = Homework.query.get_or_404(hw_id)
     batch = Batch.query.get_or_404(hw.batch_id)
-    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+    if not DataScopingService.can_manage(current_user, Batch, batch.id):
         abort(403)
 
     course_id = batch.course_class_id
@@ -114,13 +115,14 @@ def delete_homework(hw_id):
 
 @bp.route('/homework/<int:hw_id>/extend', methods=['POST'])
 @login_required
+@limiter.limit('30 per hour', key_func=lambda: f'user:{current_user.get_id()}')
 def extend_homework(hw_id):
     if current_user.role != 'teacher':
         abort(403)
 
     hw = Homework.query.get_or_404(hw_id)
     batch = Batch.query.get_or_404(hw.batch_id)
-    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+    if not DataScopingService.can_manage(current_user, Batch, batch.id):
         abort(403)
 
     if request.is_json:
@@ -165,12 +167,14 @@ def extend_homework(hw_id):
     if notify_whatsapp:
         try:
             from app.services.whatsapp_service import whatsapp_service
+            from services.whatsapp_quota_service import send_counted
             subject_name = batch.course_class.subject if batch.course_class else "Course"
             formatted_date = new_due_date.strftime('%d %b %Y')
             for student in batch.students:
                 if student.parent_phone:
                     parent_name = student.parent.display_name if (student.parent and student.parent.display_name) else "Parent"
-                    success = whatsapp_service.send_homework_extended_alert(
+                    success = send_counted(
+                        current_user, whatsapp_service.send_homework_extended_alert,
                         to_number=student.parent_phone,
                         parent_name=parent_name,
                         student_name=student.name,

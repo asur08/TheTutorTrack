@@ -236,13 +236,39 @@ class DataScopingService:
         if course is None and hasattr(resource, "user_id") and resource.user_id == user.id:
             return True
 
-        # Someone else in the same institute. Some older rows have no
-        # institute_id of their own, so the class's counts too.
+        # Someone else in the same institute may look. The class says which
+        # institute that is: rows below it can carry an old stamp.
         mine = user.primary_institute_id
-        return mine is not None and mine in (
-            getattr(resource, "institute_id", None),
-            getattr(course, "institute_id", None),
-        )
+        return mine is not None and mine == getattr(course or resource, "institute_id", None)
+
+    @staticmethod
+    def runs_institute(user, institute_id) -> bool:
+        """True for the owner and the coordinators of this institute."""
+        from app.models import Institute, InstituteTeacher
+        if institute_id is None:
+            return False
+        institute = db.session.get(Institute, institute_id)
+        if institute is not None and institute.admin_user_id == user.id:
+            return True
+        return InstituteTeacher.query.filter_by(
+            institute_id=institute_id, user_id=user.id, role="coordinator", is_active=True
+        ).first() is not None
+
+    @staticmethod
+    def can_manage(user, resource_model, resource_id) -> bool:
+        """May change or delete this: the class's own teacher, or whoever runs
+        the institute. Colleagues only get ``has_resource_access``."""
+        if not DataScopingService.has_resource_access(user, resource_model, resource_id):
+            return False
+        if getattr(user, 'role', None) == 'admin' or getattr(user, 'is_superadmin', False):
+            return True
+        resource = db.session.get(resource_model, resource_id)
+        course = DataScopingService._course_of(resource)
+        if DataScopingService.teaches(user, course):
+            return True
+        if course is None and getattr(resource, "user_id", None) == user.id:
+            return True
+        return DataScopingService.runs_institute(user, getattr(course or resource, "institute_id", None))
 
     @staticmethod
     def _course_of(resource):

@@ -13,6 +13,7 @@ import re
 
 from app import Batch, ClassSchedule, CourseClass, Enrollment, FeeLedger, StudentRoster, Topic, db, parse_ist, send_smart_email, to_ist, to_utc
 from app.services import DataScopingService
+from app.extensions import limiter
 from app.helpers import public_url, safe_commit, safe_int
 from app.utils import current_fee_month
 from services.class_fee_service import (
@@ -49,12 +50,12 @@ def schedule_create():
 
             # Verify ownership of the course class
             course = CourseClass.query.filter_by(id=course_id).first()
-            if not course or not DataScopingService.has_resource_access(current_user, CourseClass, course_id):
+            if not course or not DataScopingService.can_manage(current_user, CourseClass, course_id):
                 return jsonify({'success': False, 'message': 'Unauthorized. You do not own this course.'}), 403
 
             b = Batch.query.filter_by(course_class_id=course_id).first()
             if not b:
-                b = Batch(name="Default Batch", course_class_id=course_id, institute_id=current_user.primary_institute_id)
+                b = Batch(name="Default Batch", course_class_id=course_id, institute_id=course.institute_id)
                 db.session.add(b)
                 safe_commit()
             batch_id = b.id
@@ -71,7 +72,7 @@ def schedule_create():
         if not batch:
             return jsonify({'success': False, 'message': 'Batch not found'}), 404
 
-        if not DataScopingService.has_resource_access(current_user, Batch, batch_id):
+        if not DataScopingService.can_manage(current_user, Batch, batch_id):
             return jsonify({'success': False, 'message': 'Unauthorized. You do not own this batch.'}), 403
 
         course = CourseClass.query.filter_by(id=batch.course_class_id).first()
@@ -207,7 +208,7 @@ def _teacher_fee_or_error(ledger_id):
     if current_user.role != 'teacher':
         return None, ("Unauthorized", 403)
     fee = FeeLedger.query.get_or_404(ledger_id)
-    if not DataScopingService.has_resource_access(current_user, CourseClass, fee.class_id):
+    if not DataScopingService.can_manage(current_user, CourseClass, fee.class_id):
         return None, ("Unauthorized", 403)
     return fee, None
 
@@ -270,7 +271,7 @@ def save_fee_settings():
             wanted[safe_int(field[4:])] = value
     for class_id, value in wanted.items():
         course = db.session.get(CourseClass, class_id) if class_id else None
-        if not course or not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+        if not course or not DataScopingService.can_manage(current_user, CourseClass, course.id):
             continue
         amount = safe_int(value.strip() or 0)
         if amount is None or not 0 <= amount <= MAX_FEE:
@@ -322,7 +323,7 @@ def generate_dues():
             flash('Please choose a class.', 'error')
             return back
         course = CourseClass.query.get_or_404(class_id)
-        if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+        if not DataScopingService.can_manage(current_user, CourseClass, course.id):
             return "Unauthorized", 403
         courses = [course]
 
@@ -411,7 +412,7 @@ def api_remind_fee(fee_id):
 
     fee = FeeLedger.query.get_or_404(fee_id)
     # C4 FIX: verify teacher owns this course before sending reminders
-    if not DataScopingService.has_resource_access(current_user, CourseClass, fee.class_id):
+    if not DataScopingService.can_manage(current_user, CourseClass, fee.class_id):
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
     if fee.status != 'unpaid':
         return jsonify({'success': False, 'message': 'No reminder needed: this fee is already paid or waiting for you.'})
@@ -422,11 +423,7 @@ def api_remind_fee(fee_id):
     whatsapped = False
     child = fee.child
     if child and child.parent_phone:
-        from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
-        if get_user_whatsapp_status(current_user)["can_send"]:
-            whatsapped, _ = nudge_student_fee(fee.id, current_user)
-            if whatsapped:
-                record_whatsapp_dispatch(current_user)
+        whatsapped, _ = nudge_student_fee(fee.id, current_user)
 
     ways = [w for w, done in (('WhatsApp', whatsapped), ('email', emailed)) if done]
     message = f"Reminder sent by {' and '.join(ways)}." if ways else (
@@ -439,6 +436,7 @@ def api_remind_fee(fee_id):
 
 @bp.route('/api/v1/reports/dispatch-monthly', methods=['POST'])
 @login_required
+@limiter.limit('10 per hour', key_func=lambda: f'user:{current_user.get_id()}')
 def dispatch_monthly_reports():
     if current_user.role != 'teacher':
         return jsonify({"success": False, "message": "Unauthorized"}), 403
@@ -451,8 +449,12 @@ def dispatch_monthly_reports():
         # the cast Postgres throws: operator does not exist: character
         # varying = integer.
         from services.report_dispatch import (
-            dispatch_monthly_reports_for, dispatch_monthly_reports_in_background,
+            claim_report_run, dispatch_monthly_reports_for, dispatch_monthly_reports_in_background,
+            release_report_run,
         )
+        already_running = (jsonify({
+            "success": False, "message": "Your reports are already being sent. Please wait for them to finish.",
+        }), 409)
         from app.services.background import run_in_background, runs_inline
 
         # Reports take one AI call, one PDF and one send per student, far
@@ -470,6 +472,8 @@ def dispatch_monthly_reports():
             )
             if not has_students:
                 return jsonify({"success": False, "message": "Add a student to dispatch their monthly report"}), 400
+            if not claim_report_run(current_user.id):
+                return already_running
             run_in_background(dispatch_monthly_reports_in_background, current_user.id, selected_students)
             return jsonify({
                 "success": True,
@@ -477,7 +481,13 @@ def dispatch_monthly_reports():
                 "message": "Monthly reports are being prepared and sent. Parents will receive them over the next few minutes.",
             }), 202
 
-        result = dispatch_monthly_reports_for(current_user, selected_students)
+        if not claim_report_run(current_user.id):
+            return already_running
+        teacher_id = current_user.id
+        try:
+            result = dispatch_monthly_reports_for(current_user, selected_students)
+        finally:
+            release_report_run(teacher_id)
         if result.get('error') == 'no_students':
             return jsonify({"success": False, "message": "Add a student to dispatch their monthly report"}), 400
         dispatched = result['dispatched']

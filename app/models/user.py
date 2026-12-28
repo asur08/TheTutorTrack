@@ -45,6 +45,8 @@ class User(UserMixin, db.Model):
         "institute_admin_of",
         "password_hash",
         "session_token",
+        "google_sub",
+        "reports_running_since",
         "otp_code",
         "otp_expiry",
         "phone_otp_hash",
@@ -105,6 +107,10 @@ class User(UserMixin, db.Model):
     otp_attempts = db.Column(db.Integer, default=0)
     otp_cooldown_ends_at = db.Column(db.DateTime, nullable=True)
     session_token = db.Column(db.String(64), nullable=True)
+    # Google's permanent id for the linked Google account ("sub").
+    google_sub = db.Column(db.String(64), unique=True, nullable=True)
+    # Set while monthly reports are being sent, so two runs never overlap.
+    reports_running_since = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
     )

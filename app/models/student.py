@@ -1,6 +1,7 @@
 """Student, StudentProfile, StudentRoster, StudentPost, Badge, StudentBadge."""
 
 import datetime
+import secrets
 import re
 import uuid
 
@@ -113,6 +114,12 @@ class StudentProfile(db.Model):
         db.Index("idx_student_parent", "parent_id"),
         db.Index("idx_student_user", "student_user_id"),
     )
+
+    def renew_family_access(self) -> None:
+        """New family link and code; the old ones stop working. The caller commits."""
+        from app.helpers import _generate_family_code
+        self.access_token = secrets.token_urlsafe(24)
+        self.family_access_code = _generate_family_code()
 
     def check_pin(self, pin):
         if not self.student_pin:

@@ -99,16 +99,17 @@ def remove(user_id):
 
     success = InstituteService.remove_teacher(inst_id, user_id)
     if success:
-        flash('Teacher successfully removed from the institute.', 'success')
+        flash('Teacher removed. Their classes are now yours. The parents of those classes have new family '
+              'links, so please send each of them the new link.', 'success')
     else:
         flash('Teacher membership not found or could not be removed.', 'error')
 
     return redirect(url_for('institute.teachers'))
 
 
-@bp.route('/join/<token>', methods=['GET'])
+@bp.route('/join/<token>', methods=['GET', 'POST'])
 def join(token):
-    """Accept an institute invitation via token link."""
+    """Show an invitation. Only pressing the button on the page accepts it."""
     inv = InstituteInvitation.query.filter_by(token=token).first()
     if not inv:
         flash('Invitation token is invalid or has expired.', 'error')
@@ -119,7 +120,13 @@ def join(token):
         flash('Please create an account or log in to accept the invitation.', 'info')
         return redirect(url_for('auth.signup', invite_token=token, email=inv.email))
 
-    # Accept the invitation
+    if request.method == 'GET':
+        if (current_user.username or '').lower() != (inv.email or '').lower():
+            flash('This invitation was sent to another email address. Please sign in with that one.', 'error')
+            return redirect(url_for('teacher.teacher_dashboard'))
+        institute = db.session.get(Institute, inv.institute_id)
+        return render_template('institute/join_confirm.html', institute=institute, token=token)
+
     success, msg = InstituteService.accept_invitation(token, current_user.id)
     if success:
         flash(f'Welcome to the institute! {msg}', 'success')

@@ -87,8 +87,12 @@ def may_pay(user, ledger) -> bool:
 
 
 def portal_token(child) -> str:
-    """The secret in the child's no-login family link."""
-    return child.access_token or child.family_access_code
+    """The secret in the child's no-login family link. The short family code is
+    never used in a link: it can be guessed."""
+    if not child.access_token:
+        child.access_token = secrets.token_urlsafe(24)
+        db.session.commit()
+    return child.access_token
 
 
 def portal_link(child) -> str:

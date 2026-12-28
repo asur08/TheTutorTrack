@@ -44,6 +44,7 @@ def admin_dashboard():
         role='teacher', is_approved=False).all()
     all_teachers = User.query.filter_by(role='teacher').all()
     all_students = User.query.filter_by(role='student').all()
+    all_admins = User.query.filter(User.is_superadmin.is_(True)).order_by(User.id).all()
     open_tickets = SupportTicket.query.filter_by(status='open').all()
     now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
     active_trials = User.query.filter(
@@ -66,6 +67,7 @@ def admin_dashboard():
         pending_teachers=pending_teachers,
         all_teachers=all_teachers,
         all_students=all_students,
+        all_admins=all_admins,
         open_tickets=open_tickets,
         active_trials=active_trials,
         expired_trials=expired_trials,
@@ -226,7 +228,7 @@ def delete_user(user_id):
         # L4 FIX: password_hash is NOT NULL — set a random unusable hash
         # instead of None to avoid IntegrityError.
         user.password_hash = generate_password_hash(secrets.token_hex(32))
-        user.google_id = None
+        user.google_sub = None
         user.is_approved = False
         user.is_suspended = True
         user.end_all_sessions()
@@ -264,6 +266,37 @@ def update_role(user_id):
     if user.role != new_role:
         user.end_all_sessions()
     user.role = new_role
+    if new_role in ('student', 'parent'):
+        # Institute pages look at these, not at the role.
+        from app.models import InstituteTeacher
+        user.institute_admin_of = None
+        user.primary_institute_id = None
+        InstituteTeacher.query.filter_by(user_id=user.id).update({'is_active': False})
     if not safe_commit('User role updated successfully.'):
         pass  # safe_commit flashes error
+    return redirect(url_for('admin.admin_dashboard'))
+
+
+@bp.route('/admin/revoke_superadmin/<int:user_id>', methods=['POST'])
+@login_required
+@_admin_required
+def revoke_superadmin(user_id):
+    """Take admin rights away. Removing an address from ADMIN_EMAILS only stops
+    new grants; this is what ends existing ones."""
+    from app import db
+    from app.models.user import AuditLog, User
+
+    user = User.query.get_or_404(user_id)
+    if not user.is_superadmin:
+        flash('This account has no admin rights.', 'info')
+    elif User.query.filter(User.is_superadmin.is_(True), User.id != user.id).count() == 0:
+        flash('This is the last admin account, so its rights cannot be removed.', 'error')
+    else:
+        user.is_superadmin = False
+        if user.role == 'admin':
+            user.role = 'teacher'
+        user.end_all_sessions()
+        db.session.add(AuditLog(user_id=current_user.id, action='superadmin_revoked', status='success',
+                                details=f'user:{user.id}'))
+        safe_commit(f'{user.username} is no longer an admin.')
     return redirect(url_for('admin.admin_dashboard'))

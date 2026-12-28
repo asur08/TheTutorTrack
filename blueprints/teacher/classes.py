@@ -9,6 +9,7 @@ import secrets
 from flask import render_template, request, redirect, url_for, flash, jsonify, abort
 from flask_login import login_required, current_user
 
+from app.extensions import limiter
 from app import (
     Batch, CourseClass, Enrollment, MasterSyllabus,
     StudentProfile, SyllabusTopic, Topic, db
@@ -361,7 +362,7 @@ def add_topic(course_id):
     # VULN-02 FIX: previously had NO role check AND no ownership check.
     # A student could POST /course/999/add_topic and inject topics into any class.
     course = CourseClass.query.get_or_404(course_id)
-    if current_user.role != 'teacher' or not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+    if current_user.role != 'teacher' or not DataScopingService.can_manage(current_user, CourseClass, course.id):
         abort(403)
     name = request.form.get('topic_name', '').strip()
     if not name:
@@ -391,7 +392,7 @@ def toggle_topic(topic_id):
     # says which one it means.
     topic = None if request.form.get('kind') == 'batch' else db.session.get(Topic, topic_id)
     if topic:
-        if not DataScopingService.has_resource_access(current_user, CourseClass, topic.course_id):
+        if not DataScopingService.can_manage(current_user, CourseClass, topic.course_id):
             abort(403)
         topic.is_completed = not topic.is_completed
         safe_commit()
@@ -402,7 +403,7 @@ def toggle_topic(topic_id):
         if not batch:
             flash('Batch not found.', 'error')
             return redirect(url_for('dashboard'))
-        if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+        if not DataScopingService.can_manage(current_user, Batch, batch.id):
             abort(403)
         if syllabus_topic.status.lower() == 'completed':
             syllabus_topic.status = 'pending'
@@ -419,7 +420,7 @@ def delete_topic(topic_id):
     # says which one it means.
     topic = None if request.form.get('kind') == 'batch' else db.session.get(Topic, topic_id)
     if topic:
-        if not DataScopingService.has_resource_access(current_user, CourseClass, topic.course_id):
+        if not DataScopingService.can_manage(current_user, CourseClass, topic.course_id):
             abort(403)
         course_id = topic.course_id
         db.session.delete(topic)
@@ -431,7 +432,7 @@ def delete_topic(topic_id):
         if not batch:
             flash('Batch not found.', 'error')
             return redirect(url_for('dashboard'))
-        if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+        if not DataScopingService.can_manage(current_user, Batch, batch.id):
             abort(403)
         course_id = batch.course_class_id
         db.session.delete(syllabus_topic)
@@ -510,7 +511,7 @@ def delete_class(class_id):
         return redirect(url_for('dashboard'))
 
     course = CourseClass.query.get_or_404(class_id)
-    if DataScopingService.has_resource_access(current_user, CourseClass, class_id):
+    if DataScopingService.can_manage(current_user, CourseClass, class_id):
         kept = fees_block(CourseClass.id == course.id)
         if kept and request.form.get('confirm_fees') != '1':
             flash(kept, 'error')
@@ -531,12 +532,13 @@ def delete_class(class_id):
 
 @bp.route('/course/<int:course_id>/fees/raise-request', methods=['POST'])
 @login_required
+@limiter.limit('30 per hour', key_func=lambda: f'user:{current_user.get_id()}')
 def raise_classroom_fees(course_id):
     if current_user.role != 'teacher':
         return jsonify({"error": "Unauthorized"}), 403
 
     course = CourseClass.query.get_or_404(course_id)
-    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+    if not DataScopingService.can_manage(current_user, CourseClass, course.id):
         flash('Unauthorized access to class.', 'error')
         return redirect(url_for('teacher.view_course', course_id=course_id))
 
@@ -582,7 +584,7 @@ def verify_classroom_fee(course_id, ledger_id):
         return jsonify({"error": "Unauthorized"}), 403
 
     course = CourseClass.query.get_or_404(course_id)
-    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+    if not DataScopingService.can_manage(current_user, CourseClass, course.id):
         return jsonify({"error": "Unauthorized"}), 403
 
     action = request.form.get('action') or (request.get_json(silent=True) or {}).get('action', 'confirm')
@@ -608,12 +610,13 @@ def verify_classroom_fee(course_id, ledger_id):
 
 @bp.route('/course/<int:course_id>/fees/nudge/<int:ledger_id>', methods=['POST'])
 @login_required
+@limiter.limit('100 per hour', key_func=lambda: f'user:{current_user.get_id()}')
 def nudge_classroom_fee(course_id, ledger_id):
     if current_user.role != 'teacher':
         return jsonify({"error": "Unauthorized"}), 403
 
     course = CourseClass.query.get_or_404(course_id)
-    if not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+    if not DataScopingService.can_manage(current_user, CourseClass, course.id):
         return jsonify({"error": "Unauthorized"}), 403
 
     from services.class_fee_service import nudge_student_fee

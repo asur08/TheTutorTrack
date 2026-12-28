@@ -6,20 +6,21 @@ teacher-facing route and the n8n internal endpoint. Long term the n8n cron
 workflow drives this per teacher, re-calling with the returned `remaining`
 list until empty (built-in continuation under the time budget).
 """
+import datetime
 import logging
 import os
 
 from markupsafe import escape
 
 from app import (
-    Attendance, Batch, QuizAttempt, StudentBadge,
+    Attendance, Batch, CourseClass, QuizAttempt, StudentBadge,
     db, send_report_email, send_smart_email,
 )
 from app.services import DataScopingService
 from app.helpers import has_real_email
 from app.utils import ist_today
 from services.enrollment_service import ensure_profiles
-from services.ai_service import call_gemini, AIUnavailableError
+from services.ai_service import call_gemini, AIUnavailableError, InsufficientCreditsError
 from services.report_pdf import generate_monthly_report_pdf
 
 logger = logging.getLogger(__name__)
@@ -34,6 +35,28 @@ DEFAULT_REQUEST_BUDGET_SECONDS = 30
 BACKGROUND_BUDGET_SECONDS = 30 * 60
 
 
+def claim_report_run(teacher_id) -> bool:
+    """Reserve this teacher's one report run. False if one is still going.
+
+    A single "only if free" update, so two presses can never both win. A run
+    that died is forgotten once its time budget is well past."""
+    from app import User
+    now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+    given_up = now - datetime.timedelta(seconds=BACKGROUND_BUDGET_SECONDS + 600)
+    won = User.query.filter(
+        User.id == teacher_id,
+        db.or_(User.reports_running_since.is_(None), User.reports_running_since < given_up),
+    ).update({"reports_running_since": now}, synchronize_session=False)
+    db.session.commit()
+    return won == 1
+
+
+def release_report_run(teacher_id) -> None:
+    from app import User
+    User.query.filter_by(id=teacher_id).update({"reports_running_since": None}, synchronize_session=False)
+    db.session.commit()
+
+
 def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds=None):
     """Generate + email monthly reports for a teacher's students.
 
@@ -42,7 +65,8 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
     ``budget_seconds`` (default: REPORT_DISPATCH_BUDGET_SECONDS env, else
     30 s) and lists who is left so the caller can continue.
     """
-    courses = DataScopingService.scope_courses(teacher).all()
+    courses = [c for c in DataScopingService.scope_courses(teacher).all()
+               if DataScopingService.can_manage(teacher, CourseClass, c.id)]
 
     ensure_profiles(courses)
     students = [sp for c in courses for b in c.batches for sp in b.students]
@@ -128,8 +152,8 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
             f"in recent quiz topics.{remark_str}"
         )
         try:
-            ai_narrative = call_gemini(teacher, prompt)
-        except AIUnavailableError:
+            ai_narrative = call_gemini(teacher, prompt, credits=1)
+        except (AIUnavailableError, InsufficientCreditsError):
             pass
         except Exception as e:
             logger.warning("Gemini error in dispatch: %s", e)
@@ -261,9 +285,13 @@ def dispatch_monthly_reports_in_background(teacher_id, selected_students=None):
     teacher = db.session.get(User, teacher_id)
     if teacher is None:
         return None
-    result = dispatch_monthly_reports_for(
-        teacher, selected_students, budget_seconds=BACKGROUND_BUDGET_SECONDS
-    )
+    try:
+        result = dispatch_monthly_reports_for(
+            teacher, selected_students, budget_seconds=BACKGROUND_BUDGET_SECONDS
+        )
+    finally:
+        db.session.rollback()
+        release_report_run(teacher_id)
     logger.info(
         "Background monthly reports for teacher %s: %s dispatched, %s left",
         teacher_id, result.get("dispatched"), len(result.get("remaining") or []),

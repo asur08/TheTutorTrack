@@ -58,7 +58,7 @@ def _google_login(client, app, email):
     app.config.update(GOOGLE_CLIENT_ID="id", GOOGLE_CLIENT_SECRET="secret")
     with patch("app.google_oauth", new_callable=MagicMock) as oauth:
         oauth.authorize_access_token.return_value = {
-            "userinfo": {"email": email, "email_verified": True, "name": "Owner"}
+            "userinfo": {"email": email, "email_verified": True, "name": "Owner", "sub": f"g-{email}"}
         }
         return client.get("/auth/google/callback")
 
@@ -409,9 +409,9 @@ def test_whatsapp_code_is_tied_to_its_phone_number(client, db):
 # --- 10. Becoming an admin ends every earlier session -----------------------
 
 def test_google_promotion_ends_planted_sessions(client, app, db, monkeypatch):
-    monkeypatch.setenv("ADMIN_EMAILS", "owner@example.com")
-    planted = _user(db, "owner@example.com", role="parent", session_token="planted", is_verified=False)
-    _google_login(client, app, "owner@example.com")
+    monkeypatch.setenv("ADMIN_EMAILS", "owner@gmail.com")
+    planted = _user(db, "owner@gmail.com", role="parent", session_token="planted", is_verified=False)
+    _google_login(client, app, "owner@gmail.com")
 
     db.session.refresh(planted)
     assert planted.is_superadmin
@@ -421,8 +421,8 @@ def test_google_promotion_ends_planted_sessions(client, app, db, monkeypatch):
 
 
 def test_google_sign_in_removes_a_password_set_by_someone_else(client, app, db):
-    squatted = _user(db, "real@example.com", role="parent", is_verified=False, session_token="planted")
-    _google_login(client, app, "real@example.com")
+    squatted = _user(db, "real@gmail.com", role="parent", is_verified=False, session_token="planted")
+    _google_login(client, app, "real@gmail.com")
     db.session.refresh(squatted)
     assert squatted.is_verified
     assert not check_password_hash(squatted.password_hash, "Str0ng!Pass")

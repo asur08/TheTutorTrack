@@ -31,7 +31,9 @@ from .attendance import whatsapp_reach
 
 def _batch_or_403(batch_id):
     batch = Batch.query.get_or_404(batch_id)
-    if current_user.role not in ('teacher', 'admin') or not DataScopingService.has_resource_access(
+    # Colleagues may look at marks; only the class's teacher changes them.
+    allowed = DataScopingService.has_resource_access if request.method == 'GET' else DataScopingService.can_manage
+    if current_user.role not in ('teacher', 'admin') or not allowed(
         current_user, CourseClass, batch.course_class_id
     ):
         abort(403)

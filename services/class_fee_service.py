@@ -19,6 +19,7 @@ from app.helpers import safe_commit
 from app.services.whatsapp_service import whatsapp_service
 from app.utils import current_fee_month, fee_month_key, ist_today, to_ist, whatsapp_chat_link
 from services.family_access import portal_link, receipt_link
+from services.whatsapp_quota_service import get_user_whatsapp_status, send_counted
 
 logger = logging.getLogger(__name__)
 
@@ -275,7 +276,7 @@ def raise_classroom_fee_request(
         result["error"] = f"That fee is too big. The most you can ask for is {rupees(MAX_FEE)}."
         return result
 
-    institute_id = course.institute_id or teacher.primary_institute_id
+    institute_id = course.institute_id
     # Two presses at the same moment wait for each other here (Postgres), so
     # the second one sees the rows of the first.
     db.session.query(CourseClass.id).filter_by(id=course.id).with_for_update().first()
@@ -338,9 +339,9 @@ def raise_classroom_fee_request(
     if reminders:
         from app.services.background import run_in_background, runs_inline
         if not send_in_background or runs_inline():
-            result["notified_count"] = _send_fee_reminders(reminders)
+            result["notified_count"] = _send_fee_reminders(teacher.id, reminders)
         elif whatsapp_service.can_send:
-            run_in_background(_send_fee_reminders, reminders)
+            run_in_background(_send_fee_reminders, teacher.id, reminders)
             result["queued_count"] = len(reminders)
             result["notified_count"] = None
 
@@ -351,12 +352,14 @@ def raise_classroom_fee_request(
     return result
 
 
-def _send_fee_reminders(reminders) -> int:
-    """Send WhatsApp fee payment links. Takes plain dicts, not ORM objects."""
+def _send_fee_reminders(teacher_id, reminders) -> int:
+    """Send WhatsApp fee payment links, as many as the teacher's plan has left.
+    Takes plain values, not ORM objects."""
+    teacher = db.session.get(User, teacher_id)
     sent = 0
     for r in reminders:
         try:
-            if whatsapp_service.send_fee_payment_reminder(**r):
+            if send_counted(teacher, whatsapp_service.send_fee_payment_reminder, **r):
                 sent += 1
         except Exception as exc:  # noqa: BLE001
             logger.warning("Fee reminder WhatsApp failed for %s: %s", r.get("student_name"), exc)
@@ -380,7 +383,7 @@ def verify_or_record_payment(
     if not ledger:
         return False, "Fee record not found."
 
-    if not DataScopingService.has_resource_access(teacher, CourseClass, ledger.class_id):
+    if not DataScopingService.can_manage(teacher, CourseClass, ledger.class_id):
         return False, "Unauthorized: You do not have access to this course."
 
     if action == "confirm":
@@ -496,7 +499,7 @@ def nudge_student_fee(ledger_id: int, teacher: User) -> Tuple[bool, str]:
     if not ledger:
         return False, "Fee record not found."
 
-    if not DataScopingService.has_resource_access(teacher, CourseClass, ledger.class_id):
+    if not DataScopingService.can_manage(teacher, CourseClass, ledger.class_id):
         return False, "Unauthorized."
 
     if ledger.status != "unpaid":
@@ -510,7 +513,10 @@ def nudge_student_fee(ledger_id: int, teacher: User) -> Tuple[bool, str]:
         return False, f"No parent phone number registered for {sp.name}."
 
     _, upi_id = ledger.payee
-    ok = whatsapp_service.send_fee_payment_reminder(
+    if not get_user_whatsapp_status(teacher)["can_send"]:
+        return False, 'Your plan has no WhatsApp messages left. Use the "Open WhatsApp" button to message the parent.'
+    ok = send_counted(
+        teacher, whatsapp_service.send_fee_payment_reminder,
         to_number=sp.parent_phone,
         parent_name=f"Parent of {sp.name}",
         student_name=sp.name,

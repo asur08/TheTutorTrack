@@ -113,7 +113,7 @@ def send_student_access_link():
 
     # Check authorization and extract details
     if sp:
-        if not DataScopingService.has_resource_access(current_user, StudentProfile, sp.id):
+        if not DataScopingService.can_manage(current_user, StudentProfile, sp.id):
             return jsonify({'success': False, 'message': 'Unauthorized to access this student'}), 403
         student_name = sp.name
         phone_number = raw_phone or sp.parent_phone or ''
@@ -134,7 +134,7 @@ def send_student_access_link():
         course = sp.batch.course_class if sp.batch else None
     else:
         course = db.session.get(CourseClass, legacy_student.course_id)
-        if not course or not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+        if not course or not DataScopingService.can_manage(current_user, CourseClass, course.id):
             return jsonify({'success': False, 'message': 'Unauthorized to access this student'}), 403
         student_name = legacy_student.name
         phone_number = raw_phone or legacy_student.parent_phone or ''
@@ -147,7 +147,7 @@ def send_student_access_link():
                 batch = Batch(
                     name="Main Batch",
                     course_class_id=course.id,
-                    institute_id=current_user.primary_institute_id
+                    institute_id=course.institute_id
                 )
                 db.session.add(batch)
                 db.session.flush()
@@ -160,7 +160,7 @@ def send_student_access_link():
                 access_token=secrets.token_urlsafe(24),
                 family_access_code=_generate_family_code(),
                 account_status="pending",
-                institute_id=current_user.primary_institute_id,
+                institute_id=course.institute_id,
             )
             db.session.add(sp)
             safe_commit()
@@ -230,7 +230,7 @@ def send_student_access_link():
 
 def _own_batch(batch_id) -> bool:
     try:
-        return DataScopingService.has_resource_access(current_user, Batch, int(batch_id))
+        return DataScopingService.can_manage(current_user, Batch, int(batch_id))
     except (TypeError, ValueError):
         return False
 
@@ -246,11 +246,23 @@ def _start_onboarding(phone_number: str, batch_id: int) -> bool:
         week_ago = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) - datetime.timedelta(days=7)
         if state.updated_at and state.updated_at.replace(tzinfo=None) > week_ago:
             return False
+    elif state.teacher_id != current_user.id and _has_child_elsewhere(phone_number):
+        return False  # their chat is the menu for that child; leave it alone
     state.teacher_id = current_user.id
     state.batch_id = batch_id
     state.step = 'AWAITING_STUDENT_NAME'
     state.student_name = None
     return True
+
+
+
+def _has_child_elsewhere(phone_number) -> bool:
+    """True if this parent has a child in a class of another teacher."""
+    from services.family_access import last_ten_digits
+    ten = last_ten_digits(phone_number)
+    children = StudentProfile.query.filter(StudentProfile.parent_phone.like(f'%{ten[-4:]}')).all() if ten else []
+    return any(last_ten_digits(c.parent_phone) == ten
+               and not DataScopingService.can_manage(current_user, StudentProfile, c.id) for c in children)
 
 
 @bp.route('/api/whatsapp/invite', methods=['POST'])
@@ -317,7 +329,8 @@ def invite_parent():
     if not _start_onboarding(phone_number, batch_id):
         return jsonify({
             'success': False,
-            'message': 'This parent has not finished an invite from another teacher. Please try again in a week.',
+            'message': 'This parent cannot be invited by chat right now. Add their child yourself '
+                       'and send them the family link.',
         }), 409
 
     if not safe_commit():

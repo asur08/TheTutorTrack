@@ -141,6 +141,7 @@ def test_student_google_oauth_requires_age_and_parental_consent(client, app, mon
     mock_oauth = MagicMock()
     mock_oauth.authorize_access_token.return_value = {
         "userinfo": {
+            "sub": "g-1",
             "email": "oauth_minor_student@example.com",
             "name": "Aarav Student",
             "picture": "https://example.com/pic.png",
@@ -231,6 +232,7 @@ def test_student_google_oauth_adult_passes_after_age_check(client, app, monkeypa
     mock_oauth = MagicMock()
     mock_oauth.authorize_access_token.return_value = {
         "userinfo": {
+            "sub": "g-1",
             "email": "oauth_adult_student@example.com",
             "name": "Riya College",
         }

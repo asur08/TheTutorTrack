@@ -6,7 +6,7 @@ from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from flask_mail import Message
 
-from app.extensions import db
+from app.extensions import db, limiter
 from app.models import Institute
 from app.models.institute import InstituteJoinRequest
 from app.services import InstituteService
@@ -18,6 +18,7 @@ log = logging.getLogger(__name__)
 
 
 @bp.route('/join-code', methods=['GET', 'POST'])
+@limiter.limit('20 per minute; 100 per hour')  # codes must not be guessable
 @login_required
 def join_by_code():
     """Teacher enters an institute join code to request membership."""
@@ -48,7 +49,11 @@ def join_by_code():
             flash(msg, 'error')
             return redirect(url_for('institute.join_by_code'))
 
-    return render_template('institute/join_code.html')
+    # From a link: fill in the code and name the institute, but let the
+    # teacher decide.
+    code = request.args.get('code', '').strip().upper()[:20]
+    institute = Institute.query.filter_by(join_code=code, is_active=True).first() if code else None
+    return render_template('institute/join_code.html', code=code, institute=institute)
 
 
 @bp.route('/requests', methods=['GET'])

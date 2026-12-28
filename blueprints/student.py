@@ -14,6 +14,7 @@ from werkzeug.security import generate_password_hash
 from app import ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, db
 from app.helpers import safe_commit
 from app.extensions import limiter
+from app.models.user import User
 from app.utils import ist_today, to_ist
 from services.class_fee_service import CLAIM_REJECTED
 from services.family_access import (
@@ -87,6 +88,15 @@ def claim_student():
 
         profile.account_status = 'active'
         if current_user.is_authenticated and current_user.role == 'parent':
+            linked = db.session.get(User, profile.parent_id) if profile.parent_id else None
+            if linked and linked.id != current_user.id:
+                if linked.role != 'student':
+                    db.session.rollback()
+                    flash('This child is already connected to another parent account. '
+                          'Please ask the teacher for help.', 'error')
+                    return render_template('claim_student.html')
+                # Older self-registered students were saved in the parent's place.
+                profile.student_user_id = profile.student_user_id or linked.id
             profile.parent_id = current_user.id
             if not safe_commit('Child linked successfully!'):
                 return redirect(url_for('student.claim_student'))
@@ -645,24 +655,15 @@ def pay_fee(ledger_id):
     )
 
 
-# SEC-C1: portal pages accept ONLY the long random access token or the
-# 8-character Family Access Code. Teacher-typed roll numbers ("1", "12") are
-# guessable and must never unlock a child's records.
-_MIN_PORTAL_SECRET_LEN = 8
-
-
+# SEC-C1: portal pages accept ONLY the long random access token. The Family
+# Access Code is short enough to guess, so it works only on the login page,
+# where wrong codes are counted.
 def _resolve_portal_student(access_token):
     """Return the StudentProfile for a portal secret, or None."""
     token = (access_token or '').strip()
-    if len(token) < _MIN_PORTAL_SECRET_LEN:
+    if not token:
         return None
-    student = StudentProfile.query.filter_by(access_token=token).first()
-    if not student:
-        student = StudentProfile.query.filter(
-            db.func.upper(StudentProfile.family_access_code) == token.upper()
-        ).first()
-    return student
-
+    return StudentProfile.query.filter_by(access_token=token).first()
 
 
 @bp.route('/portal/p/<access_token>')
@@ -973,6 +974,7 @@ def exit_class():
     # "pending" is the state before a student has a login: the code and PIN
     # stop working until the family code is used again.
     sp.account_status = 'pending'
+    sp.renew_family_access()  # links and codes seen so far stop working
 
     remaining = [p for p in own_profiles(current_user) if p.id != sp.id]
     if not remaining:

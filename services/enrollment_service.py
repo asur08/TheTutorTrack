@@ -253,7 +253,7 @@ def enroll_student_to_batch(
         access_token=access_token,
         family_access_code=family_code,
         account_status="pending",
-        institute_id=batch.institute_id or teacher.primary_institute_id,
+        institute_id=batch.course_class.institute_id,
     )
     db.session.add(sp)
     db.session.flush()
@@ -399,7 +399,7 @@ def bulk_enroll_from_csv(
             batch_id=batch.id,
             family_access_code=family_code,
             account_status="pending",
-            institute_id=batch.institute_id or teacher.primary_institute_id,
+            institute_id=batch.course_class.institute_id,
         )
         db.session.add(sp)
         added.append(sp)
@@ -486,7 +486,7 @@ def link_student_by_code(
                 family_access_code=family_code,
                 account_status="active",
                 age=student_user.age,
-                institute_id=batch.institute_id or teacher.primary_institute_id,
+                institute_id=batch.course_class.institute_id,
             )
             db.session.add(sp)
             db.session.flush()
@@ -523,7 +523,7 @@ def approve_enrollment(teacher: User, enrollment_id: int) -> tuple[bool, str]:
         return False, "Enrollment request not found."
 
     from app.services import DataScopingService
-    if not DataScopingService.has_resource_access(teacher, CourseClass, enrollment.course.id):
+    if not DataScopingService.can_manage(teacher, CourseClass, enrollment.course.id):
         return False, "Access denied."
 
     enrollment.status = "approved"
@@ -550,7 +550,7 @@ def reject_enrollment(teacher: User, enrollment_id: int) -> tuple[bool, str]:
         return False, "Enrollment request not found."
 
     from app.services import DataScopingService
-    if not DataScopingService.has_resource_access(teacher, CourseClass, enrollment.course.id):
+    if not DataScopingService.can_manage(teacher, CourseClass, enrollment.course.id):
         return False, "Access denied."
 
     db.session.delete(enrollment)
@@ -711,7 +711,7 @@ def remove_student(teacher: User, student_id: int, confirm_fees: bool = False) -
     if sp is None:
         return False, "Student not found."
     batch = db.session.get(Batch, sp.batch_id)
-    if not batch or not DataScopingService.has_resource_access(
+    if not batch or not DataScopingService.can_manage(
         teacher, CourseClass, batch.course_class_id
     ):
         return False, "Access denied."

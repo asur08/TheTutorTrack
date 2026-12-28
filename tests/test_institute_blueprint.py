@@ -129,7 +129,8 @@ def test_join_invitation_flow_auth(client, db):
     # Authenticated user joining
     joiner = _make_user(db, "joiner_auth@test.com")
     _login(client, joiner)
-    resp_auth = client.get(f"/institute/join/{inv.token}")
+    assert client.get(f"/institute/join/{inv.token}").status_code == 200  # asks first
+    resp_auth = client.post(f"/institute/join/{inv.token}")
     assert resp_auth.status_code == 302
     assert "teacher/dashboard" in resp_auth.headers["Location"]
 

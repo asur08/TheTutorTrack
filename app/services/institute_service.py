@@ -272,10 +272,21 @@ class InstituteService:
         stay theirs, and the rows below them lose the institute's stamp.
         """
         from app.models import (
-            Attendance, Batch, CourseClass, Exam, FeeLedger, Homework, Score, StudentProfile,
+            Attendance, Batch, CourseClass, Exam, FeeLedger, Homework, ParentInteraction, Score,
+            StudentProfile,
         )
-        CourseClass.query.filter_by(institute_id=institute.id, user_id=user_id).update(
-            {"user_id": institute.admin_user_id})
+        theirs = [r.id for r in db.session.query(CourseClass.id).filter_by(
+            institute_id=institute.id, user_id=user_id)]
+        children = StudentProfile.query.join(Batch, StudentProfile.batch_id == Batch.id).filter(
+            Batch.course_class_id.in_(theirs)).all()
+        for child in children:  # the leaving teacher knows these links and codes
+            child.renew_family_access()
+        ParentInteraction.query.filter(
+            ParentInteraction.teacher_id == user_id,
+            ParentInteraction.student_id.in_([c.id for c in children]),
+        ).update({"teacher_id": institute.admin_user_id}, synchronize_session=False)
+        CourseClass.query.filter(CourseClass.id.in_(theirs)).update(
+            {"user_id": institute.admin_user_id}, synchronize_session=False)
 
         courses = [r.id for r in db.session.query(CourseClass.id).filter_by(
             user_id=user_id, institute_id=None)]

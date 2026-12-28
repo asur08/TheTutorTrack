@@ -99,6 +99,8 @@ jobs:
     needs: gate
     if: needs.gate.outputs.deploy == 'true'
     runs-on: ubuntu-24.04
+    # Lets GitHub limit the live server's key to main (Settings > Environments).
+    environment: production
     # One deploy at a time. A newer waiting deploy replaces an older waiting
     # one, but a deploy that has started always finishes.
     concurrency:
