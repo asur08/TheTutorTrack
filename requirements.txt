@@ -6,7 +6,7 @@ authlib==1.9.12
 requests==2.34.2
 gunicorn==27.0.1
 psycopg2-binary==2.9.13
-python-dotenv==1.2.4
+python-dotenv==1.2.5
 Flask-Login==0.6.3
 Werkzeug==3.1.9
 google-genai==3.12.0
