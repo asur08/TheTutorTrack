@@ -10,5 +10,5 @@ pytest-flask==1.3.0
 schemathesis==4.36.4
 pytest-asyncio==1.5.0
 # Only used by the old whatsapp_bot/ FastAPI service and its tests
-fastapi==0.168.3
+fastapi==0.169.1
 ruff==0.17.8
