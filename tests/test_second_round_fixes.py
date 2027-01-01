@@ -464,3 +464,23 @@ def test_pages_use_the_trimmed_icon_file(client):
     resp = client.get("/login")
     assert b"icon_names=" in resp.data
     assert b"opsz,wght,FILL,GRAD" not in resp.data
+
+
+def test_unpaid_trial_sends_at_most_100_whatsapp_messages(db):
+    """Jan 1 2027: with no approval step, an unpaid free trial is capped at
+    100 WhatsApp messages; paying lifts the cap to the plan's allowance."""
+    from services.whatsapp_quota_service import TRIAL_WHATSAPP_CAP, get_user_whatsapp_status
+
+    teacher = _teacher(db, plan_type="pro_whatsapp", is_trial=True,
+                       trial_ends_at=datetime.datetime.utcnow() + datetime.timedelta(days=20))
+    status = get_user_whatsapp_status(teacher)
+    assert TRIAL_WHATSAPP_CAP == 100 and status["base_quota"] == 100
+
+    teacher.whatsapp_usage_count = 100
+    db.session.commit()
+    assert get_user_whatsapp_status(teacher)["can_send"] is False
+
+    teacher.is_trial = False  # paid
+    db.session.commit()
+    status = get_user_whatsapp_status(teacher)
+    assert status["base_quota"] == 500 and status["can_send"] is True
