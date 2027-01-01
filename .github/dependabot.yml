@@ -12,6 +12,12 @@ updates:
     groups:
       python-packages:
         patterns: ["*"]
+    ignore:
+      # supabase 2.34 (and its postgrest/storage3/auth parts) needs httpx < 0.29.
+      # Without this, one impossible bump blocks the whole weekly group.
+      # Remove once supabase allows httpx 0.29.
+      - dependency-name: "httpx"
+        versions: [">=0.29"]
     labels:
       - "dependencies"
       - "security"
