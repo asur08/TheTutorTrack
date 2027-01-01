@@ -134,7 +134,7 @@
     ] %}
   {% endif %}
 {% elif _view == 'admin' %}
-  {% set _main = [('home', 'Super Admin', 'admin_panel_settings', url_for('admin.admin_dashboard'), (pending_approvals_count or 0) + (open_tickets_count or 0), true)] %}
+  {% set _main = [('home', 'Super Admin', 'admin_panel_settings', url_for('admin.admin_dashboard'), (open_tickets_count or 0), true)] %}
 {% endif %}
 {% if _signed_in %}
   {% set _more = _more + [('help', 'Help', 'help', url_for('pages.support_center'), 0, false)] %}

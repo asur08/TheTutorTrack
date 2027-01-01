@@ -525,9 +525,17 @@ def test_whatsapp_code_is_not_written_to_the_log(client, db, caplog):
     assert code not in caplog.text
 
 
-def test_teacher_waiting_for_approval_cannot_use_teacher_routes(client, db):
+def test_new_teachers_need_no_approval_but_a_suspended_one_is_locked_out(client, db):
+    """Jan 2027: teachers start straight away, even an old row still marked
+    as waiting. Suspending still locks a teacher out at once."""
     teacher = _user(db, "pending@example.com", is_approved=False, plan_type="pro")
     _child(db, teacher)
     _login(client, teacher)
+    assert client.get("/export/students.csv").status_code == 200
+    page = client.get("/teacher/dashboard")
+    assert page.status_code == 200 and b"Account Pending" not in page.data
+
+    teacher.is_suspended = True
+    teacher.end_all_sessions()
+    db.session.commit()
     assert client.get("/export/students.csv").status_code == 302
-    assert client.get("/teacher/dashboard").status_code == 200  # shows the waiting page

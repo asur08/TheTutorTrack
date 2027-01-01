@@ -93,10 +93,6 @@ def teacher_dashboard():
     if current_user.role != 'teacher':
         return redirect(url_for('dashboard'))
 
-    # Check approval
-    if not bool(current_user.is_approved):
-        return render_template('index.html', unapproved_teacher=True)
-
     now = ist_now()
     today = now.date()
     teacher_name = current_user.display_name or current_user.username.split('@')[0].title()
@@ -179,7 +175,6 @@ def teacher_dashboard():
 
     return render_template(
         'index.html',
-        unapproved_teacher=False,
         teacher_name=teacher_name,
         now_ist=now,
         courses=courses,

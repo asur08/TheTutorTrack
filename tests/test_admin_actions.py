@@ -27,12 +27,12 @@ def test_non_admin_cannot_use_admin_actions(client, db):
     victim = _user(db, "aa_victim@test.com", is_approved=False)
     _login(client, teacher.id)
     for url in (f"/api/admin/impersonate/{victim.id}", f"/admin/suspend_user/{victim.id}",
-                f"/admin/delete_user/{victim.id}", f"/admin/approve_teacher/{victim.id}"):
+                f"/admin/delete_user/{victim.id}"):
         resp = client.post(url)
         assert resp.status_code == 302, url
     db.session.expire_all()
     v = db.session.get(User, victim.id)
-    assert not v.is_suspended and v.account_status != "deleted" and not v.is_approved
+    assert not v.is_suspended and v.account_status != "deleted"
 
 
 def test_impersonate_is_logged_and_reversible(client, db):
@@ -64,15 +64,16 @@ def test_stop_impersonating_refuses_a_forged_non_admin(client, db):
         assert s.get("_user_id") == str(other.id)
 
 
-def test_approve_suspend_unsuspend(client, db):
+def test_suspend_unsuspend(client, db):
+    """New teachers need no approval (Jan 2027); the admin can still suspend."""
     admin = _admin(db)
-    t = _user(db, "aa_pending@test.com", is_approved=False)
+    t = _user(db, "aa_teacher@test.com")
     _login(client, admin.id)
-    client.post(f"/admin/approve_teacher/{t.id}")
+    assert client.post(f"/admin/approve_teacher/{t.id}").status_code == 404
     client.post(f"/admin/suspend_user/{t.id}")
     db.session.expire_all()
     t = db.session.get(User, t.id)
-    assert t.is_approved and t.is_suspended
+    assert t.is_suspended
     client.post(f"/admin/unsuspend_user/{t.id}")
     db.session.expire_all()
     assert not db.session.get(User, t.id).is_suspended
