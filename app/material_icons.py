@@ -316,6 +316,7 @@ ICON_NAMES = (
     "shadow",
     "share",
     "share_reviews",
+    "shield",
     "shift",
     "shortcut",
     "signature",

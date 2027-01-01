@@ -28,10 +28,12 @@ from .misc import BackgroundJob, MigrationLog, StudyResource, SupportTicket, stu
 from .student import Badge, Student, StudentBadge, StudentPost, StudentProfile, StudentRoster
 from .institute import Institute, InstituteTeacher, InstituteInvitation, InstituteJoinRequest
 from .referral import TeacherReferral
+from .quest import AvatarProfile, Entitlement, PassRequest, PracticeAttempt, StudentItem, TeacherPick, XpLedger
 from .user import AuditLog, ConsentAuditLog, Plan, TeacherCode, User
 
 __all__ = [
     "db",
+    "AvatarProfile", "Entitlement", "PassRequest", "PracticeAttempt", "StudentItem", "TeacherPick", "XpLedger",
     "TeacherReferral",
     # institute
     "Institute",

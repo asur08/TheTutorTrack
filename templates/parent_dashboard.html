@@ -85,6 +85,36 @@
       </div>
     </div>
 
+    {% if item.quest %}{% set q = item.quest %}
+    <div class="{{ card }} flex items-center gap-4" aria-labelledby="quest-{{ child.id }}">
+      <div class="shrink-0" aria-hidden="false">{{ q.svg | safe }}</div>
+      <div class="min-w-0 flex-1">
+        <h3 id="quest-{{ child.id }}" class="text-base font-bold text-zinc-900">Quest Map hero</h3>
+        <p class="text-sm text-zinc-600">{{ q.stars }} of {{ q.stars_possible }} stars · {{ q.gear }} gear piece{{ '' if q.gear == 1 else 's' }} earned</p>
+        {% if q.has_pass %}
+        <p class="mt-1 text-sm text-zinc-900">Quest Pass active until {{ q.ends.strftime('%d %b %Y') }}.</p>
+        {% else %}
+          {% if q.requested %}<p class="mt-1 text-sm font-semibold text-zinc-900">{{ child.name }} asked for the Quest Pass.</p>{% endif %}
+          <p class="mt-1 text-sm text-zinc-600">Practice quests, boss battles and hero gear for a year, ₹{{ q.price }}.</p>
+          {% if q.can_buy %}
+          <div class="mt-2 flex flex-wrap gap-3">
+            <form method="post" action="{{ url_for('quest.parent_buy', student_id=child.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="inline-flex min-h-11 items-center text-sm font-semibold text-cta-aa hover:underline">{{ 'Get it for ₹' ~ q.price if q.sales_open else 'Opens soon' }}</button>
+            </form>
+            {% if q.requested %}
+            <form method="post" action="{{ url_for('quest.parent_dismiss', student_id=child.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="inline-flex min-h-11 items-center text-sm text-zinc-600 hover:underline">Not now</button>
+            </form>
+            {% endif %}
+          </div>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
     <div class="{{ card }}">
       <h3 class="mb-2 text-base font-bold text-zinc-900">Homework to do</h3>
       {% if item.pending_hw %}

@@ -568,6 +568,11 @@ def plan_expiry():
 
     dry_run = request.args.get("dry_run", "").lower() in ("1", "true", "yes")
     result = run_plan_expiry(dry_run=dry_run)
+    try:
+        from services.quest_pass import run_reminders
+        result["quest_pass_reminders"] = run_reminders(dry_run=dry_run)
+    except Exception as exc:  # noqa: BLE001 - reminders must never stop plan expiry
+        logger.warning("Quest Pass reminders failed: %s", exc)
     logger.info("n8n /plan-expiry: %d downgraded, %d warned (dry_run=%s)",
                 len(result["downgraded"]), len(result["warned"]), dry_run)
     return jsonify(result)
