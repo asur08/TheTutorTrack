@@ -10,7 +10,9 @@ on:
     workflows: ["CI Safety Checks"]
     types: [completed]
   schedule:
-    - cron: '0 4 * * *'
+    # Weekly (Monday 04:00 UTC). Every change on main or a pull request is
+    # already fuzzed after CI, so a daily run of unchanged code only used minutes.
+    - cron: '0 4 * * 1'
   workflow_dispatch:
 
 permissions:
