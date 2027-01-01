@@ -1,7 +1,7 @@
 """Quest Pass: yearly unlock, hero avatar, earned gear, practice quests.
 
-Revision ID: 0033_quest_pass
-Revises: 0032_phone_last10
+Revision ID: 0034_quest_pass
+Revises: 0033_teachers_need_no_approval
 Create Date: 2027-01-01
 
 Only new tables, so nothing existing changes. Each table is skipped if it is
@@ -11,8 +11,8 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision = '0033_quest_pass'
-down_revision = '0032_phone_last10'
+revision = '0034_quest_pass'
+down_revision = '0033_teachers_need_no_approval'
 branch_labels = None
 depends_on = None
 
