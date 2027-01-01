@@ -300,10 +300,8 @@ def test_server_price_and_fulfilment(db, app, monkeypatch):
         from types import SimpleNamespace
         from app.services.payment_service import payment_service
         fake = SimpleNamespace(order=SimpleNamespace(fetch=lambda oid: order))
-        monkeypatch.setattr(payment_service, "_cached_client", fake)
-        monkeypatch.setattr(payment_service, "_cached_keys", ("rzp_test_demo", "secret_demo"))
-        monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_demo")
-        monkeypatch.setenv("RAZORPAY_KEY_SECRET", "secret_demo")
+        # never reach Razorpay, whatever keys the machine has
+        monkeypatch.setattr(type(payment_service), "client", property(lambda self: fake))
         monkeypatch.setattr("blueprints.payment._payment_matches_order", lambda o, p: True)
         fulfill_order("order_QP1", "pay_QP1")
         fulfill_order("order_QP1", "pay_QP1")
