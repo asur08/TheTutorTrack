@@ -251,7 +251,7 @@ def test_new_teacher_is_auto_approved_on_signup_and_otp(client, db):
 
 
 def test_admin_approvals_clear_for_auto_approved_teachers(client, db):
-    """Verify that auto-approved teachers do not clog the admin pending approvals queue."""
+    """Teachers need no approval: the admin page has no approvals queue."""
     admin_user = User(
         username="superadmin@thetutortrack.com",
         password_hash=generate_password_hash("AdminPass123!"),
@@ -275,7 +275,8 @@ def test_admin_approvals_clear_for_auto_approved_teachers(client, db):
 
     resp = client.get("/admin/dashboard")
     assert resp.status_code == 200
-    assert b"Approvals Clear" in resp.data
-    assert b"No manual approvals pending" in resp.data
+    # Jan 2027: there is no approval queue any more, only the teacher list.
+    assert b"tab-approvals" not in resp.data
+    assert b"self_served_teacher@gmail.com" in resp.data
 
 

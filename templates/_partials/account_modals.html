@@ -106,7 +106,7 @@
   </div>
 </div>
 
-{% if current_user.role == 'teacher' and not current_user.has_completed_profile_onboarding and current_user.is_approved %}
+{% if current_user.role == 'teacher' and not current_user.has_completed_profile_onboarding %}
 {% set _code = request.args.get('ref') or request.args.get('coupon') or request.args.get('code') or '' %}
 <div id="onboardingProfileModal" class="tt-modal" data-stay-open role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
   <div class="tt-modal-panel">

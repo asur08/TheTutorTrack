@@ -66,7 +66,7 @@ def _batch_exams(batches):
 @bp.route('/classes')
 @login_required
 def my_classes():
-    if current_user.role != 'teacher' or not bool(current_user.is_approved):
+    if current_user.role != 'teacher':
         return redirect(url_for('dashboard'))
 
     # Load the whole tree the loops below walk in a few queries, instead of
@@ -158,7 +158,7 @@ def my_classes():
 @bp.route('/create_course', methods=['POST'])
 @login_required
 def create_course():
-    if current_user.role != 'teacher' or not bool(current_user.is_approved):
+    if current_user.role != 'teacher':
         abort(403)
 
     from app.plan_limits import can_create_course
@@ -486,7 +486,7 @@ def delete_topic(topic_id):
 @login_required
 def teacher_syllabus():
     """Syllabus overview — displays global syllabus tracker metrics and batch breakdowns."""
-    if current_user.role != 'teacher' or not bool(current_user.is_approved):
+    if current_user.role != 'teacher':
         return redirect(url_for('dashboard'))
 
     courses = DataScopingService.scope_courses(current_user).all()
