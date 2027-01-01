@@ -493,9 +493,12 @@ def student_quest_data():
         if exam_scores else 0
     )
 
+    from services import quest_pass
     streak = _attendance_streak(sp.id)
-    total_points = sum(c["points"] for c in chapters)
+    xp = quest_pass.xp_total(sp.id)
+    total_points = sum(c["points"] for c in chapters) + xp
     rank = _rank_from_points(total_points)
+    has_pass = quest_pass.has_pass(sp)
 
     mastered_count = sum(1 for c in chapters if c["is_mastered"])
     total_count = len(chapters)
@@ -517,6 +520,7 @@ def student_quest_data():
         trail_topics.append({
             "id": ch["id"], "name": ch["name"], "status": status,
             "stars": ch["stars"], "unit": ch["unit"],
+            "rusty": bool(has_pass and ch["taught"] and quest_pass.is_rusty(sp.id, ch["id"])),
         })
 
     return jsonify({
@@ -538,6 +542,9 @@ def student_quest_data():
             "branches": branches_list,
             "badges_recent": badges[-4:][::-1],
             "rarity_counts": {"legendary": legendary, "rare": rare, "common": common},
+            "xp": xp,
+            "has_pass": has_pass,
+            "hero_url": url_for("quest.hero"),
         },
     })
 

@@ -20,6 +20,7 @@ BADGE_CATALOGUE = {
     "early_bird": ("Early Bird", "Fee paid by the 10th of the month.", "alarm_on", "fee"),
     "first_three_stars": ("Chapter Master", "Three stars on a chapter.", "star", "quest"),
     "streak_7": ("Seven in a Row", "Came to 7 classes in a row.", "local_fire_department", "attendance"),
+    "teacher_pick": ("Teacher's Pick", "Picked by the teacher for great work.", "workspace_premium", "quest"),
 }
 
 

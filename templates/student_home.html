@@ -177,6 +177,13 @@
       <!-- Row 1: Learning Quest & Homework -->
       <!-- Quest Map (Wide: 2 Cols) -->
       <div class="lg:col-span-2">
+        <a href="{{ url_for('quest.hero') }}" class="bento-card flex items-center justify-between gap-3 mb-4 no-underline" aria-label="Open your hero">
+          <span class="flex items-center gap-2 text-zinc-900 font-bold">
+            <span class="material-symbols-outlined text-primary text-[20px]">shield</span>
+            Your hero and gear
+          </span>
+          <span class="text-sm font-semibold text-primary">Open</span>
+        </a>
         <div class="bento-card motion-element opacity-0 h-full" data-delay="0.2">
           <div class="flex items-center justify-between mb-8">
             <h2 class="text-h2 text-zinc-900 flex items-center gap-2">

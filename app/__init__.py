@@ -22,7 +22,8 @@ from app.models import (  # noqa: E402
     QuizAttempt, Homework, HomeworkStatus, ClassSession,  # noqa: F401
     Attendance, FeeLedger, SupportTicket, MigrationLog,  # noqa: F401
     StudyResource, study_resource_assignments, ParentInteraction,  # noqa: F401
-    AIGeneratedSet, GeneratedQuestion, TeacherReferral  # noqa: F401
+    AIGeneratedSet, GeneratedQuestion, TeacherReferral,  # noqa: F401
+    Entitlement, PassRequest, AvatarProfile, StudentItem, PracticeAttempt, XpLedger, TeacherPick,  # noqa: F401
 )
 from app.helpers import (  # noqa: E402
     is_safe_url, send_smart_email, send_report_email, send_reset_email, send_email_async,  # noqa: F401
@@ -746,6 +747,9 @@ def create_app(test_config=None):
 
     from blueprints.n8n_internal import n8n_internal_bp
     app.register_blueprint(n8n_internal_bp)
+
+    from blueprints.quest import bp as quest_bp
+    app.register_blueprint(quest_bp)
 
     # --- Context Processors ---
     # Registers inject_teacher_courses (→ all_teacher_courses),

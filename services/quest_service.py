@@ -6,7 +6,7 @@ as the teacher ticked it as taught. Stars now come from what this student did:
 
 * the teacher has taught the chapter (needed for any star above one),
 * homework set on this chapter that the student marked done,
-* the student's best quiz score on this chapter.
+* the student's best quiz or practice-quest score on this chapter.
 
 Rules a child can read:
 * 1 star: the chapter is taught, or a score of 40 or more.
@@ -66,6 +66,11 @@ def _quiz_best(profile_id, topic_ids):
         if not total:
             continue
         pct = round(score / total * 100, 1)
+        if pct > best.get(topic_id, -1):
+            best[topic_id] = pct
+    # Practice quests (Quest Pass) count like quizzes.
+    from services.quest_pass import practice_best
+    for topic_id, pct in practice_best(profile_id, topic_ids).items():
         if pct > best.get(topic_id, -1):
             best[topic_id] = pct
     return best

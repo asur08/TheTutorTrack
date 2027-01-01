@@ -130,6 +130,7 @@
   {% if session.get('student_profile_id') %}
     {% set _main = _main + [
       ('chapters', 'Chapters', 'menu_book', url_for('student.student_home') ~ '#quest-trail', 0, true),
+      ('hero', 'Hero', 'shield', url_for('quest.hero'), 0, true),
       ('fees', 'Fees', 'payments', url_for('student.student_fees'), 0, true),
     ] %}
   {% endif %}
@@ -142,7 +143,7 @@
 
 {% set _active = {
   'dashboard': 'home', 'teacher.teacher_dashboard': 'home', 'parent.parent_dashboard': 'home', 'admin.admin_dashboard': 'home',
-  'student.student_home': 'home', 'student.student_dashboard': 'home',
+  'student.student_home': 'home', 'student.student_dashboard': 'home', 'quest.hero': 'hero',
   'teacher.my_classes': 'classes', 'teacher.view_course': 'classes', 'teacher.view_batch': 'classes', 'teacher.edit_batch': 'classes',
   'teacher_content.class_detail': 'classes', 'teacher_content.take_attendance': 'classes', 'teacher_content.grade_exam': 'classes',
   'teacher_content.study_lab': 'classes', 'teacher.student_records': 'students',

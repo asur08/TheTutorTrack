@@ -7,6 +7,8 @@ from flask import (
 )
 from flask_login import login_required, current_user
 
+import logging
+
 from app import Exam, FeeLedger, Homework, HomeworkStatus, Score, ParentInteraction, db
 from app.helpers import safe_commit  # noqa: E402
 from app.extensions import limiter
@@ -17,6 +19,7 @@ from services.ai_service import call_gemini, AIUnavailableError, AIResponseError
 from services.family_access import attendance_summary, child_of, children_of, family_fees, portal_token
 
 bp = Blueprint('parent', __name__)
+logger = logging.getLogger(__name__)
 
 def _is_parent_authorized(user) -> bool:
     """True if user has permission to view parent dashboard/actions."""
@@ -28,6 +31,16 @@ def _is_parent_authorized(user) -> bool:
             or getattr(user, 'is_superadmin', False)
         )
     )
+
+def _quest_card(child):
+    try:
+        from blueprints.quest import parent_card
+        return parent_card(child, current_user)
+    except Exception as exc:  # noqa: BLE001 - the quest card must never break the page
+        db.session.rollback()
+        logger.warning("Quest card failed for child %s: %s", child.id, exc)
+        return None
+
 
 @bp.route('/parent/dashboard')
 @login_required
@@ -122,6 +135,7 @@ def parent_dashboard():
             'fee_records': fee_records,
             'pending_fees_count': pending_fees_count,
             'interactions': interactions,
+            'quest': _quest_card(child),
         })
 
     return render_template(
