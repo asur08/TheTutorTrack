@@ -313,6 +313,7 @@ def test_server_price_and_fulfilment(db, app, monkeypatch):
 def test_teacher_map_and_picks_limit(client, db):
     teacher, _, _, course, child, topic = _setup(db, with_quiz=False)
     _login(client, teacher)
+    assert f"/course/{course.id}/quest-map" in client.get(f"/course/{course.id}").get_data(as_text=True)
     page = client.get(f"/course/{course.id}/quest-map")
     assert page.status_code == 200 and "have no quiz yet" in page.get_data(as_text=True)
     for _ in range(4):

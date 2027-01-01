@@ -83,6 +83,7 @@
   <p class="mt-1 text-base! text-zinc-600">{% if batch %}{{ batch.name }}, {% endif %}{{ student_total }} student{{ '' if student_total == 1 else 's' }}</p>
   <div class="flex flex-wrap items-center gap-x-5">
     <a href="{{ url_for('teacher_content.class_detail', class_id=course.id) }}" class="inline-flex items-center min-h-11 font-semibold text-forest">Class report</a>
+    <a href="{{ url_for('quest.teacher_map', course_id=course.id) }}" class="inline-flex items-center min-h-11 font-semibold text-forest">Quest Map</a>
     {% if batch %}<a href="{{ url_for('teacher.edit_batch', batch_id=batch.id) }}" class="inline-flex items-center min-h-11 font-semibold text-forest">Edit batch</a>{% endif %}
   </div>
   {% if course.batches | length > 1 %}
