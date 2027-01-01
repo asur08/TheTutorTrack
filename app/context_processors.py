@@ -129,18 +129,14 @@ def inject_globals() -> dict:
 
 
 def inject_pending_approvals() -> dict:
-    approvals_count = 0
+    # New teachers start straight away (Jan 2027): nothing waits for approval.
     tickets_count = 0
     try:
         if current_user.is_authenticated and (
             current_user.is_superadmin or current_user.role == "admin"
         ):
             from app.models.misc import SupportTicket
-            from app.models.user import User
 
-            approvals_count = User.query.filter_by(
-                role="teacher", is_approved=False
-            ).count()
             tickets_count = SupportTicket.query.filter_by(
                 status="open"
             ).count()
@@ -148,7 +144,6 @@ def inject_pending_approvals() -> dict:
         db.session.rollback()
         logger.exception("Failed to load pending approvals for admin context")
     return {
-        "pending_approvals_count": approvals_count,
         "open_tickets_count": tickets_count,
     }
 

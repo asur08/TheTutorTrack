@@ -40,8 +40,6 @@ def admin_dashboard():
     from app.models.user import User
     from app.models.misc import SupportTicket
 
-    pending_teachers = User.query.filter_by(
-        role='teacher', is_approved=False).all()
     all_teachers = User.query.filter_by(role='teacher').all()
     all_students = User.query.filter_by(role='student').all()
     open_tickets = SupportTicket.query.filter_by(status='open').all()
@@ -64,7 +62,6 @@ def admin_dashboard():
 
     return render_template(
         'admin_dashboard.html',
-        pending_teachers=pending_teachers,
         all_teachers=all_teachers,
         all_students=all_students,
         open_tickets=open_tickets,
@@ -132,20 +129,6 @@ def stop_impersonating():
 # ---------------------------------------------------------------------------
 # Teacher Approvals
 # ---------------------------------------------------------------------------
-
-@bp.route('/admin/approve_teacher/<int:teacher_id>', methods=['POST'])
-@login_required
-@_admin_required
-def approve_teacher(teacher_id):
-    from app.models.user import User
-
-    teacher = User.query.get_or_404(teacher_id)
-    if teacher.role == 'teacher':
-        teacher.is_approved = True
-        if not safe_commit(f'Teacher {teacher.username} approved.'):
-            pass  # safe_commit flashes error
-    return redirect(url_for('admin.admin_dashboard'))
-
 
 # ---------------------------------------------------------------------------
 # Support Tickets
