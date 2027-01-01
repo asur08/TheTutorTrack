@@ -1,7 +1,7 @@
 """Saved background jobs (plan B4).
 
-Revision ID: 0028_background_jobs
-Revises: 0027_whatsapp_parent_chat_states
+Revision ID: 0030_background_jobs
+Revises: 0029_quest_map_phase0
 Create Date: 2026-12-23
 
 WhatsApp messages, fee reminders and monthly reports waited only in memory,
@@ -12,8 +12,8 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision = '0028_background_jobs'
-down_revision = '0027_whatsapp_parent_chat_states'
+revision = '0030_background_jobs'
+down_revision = '0029_quest_map_phase0'
 branch_labels = None
 depends_on = None
 

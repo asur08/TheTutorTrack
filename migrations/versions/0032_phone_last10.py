@@ -1,7 +1,7 @@
 """Stored, indexed last 10 digits of phone numbers (plan F7).
 
-Revision ID: 0030_phone_last10
-Revises: 0029_foreign_key_indexes
+Revision ID: 0032_phone_last10
+Revises: 0031_foreign_key_indexes
 Create Date: 2026-12-23
 
 Phone sign-in and the parent lookup read every account and compared digits
@@ -13,8 +13,8 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision = '0030_phone_last10'
-down_revision = '0029_foreign_key_indexes'
+revision = '0032_phone_last10'
+down_revision = '0031_foreign_key_indexes'
 branch_labels = None
 depends_on = None
 

@@ -1,7 +1,7 @@
 """Database shortcuts (indexes) for links between tables (plan F5).
 
-Revision ID: 0029_foreign_key_indexes
-Revises: 0028_background_jobs
+Revision ID: 0031_foreign_key_indexes
+Revises: 0030_background_jobs
 Create Date: 2026-12-23
 
 41 links between tables had no index, including course_classes.user_id and
@@ -13,8 +13,8 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision = '0029_foreign_key_indexes'
-down_revision = '0028_background_jobs'
+revision = '0031_foreign_key_indexes'
+down_revision = '0030_background_jobs'
 branch_labels = None
 depends_on = None
 
