@@ -94,7 +94,8 @@
           {% for topic in quest_map %}
           <li class="flex items-center gap-2 text-sm {% if topic.is_completed %}text-zinc-900{% else %}text-zinc-600{% endif %}">
             <span class="material-symbols-outlined text-[20px] {% if topic.is_completed %}text-forest{% else %}text-zinc-400{% endif %}" aria-hidden="true">{{ 'check_circle' if topic.is_completed else 'radio_button_unchecked' }}</span>
-            {{ topic.name }}<span class="sr-only">{{ ' taught' if topic.is_completed else ' not taught yet' }}</span>
+            <span class="flex-1">{{ topic.name }}<span class="sr-only">{{ ' taught' if topic.is_completed else ' not taught yet' }}</span></span>
+            {% if topic.stars is defined %}<span class="shrink-0 text-amber-600" role="img" aria-label="{{ topic.stars }} of 3 stars" title="{{ topic.stars }} of 3 stars">{{ '★' * topic.stars }}<span class="text-zinc-300">{{ '★' * (3 - topic.stars) }}</span></span>{% endif %}
           </li>
           {% endfor %}
         </ul>

@@ -247,6 +247,8 @@ class Badge(db.Model):
     __tablename__ = "badges"
 
     id = db.Column(db.Integer, primary_key=True)
+    # Stable name the code awards by (e.g. "exam_ace"); see utils/badge_logic.
+    code = db.Column(db.String(50), unique=True, nullable=True)
     name = db.Column(db.String(100), unique=True, nullable=False)
     description = db.Column(db.String(255), nullable=False)
     icon_name = db.Column(db.String(50), nullable=False)

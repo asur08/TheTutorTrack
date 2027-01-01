@@ -378,10 +378,53 @@ def add_topic(course_id):
         safe_commit()
         return redirect(url_for('teacher.view_course', course_id=course_id, batch_id=batch_id))
 
-    t = Topic(name=name, course_id=course_id, is_custom=True)
+    unit = (request.form.get('unit_name') or '').strip()[:120] or None
+    last = db.session.query(db.func.max(Topic.order_index)).filter(Topic.course_id == course_id).scalar()
+    t = Topic(name=name, course_id=course_id, is_custom=True,
+              order_index=(last or 0) + 1, unit_name=unit)
     db.session.add(t)
     safe_commit()
     return redirect(url_for('teacher.view_course', course_id=course_id))
+
+
+def _own_course_topic(topic_id):
+    """A class chapter this teacher may change, or abort."""
+    topic = db.session.get(Topic, topic_id)
+    if not topic:
+        abort(404)
+    if current_user.role != 'teacher' or not DataScopingService.has_resource_access(
+            current_user, CourseClass, topic.course_id):
+        abort(403)
+    return topic
+
+
+@bp.route('/topic/<int:topic_id>/move', methods=['POST'])
+@login_required
+def move_topic(topic_id):
+    """Move a chapter one step up or down the Quest Map path."""
+    topic = _own_course_topic(topic_id)
+    step = -1 if request.form.get('direction') == 'up' else 1
+    ordered = Topic.query.filter_by(course_id=topic.course_id).order_by(
+        Topic.order_index, Topic.id).all()
+    idx = next(i for i, t in enumerate(ordered) if t.id == topic.id)
+    other = idx + step
+    if 0 <= other < len(ordered):
+        ordered[idx], ordered[other] = ordered[other], ordered[idx]
+    # Renumber the whole list so old ties (everything at 0) stop mattering.
+    for i, t in enumerate(ordered):
+        t.order_index = i
+    safe_commit()
+    return redirect(url_for('teacher.view_course', course_id=topic.course_id, _anchor='syllabus'))
+
+
+@bp.route('/topic/<int:topic_id>/unit', methods=['POST'])
+@login_required
+def set_topic_unit(topic_id):
+    """Put a chapter in a unit (a region on the Quest Map). Blank clears it."""
+    topic = _own_course_topic(topic_id)
+    topic.unit_name = (request.form.get('unit_name') or '').strip()[:120] or None
+    safe_commit()
+    return redirect(url_for('teacher.view_course', course_id=topic.course_id, _anchor='syllabus'))
 
 
 @bp.route('/topic/<int:topic_id>/toggle', methods=['POST'])
