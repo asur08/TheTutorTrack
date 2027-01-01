@@ -158,3 +158,23 @@ def test_parent_api_sends_stars(client, db):
     db.session.commit()
     data = client.get(f"/api/portal/parent/{a.access_token}").get_json()
     assert data["quest_map"][0]["stars"] == 1
+
+
+def test_student_quest_api_shows_own_stars(client, db):
+    _, course, _, a, _ = _setup(db)
+    db.session.add_all([
+        Topic(name="Second", course_id=course.id, order_index=1, is_completed=True, unit_name="Unit 1"),
+        Topic(name="First", course_id=course.id, order_index=0, is_completed=True, unit_name="Unit 1"),
+    ])
+    student = User(username="anu@test.com", password_hash=generate_password_hash("pass1234"),
+                   role="student", is_verified=True, is_approved=True)
+    db.session.add(student)
+    db.session.flush()
+    a.student_user_id = student.id
+    db.session.commit()
+    _login(client, student)
+    data = client.get("/api/student/quest_data").get_json()
+    topics = data["courses"][0]["topics"]
+    assert [t["name"] for t in topics] == ["First", "Second"]
+    assert all(t["stars"] == 1 and t["unit"] == "Unit 1" for t in topics)
+    assert data["quest"]["stars_earned"] == 2 and data["quest"]["stars_possible"] == 6
