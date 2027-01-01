@@ -484,3 +484,12 @@ def test_unpaid_trial_sends_at_most_100_whatsapp_messages(db):
     db.session.commit()
     status = get_user_whatsapp_status(teacher)
     assert status["base_quota"] == 500 and status["can_send"] is True
+
+
+def test_yearly_plans_promise_no_refund_for_unused_months(client):
+    """Jan 1 2027, Anand: no refunds for unused months; only the 7-day
+    money-back rule. Pricing, refund and terms pages all say the same."""
+    pricing = client.get("/pricing").get_data(as_text=True)
+    assert "prorated" not in pricing and "unused months are not refunded" in pricing
+    assert "does not refund the unused months" in client.get("/refund").get_data(as_text=True)
+    assert "unused months of a monthly or yearly plan are not refunded" in client.get("/terms").get_data(as_text=True)
