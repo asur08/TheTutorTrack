@@ -9,7 +9,7 @@ Money rules:
 * Only a linked parent buys for a child. An adult student (18+, from the
   date of birth) may buy for themselves. A child never sees a payment screen.
 * One payment gives 365 days. Renewing early adds 365 days to the current end.
-* Real orders are off until QUEST_PASS_SALES_ENABLED=true is set on the server.
+* Sales are on. QUEST_PASS_SALES_ENABLED=false on the server pauses them.
 """
 import datetime
 import json
@@ -28,8 +28,7 @@ logger = logging.getLogger(__name__)
 PRODUCT = "quest_pass"
 PRICE_INR = 599          # his decision, 1 Jan 2027
 PASS_DAYS = 365
-REFUND_DAYS = 7          # full refund within 7 days if fewer than 3 quests done
-REFUND_MAX_QUESTS = 3
+REFUND_DAYS = 7          # his rule, 1 Jan 2027: 7-day money-back, no refunds of unused months
 BOSS_PASS_PCT = 70
 BOSS_RETRY_HOURS = 24
 BOSS_QUESTIONS = 10
@@ -46,7 +45,8 @@ def _now():
 
 
 def sales_enabled():
-    return os.environ.get("QUEST_PASS_SALES_ENABLED", "").strip().lower() in ("1", "true", "yes")
+    """On since 1 Jan 2027 (his yes). QUEST_PASS_SALES_ENABLED=false pauses sales."""
+    return os.environ.get("QUEST_PASS_SALES_ENABLED", "true").strip().lower() not in ("0", "false", "no", "off")
 
 
 # ── Entitlement ──────────────────────────────────────────────────────────
@@ -110,16 +110,10 @@ def grant(profile, *, order_id=None, payment_id=None, amount_inr=None, paid_by=N
 
 
 def refund_allowed(ent):
-    """Full refund within REFUND_DAYS if fewer than REFUND_MAX_QUESTS quests done."""
+    """Full money back within REFUND_DAYS of buying. No refunds of unused months after that."""
     if not ent or ent.status != "active":
         return False
-    if _now() - ent.created_at > datetime.timedelta(days=REFUND_DAYS):
-        return False
-    done = PracticeAttempt.query.filter(
-        PracticeAttempt.student_profile_id == ent.student_profile_id,
-        PracticeAttempt.created_at >= ent.created_at,
-    ).count()
-    return done < REFUND_MAX_QUESTS
+    return _now() - ent.created_at <= datetime.timedelta(days=REFUND_DAYS)
 
 
 def mark_refunded(ent):
