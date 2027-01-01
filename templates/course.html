@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Class {{ course.grade_level }} {{ course.subject }} — TutorTrack{% endblock %}
+{% block title %}Class {{ course.grade_level }} {{ course.subject }} — The Tutor Track{% endblock %}
 
 {% set is_teacher = current_user.role == 'teacher' %}
 {% set batch = active_batch %}
@@ -199,7 +199,7 @@
 
   {% if batch %}
   <details class="tt-card">
-    <summary class="min-h-11 flex items-center cursor-pointer text-base font-semibold">Student already has a TutorTrack login?</summary>
+    <summary class="min-h-11 flex items-center cursor-pointer text-base font-semibold">Student already has an account on The Tutor Track?</summary>
     <form action="{{ url_for('teacher.link_student_by_code', batch_id=batch.id) }}" method="POST" id="link-student-form" class="mt-2 grid gap-3 sm:grid-cols-[1fr_auto] items-end">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="batch_id" value="{{ batch.id }}">

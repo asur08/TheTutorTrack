@@ -98,7 +98,9 @@ def _fire_plan_purchase_event_webhook(
 #   * fulfilment reads notes only from Razorpay's copy of the order;
 #   * each order is fulfilled once (recorded in audit_logs).
 
-AI_CREDIT_PACK = {"price_inr": 25, "credits": 50}
+# One price everywhere: taken from the pricing page's add-on list.
+from app.plan_limits import ai_credit_pack as _ai_credit_pack  # noqa: E402
+AI_CREDIT_PACK = _ai_credit_pack()
 WHATSAPP_PACK = {"price_inr": 249, "whatsapp_credits": 1000}
 PREMIUM_INSIGHT_PRICE_INR = 99
 _FULFILLED_ACTION = "payment_fulfilled"
@@ -450,7 +452,7 @@ def standard_checkout():
     Accepts optional ?amount=500, ?title=..., ?description=...
     """
     amount_inr = request.args.get('amount', default=500.0, type=float)
-    title = request.args.get('title', default='TutorTrack Checkout')
+    title = request.args.get('title', default='The Tutor Track Checkout')
     description = request.args.get('description', default='Secure payment via Razorpay')
 
     return render_template(
@@ -650,7 +652,7 @@ def verify_subscription():
             return jsonify({
                 "status": "success",
                 "redirect": url_for('dashboard'),
-                "message": f"Welcome to TutorTrack {plan_type.title()}!"
+                "message": f"Welcome to The Tutor Track {plan_type.title()}!"
             })
         else:
             return jsonify({

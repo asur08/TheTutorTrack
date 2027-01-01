@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Upgrade Your Plan — TutorTrack{% endblock %}
+{% block title %}Upgrade Your Plan — The Tutor Track{% endblock %}
 
 {% block content %}
 {% set can_trial = current_user.is_trial_eligible if (current_user and current_user.is_authenticated) else false %}
@@ -362,7 +362,7 @@
                     <span class="text-sm" style="color: #374151;">Standard SLA & Onboarding call</span>
                 </div>
             </div>
-            <a href="mailto:hello@thetutortrack.com?subject=TutorTrack%20Institutions%20Inquiry"
+            <a href="mailto:hello@thetutortrack.com?subject=The Tutor Track%20Institutions%20Inquiry"
                class="w-full py-3 text-center rounded-xl font-bold text-sm no-underline transition-all block hover:bg-slate-900 hover:text-white"
                style="border: 1px solid #E2E8F0; color: #374151;">
                 Contact Billing to Upgrade
@@ -419,7 +419,7 @@
 </div>
 
 <!-- Razorpay SDK -->
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 <script nonce="{{ csp_nonce() }}">
     // Billing toggle
     let isAnnual = false;

@@ -1,16 +1,32 @@
 {
-  "short_name": "TutorTrack",
-  "name": "TutorTrack AI Portal",
+  "id": "/dashboard",
+  "short_name": "Tutor Track",
+  "name": "The Tutor Track",
+  "description": "Attendance, fees, marks and parent updates for tutors and tuition centres.",
   "icons": [
     {
-      "src": "/static/favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "src": "/static/images/icon-192x192.webp",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/images/icon-512x512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/images/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
-  "start_url": "/student-dashboard",
-  "background_color": "#ffffff",
-  "theme_color": "#4f46e5",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "background_color": "#FAF9F5",
+  "theme_color": "#FD550A",
   "display": "standalone",
-  "orientation": "portrait"
+  "orientation": "any"
 }

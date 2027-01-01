@@ -20,7 +20,7 @@ CURRENT_DIR=$(find /root /home /var /opt -name "wsgi.py" -not -path "*/venv/*" 2
 
 log "System packages..."
 apt-get update -qq
-apt-get install -y -qq nginx python3 python3-pip python3-venv git curl ufw certbot python3-certbot-nginx
+apt-get install -y -qq nginx python3 python3-pip python3-venv git curl ufw certbot python3-certbot-nginx rsync postgresql-client sqlite3
 
 # ── App directory ─────────────────────────────────────────────────────────
 log "Setting up app directory at $APP_DIR..."

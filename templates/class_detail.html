@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set class_name = 'Class ' ~ course.grade_level ~ ' ' ~ course.subject %}
-{% block title %}{{ class_name }} report — TutorTrack{% endblock %}
+{% block title %}{{ class_name }} report — The Tutor Track{% endblock %}
 
 {% block content %}
 <a href="{{ url_for('teacher.view_course', course_id=course.id) }}" id="cd-back-btn" class="inline-flex items-center gap-1 min-h-11 -my-1 text-sm font-semibold text-forest"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>{{ class_name }}</a>

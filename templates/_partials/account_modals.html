@@ -110,7 +110,7 @@
 {% set _code = request.args.get('ref') or request.args.get('coupon') or request.args.get('code') or '' %}
 <div id="onboardingProfileModal" class="tt-modal" data-stay-open role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
   <div class="tt-modal-panel">
-    <h2 id="onboarding-title">Welcome to TutorTrack</h2>
+    <h2 id="onboarding-title">Welcome to The Tutor Track</h2>
     <p class="mt-1 mb-4 text-zinc-600">Tell us a little about you. You can change this later in Settings.</p>
     <form id="onboardingProfileForm" class="space-y-4">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

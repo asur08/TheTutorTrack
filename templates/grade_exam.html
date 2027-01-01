@@ -54,13 +54,24 @@
   {% if has_scores and (ai_ready or drafted_scores) %}
   <section class="mt-8" aria-labelledby="notes-heading">
     <h2 id="notes-heading">Notes to parents</h2>
-    <p class="mt-1 text-zinc-600">{% if drafted_scores %}Read each note and change it if you like. Nothing is sent until you press send in WhatsApp.{% else %}AI writes a short note about each child's marks for you to check and send. Uses 1 AI credit.{% endif %}</p>
+    <p class="mt-1 text-zinc-600">{% if drafted_scores %}Read each note and change it if you like. Nothing is sent until you press send in WhatsApp.{% else %}AI writes a short note about each child's marks for you to check and send. Uses 1 AI credit per child.{% endif %}</p>
     {% if ai_ready %}
-    <form action="{{ url_for('teacher_content.draft_batch_analysis', batch_id=batch.id, exam_id=exam.id) }}" method="POST" class="mt-3"
-      {% if drafted_scores %}data-confirm="Write all the notes again?" data-confirm-text="The notes below will be replaced. Uses 1 AI credit." data-confirm-ok="Write again" data-confirm-danger="false"{% endif %}>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="tt-btn tt-btn-plain">{{ 'Write them again' if drafted_scores else 'Write the notes' }}</button>
-    </form>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {% if not drafted_scores or undrafted_count %}
+      <form action="{{ url_for('teacher_content.draft_batch_analysis', batch_id=batch.id, exam_id=exam.id) }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="tt-btn tt-btn-main">{% if drafted_scores %}Write the rest ({{ undrafted_count }}, 1 credit each){% else %}Write the notes{% endif %}</button>
+      </form>
+      {% endif %}
+      {% if drafted_scores %}
+      <form action="{{ url_for('teacher_content.draft_batch_analysis', batch_id=batch.id, exam_id=exam.id) }}" method="POST"
+        data-confirm="Write all the notes again?" data-confirm-text="The notes below will be replaced. Uses 1 AI credit per child." data-confirm-ok="Write again" data-confirm-danger="false">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="redo" value="1">
+        <button type="submit" class="tt-btn tt-btn-plain">Write them again</button>
+      </form>
+      {% endif %}
+    </div>
     {% endif %}
     <div class="mt-3 space-y-3">
       {% for student in batch.students %}

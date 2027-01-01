@@ -57,10 +57,7 @@ def _resolve_parent_user_id(parent_phone: Optional[str]) -> Optional[int]:
     if len(clean) < 10:
         return None
     ten_digit = clean[-10:]
-    candidates = User.query.filter(
-        User.phone_number.isnot(None),
-        User.phone_number.like(f"%{ten_digit}"),
-    ).all()
+    candidates = User.query.filter(User.phone_last10 == ten_digit).all()  # F7
     for user in candidates:
         digits = re.sub(r"[^0-9]", "", user.phone_number or "")
         if digits[-10:] == ten_digit and getattr(user, "phone_verified", False):

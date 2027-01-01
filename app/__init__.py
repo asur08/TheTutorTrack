@@ -108,8 +108,13 @@ if _sentry_dsn and not _is_testing:
         environment=_app_env,
         before_send=_sentry_before_send,
         send_default_pii=False,         # never send PII to Sentry
-        traces_sample_rate=1.0 if _app_env == 'production' else 0.1,
-        profiles_sample_rate=1.0 if _app_env == 'production' else 0.1,
+        # F8: this was backwards (every visit on the live site). Errors are
+        # always sent; only speed traces are sampled. SENTRY_TRACES_SAMPLE_RATE
+        # can change it without a code change.
+        traces_sample_rate=float(os.environ.get(
+            'SENTRY_TRACES_SAMPLE_RATE', '0.05' if _app_env == 'production' else '0.1')),
+        profiles_sample_rate=float(os.environ.get(
+            'SENTRY_PROFILES_SAMPLE_RATE', '0.05' if _app_env == 'production' else '0.1')),
     )
 
 # Global logger for blueprints
@@ -163,12 +168,8 @@ def create_app(test_config=None):
     Config.validate()
 
     _secret = os.environ.get('FLASK_SECRET_KEY')
-    _is_prod = (
-        bool(os.environ.get('RENDER'))
-        or bool(os.environ.get('IS_PRODUCTION'))
-        or os.environ.get('FLASK_ENV') == 'production'
-        or bool(os.environ.get('HETZNER'))  # Hetzner VPS deployment
-    )
+    from app.config import is_production
+    _is_prod = is_production()
     _is_pr = bool(os.environ.get('IS_PULL_REQUEST'))
 
     if _is_prod and not _is_pr:
@@ -244,11 +245,10 @@ def create_app(test_config=None):
                                                '.xls', '.xlsx', '.png', '.jpg', '.jpeg',
                                                '.gif', '.webp', '.txt', '.csv', '.zip'}
     app.config['SUPABASE_HOMEWORK_BUCKET'] = os.environ.get('SUPABASE_HOMEWORK_BUCKET', 'homework-materials')
-    app.config['RATELIMIT_STORAGE_URI'] = (
-        os.environ.get('RATELIMIT_STORAGE_URI')
-        or os.environ.get('REDIS_URL')
-        or 'memory://'
-    )
+    # One place decides the rate-limit store (plan B6): REDIS_URL shares the
+    # counts between the server's workers; without it each worker counts alone.
+    from app.config import _resolve_limiter_storage_uri
+    app.config['RATELIMIT_STORAGE_URI'] = _resolve_limiter_storage_uri()
     app.config['UPLOAD_FOLDER'] = os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         "instance", "uploads"
@@ -329,12 +329,8 @@ def create_app(test_config=None):
             'object-src': "'none'",
             'base-uri': "'self'",
         }
-        _is_production = (
-            os.environ.get('FLASK_ENV') == 'production'
-            or bool(os.environ.get('RENDER'))
-            or bool(os.environ.get('IS_PRODUCTION'))
-            or bool(os.environ.get('HETZNER'))
-        )
+        from app.config import is_production
+        _is_production = is_production()
         _nonce_in = ['script-src']
         Talisman(
             app,

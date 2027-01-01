@@ -1,5 +1,5 @@
 """
-SEO Blueprint for TutorTrack AI.
+SEO Blueprint for The Tutor Track.
 Serves search crawler endpoints (/robots.txt and /sitemap.xml) to maximize
 search visibility, eliminate crawl 404s, and protect authenticated routes.
 """
@@ -78,4 +78,36 @@ def sitemap_xml():
     sitemap_content = "\n".join(xml_lines)
     resp = Response(sitemap_content, mimetype="application/xml")
     resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+# ---------------------------------------------------------------------------
+# "Add to Home screen" (plan E8)
+# ---------------------------------------------------------------------------
+
+@bp.route('/sw.js', methods=['GET'])
+def service_worker():
+    """The offline helper, served from the site root so it covers every page.
+
+    It used to live at /static/sw.js, which only covers /static/ pages, so
+    it never ran on the app's pages and the offline page was never shown.
+    """
+    from flask import current_app, send_from_directory
+
+    resp = send_from_directory(
+        current_app.static_folder, 'sw.js',
+        mimetype='application/javascript', max_age=0,
+    )
+    resp.headers['Cache-Control'] = 'no-cache'
+    resp.headers['Service-Worker-Allowed'] = '/'
+    return resp
+
+
+@bp.route('/offline', methods=['GET'])
+def offline_page():
+    """What the home-screen app shows when there is no internet."""
+    from flask import render_template
+
+    resp = Response(render_template('offline.html'), mimetype='text/html')
+    resp.headers['X-Robots-Tag'] = 'noindex'
     return resp

@@ -76,6 +76,20 @@ def ist_text(when, fmt: str = "%d %b %Y, %I:%M %p") -> str:
     return (when + datetime.timedelta(hours=5, minutes=30)).strftime(fmt)
 
 
+def material_icons_url() -> str:
+    """Google Fonts link for only the icons the app uses (plan F1).
+
+    The full icon font was about 4 MB on every page; this one is about 120 KB.
+    The list lives in app/material_icons.py (scripts/update_icon_list.py).
+    """
+    from app.material_icons import ICON_NAMES
+
+    return (
+        "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:"
+        "wght,FILL@100..700,0..1&icon_names=" + ",".join(ICON_NAMES) + "&display=block"
+    )
+
+
 def inject_globals() -> dict:
     from flask import current_app
     from app.helpers import pop_analytics_events
@@ -102,9 +116,10 @@ def inject_globals() -> dict:
         # Dates in India, ready for <input type="date">.
         "today_iso": today.isoformat(),
         "tomorrow_iso": (today + datetime.timedelta(days=1)).isoformat(),
-        "default_upi": os.environ.get(
-            "DEFAULT_UPI_ID", "tutortrack.billing@okhdfcbank"
-        ),
+        # Only a UPI ID the owner set on the server; never a made-up one
+        # (plan A3). Empty means "contact support to pay".
+        "default_upi": (os.environ.get("DEFAULT_UPI_ID") or "").strip(),
+        "material_icons_url": material_icons_url(),
         "whatsapp_chat_link": whatsapp_chat_link,
         "ist_text": ist_text,
         "pop_analytics_events": pop_analytics_events,
@@ -264,6 +279,7 @@ def inject_pricing() -> dict:
     from app.plan_limits import (
         PLAN_CONFIG,
         ADDON_CONFIG,
+        ai_credit_pack,
         get_public_individual_plans,
         get_public_institution_plans,
         get_pricing_tiers_for_refund,
@@ -271,6 +287,7 @@ def inject_pricing() -> dict:
     return {
         "PLANS": PLAN_CONFIG,
         "ADDONS": ADDON_CONFIG,
+        "ai_credit_pack": ai_credit_pack,
         "INDIVIDUAL_PLANS": get_public_individual_plans(),
         "INSTITUTION_PLANS": get_public_institution_plans(),
         "REFUND_PLANS": get_pricing_tiers_for_refund(),

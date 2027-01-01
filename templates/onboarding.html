@@ -1,11 +1,11 @@
 {% extends "base_auth.html" %}
 
-{% block title %}Your profile — TutorTrack{% endblock %}
+{% block title %}Your profile — The Tutor Track{% endblock %}
 
 {% block content %}
 <div class="tt-app min-h-screen bg-slate-50 px-4 pt-28 pb-10 flex justify-center">
   <div class="w-full max-w-md">
-    <h1>Welcome to TutorTrack</h1>
+    <h1>Welcome to The Tutor Track</h1>
     <p class="mt-1 text-base! text-zinc-700">Only your name is needed. You can fill in the rest later.</p>
 
     <form action="{{ url_for('auth.onboarding') }}" method="POST" enctype="multipart/form-data" class="tt-card mt-5 space-y-5">

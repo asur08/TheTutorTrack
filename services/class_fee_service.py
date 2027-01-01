@@ -336,11 +336,12 @@ def raise_classroom_fee_request(
         return result
 
     if reminders:
-        from app.services.background import run_in_background, runs_inline
+        from app.services.background import run_each_in_background, runs_inline
         if not send_in_background or runs_inline():
             result["notified_count"] = _send_fee_reminders(reminders)
         elif whatsapp_service.can_send:
-            run_in_background(_send_fee_reminders, reminders)
+            # B4: one saved job per parent, so a failed one is retried alone.
+            run_each_in_background(_send_fee_reminders, reminders)
             result["queued_count"] = len(reminders)
             result["notified_count"] = None
 
@@ -351,14 +352,25 @@ def raise_classroom_fee_request(
     return result
 
 
-def _send_fee_reminders(reminders) -> int:
-    """Send WhatsApp fee payment links. Takes plain dicts, not ORM objects."""
+def _send_fee_reminders(reminders, strict: bool = False) -> int:
+    """Send WhatsApp fee payment links. Takes plain dicts, not ORM objects.
+
+    ``strict`` (saved background jobs, one reminder each): raise when a
+    message fails so the job is retried, and do nothing while WhatsApp is
+    not set up on the server.
+    """
+    if strict and not whatsapp_service.is_configured():
+        return 0
     sent = 0
     for r in reminders:
         try:
             if whatsapp_service.send_fee_payment_reminder(**r):
                 sent += 1
+            elif strict:
+                raise RuntimeError("WhatsApp did not accept the fee reminder")
         except Exception as exc:  # noqa: BLE001
+            if strict:
+                raise
             logger.warning("Fee reminder WhatsApp failed for %s: %s", r.get("student_name"), exc)
     return sent
 
