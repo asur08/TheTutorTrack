@@ -3,25 +3,51 @@ SEO Blueprint for The Tutor Track.
 Serves search crawler endpoints (/robots.txt and /sitemap.xml) to maximize
 search visibility, eliminate crawl 404s, and protect authenticated routes.
 """
-from datetime import datetime, timezone
-from flask import Blueprint, Response
+from flask import Blueprint, Response, redirect, request
 
 bp = Blueprint('seo', __name__)
 
 BASE_URL = "https://thetutortrack.com"
 
-# Public indexable routes with crawl frequency and relative SEO priority
+# Public indexable routes with crawl frequency and relative SEO priority.
+# Login and signup stay crawlable but are left out: they are forms, not pages
+# people search for. No <lastmod>: a date that always reads "today" teaches
+# Google to ignore it, so we only add one when it can be a real change date.
 PUBLIC_PAGES = [
     {"loc": "/", "changefreq": "weekly", "priority": "1.0"},
     {"loc": "/pricing", "changefreq": "weekly", "priority": "0.9"},
     {"loc": "/contact", "changefreq": "monthly", "priority": "0.8"},
     {"loc": "/support", "changefreq": "monthly", "priority": "0.7"},
-    {"loc": "/login", "changefreq": "monthly", "priority": "0.7"},
-    {"loc": "/signup", "changefreq": "monthly", "priority": "0.7"},
     {"loc": "/privacy", "changefreq": "yearly", "priority": "0.5"},
     {"loc": "/terms", "changefreq": "yearly", "priority": "0.5"},
     {"loc": "/refund", "changefreq": "yearly", "priority": "0.5"},
 ]
+
+# www.thetutortrack.com serves the same pages as thetutortrack.com. Send
+# visitors and crawlers of the public pages to the one main address, so Google
+# counts one site, not two. Only plain page loads (GET/HEAD) of the public
+# pages by signed-out visitors move: sign-in, webhooks, the app and anyone
+# already signed in on www keep working there as before.
+CANONICAL_HOST = BASE_URL.split("://", 1)[1]
+WWW_HOST = "www." + CANONICAL_HOST
+_WWW_REDIRECT_PATHS = {page["loc"] for page in PUBLIC_PAGES} | {
+    "/robots.txt", "/sitemap.xml",
+}
+
+
+@bp.before_app_request
+def redirect_www_public_pages():
+    if request.method not in ("GET", "HEAD"):
+        return None
+    host = (request.host or "").split(":")[0].lower()
+    if host != WWW_HOST or request.path not in _WWW_REDIRECT_PATHS:
+        return None
+    from flask_login import current_user
+    if getattr(current_user, "is_authenticated", False):
+        return None
+    query = request.query_string.decode("utf-8", "replace")
+    target = f"{BASE_URL}{request.path}" + (f"?{query}" if query else "")
+    return redirect(target, code=301)
 
 
 @bp.route('/robots.txt', methods=['GET'])
@@ -57,8 +83,6 @@ def robots_txt():
 @bp.route('/sitemap.xml', methods=['GET'])
 def sitemap_xml():
     """Generate dynamic XML sitemap conforming to sitemaps.org protocol."""
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    
     xml_lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -68,7 +92,6 @@ def sitemap_xml():
         url = f"{BASE_URL}{page['loc']}"
         xml_lines.append("  <url>")
         xml_lines.append(f"    <loc>{url}</loc>")
-        xml_lines.append(f"    <lastmod>{today}</lastmod>")
         xml_lines.append(f"    <changefreq>{page['changefreq']}</changefreq>")
         xml_lines.append(f"    <priority>{page['priority']}</priority>")
         xml_lines.append("  </url>")

@@ -32,17 +32,19 @@ def test_sitemap_xml(client):
         "https://thetutortrack.com/pricing",
         "https://thetutortrack.com/contact",
         "https://thetutortrack.com/support",
-        "https://thetutortrack.com/login",
-        "https://thetutortrack.com/signup",
         "https://thetutortrack.com/privacy",
         "https://thetutortrack.com/terms",
         "https://thetutortrack.com/refund",
     ]
     for url in expected_pages:
         assert f"<loc>{url}</loc>" in content
-        assert "<lastmod>" in content
-        assert "<changefreq>" in content
-        assert "<priority>" in content
+    assert "<changefreq>" in content
+    assert "<priority>" in content
+    # Forms, not pages people search for.
+    assert "<loc>https://thetutortrack.com/login</loc>" not in content
+    assert "<loc>https://thetutortrack.com/signup</loc>" not in content
+    # A date that always reads "today" teaches Google to ignore it.
+    assert "<lastmod>" not in content
 
 
 def test_public_pages_canonical_and_meta(client):
@@ -119,3 +121,92 @@ def test_json_ld_schemas(client):
     assert resp_contact.status_code == 200
     contact_html = resp_contact.data.decode('utf-8')
     assert '"@type": "BreadcrumbList"' in contact_html
+
+
+def test_landing_title_and_single_description(client):
+    """The home page names what tutors search for and has one description."""
+    html = client.get('/').data.decode('utf-8')
+    title = re.search(r'<title>(.*?)</title>', html, flags=re.S).group(1)
+    assert 'Tuition Management App' in title
+    assert len(title) <= 65
+    assert html.count('<meta name="description"') == 1
+    h1 = re.search(r'<h1\b[^>]*>(.*?)</h1>', html, flags=re.S).group(1)
+    assert 'Tuition management app' in h1
+
+
+def test_landing_faq_schema_matches_visible_questions(client):
+    """Every question in the FAQPage JSON-LD is also shown on the page."""
+    import json
+
+    html = client.get('/').data.decode('utf-8')
+    blocks = re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', html, flags=re.S)
+    graph = json.loads(blocks[0])['@graph']
+    faq = next(item for item in graph if item['@type'] == 'FAQPage')
+    visible = re.sub(r'<script\b.*?</script>', '', html, flags=re.S)
+    assert faq['mainEntity'], 'FAQPage has no questions'
+    for q in faq['mainEntity']:
+        assert f"<summary>{q['name']}</summary>" in visible
+
+
+def test_landing_schema_uses_main_address(client):
+    html = client.get('/').data.decode('utf-8')
+    assert 'www.thetutortrack.com' not in html
+
+
+def test_share_image_is_a_real_wide_picture(client):
+    """Shared links show a 1200x630 picture, not the square logo."""
+    import struct
+
+    html = client.get('/').data.decode('utf-8')
+    assert 'property="og:image" content="https://thetutortrack.com/static/images/og-share.png"' in html
+    resp = client.get('/static/images/og-share.png')
+    assert resp.status_code == 200
+    data = resp.data
+    assert data[:8] == b'\x89PNG\r\n\x1a\n'
+    width, height = struct.unpack('>II', data[16:24])
+    assert (width, height) == (1200, 630)
+
+
+def test_www_public_pages_redirect_to_main_address(client):
+    resp = client.get('/pricing?ref=abc', base_url='https://www.thetutortrack.com')
+    assert resp.status_code == 301
+    assert resp.headers['Location'] == 'https://thetutortrack.com/pricing?ref=abc'
+    resp = client.get('/', base_url='https://www.thetutortrack.com')
+    assert resp.status_code == 301
+    assert resp.headers['Location'] == 'https://thetutortrack.com/'
+
+
+def test_www_keeps_sign_in_and_posts(client):
+    """Sign-in, the app and form posts are not moved off www."""
+    resp = client.get('/login', base_url='https://www.thetutortrack.com')
+    assert resp.status_code != 301
+    resp = client.post('/pricing', base_url='https://www.thetutortrack.com')
+    assert resp.status_code != 301
+    resp = client.get('/pricing')
+    assert resp.status_code == 200
+
+
+def test_landing_icon_subset_covers_every_icon(client):
+    """The landing page loads the small icon file; it must hold every icon used."""
+    import os
+
+    html = client.get('/').data.decode('utf-8')
+    assert 'js/vendor/lucide-landing.min.js' in html
+    assert 'js/vendor/lucide.min.js' not in html
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, 'static/js/vendor/lucide-landing.min.js'), encoding='utf-8') as fh:
+        subset = fh.read()
+    used = set(re.findall(r'data-lucide="([^"]+)"', html))
+    with open(os.path.join(root, 'static/js/landing.js'), encoding='utf-8') as fh:
+        used |= set(re.findall(r'data-lucide="([^"]+)"', fh.read()))
+    assert used, 'expected icons on the landing page'
+    for name in used:
+        pascal = ''.join(part.capitalize() for part in name.split('-'))
+        assert f'"{pascal}":' in subset, f'icon {name} missing from lucide-landing.min.js'
+
+
+def test_public_pages_use_self_hosted_fonts(client):
+    for route in ('/', '/pricing', '/contact', '/privacy'):
+        html = client.get(route).data.decode('utf-8')
+        assert 'fonts.googleapis.com/css2' not in html, route
+        assert 'fonts/public-site.css' in html, route
