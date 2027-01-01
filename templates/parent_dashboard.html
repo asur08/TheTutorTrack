@@ -95,7 +95,7 @@
         <p class="mt-1 text-sm text-zinc-900">Quest Pass active until {{ q.ends.strftime('%d %b %Y') }}.</p>
         {% else %}
           {% if q.requested %}<p class="mt-1 text-sm font-semibold text-zinc-900">{{ child.name }} asked for the Quest Pass.</p>{% endif %}
-          <p class="mt-1 text-sm text-zinc-600">Practice quests, boss battles and hero gear for a year, ₹{{ q.price }}.</p>
+          <p class="mt-1 text-sm text-zinc-600">Practice quests, boss battles and hero gear for a year, ₹{{ q.price }}. Full money back within 7 days.</p>
           {% if q.can_buy %}
           <div class="mt-2 flex flex-wrap gap-3">
             <form method="post" action="{{ url_for('quest.parent_buy', student_id=child.id) }}">

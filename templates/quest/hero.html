@@ -14,7 +14,7 @@
       {% else %}
       <div class="rounded-xl bg-zinc-50 p-3 text-sm">
         <p class="font-semibold text-zinc-900">Unlock gear, practice quests and boss battles with the Quest Pass.</p>
-        <p class="text-zinc-600">One year for ₹{{ price }}. Stars and your trail stay free.</p>
+        <p class="text-zinc-600">One year for ₹{{ price }}. Stars and your trail stay free.{% if can_buy %} Full money back within 7 days.{% endif %}</p>
         {% if can_buy %}
         <a class="mt-2 inline-flex min-h-11 items-center font-semibold text-cta-aa hover:underline" href="{{ url_for('payment.checkout', payment_type='quest_pass', item_id=student.id) }}">Get it for ₹{{ price }}</a>
         {% elif not adult %}

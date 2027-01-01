@@ -253,9 +253,16 @@ def test_equip_and_look(client, db):
 
 
 # ── Parent ───────────────────────────────────────────────────────────────
-def test_parent_sees_card_and_sales_stay_off(client, db, monkeypatch):
-    _, parent, student_user, _, child, _ = _setup(db)
+def test_sales_are_on_unless_paused(monkeypatch):
     monkeypatch.delenv("QUEST_PASS_SALES_ENABLED", raising=False)
+    assert qp.sales_enabled()
+    monkeypatch.setenv("QUEST_PASS_SALES_ENABLED", "false")
+    assert not qp.sales_enabled()
+
+
+def test_parent_sees_card_and_paused_sales(client, db, monkeypatch):
+    _, parent, student_user, _, child, _ = _setup(db)
+    monkeypatch.setenv("QUEST_PASS_SALES_ENABLED", "false")
     _login(client, parent)
     page = client.get("/parent/dashboard").get_data(as_text=True)
     assert "Quest Map hero" in page and "Opens soon" in page
@@ -265,8 +272,9 @@ def test_parent_sees_card_and_sales_stay_off(client, db, monkeypatch):
 
 def test_parent_buy_goes_to_checkout_when_open(client, db, monkeypatch):
     _, parent, _, _, child, _ = _setup(db)
-    monkeypatch.setenv("QUEST_PASS_SALES_ENABLED", "true")
+    monkeypatch.delenv("QUEST_PASS_SALES_ENABLED", raising=False)
     _login(client, parent)
+    assert "Full money back within 7 days" in client.get("/parent/dashboard").get_data(as_text=True)
     resp = client.post(f"/parent/quest-pass/{child.id}")
     assert resp.status_code == 302 and f"/checkout/quest_pass/{child.id}" in resp.headers["Location"]
 
@@ -286,7 +294,7 @@ def test_server_price_and_fulfilment(db, app, monkeypatch):
     with app.test_request_context():
         from flask_login import login_user
         login_user(parent)
-        monkeypatch.delenv("QUEST_PASS_SALES_ENABLED", raising=False)
+        monkeypatch.setenv("QUEST_PASS_SALES_ENABLED", "false")
         try:
             _price_order({"notes": {"payment_type": "quest_pass", "item_id": child.id}})
             raise AssertionError("sales should be closed")
@@ -341,3 +349,23 @@ def test_reminders_once_each(db):
     qp.run_reminders()
     db.session.commit()
     assert ent.reminded_14 and qp.run_reminders() == []
+
+
+def test_refund_is_seven_days_only(db):
+    *_, child, topic = _setup(db)
+    ent = qp.grant(child, order_id="o1")
+    db.session.commit()
+    for _ in range(5):  # playing quests doesn't take the money-back away
+        qp.record_attempt(child, kind="practice", score=5, total=5, topic=topic)
+    assert qp.refund_allowed(ent)
+    ent.created_at = datetime.datetime.now() - datetime.timedelta(days=8)
+    assert not qp.refund_allowed(ent)
+
+
+def test_checkout_page_shows_seven_day_rule(client, db, monkeypatch):
+    from app.services.payment_service import payment_service
+    _, parent, _, _, child, _ = _setup(db)
+    monkeypatch.setattr(payment_service, "create_order", lambda amount, receipt=None, notes=None: {"id": "order_demo", "amount": amount})
+    _login(client, parent)
+    page = client.get(f"/payment/checkout/quest_pass/{child.id}").get_data(as_text=True)
+    assert "Quest Pass, one year" in page and "within 7 days" in page and "599" in page
