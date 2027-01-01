@@ -75,6 +75,7 @@ def generate_monthly_report_pdf(
     db,
     ai_narrative: Optional[str] = None,
     teacher_comment: Optional[str] = None,
+    quest_summary: Optional[str] = None,
 ) -> bytes:
     """Render the monthly report HTML and convert to PDF bytes.
 
@@ -88,6 +89,7 @@ def generate_monthly_report_pdf(
         db: SQLAlchemy db instance.
         ai_narrative: AI-generated performance summary (optional).
         teacher_comment: Teacher's personal remark (optional).
+        quest_summary: One line on the child's Quest Map stars (optional).
 
     Returns:
         PDF file content as bytes.
@@ -117,6 +119,7 @@ def generate_monthly_report_pdf(
         "badges": badges,
         "ai_narrative": ai_narrative,
         "teacher_comment": teacher_comment,
+        "quest_summary": quest_summary,
         "teacher_name": teacher.display_name or teacher.username,
         "teacher_phone": getattr(teacher, "phone", None) or "",
         "generated_date": today.strftime("%d %B %Y"),

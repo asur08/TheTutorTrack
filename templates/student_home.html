@@ -183,8 +183,11 @@
               <span class="material-symbols-outlined text-primary text-[20px]">map</span>
               Learning Quest
             </h2>
-            <div id="quest-progress-text" class="text-[10px] font-bold text-primary bg-primary/5 px-2 py-1 rounded-full uppercase tracking-widest">
-              0/0 Completed
+            <div class="flex items-center gap-2">
+              <div id="quest-streak" class="hidden text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-1 rounded-full uppercase tracking-widest"></div>
+              <div id="quest-progress-text" class="text-[10px] font-bold text-primary bg-primary/5 px-2 py-1 rounded-full uppercase tracking-widest">
+                0/0 Completed
+              </div>
             </div>
           </div>
           
@@ -458,29 +461,46 @@ function __esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g
       }
     }
 
+    function __stars(n) {
+        n = Math.max(0, Math.min(3, n || 0));
+        return `<span class="text-amber-500" role="img" aria-label="${n} of 3 stars" title="${n} of 3 stars">${'★'.repeat(n)}<span class="text-zinc-300">${'★'.repeat(3 - n)}</span></span>`;
+    }
+
     async function initQuestMap() {
         const trail = document.getElementById('quest-trail');
         const progressText = document.getElementById('quest-progress-text');
+        const streakChip = document.getElementById('quest-streak');
         try {
             const res = await fetch('/api/student/quest_data');
             const data = await res.json();
+            const q = data.quest || {};
+            if (streakChip && q.streak_days > 1) {
+                streakChip.textContent = `${q.streak_days} classes in a row`;
+                streakChip.classList.remove('hidden');
+            }
             if (data.courses && data.courses.length > 0) {
-                const topics = data.courses[0].topics || []; 
+                const topics = data.courses[0].topics || [];
                 progressText.innerText = `${topics.filter(t => t.status === 'completed').length}/${topics.length} Completed`;
                 let html = '';
+                let lastUnit = null;
                 topics.forEach((topic, idx) => {
                     const isComp = topic.status === 'completed';
                     const isUnl = topic.status === 'unlocked' || isComp;
+                    if (topic.unit && topic.unit !== lastUnit) {
+                        html += `<p class="text-[10px] font-black text-zinc-500 uppercase tracking-widest pl-9">${__esc(topic.unit)}</p>`;
+                    }
+                    lastUnit = topic.unit || lastUnit;
                     html += `
                     <div class="flex items-center gap-4 group">
                         <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black border-2 transition-all duration-500 z-10
                             ${isComp ? 'bg-primary border-primary text-white' : isUnl ? 'bg-white border-primary text-primary' : 'bg-zinc-100 border-zinc-200 text-zinc-400'}">
                             ${isComp ? '✓' : idx + 1}
                         </div>
-                        <div class="flex-1">
+                        <div class="flex-1 min-w-0">
                             <h3 class="text-xs font-bold ${isUnl ? 'text-zinc-800' : 'text-zinc-400'}">${__esc(topic.name)}</h3>
-                            <p class="text-[9px] font-black text-zinc-400 uppercase tracking-widest mt-0.5">${isComp ? 'Completed' : isUnl ? 'Ready' : 'Locked'}</p>
+                            <p class="text-[9px] font-black text-zinc-400 uppercase tracking-widest mt-0.5">${isComp ? 'Taught' : isUnl ? 'Up next' : 'Later'}</p>
                         </div>
+                        <div class="shrink-0 text-sm">${__stars(topic.stars)}</div>
                     </div>
                     `;
                 });

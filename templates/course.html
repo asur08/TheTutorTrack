@@ -35,9 +35,26 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="w-full min-h-12 px-2 py-2 flex items-center gap-3 text-left text-base rounded-xl hover:bg-washi" aria-label="{{ 'Mark as not taught' if done else 'Mark as taught' }}: {{ topic.name }}">
         <span class="material-symbols-outlined {{ 'text-forest' if done else 'text-zinc-500' }}" aria-hidden="true">{{ 'check_box' if done else 'check_box_outline_blank' }}</span>
-        <span class="min-w-0 {{ 'text-zinc-600' if done }}">{{ topic.name }}</span>
+        <span class="min-w-0 {{ 'text-zinc-600' if done }}">{{ topic.name }}{% if topic.unit_name %}<span class="block text-xs text-zinc-500">{{ topic.unit_name }}</span>{% endif %}</span>
       </button>
     </form>
+    {% if not request.args.get('batch_id') %}
+    {% for dir, icon, label in [('up', 'arrow_upward', 'Move up'), ('down', 'arrow_downward', 'Move down')] %}
+    <form action="{{ url_for('teacher.move_topic', topic_id=topic.id) }}" method="POST" class="shrink-0">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="direction" value="{{ dir }}">
+      <button type="submit" title="{{ label }}" aria-label="{{ label }}: {{ topic.name }}" class="w-11 h-11 rounded-xl flex items-center justify-center text-zinc-600 hover:bg-washi"><span class="material-symbols-outlined" aria-hidden="true">{{ icon }}</span></button>
+    </form>
+    {% endfor %}
+    <details class="shrink-0 relative">
+      <summary title="Unit" aria-label="Set the unit for {{ topic.name }}" class="list-none w-11 h-11 rounded-xl flex items-center justify-center text-zinc-600 hover:bg-washi cursor-pointer"><span class="material-symbols-outlined" aria-hidden="true">folder</span></summary>
+      <form action="{{ url_for('teacher.set_topic_unit', topic_id=topic.id) }}" method="POST" class="absolute right-0 z-10 mt-1 w-64 p-3 rounded-xl border border-zinc-200 bg-white shadow flex items-end gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="flex-1 min-w-0"><label class="tt-label" for="unit-{{ topic.id }}">Unit</label><input id="unit-{{ topic.id }}" type="text" name="unit_name" maxlength="120" value="{{ topic.unit_name or '' }}" placeholder="e.g. Unit 2: Algebra" class="tt-field"></div>
+        <button type="submit" class="tt-btn tt-btn-plain">Save</button>
+      </form>
+    </details>
+    {% endif %}
     {% if ai_ready and not request.args.get('batch_id') %}
     <button type="button" id="quiz-btn-{{ topic.id }}" title="Make a practice quiz" aria-label="Make a practice quiz for {{ topic.name }}" class="shrink-0 w-11 h-11 rounded-xl flex items-center justify-center text-forest hover:bg-washi"><span class="material-symbols-outlined" aria-hidden="true">quiz</span></button>
     {% endif %}
@@ -413,6 +430,7 @@
     <form action="{{ url_for('teacher.add_topic', course_id=course.id) }}{% if request.args.get('batch_id') and batch %}?batch_id={{ batch.id }}{% endif %}#syllabus" method="POST" class="mt-4 flex items-end gap-2">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="flex-1 min-w-0"><label class="tt-label" for="new-topic">Add a chapter</label><input id="new-topic" type="text" name="topic_name" required class="tt-field"></div>
+      {% if not request.args.get('batch_id') %}<div class="w-40 shrink-0"><label class="tt-label" for="new-topic-unit">Unit (optional)</label><input id="new-topic-unit" type="text" name="unit_name" maxlength="120" class="tt-field"></div>{% endif %}
       <button type="submit" class="tt-btn tt-btn-plain">Add</button>
     </form>
     {% endif %}

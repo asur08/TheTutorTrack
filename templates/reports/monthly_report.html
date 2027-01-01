@@ -390,6 +390,11 @@
     </div>
   </div>
 
+  {% if quest_summary %}
+  <div class="section-heading">Quest Map</div>
+  <p style="margin:0 0 16px">{{ quest_summary }}</p>
+  {% endif %}
+
   <!-- Test scores table -->
   {% if tests %}
   <div class="section-heading">Test Performance</div>

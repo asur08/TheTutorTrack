@@ -22,6 +22,10 @@ class Topic(db.Model):
     course_id = db.Column(
         db.Integer, db.ForeignKey("course_classes.id", ondelete="CASCADE"), nullable=False
     )
+    # Where the chapter sits on the Quest Map path, and the unit (region) it
+    # belongs to. The teacher sets both; ties fall back to the order added.
+    order_index = db.Column(db.Integer, default=0, server_default="0", nullable=False)
+    unit_name = db.Column(db.String(120), nullable=True)
 
 
 class SyllabusTopic(db.Model):

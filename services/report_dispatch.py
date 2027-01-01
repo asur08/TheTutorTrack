@@ -108,6 +108,14 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
         ).count()
         attendance_rate = f"{round(att_present / att_total * 100)}%" if att_total else "not recorded"
 
+        # Quest Map: this child's own stars, in one plain line
+        quest_summary = None
+        try:
+            from services.quest_service import quest_summary_line, student_chapters
+            quest_summary = quest_summary_line(student_chapters(student))
+        except Exception as e:
+            logger.warning("Quest summary failed for %s: %s", student.id, e)
+
         # Badges earned
         earned_badges = StudentBadge.query.filter(
             StudentBadge.student_profile_id == student.id
@@ -120,6 +128,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
             f"Write a brief 2-3 sentence AI narrative performance report for "
             f"{student.name}. Attendance rate: {attendance_rate}. "
             f"Average quiz score: {avg_quiz}.{remark_str} "
+            f"Quest Map: {quest_summary or 'not set up'}. "
             f"Suggest exactly one focus area."
         )
 
@@ -146,6 +155,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
                 db=db,
                 ai_narrative=ai_narrative,
                 teacher_comment=teacher_remark,
+                quest_summary=quest_summary,
             )
         except Exception as e:
             logger.error(
