@@ -4,6 +4,7 @@ import logging
 from typing import Optional, Tuple
 
 from app.extensions import db
+from app.free_period import LAUNCH_FREE_UNTIL
 from app.helpers import safe_commit, same_phone
 from app.models.referral import TeacherReferral
 from app.models.user import User
@@ -20,7 +21,7 @@ MAX_REFERRER_FREE_MONTHS = 6
 FOUNDING_COUPON_CODE = "WELCOME2027"
 FOUNDING_COUPON_ALIASES = {FOUNDING_COUPON_CODE, "FOUNDING10", "FOUNDER10", "BETA2027"}
 FOUNDING_COUPON_CAP = 10
-FOUNDING_TRIAL_END_DATE = datetime.datetime(2027, 3, 31, 23, 59, 59)
+FOUNDING_TRIAL_END_DATE = LAUNCH_FREE_UNTIL
 
 
 class ReferralService:
@@ -63,13 +64,14 @@ class ReferralService:
         if claimed >= FOUNDING_COUPON_CAP:
             return (
                 False,
-                f"The Founding Educator Cohort is now full (capped at {FOUNDING_COUPON_CAP} teachers). You have access to our standard 30-day Pro trial.",
+                f"The Founding Educator Cohort is now full (capped at {FOUNDING_COUPON_CAP} teachers). You still get the same free time as every new teacher.",
             )
 
         user.plan_type = "pro"
         user.is_trial = True
-        user.trial_started_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
-        user.trial_ends_at = FOUNDING_TRIAL_END_DATE
+        user.trial_started_at = user.trial_started_at or datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+        # The code never shortens the free time the teacher already has.
+        user.trial_ends_at = max(user.trial_ends_at or FOUNDING_TRIAL_END_DATE, FOUNDING_TRIAL_END_DATE)
         user.ai_credits = max(getattr(user, "ai_credits", 0) or 0, 150)
         user.referred_by = FOUNDING_COUPON_CODE
 

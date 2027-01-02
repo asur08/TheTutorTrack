@@ -134,6 +134,7 @@ def test_new_rows_take_the_institute_of_their_class(client, centre, db):
 
 # --- Joining an institute needs a yes ----------------------------------------
 
+@pytest.mark.usefixtures("institutes_on")
 def test_opening_an_invitation_does_not_join(client, centre, db):
     teacher = _user(db, "new@example.com")
     inv = InstituteService.invite_teacher(centre.inst.id, teacher.username, "instructor", centre.owner.id)
@@ -153,6 +154,7 @@ def test_an_invitation_for_someone_else_shows_nothing(client, centre, db):
     assert b"Angle" not in client.get(f"/institute/join/{inv.token}").data
 
 
+@pytest.mark.usefixtures("institutes_on")
 def test_a_login_link_with_a_code_does_not_send_a_request(client, centre, db):
     _user(db, "new@example.com")
     resp = client.post(f"/login?join_code={centre.inst.join_code}",
@@ -172,6 +174,7 @@ def _google(client, app, email, sub="g-1", **claims):
         return client.get("/auth/google/callback")
 
 
+@pytest.mark.usefixtures("institutes_on")
 def test_a_google_link_with_a_code_does_not_send_a_request(client, app, centre, db):
     _user(db, "new@gmail.com")
     with client.session_transaction() as sess:

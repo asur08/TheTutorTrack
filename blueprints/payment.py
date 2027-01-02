@@ -146,17 +146,21 @@ def _price_order(data):
         raise OrderRejected("Please sign in to continue.", 401)
 
     if payment_type in ("plan_upgrade", "subscription_upgrade"):
-        from app.plan_limits import PLAN_CONFIG
+        from app.plan_limits import PLAN_CONFIG, plan_on_sale
         plan_type = str(client_notes.get("plan_type") or "").lower()
         cycle = "annual" if client_notes.get("billing_cycle") == "annual" else "monthly"
         cfg = PLAN_CONFIG.get(plan_type)
         if not cfg:
             raise OrderRejected("Unknown plan")
+        if not plan_on_sale(plan_type):
+            raise OrderRejected("This plan is not on sale right now")
         price_inr = cfg.get("annual_price_inr" if cycle == "annual" else "price_inr") or 0
         if price_inr <= 0:
             raise OrderRejected("This plan is free")
         if getattr(user, "role", "") != "teacher":
             raise OrderRejected("Only teachers can buy plans", 403)
+        if user.is_trial_eligible:
+            raise OrderRejected("You can use this plan free for now, so there is nothing to pay")
         amount = int(round(float(price_inr) * 100))
         notes = {
             "payment_type": "plan_upgrade",
@@ -713,8 +717,9 @@ def create_subscription():
         "institute": current_app.config.get('RAZORPAY_PLAN_INSTITUTE') or os.environ.get('RAZORPAY_PLAN_INSTITUTE', 'plan_placeholder_institute')
     }
 
+    from app.plan_limits import plan_on_sale
     plan_id = plan_mapping.get(plan_type)
-    if not plan_id:
+    if not plan_id or not plan_on_sale(plan_type):
         return jsonify({"error": "Invalid plan type"}), 400
 
     notes = {
@@ -722,11 +727,10 @@ def create_subscription():
         "email": current_user.email,
         "plan_type": plan_type
     }
-    from app.plan_limits import PLAN_CONFIG
-    plan_cfg = PLAN_CONFIG.get(plan_type, {})
-    trial_days = plan_cfg.get('trial_days', 30) if current_user.is_trial_eligible else 0
+    if current_user.is_trial_eligible:
+        return jsonify({"error": "You can use this plan free for now, so there is nothing to pay"}), 400
 
-    subscription = payment_service.create_subscription(plan_id, notes=notes, trial_days=trial_days)
+    subscription = payment_service.create_subscription(plan_id, notes=notes)
     if not subscription:
         return jsonify({"error": "Failed to create subscription"}), 500
 

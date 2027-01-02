@@ -41,20 +41,20 @@
 
   <div class="prose prose-slate max-w-none space-y-12 text-slate-600 leading-relaxed">
     <section class="space-y-4">
-      <h2 class="text-2xl font-bold text-slate-900">1. Free Tier &amp; 30-Day Free Trial</h2>
+      <h2 class="text-2xl font-bold text-slate-900">1. Free Tier &amp; Free Period</h2>
       <p>
         At The Tutor Track, we want to ensure our platform is the perfect fit for your teaching workflow before you pay anything:
       </p>
       <ul class="list-disc pl-6 space-y-2 text-sm">
         <li><strong>Starter Tier (Free Forever):</strong> Individual tutors with up to {{ PLANS.starter.max_students }} students can use The Tutor Track completely free without time limits or credit card requirements.</li>
-        <li><strong>30-Day Free Trial on Paid Plans:</strong> When upgrading to any paid plan (such as {{ PLANS.pro_lite.display_name }}, {{ PLANS.pro_whatsapp.display_name }}, {{ PLANS.center.display_name }}, or {{ PLANS.institute.display_name }}), you receive a 30-day free trial with full access to all features.</li>
+        <li><strong>Paid Plans, Free at First:</strong> Every paid plan ({{ REFUND_PLANS | map(attribute='display_name') | join(' or ') }}) is free until 31 March 2027 if you join before 1 March 2027, or for one month from the day you join if you join later. Each account gets one free period.</li>
       </ul>
     </section>
 
     <section class="space-y-4">
       <h2 class="text-2xl font-bold text-slate-900">2. Platform Subscription Pricing</h2>
       <p>
-        Platform access for educators and institutions is billed on a transparent flat-rate basis (monthly or annual billing) as detailed on our <a href="/pricing" class="text-primary font-bold hover:underline">Pricing Page</a>:
+        Platform access for teachers is billed on a transparent flat-rate basis (monthly or annual billing) as detailed on our <a href="/pricing" class="text-primary font-bold hover:underline">Pricing Page</a>:
       </p>
       <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 not-prose my-6">
         {% for plan in REFUND_PLANS %}
@@ -64,7 +64,7 @@
             <p class="text-xl font-extrabold text-slate-900 mt-1">{{ plan.price_display }} <span class="text-xs font-normal text-slate-500">{{ plan.period_display }}</span></p>
             <p class="text-xs text-slate-500 mt-2">{{ plan.tagline }}</p>
           </div>
-          <p class="text-[11px] font-semibold text-primary mt-3">{{ plan.trial_badge }}</p>
+          <p class="text-[11px] font-semibold text-primary mt-3">{{ FREE_OFFER.badge }}</p>
         </div>
         {% endfor %}
       </div>

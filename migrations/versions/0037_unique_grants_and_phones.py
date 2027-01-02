@@ -1,15 +1,15 @@
 """One grant per paid order, one referrer per teacher, one account per number.
 
-Revision ID: 0036_unique_grants
-Revises: 0035_google_sub_report_runs
+Revision ID: 0037_unique_grants
+Revises: 0036_free_until_31_march
 Create Date: 2027-01-02
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '0036_unique_grants'
-down_revision = '0035_google_sub_report_runs'
+revision = '0037_unique_grants'
+down_revision = '0036_free_until_31_march'
 branch_labels = None
 depends_on = None
 

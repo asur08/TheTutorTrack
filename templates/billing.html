@@ -13,11 +13,11 @@
         <h2 id="plan-heading">{{ bill.plan_name }}</h2>
         <p class="text-zinc-600">{{ bill.price_display }}/mo, {{ bill.students_billed }} student{{ '' if bill.students_billed == 1 else 's' }}</p>
       </div>
-      {% if trial %}<span class="tt-chip tt-chip-good">Free trial</span>{% endif %}
+      {% if trial %}<span class="tt-chip tt-chip-good">Free</span>{% endif %}
     </div>
     {% if trial %}
-    <p class="mt-3 text-base!"><strong>{{ current_user.trial_days_left }} day{{ '' if current_user.trial_days_left == 1 else 's' }}</strong> of your free trial left. Nothing to pay now.</p>
-    <div class="h-2 mt-2 rounded-full bg-zinc-200 overflow-hidden"><div class="h-full bg-forest js-progress-bar" data-pct="{{ ((30 - current_user.trial_days_left) / 30 * 100) | round | int }}"></div></div>
+    <p class="mt-3 text-base!">Free until <strong>{{ ist_text(current_user.trial_ends_at, '%d %b %Y') }}</strong>. Nothing to pay now.</p>
+    <div class="h-2 mt-2 rounded-full bg-zinc-200 overflow-hidden"><div class="h-full bg-forest js-progress-bar" data-pct="{{ current_user.trial_percent_used }}"></div></div>
     <a href="{{ url_for('auth.app_pricing') }}" class="tt-btn tt-btn-main w-full mt-4">See plans</a>
     {% else %}
     <p class="mt-3 text-zinc-600">To pay for {{ bill.billing_month }}</p>

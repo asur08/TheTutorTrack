@@ -325,6 +325,7 @@ def test_auth_reconcile_blocks_extra_and_privileged_fields(client, app):
     assert resp2.status_code == 403
 
 
+@pytest.mark.usefixtures("institutes_on")
 def test_institute_invite_blocks_admin_role(client, app):
     """POST /institute/invite rejects role=admin or is_superadmin=true."""
     from app.services import InstituteService

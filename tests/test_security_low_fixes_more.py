@@ -137,7 +137,7 @@ def test_pin_accounts_keep_the_age_and_get_their_own_student_id(client, centre, 
     assert account.student_code and account.student_code != "FAMCODE123"
 
 
-def test_onboarding_gives_no_institute_without_its_plan(client, db):
+def test_onboarding_gives_no_institute_without_its_plan(client, db, institutes_on):
     user = _user(db, "t@example.com", plan_type="starter", has_completed_profile_onboarding=False)
     _login(client, user)
     client.post("/teacher/onboarding", data={"display_name": "Asha", "institute_name": "Asha Classes"})

@@ -307,16 +307,18 @@ def test_a_trial_subscription_ends_if_nothing_more_arrives(client, db):
     assert db.session.get(User, user.id).paid_until is not None
 
 
-def test_a_free_trial_is_given_once(client, db):
+def test_a_subscription_adds_no_free_time(client, db):
+    from app.services.payment_service import RazorpayService
     from blueprints import payment
-    user = _user(db, "b@example.com", trial_started_at=datetime.datetime(2026, 1, 1))
+    user = _user(db, "b@example.com", trial_ends_at=datetime.datetime(2026, 1, 1), is_trial=True)
     _login(client, user)
-    service = MagicMock(key_id="k")
-    service.create_subscription.return_value = {"id": "sub_1"}
+    service, razorpay = RazorpayService(), MagicMock()
+    razorpay.subscription.create.return_value = {"id": "sub_1"}
     with patch.object(payment, "payment_service", service), \
-            patch.object(User, "is_trial_eligible", False, create=True):
-        client.post("/payment/api/create-subscription", json={"plan_type": "pro"})
-    assert service.create_subscription.call_args.kwargs["trial_days"] == 0
+            patch.object(RazorpayService, "client", razorpay):
+        resp = client.post("/payment/api/create-subscription", json={"plan_type": "pro"})
+    assert resp.status_code == 200
+    assert "start_at" not in razorpay.subscription.create.call_args.kwargs["data"]
 
 
 def test_the_referral_discount_is_for_monthly_plans(db):

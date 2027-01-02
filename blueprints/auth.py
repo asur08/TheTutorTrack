@@ -145,7 +145,8 @@ def _join_page(user, join_code):
     A code can come from a link somebody else made, so signing in never sends
     a request by itself."""
     join_code = (join_code or '').strip().upper()
-    if not join_code or user.role not in ('teacher', 'admin') or user.primary_institute_id:
+    from app.plan_limits import institutes_enabled
+    if not institutes_enabled() or not join_code or user.role not in ('teacher', 'admin') or user.primary_institute_id:
         return None
     return url_for('institute.join_by_code', code=join_code)
 
@@ -198,7 +199,8 @@ def _login_destination(user, next_url=None, login_type=None):
     if user.role == 'parent':
         return url_for('parent.parent_dashboard')
 
-    if login_type == 'institute' or user.institute_admin_of is not None:
+    from app.plan_limits import institutes_enabled
+    if institutes_enabled() and (login_type == 'institute' or user.institute_admin_of is not None):
         if user.role not in ('teacher', 'admin'):
             flash('Only teachers or administrators can manage an institute.', 'error')
             return url_for('auth.login', tab='institute')
@@ -366,6 +368,28 @@ def app_pricing():
     """Authenticated pricing page with Razorpay checkout."""
     plan_param = request.args.get('plan')
     return render_template('app_pricing.html', requested_plan=plan_param)
+
+
+@bp.route('/app/plan/start-free', methods=['POST'])
+@login_required
+def start_free_plan():
+    """Use a paid plan now, without paying, while the account is free."""
+    from app.plan_limits import PLAN_CONFIG, switch_plan_while_free
+
+    plan = request.form.get('plan', '')
+    if current_user.role != 'teacher':
+        abort(403)
+    if plan not in ('pro_lite', 'pro_whatsapp'):
+        flash('Please choose a plan from the list.', 'error')
+    elif not current_user.is_trial_eligible:
+        flash('Your free time has ended. Pay for the plan to use it.', 'error')
+    else:
+        switch_plan_while_free(current_user, plan)
+        if safe_commit():
+            flash(f"You are on {PLAN_CONFIG[plan]['display_name']} now. There is nothing to pay.", 'success')
+            return redirect(url_for('auth.billing'))
+        flash('The plan did not change. Please try again.', 'error')
+    return redirect(url_for('auth.app_pricing'))
 
 
 @bp.route('/billing/pay')
@@ -650,10 +674,11 @@ def signup():
     expiry = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=10)
 
     # Determine starting plan from URL param (set when coming from pricing page CTA)
+    from app.free_period import free_until
     from app.plan_limits import get_ai_credits_for_plan
     requested_plan = request.args.get('plan', 'starter').lower()
     # SEC-H3: only the individual tutor plans can be trialled from a link;
-    # paid plans end with the 30-day trial unless paid (see plan_limits).
+    # paid plans end with the free period unless paid (see free_period).
     if requested_plan not in _SELF_SERVE_TRIAL_PLANS:
         requested_plan = 'starter'
     initial_plan = requested_plan if role == 'teacher' else 'starter'
@@ -663,7 +688,7 @@ def signup():
     trial_ends_at = None
     if role == 'teacher':
         trial_started_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
-        trial_ends_at = trial_started_at + datetime.timedelta(days=30)
+        trial_ends_at = free_until(trial_started_at)
 
     new_user = User(
         username=username, password_hash=hashed_password, role=role,
@@ -829,6 +854,9 @@ def verify(user_id):
 def api_institute_lookup():
     """Lookup an active institute by join_code for institutional login branding."""
     from app.models import Institute
+    from app.plan_limits import institutes_enabled
+    if not institutes_enabled():
+        return jsonify({'success': False, 'error': 'Institute not found or inactive'}), 404
     code = request.args.get('code', '').strip().upper()
     if not code:
         return jsonify({'success': False, 'error': 'Code is required'}), 400
@@ -1195,6 +1223,7 @@ def auth_google_callback():
                 from app import _generate_student_code
                 student_code = _generate_student_code()
 
+            from app.free_period import free_until
             from app.plan_limits import get_ai_credits_for_plan
             requested_plan = request.args.get('plan', 'starter').lower()
             if requested_plan not in _SELF_SERVE_TRIAL_PLANS:
@@ -1206,7 +1235,7 @@ def auth_google_callback():
             trial_ends_at = None
             if role == 'teacher':
                 trial_started_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
-                trial_ends_at = trial_started_at + datetime.timedelta(days=30)
+                trial_ends_at = free_until(trial_started_at)
 
             user = User(
                 username=email,
@@ -1620,7 +1649,9 @@ def onboarding():
         is_institute_account = str(payload.get('is_institute', '')).lower() == 'true' or request.args.get('type') == 'institute'
         # Someone already in an institute stays there; the name is just a label.
         # A new institute needs the plan that the institute page asks for.
-        if (is_institute_account or institute_name) and current_user.plan_type in ('center', 'institute') and not (
+        from app.plan_limits import institutes_enabled
+        may_create = institutes_enabled() and current_user.plan_type in ('center', 'institute')
+        if may_create and (is_institute_account or institute_name) and not (
             current_user.institute_admin_of or current_user.primary_institute_id
         ):
             try:

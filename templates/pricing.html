@@ -2,7 +2,7 @@
 
 {% block title %}Pricing — The Tutor Track{% endblock %}
 
-{% block meta_description %}Transparent, predictable pricing for tutors and coaching institutes in India. Start free with 0% commission on fee collection and automated WhatsApp updates.{% endblock %}
+{% block meta_description %}Transparent, predictable pricing for tuition teachers in India. Start free with 0% commission on fee collection and automated WhatsApp updates.{% endblock %}
 
 {% block extra_head %}
 <script type="application/ld+json" nonce="{{ csp_nonce() }}">
@@ -31,10 +31,10 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "How does the 30-day trial work?",
+          "name": {{ FREE_OFFER.question|tojson }},
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sign up for any paid plan and use everything in it for 30 days, with up to 100 WhatsApp messages during the trial. No card is needed to start. After 30 days you pay to go on, or stay on the free Starter plan."
+            "text": {{ FREE_OFFER.answer|tojson }}
           }
         },
         {
@@ -90,7 +90,7 @@
           "name": "How do I get support?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Email support@thetutortrack.com. Center plans get priority 24hr responses. Enterprise gets a dedicated account manager."
+            "text": "Email support@thetutortrack.com. Pro WhatsApp gets replies within 24 hours."
           }
         }
       ]
@@ -141,8 +141,8 @@
           Simple plans that <span class="text-primary">grow with you.</span>
         </h1>
         <p class="text-xl text-slate-600 mb-6 max-w-2xl leading-relaxed font-medium">
-          Stop paying per student. Choose a predictable flat-fee plan that fits your size. Every paid plan includes a
-          <strong class="text-slate-900">30-day free trial</strong> with full access to all features.
+          Stop paying per student. Choose a predictable flat-fee plan that fits your size. Every paid plan is
+          <strong class="text-slate-900">{{ FREE_OFFER.short }}</strong>.
         </p>
 
         <!-- Referral discount callout banner -->
@@ -171,11 +171,13 @@
             </button>
           </div>
 
+{% if INSTITUTES_ON %}
           <!-- Customer Type Tab Switcher -->
           <div class="flex items-center gap-2 bg-white p-1.5 rounded-full border border-slate-200 shadow-sm w-fit">
             <button id="tab-individual" class="px-6 py-2.5 rounded-full font-bold text-sm bg-slate-900 text-white shadow-sm transition-all">Individual Tutors</button>
             <button id="tab-institution" class="px-6 py-2.5 rounded-full font-bold text-sm text-slate-500 hover:text-slate-900 transition-all">Institutions</button>
           </div>
+{% endif %}
         </div>
       </div>
     </div>
@@ -186,7 +188,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-12">
 
       <!-- 1. Individual Tutors Grid -->
-      <div id="grid-individual" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+      <div id="grid-individual" class="grid grid-cols-1 md:grid-cols-2 {{ "lg:grid-cols-4" if INSTITUTES_ON else "lg:grid-cols-3" }} gap-6 items-stretch">
         
         <!-- Starter (Free) -->
         <div class="bg-white rounded-3xl border border-slate-200 p-8 flex flex-col h-full hover:border-slate-300 hover:shadow-lg hover:shadow-slate-200/40 transition-all">
@@ -253,6 +255,7 @@
             </li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 50 Students</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">3 Classes / Batches</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">100 WhatsApp Alerts / mo</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">AI Monthly Reports (Email)</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Parent Portal</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Basic Fee Tracking</span></li>
@@ -263,7 +266,7 @@
 
           <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-4">
             <i data-lucide="shield-check" class="w-4 h-4 text-primary"></i>
-            30-day free trial included
+            {{ FREE_OFFER.badge }}
           </div>
 
           {% if current_user.is_authenticated %}
@@ -278,9 +281,9 @@
             </a>
             {% endif %}
           {% else %}
-          <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro_lite') | urlencode }}"
+          <a href="{{ url_for('auth.signup', role='teacher', plan='pro_lite') }}"
              class="w-full bg-forest-light text-forest-dark border border-forest/20 py-4 rounded-xl font-bold hover:bg-forest hover:text-white transition-all text-center block no-underline mt-auto">
-            Start 30-Day Free Trial
+            Start free
           </a>
           {% endif %}
         </div>
@@ -325,7 +328,7 @@
 
             <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-4">
               <i data-lucide="shield-check" class="w-4 h-4 text-forest"></i>
-              30-day free trial included
+              {{ FREE_OFFER.badge }}
             </div>
 
             {% if current_user.is_authenticated %}
@@ -340,14 +343,15 @@
               </a>
               {% endif %}
             {% else %}
-            <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro_whatsapp') | urlencode }}"
+            <a href="{{ url_for('auth.signup', role='teacher', plan='pro_whatsapp') }}"
                class="w-full bg-primary text-white py-4 rounded-xl font-bold hover:bg-primary-dark transition-all shadow-lg shadow-primary/25 text-center block no-underline mt-auto">
-              Start 30-Day Free Trial
+              Start free
             </a>
             {% endif %}
           </div>
         </div>
 
+{% if INSTITUTES_ON %}
         <!-- Coaching Center -->
         <div class="bg-white rounded-3xl border border-slate-200 p-8 flex flex-col h-full hover:border-slate-300 hover:shadow-lg hover:shadow-slate-200/40 transition-all">
           <div class="flex items-center gap-3 mb-6">
@@ -380,7 +384,7 @@
 
           <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-4">
             <i data-lucide="shield-check" class="w-4 h-4 text-primary"></i>
-            30-day free trial + onboarding call
+            {{ FREE_OFFER.badge }} + onboarding call
           </div>
 
           {% if current_user.is_authenticated %}
@@ -397,12 +401,14 @@
           {% else %}
           <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='center') | urlencode }}"
              class="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-200 text-center block no-underline mt-auto">
-            Start 30-Day Free Trial
+            Start free
           </a>
           {% endif %}
         </div>
+{% endif %}
       </div>
 
+{% if INSTITUTES_ON %}
       <!-- 2. TutorTrack Institutions Grid (Hidden by default) -->
       <div id="grid-institution" class="hidden grid-cols-1 md:grid-cols-2 gap-8 items-stretch max-w-4xl mx-auto">
         
@@ -495,6 +501,7 @@
         </div>
 
       </div>
+{% endif %}
     </div>
   </section>
 
@@ -573,14 +580,14 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         {% set faqs = [
-          ('How does the 30-day trial work?', 'Sign up for any paid plan and use everything in it for 30 days, with up to 100 WhatsApp messages during the trial. No card is needed to start. After 30 days you pay to go on, or stay on the free Starter plan.'),
+          (FREE_OFFER.question, FREE_OFFER.answer),
           ('What happens when I hit my student limit?', 'We will notify you gently. You can add a student pack (' ~ ADDONS[1].price_display ~ ADDONS[1].period ~ ' for 50 more) or upgrade tiers seamlessly without losing data.'),
           ('What if I run out of AI credits?', 'Your existing features keep working — only AI generation pauses. Top up 100 credits anytime for ' ~ ADDONS[0].price_display ~ ', or wait for your monthly reset.'),
           ('Is there a contract or lock-in?', 'No. Monthly plans cancel anytime. Annual plans save 2 months. You can get a full refund within 7 days of your first payment. After that, unused months are not refunded: if you cancel, you keep your plan until the period you paid for ends.'),
           ('Do parents or students pay anything?', 'Never. The Parent Portal and Student Portal are completely free for your clients, on every plan, forever.'),
           ('Can I export my data?', 'Pro and above include CSV export. Your data is always yours — we never lock you in.'),
           ('How does annual billing work?', 'Pay for 10 months, get 12. That is 2 months free. Billed as a single payment at the start of each year.'),
-          ('How do I get support?', 'Email support@thetutortrack.com. Center plans get priority 24hr responses. Enterprise gets a dedicated account manager.')
+          ('How do I get support?', 'Email support@thetutortrack.com. Pro WhatsApp gets replies within 24 hours.')
         ] %}
         {% for q, a in faqs %}
         <div class="p-6 bg-white rounded-2xl border border-slate-100 hover:border-primary/20 transition-all">
@@ -601,14 +608,14 @@
       <div class="text-center">
         <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-5 py-2 rounded-full mb-8 border border-white/10">
           <div class="w-2 h-2 bg-accent rounded-full animate-pulse"></div>
-          <span class="text-sm font-bold text-white/80 tracking-wide uppercase">30-Day Free Trial</span>
+          <span class="text-sm font-bold text-white/80 tracking-wide uppercase">{{ FREE_OFFER.badge }}</span>
         </div>
 
         <h2 class="text-4xl md:text-6xl font-extrabold text-white mb-6 tracking-tight leading-[1.05]">
           Ready to automate <br><span class="text-accent">your academy?</span>
         </h2>
         <p class="text-xl text-slate-300 mb-12 max-w-2xl mx-auto leading-relaxed">
-          Start free with 10 students, or try any paid plan free for 30 days. No card needed to start.
+          Every paid plan is {{ FREE_OFFER.short }}. No card needed to start.
         </p>
 
         <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
@@ -628,9 +635,9 @@
             Get Started Free
             <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
           </a>
-          <a href="{{ url_for('auth.login') }}?next={{ url_for('auth.app_pricing', plan='pro') | urlencode }}"
+          <a href="{{ url_for('auth.signup', role='teacher', plan='pro_lite') }}"
              class="inline-flex items-center gap-3 bg-white/10 backdrop-blur text-white px-10 py-5 rounded-2xl font-bold text-lg border border-white/20 hover:bg-white/20 transition-all no-underline">
-            Start Pro Trial
+            Try Pro Lite free
           </a>
           {% endif %}
         </div>

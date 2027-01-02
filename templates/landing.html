@@ -1,6 +1,6 @@
 {% extends "base_public.html" %}
 
-{% from "_partials/landing_faqs.html" import landing_faqs %}
+{% from "_partials/landing_faqs.html" import landing_faqs with context %}
 {% block title %}Tuition Management App for Tutors in India | The Tutor Track{% endblock %}
 {% set _landing_description = "Free tuition management app for tutors in India. Track attendance, marks and fees, and send WhatsApp fee reminders and parent updates." %}
 {% block meta_description %}{{ _landing_description }}{% endblock %}
@@ -43,7 +43,7 @@
         "@type": "Offer",
         "price": "0",
         "priceCurrency": "INR",
-        "description": "Starter plan free forever for up to 10 students. Every paid plan starts with a 30-day free trial."
+        "description": "Starter plan free forever for up to 10 students. Every paid plan is {{ FREE_OFFER.short }}."
       }
     },
     {
@@ -302,7 +302,7 @@
     .week li:hover { transform: rotate(0) translateY(-4px); }
     .pair { grid-template-columns: 1fr 1fr; gap: 56px; }
     .also { grid-template-columns: repeat(3, 1fr); }
-    .roles, .plans { grid-template-columns: repeat(4, 1fr); }
+    .roles, .plans { grid-template-columns: repeat({{ 4 if INSTITUTES_ON else 3 }}, 1fr); }
     .refer-in { grid-template-columns: 1fr auto; gap: 40px; padding: 48px 0; }
     .contact-grid { grid-template-columns: 5fr 6fr; gap: 72px; }
     .form-card { padding: 32px; }
@@ -338,7 +338,7 @@
           <a href="/signup" class="lp-btn lp-btn-primary">Start free <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="2"></i></a>
           <a href="#pricing" class="lp-btn lp-btn-quiet">See pricing</a>
         </div>
-        <p class="lp-small hero-note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 13c2 1.5 3.5 3.2 5 5.5C11.5 12 15 7.5 20 4.5" stroke="#3D6B14" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Free forever for up to 10 students. Every paid plan starts with a 30-day free trial.</p>
+        <p class="lp-small hero-note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 13c2 1.5 3.5 3.2 5 5.5C11.5 12 15 7.5 20 4.5" stroke="#3D6B14" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Free forever for up to 10 students. Every paid plan is {{ FREE_OFFER.short }}.</p>
       </div>
 
       <div class="stage">
@@ -498,8 +498,8 @@
   <section id="roles" class="lp-sec">
     <div class="lp-wrap">
       <div class="lp-head">
-        <h2 class="lp-h2">One shared record, four views</h2>
-        <p class="lp-lead">Tutors fill it in. Parents, students and institute owners each see the part that's theirs, whether you run one evening batch or a multi-tutor centre.</p>
+        <h2 class="lp-h2">One shared record, {{ "four" if INSTITUTES_ON else "three" }} views</h2>
+        <p class="lp-lead">Tutors fill it in. {% if INSTITUTES_ON %}Parents, students and institute owners each see the part that's theirs, whether you run one evening batch or a multi-tutor centre.{% else %}Parents and students each see the part that's theirs.{% endif %}</p>
       </div>
       <div class="roles">
         <article class="role">
@@ -526,6 +526,7 @@
           </div>
           <div class="role-body"><p class="lp-body">Track topic mastery, take practice quizzes and move through your own Quest Map.</p><a href="/signup?role=student" class="lp-link">Create account <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="2"></i></a></div>
         </article>
+{% if INSTITUTES_ON %}
         <article class="role">
           <div class="role-top">
             <img class="role-photo" src="{{ url_for('static', filename='images/feature_cards/Institute.webp') }}" alt="Two people from a tuition centre going over work on a laptop and tablet" width="1200" height="800" loading="lazy" decoding="async" />
@@ -534,6 +535,7 @@
           </div>
           <div class="role-body"><p class="lp-body">Manage several tutors, see fee collection across batches, and control who sees what.</p><a href="/signup?role=teacher&type=institute" class="lp-link">Onboard your centre <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="2"></i></a></div>
         </article>
+{% endif %}
       </div>
     </div>
   </section>
@@ -544,7 +546,7 @@
       <div class="lp-head">
         <h2 class="lp-h2">Start free. Pay when your batches grow.</h2>
         <div style="display:grid;gap:16px;justify-items:start">
-          <p class="lp-lead">Starter is free forever for up to 10 students. Every paid plan starts with a 30-day free trial. Flat monthly prices, no per-student charges, no lock-in.</p>
+          <p class="lp-lead">Starter is free forever for up to 10 students. Every paid plan is {{ FREE_OFFER.short }}. Flat monthly prices, no per-student charges, no lock-in.</p>
           <a href="/pricing" class="lp-link">View all pricing plans <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="2"></i></a>
         </div>
       </div>
@@ -555,12 +557,14 @@
           <p class="plan-name">{{ plan.display_name }}</p>
           <p><span class="plan-price">{{ plan.price_display }}</span> <span class="plan-period">{{ plan.period_display }}</span></p>
           <p class="lp-body">Up to {{ plan.max_students }} students.{% if 'student' not in plan.tagline|lower %} {{ plan.tagline }}{% endif %}</p>
-          <p class="plan-trial">{% if plan.price_inr == 0 %}Free forever{% else %}30-day free trial{% endif %}</p>
-          <a href="/signup?plan={{ plan.id }}" class="lp-btn {% if plan.is_popular %}lp-btn-ink{% else %}lp-btn-quiet{% endif %}">{% if plan.price_inr == 0 %}Start free{% else %}Start free trial{% endif %}</a>
+          <p class="plan-trial">{% if plan.price_inr == 0 %}Free forever{% else %}{{ FREE_OFFER.badge }}{% endif %}</p>
+          <a href="/signup?plan={{ plan.id }}" class="lp-btn {% if plan.is_popular %}lp-btn-ink{% else %}lp-btn-quiet{% endif %}">{% if plan.price_inr == 0 %}Start free{% else %}Start free{% endif %}</a>
         </div>
         {% endfor %}
       </div>
+{% if INSTITUTES_ON %}
       <p class="lp-small" style="margin-top:28px;color:var(--ink-2)">Running an institute with several tutors? <a href="/pricing" class="lp-link" style="font-size:14px">See institute plans</a></p>
+{% endif %}
     </div>
   </section>
 
@@ -595,7 +599,7 @@
     <div class="lp-wrap contact-grid">
       <div>
         <h2 class="lp-h2">Talk to the people who build it</h2>
-        <p class="lp-lead" style="margin-top:16px">The Tutor Track is built in Kochi for Indian tuition teachers and coaching centres. Questions about Quest Maps, WhatsApp updates or onboarding your institute? Write to us directly.</p>
+        <p class="lp-lead" style="margin-top:16px">The Tutor Track is built in Kochi for Indian tuition teachers and coaching centres. Questions about Quest Maps, WhatsApp updates or {{ "onboarding your institute" if INSTITUTES_ON else "getting started" }}? Write to us directly.</p>
         <dl class="facts">
           <div><dt>Email</dt><dd><a href="mailto:support@thetutortrack.com" class="lp-link" style="font-size:16px">support@thetutortrack.com</a></dd></div>
           <div><dt>Location</dt><dd>Kochi, Kerala</dd></div>

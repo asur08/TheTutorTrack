@@ -1,5 +1,6 @@
 """Automated tests for trial re-eligibility policy and institute creation access control."""
 
+import pytest
 import datetime
 from werkzeug.security import generate_password_hash
 from app.models.user import User
@@ -28,7 +29,7 @@ def test_user_trial_eligibility_property(db):
     )
     assert expired_user.is_trial_eligible is False
 
-    # 3. User currently on an active trial -> Ineligible to take another trial on another tier
+    # 3. Still in the free period -> may use any plan free until that same date
     active_trial_user = User(
         username="active_trial_teacher@test.com",
         role="teacher",
@@ -37,7 +38,7 @@ def test_user_trial_eligibility_property(db):
         trial_ends_at=now + datetime.timedelta(days=20),
         plan_type="pro_lite",
     )
-    assert active_trial_user.is_trial_eligible is False
+    assert active_trial_user.is_trial_eligible is True
 
     # 4. Brand new user who has never consumed or started a trial -> Eligible
     fresh_user = User(
@@ -51,8 +52,8 @@ def test_user_trial_eligibility_property(db):
     assert fresh_user.is_trial_eligible is True
 
 
-def test_app_pricing_hides_trial_and_shows_subscribe_for_existing_users(client, db):
-    """Verify /app/pricing shows 'Subscribe to [Plan]' and no trial buttons for users who already had a trial."""
+def test_app_pricing_shows_subscribe_once_the_free_time_is_over(client, db):
+    """Verify /app/pricing shows 'Subscribe to [Plan]' and no free buttons once the free time is over."""
     user = User.query.filter_by(username="trial_test_user@test.com").first()
     now = datetime.datetime.utcnow()
     if not user:
@@ -65,8 +66,8 @@ def test_app_pricing_hides_trial_and_shows_subscribe_for_existing_users(client, 
             has_completed_profile_onboarding=True,
             plan_type="pro_lite",
             is_trial=True,
-            trial_started_at=now - datetime.timedelta(days=10),
-            trial_ends_at=now + datetime.timedelta(days=20),
+            trial_started_at=now - datetime.timedelta(days=40),
+            trial_ends_at=now - datetime.timedelta(days=10),
         )
         db.session.add(user)
         db.session.commit()
@@ -79,14 +80,15 @@ def test_app_pricing_hides_trial_and_shows_subscribe_for_existing_users(client, 
     html = resp.get_data(as_text=True)
 
     # Must NOT offer to start a 30-day free trial
-    assert "Start 30-Day Free Trial" not in html
+    assert "Start 30-Day Free Trial" not in html and "Use Pro WhatsApp free" not in html
 
     # Must show direct subscription / upgrade buttons
     assert "Subscribe to Pro WhatsApp" in html
-    assert "Subscribe to Coaching Center" in html
+    assert "Subscribe to Coaching Center" not in html  # institutes are hidden
     assert "Current Plan" in html
 
 
+@pytest.mark.usefixtures("institutes_on")
 def test_teacher_sidebar_removes_create_institute(client, db):
     """Verify that the teacher sidebar does NOT display 'Create Institute', but keeps 'Join Institute'."""
     user = User.query.filter_by(username="sidebar_teacher@test.com").first()
@@ -119,6 +121,7 @@ def test_teacher_sidebar_removes_create_institute(client, db):
     assert "Join Institute" in html
 
 
+@pytest.mark.usefixtures("institutes_on")
 def test_institute_create_route_guarded_against_individual_teachers(client, db):
     """Verify individual teachers are redirected to /app/pricing?plan=center when visiting /institute/create."""
     teacher = User.query.filter_by(username="solo_teacher@test.com").first()
@@ -145,6 +148,7 @@ def test_institute_create_route_guarded_against_individual_teachers(client, db):
     assert "/app/pricing?plan=center" in resp.headers["Location"]
 
 
+@pytest.mark.usefixtures("institutes_on")
 def test_institute_create_accessible_by_coaching_center_plan(client, db):
     """Verify that a user with 'center' plan can access /institute/create."""
     center_user = User.query.filter_by(username="center_owner@test.com").first()
