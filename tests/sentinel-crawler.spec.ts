@@ -101,9 +101,9 @@ test.describe('Sentinel: Public Links, Forms & Interactive Controls', () => {
     await monthlyBtn.click();
     await expect(page.locator('.period-display').first()).toContainText('/mo');
 
-    await page.locator('#tab-institution').click();
-    await expect(page.locator('#grid-institution')).toBeVisible();
-    await page.locator('#tab-individual').click();
+    // Institute plans are hidden while INSTITUTES_ENABLED is off.
+    await expect(page.locator('#tab-institution')).toHaveCount(0);
+    await expect(page.locator('#grid-institution')).toHaveCount(0);
     await expect(page.locator('#grid-individual')).toBeVisible();
   });
 
