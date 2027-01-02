@@ -318,7 +318,13 @@ def save_fee_settings():
     return back
 
 
+def _reminded_fee():
+    return f"fee-reminder:{(request.view_args or {}).get('ledger_id') or (request.view_args or {}).get('fee_id')}"
+
+
 @bp.route('/fee/remind/<int:ledger_id>', methods=['POST'])
+@limiter.limit("60 per hour")
+@limiter.shared_limit("3 per day", scope="fee-reminder", key_func=_reminded_fee)
 @login_required
 def remind_fee(ledger_id):
     fee, error = _teacher_fee_or_error(ledger_id)
@@ -434,6 +440,8 @@ def mark_paid():
 
 
 @bp.route('/api/ledger/remind/<int:fee_id>', methods=['POST'])
+@limiter.limit("60 per hour")
+@limiter.shared_limit("3 per day", scope="fee-reminder", key_func=_reminded_fee)
 @login_required
 def api_remind_fee(fee_id):
     """Remind one family by email and WhatsApp. Says what was really sent."""

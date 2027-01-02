@@ -188,7 +188,7 @@ def test_onboarding_modal_fields_update(client, app):
 
 def test_email_change_needs_confirmation_link(client, app):
     """SEC-C3: the new email applies only through the emailed link."""
-    from blueprints.pages import _email_serializer, _EMAIL_CHANGE_SALT
+    from blueprints.pages import _email_change_mark, _email_serializer, _EMAIL_CHANGE_SALT
     with app.app_context():
         user = application.User(username='confirm_me@example.com',
                                 password_hash=generate_password_hash('Password123!'),
@@ -196,7 +196,8 @@ def test_email_change_needs_confirmation_link(client, app):
         application.db.session.add(user)
         application.db.session.commit()
         uid = user.id
-        token = _email_serializer().dumps({'uid': uid, 'email': 'new_home@example.com'}, salt=_EMAIL_CHANGE_SALT)
+        token = _email_serializer().dumps(
+            {'uid': uid, 'email': 'new_home@example.com', 'mark': _email_change_mark(user)}, salt=_EMAIL_CHANGE_SALT)
     with client.session_transaction() as sess:
         sess['_user_id'] = str(uid)
     r = client.get(f'/settings/confirm-email/{token}')

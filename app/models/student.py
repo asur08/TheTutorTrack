@@ -134,14 +134,18 @@ class StudentProfile(db.Model):
         """Children whose saved parent phone is this user's own number.
 
         Only for a number the user has *proved* is theirs (phone_verified), and
-        only when all ten digits are the same. Typing somebody else's number
+        only when the whole number is the same. Typing somebody else's number
         into your profile must never open their child's records.
         """
         digits = re.sub(r"\D", "", user.phone_number or "")
         if not user.phone_verified or len(digits) < 10:
             return cls.query.filter(db.false())
-        # F7: the stored last 10 digits are indexed, so this is one quick lookup.
-        return cls.query.filter(cls.parent_phone_last10 == digits[-10:])
+        # F7: the stored last 10 digits are indexed, so this is one quick
+        # lookup. The country code has to be the same too.
+        from app.helpers import same_phone
+        ids = [c.id for c in cls.query.filter(cls.parent_phone_last10 == digits[-10:])
+               if same_phone(c.parent_phone, user.phone_number)]
+        return cls.query.filter(cls.id.in_(ids))
 
     # ── Scores ──────────────────────────────────────────────────────────
     # Pages that show many students call ``StudentProfile.preload_scores``

@@ -45,28 +45,48 @@ def enforce_student_role():
     if current_user.is_authenticated and current_user.role != 'student':
         abort(403)
 
-    if current_user.is_authenticated and current_user.role == 'student':
-        needs_age_gate = not getattr(current_user, 'has_completed_profile_onboarding', True)
-        needs_minor_consent = (
-            getattr(current_user, 'age', None) is not None
-            and current_user.age < 18
-            and not getattr(current_user, 'consent_granted', False)
-        )
-        if needs_age_gate or needs_minor_consent:
-            if request.path.startswith('/api/') or request.is_json:
-                return jsonify({'error': 'Age verification and parental consent required.'}), 403
-            return redirect(url_for('auth.student_onboarding'))
+    if current_user.is_authenticated and consent_needed(current_user):
+        return ask_for_consent()
+
+
+def consent_needed(user) -> bool:
+    """A student whose age or parental consent we do not have yet."""
+    if user.role != 'student':
+        return False
+    minor = user.age is not None and user.age < 18
+    return not user.has_completed_profile_onboarding or (minor and not user.consent_granted)
+
+
+def ask_for_consent():
+    if request.path.startswith('/api/') or request.is_json:
+        return jsonify({'error': 'Age verification and parental consent required.'}), 403
+    return redirect(url_for('auth.student_onboarding'))
+
+
+@bp.before_app_request
+def consent_before_class_pages():
+    """The pages outside this blueprint that show class material."""
+    if request.blueprint in ('teacher', 'teacher_content', 'teacher_api', 'api', 'quest', 'parent', 'uploads') \
+            and current_user.is_authenticated and consent_needed(current_user):
+        return ask_for_consent()
+
 
 @bp.route('/claim-student', methods=['GET', 'POST'])
 @limiter.limit("5 per minute; 20 per hour")
 def claim_student():
     if request.method == 'POST':
-        fac = request.form.get('family_access_code')
-        pin = request.form.get('student_pin')
+        from blueprints.auth import _recent_failures, _record_failure
+        fac = (request.form.get('family_access_code') or '').strip().upper()
+        pin = request.form.get('student_pin') or ''
         c_pin = request.form.get('confirm_pin')
 
         if pin != c_pin:
             flash('PINs do not match.', 'error')
+            return render_template('claim_student.html')
+
+        # The same count as on the login page.
+        if _recent_failures('student_pin_failed', fac[:50], 60) >= 5:
+            flash('Too many wrong tries. Please wait one hour, or ask your teacher for help.', 'error')
             return render_template('claim_student.html')
 
         profile = StudentProfile.query.filter_by(family_access_code=fac).first()
@@ -81,6 +101,7 @@ def claim_student():
             is_match = check_password_hash(profile.student_pin, pin)
             current_app.logger.debug("Profile PIN check evaluated for profile ID %s", profile.id)
             if not is_match:
+                _record_failure('student_pin_failed', fac[:50])
                 flash('Incorrect Student PIN.', 'error')
                 return render_template('claim_student.html')
         else:
@@ -874,7 +895,6 @@ def api_portal_parent(access_token):
 @bp.route('/api/compliance/purge-student', methods=['POST'])
 @login_required
 def purge_student_compliance():
-    from app import StudentProfile, Score, Attendance, HomeworkStatus, StudentBadge, ParentInteraction
 
     data = request.get_json() or {}
     student_id = data.get('student_id')
@@ -905,21 +925,13 @@ def purge_student_compliance():
         return jsonify({"success": False, "message": "Unauthorized compliance request."}), 403
 
     try:
-        # Cascade Delete: permanently purge all related active DB arrays
-        Score.query.filter_by(student_id=student.id).delete()
-        Attendance.query.filter_by(student_id=student.id).delete()
-        HomeworkStatus.query.filter_by(student_id=student.id).delete()
-        StudentBadge.query.filter_by(student_profile_id=student.id).delete()
-        ParentInteraction.query.filter_by(student_id=student.id).delete()
-
         if is_parent:
             # Fees are the teacher's accounts. They stay, without the child.
             FeeLedger.query.filter_by(student_profile_id=student.id).update(
                 {'student_profile_id': None}, synchronize_session=False)
-            db.session.expire(student)
 
-        # Delete the profile itself
-        db.session.delete(student)
+        from services.enrollment_service import _delete_profiles
+        _delete_profiles([student.id])
         if not safe_commit():
             return jsonify({"success": False, "message": "Failed to execute compliance purge. Please try again."}), 500
 
@@ -961,13 +973,20 @@ def exit_class():
             FeeLedger.student_id == current_user.id,
         ).update({'student_profile_id': sp.id}, synchronize_session=False)
 
-    if sp.student_user_id == current_user.id:
-        sp.student_user_id = None
-    if sp.parent_id == current_user.id:  # older self-registered students
+    # Every student login goes, also the one that the PIN page made.
+    if sp.student_user_id and sp.student_user_id != current_user.id:
+        User.query.filter_by(id=sp.student_user_id, linked_batch_id=sp.batch_id).update(
+            {'linked_batch_id': None, 'linked_teacher_id': None, 'linked_at': None}, synchronize_session=False)
+    sp.student_user_id = None
+    # Older self-registered students were saved in the parent's place. A
+    # second student login there must go too; a real parent stays.
+    in_parents_place = db.session.get(User, sp.parent_id) if sp.parent_id else None
+    if in_parents_place and in_parents_place.role == 'student':
         sp.parent_id = None
     # "pending" is the state before a student has a login: the code and PIN
     # stop working until the family code is used again.
     sp.account_status = 'pending'
+    sp.student_pin = None  # a new PIN is set when the code is used again
     sp.renew_family_access()  # links and codes seen so far stop working
 
     remaining = [p for p in own_profiles(current_user) if p.id != sp.id]

@@ -30,12 +30,8 @@ def last_ten_digits(phone) -> str:
 def children_of(user) -> list[StudentProfile]:
     """Every child this account may see as a parent."""
     children = StudentProfile.query.filter(StudentProfile.parent_id == user.id).all()
-    phone = last_ten_digits(user.phone_number) if user.phone_verified else ""
-    if phone:
-        seen = {c.id for c in children}
-        # The database narrows it down, the exact check below decides.
-        maybe = StudentProfile.query.filter(StudentProfile.parent_phone.like(f"%{phone[-4:]}")).all()
-        children += [c for c in maybe if c.id not in seen and last_ten_digits(c.parent_phone) == phone]
+    seen = {c.id for c in children}
+    children += [c for c in StudentProfile.query_for_verified_phone(user) if c.id not in seen]
     return sorted(children, key=lambda c: c.id)
 
 
@@ -46,8 +42,8 @@ def child_of(user, student_id):
         return None
     if child.parent_id == user.id:
         return child
-    phone = last_ten_digits(user.phone_number) if user.phone_verified else ""
-    return child if phone and last_ten_digits(child.parent_phone) == phone else None
+    from app.helpers import same_phone
+    return child if user.phone_verified and same_phone(user.phone_number, child.parent_phone) else None
 
 
 def own_profiles(user) -> list[StudentProfile]:

@@ -8,6 +8,7 @@ import datetime
 import hashlib
 import hmac
 import os
+import re
 import urllib.parse
 import urllib.request
 
@@ -15,6 +16,7 @@ from app import db, User, CourseClass, Batch, Student, StudentProfile, ClassSess
 from app.models.student import WhatsAppOnboardingState
 from app.models.misc import ParentInteraction
 from app.models.course import ClassSchedule
+from app.extensions import limiter
 from app.helpers import safe_commit
 from app.services import DataScopingService
 from app.services.whatsapp_service import (
@@ -90,6 +92,7 @@ def send_whatsapp_document_message(
 
 
 @bp.route('/api/whatsapp/send_access_link', methods=['POST'])
+@limiter.limit("60 per hour")
 @login_required
 def send_student_access_link():
     """Triggered by teacher from class roster to send WhatsApp access link to parent."""
@@ -185,16 +188,14 @@ def send_student_access_link():
     portal_url = f"{base_url}/portal/p/{access_token}" if access_token else f"{base_url}/login"
 
     # 1. Dispatch Gupshup/Meta WhatsApp template
-    invite_sent = whatsapp_service.send_parent_class_invite(
+    from services.whatsapp_quota_service import send_counted
+    invite_sent = send_counted(current_user, lambda: whatsapp_service.send_parent_class_invite(
         to_number=clean_dest,
         parent_name="Parent",
         teacher_name=teacher_name,
         student_name=student_name,
         invite_code_or_link=portal_url,
-    )
-    if invite_sent:
-        from services.whatsapp_quota_service import record_whatsapp_dispatch
-        record_whatsapp_dispatch(current_user)
+    ))
 
     # 2. Build pre-filled wa.me text with Family Access Code
     family_code_line = f"🔑 *Family Access Code:* *{family_code}*\n\n" if family_code else ""
@@ -256,12 +257,22 @@ def _start_onboarding(phone_number: str, batch_id: int) -> bool:
 
 
 
+def _invite_is_current(state) -> bool:
+    """A sign-up chat works for a week, and only while the teacher who started
+    it is active and still runs the class."""
+    week_ago = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) - datetime.timedelta(days=7)
+    if not state.updated_at or state.updated_at.replace(tzinfo=None) < week_ago:
+        return False
+    return bool(state.teacher and state.teacher.is_active_account
+                and DataScopingService.can_manage(state.teacher, Batch, state.batch_id))
+
+
 def _has_child_elsewhere(phone_number) -> bool:
     """True if this parent has a child in a class of another teacher."""
-    from services.family_access import last_ten_digits
-    ten = last_ten_digits(phone_number)
-    children = StudentProfile.query.filter(StudentProfile.parent_phone.like(f'%{ten[-4:]}')).all() if ten else []
-    return any(last_ten_digits(c.parent_phone) == ten
+    from app.helpers import same_phone
+    digits = re.sub(r'\D', '', phone_number or '')[-10:]
+    children = StudentProfile.query.filter(StudentProfile.parent_phone_last10 == digits).all()
+    return any(same_phone(c.parent_phone, phone_number)
                and not DataScopingService.can_manage(current_user, StudentProfile, c.id) for c in children)
 
 
@@ -286,7 +297,7 @@ def invite_parent():
     if batch_id and not _own_batch(batch_id):
         return jsonify({'success': False, 'message': 'You cannot use this batch.'}), 403
 
-    from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
+    from services.whatsapp_quota_service import get_user_whatsapp_status, send_counted
     wa_status = get_user_whatsapp_status(current_user)
     if not wa_status["can_send"]:
         return jsonify({
@@ -346,21 +357,19 @@ def invite_parent():
         elif batch:
             class_name = batch.name
 
-    sent = whatsapp_service.send_parent_class_invite(
+    msg = (
+        f"Hi there! 👋\n\n"
+        f"{teacher_name} is using The Tutor Track this year and wants to invite your child to their class.\n\n"
+        f"To get started, please reply with your child's full name."
+    )
+    sent = send_counted(current_user, lambda: whatsapp_service.send_parent_class_invite(
         to_number=phone_number,
         parent_name="Parent",
         teacher_name=teacher_name,
         student_name="your child",
         invite_code_or_link=f"{base_url}/login",
         class_name=class_name,
-    )
-    if not sent:
-        msg = (
-            f"Hi there! 👋\n\n"
-            f"{teacher_name} is using The Tutor Track this year and wants to invite your child to their class.\n\n"
-            f"To get started, please reply with your child's full name."
-        )
-        sent = _send_whatsapp_message(phone_number, msg)
+    ) or _send_whatsapp_message(phone_number, msg))
     if not sent:
         return jsonify({
             'success': False,
@@ -371,7 +380,6 @@ def invite_parent():
                 "Please send me your child's full name so I can add them.",
             ),
         }), 503
-    record_whatsapp_dispatch(current_user)
     return jsonify({'success': True, 'message': 'Invite sent via WhatsApp!'})
 
 
@@ -432,7 +440,7 @@ def bulk_invite_parents():
     # Remove duplicates preserving order
     phone_numbers = list(dict.fromkeys(phone_numbers))
 
-    from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
+    from services.whatsapp_quota_service import get_user_whatsapp_status, send_counted
     wa_status = get_user_whatsapp_status(current_user)
     if not wa_status["can_send"]:
         return jsonify({
@@ -487,17 +495,13 @@ def bulk_invite_parents():
         if not wa_status["can_send"]:
             break
 
-        success = whatsapp_service.send_parent_class_invite(
+        if send_counted(current_user, lambda: whatsapp_service.send_parent_class_invite(
             to_number=phone_number,
             parent_name="Parent",
             teacher_name=teacher_name,
             student_name="your child",
             invite_code_or_link=f"{base_url}/login",
-        )
-        if not success:
-            success = _send_whatsapp_message(phone_number, msg)
-        if success:
-            record_whatsapp_dispatch(current_user)
+        ) or _send_whatsapp_message(phone_number, msg)):
             sent_count += 1
 
     if not sent_count:
@@ -678,6 +682,9 @@ def _handle_inbound_message(
         WhatsAppOnboardingState.phone_number.in_(phone_candidates)
     ).order_by(WhatsAppOnboardingState.id.desc()).first()
 
+    if state and state.step != 'COMPLETED' and not _invite_is_current(state):
+        state = None  # an old invitation: answer as if there was none
+
     # If in active onboarding state machine, process onboarding steps
     if state and state.step == 'AWAITING_STUDENT_NAME':
         if len(incoming_msg) < 2:
@@ -699,6 +706,11 @@ def _handle_inbound_message(
         email = incoming_msg.lower()
         if '@' not in email or '.' not in email:
             _reply_whatsapp(from_number, "Hmm, that doesn't look like an email address. Could you try typing it one more time?")
+            return
+
+        from app.plan_limits import can_add_student
+        if not can_add_student(state.teacher)[0]:
+            _reply_whatsapp(from_number, "This class is full at the moment. Please ask your teacher for help.")
             return
 
         # 1. Create the student profile with phone and frictionless token. Anyone
@@ -746,10 +758,11 @@ def _handle_inbound_message(
     if not linked_students:
         # Check if caller is a registered user (e.g. dual-persona Teacher A) with linked children
         user_match = User.query.filter(
-            (User.phone_number.in_(phone_candidates)) |
+            # A number only typed into a profile proves nothing.
+            ((User.phone_number.in_(phone_candidates)) & (User.phone_verified.is_(True))) |
             (User.username.in_(phone_candidates))
         ).first()
-        if user_match:
+        if user_match and user_match.is_active_account:
             linked_students = StudentProfile.query.filter(
                 (StudentProfile.parent_id == user_match.id) |
                 (StudentProfile.parent_phone.in_(phone_candidates))

@@ -602,7 +602,9 @@
     out.classList.remove('hidden');
     out.textContent = 'Reading the marks. This takes a few seconds.';
     try {
-      var response = await fetch('/ai_insight/' + btn.dataset.studentId);
+      var response = await fetch('/ai_insight/' + btn.dataset.studentId, {
+        method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+      });
       var data = await response.json();
       out.textContent = response.ok ? data.insight : (data.error || 'No suggestion right now.');
     } catch (err) {

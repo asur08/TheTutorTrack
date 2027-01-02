@@ -40,6 +40,6 @@ class TeacherReferral(db.Model):
 
     __table_args__ = (
         db.Index("idx_teacher_referrals_referrer", "referrer_id"),
-        db.Index("idx_teacher_referrals_referee", "referee_id"),
+        db.Index("idx_teacher_referrals_referee", "referee_id", unique=True),
         db.UniqueConstraint("referrer_id", "referee_id", name="uq_referrer_referee"),
     )

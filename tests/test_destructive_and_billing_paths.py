@@ -202,7 +202,8 @@ def test_verify_subscription_activates_plan_and_records_period(client, db):
     class _Sub:
         @staticmethod
         def fetch(_id):
-            return {"status": "active", "current_end": end, "notes": {"plan_type": "pro_lite"}}
+            return {"id": "sub_1", "status": "active", "current_end": end,
+                    "notes": {"plan_type": "pro_lite", "user_id": str(t.id)}}
 
     from unittest.mock import PropertyMock
     from blueprints.payment import payment_service

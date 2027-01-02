@@ -47,20 +47,12 @@ def _resolve_parent_user_id(parent_phone: Optional[str]) -> Optional[int]:
 
     SEC-C2: this used to be a "contains" match on phone OR email, so a teacher
     could type a few digits and link a student to any account (then log in as
-    it with the student's Family Access Code). Now: full 10-digit number,
-    exact match on the last 10 digits, verified phones only, never email.
+    it with the student's Family Access Code). Now: the full number with its
+    country code, verified phones only, never email.
     """
-    if not parent_phone:
-        return None
-    import re
-    clean = re.sub(r"[^0-9]", "", parent_phone)
-    if len(clean) < 10:
-        return None
-    ten_digit = clean[-10:]
-    candidates = User.query.filter(User.phone_last10 == ten_digit).all()  # F7
-    for user in candidates:
-        digits = re.sub(r"[^0-9]", "", user.phone_number or "")
-        if digits[-10:] == ten_digit and getattr(user, "phone_verified", False):
+    from app.helpers import phone_holders
+    for user in phone_holders(parent_phone):
+        if user.phone_verified:
             return user.id
     return None
 
@@ -319,6 +311,9 @@ def enroll_student_to_course(
 # Bulk CSV enrollment
 # ---------------------------------------------------------------------------
 
+MAX_CSV_ROWS = 1000
+
+
 def bulk_enroll_from_csv(
     teacher: User,
     batch: Batch,
@@ -353,7 +348,11 @@ def bulk_enroll_from_csv(
     h0 = str(header[0]).lower().strip()
     if not ("name" in h0 or "roll" in h0 or "student" in h0):
         rows.append(header)  # first row is data, not a header
-    rows.extend(r for r in csv_reader if r)
+    for row in csv_reader:
+        if row:
+            rows.append(row)
+        if len(rows) > MAX_CSV_ROWS:
+            raise ValueError(f"Please upload at most {MAX_CSV_ROWS} students at a time.")
 
     if not rows:
         raise ValueError("No student records found in the CSV.")
@@ -456,6 +455,10 @@ def link_student_by_code(
             f"'{display}' is already linked to another batch. "
             "They must unlink from their current batch first.",
         )
+
+    allowed, reason = can_add_student(teacher)
+    if not allowed:
+        return False, reason
 
     try:
         student_user.linked_teacher_id = teacher.id
@@ -617,6 +620,9 @@ def _delete_profiles(profile_ids: list[int]) -> None:
     from app.models import (
         Attendance, FeeLedger, ParentInteraction, QuizAttempt, Score, StudentBadge,
     )
+    from app.models.quest import (
+        AvatarProfile, Entitlement, PassRequest, PracticeAttempt, StudentItem, TeacherPick, XpLedger,
+    )
     from app.models.student import WhatsAppParentChatState
     if not profile_ids:
         return
@@ -639,6 +645,8 @@ def _delete_profiles(profile_ids: list[int]) -> None:
         (StudentBadge, StudentBadge.student_profile_id),
         (ParentInteraction, ParentInteraction.student_id),
         (FeeLedger, FeeLedger.student_profile_id),
+        *((model, model.student_profile_id) for model in (
+            AvatarProfile, Entitlement, PassRequest, PracticeAttempt, StudentItem, TeacherPick, XpLedger)),
     ):
         _delete(model, column.in_(profile_ids))
     WhatsAppParentChatState.query.filter(
@@ -653,6 +661,8 @@ def _delete_profiles(profile_ids: list[int]) -> None:
     _delete(StudentProfile, StudentProfile.id.in_(profile_ids))
     _end_enrollments({(course_id, user_id) for course_id, user_id in accounts if course_id})
     _delete_old_rows(keys)
+    from app.services.file_service import delete_student_reports
+    delete_student_reports(profile_ids)
 
 
 def _end_enrollments(accounts: set) -> None:

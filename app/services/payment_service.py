@@ -62,17 +62,15 @@ class RazorpayService:
             return None
 
         import time
-        # Billing starts after trial_days
-        start_at = int(time.time()) + (trial_days * 24 * 60 * 60)
-
         data = {
             "plan_id": plan_id,
             "total_count": 12,  # 1 year for now, or could be unlimited
             "quantity": 1,
             "customer_notify": 1,
-            "start_at": start_at,
             "notes": notes or {}
         }
+        if trial_days:  # billing starts after the trial, otherwise at once
+            data["start_at"] = int(time.time()) + (trial_days * 24 * 60 * 60)
 
         try:
             subscription = self.client.subscription.create(data=data)
@@ -81,6 +79,17 @@ class RazorpayService:
             logger.error("Razorpay Subscription Error: %s", e)
             return None
 
+
+    def cancel_subscription(self, subscription_id: str) -> bool:
+        """Stop a subscription now, so nothing more is charged."""
+        if not self.client:
+            return False
+        try:
+            self.client.subscription.cancel(subscription_id, {"cancel_at_cycle_end": 0})
+            return True
+        except Exception as e:  # noqa: BLE001
+            logger.error("Could not cancel subscription %s: %s", subscription_id, e)
+            return False
 
     def create_order(self, amount: int, currency: str = "INR", receipt: str | None = None, notes: dict | None = None):
         """

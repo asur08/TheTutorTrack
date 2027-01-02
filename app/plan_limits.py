@@ -413,6 +413,19 @@ def _count_institute_students(institute_id):
     return StudentProfile.query.filter_by(institute_id=institute_id).count()
 
 
+def _lock_owner(u) -> None:
+    """Hold the owner's row until the commit, so two requests at the same moment
+    can't both take the last place. An UPDATE that changes nothing locks on
+    SQLite too, where SELECT ... FOR UPDATE does nothing."""
+    from app.extensions import db
+    from app.models import Institute, User
+    if getattr(u, 'primary_institute_id', None):
+        db.session.query(Institute).filter_by(id=u.primary_institute_id).update(
+            {'id': Institute.id}, synchronize_session=False)
+    elif getattr(u, 'id', None):
+        db.session.query(User).filter_by(id=u.id).update({'id': User.id}, synchronize_session=False)
+
+
 def can_create_course(user=None) -> tuple[bool, str]:
     """
     Returns (allowed: bool, reason: str).
@@ -424,6 +437,7 @@ def can_create_course(user=None) -> tuple[bool, str]:
     if limit is None:
         return True, ''
 
+    _lock_owner(u)
     if getattr(u, 'primary_institute_id', None):
         current_count = _count_institute_courses(u.primary_institute_id)
     else:
@@ -449,6 +463,7 @@ def can_add_student(user=None) -> tuple[bool, str]:
     if limit is None:
         return True, ''
 
+    _lock_owner(u)
     if getattr(u, 'primary_institute_id', None):
         current_count = _count_institute_students(u.primary_institute_id)
     else:

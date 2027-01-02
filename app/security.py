@@ -383,11 +383,10 @@ def safe_assign(
 # Audit logging & Flask route decorator
 # ---------------------------------------------------------------------------
 
-def _client_ip() -> str:
-    ip_addr = request.headers.get("X-Forwarded-For", request.remote_addr or "127.0.0.1")
-    if ip_addr and "," in ip_addr:
-        ip_addr = ip_addr.split(",")[0].strip()
-    return (ip_addr or "127.0.0.1")[:45]
+def client_ip() -> str:
+    """The visitor's address as our own web server saw it, never a header the
+    visitor can type."""
+    return (request.remote_addr or "127.0.0.1")[:45]
 
 
 def log_mass_assignment_attempt(
@@ -396,12 +395,13 @@ def log_mass_assignment_attempt(
     user_id: int | None = None,
 ) -> None:
     """Record a blocked privilege-escalation / mass-assignment attempt in AuditLog."""
-    fields_list = sorted(set(blocked_fields))
+    # The names come from the request: keep what we store short.
+    fields_list = [str(name)[:60] for name in sorted(set(blocked_fields))[:20]]
     log.warning(
         "SECURITY[mass_assignment_blocked]: endpoint=%s user_id=%s ip=%s fields=%s",
         endpoint,
         user_id,
-        _client_ip(),
+        client_ip(),
         fields_list,
     )
     try:
@@ -410,10 +410,10 @@ def log_mass_assignment_attempt(
         entry = AuditLog(
             user_id=user_id,
             action="mass_assignment_blocked",
-            ip_address=_client_ip(),
+            ip_address=client_ip(),
             user_agent=(request.headers.get("User-Agent") or "")[:500],
             status="blocked",
-            details=f"Blocked fields on {endpoint}: {', '.join(fields_list)}",
+            details=f"Blocked fields on {endpoint}: {', '.join(fields_list)}"[:500],
         )
         db.session.add(entry)
         db.session.commit()

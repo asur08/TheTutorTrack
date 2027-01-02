@@ -118,6 +118,13 @@ def api_create_batch():
         CourseClass.subject == subject
     ) if DataScopingService.can_manage(current_user, CourseClass, c.id)), None)
     if not course:
+        from app.plan_limits import can_create_course
+        allowed, reason = can_create_course(current_user)
+        if not allowed:
+            if request.is_json:
+                return jsonify({'error': reason}), 402
+            flash(reason, 'error')
+            return redirect(request.referrer or url_for('dashboard'))
         course = CourseClass(user_id=current_user.id, grade_level=int(grade) if grade.isdigit() else 11, subject=subject, institute_id=current_user.primary_institute_id)
         db.session.add(course)
         db.session.flush()

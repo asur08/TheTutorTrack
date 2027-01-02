@@ -32,7 +32,7 @@ def test_ai_insight_unauthenticated(client, db):
     db.session.add(student)
     db.session.commit()
 
-    resp = client.get(f"/ai_insight/{student.id}")
+    resp = client.post(f"/ai_insight/{student.id}")
     assert resp.status_code == 302 # Redirect to login
 
 def test_ai_insight_endpoint(client, db, monkeypatch):
@@ -78,7 +78,7 @@ def test_ai_insight_endpoint(client, db, monkeypatch):
 
     # Access as teacher
     _login_as(client, teacher)
-    resp = client.get(f"/ai_insight/{student.id}")
+    resp = client.post(f"/ai_insight/{student.id}")
     assert resp.status_code == 200
 
     data = resp.get_json()
@@ -117,7 +117,7 @@ def test_ai_insight_no_credits(client, db):
     db.session.commit()
 
     _login_as(client, teacher)
-    resp = client.get(f"/ai_insight/{student.id}")
+    resp = client.post(f"/ai_insight/{student.id}")
     assert resp.status_code == 402
     data = resp.get_json()
     assert "error" in data

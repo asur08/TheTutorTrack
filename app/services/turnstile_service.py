@@ -13,11 +13,11 @@ from flask import current_app, request
 logger = logging.getLogger(__name__)
 
 TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+MAX_TOKEN_LENGTH = 2048  # Cloudflare's own limit
 
 
 def verify_turnstile(
     token: str | None = None,
-    remote_ip: str | None = None,
 ) -> tuple[bool, str]:
     """Verify a Cloudflare Turnstile token from a form or JSON submission.
 
@@ -57,21 +57,15 @@ def verify_turnstile(
     if not token:
         return False, "Bot verification required. Please complete the verification check."
 
-    if not remote_ip:
-        remote_ip = request.headers.get("CF-Connecting-IP") or request.headers.get(
-            "X-Forwarded-For", request.remote_addr
-        )
-        if remote_ip and "," in remote_ip:
-            remote_ip = remote_ip.split(",")[0].strip()
+    failed = (False, "Security check failed. Please refresh and try again.")
+    if not isinstance(token, str) or len(token) > MAX_TOKEN_LENGTH:
+        return failed
 
     try:
         payload = {
             "secret": secret_key,
             "response": token,
         }
-        if remote_ip:
-            payload["remoteip"] = remote_ip
-
         resp = requests.post(TURNSTILE_VERIFY_URL, data=payload, timeout=5)
         if resp.status_code == 200:
             result = resp.json()
@@ -79,17 +73,18 @@ def verify_turnstile(
                 return True, ""
             error_codes = result.get("error-codes", [])
             logger.warning(
-                "Turnstile verification rejected for IP %s: %s",
-                remote_ip,
+                "Turnstile verification rejected: %s",
                 error_codes,
             )
-            return (
-                False,
-                "Security check failed. Please refresh and try again.",
-            )
-        else:
+            return failed
+        if resp.status_code >= 500:
             logger.warning("Turnstile upstream HTTP %s; failing open", resp.status_code)
             return True, ""
-    except Exception as exc:
+        logger.warning("Turnstile refused the request with HTTP %s", resp.status_code)
+        return failed
+    except (requests.ConnectionError, requests.Timeout) as exc:
         logger.warning("Turnstile verification connection error: %s; failing open", exc)
         return True, ""
+    except Exception as exc:  # noqa: BLE001 - anything else can be caused by the visitor
+        logger.warning("Turnstile verification failed: %s", type(exc).__name__)
+        return failed

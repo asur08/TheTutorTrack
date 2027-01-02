@@ -17,6 +17,7 @@ Environment:
     CONTAINER_NAME   Override default container name (default: tutortrack_app)
 """
 
+import json
 import re
 import subprocess
 import sys
@@ -116,8 +117,22 @@ def is_benign(line: str) -> bool:
     return any(p.search(line) for p in BENIGN_PATTERNS)
 
 
+def access_log_status(line: str) -> Optional[int]:
+    """The status if this is one of our JSON access-log lines, else None."""
+    try:
+        entry = json.loads(line[line.index("{"):])
+        return int(entry["status"])
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
 def classify_line(line: str) -> Optional[str]:
     """Return the reason string if this line is a critical error, else None."""
+    # Visitors choose the address and browser name in an access-log line, so
+    # only its status counts.
+    status = access_log_status(line)
+    if status is not None:
+        return "HTTP 500 response" if status >= 500 else None
     for reason, pattern in CRITICAL_PATTERNS:
         if pattern.search(line):
             return reason
@@ -132,7 +147,7 @@ def analyse(logs: str, container: str, since: str) -> ParseResult:
     seen_tracebacks: set[int] = set()  # avoid double-reporting traceback groups
 
     for i, line in enumerate(lines):
-        stripped = line.strip()
+        stripped = line.strip()[:4000]
         if not stripped:
             continue
 

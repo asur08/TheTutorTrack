@@ -273,7 +273,7 @@ def test_founding_coupon_cap(app, db):
             assert "now full" in msg
 
 
-def test_login_applies_welcome2027_and_profile_updates(app, db, client):
+def test_login_applies_welcome2027_but_changes_no_profile(app, db, client):
     from werkzeug.security import generate_password_hash
     with app.app_context():
         teacher = User(
@@ -297,8 +297,8 @@ def test_login_applies_welcome2027_and_profile_updates(app, db, client):
 
     with app.app_context():
         updated = User.query.filter_by(username="login_founding@test.com").first()
-        assert updated.display_name == "Dr. Ramesh Sharma"
-        assert updated.upi_id == "teacher@okhdfcbank"
+        # The payout UPI ID changes only on the settings page, which alerts the owner.
+        assert updated.display_name is None and updated.upi_id is None
         assert updated.plan_type == "pro"
         assert updated.trial_ends_at == datetime.datetime(2027, 3, 31, 23, 59, 59)
         assert updated.referred_by == "WELCOME2027"

@@ -59,6 +59,7 @@ jobs:
         id: server
         env:
           PREVIEW_HOST: ${{ secrets.PREVIEW_HOST }}
+          KNOWN_HOSTS: ${{ vars.PREVIEW_KNOWN_HOSTS }}
           PREVIEW_KEY: ${{ secrets.PREVIEW_SSH_KEY }}
           PREVIEW_USER: ${{ secrets.PREVIEW_SSH_USER || 'ubuntu' }}
         run: |
@@ -70,9 +71,16 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$PREVIEW_KEY" > ~/.ssh/id_preview
           chmod 600 ~/.ssh/id_preview
-          ssh-keyscan -p 22 "$PREVIEW_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          # The server's own key, saved as the PREVIEW_KNOWN_HOSTS variable.
+          # Without it, the key the server shows right now is taken on trust.
+          if [ -n "$KNOWN_HOSTS" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::PREVIEW_KNOWN_HOSTS is not set, so the server key is not checked."
+            ssh-keyscan -p 22 "$PREVIEW_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          fi
           SUDO=""; [ "$PREVIEW_USER" != "root" ] && SUDO="sudo -n"
-          OUT=$(ssh -i ~/.ssh/id_preview -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new \
+          OUT=$(ssh -i ~/.ssh/id_preview -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
             "$PREVIEW_USER@$PREVIEW_HOST" \
             "$SUDO true || { echo 'sudo needs a password'; exit 1; }
              command -v rsync >/dev/null || { echo 'rsync is not installed'; exit 1; }
@@ -103,7 +111,7 @@ jobs:
           SUDO: ${{ steps.server.outputs.sudo }}
           SAFE_NAME: ${{ steps.slug.outputs.safe_name }}
         run: |
-          SSH="ssh -i $HOME/.ssh/id_preview -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
+          SSH="ssh -i $HOME/.ssh/id_preview -o BatchMode=yes -o StrictHostKeyChecking=yes"
           $SSH "$PREVIEW_USER@$PREVIEW_HOST" "$SUDO mkdir -p /opt/previews/$SAFE_NAME"
           rsync -az --stats --delete --rsync-path="$SUDO rsync" -e "$SSH" \
             --exclude '.git/' \
@@ -127,7 +135,7 @@ jobs:
           BRANCH_REF: ${{ github.event.workflow_run.head_branch }}
         run: |
           printf -v BRANCH_Q '%q' "$BRANCH_REF"
-          timeout 5m ssh -i ~/.ssh/id_preview -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+          timeout 5m ssh -i ~/.ssh/id_preview -o BatchMode=yes -o StrictHostKeyChecking=yes \
             "$PREVIEW_USER@$PREVIEW_HOST" \
             "$SUDO bash /opt/previews/$SAFE_NAME/deploy/preview-create.sh $BRANCH_Q"
 
@@ -203,7 +211,7 @@ jobs:
           BRANCH_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           printf -v BRANCH_Q '%q' "$BRANCH_REF"
-          timeout 2m ssh -i ~/.ssh/id_preview -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+          timeout 2m ssh -i ~/.ssh/id_preview -o BatchMode=yes -o StrictHostKeyChecking=yes \
             "$PREVIEW_USER@$PREVIEW_HOST" "
               if [ -f /opt/previews/$SAFE_NAME/deploy/preview-destroy.sh ]; then
                 $SUDO bash /opt/previews/$SAFE_NAME/deploy/preview-destroy.sh $BRANCH_Q

@@ -103,7 +103,9 @@ CREATE POLICY "Teachers can view their class schedule"
 CREATE POLICY "Allow select by email fallback" ON public.dashboard_batches
     FOR SELECT
     USING (
-        teacher_id = (SELECT id FROM public.users WHERE username = (SELECT auth.jwt() ->> 'email'))
+        teacher_id = (SELECT id FROM public.users WHERE username = (SELECT auth.jwt() ->> 'email')
+              AND is_suspended IS NOT TRUE
+              AND COALESCE(account_status, 'active') NOT IN ('deleted', 'suspended'))
     );
 
 CREATE POLICY "Allow select syllabus by email fallback" ON public.syllabus_topics
@@ -113,6 +115,8 @@ CREATE POLICY "Allow select syllabus by email fallback" ON public.syllabus_topic
             SELECT 1 FROM public.dashboard_batches b
             JOIN public.users u ON b.teacher_id = u.id
             WHERE b.id = syllabus_topics.batch_id AND u.username = (SELECT auth.jwt() ->> 'email')
+              AND u.is_suspended IS NOT TRUE
+              AND COALESCE(u.account_status, 'active') NOT IN ('deleted', 'suspended')
         )
     );
 

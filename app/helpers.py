@@ -48,17 +48,26 @@ def normalise_phone(raw: Optional[str]) -> Optional[str]:
     return "+" + digits
 
 
-def phone_owner(phone: str, exclude_user_id: Optional[int] = None):
-    """The other account that already has this number, however it was saved."""
+def same_phone(a: Optional[str], b: Optional[str]) -> bool:
+    """The same number in full, country code included, however it is typed."""
+    first = normalise_phone(a)
+    return first is not None and first == normalise_phone(b)
+
+
+def phone_holders(phone: str, exclude_user_id: Optional[int] = None) -> list:
+    """The other accounts that have this number, however it was saved."""
     from app.models.user import User
 
     wanted = normalise_phone(phone)
     if not wanted:
-        return None
-    for user in User.query.filter(User.phone_number.like(f"%{wanted[-4:]}")):
-        if user.id != exclude_user_id and normalise_phone(user.phone_number) == wanted:
-            return user
-    return None
+        return []
+    return [user for user in User.query.filter(User.phone_last10 == wanted[-10:])
+            if user.id != exclude_user_id and same_phone(user.phone_number, wanted)]
+
+
+def phone_owner(phone: str, exclude_user_id: Optional[int] = None):
+    """Another account with this number, or None."""
+    return next(iter(phone_holders(phone, exclude_user_id)), None)
 
 
 # ---------------------------------------------------------------------------

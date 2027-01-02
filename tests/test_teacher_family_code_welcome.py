@@ -174,7 +174,7 @@ def test_api_students_post_returns_family_access_code(client, db):
 
 def test_whatsapp_send_access_link_includes_family_code_in_welcome_message(client, monkeypatch, db):
     """POST /api/whatsapp/send_access_link includes family_access_code in wa_msg and JSON."""
-    teacher = _make_teacher(db, "teacher_wa_fc@test.com")
+    teacher = _make_teacher(db, "teacher_wa_fc@test.com", plan_type="pro_whatsapp")
     course = CourseClass(grade_level=10, subject="History", user_id=teacher.id)
     db.session.add(course)
     db.session.flush()
