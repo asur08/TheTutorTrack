@@ -242,7 +242,7 @@ def _make_teacher(app, username, **kw):
     from app.extensions import db
     with app.app_context():
         user = User(username=username, password_hash="testhash123", role="teacher",
-                    plan_type="starter", is_verified=True, **kw)
+                    plan_type="starter", is_verified=True, is_trial=False, **kw)  # free time over
         db.session.add(user)
         db.session.commit()
         return user.id
@@ -269,15 +269,15 @@ def test_plan_upgrade_order_uses_server_price(client, app, mock_razorpay_client)
     resp = client.post("/api/create-order", json={
         "amount": 100,
         "currency": "INR",
-        "notes": {"payment_type": "plan_upgrade", "plan_type": "center",
+        "notes": {"payment_type": "plan_upgrade", "plan_type": "pro_whatsapp",
                   "billing_cycle": "monthly", "user_id": 999},
     })
     assert resp.status_code == 200
     data = resp.get_json()
-    assert data["amount"] == 499900
+    assert data["amount"] == 99900
     order = mock_razorpay_client.orders[data["order_id"]]
     assert order["notes"]["user_id"] == str(uid)
-    assert order["notes"]["plan_type"] == "center"
+    assert order["notes"]["plan_type"] == "pro_whatsapp"
 
 
 def test_verify_payment_activates_plan_and_credits(client, app, mock_razorpay_client):
@@ -285,7 +285,7 @@ def test_verify_payment_activates_plan_and_credits(client, app, mock_razorpay_cl
     from app.models.user import User
     from app.extensions import db
 
-    uid = _make_teacher(app, "teacher_upgrade_test@example.com", ai_credits=10, is_trial=True)
+    uid = _make_teacher(app, "teacher_upgrade_test@example.com", ai_credits=10)
     _login(client, uid)
     created = client.post("/api/create-order", json={
         "notes": {"payment_type": "plan_upgrade", "plan_type": "pro_whatsapp", "billing_cycle": "monthly"},

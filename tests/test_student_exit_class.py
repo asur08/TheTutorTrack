@@ -1,3 +1,4 @@
+import pytest
 import datetime
 from unittest.mock import MagicMock
 from werkzeug.security import generate_password_hash
@@ -229,6 +230,7 @@ def test_teacher_signup_with_join_code_requests_approval(client, db):
     req = InstituteJoinRequest.query.filter_by(institute_id=inst.id, user_id=user.id).first()
     assert req is None
 
+@pytest.mark.usefixtures("institutes_on")
 def test_teacher_google_oauth_with_join_code_requests_approval(client, db, monkeypatch):
     # Setup institute, teacher to get join code
     admin = _make_teacher(db, "admin_oauth@test.com")

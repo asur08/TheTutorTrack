@@ -115,6 +115,7 @@ def test_app_pricing_shows_renewal_and_cancellation_disclosures(client, app):
             is_approved=True,
             has_completed_profile_onboarding=True,
             plan_type="starter",
+            is_trial=False,  # the free time is over
         )
         db.session.add(teacher)
         db.session.commit()

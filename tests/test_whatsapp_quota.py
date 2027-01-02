@@ -21,14 +21,14 @@ def test_whatsapp_status_by_plan(app):
         assert status["can_send"] is False
         assert status["remaining_base"] == 0
 
-        # Pro Lite user (email only)
+        # Pro Lite user: 100 messages a month (Anand, Jan 2 2027)
         pro_lite_user = User(username="pro_lite_tutor@test.com", password_hash="dummy", role="teacher", plan_type="pro_lite")
         db.session.add(pro_lite_user)
         db.session.commit()
 
         status = get_user_whatsapp_status(pro_lite_user)
-        assert status["base_quota"] == 0
-        assert status["can_send"] is False
+        assert status["base_quota"] == 100
+        assert status["can_send"] is True
 
         # Pro WhatsApp user
         pro_wa_user = User(username="pro_wa_tutor@test.com", password_hash="dummy", role="teacher", plan_type="pro_whatsapp")

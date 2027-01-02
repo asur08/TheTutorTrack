@@ -122,7 +122,7 @@
       <div>
         <label class="tt-label" for="onboarding_institute_name">Tuition centre name <span class="font-normal text-zinc-600">(optional)</span></label>
         <input type="text" name="institute_name" id="onboarding_institute_name" value="{{ current_user.institute_name or (current_user.primary_institute.name if current_user.primary_institute else '') }}" class="tt-field">
-        <p class="mt-1 text-zinc-600">Leave this empty if you teach on your own.</p>
+        <p class="mt-1 text-zinc-600">Leave this empty if you don't have one.</p>
       </div>
       <div>
         <label class="tt-label" for="onboarding_upi_id">UPI ID for fees <span class="font-normal text-zinc-600">(optional)</span></label>

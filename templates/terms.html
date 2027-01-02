@@ -62,11 +62,11 @@
       <div class="bg-slate-50 p-8 rounded-3xl border border-slate-200">
         <h3 class="font-bold text-slate-900 mb-3 text-lg">Subscription Plans &amp; Trials</h3>
         <p class="mb-4 text-sm">
-          The Tutor Track offers tier-based flat subscription plans for individual teachers and coaching institutions as displayed on our <a href="/pricing" class="text-primary font-bold hover:underline">Pricing Page</a>:
+          The Tutor Track offers tier-based flat subscription plans for teachers{% if INSTITUTES_ON %} and coaching institutions{% endif %} as displayed on our <a href="/pricing" class="text-primary font-bold hover:underline">Pricing Page</a>:
         </p>
         <ul class="list-disc pl-6 space-y-2 text-sm text-slate-600">
           <li><strong>Starter Plan:</strong> {{ PLANS.starter.price_display }}{{ PLANS.starter.period_display }} for individual tutors managing up to {{ PLANS.starter.max_students }} students.</li>
-          <li><strong>Paid Plans ({{ PLANS.pro_lite.display_name }}, {{ PLANS.pro_whatsapp.display_name }}, {{ PLANS.center.display_name }}, {{ PLANS.institute.display_name }}):</strong> Billed monthly or annually with an initial <strong>30-day free trial</strong> with full feature access.</li>
+          <li><strong>Paid Plans ({{ REFUND_PLANS | map(attribute='display_name') | join(', ') }}):</strong> Billed monthly or annually after your free time ends. Teachers who join before 1 March 2027 use them free until 31 March 2027. Teachers who join on or after 1 March 2027 use them <strong>free for one month from the day they join</strong>. Each account gets one free period.</li>
           <li><strong>7-Day Refund Guarantee:</strong> First-time paid plan subscriptions are eligible for a 100% full refund within 7 days of initial payment under our <a href="/refund" class="text-primary font-bold hover:underline">Refund Policy</a>.</li>
           <li><strong>No Partial Refunds:</strong> After those 7 days, unused months of a monthly or yearly plan are not refunded. If you cancel, you keep your plan until the period you paid for ends.</li>
           <li><strong>Payment Processing:</strong> Platform subscription charges and AI credit top-ups are securely processed via UPI, Cards, Netbanking, or our payment partner Razorpay.</li>

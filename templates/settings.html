@@ -16,12 +16,13 @@
   <section class="tt-card" aria-labelledby="plan-heading">
     <h2 id="plan-heading">Your plan</h2>
     {% if current_user.is_trial_active %}
-    <p class="mt-1 text-base! text-zinc-700">Free trial, <strong>{{ current_user.trial_days_left }} day{{ '' if current_user.trial_days_left == 1 else 's' }} left</strong>{% if current_user.trial_started_at %} (started {{ ist_text(current_user.trial_started_at, '%d %b %Y') }}){% endif %}</p>
-    <div class="h-2 mt-2 rounded-full bg-zinc-200 overflow-hidden"><div class="h-full bg-forest js-progress-bar" data-pct="{{ ((30 - current_user.trial_days_left) / 30 * 100) | round | int }}"></div></div>
+    <p class="mt-1 text-base! text-zinc-700">Free until <strong>{{ ist_text(current_user.trial_ends_at, '%d %b %Y') }}</strong></p>
+    <div class="h-2 mt-2 rounded-full bg-zinc-200 overflow-hidden"><div class="h-full bg-forest js-progress-bar" data-pct="{{ current_user.trial_percent_used }}"></div></div>
     {% endif %}
     <a href="{{ url_for('auth.billing') }}" class="tt-btn tt-btn-plain w-full sm:w-auto mt-3">See plan and payments</a>
   </section>
 
+  {% if INSTITUTES_ON or current_user.plan_type in ['center', 'enterprise'] %}
   <section class="tt-card" aria-labelledby="logo-heading">
     <h2 id="logo-heading">Your centre's logo</h2>
     {% if current_user.plan_type in ['center', 'enterprise'] %}
@@ -40,6 +41,7 @@
     <a href="{{ url_for('auth.app_pricing') }}" class="tt-btn tt-btn-plain w-full sm:w-auto mt-3">See plans</a>
     {% endif %}
   </section>
+  {% endif %}
   {% endif %}
 
   {% if not current_user.is_superadmin %}

@@ -1,4 +1,5 @@
 """Every login type finishes the same way (audit point 13)."""
+import pytest
 from unittest.mock import patch
 
 from werkzeug.security import generate_password_hash
@@ -46,6 +47,7 @@ def test_password_login_sets_persona_and_fresh_session(client, db):
         assert "stale_key" not in s
 
 
+@pytest.mark.usefixtures("institutes_on")
 def test_destination_sends_institute_admins_to_their_dashboard(app, db):
     from blueprints.auth import _login_destination
     from app.services import InstituteService

@@ -134,10 +134,12 @@
           class="flex-1 py-2 text-xs font-bold transition-all rounded-lg tab-active-refined">
           TEACHER
         </button>
+{% if INSTITUTES_ON %}
         <button id="tab-institute"
           class="flex-1 py-2 text-xs font-bold transition-all rounded-lg text-slate-500">
           INSTITUTE
         </button>
+{% endif %}
         <button id="tab-parent"
           class="flex-1 py-2 text-xs font-bold transition-all rounded-lg text-slate-500">
           PARENT
@@ -224,6 +226,7 @@
         </p>
       </div>
 
+{% if INSTITUTES_ON %}
       <!-- Form 4: Institute Login -->
       <div id="form-institute" class="hidden space-y-6">
         
@@ -312,6 +315,7 @@
         </p>
       </div>
 
+{% endif %}
       <!-- Form 2: Parent Magic Link Access (Hidden initially) -->
       <div id="form-parent" class="hidden space-y-6">
 
@@ -583,6 +587,7 @@ const TAB_INACTIVE = TAB_BASE + ' text-slate-500';
 function switchTab(tab) {
   const forms = { teacher: 'form-teacher', institute: 'form-institute', parent: 'form-parent', student: 'form-student' };
   const tabs  = { teacher: 'tab-teacher',  institute: 'tab-institute',  parent: 'tab-parent',  student: 'tab-student'  };
+  if (!document.getElementById(forms[tab])) tab = 'teacher';
   Object.keys(forms).forEach(key => {
     const form = document.getElementById(forms[key]);
     const btn  = document.getElementById(tabs[key]);
@@ -765,7 +770,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Auto-fill and switch tab if URL contains code, inst, or join_code
-  const initialCode = queryParams.get('code') || queryParams.get('inst') || queryParams.get('join_code');
+  const initialCode = instTab && (queryParams.get('code') || queryParams.get('inst') || queryParams.get('join_code'));
   if (initialCode) {
     switchTab('institute');
     if (instCodeInput) {

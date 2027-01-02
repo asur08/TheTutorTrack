@@ -13,8 +13,8 @@ subscription kept its paid plan forever.
   the free Starter plan.
 
 Safety: an account is only ever downgraded when ``paid_until`` has been set
-and has passed, and no paid one-time period (``trial_ends_at`` on a
-non-trial account) is still running. Accounts that never had ``paid_until``
+and has passed, and no paid one-time period (``trial_ends_at``) or
+free period is still running. Accounts that never had ``paid_until``
 written are left alone.
 """
 from __future__ import annotations
@@ -74,9 +74,7 @@ def record_lapse(user, *, current_end=None) -> None:
 
 def _effective_end(user):
     """Latest moment this account is known to be paid up to, or None."""
-    ends = [_naive(user.paid_until)]
-    if not getattr(user, "is_trial", False):
-        ends.append(_naive(getattr(user, "trial_ends_at", None)))
+    ends = [_naive(user.paid_until), _naive(getattr(user, "trial_ends_at", None))]
     ends = [e for e in ends if e]
     return max(ends) if ends else None
 

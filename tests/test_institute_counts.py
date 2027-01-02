@@ -8,6 +8,10 @@ from app.models import (Attendance, Batch, ClassSession, CourseClass, Exam,
                         FeeLedger, Score, StudentProfile, User)
 from app.services import InstituteService
 
+import pytest
+
+pytestmark = pytest.mark.usefixtures("institutes_on")
+
 
 def _setup(db):
     admin = User(username="count_admin", password_hash=generate_password_hash("x"),

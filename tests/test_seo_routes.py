@@ -114,7 +114,8 @@ def test_json_ld_schemas(client):
     pricing_html = resp_pricing.data.decode('utf-8')
     assert '"@type": "BreadcrumbList"' in pricing_html
     assert '"@type": "FAQPage"' in pricing_html
-    assert 'How does the 30-day trial work?' in pricing_html
+    from app.free_period import free_offer
+    assert free_offer()['question'] in pricing_html
     
     # Contact page schema
     resp_contact = client.get('/contact')
