@@ -24,14 +24,14 @@ jobs:
       # The bot itself always comes from the default branch. The failing branch
       # is only read as text: none of its code runs where the token is.
       - name: Checkout the bot
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: bot
           persist-credentials: false
 
       - name: Checkout the failing code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           path: code
@@ -39,7 +39,7 @@ jobs:
           fetch-depth: 5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
