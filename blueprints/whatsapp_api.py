@@ -574,7 +574,7 @@ def _send_concierge_menu(
         else "Class"
     )
     menu_text = (
-        f"👋 Hello! The Tutor Track Parent Concierge for *{student.name}* ({subject} — {batch_name}).\n\n"
+        f"👋 Hello! TutorTrack Parent Concierge for *{student.name}* ({subject} — {batch_name}).\n\n"
         f"Reply with a keyword or number to choose an option:\n"
         f"1️⃣ *ATTENDANCE* (/attendance) — Check attendance rate & recent classes\n"
         f"2️⃣ *SCORES* (/scores) — View recent test marks & grades\n"
@@ -603,6 +603,46 @@ def _send_concierge_menu(
 
     # 2. Fallback: Only send numbered text menu if interactive list dispatch failed
     return _reply_whatsapp(to_number, menu_text)
+
+
+def _reply_family_access_codes(from_number: str, students, phone_candidates) -> None:
+    """Send Family Access Codes, only for children whose parent phone matches the sender."""
+    owned = []
+    for sp in students:
+        parent_phone_ok = sp.parent_phone in phone_candidates
+        if not parent_phone_ok and sp.parent_id:
+            parent = db.session.get(User, sp.parent_id)
+            parent_phone_ok = bool(parent and parent.phone_number in phone_candidates)
+        if parent_phone_ok:
+            owned.append(sp)
+
+    if not owned:
+        _reply_whatsapp(
+            from_number,
+            "We could not find a child linked to this phone number. "
+            "Please ask your teacher to check the parent phone number on the class list.",
+        )
+        return
+
+    need_commit = False
+    lines = []
+    for sp in owned:
+        if not sp.family_access_code:
+            from app.helpers import _generate_family_code
+            sp.family_access_code = _generate_family_code()
+            need_commit = True
+        lines.append(f"• {sp.name}: *{sp.family_access_code}*")
+    if need_commit:
+        safe_commit()
+
+    _reply_whatsapp(
+        from_number,
+        "🔑 *Your Family Access Code*\n\n"
+        + "\n".join(lines)
+        + "\n\nUse it to log in at https://thetutortrack.com/login. "
+        "Please keep it private.\n\n"
+        "💡 Reply *MENU* anytime to check attendance, marks or fees.",
+    )
 
 
 def _attendance_text(student) -> str:
@@ -831,6 +871,12 @@ def _handle_inbound_message(
     if is_menu_cmd:
         parent_state_manager.reset(clean_digits)
         reply_menu()
+        return
+
+    # The student_family_code_welcome template asks parents to reply CODE,
+    # because Meta will not approve a login code inside a Utility template.
+    if upper_msg == 'CODE' or action_id.upper() == 'CODE':
+        _reply_family_access_codes(from_number, linked_students, phone_candidates)
         return
 
     current_state = parent_state_manager.get_state(clean_digits)
@@ -1462,6 +1508,14 @@ def whatsapp_webhook():
         for entry in data.get('entry', []):
             for change in entry.get('changes', []):
                 val = change.get('value', {})
+                if change.get('field') == 'phone_number_name_update':
+                    # Meta's answer to a display-name request. Once APPROVED the
+                    # number must be registered again within 14 days:
+                    # python scripts/whatsapp_business_profile.py register --pin <PIN>
+                    current_app.logger.warning(
+                        "WhatsApp display name update: %s -> %s",
+                        val.get('requested_verified_name'), val.get('decision'),
+                    )
                 for msg in val.get('messages', []):
                     sender = str(msg.get('from', '')).strip()
                     m_type = msg.get('type', '')

@@ -16,18 +16,19 @@ WHATSAPP_PROVIDER = os.getenv("WHATSAPP_PROVIDER", "meta").strip().lower()
 # Meta WhatsApp Cloud API settings
 META_ACCESS_TOKEN = os.getenv("META_ACCESS_TOKEN", "").strip()
 META_APP_SECRET = os.getenv("META_APP_SECRET", "").strip()
-META_APP_ID = os.getenv("META_APP_ID", "1774854453600705").strip()
+META_APP_ID = os.getenv("META_APP_ID", "").strip()
 
 PHONE_NUMBER_ID = (
     os.getenv("PHONE_NUMBER_ID")
     or os.getenv("META_PHONE_NUMBER_ID")
-    or "1171624469363018"
+    or os.getenv("WHATSAPP_PHONE_NUMBER_ID")
+    or ""  # no built-in default: an old ID here sends from the wrong account
 ).strip()
 
 WABA_ID = (
     os.getenv("WABA_ID")
     or os.getenv("META_WABA_ID")
-    or "1363781325599149"
+    or ""
 ).strip()
 
 VERIFY_TOKEN = (

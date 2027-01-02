@@ -309,14 +309,27 @@ class WhatsAppService:
             logger.error(f"Failed to send Meta text message to {clean_dest}: {e}")
             return False
 
+    @staticmethod
+    def clean_template_param(value) -> str:
+        """Meta rejects template values with line breaks, tabs or 5+ spaces in a row."""
+        text = str(value if value is not None else "")
+        text = re.sub(r"[\r\n\t]+", " ", text)
+        text = re.sub(r" {4,}", "   ", text)
+        return text.strip() or "-"
+
     def send_meta_template(
         self,
         to_number: str,
         template_name: str,
         params: List[str],
         language_code: str = "en",
+        url_button_param: Optional[str] = None,
     ) -> bool:
-        """Send an approved Meta WhatsApp Cloud API template message."""
+        """Send an approved Meta WhatsApp Cloud API template message.
+
+        url_button_param fills the first button's {{1}} (used by the
+        Authentication OTP template, whose Copy code button needs the code).
+        """
         clean_dest = self.clean_phone(to_number)
         pid, token, api_version = self._get_meta_config()
 
@@ -329,7 +342,16 @@ class WhatsAppService:
         if params:
             components.append({
                 "type": "body",
-                "parameters": [{"type": "text", "text": str(p)} for p in params],
+                "parameters": [
+                    {"type": "text", "text": self.clean_template_param(p)} for p in params
+                ],
+            })
+        if url_button_param:
+            components.append({
+                "type": "button",
+                "sub_type": "url",
+                "index": "0",
+                "parameters": [{"type": "text", "text": self.clean_template_param(url_button_param)}],
             })
 
         payload = {
@@ -704,6 +726,7 @@ class WhatsAppService:
         template_id: str,
         params: List[str],
         fallback_text: str,
+        url_button_param: Optional[str] = None,
     ) -> bool:
         """
         Dispatches a pre-approved Meta Template in production.
@@ -715,15 +738,22 @@ class WhatsAppService:
         if provider == "meta" or os.environ.get("META_ACCESS_TOKEN"):
             # Map canonical template aliases to Meta WABA registered template names
             meta_name = template_id
-            if meta_name in ("homework_due_alert", "homework_extended_alert"):
+            if meta_name == "homework_due_alert":
                 meta_name = "homework_reminder"
+            elif meta_name == "homework_extended_alert":
+                meta_name = "homework_deadline_extended"
             elif meta_name == "monthly_student_progress_report":
                 meta_name = "monthly_learning_progress"
 
-            if self.send_meta_template(to_number=to_number, template_name=meta_name, params=params, language_code="en"):
-                return True
-            if self.send_meta_template(to_number=to_number, template_name=meta_name, params=params, language_code="en_US"):
-                return True
+            for lang in ("en", "en_US"):
+                if self.send_meta_template(
+                    to_number=to_number,
+                    template_name=meta_name,
+                    params=params,
+                    language_code=lang,
+                    url_button_param=url_button_param,
+                ):
+                    return True
 
         # Always try sending the pre-approved template first if Gupshup is configured
         if self.is_configured:
@@ -768,6 +798,7 @@ class WhatsAppService:
             template_id=os.environ.get("GUPSHUP_TEMPLATE_AUTH_OTP", "parent_auth_otp"),
             params=[otp_code],
             fallback_text=fallback_text,
+            url_button_param=otp_code,
         )
 
     @_clean_names
@@ -813,7 +844,9 @@ class WhatsAppService:
         Placeholders on Meta:
           {{1}} -> Institute/Teacher Name
           {{2}} -> Student Name
-          {{3}} -> Family Access Code
+        Meta will not approve a login code inside a Utility template, so the
+        template asks the parent to reply CODE; the webhook then sends the code
+        as a free-form message inside the 24-hour window.
         """
         p_name = parent_name or "Parent"
         inst_name = institute_name or "The Tutor Track"
@@ -827,7 +860,7 @@ class WhatsAppService:
         return self._dispatch_template_or_sandbox_text(
             to_number=to_number,
             template_id=os.environ.get("GUPSHUP_TEMPLATE_FAMILY_WELCOME", "student_family_code_welcome"),
-            params=[inst_name, student_name, family_code],
+            params=[inst_name, student_name],
             fallback_text=fallback_text,
         )
 
@@ -951,7 +984,7 @@ class WhatsAppService:
         )
         return self._dispatch_template_or_sandbox_text(
             to_number=to_number,
-            template_id=os.environ.get("GUPSHUP_TEMPLATE_HOMEWORK_EXTENDED", "homework_reminder"),
+            template_id=os.environ.get("GUPSHUP_TEMPLATE_HOMEWORK_EXTENDED", "homework_deadline_extended"),
             params=[student_name, subject, homework_title, new_due_date],
             fallback_text=fallback_text,
         )
@@ -1148,7 +1181,12 @@ class WhatsAppService:
             f"📊 *Total Free Months Banked:* {free_months_banked}/{max_cap}\n\n"
             f"Thank you for sharing The Tutor Track with fellow educators!"
         )
-        return self.send_text(to_number=to_number, message=fallback_text)
+        return self._dispatch_template_or_sandbox_text(
+            to_number=to_number,
+            template_id="referral_reward_earned",
+            params=[t_name, c_name, str(free_months_banked), str(max_cap)],
+            fallback_text=fallback_text,
+        )
 
     def get_conversational_automation(
         self,
@@ -1269,9 +1307,9 @@ class WhatsAppService:
     ) -> dict:
         """Build the JSON payload for Meta WhatsApp Cloud API v25.0 Interactive List Menu."""
         clean_dest = self.clean_phone(to_phone)
-        header_text = "The Tutor Track Parent Concierge"
+        header_text = "TutorTrack Parent Concierge"
         body_text = f"👋 Hello! Viewing records for *{student_name}* ({batch_name}).\n\nTap below to choose an option:"
-        footer_text = "The Tutor Track • Tracking Simplified"
+        footer_text = "TheTutorTrack • Tracking Simplified"
         button_text = "Select an Option"
 
         sections = [
