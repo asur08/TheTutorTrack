@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Join {{ institute.name }} — TutorTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-xl">
+  <h1>Join {{ institute.name }}?</h1>
+  <p class="mt-1 text-base! text-zinc-700">You were invited to teach at this institute. The people who run it will see the classes, students and fees you add from now on.</p>
+
+  <form method="POST" action="{{ url_for('institute.join', token=token) }}" class="tt-card mt-5 space-y-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="tt-btn tt-btn-main w-full">Join {{ institute.name }}</button>
+    <a href="{{ url_for('teacher.teacher_dashboard') }}" class="tt-btn tt-btn-plain w-full">Not now</a>
+  </form>
+</div>
+{% endblock %}

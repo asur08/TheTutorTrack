@@ -32,17 +32,18 @@ test('debug modal interactivity', async ({ page }) => {
 
   console.log('Opening AI Assignment Builder modal...');
   const aiBtn = page.locator('.js-open-ai-assignment').first();
+  test.skip(await aiBtn.count() === 0, 'The AI button is only shown when GEMINI_API_KEY is set.');
   await aiBtn.click();
   await page.waitForTimeout(500);
 
   console.log('Checking computed style and bounding rect of modal and child...');
   const diagnostics = await page.evaluate(() => {
     const modal = document.getElementById('aiAssignmentModal');
-    const container = modal?.querySelector('.bg-zinc-50') as HTMLElement;
+    const container = modal?.querySelector('.tt-modal-panel') as HTMLElement;
     const input = document.getElementById('ai-topic-name');
 
     if (!modal) return { error: 'Modal not found' };
-    if (!container) return { error: 'Container .bg-zinc-50 not found' };
+    if (!container) return { error: 'Container .tt-modal-panel not found' };
     if (!input) return { error: 'Input not found' };
 
     const modalStyle = window.getComputedStyle(modal);

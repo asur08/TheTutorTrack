@@ -141,7 +141,9 @@ async def test_test_send_endpoint(monkeypatch):
         lambda to_number, message, provider=None: dispatched.append((to_number, message)) or {"success": True, "mock": True},
     )
 
+    monkeypatch.setenv("WHATSAPP_TEST_SEND_SECRET", "s3cret")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        resp = await ac.post("/test-send", json={"to": "917736471270", "message": "Manual test"})
+        resp = await ac.post("/test-send", json={"to": "917736471270", "message": "Manual test"},
+                             headers={"X-Test-Secret": "s3cret"})
         assert resp.status_code == 200
         assert len(dispatched) == 1

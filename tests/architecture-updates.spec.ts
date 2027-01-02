@@ -57,7 +57,7 @@ test.describe('TutorTrack AI - Architectural Updates & UI/UX Verification', () =
     await page.waitForLoadState('domcontentloaded');
 
     // Get the first unique grade card present on classes page to duplicate it
-    const parentGradeElement = page.locator('.js-open-class-btn').first();
+    const parentGradeElement = page.locator('.js-toggle-create-batch').first();
     const hasParentGrade = await parentGradeElement.count() > 0;
     
     if (hasParentGrade) {
@@ -90,36 +90,22 @@ test.describe('TutorTrack AI - Architectural Updates & UI/UX Verification', () =
     }
   });
 
-  test('4. Verify two-tier nested dashboard layout with batches drawer accordion', async ({ page }) => {
+  test('4. Verify batches are listed under each class without an extra tap', async ({ page }) => {
     await page.goto(`${BASE_URL}/classes`);
     await page.waitForLoadState('domcontentloaded');
 
-    // Confirm that the unique parent grade cards exist
-    const openClassBtns = page.locator('.js-open-class-btn');
-    const count = await openClassBtns.count();
-    
-    if (count > 0) {
-      const firstBtn = openClassBtns.first();
-      const grade = await firstBtn.getAttribute('data-grade');
-      const batchesDrawer = page.locator(`#batches-drawer-${grade}`);
+    const createBatchBtn = page.locator('.js-toggle-create-batch').first();
+    if (await createBatchBtn.count() > 0) {
+      const grade = await createBatchBtn.getAttribute('data-grade');
+      await expect(page.locator(`#batches-drawer-${grade}`)).toBeVisible();
 
-      // Drawer must be hidden initially
-      await expect(batchesDrawer).toHaveClass(/hidden/);
-
-      // Click "Open Class" to toggle accordion batches drawer
-      await firstBtn.click();
-      await expect(batchesDrawer).not.toHaveClass(/hidden/);
-
-      // Verify that create batch trigger exists inside drawer
-      const createBatchBtn = batchesDrawer.locator('.js-toggle-create-batch');
-      await expect(createBatchBtn).toBeVisible();
-
-      // Toggle drawer closed
-      await firstBtn.click();
-      await expect(batchesDrawer).toHaveClass(/hidden/);
-      console.log('✅ Two-tier nested dashboard layout with batch drawer accordion works perfectly.');
+      // "Create new batch" opens its form
+      const form = page.locator(`#create-batch-form-${grade}`);
+      await expect(form).toBeHidden();
+      await createBatchBtn.click();
+      await expect(form).toBeVisible();
     } else {
-      console.log('No parent classes cards found for accordion drawer validation.');
+      console.log('No classes found to check.');
     }
   });
 

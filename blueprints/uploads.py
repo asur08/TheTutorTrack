@@ -6,8 +6,8 @@ This blueprint serves them only to authorised users via
 
 Access rules:
 - Superadmins: unrestricted.
-- Teachers: may access files belonging to their own courses.
-- Students: may access files for courses they are enrolled in.
+- Teachers: files of their own classes and their institute's classes.
+- Students and parents: files of the classes the child is in.
 - Everyone else: 403.
 """
 
@@ -31,50 +31,38 @@ def _user_may_access(category: str, filename: str) -> bool:
     if getattr(current_user, "is_superadmin", False):
         return True
 
+    from app.services import DataScopingService
     role = getattr(current_user, "role", None)
 
     if category == "homework":
         from app.models.assessment import Homework
-        from app.models.course import Batch, CourseClass, Enrollment
-        from app.extensions import db
+        from app.models.course import CourseClass
+        from app.models.student import StudentProfile
 
         # SEC-L10: exact file-name match (no "contains", no SQL wildcards).
-        hw = Homework.query.filter(
+        # The same file can be attached to several homeworks.
+        for hw in Homework.query.filter(
             Homework.resource_url.endswith("/" + filename, autoescape=True)
-        ).first()
-        if hw is None:
-            return False
-
-        batch = db.session.get(Batch, hw.batch_id)
-        if batch is None:
-            return False
-
-        course = db.session.get(CourseClass, batch.course_class_id)
-        if course is None:
-            return False
-
-        if role == "teacher" and course.user_id == current_user.id:
-            return True
-
-        if role == "student":
-            enrolled = Enrollment.query.filter_by(
-                student_id=current_user.id,
-                class_id=course.id,
-            ).first()
-            return enrolled is not None
-
-        if role == "parent":
-            from app.models.student import StudentProfile
-            child = StudentProfile.query.filter(
-                StudentProfile.parent_id == current_user.id,
-                StudentProfile.batch_id == batch.id,
-            ).first()
-            return child is not None
+        ):
+            course = hw.batch.course_class
+            if role == "teacher":
+                allowed = DataScopingService.has_resource_access(
+                    current_user, CourseClass, course.id
+                )
+            elif role == "parent":
+                allowed = StudentProfile.query.filter(
+                    StudentProfile.parent_id == current_user.id,
+                    StudentProfile.batch_id == hw.batch_id,
+                ).first() is not None
+            else:
+                allowed = DataScopingService.is_family_of_course(current_user, course)
+            if allowed:
+                return True
+        return False
 
     elif category == "study_materials":
-        from app.models.course import CourseClass, Enrollment
+        from app.models.course import CourseClass
         from app.models.misc import StudyResource
-        from app.extensions import db
 
         res = StudyResource.query.filter(
             StudyResource.file_path.endswith(os.sep + filename, autoescape=True)
@@ -82,29 +70,17 @@ def _user_may_access(category: str, filename: str) -> bool:
         if res is None:
             return False
 
-        course = db.session.get(CourseClass, res.course_id)
-        if course is None:
-            return False
-
-        if role == "teacher" and course.user_id == current_user.id:
-            return True
-
-        if role == "student":
-            enrolled = Enrollment.query.filter_by(
-                student_id=current_user.id,
-                class_id=course.id,
-            ).first()
-            return enrolled is not None
-
-        if role == "parent":
-            from app.models.student import StudentProfile
-            batch_ids = [b.id for b in course.batches]
-            if batch_ids:
-                child = StudentProfile.query.filter(
-                    StudentProfile.parent_id == current_user.id,
-                    StudentProfile.batch_id.in_(batch_ids),
-                ).first()
-                return child is not None
+        # A file can be shared with several classes. Files uploaded before
+        # course_id was saved only have the shared list.
+        courses = {c.id: c for c in [res.course, *res.assigned_courses] if c is not None}
+        if role == "teacher":
+            return any(
+                DataScopingService.has_resource_access(current_user, CourseClass, course_id)
+                for course_id in courses
+            )
+        return any(
+            DataScopingService.is_family_of_course(current_user, c) for c in courses.values()
+        )
 
     return False
 

@@ -48,6 +48,8 @@ jobs:
             | sed 's/-*$//')
           echo "safe_name=$SAFE" >> "$GITHUB_OUTPUT"
 
+      # Previews run code that nobody reviewed yet, with admin rights. They need
+      # a server of their own (PREVIEW_HOST and PREVIEW_SSH_KEY), never the live one.
       # The preview server refuses root logins, so connect as a normal user
       # (default "ubuntu", override with the PREVIEW_SSH_USER secret) and use
       # passwordless sudo. If the server can't host previews, warn and skip
@@ -56,8 +58,8 @@ jobs:
         if: steps.mode.outputs.action != 'skip'
         id: server
         env:
-          PREVIEW_HOST: ${{ secrets.HETZNER_HOST }}
-          PREVIEW_KEY: ${{ secrets.HETZNER_SSH_KEY }}
+          PREVIEW_HOST: ${{ secrets.PREVIEW_HOST }}
+          PREVIEW_KEY: ${{ secrets.PREVIEW_SSH_KEY }}
           PREVIEW_USER: ${{ secrets.PREVIEW_SSH_USER || 'ubuntu' }}
         run: |
           if [ -z "$PREVIEW_HOST" ] || [ -z "$PREVIEW_KEY" ]; then
@@ -96,7 +98,7 @@ jobs:
       - name: Sync codebase to preview directory
         if: steps.mode.outputs.action == 'create' && steps.server.outputs.ready == 'true'
         env:
-          PREVIEW_HOST: ${{ secrets.HETZNER_HOST }}
+          PREVIEW_HOST: ${{ secrets.PREVIEW_HOST }}
           PREVIEW_USER: ${{ steps.server.outputs.user }}
           SUDO: ${{ steps.server.outputs.sudo }}
           SAFE_NAME: ${{ steps.slug.outputs.safe_name }}
@@ -118,7 +120,7 @@ jobs:
       - name: Create preview instance
         if: steps.mode.outputs.action == 'create' && steps.server.outputs.ready == 'true'
         env:
-          PREVIEW_HOST: ${{ secrets.HETZNER_HOST }}
+          PREVIEW_HOST: ${{ secrets.PREVIEW_HOST }}
           PREVIEW_USER: ${{ steps.server.outputs.user }}
           SUDO: ${{ steps.server.outputs.sudo }}
           SAFE_NAME: ${{ steps.slug.outputs.safe_name }}
@@ -194,7 +196,7 @@ jobs:
       - name: Destroy preview instance
         if: steps.mode.outputs.action == 'destroy' && steps.server.outputs.ready == 'true'
         env:
-          PREVIEW_HOST: ${{ secrets.HETZNER_HOST }}
+          PREVIEW_HOST: ${{ secrets.PREVIEW_HOST }}
           PREVIEW_USER: ${{ steps.server.outputs.user }}
           SUDO: ${{ steps.server.outputs.sudo }}
           SAFE_NAME: ${{ steps.slug.outputs.safe_name }}

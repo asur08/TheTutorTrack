@@ -11,7 +11,7 @@ from flask_login import login_required, current_user, login_user
 import datetime
 import secrets
 
-from app.helpers import safe_commit  # noqa: E402
+from app.helpers import admin_session_mark, safe_commit  # noqa: E402
 
 bp = Blueprint('admin', __name__)
 
@@ -40,10 +40,9 @@ def admin_dashboard():
     from app.models.user import User
     from app.models.misc import SupportTicket
 
-    pending_teachers = User.query.filter_by(
-        role='teacher', is_approved=False).all()
     all_teachers = User.query.filter_by(role='teacher').all()
     all_students = User.query.filter_by(role='student').all()
+    all_admins = User.query.filter(User.is_superadmin.is_(True)).order_by(User.id).all()
     open_tickets = SupportTicket.query.filter_by(status='open').all()
     now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
     active_trials = User.query.filter(
@@ -60,16 +59,18 @@ def admin_dashboard():
         User.referred_by != None,  # noqa: E711
         User.referred_by != '',
     ).count()
+    from app.services.background import failed_job_count
 
     return render_template(
         'admin_dashboard.html',
-        pending_teachers=pending_teachers,
         all_teachers=all_teachers,
         all_students=all_students,
+        all_admins=all_admins,
         open_tickets=open_tickets,
         active_trials=active_trials,
         expired_trials=expired_trials,
         referrals_count=referrals_count,
+        failed_jobs=failed_job_count(),
     )
 
 
@@ -87,6 +88,11 @@ def admin_impersonate(user_id):
     from app.extensions import db
 
     target_user = User.query.get_or_404(user_id)
+    if target_user.is_superadmin:
+        flash('You cannot view the site as another admin.', 'danger')
+        return redirect(url_for('admin.admin_dashboard'))
+    if not current_user.session_token:
+        current_user.session_token = secrets.token_hex(16)
     db.session.add(AuditLog(
         user_id=current_user.id, action='admin_impersonate', status='success',
         details=f'target_user_id={target_user.id}',
@@ -94,6 +100,7 @@ def admin_impersonate(user_id):
     ))
     db.session.commit()
     session['impersonator_id'] = current_user.id
+    session['impersonator_mark'] = admin_session_mark(current_user)
     login_user(target_user)
     flash(f'Admin Mode: Viewing as {target_user.username}', 'success')
     return redirect(url_for('dashboard'))
@@ -104,7 +111,9 @@ def admin_impersonate(user_id):
 def stop_impersonating():
     from app.models.user import User
 
+    # An outdated "view as" session never gets here: load_user refuses it.
     impersonator_id = session.pop('impersonator_id', None)
+    session.pop('impersonator_mark', None)
     if not impersonator_id:
         flash('Not currently impersonating.', 'danger')
         return redirect(url_for('dashboard'))
@@ -122,20 +131,6 @@ def stop_impersonating():
 # ---------------------------------------------------------------------------
 # Teacher Approvals
 # ---------------------------------------------------------------------------
-
-@bp.route('/admin/approve_teacher/<int:teacher_id>', methods=['POST'])
-@login_required
-@_admin_required
-def approve_teacher(teacher_id):
-    from app.models.user import User
-
-    teacher = User.query.get_or_404(teacher_id)
-    if teacher.role == 'teacher':
-        teacher.is_approved = True
-        if not safe_commit(f'Teacher {teacher.username} approved.'):
-            pass  # safe_commit flashes error
-    return redirect(url_for('admin.admin_dashboard'))
-
 
 # ---------------------------------------------------------------------------
 # Support Tickets
@@ -169,6 +164,7 @@ def suspend_user(user_id):
         flash('Cannot suspend a superadmin account.', 'error')
         return redirect(url_for('admin.admin_dashboard'))
     user.is_suspended = True
+    user.end_all_sessions()
     if not safe_commit(f'User {user.username} has been suspended.'):
         pass  # safe_commit flashes error
     return redirect(url_for('admin.admin_dashboard'))
@@ -217,9 +213,10 @@ def delete_user(user_id):
         # L4 FIX: password_hash is NOT NULL — set a random unusable hash
         # instead of None to avoid IntegrityError.
         user.password_hash = generate_password_hash(secrets.token_hex(32))
-        user.google_id = None
+        user.google_sub = None
         user.is_approved = False
         user.is_suspended = True
+        user.end_all_sessions()
 
         if not safe_commit():
             return jsonify({"success": False, "message": "Failed to delete user."}), 500
@@ -251,7 +248,40 @@ def update_role(user_id):
     if new_role not in ['teacher', 'student', 'parent', 'admin']:
         flash('Invalid role selected.', 'error')
         return redirect(url_for('admin.admin_dashboard'))
+    if user.role != new_role:
+        user.end_all_sessions()
     user.role = new_role
+    if new_role in ('student', 'parent'):
+        # Institute pages look at these, not at the role.
+        from app.models import InstituteTeacher
+        user.institute_admin_of = None
+        user.primary_institute_id = None
+        InstituteTeacher.query.filter_by(user_id=user.id).update({'is_active': False})
     if not safe_commit('User role updated successfully.'):
         pass  # safe_commit flashes error
+    return redirect(url_for('admin.admin_dashboard'))
+
+
+@bp.route('/admin/revoke_superadmin/<int:user_id>', methods=['POST'])
+@login_required
+@_admin_required
+def revoke_superadmin(user_id):
+    """Take admin rights away. Removing an address from ADMIN_EMAILS only stops
+    new grants; this is what ends existing ones."""
+    from app import db
+    from app.models.user import AuditLog, User
+
+    user = User.query.get_or_404(user_id)
+    if not user.is_superadmin:
+        flash('This account has no admin rights.', 'info')
+    elif User.query.filter(User.is_superadmin.is_(True), User.id != user.id).count() == 0:
+        flash('This is the last admin account, so its rights cannot be removed.', 'error')
+    else:
+        user.is_superadmin = False
+        if user.role == 'admin':
+            user.role = 'teacher'
+        user.end_all_sessions()
+        db.session.add(AuditLog(user_id=current_user.id, action='superadmin_revoked', status='success',
+                                details=f'user:{user.id}'))
+        safe_commit(f'{user.username} is no longer an admin.')
     return redirect(url_for('admin.admin_dashboard'))

@@ -10,7 +10,7 @@ test.describe('Teacher Bot', () => {
     console.log(`Bot Info: Linking Student with Code: ${studentCode}`);
     
     // Find course link - use a more specific selector
-    const courseLink = page.locator('a.group[href*="/course/"]').first();
+    const courseLink = page.locator('a[href*="/course/"]').first();
     await courseLink.waitFor({ state: 'attached' });
     const href = await courseLink.getAttribute('href');
     console.log(`Bot Info: Navigating to course link: ${href}`);
@@ -21,32 +21,33 @@ test.describe('Teacher Bot', () => {
     await page.waitForURL('**/course/**', { timeout: 15000 });
     console.log(`Bot Info: Arrived at course page: ${page.url()}`);
     
-    // Switch to Student Roster tab to reveal the link form
+    // Switch to Students tab to reveal the link form
     const rosterTabBtn = page.locator('#tab-roster-btn');
     await rosterTabBtn.waitFor({ state: 'visible' });
     await rosterTabBtn.click();
     // Check if the link form is present
+    await page.locator('#tab-roster-content summary').first().click();
     const codeInput = page.locator('input[name="student_code"]').first();
     await codeInput.waitFor({ state: 'visible' });
     await codeInput.fill(studentCode!);
     
     // Click Link button - make sure it's the right one
-    const linkButton = page.locator('button[type="submit"]:has-text("Link")').first();
+    const linkButton = page.locator('#link-student-form button[type="submit"]');
     await linkButton.click();
     
     // Wait for success
     await page.waitForSelector('text=/successfully|linked/i', { timeout: 15000 });
     console.log('Bot Info: Student linked successfully.');
     
-    // Switch back to Student Roster tab to reveal the linked student and their family code
+    // Switch back to Students tab to reveal the linked student and their family code
     const rosterTabBtn2 = page.locator('#tab-roster-btn');
     await rosterTabBtn2.waitFor({ state: 'visible' });
     await rosterTabBtn2.click();
 
-    // Find family code (renders as student.roll_number next to student name in the roster list)
-    const familyCodeElement = page.locator('#tab-roster-content span.text-label-sm.text-secondary.font-normal.ml-1').first();
+    // Find family code (shown as "Parent's login code" inside each student's row)
+    const familyCodeElement = page.locator('#tab-roster-content .student-detail [data-copy]').first();
     await familyCodeElement.waitFor({ state: 'attached' });
-    const familyCode = await familyCodeElement.textContent();
+    const familyCode = await familyCodeElement.getAttribute('data-copy');
     console.log(`Bot Info: Captured Family Access Code: ${familyCode}`);
     
     if (familyCode) {
@@ -59,8 +60,7 @@ test.describe('Teacher Bot', () => {
   test('Health Check: Teacher Dashboard', async ({ page }) => {
     await page.goto('/testing/login-as-teacher');
     await page.waitForURL(url => url.pathname === '/' || url.pathname.includes('dashboard'));
-    // Support modern headers ("Active Learning Streams" or "Active Batches") or fallback
-    await expect(page.locator('h2:has-text("Active Learning Streams"), h2:has-text("Active Classes"), p:has-text("Active Batches")').first()).toBeAttached();
+    await expect(page.locator('h1:has-text("Hello")').first()).toBeAttached();
     updateSharedState('last_url', page.url());
   });
 });

@@ -10,12 +10,17 @@ import datetime
 import logging
 import os
 
+from markupsafe import escape
+
 from app import (
-    Attendance, Batch, QuizAttempt, StudentBadge,
+    Attendance, Batch, CourseClass, QuizAttempt, StudentBadge,
     db, send_report_email, send_smart_email,
 )
 from app.services import DataScopingService
-from services.ai_service import call_gemini, AIUnavailableError
+from app.helpers import has_real_email
+from app.utils import ist_today
+from services.enrollment_service import ensure_profiles
+from services.ai_service import call_gemini, AIUnavailableError, InsufficientCreditsError
 from services.report_pdf import generate_monthly_report_pdf
 
 logger = logging.getLogger(__name__)
@@ -30,6 +35,28 @@ DEFAULT_REQUEST_BUDGET_SECONDS = 30
 BACKGROUND_BUDGET_SECONDS = 30 * 60
 
 
+def claim_report_run(teacher_id) -> bool:
+    """Reserve this teacher's one report run. False if one is still going.
+
+    A single "only if free" update, so two presses can never both win. A run
+    that died is forgotten once its time budget is well past."""
+    from app import User
+    now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+    given_up = now - datetime.timedelta(seconds=BACKGROUND_BUDGET_SECONDS + 600)
+    won = User.query.filter(
+        User.id == teacher_id,
+        db.or_(User.reports_running_since.is_(None), User.reports_running_since < given_up),
+    ).update({"reports_running_since": now}, synchronize_session=False)
+    db.session.commit()
+    return won == 1
+
+
+def release_report_run(teacher_id) -> None:
+    from app import User
+    User.query.filter_by(id=teacher_id).update({"reports_running_since": None}, synchronize_session=False)
+    db.session.commit()
+
+
 def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds=None):
     """Generate + email monthly reports for a teacher's students.
 
@@ -38,24 +65,12 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
     ``budget_seconds`` (default: REPORT_DISPATCH_BUDGET_SECONDS env, else
     30 s) and lists who is left so the caller can continue.
     """
-    courses = DataScopingService.scope_courses(teacher).all()
+    courses = [c for c in DataScopingService.scope_courses(teacher).all()
+               if DataScopingService.can_manage(teacher, CourseClass, c.id)]
 
-    students = []
+    ensure_profiles(courses)
+    students = [sp for c in courses for b in c.batches for sp in b.students]
     student_remarks = {}
-
-    # Pull roster students
-    for c in courses:
-        for s in c.students:
-            if s not in students:
-                students.append(s)
-
-    # Pull batch student profiles
-    for c in courses:
-        for b in c.batches:
-            for sp in b.students:
-                # Avoid duplicates by name
-                if not any(x.name == sp.name for x in students):
-                    students.append(sp)
 
     if not students:
         return {'dispatched': 0, 'remaining': [], 'error': 'no_students'}
@@ -104,7 +119,8 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
             round(a.score / a.total_marks * 100)
             for a in attempts if a.total_marks and a.total_marks > 0
         ]
-        avg_quiz = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
+        # Say "none yet" instead of a made-up 0% or 100%.
+        avg_quiz = f"{round(sum(quiz_scores) / len(quiz_scores))}%" if quiz_scores else "no quizzes yet"
 
         # Attendance rate (for AI prompt)
         att_total = Attendance.query.filter(
@@ -114,7 +130,15 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
             Attendance.student_id == student.id,
             Attendance.is_present.is_(True),
         ).count()
-        attendance_rate = round(att_present / att_total * 100) if att_total else 100
+        attendance_rate = f"{round(att_present / att_total * 100)}%" if att_total else "not recorded"
+
+        # Quest Map: this child's own stars, in one plain line
+        quest_summary = None
+        try:
+            from services.quest_service import quest_summary_line, student_chapters
+            quest_summary = quest_summary_line(student_chapters(student))
+        except Exception as e:
+            logger.warning("Quest summary failed for %s: %s", student.id, e)
 
         # Badges earned
         earned_badges = StudentBadge.query.filter(
@@ -126,8 +150,9 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
         remark_str = f" Teacher's remark: {teacher_remark}." if teacher_remark else ""
         prompt = (
             f"Write a brief 2-3 sentence AI narrative performance report for "
-            f"{student.name}. Attendance rate: {attendance_rate}%. "
-            f"Average quiz score: {avg_quiz}%.{remark_str} "
+            f"{student.name}. Attendance rate: {attendance_rate}. "
+            f"Average quiz score: {avg_quiz}.{remark_str} "
+            f"Quest Map: {quest_summary or 'not set up'}. "
             f"Suggest exactly one focus area."
         )
 
@@ -136,8 +161,8 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
             f"in recent quiz topics.{remark_str}"
         )
         try:
-            ai_narrative = call_gemini(teacher, prompt)
-        except AIUnavailableError:
+            ai_narrative = call_gemini(teacher, prompt, credits=1)
+        except (AIUnavailableError, InsufficientCreditsError):
             pass
         except Exception as e:
             logger.warning("Gemini error in dispatch: %s", e)
@@ -154,6 +179,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
                 db=db,
                 ai_narrative=ai_narrative,
                 teacher_comment=teacher_remark,
+                quest_summary=quest_summary,
             )
         except Exception as e:
             logger.error(
@@ -163,7 +189,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
 
         # Prepare report metadata
         safe_name = student.name.replace(" ", "_")
-        month_tag = datetime.date.today().strftime("%b_%Y")
+        month_tag = ist_today().strftime("%b_%Y")
         pdf_filename = f"TutorTrack_Report_{safe_name}_{month_tag}.pdf"
         report_url = None
 
@@ -172,7 +198,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
             try:
                 from app.services.file_service import upload_file, compute_file_hash
                 file_hash = compute_file_hash(pdf_bytes)
-                storage_path = f"monthly_reports/{datetime.date.today().year}/{student.id}_{file_hash[:8]}_{pdf_filename}"
+                storage_path = f"monthly_reports/{ist_today().year}/{student.id}_{file_hash[:8]}_{pdf_filename}"
                 report_url = upload_file(pdf_bytes, storage_path, content_type="application/pdf")
             except Exception as upload_err:
                 logger.warning("Failed to upload report PDF to storage: %s", upload_err)
@@ -200,10 +226,10 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
                 inst_name = (
                     getattr(teacher, 'institute_name', None)
                     or (teacher.primary_institute.name if getattr(teacher, 'primary_institute', None) else None)
-                    or "TutorTrack"
+                    or "The Tutor Track"
                 )
                 caption = (
-                    f"Academic Progress Report for {student.name} ({datetime.date.today().strftime('%B %Y')})\n"
+                    f"Academic Progress Report for {student.name} ({ist_today().strftime('%B %Y')})\n"
                     f"From: {inst_name}\n\n"
                     f"{ai_narrative}"
                 )
@@ -226,19 +252,17 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
 
         # 2. Deliver via Email with PDF attachment
         email_sent = False
-        recipient = (
-            student.parent.username
-            if student.parent and student.parent.username and "@" in student.parent.username
-            else (student.name + "@thetutortrack.com" if not whatsapp_sent else None)
-        )
-        if recipient and "@" in recipient and not recipient.endswith("@thetutortrack.com"):
-            subject = f"Monthly Report for {student.name} — TutorTrack AI"
+        # Only a real address a parent signed up with. (This used to email the
+        # report to "<child's name>@thetutortrack.com" when there was none.)
+        recipient = student.parent.username if student.parent else None
+        if has_real_email(recipient):
+            subject = f"Monthly Report for {student.name} — The Tutor Track"
             if pdf_bytes:
                 body_html = (
                     f"<p>Hi,</p>"
                     f"<p>Please find attached the monthly progress report "
-                    f"for <strong>{student.name}</strong>.</p>"
-                    f"<p>— TutorTrack AI</p>"
+                    f"for <strong>{escape(student.name)}</strong>.</p>"
+                    f"<p>— The Tutor Track</p>"
                 )
                 send_report_email(
                     recipient,
@@ -255,20 +279,6 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
                     description=ai_narrative,
                 )
                 email_sent = True
-        elif recipient and not whatsapp_sent:
-            # Fallback for simulated accounts
-            subject = f"Monthly Report for {student.name} — TutorTrack AI"
-            if pdf_bytes:
-                send_report_email(
-                    recipient, subject, "<p>Report</p>", pdf_bytes, pdf_filename
-                )
-            else:
-                send_smart_email(
-                    recipient, subject, 'homework_assigned',
-                    title=f"Monthly Academic Report for {student.name}",
-                    description=ai_narrative,
-                )
-            email_sent = True
 
         if whatsapp_sent or email_sent:
             dispatched += 1
@@ -285,11 +295,40 @@ def dispatch_monthly_reports_in_background(teacher_id, selected_students=None):
     teacher = db.session.get(User, teacher_id)
     if teacher is None:
         return None
-    result = dispatch_monthly_reports_for(
-        teacher, selected_students, budget_seconds=BACKGROUND_BUDGET_SECONDS
-    )
+    more_to_send = False
+    try:
+        result = dispatch_monthly_reports_for(
+            teacher, selected_students, budget_seconds=BACKGROUND_BUDGET_SECONDS
+        )
+        remaining = result.get("remaining") or []
+        more_to_send = bool(remaining and result.get("dispatched"))
+    finally:
+        db.session.rollback()
+        release_report_run(teacher_id)
+        if more_to_send:
+            claim_report_run(teacher_id)  # a fresh lock for the next part
     logger.info(
         "Background monthly reports for teacher %s: %s dispatched, %s left",
-        teacher_id, result.get("dispatched"), len(result.get("remaining") or []),
+        teacher_id, result.get("dispatched"), len(remaining),
     )
+    if more_to_send:
+        # B4: the ones the time budget left over used to be dropped. Queue
+        # them as a new saved job (only when this round made progress, so a
+        # broken send can't loop forever).
+        from app.services.background import run_in_background
+        run_in_background(
+            dispatch_monthly_reports_in_background, teacher_id,
+            [{"id": int(st["id"]), "remark": _remark_for(selected_students, st["id"])}
+             for st in remaining],
+        )
     return result
+
+
+def _remark_for(selected_students, student_id):
+    for st in selected_students or []:
+        try:
+            if int(st.get("id")) == int(student_id):
+                return st.get("remark")
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return None

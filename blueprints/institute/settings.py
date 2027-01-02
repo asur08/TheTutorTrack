@@ -1,5 +1,7 @@
 """Institute settings management routes."""
 
+import logging
+
 from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 
@@ -8,6 +10,8 @@ from app.models import Institute
 from app.decorators import institute_admin_required
 from app.security import INSTITUTE_SETTINGS_ALLOWED_FIELDS, enforce_allowlist
 from . import bp
+
+log = logging.getLogger(__name__)
 
 
 @bp.route('/settings', methods=['GET', 'POST'])
@@ -35,9 +39,10 @@ def settings():
             institute.upi_id = upi_id or None
             db.session.commit()
             flash('Institute settings updated successfully.', 'success')
-        except Exception as e:
+        except Exception:
             db.session.rollback()
-            flash(f'Error updating settings: {str(e)}', 'error')
+            log.exception('Institute change failed')
+            flash('Could not save. Please try again.', 'error')
 
         return redirect(url_for('institute.settings'))
 

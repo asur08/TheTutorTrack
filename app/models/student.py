@@ -1,6 +1,8 @@
 """Student, StudentProfile, StudentRoster, StudentPost, Badge, StudentBadge."""
 
 import datetime
+import secrets
+import re
 import uuid
 
 from werkzeug.security import check_password_hash
@@ -15,6 +17,7 @@ class Student(db.Model):
     name = db.Column(db.String(150), nullable=False)
     roll_number = db.Column(db.String(50))
     parent_phone = db.Column(db.String(20), nullable=True)
+    parent_phone_last10 = db.Column(db.String(10), nullable=True, index=True)  # F7
     fee_status = db.Column(db.Boolean, default=False)
     course_id = db.Column(
         db.Integer, db.ForeignKey("course_classes.id"), nullable=False
@@ -83,6 +86,7 @@ class StudentProfile(db.Model):
         db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     parent_phone = db.Column(db.String(20), nullable=True)
+    parent_phone_last10 = db.Column(db.String(10), nullable=True, index=True)  # F7
     access_token = db.Column(
         db.String(100),
         unique=True,
@@ -113,10 +117,31 @@ class StudentProfile(db.Model):
         db.Index("idx_student_user", "student_user_id"),
     )
 
+    def renew_family_access(self) -> None:
+        """New family link and code; the old ones stop working. The caller commits."""
+        from app.helpers import _generate_family_code
+        self.access_token = secrets.token_urlsafe(24)
+        self.family_access_code = _generate_family_code()
+
     def check_pin(self, pin):
         if not self.student_pin:
             return False
         return check_password_hash(self.student_pin, pin)
+
+    # ── Parent by phone ─────────────────────────────────────────────────
+    @classmethod
+    def query_for_verified_phone(cls, user):
+        """Children whose saved parent phone is this user's own number.
+
+        Only for a number the user has *proved* is theirs (phone_verified), and
+        only when all ten digits are the same. Typing somebody else's number
+        into your profile must never open their child's records.
+        """
+        digits = re.sub(r"\D", "", user.phone_number or "")
+        if not user.phone_verified or len(digits) < 10:
+            return cls.query.filter(db.false())
+        # F7: the stored last 10 digits are indexed, so this is one quick lookup.
+        return cls.query.filter(cls.parent_phone_last10 == digits[-10:])
 
     # ── Scores ──────────────────────────────────────────────────────────
     # Pages that show many students call ``StudentProfile.preload_scores``
@@ -170,10 +195,6 @@ class StudentProfile(db.Model):
                 total_perc += (score.marks_obtained / exam.total_marks) * 100
                 valid_count += 1
         return total_perc / valid_count if valid_count > 0 else 0.0
-
-    @property
-    def roll_number(self):
-        return self.family_access_code
 
     @property
     def test_records(self):
@@ -233,6 +254,8 @@ class Badge(db.Model):
     __tablename__ = "badges"
 
     id = db.Column(db.Integer, primary_key=True)
+    # Stable name the code awards by (e.g. "exam_ace"); see utils/badge_logic.
+    code = db.Column(db.String(50), unique=True, nullable=True)
     name = db.Column(db.String(100), unique=True, nullable=False)
     description = db.Column(db.String(255), nullable=False)
     icon_name = db.Column(db.String(50), nullable=False)

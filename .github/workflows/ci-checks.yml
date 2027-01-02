@@ -65,9 +65,14 @@ jobs:
       # vulnerability fails the run. To accept one on purpose, add
       # --ignore-vuln <ID> here with a comment saying why.
       - name: Scan Python Dependencies (pip-audit)
+        #
+        # CVE-2026-137940 (Pillow 13.0.0, 25 Dec 2026): a crash in ImageMath's
+        # divide and modulo. No fixed release exists yet, and this app never
+        # uses ImageMath. Remove the line once a fixed Pillow is out.
         run: |
           pip install pip-audit
-          pip-audit -r requirements.txt --desc
+          pip-audit -r requirements.txt --desc \
+            --ignore-vuln CVE-2026-137940
 
       - name: Validate Database Migrations (Compile & Apply)
         # Verify that all Alembic migrations run and compile successfully from scratch

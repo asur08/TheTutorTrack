@@ -1,182 +1,79 @@
-<!-- Global Create Class Modal -->
-<div id="createClassModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 command-palette-backdrop">
-  <div class="omar-card p-6 sm:p-7 w-full max-w-lg shadow-2xl border border-forest/20 animate-in zoom-in-95 duration-200">
-    <div class="flex items-center justify-between mb-5">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-forest-light text-forest border border-forest/15 flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[20px]">school</span>
-        </div>
-        <div>
-          <h3 class="type-display text-lg sm:text-xl text-zinc-900">Create New Class</h3>
-          <p class="type-body-dense text-xs text-zinc-400 mt-0.5">Define your curriculum track and grade level</p>
-        </div>
-      </div>
-      <button id="btn-close-create-class-modal" type="button"
-        class="w-8 h-8 rounded-lg hover:bg-stone-100 flex items-center justify-center transition-colors text-zinc-400 hover:text-zinc-700 cursor-pointer">
-        <span class="material-symbols-outlined text-[18px]">close</span>
+{# "Create a class" pop-up. Open it with data-open-modal="createClassModal". #}
+<div id="createClassModal" class="tt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="create-class-title">
+  <div class="tt-modal-panel">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="create-class-title">Create a class</h2>
+      <button type="button" id="btn-close-create-class-modal" data-close-modal aria-label="Close" class="w-11 h-11 -mr-2 rounded-xl hover:bg-zinc-100 flex items-center justify-center">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
       </button>
     </div>
 
     <form id="createClassForm" action="{{ url_for('teacher.create_course') }}" method="POST" class="space-y-4">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
       <div>
-        <label class="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-2">Grade Level</label>
-        <select name="grade_level" id="global_mc_grade_level" required
-          class="w-full h-11 px-3.5 rounded-xl border border-stone-200 bg-white focus:border-forest focus:ring-4 focus:ring-forest/10 outline-none text-xs font-bold text-zinc-900 appearance-none cursor-pointer">
-          <option value="" disabled selected>Select grade level</option>
-          <option value="8">Class 8</option>
-          <option value="9">Class 9</option>
-          <option value="10">Class 10</option>
-          <option value="11">Class 11</option>
-          <option value="12">Class 12</option>
+        <label class="tt-label" for="global_mc_grade_level">Class</label>
+        <select name="grade_level" id="global_mc_grade_level" required class="tt-field">
+          <option value="" disabled selected>Choose</option>
+          {% for g in [8, 9, 10, 11, 12] %}<option value="{{ g }}">Class {{ g }}</option>{% endfor %}
         </select>
       </div>
-
       <div>
-        <label class="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-2">Subject</label>
-        <select name="subject" id="global_mc_subject" required
-          class="w-full h-11 px-3.5 rounded-xl border border-stone-200 bg-white focus:border-forest focus:ring-4 focus:ring-forest/10 outline-none text-xs font-bold text-zinc-900 appearance-none cursor-pointer">
-          <option value="" disabled selected>Select subject</option>
+        <label class="tt-label" for="global_mc_subject">Subject</label>
+        <select name="subject" id="global_mc_subject" required class="tt-field">
+          <option value="" disabled selected>Choose</option>
+          {% for s in ['Mathematics', 'Physics', 'Chemistry', 'Biology'] %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
         </select>
       </div>
-
-      <div class="bg-stone-50 p-3.5 rounded-xl border border-stone-200/80">
-        <label class="flex items-start gap-3 cursor-pointer group">
-          <input type="checkbox" name="import_ncert" checked
-            class="mt-0.5 w-4 h-4 rounded border-stone-300 text-forest focus:ring-forest cursor-pointer"/>
-          <div class="flex-1">
-            <p class="text-xs font-bold text-zinc-900 group-hover:text-forest transition-colors">Import Official NCERT Syllabus</p>
-            <p class="text-xs text-zinc-600 font-medium mt-0.5">Automatically load chapters and topics for the 2026-27 academic year.</p>
-          </div>
-        </label>
-      </div>
-
-      <div class="flex gap-2.5 pt-2">
-        <button type="button" id="btn-cancel-create-class-modal"
-          class="flex-1 h-11 border border-stone-200/80 rounded-xl text-xs font-bold text-zinc-600 hover:bg-stone-50 transition-all cursor-pointer">
-          Cancel
-        </button>
-        <button type="submit" id="createClassSubmitBtn"
-          class="omar-cta-win flex-1 h-11 text-xs font-bold cursor-pointer">
-          <span class="material-symbols-outlined text-[16px]">add_circle</span>
-          <span>Launch Class &amp; Track</span>
-        </button>
+      {# The server always adds the chapter list, so this is a fact, not a choice. #}
+      <input type="hidden" name="import_ncert" value="on">
+      <p class="text-zinc-600">We add a chapter list for you. You can change them later.</p>
+      <div class="flex flex-col-reverse sm:flex-row gap-2">
+        <button type="button" id="btn-cancel-create-class-modal" data-close-modal class="tt-btn tt-btn-plain sm:flex-1">Cancel</button>
+        <button type="submit" id="createClassSubmitBtn" class="tt-btn tt-btn-main sm:flex-1">Create class</button>
       </div>
     </form>
   </div>
 </div>
-<script id="existing-grades-data" type="application/json">
-  [{% if all_teacher_courses %}{% for c in all_teacher_courses %}{{ c.grade_level }}{% if not loop.last %},{% endif %}{% endfor %}{% endif %}]
-</script>
 
-<script nonce="{{ csp_nonce() }}">
-document.addEventListener('DOMContentLoaded', function() {
-  const gradeSelect = document.getElementById('global_mc_grade_level');
-  const subjectSelect = document.getElementById('global_mc_subject');
-  if (!gradeSelect || !subjectSelect) return;
-
-  const standardSubjects = ['Mathematics', 'Physics', 'Chemistry', 'Biology'];
-  const higherSubjects   = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'Economics', 'Business Studies', 'Computer Science', 'Accountancy'];
-
-  function updateGlobalSubjects() {
-    const val = parseInt(gradeSelect.value) || 0;
-    const list = val >= 11 ? higherSubjects : standardSubjects;
-    
-    // Save current selection if any
-    const currentVal = subjectSelect.value;
-    
-    subjectSelect.innerHTML = '<option value="" disabled ' + (currentVal ? '' : 'selected') + '>Select subject</option>';
-    list.forEach(sub => {
-      const opt = document.createElement('option');
-      opt.value = sub;
-      opt.textContent = sub;
-      if (sub === currentVal) opt.selected = true;
-      subjectSelect.appendChild(opt);
-    });
-  }
-
-  gradeSelect.addEventListener('change', updateGlobalSubjects);
-
-  // Initial population if grade is already selected (e.g. on page reload with state)
-  if (gradeSelect.value) {
-    updateGlobalSubjects();
-  }
-
-  function closeCreateClassModal() { document.getElementById('createClassModal').classList.add('hidden'); }
-  var btnCloseModal = document.getElementById('btn-close-create-class-modal');
-  if (btnCloseModal) btnCloseModal.addEventListener('click', closeCreateClassModal);
-  var btnCancelModal = document.getElementById('btn-cancel-create-class-modal');
-  if (btnCancelModal) btnCancelModal.addEventListener('click', closeCreateClassModal);
-
-  // Injected list of existing grades for this teacher
-  const existingGradesElement = document.getElementById('existing-grades-data');
-  const existingGrades = existingGradesElement ? JSON.parse(existingGradesElement.textContent) : [];
-
-  // Intercept submit if class duplicate is detected
-  const createClassForm = document.getElementById('createClassForm');
-  const createClassBtn = document.getElementById('createClassSubmitBtn');
-  if (createClassForm && createClassBtn) {
-    createClassForm.addEventListener('submit', function(e) {
-      const selectedGrade = parseInt(gradeSelect.value);
-      if (existingGrades.includes(selectedGrade)) {
-        e.preventDefault(); // Intercept submit!
-        
-        // Open the elegant duplicate class modal
-        document.getElementById('duplicateClassModal').classList.remove('hidden');
-        return false;
-      }
-
-      if (window.TutorTrackWin) {
-        window.TutorTrackWin.playWinSound('win');
-        window.TutorTrackWin.triggerWinConfetti();
-      }
-      createClassBtn.disabled = true;
-      createClassBtn.innerHTML = '<span>🚀 Launching...</span>';
-      createClassBtn.classList.add('opacity-80', 'cursor-not-allowed');
-    });
-  }
-
-  // Handle duplicate modal buttons
-  const btnCloseDuplicate = document.getElementById('btn-close-duplicate-modal');
-  if (btnCloseDuplicate) {
-    btnCloseDuplicate.addEventListener('click', function() {
-      document.getElementById('duplicateClassModal').classList.add('hidden');
-    });
-  }
-
-  const btnModalCreateBatch = document.getElementById('btn-modal-create-batch');
-  if (btnModalCreateBatch) {
-    btnModalCreateBatch.addEventListener('click', function() {
-      document.getElementById('duplicateClassModal').classList.add('hidden');
-      closeCreateClassModal();
-      
-      const selectedGrade = gradeSelect.value;
-      // Navigate to My Classes with query param to expand the batch creation flow
-      window.location.href = "{{ url_for('teacher.my_classes') }}?create_batch_for_grade=" + selectedGrade;
-    });
-  }
-});
-</script>
-
-<!-- Duplicate Class Intercept Modal -->
-<div id="duplicateClassModal" class="hidden fixed inset-0 z-[110] flex items-center justify-center p-4"
-     style="background: rgba(0,0,0,0.5); backdrop-filter: blur(10px);">
-  <div class="bg-white rounded-2xl p-7 w-full max-w-md shadow-2xl border border-zinc-200 text-center animate-in zoom-in-95 duration-200">
-    <div class="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center mx-auto mb-6 ring-8 ring-amber-50/50">
-      <span class="material-symbols-outlined text-amber-500 text-[32px]">warning</span>
-    </div>
-    <h3 class="text-xl font-black text-zinc-900 mb-2">Class Already Exists</h3>
-    <p class="text-sm text-zinc-500 mb-6 leading-relaxed">
-      This class already exists. Would you like to create a new batch for this class instead?
-    </p>
-    <div class="flex flex-col gap-3">
-      <button id="btn-modal-create-batch" class="w-full h-12 bg-primary hover:bg-primary-dark text-white text-sm font-bold rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
-        Create New Batch
-      </button>
-      <button id="btn-close-duplicate-modal" class="w-full h-12 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-sm font-bold rounded-xl transition-all">
-        Cancel
-      </button>
+<div id="duplicateClassModal" class="tt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="duplicate-class-title">
+  <div class="tt-modal-panel">
+    <h3 id="duplicate-class-title" class="text-lg font-bold">Class Already Exists</h3>
+    <p class="mt-2 text-base text-zinc-700">You already have <span id="duplicate-class-name">this class</span>. You can add another batch to it.</p>
+    <div class="mt-5 flex flex-col gap-2">
+      <button type="button" id="btn-modal-create-batch" class="tt-btn tt-btn-main">Add a batch</button>
+      <button type="button" id="btn-close-duplicate-modal" data-close-modal class="tt-btn tt-btn-plain">Cancel</button>
     </div>
   </div>
 </div>
+
+<script id="existing-grades-data" type="application/json">[{% for c in all_teacher_courses | default([], true) %}{{ c.grade_level }}{% if not loop.last %},{% endif %}{% endfor %}]</script>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var grade = document.getElementById('global_mc_grade_level');
+  var subject = document.getElementById('global_mc_subject');
+  var modal = document.getElementById('createClassModal');
+  var duplicate = document.getElementById('duplicateClassModal');
+  var existing = JSON.parse(document.getElementById('existing-grades-data').textContent);
+  var basic = ['Mathematics', 'Physics', 'Chemistry', 'Biology'];
+  var senior = basic.concat(['Economics', 'Business Studies', 'Computer Science', 'Accountancy']);
+
+  grade.addEventListener('change', function () {
+    var keep = subject.value;
+    subject.length = 1;
+    (parseInt(grade.value, 10) >= 11 ? senior : basic).forEach(function (s) {
+      subject.add(new Option(s, s, false, s === keep));
+    });
+    if (!subject.value) subject.selectedIndex = 0;
+  });
+
+  document.getElementById('createClassForm').addEventListener('submit', function (e) {
+    if (existing.indexOf(parseInt(grade.value, 10)) === -1) return;
+    e.preventDefault();
+    document.getElementById('duplicate-class-name').textContent = 'Class ' + grade.value;
+    duplicate.classList.remove('hidden');
+  });
+  document.getElementById('btn-modal-create-batch').addEventListener('click', function () {
+    window.location.href = "{{ url_for('teacher.my_classes') }}?create_batch_for_grade=" + grade.value;
+  });
+})();
+</script>

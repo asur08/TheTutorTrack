@@ -20,17 +20,19 @@ from flask import (
     url_for, flash, jsonify, abort, session, current_app, g,
 )
 from flask_login import login_required, current_user, login_user, logout_user
+from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash, check_password_hash
 from itsdangerous import SignatureExpired, BadSignature
 from flask_mail import Message
 import datetime
+import hashlib
 import hmac
 import logging
 import os
 import secrets
 import string
 
-from app.helpers import queue_analytics_event, safe_commit, validate_password_strength
+from app.helpers import is_internal_address, normalise_phone, phone_owner, queue_analytics_event, safe_commit, validate_password_strength
 from app.extensions import db, limiter
 from app.security import (
     ALLOWED_SIGNUP_ROLES,
@@ -57,22 +59,22 @@ bp = Blueprint('auth', __name__)
 _SELF_SERVE_TRIAL_PLANS = frozenset({'starter', 'pro_lite', 'pro', 'pro_whatsapp'})
 
 
-def _recent_failures(action: str, key: str, window_minutes: int) -> int:
+def _recent_failures(action: str, key: str, window_minutes: int, status: str = 'failed') -> int:
     from app.models import AuditLog
     since = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) - datetime.timedelta(minutes=window_minutes)
     return AuditLog.query.filter(
         AuditLog.action == action,
-        AuditLog.status == 'failed',
+        AuditLog.status == status,
         AuditLog.details == key,
         AuditLog.timestamp >= since,
     ).count()
 
 
-def _record_failure(action: str, key: str, user_id=None) -> None:
+def _record_failure(action: str, key: str, user_id=None, status: str = 'failed') -> None:
     from app.models import AuditLog
     try:
         db.session.add(AuditLog(
-            user_id=user_id, action=action, status='failed', details=key,
+            user_id=user_id, action=action, status=status, details=key,
             ip_address=(request.remote_addr or '')[:45],
         ))
         db.session.commit()
@@ -92,22 +94,31 @@ def _record_failure(action: str, key: str, user_id=None) -> None:
 def _start_session(user, extra=None):
     """Fresh session (no fixation), log in, set the active persona."""
     session.clear()
+    session.pop('impersonator_id', None)
+    session.pop('impersonator_mark', None)
     login_user(user)
     session['active_persona'] = 'teacher' if user.role in ('teacher', 'admin') else user.role
     for key, value in (extra or {}).items():
         session[key] = value
 
 
-def _accept_join_code_on_login(user, join_code):
-    if not join_code or user.role not in ('teacher', 'admin'):
-        return
-    try:
-        from app.services import InstituteService
-        accepted, join_msg = InstituteService.accept_join_code(join_code, user.id)
-        flash(f'Successfully joined institute! {join_msg}' if accepted else f'Note: {join_msg}',
-              'success' if accepted else 'info')
-    except Exception as jc_err:  # noqa: BLE001
-        log.warning("join_code accept during login failed: %s", jc_err)
+def _join_page(user, join_code):
+    """Page that asks the teacher whether to join, or None.
+
+    A code can come from a link somebody else made, so signing in never sends
+    a request by itself."""
+    join_code = (join_code or '').strip().upper()
+    if not join_code or user.role not in ('teacher', 'admin') or user.primary_institute_id:
+        return None
+    return url_for('institute.join_by_code', code=join_code)
+
+
+def _google_owns(user_info, email) -> bool:
+    """True if Google itself runs this address (Gmail or Google Workspace).
+
+    For any other address Google only knows who owned it once."""
+    domain = email.rpartition('@')[2]
+    return domain in ('gmail.com', 'googlemail.com') or str(user_info.get('hd') or '').lower() == domain
 
 
 def _send_teacher_welcome_once(user):
@@ -120,8 +131,7 @@ def _send_teacher_welcome_once(user):
         return
     try:
         from app.services.whatsapp_service import whatsapp_service
-        clean_phone = whatsapp_service.clean_phone(user.phone_number)
-        if whatsapp_service.send_teacher_welcome(clean_phone, user.display_name or "Educator"):
+        if whatsapp_service.send_teacher_welcome(user.phone_number, user.display_name or "Educator"):
             meta['welcome_whatsapp_sent'] = True
             user.app_metadata = meta
             safe_commit()
@@ -230,6 +240,9 @@ def setup_master():
     current_user.is_superadmin = True
     current_user.role = 'admin'
     current_user.is_approved = True
+    # Sessions opened before the promotion must not become admin sessions.
+    current_user.end_all_sessions()
+    session['_sess_tok'] = current_user.session_token
 
     log_entry = AuditLog(
         user_id=current_user.id,
@@ -282,6 +295,7 @@ def auth_reconcile():
 @login_required
 def billing():
     from app import calculate_teacher_bill
+    from app.plan_limits import ai_credit_pack
     from services.whatsapp_quota_service import get_user_whatsapp_status
     from app.services.payment_service import payment_service
 
@@ -297,6 +311,7 @@ def billing():
         bill=bill_data,
         whatsapp_status=whatsapp_status,
         razorpay_key_id=razorpay_key_id,
+        ai_pack=ai_credit_pack(),
     )
 
 
@@ -434,18 +449,18 @@ def _send_parental_consent_email(student_user):
         )
 
     msg = Message(
-        subject=f"{student_user.display_name or 'Your child'} just joined TutorTrack",
+        subject=f"{student_user.display_name or 'Your child'} just joined The Tutor Track",
         recipients=[parent_email],
     )
     msg.body = (
         f"Hi,\n\n"
-        f"{student_user.display_name or 'Your child'} created a free TutorTrack "
+        f"{student_user.display_name or 'Your child'} created a free The Tutor Track "
         f"account.\n\n"
         f"{consent_block}"
         f"Create a parent account to monitor progress at: "
         f"{public_url('auth.signup', role='parent')}\n\n"
-        f"— TutorTrack AI Team\n\n"
-        f"You are receiving this email because you have an account with TheTutorTrack, "
+        f"— The Tutor Track Team\n\n"
+        f"You are receiving this email because you have an account with The Tutor Track, "
         f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
     )
     send_email_async(msg)
@@ -503,6 +518,13 @@ def signup():
         flash('Email/username is required.', 'error')
         return redirect(url_for('auth.signup'))
 
+    if is_internal_address(username) and not is_admin_email(username):
+        err = 'Please use your own email address.'
+        if request.is_json:
+            return jsonify({'success': False, 'error': err}), 400
+        flash(err, 'error')
+        return redirect(url_for('auth.signup'))
+
     # VULN-08 FIX: enforce password strength at registration.
     is_strong, pw_error = validate_password_strength(password)
     if not is_strong:
@@ -510,6 +532,15 @@ def signup():
             return jsonify({'success': False, 'error': pw_error}), 400
         flash(pw_error, 'error')
         return redirect(url_for('auth.signup'))
+
+    # Pages always send the second password; apps that don't may leave it out.
+    confirm_password = payload.get('confirm_password')
+    if confirm_password is not None and confirm_password != password:
+        err = 'The two passwords are not the same. Please type them again.'
+        if request.is_json:
+            return jsonify({'success': False, 'error': err}), 400
+        flash(err, 'error')
+        return redirect(url_for('auth.signup', role=str(payload.get('role') or 'student')))
 
     if User.query.filter(db.func.lower(User.username) == username).first():
         if request.is_json:
@@ -623,11 +654,11 @@ def signup():
             log.warning(f"Failed to link teacher referral for user {new_user.id}: {ref_err}")
 
     try:
-        msg = Message("Your TutorTrack AI Verification Code",
+        msg = Message("Your The Tutor Track Verification Code",
                       recipients=[username])
         msg.body = (
             f"Your verification code is: {otp}. It expires in 10 minutes.\n\n"
-            f"You are receiving this email because you have an account with TheTutorTrack, "
+            f"You are receiving this email because you have an account with The Tutor Track, "
             f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
         )
         send_email_async(msg)
@@ -733,29 +764,13 @@ def verify(user_id):
                 except Exception as e:
                     log.warning(f"parent notification email failed: {e}")
 
-            # Auto-accept institute invitation if token was passed through signup
-            invite_token = request.args.get('invite_token')
-            if invite_token:
-                from app.services import InstituteService
-                accepted, inv_msg = InstituteService.accept_invitation(invite_token, user.id)
-                if accepted:
-                    flash(f'Account verified and institute invitation accepted! {inv_msg}', 'success')
-                else:
-                    flash(f'Account verified! Note: {inv_msg}', 'info')
-                return redirect(url_for('auth.login'))
-
-            # Auto-accept institute join code if it was passed through signup
-            join_code = request.args.get('join_code')
-            if join_code and user.role == 'teacher':
-                from app.services import InstituteService
-                accepted, join_msg = InstituteService.accept_join_code(join_code, user.id)
-                if accepted:
-                    flash(f'Account verified and mapped to institute! {join_msg}', 'success')
-                else:
-                    flash(f'Account verified! Note: {join_msg}', 'info')
-                return redirect(url_for('auth.login'))
-
+            # Invitations and codes are confirmed on their own page after login.
             flash('Account verified successfully! You can now log in.', 'success')
+            invite_token, join_code = request.args.get('invite_token'), request.args.get('join_code')
+            if invite_token:
+                return redirect(url_for('auth.login', next=url_for('institute.join', token=invite_token)))
+            if join_code and user.role == 'teacher':
+                return redirect(url_for('auth.login', next=url_for('institute.join_by_code', code=join_code)))
             return redirect(url_for('auth.login'))
         _record_failure('email_otp_failed', str(user.id), user.id)
         flash('Invalid or expired OTP. Please try again.', 'error')
@@ -786,8 +801,18 @@ def api_institute_lookup():
     }), 200
 
 
+def _login_name_key():
+    """Counts tries per account typed in, so one child guessing doesn't lock
+    out everyone else on the centre's Wi-Fi."""
+    from flask_limiter.util import get_remote_address
+    who = request.form.get('family_access_code') or request.form.get('username') or ''
+    return f"{get_remote_address()}|{who.strip().lower()[:120]}"
+
+
+# Only sending the form counts. Opening the page is free.
 @bp.route('/login', methods=['GET', 'POST'])
-@limiter.limit("10 per minute")
+@limiter.limit("10 per minute", key_func=_login_name_key, methods=['POST'])
+@limiter.limit("30 per minute", methods=['POST'])
 def login():
     """Email/password, institute, and student-PIN login. Rate-limits attached at registration."""
     from app import User, StudentProfile
@@ -812,15 +837,26 @@ def login():
     if login_type == 'student':
         family_code = request.form.get('family_access_code', '').strip().upper()
         pin = request.form.get('student_pin', '').strip()
+        back = redirect(url_for('auth.login', tab='student'))
+        # A PIN is only 4 digits. Stop guesses for a code after 5 wrong tries
+        # in an hour, whatever address they come from.
+        if _recent_failures('student_pin_failed', family_code[:50], 60) >= 5:
+            flash('Too many wrong tries. Please wait one hour, or ask your teacher for help.', 'error')
+            return back
         sp = StudentProfile.query.filter_by(family_access_code=family_code).first()
         if sp and sp.account_status == 'active' and sp.check_pin(pin):
             session.clear()
 
             # Ensure dynamic student user is loaded or initialized so @login_required routes pass
             student_username = f"student_{sp.id}@thetutortrack.com"
-            student_user = User.query.filter_by(username=student_username).first()
-            if not student_user and sp.student_user_id:
-                student_user = db.session.get(User, sp.student_user_id)
+            student_user = db.session.get(User, sp.student_user_id) if sp.student_user_id else None
+            if not student_user:
+                student_user = User.query.filter_by(username=student_username).first()
+            # A PIN only ever opens a student account.
+            if student_user and student_user.role != 'student':
+                log.error("Student login for profile %s points at a non-student account", sp.id)
+                flash('We could not sign you in. Please ask your teacher for help.', 'error')
+                return back
             if not student_user:
                 import os
                 student_user = User(
@@ -846,22 +882,29 @@ def login():
                     'student_profile_name': sp.name,
                 })
             return redirect(url_for('student.student_home'))
-        flash('Invalid family code or PIN.', 'error')
-        return redirect(url_for('auth.login'))
+        _record_failure('student_pin_failed', family_code[:50])
+        if sp and not sp.student_pin:
+            flash('This family code has no PIN yet. Tap "Set my PIN" first.', 'error')
+        else:
+            flash('That family code or PIN is not right. Please check and try again.', 'error')
+        return back
 
     username = (request.form.get('username') or '').strip()
     password = request.form.get('password')
     country_code = (request.form.get('country_code') or '').strip()
     user = User.query.filter(db.func.lower(User.username) == username.lower()).first() if username else None
 
-    if not user and username:
-        import re
+    # Only a phone number on its own is looked up as one, never digits inside
+    # some other address.
+    import re
+    if not user and re.fullmatch(r'[\d\s+().-]+', username):
         clean_digits = re.sub(r'[^0-9]', '', username)
         if len(clean_digits) >= 10:
             ten_digit = clean_digits[-10:]
+            # F7: one indexed lookup instead of a pattern search over every account.
             user = User.query.filter(
                 (User.username == username) |
-                (User.phone_number.ilike(f"%{ten_digit}"))
+                (User.phone_last10 == ten_digit)
             ).first()
         elif country_code and clean_digits:
             combined = f"{country_code}{clean_digits}"
@@ -905,10 +948,10 @@ def login():
         try:
             from app import send_email_async
             msg = Message(
-                "Your TutorTrack AI Verification Code", recipients=[username])
+                "Your The Tutor Track Verification Code", recipients=[user.username])
             msg.body = (
                 f"Your new verification code is: {otp}. It expires in 10 minutes.\n\n"
-                f"You are receiving this email because you have an account with TheTutorTrack, "
+                f"You are receiving this email because you have an account with The Tutor Track, "
                 f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
             )
             send_email_async(msg)
@@ -917,6 +960,7 @@ def login():
         flash('Please verify your account first. A new code has been sent.', 'error')
         return redirect(url_for('auth.verify', user_id=user.id))
 
+    google_link = session.get('google_link') or {}
     try:
         session.clear()
 
@@ -926,9 +970,14 @@ def login():
 
         _start_session(user)
 
-        # If join code is provided during login, attach teacher to the institute
-        join_code = request.form.get('join_code', '').strip().upper() or request.args.get('join_code', '').strip().upper()
-        _accept_join_code_on_login(user, join_code)
+        # The password proves the account, so the Google account that was
+        # waiting for it (see auth_google_callback) can be linked now.
+        if (google_link.get('email') == (user.username or '').lower() and not user.google_sub
+                and not User.query.filter_by(google_sub=google_link.get('sub')).first()):
+            user.google_sub = google_link['sub']
+            safe_commit()
+
+        join_page = _join_page(user, request.form.get('join_code') or request.args.get('join_code'))
 
         # Update teacher profile details (Name, UPI ID) if provided during login
         if user.role in ('teacher', 'admin'):
@@ -966,7 +1015,7 @@ def login():
         flash('Login failed due to a server error. Please try again.', 'error')
         return redirect(url_for('auth.login'))
 
-    return redirect(_login_destination(user, next_url, login_type))
+    return redirect(join_page or _login_destination(user, next_url, login_type))
 
 
 @bp.route('/switch-persona/<to>')
@@ -1053,7 +1102,27 @@ def auth_google_callback():
             flash('Please verify your email with Google first, then try again.', 'error')
             return redirect(url_for('auth.login'))
 
-        user = User.query.filter(db.func.lower(User.username) == (email or '').strip().lower()).first()
+        # Google's own number for the account. Addresses can pass to other
+        # people, this number never does.
+        google_sub = str(user_info.get('sub') or '')
+        if not google_sub:
+            flash('Google sign-in failed. Please try again or use your password.', 'error')
+            return redirect(url_for('auth.login'))
+
+        user = User.query.filter_by(google_sub=google_sub).first()
+        if not user:
+            user = User.query.filter(db.func.lower(User.username) == email).first()
+            if user and user.google_sub:
+                log.warning("Google sign-in refused: user %s is linked to another Google account", user.id)
+                flash('This account uses a different Google account. Please sign in with your password.', 'error')
+                return redirect(url_for('auth.login'))
+            if user and not _google_owns(user_info, email):
+                session['google_link'] = {'sub': google_sub, 'email': email}
+                flash('Please sign in with your password once to connect Google. If you never set one, '
+                      'use "Forgot password?" first.', 'info')
+                return redirect(url_for('auth.login'))
+            if user:
+                user.google_sub = google_sub
         is_new_oauth_user = False
         if not user:
             is_new_oauth_user = True
@@ -1107,6 +1176,7 @@ def auth_google_callback():
                 plan_type=initial_plan,
                 trial_started_at=trial_started_at,
                 trial_ends_at=trial_ends_at,
+                google_sub=google_sub,
                 display_name=user_info.get('name'),
                 avatar_url=user_info.get('picture'),
                 has_completed_profile_onboarding=False,
@@ -1147,21 +1217,35 @@ def auth_google_callback():
                     log.warning("UserVerification skipped for %s: %s", email, _vr_err)
         else:
             session.pop('oauth_role', None)
+            # Google has just proved who owns this address. If nobody had proved
+            # it before, someone else may have set the password: drop it.
+            if user.is_verified is False:
+                user.password_hash = generate_password_hash(os.urandom(32).hex(), method='pbkdf2:sha256')
+                user.is_verified = True
+                user.otp_code = None
+                user.otp_expiry = None
+                user.end_all_sessions()
+                if not safe_commit():
+                    flash('Google sign-in failed. Please try again.', 'error')
+                    return redirect(url_for('auth.login'))
             meta = user.app_metadata or {}
             if not meta.get('provider'):
                 meta['provider'] = 'google'
                 user.app_metadata = meta
-                safe_commit()  # non-critical metadata update
+            safe_commit()  # the Google link and metadata
 
             # Promotion for existing users via Google OAuth as well
-            if is_admin_email(email):
+            if is_admin_email(email) and (user.username or '').lower() == email:
+                if not user.is_superadmin:
+                    # Sessions opened before the promotion must not become admin sessions.
+                    user.end_all_sessions()
                 user.is_superadmin = True
                 user.role = 'admin'
                 user.is_approved = True
                 safe_commit()  # admin promotion, non-blocking
 
-        if bool(getattr(user, 'is_suspended', False)):
-            flash('Your account has been suspended.', 'error')
+        if not user.is_active_account:
+            flash('This account is suspended or deleted. Please contact support.', 'error')
             return redirect(url_for('auth.login'))
 
         join_code = session.pop('oauth_join_code', None)
@@ -1176,9 +1260,8 @@ def auth_google_callback():
                     "method": "google_oauth",
                 },
             )
-        _accept_join_code_on_login(user, join_code)
         _send_teacher_welcome_once(user)
-        return redirect(_login_destination(user, next_url))
+        return redirect(_join_page(user, join_code) or _login_destination(user, next_url))
     except MismatchingStateError as e:
         log.warning(f"Google OAuth session state mismatch or expired: {e}")
         flash('Google sign-in session expired or was interrupted. Please try again.', 'warning')
@@ -1196,140 +1279,6 @@ def auth_google_callback():
 
 
 # ---------------------------------------------------------------------------
-# Student DOB Authentication & Parent DPDP Consent Gates
-# ---------------------------------------------------------------------------
-
-@bp.route('/api/auth/student/login', methods=['POST'])
-@limiter.limit("5 per minute; 20 per hour")
-def api_student_login():
-    from app import db, StudentProfile, User
-    import jwt
-    import re
-    from flask import current_app
-
-    data = request.get_json() or {}
-    phone_input = data.get('parent_phone', '').strip()
-    dob_input = data.get('date_of_birth', '').strip()
-    student_id = data.get('student_id')
-
-    if not phone_input or not dob_input:
-        return jsonify({'error': 'Parent mobile and Student DOB are required.'}), 400
-
-    # Normalise incoming phone (remove non-digits and leading zeros)
-    cleaned_phone_input = re.sub(r'[^0-9]', '', phone_input).lstrip('0')
-
-    # Normalise date format
-    try:
-        dob_date = datetime.datetime.strptime(dob_input, '%Y-%m-%d').date()
-    except ValueError:
-        return jsonify({'error': 'Invalid date format. Expected YYYY-MM-DD.'}), 400
-
-    # SEC-H2: lock a parent number after 5 wrong birthdays in an hour, whatever
-    # address the guesses come from.
-    lock_key = cleaned_phone_input[-10:]
-    if _recent_failures('student_login_failed', lock_key, 60) >= 5:
-        return jsonify({'error': 'Too many attempts. Please try again in an hour or ask your teacher for your Family Access Code.'}), 429
-
-    # Query student profiles matching DOB
-    profiles = StudentProfile.query.filter_by(date_of_birth=dob_date).all()
-
-    # Filter matching profiles by parent phone
-    matching_profiles = []
-    for p in profiles:
-        if p.parent_phone:
-            cleaned_db_phone = re.sub(r'[^0-9]', '', p.parent_phone).lstrip('0')
-            if cleaned_db_phone == cleaned_phone_input:
-                matching_profiles.append(p)
-
-    if not matching_profiles:
-        _record_failure('student_login_failed', lock_key)
-        return jsonify({'error': 'No matching student record found.'}), 401
-
-    # Twin / Sibling resolution
-    if len(matching_profiles) > 1 and not student_id:
-        return jsonify({
-            'requires_name_selection': True,
-            'students': [{'id': p.id, 'name': p.name, 'avatar_emoji': p.avatar_emoji or '🎓'} for p in matching_profiles]
-        }), 200
-
-    # If student_id is provided, select that one specifically
-    selected_profile = None
-    if student_id:
-        # Verify the student_id is indeed one of the matches
-        for p in matching_profiles:
-            if p.id == int(student_id):
-                selected_profile = p
-                break
-        if not selected_profile:
-            return jsonify({'error': 'Selected student does not match credentials.'}), 400
-    else:
-        selected_profile = matching_profiles[0]
-
-    # Generate secure dynamic student User if it doesn't exist
-    student_username = f"student_{selected_profile.id}@thetutortrack.com"
-    legacy_username = f"student_{selected_profile.id}@tutortrack.ai"
-    student_user = User.query.filter(User.username.in_([student_username, legacy_username])).first()
-    if student_user and student_user.username == legacy_username:
-        student_user.username = student_username
-    if not student_user:
-        try:
-            from werkzeug.security import generate_password_hash
-            import os
-            # Build student user
-            student_user = User(
-                username=student_username,
-                password_hash=generate_password_hash(os.urandom(16).hex()),
-                role='student',
-                is_verified=True,
-                is_approved=True,
-                has_completed_profile_onboarding=True,
-                display_name=selected_profile.name,
-                linked_teacher_id=selected_profile.batch.course_class.user_id if selected_profile.batch and selected_profile.batch.course_class else None,
-                linked_batch_id=selected_profile.batch_id,
-                student_code=selected_profile.family_access_code
-            )
-            db.session.add(student_user)
-            if not safe_commit():
-                return jsonify({'error': 'Failed to initialize student session. Please try again.'}), 500
-        except Exception as e:
-            db.session.rollback()
-            current_app.logger.error("Student session init failed: %s", e, exc_info=True)
-            return jsonify({'error': 'Failed to initialize student session. Please try again.'}), 500
-
-    # Ensure profile is linked to this user for standard features
-    if selected_profile.student_user_id != student_user.id:
-        selected_profile.student_user_id = student_user.id
-        if not safe_commit():
-            return jsonify({'error': 'Database error linking student profile.'}), 500
-
-    # Generate JWT Token (expires in 24 hours)
-    secret_key = current_app.config.get('SECRET_KEY', 'dev-only-local-secret-key')
-    payload = {
-        'student_profile_id': selected_profile.id,
-        'user_id': student_user.id,
-        'role': 'student',
-        'exp': datetime.datetime.now(datetime.UTC) + datetime.timedelta(hours=24)
-    }
-    token = jwt.encode(payload, secret_key, algorithm='HS256')
-
-    # Automatically set session cookie and standard Flask session values
-    _start_session(student_user, {
-        'student_profile_id': selected_profile.id,
-        'student_profile_name': selected_profile.name,
-    })
-
-    return jsonify({
-        'success': True,
-        'token': token,
-        'requires_name_selection': False,
-        'student': {
-            'id': selected_profile.id,
-            'name': selected_profile.name
-        }
-    }), 200
-
-
-# ---------------------------------------------------------------------------
 # Parent WhatsApp Magic Link Authentication (Passwordless & OTP-less)
 # ---------------------------------------------------------------------------
 
@@ -1344,14 +1293,13 @@ def api_parent_request_otp():
     SECURITY (Solution A): When looked up via phone number, access tokens and portal
     URLs are NEVER returned in the HTTP response to prevent unauthorized callers from
     viewing a child's records with just a phone number. Delivery is strictly out-of-band via WhatsApp.
-    Only when the secret Family Access Code (STU-XXXXXX) is provided is direct web access granted.
+    A Family Access Code opens that one child's page. It never signs in to an account.
     """
     import re
     import urllib.parse
     import secrets
     from app.models.student import StudentProfile, Student
-    from app.models.course import Batch
-    from app.models.user import User
+    from app.models.course import CourseClass
     from app.services.whatsapp_service import whatsapp_service
 
     data = request.get_json(silent=True) or {}
@@ -1367,13 +1315,20 @@ def api_parent_request_otp():
     # SEC-C1: only the random 8+ character Family Access Code counts as a secret.
     # Teacher-typed roll numbers ("1", "12") are guessable and are NOT accepted.
     code_candidate = phone_input.upper().strip()
-    if len(code_candidate) >= 8:
+    if len(code_candidate) >= 8 and not re.fullmatch(r'[\d\s+()-]+', code_candidate):
+        # Codes are short. Many wrong ones in an hour, from any addresses,
+        # mean somebody is guessing.
+        if _recent_failures('family_code_failed', 'all', 60) >= 100:
+            return jsonify({'error': 'Too many wrong codes right now. Please use the link your teacher sent, '
+                                     'or try again in an hour.'}), 429
         profile_by_code = StudentProfile.query.filter(
             db.func.upper(StudentProfile.family_access_code) == code_candidate
         ).first()
         if profile_by_code:
             matching_profiles.append(profile_by_code)
             is_code_login = True
+        else:
+            _record_failure('family_code_failed', 'all')
 
     # 3. If not matched by code, match by phone number
     clean_10 = ""
@@ -1391,60 +1346,29 @@ def api_parent_request_otp():
         if len(clean_10) != 10:
             return jsonify({'error': 'Please enter a valid 10-digit mobile number or Family Access Code.'}), 400
 
-        all_profiles = StudentProfile.query.filter(
-            StudentProfile.parent_phone.isnot(None)
-        ).all()
+        def children_of_number():
+            # F7: an indexed lookup on the stored last 10 digits, not a loop
+            # over every student in the database.
+            return StudentProfile.query.filter(StudentProfile.parent_phone_last10 == clean_10).all()
 
-        for p in all_profiles:
-            p_digits = re.sub(r'[^0-9]', '', p.parent_phone or '')
-            if len(p_digits) >= 10 and p_digits[-10:] == clean_10:
-                matching_profiles.append(p)
-
+        matching_profiles = children_of_number()
         if not matching_profiles:
-            legacy_students = Student.query.filter(Student.parent_phone.isnot(None)).all()
-            for s in legacy_students:
-                s_digits = re.sub(r'[^0-9]', '', s.parent_phone or '')
-                if len(s_digits) >= 10 and s_digits[-10:] == clean_10:
-                    matching_profiles.append(s)
+            # A child still only in the old table: move their class over, look again.
+            old_courses = {
+                row.course_id for row in db.session.query(Student.course_id)
+                .filter(Student.parent_phone_last10 == clean_10)
+            }
+            if old_courses:
+                from services.enrollment_service import ensure_profiles
+                ensure_profiles(CourseClass.query.filter(CourseClass.id.in_(old_courses)).all())
+                matching_profiles = children_of_number()
 
     if not matching_profiles:
         return jsonify({
             'error': 'No enrolled student found with this mobile number or Family Access Code. Please check the number or contact your teacher.'
         }), 404
 
-    # Resolve any legacy Student objects to concrete StudentProfile records with access tokens
-    resolved_profiles = []
-    for item in matching_profiles:
-        if isinstance(item, Student):
-            course = item.course
-            batch = course.batches[0] if course and course.batches else None
-            if not batch and course:
-                batch = Batch(
-                    name="Main Batch",
-                    course_class_id=course.id,
-                    institute_id=course.institute_id
-                )
-                db.session.add(batch)
-                db.session.flush()
-            sp = StudentProfile.query.filter_by(name=item.name, batch_id=batch.id).first() if batch else None
-            if not sp and batch:
-                from app.helpers import _generate_family_code
-                sp = StudentProfile(
-                    name=item.name,
-                    batch_id=batch.id,
-                    parent_phone=item.parent_phone or None,
-                    access_token=secrets.token_urlsafe(24),
-                    family_access_code=_generate_family_code(),
-                    account_status="pending",
-                    institute_id=batch.institute_id,
-                )
-                db.session.add(sp)
-                safe_commit()
-            if sp:
-                resolved_profiles.append(sp)
-        elif isinstance(item, StudentProfile):
-            resolved_profiles.append(item)
-
+    resolved_profiles = matching_profiles
     if not resolved_profiles:
         return jsonify({
             'error': 'No active student profile found. Please contact your teacher.'
@@ -1452,43 +1376,6 @@ def api_parent_request_otp():
 
     base_url = public_base_url()
     students_data = []
-
-    # If user provided a secret Family Access Code, establish an authenticated parent session.
-    # SEC-C2: the code may only ever sign in a *parent* account. Teacher, admin and
-    # student accounts are never reachable through a family code, and accounts are
-    # never matched by a partial ("contains") phone or email search.
-    if is_code_login:
-        first_profile = resolved_profiles[0]
-        p_digits = re.sub(r'[^0-9]', '', first_profile.parent_phone or '')
-        phone_10 = p_digits[-10:] if len(p_digits) >= 10 else ''
-        phone_tag = phone_10 or (first_profile.family_access_code or str(first_profile.id)).lower()
-        parent_username = f"parent_{phone_tag}@tutortrack.local"
-
-        parent_user = None
-        if first_profile.parent_id:
-            linked = db.session.get(User, first_profile.parent_id)
-            if linked and linked.role == 'parent':
-                parent_user = linked
-        if parent_user is None:
-            parent_user = User.query.filter_by(username=parent_username, role='parent').first()
-        if parent_user is None:
-            if User.query.filter_by(username=parent_username).first():
-                # Username taken by a non-parent account: refuse rather than merge.
-                return jsonify({'error': 'Please ask your teacher to resend your access link.'}), 409
-            parent_user = User(
-                username=parent_username,
-                password_hash=generate_password_hash(secrets.token_hex(16)),
-                role='parent',
-                is_verified=True,
-                is_approved=True,
-                consent_granted=True,
-                display_name='Parent',
-            )
-            db.session.add(parent_user)
-            safe_commit()
-        elif not parent_user.consent_granted:
-            parent_user.consent_granted = True
-            safe_commit()
 
     for p in resolved_profiles:
         # Ensure secure access token exists
@@ -1500,14 +1387,6 @@ def api_parent_request_otp():
             from app.helpers import _generate_family_code
             p.family_access_code = _generate_family_code()
             safe_commit()
-
-        if is_code_login and p.parent_id != parent_user.id:
-            current_link = db.session.get(User, p.parent_id) if p.parent_id else None
-            # Only fill an empty link, or replace one that wrongly points at a
-            # non-parent account (left over from the old loose phone matching).
-            if current_link is None or current_link.role != 'parent':
-                p.parent_id = parent_user.id
-                safe_commit()
 
         portal_url = f"{base_url}/portal/p/{p.access_token}"
 
@@ -1521,7 +1400,7 @@ def api_parent_request_otp():
             clean_dest = whatsapp_service.clean_phone(phone_to_notify)
             try:
                 whatsapp_service.send_student_family_code_welcome(
-                    to_number=clean_dest,
+                    to_number=phone_to_notify,
                     parent_name="Parent",
                     student_name=p.name,
                     family_code=p.family_access_code,
@@ -1531,7 +1410,7 @@ def api_parent_request_otp():
                 log.warning(f"Failed to dispatch WhatsApp template to {clean_dest}: {e}")
 
             wa_msg = (
-                f"📊 *TutorTrack AI — Parent Portal Access*\n\n"
+                f"📊 *The Tutor Track — Parent Portal Access*\n\n"
                 f"Dear Parent,\n\n"
                 f"Here is your secure access link for *{p.name}*:\n"
                 f"🔑 *Family Access Code:* *{p.family_access_code}*\n\n"
@@ -1549,13 +1428,9 @@ def api_parent_request_otp():
             'wa_url': wa_url
         })
 
-    # Case 1: Family Access Code provided -> Direct Web Authentication allowed
+    # Case 1: Family Access Code provided -> open that one child's page. The
+    # teacher knows this code too, so it never signs in to the parent's account.
     if is_code_login:
-        try:
-            _start_session(parent_user)
-        except Exception as e:
-            log.warning(f"Parent session login error: {e}")
-
         primary = students_data[0]
         return jsonify({
             'success': True,
@@ -1618,7 +1493,26 @@ def parent_grant_consent():
     return jsonify({'success': True, 'message': 'Consent granted successfully.'}), 200
 
 
+_MAX_AVATAR_PIXELS = 25_000_000  # a small file can unpack to gigabytes
+
+
+def _shrink_avatar(path) -> bool:
+    """Make the saved picture at most 256 px. False if it isn't a usable picture."""
+    from PIL import Image
+    try:
+        with Image.open(path, formats=['PNG', 'JPEG', 'WEBP']) as im:
+            if im.width * im.height > _MAX_AVATAR_PIXELS:
+                return False
+            im.thumbnail((256, 256))
+            im.save(path)
+        return True
+    except Exception as exc:  # noqa: BLE001 - Pillow raises many kinds for bad files
+        log.warning("Profile picture refused: %s", type(exc).__name__)
+        return False
+
+
 @bp.route('/teacher/onboarding', methods=['GET', 'POST'])
+@limiter.limit('20 per hour', methods=['POST'])
 @login_required
 @enforce_allowlist(ONBOARDING_ALLOWED_FIELDS)
 def onboarding():
@@ -1660,20 +1554,18 @@ def onboarding():
                     save_path = os.path.join(upload_dir, new_filename)
                     file.save(save_path)
 
-                    # Try to resize/crop manually if pillow is installed (optional fallback)
-                    try:
-                        from PIL import Image
-                        im = Image.open(save_path)
-                        im.thumbnail((256, 256))
-                        im.save(save_path)
-                    except Exception:
-                        pass
-
-                    current_user.avatar_url = f"/static/uploads/avatars/{new_filename}"
+                    if _shrink_avatar(save_path):
+                        current_user.avatar_url = f"/static/uploads/avatars/{new_filename}"
+                    else:
+                        os.remove(save_path)
+                        flash('That picture could not be used. Please choose a smaller PNG, JPG or WEBP.', 'error')
 
         # If user specified an institute name or registered as institute type, create Institute
         is_institute_account = str(payload.get('is_institute', '')).lower() == 'true' or request.args.get('type') == 'institute'
-        if (is_institute_account or institute_name) and not current_user.institute_admin_of:
+        # Someone already in an institute stays there; the name is just a label.
+        if (is_institute_account or institute_name) and not (
+            current_user.institute_admin_of or current_user.primary_institute_id
+        ):
             try:
                 from app.services import InstituteService
                 inst = InstituteService.create_institute(
@@ -1703,7 +1595,7 @@ def onboarding():
             # Send welcome email from founder@thetutortrack.com
             send_smart_email(
                 current_user.username,
-                "Welcome to TutorTrack AI!",
+                "Welcome to The Tutor Track!",
                 "welcome",
                 sender="founder@thetutortrack.com",
                 teacher_name=current_user.display_name or current_user.username
@@ -1712,9 +1604,8 @@ def onboarding():
             if current_user.phone_number and current_user.role in ('teacher', 'admin'):
                 try:
                     from app.services.whatsapp_service import whatsapp_service
-                    clean_phone = whatsapp_service.clean_phone(current_user.phone_number)
                     t_name = current_user.display_name or "Educator"
-                    whatsapp_service.send_teacher_welcome(clean_phone, t_name)
+                    whatsapp_service.send_teacher_welcome(current_user.phone_number, t_name)
                 except Exception as wa_err:
                     log.warning("Teacher onboarding WhatsApp welcome dispatch: %s", wa_err)
             # Log action
@@ -1735,7 +1626,7 @@ def onboarding():
             except Exception:
                 db.session.rollback()
 
-            return redirect(url_for('dashboard'))
+            return redirect(session.pop('after_onboarding', None) or url_for('dashboard'))
 
     return render_template('onboarding.html')
 
@@ -1874,18 +1765,51 @@ def parent_consent_verify(token):
     return redirect(url_for('auth.login'))
 
 
+@bp.route('/auth/confirm-child/<token>', methods=['GET', 'POST'])
+@limiter.limit("30 per minute")
+def confirm_child(token):
+    """The owner of an email address agrees to add a child to their account.
+    Only the button (POST) links anything: mail scanners open links too."""
+    from services.family_access import link_confirmed_parent, read_child_link
+
+    found = read_child_link(token)
+    if found is None:
+        return render_template('confirm_child.html', child=None), 400
+    child, email = found
+    if request.method == 'GET':
+        return render_template('confirm_child.html', child=child, email=email, token=token)
+    if link_confirmed_parent(child, email):
+        flash('Your child is connected. Sign in, or use "Forgot password?" to choose a password.', 'success')
+    else:
+        flash('This child could not be connected to your account. Please ask your teacher for help.', 'error')
+    return redirect(url_for('auth.login'))
+
+
 # ---------------------------------------------------------------------------
 # Teacher WhatsApp OTP Verification
 # ---------------------------------------------------------------------------
+
+_DAY = 24 * 60
+
+
+def _phone_otp_keys(user_id, phone) -> tuple[str, str]:
+    """What the daily limits count: this account, and this number on any
+    account. The number is hashed so the log does not hold it."""
+    return f'account:{user_id}', 'number:' + hashlib.sha256(phone.encode()).hexdigest()[:32]
+
+
+def _phone_otp_hash(user_id, phone, code) -> str:
+    """Ties a WhatsApp code to the account and the exact number it was sent to."""
+    message = f"phone-otp:{user_id}:{phone}:{code}".encode()
+    return hmac.new(current_app.secret_key.encode(), message, "sha256").hexdigest()
+
 
 @bp.route('/api/auth/teacher/request-otp', methods=['POST'])
 @login_required
 def api_teacher_request_otp():
     """Generates and dispatches a WhatsApp OTP to a teacher's phone number."""
-    from app import User
     from blueprints.whatsapp_api import _send_whatsapp_message
     from flask import current_app, jsonify, request
-    import re
     import datetime
     import secrets
 
@@ -1896,16 +1820,12 @@ def api_teacher_request_otp():
         return jsonify({'error': 'Phone number is required.'}), 400
 
     # Normalise format: E.164 standard (e.g. +919876543210)
-    cleaned_phone = "+" + re.sub(r'[^0-9]', '', phone_input).lstrip('0')
-    if len(cleaned_phone) < 10:
+    cleaned_phone = normalise_phone(phone_input)
+    if not cleaned_phone:
          return jsonify({'error': 'Invalid phone number format.'}), 400
 
     # Check if number already verified by another teacher
-    existing_user = User.query.filter(
-        User.phone_number == cleaned_phone,
-        User.id != current_user.id
-    ).first()
-    if existing_user:
+    if phone_owner(cleaned_phone, exclude_user_id=current_user.id):
         return jsonify({'error': 'This phone number is already registered to another account.'}), 409
 
     # Rate limiting: request cooldown
@@ -1914,25 +1834,31 @@ def api_teacher_request_otp():
         remaining = int((current_user.otp_cooldown_ends_at - now).total_seconds())
         return jsonify({'error': f'Please wait {remaining} seconds before requesting a new OTP.'}), 429
 
+    # Daily limits. Asking for a new code does not reset them.
+    account_key, number_key = _phone_otp_keys(current_user.id, cleaned_phone)
+    if (_recent_failures('phone_otp_sent', account_key, _DAY, 'sent') >= 5
+            or _recent_failures('phone_otp_sent', number_key, _DAY, 'sent') >= 10):
+        return jsonify({'error': 'Too many codes requested today. Please try again tomorrow.'}), 429
+
     # Generate 6-digit OTP and set expiry (5 minutes)
     otp = str(secrets.randbelow(900000) + 100000)
-    current_user.otp_code = otp
-    current_user.otp_expiry = now + datetime.timedelta(minutes=5)
+    current_user.phone_otp_hash = _phone_otp_hash(current_user.id, cleaned_phone, otp)
+    current_user.phone_otp_expiry = now + datetime.timedelta(minutes=5)
     current_user.temp_phone = cleaned_phone
     current_user.otp_attempts = 0
     current_user.otp_cooldown_ends_at = now + datetime.timedelta(seconds=60) # 60s cooldown
-
-    # In test/sandbox environments, log the OTP for testing
-    current_app.logger.info(f"[WHATSAPP OTP] For teacher {current_user.username}: {otp}")
 
     from app.helpers import safe_commit
     if not safe_commit():
         return jsonify({'error': 'Database error. Please try again.'}), 500
 
+    _record_failure('phone_otp_sent', account_key, current_user.id, status='sent')
+    _record_failure('phone_otp_sent', number_key, current_user.id, status='sent')
+
     # Dispatch OTP via WhatsApp
     try:
         body = (
-            f"Your TutorTrack verification code is: *{otp}*\n"
+            f"Your The Tutor Track verification code is: *{otp}*\n"
             f"It is valid for 5 minutes. Do not share this code."
         )
         sent = _send_whatsapp_message(cleaned_phone, body)
@@ -1960,8 +1886,13 @@ def api_teacher_verify_otp():
     if not otp_input:
         return jsonify({'error': 'OTP is required.'}), 400
 
-    if not current_user.otp_code or not current_user.temp_phone:
+    if not current_user.phone_otp_hash or not current_user.temp_phone:
         return jsonify({'error': 'No pending OTP verification request found.'}), 400
+
+    account_key, number_key = _phone_otp_keys(current_user.id, current_user.temp_phone)
+    if (_recent_failures('phone_otp_failed', account_key, _DAY) >= 10
+            or _recent_failures('phone_otp_failed', number_key, _DAY) >= 20):
+        return jsonify({'error': 'Too many wrong codes today. Please try again tomorrow.'}), 429
 
     # Limit attempts
     if current_user.otp_attempts >= 3:
@@ -1969,22 +1900,29 @@ def api_teacher_verify_otp():
 
     # Expiry check
     now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
-    if current_user.otp_expiry and current_user.otp_expiry < now:
+    if not current_user.phone_otp_expiry or current_user.phone_otp_expiry < now:
         return jsonify({'error': 'OTP has expired. Please request a new one.'}), 400
 
     # Constant-time comparison
-    if not hmac.compare_digest(current_user.otp_code, otp_input):
+    expected = _phone_otp_hash(current_user.id, current_user.temp_phone, str(otp_input))
+    if not hmac.compare_digest(current_user.phone_otp_hash, expected):
         current_user.otp_attempts = (current_user.otp_attempts or 0) + 1
         db.session.commit()
+        _record_failure('phone_otp_failed', account_key, current_user.id)
+        _record_failure('phone_otp_failed', number_key, current_user.id)
         return jsonify({'error': 'Invalid OTP code. Please check and try again.'}), 401
 
     # Update phone status
     current_user.phone_number = current_user.temp_phone
     current_user.phone_verified = True
+    # Always save the two together: a profile change at the same moment must
+    # not leave its own number marked as verified.
+    flag_modified(current_user, 'phone_number')
+    flag_modified(current_user, 'phone_verified')
 
     # Clear OTP columns
-    current_user.otp_code = None
-    current_user.otp_expiry = None
+    current_user.phone_otp_hash = None
+    current_user.phone_otp_expiry = None
     current_user.temp_phone = None
     current_user.otp_attempts = 0
     current_user.otp_cooldown_ends_at = None

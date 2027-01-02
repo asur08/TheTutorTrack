@@ -161,6 +161,13 @@ class RazorpayService:
         ).hexdigest()
         return hmac.compare_digest(expected, signature)
 
+    @staticmethod
+    def _n8n_headers() -> dict:
+        """Proves to n8n that an event is ours. Set N8N_WEBHOOK_SECRET to the
+        value of the "Header Auth" credential on the n8n Webhook nodes."""
+        secret = os.environ.get("N8N_WEBHOOK_SECRET")
+        return {"X-TutorTrack-Secret": secret} if secret else {}
+
     def fire_n8n_fee_event(self, payload: dict) -> bool:
         """
         POST a fee lifecycle event to n8n webhook. Non-blocking best-effort — never raises.
@@ -176,7 +183,7 @@ class RazorpayService:
             return False
         try:
             import requests
-            resp = requests.post(webhook_url, json=payload, timeout=5)
+            resp = requests.post(webhook_url, json=payload, headers=self._n8n_headers(), timeout=5)
             if not resp.ok:
                 logger.warning("n8n fee webhook returned HTTP %s", resp.status_code)
             return resp.ok
@@ -212,7 +219,7 @@ class RazorpayService:
             return False
         try:
             import requests
-            resp = requests.post(webhook_url, json=payload, timeout=5)
+            resp = requests.post(webhook_url, json=payload, headers=self._n8n_headers(), timeout=5)
             if not resp.ok:
                 logger.warning("n8n plan invoice webhook returned HTTP %s", resp.status_code)
             return resp.ok

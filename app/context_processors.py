@@ -13,6 +13,7 @@ returned as an empty list, leaving the Schedule modal dropdown blank.
 
 from __future__ import annotations
 
+import datetime
 import logging
 import os
 
@@ -36,11 +37,12 @@ def _get_teacher_courses() -> list:
         return g.teacher_courses
 
     from app.models.course import CourseClass
+    from app.services import DataScopingService
 
     try:
         courses = (
             CourseClass.query
-            .filter(CourseClass.user_id == current_user.id)
+            .filter(DataScopingService.own_courses(current_user))
             .options(subqueryload(CourseClass.batches))
             .order_by(CourseClass.grade_level, CourseClass.subject)
             .all()
@@ -65,6 +67,29 @@ def _is_teacher() -> bool:
     )
 
 
+def ist_text(when, fmt: str = "%d %b %Y, %I:%M %p") -> str:
+    """A stored UTC time as people in India read it, or '' when missing."""
+    if not when:
+        return ""
+    if when.tzinfo is not None:
+        when = when.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+    return (when + datetime.timedelta(hours=5, minutes=30)).strftime(fmt)
+
+
+def material_icons_url() -> str:
+    """Google Fonts link for only the icons the app uses (plan F1).
+
+    The full icon font was about 4 MB on every page; this one is about 120 KB.
+    The list lives in app/material_icons.py (scripts/update_icon_list.py).
+    """
+    from app.material_icons import ICON_NAMES
+
+    return (
+        "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:"
+        "wght,FILL@100..700,0..1&icon_names=" + ",".join(ICON_NAMES) + "&display=block"
+    )
+
+
 def inject_globals() -> dict:
     from flask import current_app
     from app.helpers import pop_analytics_events
@@ -84,10 +109,19 @@ def inject_globals() -> dict:
         elif "instagram.com" in low and "instagram" not in social_links:
             social_links["instagram"] = url
 
+    from app.utils import ist_today, whatsapp_chat_link
+
+    today = ist_today()
     return {
-        "default_upi": os.environ.get(
-            "DEFAULT_UPI_ID", "tutortrack.billing@okhdfcbank"
-        ),
+        # Dates in India, ready for <input type="date">.
+        "today_iso": today.isoformat(),
+        "tomorrow_iso": (today + datetime.timedelta(days=1)).isoformat(),
+        # Only a UPI ID the owner set on the server; never a made-up one
+        # (plan A3). Empty means "contact support to pay".
+        "default_upi": (os.environ.get("DEFAULT_UPI_ID") or "").strip(),
+        "material_icons_url": material_icons_url(),
+        "whatsapp_chat_link": whatsapp_chat_link,
+        "ist_text": ist_text,
         "pop_analytics_events": pop_analytics_events,
         "social_same_as": social_same_as,
         "social_links": social_links,
@@ -95,18 +129,14 @@ def inject_globals() -> dict:
 
 
 def inject_pending_approvals() -> dict:
-    approvals_count = 0
+    # New teachers start straight away (Jan 2027): nothing waits for approval.
     tickets_count = 0
     try:
         if current_user.is_authenticated and (
             current_user.is_superadmin or current_user.role == "admin"
         ):
             from app.models.misc import SupportTicket
-            from app.models.user import User
 
-            approvals_count = User.query.filter_by(
-                role="teacher", is_approved=False
-            ).count()
             tickets_count = SupportTicket.query.filter_by(
                 status="open"
             ).count()
@@ -114,7 +144,6 @@ def inject_pending_approvals() -> dict:
         db.session.rollback()
         logger.exception("Failed to load pending approvals for admin context")
     return {
-        "pending_approvals_count": approvals_count,
         "open_tickets_count": tickets_count,
     }
 
@@ -179,7 +208,7 @@ def inject_teacher_notifications() -> dict:
                     StudentPost.query.join(Batch)
                     .join(CourseClass)
                     .filter(
-                        CourseClass.user_id == current_user.id,
+                        CourseClass.id.in_(course_ids),
                         StudentPost.status == "Pending",
                     )
                     .count()
@@ -245,6 +274,7 @@ def inject_pricing() -> dict:
     from app.plan_limits import (
         PLAN_CONFIG,
         ADDON_CONFIG,
+        ai_credit_pack,
         get_public_individual_plans,
         get_public_institution_plans,
         get_pricing_tiers_for_refund,
@@ -252,6 +282,7 @@ def inject_pricing() -> dict:
     return {
         "PLANS": PLAN_CONFIG,
         "ADDONS": ADDON_CONFIG,
+        "ai_credit_pack": ai_credit_pack,
         "INDIVIDUAL_PLANS": get_public_individual_plans(),
         "INSTITUTION_PLANS": get_public_institution_plans(),
         "REFUND_PLANS": get_pricing_tiers_for_refund(),

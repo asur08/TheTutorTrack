@@ -212,7 +212,8 @@ def _model_chain(primary: str) -> list[str]:
     return [primary] + [m for m in FALLBACK_MODELS if m != primary]
 
 
-def _generate_with_resilience(client, *, model: str, prompt: str, config) -> str:
+def _generate_with_resilience(client, *, model: str, prompt: str, config,
+                              deadline: Optional[float] = None) -> str:
     """generate_content with per-model retries and a model fallback chain.
 
     Transient failures (503/429/timeouts) retry with backoff, then move to
@@ -222,6 +223,13 @@ def _generate_with_resilience(client, *, model: str, prompt: str, config) -> str
     last_error: Optional[Exception] = None
     for candidate_model in _model_chain(model):
         for attempt in range(MAX_RETRIES_PER_MODEL):
+            # B5: a caller with a time budget (a web request that must answer
+            # before the server's 45s limit) gets no new attempt once it is
+            # spent, instead of retrying and falling back for minutes.
+            if deadline is not None and time.monotonic() >= deadline:
+                raise AIResponseError(
+                    f"Gemini time budget spent. Last error: {last_error}"
+                )
             try:
                 response = client.models.generate_content(
                     model=candidate_model,
@@ -277,6 +285,7 @@ def call_gemini(
     max_output_tokens: Optional[int] = None,
     default_model: Optional[str] = None,
     default_temp: float = 0.4,
+    deadline: Optional[float] = None,
 ) -> str:
     """
     Make a single non-streaming Gemini call.
@@ -294,6 +303,8 @@ def call_gemini(
         max_output_tokens:  Cap output length.
         default_model:      Fallback model if get_ai_service_config returns None.
         default_temp:       Fallback temperature.
+        deadline:           time.monotonic() value after which no new attempt
+                            starts; each attempt's timeout is cut to fit.
 
     Returns:
         Stripped response text.
@@ -317,9 +328,12 @@ def call_gemini(
         default_temp=default_temp,
     )
 
+    timeout_ms = REQUEST_TIMEOUT_MS
+    if deadline is not None:
+        timeout_ms = max(1000, min(timeout_ms, int((deadline - time.monotonic()) * 1000)))
     config_kwargs: dict = {
         "temperature": temp,
-        "http_options": genai_types.HttpOptions(timeout=REQUEST_TIMEOUT_MS),
+        "http_options": genai_types.HttpOptions(timeout=timeout_ms),
         "safety_settings": default_safety_settings(),
     }
     if system_instruction:
@@ -335,6 +349,7 @@ def call_gemini(
             model=model,
             prompt=prompt,
             config=genai_types.GenerateContentConfig(**config_kwargs),
+            deadline=deadline,
         )
     except Exception:
         if reserved:

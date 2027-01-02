@@ -24,9 +24,41 @@ def is_safe_url(target: Optional[str]) -> bool:
     """Reject open-redirect targets."""
     if not target:
         return False
+    # Browsers drop tabs and newlines, read "\\" as "/", and treat any run of
+    # leading slashes as the start of another site's address.
+    if _re.search(r"[\x00-\x20\\]", target) or target.startswith("//"):
+        return False
     ref_url = urlparse(request.host_url)
     test_url = urlparse(urljoin(request.host_url, target))
     return test_url.scheme in ("http", "https") and ref_url.netloc == test_url.netloc
+
+
+# ---------------------------------------------------------------------------
+# Phone numbers
+# ---------------------------------------------------------------------------
+
+def normalise_phone(raw: Optional[str]) -> Optional[str]:
+    """'98765 00001', '098765 00001' and '+91 98765 00001' are all
+    +919876500001. Returns None when it can't be a phone number."""
+    digits = _re.sub(r"\D", "", raw or "").lstrip("0")
+    if len(digits) == 10:
+        digits = "91" + digits
+    if not 11 <= len(digits) <= 15:
+        return None
+    return "+" + digits
+
+
+def phone_owner(phone: str, exclude_user_id: Optional[int] = None):
+    """The other account that already has this number, however it was saved."""
+    from app.models.user import User
+
+    wanted = normalise_phone(phone)
+    if not wanted:
+        return None
+    for user in User.query.filter(User.phone_number.like(f"%{wanted[-4:]}")):
+        if user.id != exclude_user_id and normalise_phone(user.phone_number) == wanted:
+            return user
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -91,6 +123,42 @@ def _deliver_async(app, msg) -> None:
             app.logger.warning(f"[email] background send failed to {msg.recipients}: {e}")
 
 
+def is_internal_address(address: Optional[str]) -> bool:
+    """True for the domains used by accounts that the app opens itself
+    (parent_...@tutortrack.local, student_...@thetutortrack.com)."""
+    return (address or "").strip().lower().endswith(
+        ("@tutortrack.local", "@thetutortrack.com", "@tutortrack.ai")
+    )
+
+
+def has_real_email(address: Optional[str]) -> bool:
+    """False for the made-up addresses given to accounts opened with a family code."""
+    return "@" in (address or "") and not is_internal_address(address)
+
+
+def admin_session_mark(admin) -> str:
+    """Ties a "view as" session to the admin's own sessions: it changes when
+    their session token does (password change, reset, "end all sessions")."""
+    import hashlib
+    return hashlib.sha256(f"view-as:{admin.id}:{admin.session_token}".encode()).hexdigest()
+
+
+def view_as_is_valid(sess) -> bool:
+    """False when an admin's "view as" session has outlived the admin's rights."""
+    import hmac
+    from app.extensions import db
+    from app.models.user import User
+
+    admin_id = sess.get("impersonator_id")
+    if not admin_id:
+        return True
+    admin = db.session.get(User, admin_id)
+    return bool(
+        admin and admin.is_superadmin and admin.is_active_account
+        and hmac.compare_digest(str(sess.get("impersonator_mark") or ""), admin_session_mark(admin))
+    )
+
+
 def send_email_async(msg) -> bool:
     """Dispatch a prepared Message on a daemon thread so smtplib never blocks the
     request thread. Returns True if dispatch started (delivery is best-effort).
@@ -147,19 +215,26 @@ def send_report_email(
     return send_email_async(msg)
 
 
+DEFAULT_BASE_URL = "https://thetutortrack.com"
+
+
 def public_base_url() -> str:
     """Return the site's public base URL (no trailing slash).
 
     SEC-H1: links that are emailed or sent on WhatsApp must never be built from
     the incoming request's Host / X-Forwarded-Host headers, because an attacker
-    controls those. Set BASE_APP_URL (e.g. https://thetutortrack.com) in prod.
+    controls those. Set BASE_APP_URL to use another address than the live site.
+    Only a developer's own machine may use the address in the request.
     """
     from flask import request
 
     base = (os.environ.get("BASE_APP_URL") or current_app.config.get("BASE_APP_URL") or "").strip()
     if base:
         return base.rstrip("/")
-    return request.url_root.rstrip("/")
+    host = (request.host or "").split(":")[0].lower()
+    if host in ("localhost", "127.0.0.1") and not current_app.config.get("IS_PRODUCTION"):
+        return request.url_root.rstrip("/")
+    return DEFAULT_BASE_URL
 
 
 def public_url(endpoint: str, **values) -> str:
@@ -183,17 +258,17 @@ def send_reset_email(user) -> None:
     )
     reset_url = public_url("auth.reset_password", token=token)
     msg = Message(
-        subject="Password Reset Request - TutorTrack AI",
-        sender=os.environ.get("MAIL_DEFAULT_SENDER", "tutortrackerai@gmail.com"),
+        subject="Password Reset Request - The Tutor Track",
+        sender=current_app.config["MAIL_DEFAULT_SENDER"],
         recipients=[user.username],
         body=(
             f"Hi,\n\n"
-            f"We received a request to reset your TutorTrack AI password.\n\n"
+            f"We received a request to reset your The Tutor Track password.\n\n"
             f"Click the link below to reset your password (valid for 1 hour):\n"
             f"{reset_url}\n\n"
             f"If you did not request this, you can safely ignore this email.\n\n"
-            f"— TutorTrack AI Team\n\n"
-            f"You are receiving this email because you have an account with TheTutorTrack, "
+            f"— The Tutor Track Team\n\n"
+            f"You are receiving this email because you have an account with The Tutor Track, "
             f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
         ),
     )
@@ -360,6 +435,19 @@ def safe_int(value, default: Optional[int] = None) -> Optional[int]:
         return int(value)
     except (ValueError, TypeError):
         return default
+
+
+def parse_marks(raw, total) -> Optional[float]:
+    """Marks typed by a teacher, or None when they aren't a number from 0 to
+    *total* ("nan", "inf", "-3" and "95" out of 80 are all refused)."""
+    import math
+    try:
+        marks = float(str(raw).strip())
+    except (ValueError, TypeError):
+        return None
+    if not math.isfinite(marks) or marks < 0 or marks > (total or 0):
+        return None
+    return marks
 
 
 # ---------------------------------------------------------------------------

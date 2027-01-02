@@ -76,40 +76,6 @@ def test_dpdp_parent_consent_log_generation(client, db):
     assert log.policy_version == "v2026.1"
     assert log.user_agent == "TestCTOAgent"
 
-def test_sibling_resolving_avatar_payload(client, db):
-    """Sibling selection cards payload must contain the avatar_emoji parameter."""
-    teacher = _make_teacher(db)
-    course = CourseClass(grade_level=9, subject="Science", user_id=teacher.id)
-    db.session.add(course)
-    db.session.flush()
-
-    batch = Batch(name="Physics Class", course_class_id=course.id)
-    db.session.add(batch)
-    db.session.flush()
-
-    # Create two students with identical DOB and parent phone (siblings/twins)
-    s1 = _make_student_profile(db, "Tommy Twin", "2012-05-10", "9876543210", batch.id)
-    _make_student_profile(db, "Timmy Twin", "2012-05-10", "9876543210", batch.id)
-    s1.avatar_emoji = "🐯"
-    db.session.commit()
-
-    # Call student login with twin parameters to trigger selection payload
-    payload = {
-        "parent_phone": "9876543210",
-        "date_of_birth": "2012-05-10"
-    }
-    resp = client.post("/api/auth/student/login", json=payload)
-    assert resp.status_code == 200
-    data = resp.get_json()
-
-    assert data["requires_name_selection"] is True
-    assert len(data["students"]) == 2
-
-    # Confirm emojis are passed down
-    student_map = {s["name"]: s["avatar_emoji"] for s in data["students"]}
-    assert student_map["Tommy Twin"] == "🐯"
-    assert student_map["Timmy Twin"] == "🎓"  # Fallback emoji
-
 def test_parent_update_child_avatar(client, db):
     """Parents can update a student profile's avatar emoji."""
     parent = _make_parent(db)

@@ -65,12 +65,13 @@ def test_create_student_success_course(client, db):
     assert "id" in data
 
     # Verify database insertion
-    student = db.session.get(Student, data["id"])
+    student = Student.query.filter_by(name="Arjun Sharma").first()
     assert student is not None
     assert student.name == "Arjun Sharma"
     assert student.roll_number == "Roll 12"
     assert student.parent_phone == "+919876543210"
     assert student.course_id == course.id
+    assert db.session.get(StudentProfile, data["id"]).name == "Arjun Sharma"
 
 def test_create_student_success_batch(client, db):
     teacher = _make_teacher(db, username="teacher_api_batch@test.com")

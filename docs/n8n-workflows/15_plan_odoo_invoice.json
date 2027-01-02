@@ -6,14 +6,24 @@
         "httpMethod": "POST",
         "path": "tutortrack-plan-invoice",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "id": "node-15-01",
       "name": "Plan Invoice Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 300],
-      "webhookId": "tutortrack-plan-invoice"
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "tutortrack-plan-invoice",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_HEADER_AUTH_CREDENTIAL_ID",
+          "name": "TutorTrack webhook secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -27,7 +37,10 @@
       "name": "Respond 200 Immediately",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [460, 180]
+      "position": [
+        460,
+        180
+      ]
     },
     {
       "parameters": {
@@ -107,7 +120,10 @@
       "name": "Extract Plan & Teacher Data",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [460, 420]
+      "position": [
+        460,
+        420
+      ]
     },
     {
       "parameters": {
@@ -115,7 +131,11 @@
         "customResource": "res.partner",
         "operation": "getAll",
         "options": {
-          "fields": ["id", "name", "email"]
+          "fields": [
+            "id",
+            "name",
+            "email"
+          ]
         },
         "filters": {
           "filter": [
@@ -130,7 +150,10 @@
       "name": "Odoo — Search Customer (res.partner)",
       "type": "n8n-nodes-base.odoo",
       "typeVersion": 1,
-      "position": [680, 420],
+      "position": [
+        680,
+        420
+      ],
       "credentials": {
         "odooApi": {
           "id": "REPLACE_WITH_ODOO_CREDENTIAL_ID",
@@ -165,7 +188,10 @@
       "name": "Partner Exists?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [900, 420]
+      "position": [
+        900,
+        420
+      ]
     },
     {
       "parameters": {
@@ -182,7 +208,10 @@
       "name": "Odoo — Create Customer (res.partner)",
       "type": "n8n-nodes-base.odoo",
       "typeVersion": 1,
-      "position": [1120, 520],
+      "position": [
+        1120,
+        520
+      ],
       "credentials": {
         "odooApi": {
           "id": "REPLACE_WITH_ODOO_CREDENTIAL_ID",
@@ -208,7 +237,10 @@
       "name": "Set Partner ID",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [1340, 420]
+      "position": [
+        1340,
+        420
+      ]
     },
     {
       "parameters": {
@@ -226,7 +258,10 @@
       "name": "Odoo — Create Invoice (account.move)",
       "type": "n8n-nodes-base.odoo",
       "typeVersion": 1,
-      "position": [1560, 420],
+      "position": [
+        1560,
+        420
+      ],
       "credentials": {
         "odooApi": {
           "id": "REPLACE_WITH_ODOO_CREDENTIAL_ID",
@@ -248,7 +283,10 @@
       "name": "Odoo — Confirm Invoice (action_post)",
       "type": "n8n-nodes-base.odoo",
       "typeVersion": 1,
-      "position": [1780, 420],
+      "position": [
+        1780,
+        420
+      ],
       "credentials": {
         "odooApi": {
           "id": "REPLACE_WITH_ODOO_CREDENTIAL_ID",
@@ -270,7 +308,10 @@
       "name": "Odoo — Download Invoice PDF",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [2000, 420],
+      "position": [
+        2000,
+        420
+      ],
       "onError": "continueRegularOutput"
     },
     {
@@ -279,7 +320,7 @@
         "toEmail": "={{ $('Extract Plan & Teacher Data').item.json.teacher_email }}",
         "subject": "=🧾 Your TutorTrack Invoice — {{ $('Extract Plan & Teacher Data').item.json.plan_title }} Plan Purchase",
         "emailType": "html",
-        "html": "=<div style=\"font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 8px;\">\n  <h2 style=\"color: #4f46e5; margin-top: 0;\">Thank you for your purchase!</h2>\n  <p>Hi <strong>{{ $('Extract Plan & Teacher Data').item.json.teacher_name }}</strong>,</p>\n  <p>Your subscription to <strong>TutorTrack {{ $('Extract Plan & Teacher Data').item.json.plan_title }}</strong> has been successfully activated.</p>\n  \n  <div style=\"background: #f9fafb; border-radius: 6px; padding: 16px; margin: 20px 0;\">\n    <table style=\"width: 100%; border-collapse: collapse; font-size: 14px;\">\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Plan:</td><td style=\"padding: 6px 0; font-weight: 600;\">{{ $('Extract Plan & Teacher Data').item.json.plan_title }}</td></tr>\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Billing Cycle:</td><td style=\"padding: 6px 0; text-transform: capitalize;\">{{ $('Extract Plan & Teacher Data').item.json.billing_cycle }}</td></tr>\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Amount Paid:</td><td style=\"padding: 6px 0; font-weight: 600; color: #16a34a;\">₹{{ $('Extract Plan & Teacher Data').item.json.amount_inr }}</td></tr>\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Payment ID:</td><td style=\"padding: 6px 0; font-family: monospace;\">{{ $('Extract Plan & Teacher Data').item.json.payment_id }}</td></tr>\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Date:</td><td style=\"padding: 6px 0;\">{{ $('Extract Plan & Teacher Data').item.json.purchased_at }}</td></tr>\n    </table>\n  </div>\n\n  <p>Your official tax invoice generated via Odoo is attached to this email for your accounting records.</p>\n  <p style=\"margin-top: 24px; font-size: 13px; color: #6b7280;\">— Team TutorTrack AI<br><a href=\"https://thetutortrack.com/dashboard\" style=\"color: #4f46e5;\">Go to Teacher Dashboard</a></p>\n</div>",
+        "html": "=<div style=\"font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 8px;\">\n  <h2 style=\"color: #4f46e5; margin-top: 0;\">Thank you for your purchase!</h2>\n  <p>Hi <strong>{{ String($('Extract Plan & Teacher Data').item.json.teacher_name ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\\"/g, '&quot;') }}</strong>,</p>\n  <p>Your subscription to <strong>TutorTrack {{ String($('Extract Plan & Teacher Data').item.json.plan_title ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\\"/g, '&quot;') }}</strong> has been successfully activated.</p>\n  \n  <div style=\"background: #f9fafb; border-radius: 6px; padding: 16px; margin: 20px 0;\">\n    <table style=\"width: 100%; border-collapse: collapse; font-size: 14px;\">\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Plan:</td><td style=\"padding: 6px 0; font-weight: 600;\">{{ String($('Extract Plan & Teacher Data').item.json.plan_title ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\\"/g, '&quot;') }}</td></tr>\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Billing Cycle:</td><td style=\"padding: 6px 0; text-transform: capitalize;\">{{ String($('Extract Plan & Teacher Data').item.json.billing_cycle ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\\"/g, '&quot;') }}</td></tr>\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Amount Paid:</td><td style=\"padding: 6px 0; font-weight: 600; color: #16a34a;\">₹{{ String($('Extract Plan & Teacher Data').item.json.amount_inr ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\\"/g, '&quot;') }}</td></tr>\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Payment ID:</td><td style=\"padding: 6px 0; font-family: monospace;\">{{ String($('Extract Plan & Teacher Data').item.json.payment_id ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\\"/g, '&quot;') }}</td></tr>\n      <tr><td style=\"padding: 6px 0; color: #6b7280;\">Date:</td><td style=\"padding: 6px 0;\">{{ String($('Extract Plan & Teacher Data').item.json.purchased_at ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\\"/g, '&quot;') }}</td></tr>\n    </table>\n  </div>\n\n  <p>Your official tax invoice generated via Odoo is attached to this email for your accounting records.</p>\n  <p style=\"margin-top: 24px; font-size: 13px; color: #6b7280;\">— Team TutorTrack AI<br><a href=\"https://thetutortrack.com/dashboard\" style=\"color: #4f46e5;\">Go to Teacher Dashboard</a></p>\n</div>",
         "options": {
           "attachments": "data"
         }
@@ -288,7 +329,10 @@
       "name": "Send Invoice Email to Teacher",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [2260, 320],
+      "position": [
+        2260,
+        320
+      ],
       "credentials": {
         "smtp": {
           "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
@@ -322,7 +366,10 @@
       "name": "Has WhatsApp Phone?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [2260, 520]
+      "position": [
+        2260,
+        520
+      ]
     },
     {
       "parameters": {
@@ -364,7 +411,10 @@
       "name": "Meta Cloud API — Upload Invoice PDF",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [2500, 520],
+      "position": [
+        2500,
+        520
+      ],
       "onError": "continueRegularOutput"
     },
     {
@@ -395,7 +445,10 @@
       "name": "Meta Cloud API — Send WhatsApp Invoice",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [2740, 520],
+      "position": [
+        2740,
+        520
+      ],
       "onError": "continueRegularOutput"
     }
   ],

@@ -1,4 +1,5 @@
 import os
+import secrets
 import sys
 import logging
 import sentry_sdk
@@ -22,7 +23,8 @@ from app.models import (  # noqa: E402
     QuizAttempt, Homework, HomeworkStatus, ClassSession,  # noqa: F401
     Attendance, FeeLedger, SupportTicket, MigrationLog,  # noqa: F401
     StudyResource, study_resource_assignments, ParentInteraction,  # noqa: F401
-    AIGeneratedSet, GeneratedQuestion, TeacherReferral  # noqa: F401
+    AIGeneratedSet, GeneratedQuestion, TeacherReferral,  # noqa: F401
+    Entitlement, PassRequest, AvatarProfile, StudentItem, PracticeAttempt, XpLedger, TeacherPick,  # noqa: F401
 )
 from app.helpers import (  # noqa: E402
     is_safe_url, send_smart_email, send_report_email, send_reset_email, send_email_async,  # noqa: F401
@@ -108,8 +110,13 @@ if _sentry_dsn and not _is_testing:
         environment=_app_env,
         before_send=_sentry_before_send,
         send_default_pii=False,         # never send PII to Sentry
-        traces_sample_rate=1.0 if _app_env == 'production' else 0.1,
-        profiles_sample_rate=1.0 if _app_env == 'production' else 0.1,
+        # F8: this was backwards (every visit on the live site). Errors are
+        # always sent; only speed traces are sampled. SENTRY_TRACES_SAMPLE_RATE
+        # can change it without a code change.
+        traces_sample_rate=float(os.environ.get(
+            'SENTRY_TRACES_SAMPLE_RATE', '0.05' if _app_env == 'production' else '0.1')),
+        profiles_sample_rate=float(os.environ.get(
+            'SENTRY_PROFILES_SAMPLE_RATE', '0.05' if _app_env == 'production' else '0.1')),
     )
 
 # Global logger for blueprints
@@ -163,12 +170,8 @@ def create_app(test_config=None):
     Config.validate()
 
     _secret = os.environ.get('FLASK_SECRET_KEY')
-    _is_prod = (
-        bool(os.environ.get('RENDER'))
-        or bool(os.environ.get('IS_PRODUCTION'))
-        or os.environ.get('FLASK_ENV') == 'production'
-        or bool(os.environ.get('HETZNER'))  # Hetzner VPS deployment
-    )
+    from app.config import is_production
+    _is_prod = is_production()
     _is_pr = bool(os.environ.get('IS_PULL_REQUEST'))
 
     if _is_prod and not _is_pr:
@@ -182,13 +185,25 @@ def create_app(test_config=None):
                 "DATABASE_URL env var is required in production. "
                 "Ensure a valid PostgreSQL connection string is set."
             )
+        if not os.environ.get('BASE_APP_URL'):
+            raise RuntimeError(
+                "BASE_APP_URL env var is required in production, for example https://thetutortrack.com. "
+                "Links in emails and the check on host names use it."
+            )
     elif _is_pr:
         app.logger.warning(
             "[config] Pull Request Preview detected. Skipping fatal env checks "
             "and falling back to defaults."
         )
 
-    app.config['SECRET_KEY'] = _secret or 'dev-only-local-secret-key'
+    if _secret == 'dev-only-local-secret-key':
+        raise RuntimeError("FLASK_SECRET_KEY is a value from the public source code. Generate your own.")
+    if not _secret:
+        # A random key, never a known one: anyone could sign in as anyone
+        # with a key from the source code. Logins end when the app restarts.
+        app.logger.warning("[config] FLASK_SECRET_KEY is not set; using a random key for this run.")
+        _secret = secrets.token_hex(32)
+    app.config['SECRET_KEY'] = _secret
     app.config['WTF_CSRF_ENABLED'] = os.environ.get('WTF_CSRF_ENABLED', 'true').lower() in ['true', '1', 'yes']
     if os.environ.get('APP_ENV') == 'testing':
         app.config['TESTING'] = True
@@ -244,11 +259,10 @@ def create_app(test_config=None):
                                                '.xls', '.xlsx', '.png', '.jpg', '.jpeg',
                                                '.gif', '.webp', '.txt', '.csv', '.zip'}
     app.config['SUPABASE_HOMEWORK_BUCKET'] = os.environ.get('SUPABASE_HOMEWORK_BUCKET', 'homework-materials')
-    app.config['RATELIMIT_STORAGE_URI'] = (
-        os.environ.get('RATELIMIT_STORAGE_URI')
-        or os.environ.get('REDIS_URL')
-        or 'memory://'
-    )
+    # One place decides the rate-limit store (plan B6): REDIS_URL shares the
+    # counts between the server's workers; without it each worker counts alone.
+    from app.config import _resolve_limiter_storage_uri
+    app.config['RATELIMIT_STORAGE_URI'] = _resolve_limiter_storage_uri()
     app.config['UPLOAD_FOLDER'] = os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         "instance", "uploads"
@@ -329,12 +343,8 @@ def create_app(test_config=None):
             'object-src': "'none'",
             'base-uri': "'self'",
         }
-        _is_production = (
-            os.environ.get('FLASK_ENV') == 'production'
-            or bool(os.environ.get('RENDER'))
-            or bool(os.environ.get('IS_PRODUCTION'))
-            or bool(os.environ.get('HETZNER'))
-        )
+        from app.config import is_production
+        _is_production = is_production()
         _nonce_in = ['script-src']
         Talisman(
             app,
@@ -372,12 +382,18 @@ def create_app(test_config=None):
     @login_manager.user_loader
     def load_user(user_id):
         user = db.session.get(User, int(user_id))
+        # A suspended or deleted account loses the sessions it already has.
+        if user is not None and not user.is_active_account:
+            return None
         # SEC-M3: a session is only valid while it carries the account's current
         # session_token. Changing or resetting the password rotates the token,
         # which signs out every other device.
         if user is not None and user.session_token:
             if session.get('_sess_tok') != user.session_token:
                 return None
+        from app.helpers import view_as_is_valid
+        if user is not None and not view_as_is_valid(session):
+            return None
         return user
 
     from flask_login import user_logged_in
@@ -444,9 +460,9 @@ def create_app(test_config=None):
     # --- Globals & Context Processors ---
     @app.context_processor
     def inject_globals():
-        import datetime
+        from app.utils import ist_now
         return {
-            'now': datetime.datetime.now(),
+            'now': ist_now().replace(tzinfo=None),
             'asset_version': app.config.get('ASSET_VERSION', '2.2.0'),
             'cf_turnstile_site_key': app.config.get('CF_TURNSTILE_SITE_KEY', ''),
         }
@@ -475,43 +491,8 @@ def create_app(test_config=None):
         return ('Unknown host', 400)
 
     @app.before_request
-    def check_student_jwt_auth():
-        from flask_login import current_user, login_user
-        from app.models.user import User
-        import jwt
-
-        # Only attempt JWT auth if the current session/user is not authenticated
-        if not current_user.is_authenticated:
-            # Check cookie or Authorization header
-            token = request.cookies.get('tutortrack_student_token')
-            if not token:
-                auth_header = request.headers.get('Authorization', '')
-                if auth_header.startswith('Bearer '):
-                    token = auth_header.split(' ', 1)[1]
-
-            if token:
-                try:
-                    secret_key = app.config['SECRET_KEY']
-                    payload = jwt.decode(token, secret_key, algorithms=['HS256'])
-                    if payload.get('role') == 'student':
-                        student_profile_id = payload.get('student_profile_id')
-                        student_user_id = payload.get('user_id')
-
-                        sp = db.session.get(StudentProfile, student_profile_id)
-                        user = db.session.get(User, student_user_id)
-
-                        if sp and user:
-                            # Safely propagate to standard Flask session and log in the user
-                            session['student_profile_id'] = sp.id
-                            session['student_profile_name'] = sp.name
-                            login_user(user)
-                except Exception:
-                    db.session.rollback()
-                    pass # Ignore invalid or expired tokens gracefully
-
-    @app.before_request
     def force_teacher_profile_onboarding():
-        from flask import redirect, url_for, request
+        from flask import redirect, url_for, request, session
         from flask_login import current_user
         if (
             not app.config.get('TESTING')
@@ -530,6 +511,8 @@ def create_app(test_config=None):
                 'static',
             ]
             if request.endpoint and request.endpoint not in exempt_endpoints and not request.path.startswith('/api/') and not request.path.startswith('/static/'):
+                if request.method == 'GET' and request.endpoint in ('institute.join', 'institute.join_by_code'):
+                    session['after_onboarding'] = request.full_path  # come back and decide
                 return redirect(url_for('auth.onboarding'))
 
     @app.before_request
@@ -576,11 +559,16 @@ def create_app(test_config=None):
                 response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
             return response
 
+        # Anything sent to a signed-in user is theirs alone. Cloudflare would
+        # otherwise keep some downloads (such as .csv) and serve them to others.
+        if current_user.is_authenticated:
+            response.headers['Cache-Control'] = 'private, no-store, no-cache, must-revalidate, max-age=0'
+            return response
+
         # HTML responses: protect private routes, allow public marketing pages to cache
         if response.content_type and response.content_type.startswith('text/html'):
             is_private = (
-                current_user.is_authenticated
-                or any(request.path.startswith(p) for p in (
+                any(request.path.startswith(p) for p in (
                     '/dashboard', '/teacher', '/student', '/parent', '/institute',
                     '/batch', '/class', '/session', '/ledger', '/settings', '/api',
                     '/payment', '/upgrade'
@@ -596,7 +584,7 @@ def create_app(test_config=None):
     # --- Global Routes (Optional, or moved to a core blueprint) ---
     @app.route('/')
     def index():
-        from flask import render_template, redirect, url_for
+        from flask import redirect, url_for
         from app.plan_limits import get_public_individual_plans
 
         plans = get_public_individual_plans()
@@ -669,89 +657,93 @@ def create_app(test_config=None):
     from flask_wtf.csrf import CSRFError as _CSRFError
     from werkzeug.exceptions import HTTPException as _HTTPException
     from werkzeug.exceptions import MethodNotAllowed as _MethodNotAllowed
+    def _wants_json():
+        return (
+            request.path.startswith('/api/')
+            or request.is_json
+            or 'application/json' in (request.headers.get('Accept') or '')
+        )
+
+    # What a person sees when a page can't be shown: (title, what to do).
+    _ERROR_WORDS = {
+        400: ('That did not work', 'Please go back, check what you typed and try again.'),
+        401: ('Please log in', 'You need to log in to see this page.'),
+        403: ('You can\'t open this page', 'It belongs to someone else, or you are logged in with a different account.'),
+        404: ('We can\'t find that page', 'The link may be old, or the item was deleted.'),
+        405: ('That did not work', 'Please go back and try again.'),
+        413: ('That file is too big', 'Please pick a smaller file and try again.'),
+        429: ('Too many tries', 'Please wait a minute, then try again.'),
+        500: ('Something went wrong', 'It is our fault, not yours. Please try again in a minute.'),
+    }
+
+    def _error_page(code, message=None):
+        """A small page that needs neither the database nor a logged-in user,
+        so it still works when one of those is what broke. (render_template
+        would run the context processors, which use both.)"""
+        title, help_text = _ERROR_WORDS.get(
+            code, _ERROR_WORDS[500] if code >= 500 else _ERROR_WORDS[400])
+        return app.jinja_env.get_template('errors/simple.html').render(
+            code=code, title=title, message=message or help_text)
+
     @app.errorhandler(_CSRFError)
     def handle_csrf_error(e):
-        from flask import request as _req, jsonify as _jsonify
-        path = (_req.path or '')
-        if path.startswith('/api/') or _req.is_json or 'application/json' in (_req.headers.get('Accept') or ''):
-            return _jsonify({
-                'success': False,
-                'message': 'Your session expired. Please refresh the page and try again.',
-            }), 400
-        return (e.description or 'CSRF validation failed'), 400
+        from flask import jsonify as _jsonify
+        message = 'Your session expired. Please refresh the page and try again.'
+        if _wants_json():
+            return _jsonify({'success': False, 'message': message}), 400
+        return _error_page(400, 'This page was open for too long. Go back, refresh it and try again.'), 400
 
-    # Wrap any 4xx HTTPException raised inside an /api/* route (e.g. 404 from
-    # `get_or_404`, 401/403 from auth, 405 from method mismatch) so the
-    # response is JSON. Without this, `await response.json()` rejects and the
-    # browser shows a generic 'Network error'.
+    # Every HTTP error: JSON for /api/* and JSON requests (otherwise the
+    # page's `await response.json()` fails and shows "Network error"), a
+    # friendly page for people.
     @app.errorhandler(_HTTPException)
     def handle_http_exception(e):
-        from flask import request as _req, jsonify as _jsonify
-        path = (_req.path or '')
-        wants_json = (
-            path.startswith('/api/')
-            or _req.is_json
-            or 'application/json' in (_req.headers.get('Accept') or '')
-        )
-        if wants_json and 400 <= (e.code or 500) < 600:
+        from flask import jsonify as _jsonify
+        code = e.code or 500
+        if e.response is not None or code < 400:
+            return e  # a ready-made response or a redirect
+        if code >= 500:
+            db.session.rollback()
+        if _wants_json():
             resp = _jsonify({
                 'success': False,
                 'message': e.description or e.name or 'Request failed',
             })
-            resp.status_code = e.code
-            # RFC 9110 §15.5.6: 405 responses MUST include Allow header
-            if e.code == 405:
-                adapter = app.url_map.bind('')
-                try:
-                    adapter.match(_req.path)
-                except _MethodNotAllowed as mna:
-                    resp.headers['Allow'] = ', '.join(sorted(mna.valid_methods or []))
-                except Exception:
-                    resp.headers['Allow'] = 'GET, POST'
-            return resp
-        # Non-JSON 405 also needs Allow header (RFC compliance)
-        if e.code == 405:
-            response = e.get_response()
-            adapter = app.url_map.bind('')
+            resp.status_code = code
+        else:
+            resp = e.get_response()  # keeps headers such as Retry-After
+            resp.set_data(_error_page(code))
+            resp.content_type = 'text/html; charset=utf-8'
+        # RFC 9110 §15.5.6: 405 responses MUST include an Allow header.
+        if code == 405:
+            allowed = 'GET, POST'
             try:
-                adapter.match(_req.path)
+                app.url_map.bind('').match(request.path)
             except _MethodNotAllowed as mna:
-                response.headers['Allow'] = ', '.join(sorted(mna.valid_methods or []))
+                allowed = ', '.join(sorted(mna.valid_methods or []))
             except Exception:
-                response.headers['Allow'] = 'GET, POST'
-            return response
-        return e  # default HTML response for non-API routes
+                pass
+            resp.headers['Allow'] = allowed
+        return resp
 
     @app.errorhandler(500)
     def handle_500(e):
-        """Diagnostic error handler for production.
-
-        For /api/* requests we MUST return JSON. Otherwise the browser's
-        `await response.json()` rejects with a SyntaxError and the user
-        sees a generic 'Network error' — masking the real cause and
-        producing the dispatch/WhatsApp-import bug that's been bouncing
-        around for weeks.
-        """
+        """An error nobody caught. Log it, undo half-finished database work
+        (or the next query in this request fails too), then answer in the form
+        the caller expects."""
         import traceback
-        from flask import request as _req, jsonify as _jsonify
-        error_msg = traceback.format_exc()
-        app.logger.error(f"Internal Server Error Traceback:\n{error_msg}")
-
-        path = (_req.path or '')
-        wants_json = (
-            path.startswith('/api/')
-            or _req.is_json
-            or 'application/json' in (_req.headers.get('Accept') or '')
-        )
-        if wants_json:
+        from flask import jsonify as _jsonify
+        app.logger.error("Internal Server Error Traceback:\n%s", traceback.format_exc())
+        try:
+            db.session.rollback()
+        except Exception:  # noqa: BLE001 - the database itself may be down
+            app.logger.warning("Rollback after an error failed", exc_info=True)
+        if _wants_json():
             return _jsonify({
                 'success': False,
                 'message': 'Server error. Please try again or contact support if it persists.',
             }), 500
-
-        if app.debug:
-            return f"<h1>Internal Server Error</h1><pre>{error_msg}</pre>", 500
-        return render_template('errors/500.html'), 500
+        return _error_page(500), 500
 
     # --- Rate Limiting Fixups ---
     # Re-apply rate limits on routes that were originally decorated in app.py
@@ -761,27 +753,18 @@ def create_app(test_config=None):
         if view:
             app.view_functions[endpoint] = limiter.limit(rule)(view)
 
-    _attach_limit('auth.api_student_login', "5 per minute; 20 per hour")
     _attach_limit('auth.api_parent_request_otp', "3 per minute; 10 per hour")
     _attach_limit('auth.api_parent_verify_otp',  "5 per minute; 15 per hour")
 
-
-    # Per-family-code shared limit for student PIN
-    def _student_pin_limit(f):
-        from flask_limiter.util import get_remote_address
-        def key_func():
-            return session.get('family_access_code') or get_remote_address()
-        return limiter.shared_limit("5 per minute", scope="student_pin", key_func=key_func)(f)
-
-    _login_view = app.view_functions.get('auth.login')
-    if _login_view:
-        app.view_functions['auth.login'] = _student_pin_limit(_login_view)
 
     from blueprints.payment import bp as payment_bp
     app.register_blueprint(payment_bp)
 
     from blueprints.n8n_internal import n8n_internal_bp
     app.register_blueprint(n8n_internal_bp)
+
+    from blueprints.quest import bp as quest_bp
+    app.register_blueprint(quest_bp)
 
     # --- Context Processors ---
     # Registers inject_teacher_courses (→ all_teacher_courses),

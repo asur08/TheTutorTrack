@@ -1,0 +1,62 @@
+{# "Write questions with AI" pop-up. Behaviour: static/js/ai_assignment.js #}
+<div id="aiAssignmentModal" class="tt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="ai-title">
+  <div class="tt-modal-panel max-w-4xl!">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="ai-title">Write questions with AI</h2>
+      <button type="button" id="btn-close-ai-assignment-top" data-close-modal aria-label="Close" class="w-11 h-11 -mr-2 rounded-xl hover:bg-zinc-100 flex items-center justify-center"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+    </div>
+    <div class="grid gap-6 lg:grid-cols-3">
+      <div class="space-y-4">
+        <input type="hidden" id="ai-batch-id">
+        <div><label class="tt-label" for="ai-batch-name">For</label><input type="text" id="ai-batch-name" readonly class="tt-field bg-zinc-50"></div>
+        <div><label class="tt-label" for="ai-topic-name">Chapter or topic</label><input type="text" id="ai-topic-name" placeholder="Trigonometry" class="tt-field"></div>
+        <div role="group" aria-label="Kind of question">
+          <p class="tt-label">Kind of question</p>
+          <div class="grid grid-cols-2 gap-2">
+            {% for v, l in [('mcq', 'Choose one'), ('short_answer', 'Short answer'), ('numerical', 'Sums'), ('case_study', 'Case study')] %}
+            <button type="button" id="type-pill-{{ v }}" data-type="{{ v }}" aria-pressed="{{ 'true' if loop.first else 'false' }}" class="tt-btn tt-btn-plain text-sm! px-2! aria-pressed:bg-forest-100 aria-pressed:border-forest aria-pressed:text-forest-dark">{{ l }}</button>
+            {% endfor %}
+          </div>
+          <input type="hidden" id="ai-question-type" value="mcq">
+        </div>
+        <div>
+          <label class="tt-label" for="ai-question-count">How many: <span id="ai-count-val">3 Questions</span></label>
+          <input type="range" id="ai-question-count" min="1" max="5" value="3" class="w-full h-11 accent-forest">
+        </div>
+        <div role="group" aria-label="How hard">
+          <p class="tt-label">How hard</p>
+          <div class="grid grid-cols-3 gap-2">
+            {% for v, l in [('easy', 'Easy'), ('medium', 'Medium'), ('hard', 'Hard')] %}
+            <button type="button" id="diff-pill-{{ v }}" data-diff="{{ v }}" aria-pressed="{{ 'true' if v == 'medium' else 'false' }}" class="tt-btn tt-btn-plain text-sm! px-2! aria-pressed:bg-forest-100 aria-pressed:border-forest aria-pressed:text-forest-dark">{{ l }}</button>
+            {% endfor %}
+          </div>
+          <input type="hidden" id="ai-difficulty" value="medium">
+        </div>
+        <div>
+          <label class="tt-label" for="ai-cognitive-level">It should test</label>
+          <select id="ai-cognitive-level" class="tt-field">
+            <option value="remembering">Remembering</option>
+            <option value="applying" selected>Using the idea</option>
+            <option value="evaluating">Thinking deeper</option>
+          </select>
+        </div>
+        <button type="button" id="btn-generate-draft" class="tt-btn tt-btn-forest w-full">Write a draft</button>
+      </div>
+
+      <div class="lg:col-span-2">
+        <div id="sandbox-empty" class="p-6 rounded-xl bg-washi border border-zinc-200 text-zinc-700 text-base">Your questions will show here. Check and change them before you give them out.</div>
+        <p id="sandbox-loading" class="hidden p-6 rounded-xl bg-washi border border-zinc-200 text-base" role="status"><span id="loading-step-text">Writing questions. This takes about 10 seconds.</span></p>
+        <div id="sandbox-board" class="hidden space-y-4"></div>
+        <div id="sandbox-assign-panel" class="hidden mt-4 pt-4 border-t border-zinc-200 space-y-3">
+          <div><label class="tt-label" for="ai-due-date">Due date</label><input type="date" id="ai-due-date" class="tt-field"></div>
+          <label class="flex items-center gap-3 min-h-11 text-base"><input type="checkbox" id="ai-compile-pdf" checked class="w-5 h-5 accent-forest">Also make a PDF to print</label>
+          <div class="flex flex-col-reverse sm:flex-row gap-2">
+            <button type="button" id="btn-close-ai-assignment-cancel" data-close-modal class="tt-btn tt-btn-plain sm:flex-1">Cancel</button>
+            <button type="button" id="btn-assign-homework" class="tt-btn tt-btn-main sm:flex-1">Give as homework</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/ai_assignment.js') }}?v={{ asset_version }}"></script>

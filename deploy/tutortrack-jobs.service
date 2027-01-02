@@ -1,0 +1,15 @@
+[Unit]
+Description=The Tutor Track: retry saved background jobs (messages, reminders, reports)
+After=network-online.target tutortrack.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=www-data
+WorkingDirectory=/var/www/html
+Environment="PATH=/var/www/html/venv/bin:/usr/local/bin:/usr/bin:/bin"
+EnvironmentFile=-/var/www/html/.env
+ExecStart=/var/www/html/venv/bin/python /var/www/html/scripts/run_due_jobs.py
+TimeoutStartSec=50min
+Nice=5

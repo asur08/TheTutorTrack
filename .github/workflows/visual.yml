@@ -26,7 +26,11 @@ jobs:
     name: Argos screenshots
     runs-on: ubuntu-24.04
     # Skip forks (they cannot read secrets anyway) and untrusted PRs.
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository) }}
+    # Runs only once Argos is set up: add the ARGOS_TOKEN secret AND set the
+    # repository variable ARGOS_ENABLED to "true". Until then the job shows as
+    # skipped (no runner, no billed minute) instead of a green tick that
+    # checked nothing.
+    if: ${{ vars.ARGOS_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)) }}
     env:
       FLASK_SECRET_KEY: ci-test-key-not-for-prod
       APP_ENV: testing

@@ -30,6 +30,7 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
       console.log('Pre-existing Class 10 found, deleting it for a clean slate...');
       // Click delete button inside class-card-10
       await classCard10.locator('form.js-delete-class-form button[type="submit"]').click();
+      await page.locator('#tt-confirm-ok').click();
       await page.waitForLoadState('networkidle');
     }
     
@@ -62,9 +63,6 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
     await page.goto('http://localhost:5005/classes');
     await page.waitForLoadState('domcontentloaded');
     
-    // Click Open Class to expand the drawer
-    await page.locator('#class-card-10 .js-open-class-btn').click();
-    
     // Click Create New Batch
     await page.locator('#batches-drawer-10 .js-toggle-create-batch').click();
     
@@ -77,9 +75,6 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
     await page.goto('http://localhost:5005/classes');
     await page.waitForLoadState('domcontentloaded');
     
-    // Expand the drawer again
-    await page.locator('#class-card-10 .js-open-class-btn').click();
-    
     // Click batch link to navigate to course page scoped to the batch
     const batchLink = page.locator('#batches-drawer-10 a:has-text("Morning Batch")');
     await batchLink.click();
@@ -91,7 +86,8 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
     // Enroll John Doe
     console.log('Enrolling John Doe...');
     await page.click('#tab-roster-btn');
-    await page.click('#btn-toggle-enroll');
+    // The form is already open while the class has no students
+    if (!(await page.locator('#enroll-student-form').isVisible())) await page.click('#btn-toggle-enroll');
     await page.fill('#enroll-student-form input[name="student_name"]', 'John Doe');
     await page.click('#enroll-student-form button[type="submit"]');
     await page.waitForLoadState('networkidle');
@@ -99,7 +95,8 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
     // Enroll Jane Smith
     console.log('Enrolling Jane Smith...');
     await page.click('#tab-roster-btn');
-    await page.click('#btn-toggle-enroll');
+    // The form is already open while the class has no students
+    if (!(await page.locator('#enroll-student-form').isVisible())) await page.click('#btn-toggle-enroll');
     await page.fill('#enroll-student-form input[name="student_name"]', 'Jane Smith');
     await page.click('#enroll-student-form button[type="submit"]');
     await page.waitForLoadState('networkidle');
@@ -107,8 +104,8 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
     // 3. Verification: Assert students are enrolled
     console.log('Step 3: Verifying student enrollment...');
     await page.click('#tab-roster-btn');
-    const johnRow = page.locator('div.js-student-toggle', { hasText: 'John Doe' }).first();
-    const janeRow = page.locator('div.js-student-toggle', { hasText: 'Jane Smith' }).first();
+    const johnRow = page.locator('button.js-student-toggle', { hasText: 'John Doe' }).first();
+    const janeRow = page.locator('button.js-student-toggle', { hasText: 'Jane Smith' }).first();
     await expect(johnRow).toBeVisible();
     await expect(janeRow).toBeVisible();
     
@@ -118,14 +115,14 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
     await attendanceBtn.waitFor({ state: 'visible' });
     await attendanceBtn.evaluate(el => el.click());
     
-    // Scope selectors to the Morning Batch attendance card container
-    const batchContainer = page.locator('div.bg-white', { has: page.locator('h2:has-text("Morning Batch")') });
+    // The page shows one batch at a time
+    const batchContainer = page.locator('#tab-attendance-content');
     
     // Create a class session for today
     const today = new Date().toISOString().split('T')[0];
     await batchContainer.locator('input[name="session_date"]').fill(today);
     await batchContainer.locator('input[name="label"]').fill('Stability Test Session');
-    await batchContainer.locator('button:has-text("Take")').click();
+    await batchContainer.locator('button:has-text("Take attendance")').click();
     
     await expect(page).toHaveURL(/.*attendance.*/);
     
@@ -140,7 +137,7 @@ test.describe('Operation Bulletproof: Lifecycle Regression', () => {
     
     // 5. Verification: Assert that 'Absent' student triggers a simulated notification log
     console.log('Step 5: Verifying notification flash...');
-    await expect(page).toHaveURL(/.*course.*/);
+    await expect(page).toHaveURL(/course|attendance/);
     
     const successFlash = page.getByText('Attendance saved.').first();
     const notificationFlash = page.getByText('Notification sent to Jane Smith').first();

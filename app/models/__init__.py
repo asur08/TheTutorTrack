@@ -24,14 +24,16 @@ from .attendance import Attendance, ClassSession
 from .course import Batch, ClassSchedule, CourseClass, DashboardBatch, Enrollment
 from .curriculum import CurriculumMaster, MasterSyllabus, SyllabusTopic, Topic
 from .finance import FeeLedger
-from .misc import MigrationLog, StudyResource, SupportTicket, study_resource_assignments, ParentInteraction
+from .misc import BackgroundJob, MigrationLog, StudyResource, SupportTicket, study_resource_assignments, ParentInteraction
 from .student import Badge, Student, StudentBadge, StudentPost, StudentProfile, StudentRoster
 from .institute import Institute, InstituteTeacher, InstituteInvitation, InstituteJoinRequest
 from .referral import TeacherReferral
+from .quest import AvatarProfile, Entitlement, PassRequest, PracticeAttempt, StudentItem, TeacherPick, XpLedger
 from .user import AuditLog, ConsentAuditLog, Plan, TeacherCode, User
 
 __all__ = [
     "db",
+    "AvatarProfile", "Entitlement", "PassRequest", "PracticeAttempt", "StudentItem", "TeacherPick", "XpLedger",
     "TeacherReferral",
     # institute
     "Institute",
@@ -85,4 +87,13 @@ __all__ = [
     "study_resource_assignments",
     "ParentInteraction",
     "AuditLog",
+    "BackgroundJob",
 ]
+
+
+# F7: keep the stored last-10-digit phone numbers in step.
+from ._phone import keep_in_step as _keep_in_step  # noqa: E402
+
+_keep_in_step(User, "phone_number", "phone_last10")
+_keep_in_step(StudentProfile, "parent_phone", "parent_phone_last10")
+_keep_in_step(Student, "parent_phone", "parent_phone_last10")

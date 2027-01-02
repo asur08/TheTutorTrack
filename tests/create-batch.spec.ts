@@ -68,11 +68,6 @@ test.describe('Teacher Dashboard - Batch Management', () => {
     await page.goto(`${BASE_URL}/classes`);
     await page.waitForLoadState('networkidle');
 
-    // Toggle the first unique class drawer
-    const openClassBtn = page.locator('.js-open-class-btn').first();
-    await openClassBtn.waitFor({ state: 'visible' });
-    await openClassBtn.click();
-
     // Toggle the Create Batch form
     const toggleCreateBatchBtn = page.locator('.js-toggle-create-batch').first();
     await toggleCreateBatchBtn.waitFor({ state: 'visible' });
@@ -96,12 +91,8 @@ test.describe('Teacher Dashboard - Batch Management', () => {
     // 7. Verification: Check if the new batch appears in the list on the course page
     await page.waitForLoadState('networkidle');
 
-    // Switch to Homework tab to make the batch header visible
-    const homeworkTabBtn = page.locator('#tab-homework-btn');
-    await homeworkTabBtn.waitFor({ state: 'visible' });
-    await homeworkTabBtn.click();
-
-    const batchTitle = page.locator('h2, h3', { hasText: batchName }).first();
+    // The class page names the batch at the top, whichever tab is open
+    const batchTitle = page.locator('main').getByText(batchName).first();
     await expect(batchTitle).toBeVisible();
 
     console.log(`Successfully verified creation of batch: ${batchName}`);

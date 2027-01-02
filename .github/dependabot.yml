@@ -1,11 +1,23 @@
 # .github/dependabot.yml
+# One grouped pull request per week for each ecosystem, instead of one per
+# package. Every pull request runs the full CI chain (checks, journey, fuzz,
+# previews), so grouping keeps GitHub Actions minutes down.
 version: 2
 updates:
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 3
+    groups:
+      python-packages:
+        patterns: ["*"]
+    ignore:
+      # supabase 2.34 (and its postgrest/storage3/auth parts) needs httpx < 0.29.
+      # Without this, one impossible bump blocks the whole weekly group.
+      # Remove once supabase allows httpx 0.29.
+      - dependency-name: "httpx"
+        versions: [">=0.29"]
     labels:
       - "dependencies"
       - "security"
@@ -14,6 +26,10 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 2
+    groups:
+      github-actions:
+        patterns: ["*"]
     labels:
       - "actions"
       - "security"

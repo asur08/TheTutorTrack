@@ -6,14 +6,24 @@
         "httpMethod": "POST",
         "path": "tutortrack-fee-event",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "id": "b1b2c3d4-0001-0001-0001-000000000001",
       "name": "Fee Event Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 300],
-      "webhookId": "tutortrack-fee-event"
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "tutortrack-fee-event",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_HEADER_AUTH_CREDENTIAL_ID",
+          "name": "TutorTrack webhook secret"
+        }
+      }
     },
     {
       "parameters": {
@@ -27,7 +37,10 @@
       "name": "Respond 200 Immediately",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [460, 180]
+      "position": [
+        460,
+        180
+      ]
     },
     {
       "parameters": {
@@ -56,7 +69,10 @@
       "name": "fee_paid or fee_claimed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [460, 400]
+      "position": [
+        460,
+        400
+      ]
     },
     {
       "parameters": {
@@ -88,7 +104,10 @@
       "name": "Build fee_paid Email",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [700, 280]
+      "position": [
+        700,
+        280
+      ]
     },
     {
       "parameters": {
@@ -120,7 +139,10 @@
       "name": "Build fee_claimed Email",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [700, 520]
+      "position": [
+        700,
+        520
+      ]
     },
     {
       "parameters": {
@@ -135,7 +157,10 @@
       "name": "Send Email to Teacher",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [940, 400],
+      "position": [
+        940,
+        400
+      ],
       "credentials": {
         "smtp": {
           "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",

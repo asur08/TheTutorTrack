@@ -1,7 +1,7 @@
 /**
  * Tests for:
- *  1. 4-tab navigation on course.html (Syllabus Tracker, Student Roster, Homework, Attendance)
- *  2. Per-row "Delete" trash icon on the Students & Marks roster panel
+ *  1. Tabs on course.html (Students, Attendance, Marks, Homework, Fees, Syllabus)
+ *  2. "Remove from class" inside each opened student row
  *
  * These tests use the backdoor auth endpoint (ENABLE_MOCK_OAUTH=true) that the
  * playwright.config.ts already provides via the storageState from auth.setup.ts.
@@ -15,15 +15,7 @@ async function gotoFirstCourse(page: any) {
   await page.goto('http://127.0.0.1:5005/classes');
   await page.waitForLoadState('domcontentloaded');
 
-  // Since classes are grouped under custom cards with accordion drawers:
-  // Use force:true to bypass sticky-header / overlay hit-test interception.
-  const openClassBtn = page.locator('.js-open-class-btn').first();
-  if (await openClassBtn.count() > 0) {
-    await openClassBtn.click({ force: true });
-    await page.waitForTimeout(400); // Wait for accordion transition to settle
-  }
-
-  // The my_classes.html "Open Class" button links to /course/<id>
+  // Every batch on my_classes.html links to /course/<id>
   const firstCourseLink = page.locator('a[href*="/course/"]').first();
   const count = await firstCourseLink.count();
   if (count === 0) {
@@ -51,22 +43,21 @@ async function gotoFirstCourse(page: any) {
  *    element, bypassing visual hit-testing entirely. Works on all browsers.
  */
 async function clickTab(page: any, name: string) {
-  await page.getByRole('button', { name }).evaluate((el: HTMLElement) => el.click());
+  await page.getByRole('tab', { name }).evaluate((el: HTMLElement) => el.click());
   // Give the tab panel CSS transition time to complete before asserting
   await page.waitForTimeout(150);
 }
 
 test.describe('Course page – Tabs & Roster Delete', () => {
 
-  // ── Test 1: All 4 tab buttons are visible ──────────────────────────────────
-  test('All four tab buttons are present', async ({ page }) => {
+  // ── Test 1: All tabs are visible ──────────────────────────────────
+  test('All tabs are present', async ({ page }) => {
     const hasCourse = await gotoFirstCourse(page);
     test.skip(!hasCourse, 'No courses available for this test teacher.');
 
-    await expect(page.getByRole('button', { name: 'Syllabus Tracker' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Student Roster' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Homework' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Attendance' })).toBeVisible();
+    for (const name of ['Students', 'Attendance', 'Marks', 'Homework', 'Fees', 'Syllabus']) {
+      await expect(page.getByRole('tab', { name })).toBeVisible();
+    }
   });
 
   // ── Test 2: Homework tab shows form or batch empty state ───────────────────
@@ -78,7 +69,7 @@ test.describe('Course page – Tabs & Roster Delete', () => {
 
     const homeworkPanel = page.locator('#tab-homework-content');
     await expect(homeworkPanel).toBeVisible();
-    await expect(homeworkPanel.locator('p:has-text("Assign Homework"), p:has-text("No batches created yet")').first()).toBeVisible();
+    await expect(homeworkPanel.locator('h2:has-text("Give homework"), p:has-text("Add a batch to this class first")').first()).toBeVisible();
   });
 
   // ── Test 3: Attendance tab shows form or batch empty state ──────────────────
@@ -90,21 +81,20 @@ test.describe('Course page – Tabs & Roster Delete', () => {
 
     const attendancePanel = page.locator('#tab-attendance-content');
     await expect(attendancePanel).toBeVisible();
-    await expect(attendancePanel.locator('p:has-text("Record Attendance"), p:has-text("No batches created yet")').first()).toBeVisible();
+    await expect(attendancePanel.locator(`button:has-text("Mark today's attendance"), p:has-text("Add a batch to this class first")`).first()).toBeVisible();
   });
 
   // ── Test 4: Tab switching hides other panels ───────────────────────────────
-  test('Clicking Roster tab hides Syllabus panel', async ({ page }) => {
+  test('Clicking Students tab hides Syllabus panel', async ({ page }) => {
     const hasCourse = await gotoFirstCourse(page);
     test.skip(!hasCourse, 'No courses available for this test teacher.');
 
-    // Initially Syllabus is active (or restored from localStorage)
-    // Explicitly click Syllabus first to establish baseline
-    await clickTab(page, 'Syllabus Tracker');
+    // Students is open first, so click Syllabus to establish a baseline
+    await clickTab(page, 'Syllabus');
     await expect(page.locator('#tab-syllabus-content')).toBeVisible();
 
     // Switch to Roster
-    await clickTab(page, 'Student Roster');
+    await clickTab(page, 'Students');
     await expect(page.locator('#tab-syllabus-content')).toBeHidden();
     await expect(page.locator('#tab-roster-content')).toBeVisible();
   });
@@ -114,18 +104,18 @@ test.describe('Course page – Tabs & Roster Delete', () => {
     const hasCourse = await gotoFirstCourse(page);
     test.skip(!hasCourse, 'No courses available for this test teacher.');
 
-    await clickTab(page, 'Syllabus Tracker');
+    await clickTab(page, 'Syllabus');
     await expect(page.locator('#tab-homework-content')).toBeHidden();
     await expect(page.locator('#tab-attendance-content')).toBeHidden();
   });
 
-  // ── Test 6: Delete button present on every student row ────────────────────
-  test('Delete trash icon visible on each student row in Roster', async ({ page }) => {
+  // ── Test 6: Remove button present in every opened row ────────────────────
+  test('Remove button visible in each opened student row', async ({ page }) => {
     const hasCourse = await gotoFirstCourse(page);
     test.skip(!hasCourse, 'No courses available for this test teacher.');
 
     // Switch to Student Roster tab
-    await clickTab(page, 'Student Roster');
+    await clickTab(page, 'Students');
     await expect(page.locator('#tab-roster-content')).toBeVisible();
 
     // The "Students & Marks" section lists students with delete buttons.
@@ -139,6 +129,7 @@ test.describe('Course page – Tabs & Roster Delete', () => {
     }
 
     for (let i = 0; i < count; i++) {
+      await page.locator('.js-student-toggle').nth(i).click();
       await expect(deleteButtons.nth(i)).toBeVisible();
     }
     console.log(`✅ Found ${count} delete button(s) on student rows.`);
@@ -149,7 +140,7 @@ test.describe('Course page – Tabs & Roster Delete', () => {
     const hasCourse = await gotoFirstCourse(page);
     test.skip(!hasCourse, 'No courses available for this test teacher.');
 
-    await clickTab(page, 'Student Roster');
+    await clickTab(page, 'Students');
     await expect(page.locator('#tab-roster-content')).toBeVisible();
 
     const deleteButtons = page.locator('[id^="delete-student-"]');
@@ -166,15 +157,14 @@ test.describe('Course page – Tabs & Roster Delete', () => {
     const studentId = btnId?.replace('delete-student-', '');  // "42"
     const studentRowSelector = `#student-${studentId}`;
 
-    // Intercept the confirm() dialog and accept it
-    page.once('dialog', dialog => dialog.accept());
-
     // Intercept the fetch POST so we don't actually delete from DB
     await page.route('**/teacher/student/delete/**', async route => {
       await route.fulfill({ status: 200, body: 'OK' });
     });
 
+    await page.locator(`${studentRowSelector} .js-student-toggle`).click();
     await firstBtn.click();
+    await page.locator('#removeStudentModal button.tt-btn-delete').click();
 
     // The row should be removed from the DOM immediately (client-side filter)
     await expect(page.locator(studentRowSelector)).toHaveCount(0);

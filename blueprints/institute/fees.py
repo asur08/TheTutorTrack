@@ -4,11 +4,33 @@ from flask import render_template
 from flask_login import login_required, current_user
 
 from app.extensions import db
-from app.models import Institute, FeeLedger
+from app.models import CourseClass, Institute, FeeLedger
 from app.decorators import institute_admin_required
+from app.utils import fee_month_key
+from services.class_fee_service import rupees
 from . import bp
 
 MONTHS_PER_PAGE = 6
+
+
+def _by_teacher(entries):
+    """One month's fees as [teacher with subtotals and their classes], by name."""
+    teachers = {}
+    for fee in entries:
+        course = fee.course
+        tutor = course.tutor if course else None
+        name = (tutor.display_name or tutor.username) if tutor else 'No teacher'
+        row = teachers.setdefault(course.user_id if course else None, {
+            'name': name, 'confirmed': 0, 'unpaid': 0, 'claimed_paid': 0, 'classes': {},
+        })
+        if fee.status in ('confirmed', 'unpaid', 'claimed_paid'):
+            row[fee.status] += fee.amount_due or 0
+        row['classes'].setdefault(fee.class_id, {'label': fee.class_label, 'entries': []})['entries'].append(fee)
+    for row in teachers.values():
+        row['classes'] = sorted(row['classes'].values(), key=lambda c: c['label'])
+        for c in row['classes']:
+            c['entries'].sort(key=lambda f: (f.status != 'unpaid', f.payer_name.lower()))
+    return sorted(teachers.values(), key=lambda t: t['name'].lower())
 
 
 @bp.route('/fees', methods=['GET'])
@@ -47,7 +69,7 @@ def fees():
     total_claimed = totals.get('claimed_paid', 0)
     collection_pct = round((total_confirmed / total_due) * 100) if total_due > 0 else 0
 
-    all_months = sorted(by_month, reverse=True)
+    all_months = sorted(by_month, key=lambda m: (fee_month_key(m), m or ""), reverse=True)
     page = max(request.args.get('page', 1, type=int) or 1, 1)
     page_count = max((len(all_months) + MONTHS_PER_PAGE - 1) // MONTHS_PER_PAGE, 1)
     page = min(page, page_count)
@@ -56,7 +78,10 @@ def fees():
     if page_months:
         entries = (
             FeeLedger.query
-            .options(selectinload(FeeLedger.student_profile), selectinload(FeeLedger.student_user))
+            .options(
+                selectinload(FeeLedger.student_profile), selectinload(FeeLedger.student_user),
+                selectinload(FeeLedger.course).selectinload(CourseClass.tutor),
+            )
             .filter(FeeLedger.institute_id == inst_id, FeeLedger.month_year.in_(page_months))
             .order_by(FeeLedger.id)
             .all()
@@ -64,13 +89,15 @@ def fees():
         for f in entries:
             by_month[f.month_year]['entries'].append(f)
 
+    for m in page_months:
+        by_month[m]['teachers'] = _by_teacher(by_month[m]['entries'])
     months = [(m, by_month[m]) for m in page_months]
 
     summary = {
-        'total_due': f"₹{total_due:,.0f}",
-        'total_confirmed': f"₹{total_confirmed:,.0f}",
-        'total_unpaid': f"₹{total_unpaid:,.0f}",
-        'total_claimed': f"₹{total_claimed:,.0f}",
+        'total_due': rupees(total_due),
+        'total_confirmed': rupees(total_confirmed),
+        'total_unpaid': rupees(total_unpaid),
+        'total_claimed': rupees(total_claimed),
         'collection_pct': collection_pct,
     }
 

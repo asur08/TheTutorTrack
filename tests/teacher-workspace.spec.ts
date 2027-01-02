@@ -28,15 +28,7 @@ test.describe('Teacher Batch Workspace', () => {
     await page.goto(`${BASE_URL}/classes`);
     await page.waitForLoadState('domcontentloaded');
 
-    // Open the first class drawer to expose the batch link
-    const openClassBtn = page.locator('.js-open-class-btn').first();
-    const hasClasses = await openClassBtn.count() > 0;
-
-    if (hasClasses) {
-      await openClassBtn.click();
-      // Wait for drawer to open
-      await page.waitForTimeout(300);
-
+    {
       // Extract batch ID from the first batch link href
       const batchLink = page.locator('.js-batch-item-link').first();
       const hasBatch = await batchLink.count() > 0;
@@ -64,18 +56,13 @@ test.describe('Teacher Batch Workspace', () => {
     await expect(page.locator('h1')).toContainText(/My Classes/i);
 
     // Verify page content loads without errors
-    await expect(page.locator('.js-open-class-btn').first()).toBeVisible({ timeout: 8000 });
+    await expect(page.locator('[id^="class-card-"]').first()).toBeVisible({ timeout: 8000 });
     console.log('✅ Classes page loaded and class cards are visible.');
 
-    // Open the first class drawer
-    const openClassBtn = page.locator('.js-open-class-btn').first();
-    await openClassBtn.click();
-    await page.waitForTimeout(400);
-
-    // Drawer should reveal a batch link or create batch button
+    // Batches are listed without opening anything
     const batchDrawerArea = page.locator('[id^="batches-drawer-"]').first();
-    await expect(batchDrawerArea).not.toHaveClass(/hidden/);
-    console.log('✅ Batch drawer opened successfully.');
+    await expect(batchDrawerArea).toBeVisible();
+    console.log('✅ Batches are visible.');
   });
 
   test('should display syllabus GPS and toggle topic status', async ({ page, request }) => {
@@ -87,18 +74,6 @@ test.describe('Teacher Batch Workspace', () => {
     // First get the batch ID from the DB via the classes page
     await page.goto(`${BASE_URL}/classes`);
     await page.waitForLoadState('domcontentloaded');
-
-    const openClassBtn = page.locator('.js-open-class-btn').first();
-    const hasClasses = await openClassBtn.count() > 0;
-
-    if (!hasClasses) {
-      console.log('ℹ️ No classes found — skipping workspace API test.');
-      test.skip();
-      return;
-    }
-
-    await openClassBtn.click();
-    await page.waitForTimeout(300);
 
     const batchLink = page.locator('.js-batch-item-link').first();
     const hasBatches = await batchLink.count() > 0;

@@ -79,6 +79,8 @@ PRIVILEGED_USER_FIELDS: frozenset[str] = frozenset({
     "session_token",
     "otp_code",
     "otp_expiry",
+    "phone_otp_hash",
+    "phone_otp_expiry",
     "otp_attempts",
     "otp_cooldown_ends_at",
     "app_metadata",
@@ -145,6 +147,7 @@ PROFILE_UPDATE_ALLOWED_FIELDS: frozenset[str] = frozenset({
     "display_name",
     "institute_name",
     "email",
+    "current_password",
     "upi_id",
     "phone_number",
     "referral_code",
@@ -196,7 +199,37 @@ INSTITUTE_INVITE_ALLOWED_FIELDS: frozenset[str] = frozenset({
 # ---------------------------------------------------------------------------
 
 _CAMEL_BOUNDARY_RE = re.compile(r"([a-z0-9])([A-Z])")
-_BRACKET_PATH_RE = re.compile(r"\[([^\]]*)\]")
+_BRACKET_PATH_RE = re.compile(r"\[([^\[\]]*)\]")
+
+# Real forms stay far below these. Anything larger is refused before it is
+# scanned, so one request can't use up a worker's time or memory.
+MAX_KEY_LENGTH = 200
+MAX_KEY_COUNT = 1000
+MAX_KEY_DEPTH = 10
+MAX_ROLE_LENGTH = 50
+
+
+def _oversized_reason(payload: Mapping[str, Any]) -> str | None:
+    """Why this payload is too large to scan, or None. Stops at the first limit."""
+    count = 0
+    level = [payload]
+    for _depth in range(MAX_KEY_DEPTH):
+        deeper = []
+        for mapping in level:
+            count += len(mapping)
+            if count > MAX_KEY_COUNT:
+                return "too many fields"
+            for key, value in mapping.items():
+                if len(str(key)) > MAX_KEY_LENGTH:
+                    return "field name too long"
+                if isinstance(value, Mapping):
+                    deeper.append(value)
+                elif isinstance(value, (list, tuple)) and len(value) > MAX_KEY_COUNT:
+                    return "too many values"
+        if not deeper:
+            return None
+        level = deeper
+    return "too many nested fields"
 
 
 def _to_snake_case(segment: str) -> str:
@@ -243,6 +276,10 @@ def detect_privilege_escalation(
     if not payload:
         return []
 
+    oversized = _oversized_reason(payload)
+    if oversized:
+        return [oversized]
+
     normalized_allowed = {_to_snake_case(f) for f in allowed_fields}
     normalized_roles = (
         {r.strip().lower() for r in allowed_roles}
@@ -263,6 +300,8 @@ def detect_privilege_escalation(
             if tok == "role":
                 if normalized_roles is None or "role" not in normalized_allowed:
                     offending.add(key_path)
+                elif isinstance(value, str) and len(value) > MAX_ROLE_LENGTH:
+                    offending.add(key_path)
                 elif isinstance(value, str):
                     role_val = value.strip().lower()
                     if role_val and (
@@ -278,7 +317,7 @@ def detect_privilege_escalation(
         # Explicitly guard against role tampering when leaf is 'role'
         if leaf == "role" and isinstance(value, (list, tuple)):
             for item in value:
-                item_str = str(item).strip().lower()
+                item_str = str(item)[:MAX_ROLE_LENGTH + 1].strip().lower()
                 if item_str and (
                     normalized_roles is None
                     or item_str in PRIVILEGED_ROLE_VALUES

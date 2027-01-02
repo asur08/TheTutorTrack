@@ -161,13 +161,29 @@ class InstituteService:
 
     @staticmethod
     def invite_teacher(institute_id: int, email: str, role: str = "instructor", inviter_id: int | None = None) -> InstituteInvitation:
-        """Create a token-based invitation for a teacher to join the institute."""
-        token = secrets.token_urlsafe(32)
+        """Create a token-based invitation for a teacher to join the institute.
+
+        Inviting the same address again renews the waiting invitation (same
+        link, seven more days) instead of adding a second one."""
+        email = email.strip().lower()
         expires_at = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=7)
+
+        waiting = InstituteInvitation.query.filter(
+            InstituteInvitation.institute_id == institute_id,
+            db.func.lower(InstituteInvitation.email) == email,
+        ).order_by(InstituteInvitation.id).all()
+        if waiting:
+            inv = waiting[0]
+            inv.expires_at, inv.role = expires_at, role
+            for extra in waiting[1:]:
+                db.session.delete(extra)
+            db.session.commit()
+            return inv
+        token = secrets.token_urlsafe(32)
 
         inv = InstituteInvitation(
             institute_id=institute_id,
-            email=email.strip().lower(),
+            email=email,
             token=token,
             role=role,
             expires_at=expires_at,
@@ -249,6 +265,47 @@ class InstituteService:
         return False, msg
 
     @staticmethod
+    def _split_records(institute, user_id: int) -> None:
+        """Part a leaving teacher's classes from the institute's.
+
+        The institute's classes go to its admin. The teacher's private classes
+        stay theirs, and the rows below them lose the institute's stamp.
+        """
+        from app.models import (
+            Attendance, Batch, CourseClass, Exam, FeeLedger, Homework, ParentInteraction, Score,
+            StudentProfile,
+        )
+        theirs = [r.id for r in db.session.query(CourseClass.id).filter_by(
+            institute_id=institute.id, user_id=user_id)]
+        children = StudentProfile.query.join(Batch, StudentProfile.batch_id == Batch.id).filter(
+            Batch.course_class_id.in_(theirs)).all()
+        for child in children:  # the leaving teacher knows these links and codes
+            child.renew_family_access()
+        ParentInteraction.query.filter(
+            ParentInteraction.teacher_id == user_id,
+            ParentInteraction.student_id.in_([c.id for c in children]),
+        ).update({"teacher_id": institute.admin_user_id}, synchronize_session=False)
+        CourseClass.query.filter(CourseClass.id.in_(theirs)).update(
+            {"user_id": institute.admin_user_id}, synchronize_session=False)
+
+        courses = [r.id for r in db.session.query(CourseClass.id).filter_by(
+            user_id=user_id, institute_id=None)]
+        batches = [r.id for r in db.session.query(Batch.id).filter(Batch.course_class_id.in_(courses))]
+        students = [r.id for r in db.session.query(StudentProfile.id).filter(
+            StudentProfile.batch_id.in_(batches))]
+        for model, column, ids in (
+            (Batch, Batch.id, batches),
+            (StudentProfile, StudentProfile.id, students),
+            (Exam, Exam.batch_id, batches),
+            (Homework, Homework.batch_id, batches),
+            (Score, Score.student_id, students),
+            (Attendance, Attendance.student_id, students),
+            (FeeLedger, FeeLedger.class_id, courses),
+        ):
+            model.query.filter(column.in_(ids), model.institute_id == institute.id).update(
+                {"institute_id": None}, synchronize_session=False)
+
+    @staticmethod
     def remove_teacher(institute_id: int, user_id: int) -> bool:
         """Remove a teacher from the institute and update their user record."""
         membership = InstituteTeacher.query.filter_by(
@@ -258,6 +315,7 @@ class InstituteService:
             return False
 
         db.session.delete(membership)
+        InstituteService._split_records(membership.institute, user_id)
 
         user = db.session.get(User, user_id)
         if user:
@@ -273,4 +331,5 @@ class InstituteService:
                 user.institute_admin_of = None
 
         db.session.commit()
+        db.session.expire_all()
         return True

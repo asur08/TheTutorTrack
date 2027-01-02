@@ -352,7 +352,7 @@
   <div class="header">
     <div class="header-brand">
       {% if logo_path %}
-      <img src="{{ logo_path }}" alt="TutorTrack AI">
+      <img src="{{ logo_path }}" alt="The Tutor Track">
       {% endif %}
       <h1>Tutor<span>Track</span> AI</h1>
     </div>
@@ -377,7 +377,7 @@
   <!-- Stats -->
   <div class="stats-row">
     <div class="stat-box attendance">
-      <div class="value">{{ attendance_pct }}%</div>
+      <div class="value"{% if attendance_pct is none %} style="font-size:13px"{% endif %}>{% if attendance_pct is none %}Not recorded{% else %}{{ attendance_pct }}%{% endif %}</div>
       <div class="label">Attendance</div>
     </div>
     <div class="stat-box score">
@@ -389,6 +389,11 @@
       <div class="label">Badges</div>
     </div>
   </div>
+
+  {% if quest_summary %}
+  <div class="section-heading">Quest Map</div>
+  <p style="margin:0 0 16px">{{ quest_summary }}</p>
+  {% endif %}
 
   <!-- Test scores table -->
   {% if tests %}
@@ -452,7 +457,7 @@
   <!-- Footer -->
   <div class="footer">
     <div>
-      TutorTrack AI &mdash; Empowering educators with intelligent insights<br>
+      The Tutor Track &mdash; Empowering educators with intelligent insights<br>
       This report was generated automatically. Contact your teacher for details.
     </div>
     <div class="teacher-sig">

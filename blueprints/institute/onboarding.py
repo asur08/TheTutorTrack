@@ -1,11 +1,15 @@
 """Institute creation and onboarding routes."""
 
+import logging
+
 from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 
 from app.extensions import db
 from app.services import InstituteService
 from . import bp
+
+log = logging.getLogger(__name__)
 
 
 @bp.route('/create', methods=['GET', 'POST'])
@@ -45,9 +49,10 @@ def create():
             )
             flash(f'Institute "{inst.name}" created! You are now the administrator.', 'success')
             return redirect(url_for('institute.dashboard'))
-        except Exception as e:
+        except Exception:
             db.session.rollback()
-            flash(f'Error creating institute: {str(e)}', 'error')
+            log.exception('Institute change failed')
+            flash('Could not create the institute. Please try again.', 'error')
             return redirect(url_for('institute.create'))
 
     return render_template('institute/create.html')

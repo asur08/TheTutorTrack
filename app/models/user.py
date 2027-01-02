@@ -2,7 +2,7 @@
 
 import datetime
 import json
-import re
+import secrets
 
 from flask_login import UserMixin
 
@@ -45,8 +45,12 @@ class User(UserMixin, db.Model):
         "institute_admin_of",
         "password_hash",
         "session_token",
+        "google_sub",
+        "reports_running_since",
         "otp_code",
         "otp_expiry",
+        "phone_otp_hash",
+        "phone_otp_expiry",
         "app_metadata_json",
     })
 
@@ -95,11 +99,20 @@ class User(UserMixin, db.Model):
 
     # Phone Verification Columns
     phone_number = db.Column(db.String(20), unique=True, nullable=True)
+    # F7: last 10 digits of phone_number, kept in step by app/models/_phone.py
+    phone_last10 = db.Column(db.String(10), nullable=True, index=True)
     phone_verified = db.Column(db.Boolean, default=False)
     temp_phone = db.Column(db.String(20), nullable=True)
+    # Kept apart from otp_code, which is only for codes sent by email.
+    phone_otp_hash = db.Column(db.String(64), nullable=True)
+    phone_otp_expiry = db.Column(db.DateTime, nullable=True)
     otp_attempts = db.Column(db.Integer, default=0)
     otp_cooldown_ends_at = db.Column(db.DateTime, nullable=True)
     session_token = db.Column(db.String(64), nullable=True)
+    # Google's permanent id for the linked Google account ("sub").
+    google_sub = db.Column(db.String(64), unique=True, nullable=True)
+    # Set while monthly reports are being sent, so two runs never overlap.
+    reports_running_since = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.datetime.now(datetime.UTC)
     )
@@ -168,7 +181,8 @@ class User(UserMixin, db.Model):
 
     @property
     def is_parent_account(self) -> bool:
-        """True if user has linked children or parent phone matching student profiles."""
+        """True if a child is linked to this account, or this account has
+        proved it owns the phone number a teacher saved for a child."""
         if self.role == "parent":
             return True
         from app.models.student import StudentProfile
@@ -176,14 +190,7 @@ class User(UserMixin, db.Model):
             return True
         if self.id and StudentProfile.query.filter_by(parent_id=self.id).first() is not None:
             return True
-        if self.phone_number:
-            clean = re.sub(r"[^0-9]", "", self.phone_number)
-            ten_digit = clean[-10:] if len(clean) >= 10 else clean
-            if ten_digit and StudentProfile.query.filter(
-                StudentProfile.parent_phone.ilike(f"%{ten_digit}%")
-            ).first() is not None:
-                return True
-        return False
+        return StudentProfile.query_for_verified_phone(self).first() is not None
 
     @property
     def has_dual_persona(self) -> bool:
@@ -254,6 +261,15 @@ class User(UserMixin, db.Model):
         if self.account_status == "deleted":
             return "bg-outline"
         return "bg-primary"
+
+    @property
+    def is_active(self) -> bool:
+        """Flask-Login: a suspended or deleted account can't sign in."""
+        return self.is_active_account
+
+    def end_all_sessions(self) -> None:
+        """Sign this account out everywhere. The caller commits."""
+        self.session_token = secrets.token_hex(16)
 
     @property
     def is_active_account(self) -> bool:

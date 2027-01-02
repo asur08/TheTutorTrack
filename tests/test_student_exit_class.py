@@ -96,7 +96,7 @@ def test_exit_class_pin_login(client, db):
     profile.parent_id = student_user.id
     db.session.commit()
 
-    # Add child records to test cascading deletes
+    # Add child records that must survive
     score = Score(exam_id=exam.id, student_id=profile.id, marks_obtained=90)
     db.session.add(score)
 
@@ -112,11 +112,13 @@ def test_exit_class_pin_login(client, db):
     assert resp.status_code == 302
     assert '/login' in resp.headers.get('Location', '')
 
-    # Verify deletions
-    assert db.session.get(StudentProfile, profile.id) is None
-    assert db.session.get(User, student_user.id) is None
-    assert Score.query.filter_by(student_id=profile.id).first() is None
-    assert Attendance.query.filter_by(student_id=profile.id).first() is None
+    # Leaving cuts the link; the teacher keeps the child's history.
+    kept = db.session.get(StudentProfile, profile.id)
+    assert kept is not None
+    assert kept.parent_id is None and kept.student_user_id is None
+    assert db.session.get(User, student_user.id).linked_batch_id is None
+    assert Score.query.filter_by(student_id=profile.id).count() == 1
+    assert Attendance.query.filter_by(student_id=profile.id).count() == 1
 
 def test_exit_class_self_registered(client, db):
     # Setup institute, teacher, class, batch
@@ -166,8 +168,9 @@ def test_exit_class_self_registered(client, db):
     assert resp.status_code == 302
     assert '/student-dashboard' in resp.headers.get('Location', '')
 
-    # Verify changes
-    assert db.session.get(StudentProfile, profile.id) is None
+    # The record stays with the teacher but no longer belongs to this login.
+    kept = db.session.get(StudentProfile, profile.id)
+    assert kept is not None and kept.parent_id is None
 
     # User object should not be deleted, but linked fields should be reset
     refreshed_user = db.session.get(User, student_user.id)
@@ -175,7 +178,7 @@ def test_exit_class_self_registered(client, db):
     assert refreshed_user.linked_batch_id is None
     assert refreshed_user.linked_teacher_id is None
     assert refreshed_user.linked_at is None
-    assert Score.query.filter_by(student_id=profile.id).first() is None
+    assert Score.query.filter_by(student_id=profile.id).count() == 1
 
 def test_teacher_signup_with_join_code_requests_approval(client, db):
     # Setup institute, teacher to get join code
@@ -213,17 +216,18 @@ def test_teacher_signup_with_join_code_requests_approval(client, db):
     )
     assert resp_verify.status_code == 302
     assert '/login' in resp_verify.headers.get('Location', '')
+    assert 'join-code' in resp_verify.headers.get('Location', '')  # asked there, after login
 
     # Verify user is verified and auto-mapped
     db.session.refresh(user)
     assert user.is_verified is True
-    # SEC-C5: a join code only files a request; the admin must approve it.
+    # A code in a link never joins, or even asks, by itself.
     assert user.primary_institute_id is None
     membership = InstituteTeacher.query.filter_by(institute_id=inst.id, user_id=user.id).first()
     assert membership is None
     from app.models.institute import InstituteJoinRequest
     req = InstituteJoinRequest.query.filter_by(institute_id=inst.id, user_id=user.id).first()
-    assert req is not None and req.status == "pending"
+    assert req is None
 
 def test_teacher_google_oauth_with_join_code_requests_approval(client, db, monkeypatch):
     # Setup institute, teacher to get join code
@@ -241,6 +245,7 @@ def test_teacher_google_oauth_with_join_code_requests_approval(client, db, monke
     mock_oauth = MagicMock()
     mock_oauth.authorize_access_token.return_value = {
         'userinfo': {
+            'sub': 'g-1',
             'email': 'oauth-teacher@test.com',
             'name': 'OAuth Teacher'
         }
@@ -251,16 +256,16 @@ def test_teacher_google_oauth_with_join_code_requests_approval(client, db, monke
     # Call google callback endpoint
     resp = client.get('/auth/google/callback')
     assert resp.status_code == 302
-    assert '/dashboard' in resp.headers.get('Location', '')
+    assert 'join-code' in resp.headers.get('Location', '')  # the teacher decides there
 
     # Verify teacher is created and auto-mapped
     user = User.query.filter_by(username='oauth-teacher@test.com').first()
     assert user is not None
     assert user.role == 'teacher'
-    # SEC-C5: a join code only files a request; the admin must approve it.
+    # A code in a link never joins, or even asks, by itself.
     assert user.primary_institute_id is None
     membership = InstituteTeacher.query.filter_by(institute_id=inst.id, user_id=user.id).first()
     assert membership is None
     from app.models.institute import InstituteJoinRequest
     req = InstituteJoinRequest.query.filter_by(institute_id=inst.id, user_id=user.id).first()
-    assert req is not None and req.status == "pending"
+    assert req is None

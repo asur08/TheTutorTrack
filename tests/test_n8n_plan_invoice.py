@@ -24,6 +24,7 @@ def test_fire_n8n_plan_event_success(monkeypatch):
         mock_post.assert_called_once_with(
             "https://n8n.example.com/webhook/plan-invoice",
             json={"event": "plan_purchased", "amount_inr": 599.0},
+            headers={},
             timeout=5,
         )
 

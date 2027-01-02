@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — The Tutor Track{% endblock %}
+{% block page_title %}{{ 'Boss battle' if kind == 'boss' else ('Revision quest' if kind == 'revision' else 'Practice quest') }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl space-y-4 p-4">
+  <h1 class="text-xl font-bold text-zinc-900">{{ title }}</h1>
+  {% if kind == 'boss' %}<p class="text-sm text-zinc-600">Get {{ pass_pct }}% or more to win. One try a day, so take your time.</p>{% endif %}
+  {% if kind == 'revision' %}<p class="text-sm text-zinc-600">You haven't practised this chapter for a while. A quick revision earns extra points.</p>{% endif %}
+  <form method="post" action="{{ action }}" class="space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for q in questions %}
+    <fieldset class="bg-white rounded-2xl border border-zinc-200 p-4">
+      <legend class="mb-2 text-sm font-semibold text-zinc-900">{{ loop.index }}. {{ q.question }}</legend>
+      {% for opt in q.options %}
+      <label class="flex min-h-11 items-center gap-2 text-sm text-zinc-900"><input type="radio" name="{{ q.key }}" value="{{ opt }}" required> {{ opt }}</label>
+      {% endfor %}
+    </fieldset>
+    {% endfor %}
+    <button class="min-h-11 rounded-xl bg-cta px-6 font-semibold text-white">Hand in</button>
+  </form>
+</div>
+{% endblock %}

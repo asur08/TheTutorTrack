@@ -21,15 +21,13 @@ def _fire_fee_event_webhook(
 ) -> None:
     """Build fee event payload and fire to n8n. Never raises — best-effort only."""
     try:
-        student_id = ledger.student_profile_id or ledger.student_id
-        student = db.session.get(StudentProfile, student_id) if student_id else None
         course = db.session.get(CourseClass, ledger.class_id)
         teacher = db.session.get(User, course.user_id) if course else None
         payload = {
             "event": event,
             "payment_id": payment_id,
             "ledger_id": ledger.id,
-            "student_name": student.name if student else f"Student #{student_id}",
+            "student_name": ledger.child_name,
             "amount_inr": ledger.amount_due,
             "month_year": ledger.month_year,
             "class_name": (
@@ -100,7 +98,9 @@ def _fire_plan_purchase_event_webhook(
 #   * fulfilment reads notes only from Razorpay's copy of the order;
 #   * each order is fulfilled once (recorded in audit_logs).
 
-AI_CREDIT_PACK = {"price_inr": 25, "credits": 50}
+# One price everywhere: taken from the pricing page's add-on list.
+from app.plan_limits import ai_credit_pack as _ai_credit_pack  # noqa: E402
+AI_CREDIT_PACK = _ai_credit_pack()
 WHATSAPP_PACK = {"price_inr": 249, "whatsapp_credits": 1000}
 PREMIUM_INSIGHT_PRICE_INR = 99
 _FULFILLED_ACTION = "payment_fulfilled"
@@ -119,12 +119,8 @@ def _authed_user():
 
 
 def _owns_fee_ledger(user, ledger) -> bool:
-    student = db.session.get(StudentProfile, ledger.student_id) if ledger.student_id else None
-    if student and student.parent_id == user.id:
-        return True
-    if student and getattr(student, "student_user_id", None) == user.id:
-        return True
-    return False
+    from services.family_access import may_pay
+    return may_pay(user, ledger)
 
 
 def _price_order(data):
@@ -200,6 +196,18 @@ def _price_order(data):
             raise OrderRejected("Not your child", 403)
         return PREMIUM_INSIGHT_PRICE_INR * 100, {
             "payment_type": "premium_insight", "item_id": str(child.id), "user_id": str(user.id),
+        }
+
+    if payment_type == "quest_pass":
+        from services import quest_pass
+        child = db.session.get(StudentProfile, _safe_int(client_notes.get("item_id")))
+        if not child or not quest_pass.can_buy_for(user, child):
+            raise OrderRejected("Not your child", 403)
+        if not quest_pass.sales_enabled():
+            raise OrderRejected("The Quest Pass is not on sale yet")
+        return quest_pass.PRICE_INR * 100, {
+            "payment_type": "quest_pass", "item_id": str(child.id), "user_id": str(user.id),
+            "amount_inr": str(quest_pass.PRICE_INR),
         }
 
     if payment_type == "student_fee":
@@ -284,18 +292,28 @@ def fulfill_order(order_id, payment_id):
             child.has_deep_insight = True
         redirect_url = url_for('parent.parent_dashboard')
 
+    elif payment_type == "quest_pass":
+        from services import quest_pass
+        child = db.session.get(StudentProfile, _safe_int(notes.get("item_id")))
+        if child:
+            quest_pass.grant(child, order_id=order_id, payment_id=payment_id,
+                             amount_inr=_safe_int(notes.get("amount_inr")) or quest_pass.PRICE_INR,
+                             paid_by=buyer.id if buyer else None)
+        redirect_url = url_for('parent.parent_dashboard') if buyer and buyer.role == 'parent' else url_for('quest.hero')
+
     elif payment_type == "student_fee":
         ledger = db.session.get(FeeLedger, _safe_int(notes.get("item_id")))
+        # Students can pay too, and the parent page is closed to them.
+        redirect_url = url_for('student.pay_fee', ledger_id=ledger.id) if ledger else url_for('dashboard')
         if ledger and ledger.status != "confirmed":
             ledger.status = "confirmed"
-            ledger.paid_at = datetime.datetime.now(datetime.UTC)
+            ledger.paid_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
             ledger.payment_method = "razorpay"
             ledger.transaction_ref = payment_id
             _record_fulfilled(order_id, buyer.id if buyer else None)
             if safe_commit():
                 _fire_fee_event_webhook(ledger, payment_id, event="fee_paid")
-            return url_for('parent.parent_dashboard')
-        redirect_url = url_for('parent.parent_dashboard')
+            return redirect_url
 
     elif payment_type in ("plan_upgrade", "subscription_upgrade") and buyer:
         target_plan = notes.get("plan_type")
@@ -455,7 +473,7 @@ def standard_checkout():
     Accepts optional ?amount=500, ?title=..., ?description=...
     """
     amount_inr = request.args.get('amount', default=500.0, type=float)
-    title = request.args.get('title', default='TutorTrack Checkout')
+    title = request.args.get('title', default='The Tutor Track Checkout')
     description = request.args.get('description', default='Secure payment via Razorpay')
 
     return render_template(
@@ -488,15 +506,29 @@ def checkout(payment_type, item_id):
             abort(403)
         notes["student_name"] = child.name
 
+    elif payment_type == "quest_pass":
+        from services import quest_pass
+        child = StudentProfile.query.get_or_404(item_id)
+        if not quest_pass.can_buy_for(current_user, child):
+            abort(403)
+        if not quest_pass.sales_enabled():
+            flash("The Quest Pass opens for purchase soon.", "info")
+            return redirect(url_for('parent.parent_dashboard'))
+        amount = quest_pass.PRICE_INR * 100
+        notes.update({"student_name": child.name, "user_id": str(current_user.id),
+                      "amount_inr": str(quest_pass.PRICE_INR), "item_id": str(child.id)})
+
     elif payment_type == "student_fee":
         ledger = FeeLedger.query.get_or_404(item_id)
         # C-02 FIX: Verify caller owns this student's ledger
-        student = db.session.get(StudentProfile, ledger.student_id)
-        if not student or str(student.parent_id) != str(current_user.id):
+        if not _owns_fee_ledger(current_user, ledger):
             abort(403)
+        if ledger.status == "confirmed":
+            flash("This fee is already paid.", "info")
+            return redirect(url_for('student.pay_fee', ledger_id=ledger.id))
         amount = int(ledger.amount_due * 100) # Convert to paisa
         notes["month_year"] = ledger.month_year
-        notes["student_id"] = ledger.student_id
+        notes["user_id"] = str(current_user.id)
     else:
         flash("Invalid payment type.", "error")
         return redirect(url_for('parent.parent_dashboard'))
@@ -653,7 +685,7 @@ def verify_subscription():
             return jsonify({
                 "status": "success",
                 "redirect": url_for('dashboard'),
-                "message": f"Welcome to TutorTrack {plan_type.title()}!"
+                "message": f"Welcome to The Tutor Track {plan_type.title()}!"
             })
         else:
             return jsonify({

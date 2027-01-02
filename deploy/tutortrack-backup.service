@@ -1,0 +1,13 @@
+[Unit]
+Description=The Tutor Track nightly backup (database + uploads)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=www-data
+WorkingDirectory=/var/www/html
+Environment="PATH=/var/www/html/venv/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/bin/bash /var/www/html/deploy/db-backup.sh nightly
+Nice=10

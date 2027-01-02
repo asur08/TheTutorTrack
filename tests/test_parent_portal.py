@@ -47,7 +47,7 @@ def test_parent_portal_public_and_api(client, db):
     resp = client.get(f"/portal/p/{access_token}")
     assert resp.status_code == 200
     assert b"Abhijith Nair" in resp.data
-    assert b"TutorTrack AI" in resp.data
+    assert b"The Tutor Track" in resp.data
 
     # 3. Access public portal with invalid token -> 404
     resp_invalid = client.get("/portal/p/invalid-token-123")
@@ -213,15 +213,10 @@ def test_parent_login_via_family_access_code(client, db):
     assert data["student_name"] == "Ananya Sharma"
     assert data["family_access_code"] == code
 
-    # 2. Access public portal directly via family access code
-    portal_resp = client.get(f"/portal/p/{code}")
-    assert portal_resp.status_code == 200
-    assert b"Ananya Sharma" in portal_resp.data
+    # 2. The short code only works on the login page, never as a link: it can be guessed.
+    assert client.get(f"/portal/p/{code}").status_code == 404
 
-    # 3. Access parent API directly via family access code
-    api_resp = client.get(f"/api/portal/parent/{code}")
-    assert api_resp.status_code == 200
-    assert api_resp.get_json()["student_name"] == "Ananya Sharma"
+    assert client.get(f"/api/portal/parent/{code}").status_code == 404
 
 
 def test_parent_login_legacy_student_resolution(client, db):

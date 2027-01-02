@@ -2,7 +2,7 @@
 """
 TutorTrack AI — Autonomous CI Self-Healing Engine
 Diagnoses CI test failures, generates targeted fixes with regression tests,
-verifies locally with pytest, and creates a clean Pull Request.
+and opens a draft Pull Request. It never runs the generated code.
 """
 import os
 import sys
@@ -20,6 +20,9 @@ except ImportError:
 from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from autofix_common import push, safe_path  # noqa: E402
 
 # ─────────────────────────────────────────────────────────────────────────────
 # CTO GUARDRAIL 1: BLAST-RADIUS BLACKLIST
@@ -112,24 +115,6 @@ def scan_for_files(logs):
         print(f"[ci-auto-fixer] Note: Could not fetch recent git changes: {e}")
 
     return list(files)
-
-def verify_patch_locally():
-    """
-    CTO GUARDRAIL 2: LOCAL SELF-VERIFICATION GATE
-    Runs pytest on the active repository with the patch applied.
-    Returns True only if all tests pass.
-    """
-    print("[ci-auto-fixer] Running local verification suite (pytest)...")
-    pytest_bin = "./venv/bin/pytest" if os.path.exists("./venv/bin/pytest") else "pytest"
-    res = subprocess.run([pytest_bin, "-q", "--maxfail=1"], capture_output=True, text=True)
-    if res.returncode == 0:
-        print("[ci-auto-fixer] Verification passed! All tests green.")
-        return True
-    else:
-        print(f"[ci-auto-fixer] Verification FAILED with exit code {res.returncode}.")
-        print(f"Stdout:\n{res.stdout[-1500:] if res.stdout else ''}")
-        print(f"Stderr:\n{res.stderr[-1500:] if res.stderr else ''}")
-        return False
 
 def create_pull_request(repo, token, head_branch, base_branch, title, body):
     """Opens a GitHub Pull Request via the REST API."""
@@ -276,9 +261,10 @@ Relevant Codebase Files:
     # 5. Apply fixes to disk
     applied_files = []
     for file_info in files_to_fix:
-        filepath = os.path.normpath(file_info.get("path", ""))
+        filepath = safe_path(file_info.get("path", ""))
         content = file_info.get("content", "")
-        if filepath.startswith("/") or filepath.startswith(".."):
+        if filepath is None or is_blacklisted(filepath):
+            print("[ci-auto-fixer] Skipped a file outside the editable folders.")
             continue
 
         os.makedirs(os.path.dirname(filepath), exist_ok=True)
@@ -289,20 +275,13 @@ Relevant Codebase Files:
 
     # Write regression test if provided
     if regression_test:
-        regression_test_path = os.path.normpath(regression_test_path)
-        if not regression_test_path.startswith("/") and not regression_test_path.startswith(".."):
+        regression_test_path = safe_path(regression_test_path, tests_only=True)
+        if regression_test_path:
             os.makedirs(os.path.dirname(regression_test_path), exist_ok=True)
             with open(regression_test_path, "w", encoding="utf-8") as f:
                 f.write(regression_test)
             applied_files.append(regression_test_path)
             print(f"[ci-auto-fixer] Wrote regression test to: {regression_test_path}")
-
-    # 6. Run Local Self-Verification Gate
-    if not verify_patch_locally():
-        print("[ci-auto-fixer] Self-verification failed! Reverting all changes to leave repository clean.")
-        run_cmd(["git", "checkout", "--", "."])
-        run_cmd(["git", "clean", "-fd"])
-        sys.exit(1)
 
     # 7. Commit & Open Pull Request
     autofix_branch = f"autofix/run-{run_id}"
@@ -310,13 +289,16 @@ Relevant Codebase Files:
     run_cmd(["git", "config", "--global", "user.name", "github-actions[bot]"])
     run_cmd(["git", "config", "--global", "user.email", "github-actions[bot]@users.noreply.github.com"])
     run_cmd(["git", "checkout", "-b", autofix_branch])
-    run_cmd(["git", "add", "."])
+    if not applied_files:
+        print("[ci-auto-fixer] Nothing to propose.")
+        sys.exit(0)
+    run_cmd(["git", "add", "--", *applied_files])
 
     commit_msg = f"autofix: resolve CI failures in run {run_id}\n\nExplanation:\n{explanation}"
     run_cmd(["git", "commit", "-m", commit_msg])
 
     print(f"[ci-auto-fixer] Pushing {autofix_branch} to origin...")
-    run_cmd(["git", "push", "-u", "origin", autofix_branch])
+    push(repo, github_token, autofix_branch)
 
     pr_title = f"autofix: resolve CI failures in workflow run #{run_id}"
     pr_body = f"""## 🛠️ Automated CI Remediation
@@ -329,11 +311,11 @@ Relevant Codebase Files:
 ### 📂 Files Modified
 {chr(10).join(f"- `{f}`" for f in applied_files)}
 
-### ✅ Local Verification Passed
-The proposed changes and newly generated regression test passed local test suite execution before this PR was opened.
+### ⚠️ Not tested
+Nothing here has been run. The code comes from an AI model that read error text, which can contain words from strangers. Read every line before you run or merge it.
 
 ---
-*Created automatically by TutorTrack Self-Healing Bot. Review the diff and merge when ready.*
+*Created automatically by TutorTrack Self-Healing Bot.*
 """
 
     create_pull_request(repo, github_token, autofix_branch, base_branch, pr_title, pr_body)

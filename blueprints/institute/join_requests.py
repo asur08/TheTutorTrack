@@ -6,7 +6,7 @@ from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from flask_mail import Message
 
-from app.extensions import db
+from app.extensions import db, limiter
 from app.models import Institute
 from app.models.institute import InstituteJoinRequest
 from app.services import InstituteService
@@ -18,6 +18,7 @@ log = logging.getLogger(__name__)
 
 
 @bp.route('/join-code', methods=['GET', 'POST'])
+@limiter.limit('20 per minute; 100 per hour')  # codes must not be guessable
 @login_required
 def join_by_code():
     """Teacher enters an institute join code to request membership."""
@@ -48,7 +49,11 @@ def join_by_code():
             flash(msg, 'error')
             return redirect(url_for('institute.join_by_code'))
 
-    return render_template('institute/join_code.html')
+    # From a link: fill in the code and name the institute, but let the
+    # teacher decide.
+    code = request.args.get('code', '').strip().upper()[:20]
+    institute = Institute.query.filter_by(join_code=code, is_active=True).first() if code else None
+    return render_template('institute/join_code.html', code=code, institute=institute)
 
 
 @bp.route('/requests', methods=['GET'])
@@ -133,8 +138,9 @@ def regenerate_code():
     try:
         new_code = InstituteService.regenerate_join_code(inst_id)
         flash(f'New join code generated: {new_code}', 'success')
-    except Exception as e:
-        flash(f'Error regenerating code: {str(e)}', 'error')
+    except Exception:
+        log.exception('Institute change failed')
+        flash('Could not make a new code. Please try again.', 'error')
     return redirect(url_for('institute.settings'))
 
 
@@ -152,7 +158,7 @@ def _notify_admin_of_request(req):
     review_url = public_url('institute.requests_list')
     try:
         msg = Message(
-            subject=f"{teacher_name} wants to join {institute.name} on TutorTrack",
+            subject=f"{teacher_name} wants to join {institute.name} on The Tutor Track",
             recipients=[admin.username],
         )
         msg.body = (
@@ -160,8 +166,8 @@ def _notify_admin_of_request(req):
             f"{teacher_name} has requested to join {institute.name}.\n\n"
             f"{f'Message: {req.message}' if req.message else ''}\n\n"
             f"Review and approve/reject here:\n{review_url}\n\n"
-            f"— TutorTrack AI\n\n"
-            f"You are receiving this email because you have an account with TheTutorTrack, "
+            f"— The Tutor Track\n\n"
+            f"You are receiving this email because you have an account with The Tutor Track, "
             f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
         )
         from app.helpers import send_email_async
@@ -186,9 +192,9 @@ def _notify_teacher_of_decision(req, approved: bool):
             msg.body = (
                 f"Hi {teacher.display_name or teacher.username},\n\n"
                 f"Your request to join {institute.name} has been approved.\n"
-                f"Log in to your TutorTrack dashboard to get started.\n\n"
-                f"— TutorTrack AI\n\n"
-                f"You are receiving this email because you have an account with TheTutorTrack, "
+                f"Log in to your The Tutor Track dashboard to get started.\n\n"
+                f"— The Tutor Track\n\n"
+                f"You are receiving this email because you have an account with The Tutor Track, "
                 f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
             )
         else:
@@ -200,8 +206,8 @@ def _notify_teacher_of_decision(req, approved: bool):
                 f"Hi {teacher.display_name or teacher.username},\n\n"
                 f"Your request to join {institute.name} was not approved at this time.\n"
                 f"Please contact the institute directly for more information.\n\n"
-                f"— TutorTrack AI\n\n"
-                f"You are receiving this email because you have an account with TheTutorTrack, "
+                f"— The Tutor Track\n\n"
+                f"You are receiving this email because you have an account with The Tutor Track, "
                 f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
             )
         from app.helpers import send_email_async

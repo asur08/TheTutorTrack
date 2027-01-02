@@ -44,10 +44,10 @@ def test_user_email_property():
     assert user.username == "support@thetutortrack.com"
 
 
-def test_parent_child_isolation_preserved_on_student_dob_login(app, client):
+def test_parent_child_isolation_preserved_on_student_pin_login(app, client):
     """
     CRITICAL REGRESSION TEST:
-    When a student logs in via DOB + parent mobile, the StudentProfile.parent_id
+    When a student logs in via family code + PIN, the StudentProfile.parent_id
     must NOT be overwritten with the student_user.id. The parent must retain full
     visibility and ownership in the parent dashboard.
     """
@@ -72,6 +72,7 @@ def test_parent_child_isolation_preserved_on_student_dob_login(app, client):
         family_access_code="XYZ999",
         account_status="active",
     )
+    student.student_pin = generate_password_hash("4821")
     db.session.add(student)
     db.session.commit()
 
@@ -79,17 +80,13 @@ def test_parent_child_isolation_preserved_on_student_dob_login(app, client):
     assert student.parent_id == parent.id
     assert student.student_user_id is None
 
-    # Student logs in via DOB and parent mobile on student device
+    # Student logs in with the family code and PIN on their own device
     student_client = app.test_client()
-    login_payload = {
-        "parent_phone": "9876500001",
-        "date_of_birth": "2011-04-15",
-    }
-    resp = student_client.post("/api/auth/student/login", json=login_payload)
-    assert resp.status_code == 200
-    data = resp.get_json()
-    assert data["success"] is True
-    assert "token" in data
+    resp = student_client.post("/login", data={
+        "login_type": "student", "family_access_code": "XYZ999", "student_pin": "4821"})
+    assert resp.status_code == 302
+    with student_client.session_transaction() as sess:
+        assert sess["_user_id"]
 
     # Refresh student from DB
     db.session.refresh(student)

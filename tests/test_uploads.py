@@ -68,7 +68,7 @@ def _make_enrollment(db, *, student, course):
     enrollment = Enrollment(
         student_id=student.id,
         class_id=course.id,
-        status="active",
+        status="approved",
     )
     db.session.add(enrollment)
     db.session.flush()

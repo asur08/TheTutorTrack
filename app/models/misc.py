@@ -94,3 +94,25 @@ class ParentInteraction(db.Model):
     parent = db.relationship("User", foreign_keys=[parent_id])
     teacher = db.relationship("User", foreign_keys=[teacher_id])
 
+
+
+class BackgroundJob(db.Model):
+    """One piece of work done after the page has answered (plan B4).
+
+    Messages used to wait only in memory, so a deploy or restart dropped them
+    without a trace. Each job is now saved first, marked done when it works,
+    retried a few times when it fails, and counted when it finally fails.
+    ``func`` is "module:function" and ``args`` holds plain JSON values only.
+    """
+    __tablename__ = "background_jobs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    func = db.Column(db.String(200), nullable=False)
+    args = db.Column(db.JSON, nullable=False, default=dict)
+    # pending -> running -> done | retry -> ... -> failed
+    status = db.Column(db.String(20), nullable=False, default="pending", index=True)
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    last_error = db.Column(db.String(500))
+    run_after = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)

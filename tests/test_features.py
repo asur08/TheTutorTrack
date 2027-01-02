@@ -218,6 +218,6 @@ def test_parent_teacher_interaction_flow(client):
 
     dash_resp = client.get('/parent/dashboard')
     assert dash_resp.status_code == 200
-    assert b'Resolved' in dash_resp.data
+    assert b'Answered' in dash_resp.data
     assert b'Absolutely! I will hand him a package' in dash_resp.data
 

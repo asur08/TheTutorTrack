@@ -11,6 +11,17 @@ from app.plan_limits import get_plan_config
 logger = logging.getLogger(__name__)
 
 
+TRIAL_WHATSAPP_CAP = 100  # messages per 30 days during an unpaid free trial
+
+
+def _in_unpaid_trial(user) -> bool:
+    """A teacher on a free trial who has not paid yet (a payment sets
+    is_trial to False). Institute members are paid for by the institute."""
+    if getattr(user, "role", None) != "teacher" or getattr(user, "primary_institute_id", None):
+        return False
+    return bool(getattr(user, "is_trial", False)) and bool(getattr(user, "is_trial_active", False))
+
+
 def get_user_whatsapp_status(user) -> dict:
     """
     Computes current WhatsApp quota, usage, and available credits for a user.
@@ -56,6 +67,11 @@ def get_user_whatsapp_status(user) -> dict:
 
     plan_cfg = get_plan_config(user)
     base_quota = plan_cfg.get("whatsapp_monthly_quota")  # int or None (unlimited)
+    if _in_unpaid_trial(user):
+        # Anand, Jan 1 2027: nobody checks new teachers by hand any more, so a
+        # free trial that nobody has paid for sends at most TRIAL_WHATSAPP_CAP
+        # messages. Bought extra messages still count on top.
+        base_quota = TRIAL_WHATSAPP_CAP if base_quota is None else min(base_quota, TRIAL_WHATSAPP_CAP)
     usage_count = user.whatsapp_usage_count or 0
     extra_credits = user.whatsapp_extra_credits or 0
     next_reset = reset_at + datetime.timedelta(days=30) if reset_at else None
@@ -133,4 +149,16 @@ def record_whatsapp_dispatch(user) -> bool:
         return False
 
     safe_commit()
+    return True
+
+
+def send_counted(user, send, **message) -> bool:
+    """Send one WhatsApp message and charge it to this teacher's plan.
+
+    Returns False, without sending, when no messages are left."""
+    if not get_user_whatsapp_status(user)["can_send"]:
+        return False
+    if not send(**message):
+        return False
+    record_whatsapp_dispatch(user)
     return True

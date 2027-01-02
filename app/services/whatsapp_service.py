@@ -1,5 +1,5 @@
 """
-WhatsApp Service for TutorTrack AI.
+WhatsApp Service for The Tutor Track.
 Handles template-based notifications and conversational messages via Gupshup WhatsApp Enterprise API.
 
 Templates configured for Meta WhatsApp Business:
@@ -74,7 +74,7 @@ DEFAULT_WHATSAPP_COMMANDS = [
     },
     {
         "command_name": "help",
-        "command_description": "Show assistance on using TutorTrack WhatsApp features",
+        "command_description": "Show assistance on using The Tutor Track WhatsApp features",
     },
 ]
 
@@ -223,12 +223,20 @@ class WhatsAppService:
         pid, token, _ = self._get_meta_config()
         return bool(pid and token)
 
+    @property
+    def can_send(self) -> bool:
+        """True if at least one way of sending WhatsApp messages is set up.
+        When False every send_* method returns False: nothing was sent, and
+        the page must say so (tests stub the send_* method they need)."""
+        return self.is_configured or self.is_meta_configured
+
     def clean_phone(self, phone_number: str) -> str:
         """Strip whatsapp: prefix, plus signs, spaces and hyphens."""
-        cleaned = phone_number.replace("whatsapp:", "").lstrip("+").strip()
-        cleaned = "".join(filter(str.isdigit, cleaned))
-        # If 10 digits given without country code, default to Indian country code 91
-        if len(cleaned) == 10 and cleaned[0] in "6789":
+        raw = phone_number.replace("whatsapp:", "").strip()
+        cleaned = "".join(filter(str.isdigit, raw))
+        # Ten digits with no country code are an Indian number. With a "+" the
+        # country code is already there (+65 9123 4567 also has ten digits).
+        if not raw.startswith("+") and len(cleaned) == 10 and cleaned[0] in "6789":
             cleaned = "91" + cleaned
         return cleaned
 
@@ -461,8 +469,8 @@ class WhatsAppService:
 
         # Fallback to Gupshup
         if not self.is_configured:
-            logger.info(f"[MOCK WHATSAPP TEXT] To: {clean_dest} | Message: {message}")
-            return True
+            logger.info(f"[WHATSAPP NOT SET UP, NOT SENT: TEXT] To: {clean_dest} | Message: {message}")
+            return False
 
         url = f"{GUPSHUP_BASE_URL}/msg"
         payload = urllib.parse.urlencode({
@@ -508,9 +516,9 @@ class WhatsAppService:
 
         if not self.is_configured:
             logger.info(
-                f"[MOCK WHATSAPP DOCUMENT] To: {clean_dest} | URL: {document_url} | File: {filename} | Caption: {caption}"
+                f"[WHATSAPP NOT SET UP, NOT SENT: DOCUMENT] To: {clean_dest} | URL: {document_url} | File: {filename} | Caption: {caption}"
             )
-            return True
+            return False
 
         url = f"{GUPSHUP_BASE_URL}/msg"
         message_payload = {
@@ -562,7 +570,7 @@ class WhatsAppService:
             return False
 
         caption = (
-            f"🧾 *TutorTrack AI — Subscription Invoice*\n\n"
+            f"🧾 *The Tutor Track — Subscription Invoice*\n\n"
             f"Hi {teacher_name or 'Teacher'}, thank you for your payment!\n\n"
             f"• Plan: {plan_title}\n"
             f"• Invoice No: {invoice_number}\n"
@@ -592,9 +600,9 @@ class WhatsAppService:
         clean_dest = self.clean_phone(to_number)
         if not self.is_configured:
             logger.info(
-                f"[MOCK WHATSAPP QUICK REPLIES] To: {clean_dest} | Text: {text} | Buttons: {button_titles}"
+                f"[WHATSAPP NOT SET UP, NOT SENT: QUICK REPLIES] To: {clean_dest} | Text: {text} | Buttons: {button_titles}"
             )
-            return True
+            return False
 
         url = f"{GUPSHUP_BASE_URL}/msg"
         options = [
@@ -641,9 +649,9 @@ class WhatsAppService:
         clean_dest = self.clean_phone(to_number)
         if not self.is_configured:
             logger.info(
-                f"[MOCK WHATSAPP TEMPLATE] To: {clean_dest} | Template: {template_id} | Params: {params}"
+                f"[WHATSAPP NOT SET UP, NOT SENT: TEMPLATE] To: {clean_dest} | Template: {template_id} | Params: {params}"
             )
-            return True
+            return False
 
         resolved_template_id = GUPSHUP_TEMPLATE_MAP.get(template_id, template_id)
         url = f"{GUPSHUP_BASE_URL}/template/msg"
@@ -732,14 +740,14 @@ class WhatsAppService:
         return self.send_text(to_number=to_number, message=fallback_text)
 
     # ---------------------------------------------------------------------------
-    # Specialized Helpers for the 8 Core TutorTrack AI Meta Templates
+    # Specialized Helpers for the 8 Core The Tutor Track Meta Templates
     # ---------------------------------------------------------------------------
 
     def send_teacher_welcome(self, to_number: str, teacher_name: str = "Educator") -> bool:
         """Template: teacher_welcome (Utility)"""
         t_name = teacher_name or "Educator"
         fallback_text = (
-            f"👋 *Welcome to TutorTrack AI, {t_name}!* 🚀\n\n"
+            f"👋 *Welcome to The Tutor Track, {t_name}!* 🚀\n\n"
             f"Your teacher workspace is all set up. You can manage your classes, student attendance, fee collections, and AI worksheets directly from your dashboard.\n\n"
             f"🔗 Log in anytime at: https://thetutortrack.com/login"
         )
@@ -753,7 +761,7 @@ class WhatsAppService:
     def send_parent_auth_otp(self, to_number: str, otp_code: str) -> bool:
         """Template 1: parent_auth_otp (Authentication)"""
         fallback_text = (
-            f"🔐 *TutorTrack AI — Parent Verification Code*\n\n"
+            f"🔐 *The Tutor Track — Parent Verification Code*\n\n"
             f"Your verification code is: *{otp_code}*\n\n"
             f"This code is valid for 10 minutes. Please do not share it with anyone."
         )
@@ -783,7 +791,7 @@ class WhatsAppService:
         c_name = class_name or "tuition"
         fallback_text = (
             f"👋 *Welcome to The Tutor Track!*\n\n"
-            f"Your child's teacher, *{t_name}*, is using TheTutorTrack this year and wants to invite your child to their *{c_name}* class.\n\n"
+            f"Your child's teacher, *{t_name}*, is using The Tutor Track this year and wants to invite your child to their *{c_name}* class.\n\n"
             f"To get started and link your child's progress dashboard, please reply with your child's full name."
         )
         return self._dispatch_template_or_sandbox_text(
@@ -800,7 +808,7 @@ class WhatsAppService:
         student_name: str,
         family_code: str,
         login_url: str = f"{BASE_APP_URL}/login",
-        institute_name: str = "TheTutorTrack",
+        institute_name: str = "The Tutor Track",
     ) -> bool:
         """Template 3: student_family_code_welcome (Utility)
         Placeholders on Meta:
@@ -811,9 +819,9 @@ class WhatsAppService:
         as a free-form message inside the 24-hour window.
         """
         p_name = parent_name or "Parent"
-        inst_name = institute_name or "TheTutorTrack"
+        inst_name = institute_name or "The Tutor Track"
         fallback_text = (
-            f"🎉 *Welcome to TutorTrack AI!*\n\n"
+            f"🎉 *Welcome to The Tutor Track!*\n\n"
             f"Dear {p_name},\n"
             f"Your child *{student_name}* is successfully registered.\n\n"
             f"🔑 *Family Access Code:* *{family_code}*\n\n"
@@ -847,10 +855,10 @@ class WhatsAppService:
         """
         p_name = parent_name or "Parent"
         fallback_text = (
-            f"💳 *TutorTrack AI — Fee Payment Reminder*\n\n"
+            f"💳 *The Tutor Track — Fee Payment Reminder*\n\n"
             f"Dear {p_name},\n"
             f"A tuition fee payment of *₹{amount}* for *{student_name}* ({month_year}) is currently due.\n\n"
-            f"📲 *Pay via UPI:*\n{upi_pay_link}"
+            f"*See and pay it here:*\n{upi_pay_link}"
         )
         return self._dispatch_template_or_sandbox_text(
             to_number=to_number,
@@ -867,7 +875,7 @@ class WhatsAppService:
         amount: str,
         month_year: str,
         receipt_id: str,
-        teacher_name: str = "TutorTrack",
+        teacher_name: str = "The Tutor Track",
     ) -> bool:
         """Template 5: fee_payment_confirmed (Utility)
         Placeholders on Meta:
@@ -878,7 +886,7 @@ class WhatsAppService:
         """
         p_name = parent_name or "Parent"
         fallback_text = (
-            f"✅ *TutorTrack AI — Fee Payment Received*\n\n"
+            f"✅ *The Tutor Track — Fee Payment Received*\n\n"
             f"Dear {p_name},\n"
             f"We have received payment of *₹{amount}* for *{student_name}* ({month_year}).\n\n"
             f"🧾 *Receipt ID:* {receipt_id}\n"
@@ -909,7 +917,7 @@ class WhatsAppService:
         """
         p_name = parent_name or "Parent"
         fallback_text = (
-            f"📚 *TutorTrack AI — Homework Due Reminder*\n\n"
+            f"📚 *The Tutor Track — Homework Due Reminder*\n\n"
             f"Dear {p_name},\n"
             f"*{student_name}* has homework due soon in *{subject}*.\n\n"
             f"📝 *Assignment:* {homework_title}\n"
@@ -934,7 +942,7 @@ class WhatsAppService:
         """Alert parents/students when a homework due date is extended."""
         p_name = parent_name or "Parent"
         fallback_text = (
-            f"📅 *TutorTrack AI — Homework Deadline Extended*\n\n"
+            f"📅 *The Tutor Track — Homework Deadline Extended*\n\n"
             f"Dear {p_name},\n"
             f"The deadline for *{student_name}*'s homework in *{subject}* has been extended.\n\n"
             f"📝 *Assignment:* {homework_title}\n"
@@ -965,7 +973,7 @@ class WhatsAppService:
         """
         p_name = parent_name or "Parent"
         fallback_text = (
-            f"🎯 *TutorTrack AI — Exam Reminder*\n\n"
+            f"🎯 *The Tutor Track — Exam Reminder*\n\n"
             f"Dear {p_name},\n"
             f"*{student_name}* has an upcoming exam in *{subject}*.\n\n"
             f"📋 *Exam:* {exam_title}\n"
@@ -1000,7 +1008,7 @@ class WhatsAppService:
         """
         p_name = parent_name or "Parent"
         fallback_text = (
-            f"📈 *TutorTrack AI — Monthly Progress Report*\n\n"
+            f"📈 *The Tutor Track — Monthly Progress Report*\n\n"
             f"Dear {p_name},\n"
             f"The academic progress report for *{student_name}* ({month_year}) is now available.\n\n"
             f"🔗 *View Report Card:*\n{report_url}"
@@ -1023,9 +1031,9 @@ class WhatsAppService:
     ) -> bool:
         """Template 9: attendance_absent_alert (Utility)"""
         p_name = parent_name or "Parent"
-        t_name = teacher_or_institute or "TutorTrack"
+        t_name = teacher_or_institute or "The Tutor Track"
         fallback_text = (
-            f"⚠️ *TutorTrack AI — Absence Alert*\n\n"
+            f"⚠️ *The Tutor Track — Absence Alert*\n\n"
             f"Dear {p_name},\n"
             f"*{student_name}* was marked absent for class *{class_name}* on *{date_str}* by {t_name}."
         )
@@ -1051,7 +1059,7 @@ class WhatsAppService:
         p_name = parent_name or "Parent"
         rem = remark_or_link or "Great effort!"
         fallback_text = (
-            f"🏆 *TutorTrack AI — Exam Result Published*\n\n"
+            f"🏆 *The Tutor Track — Exam Result Published*\n\n"
             f"Dear {p_name},\n"
             f"Results for *{student_name}* in *{exam_title}* have been announced.\n\n"
             f"📊 *Score:* {marks_obtained}/{total_marks} ({percentage}%)\n"
@@ -1076,7 +1084,7 @@ class WhatsAppService:
         p_name = parent_name or "Parent"
         t_name = teacher_name or "Instructor"
         fallback_text = (
-            f"💬 *TutorTrack AI — Teacher Message*\n\n"
+            f"💬 *The Tutor Track — Teacher Message*\n\n"
             f"Dear {p_name},\n"
             f"Message from *{t_name}* regarding *{student_name}*:\n\n"
             f"{reply_text}"
@@ -1100,7 +1108,7 @@ class WhatsAppService:
         """Template 12: urgent_class_notice (Utility)"""
         p_name = parent_name or "Parent"
         fallback_text = (
-            f"📢 *TutorTrack AI — Class Notice*\n\n"
+            f"📢 *The Tutor Track — Class Notice*\n\n"
             f"Dear {p_name},\n"
             f"Notice regarding *{student_name}* in *{class_name}*:\n\n"
             f"{notice_text}\n\n"
@@ -1125,12 +1133,12 @@ class WhatsAppService:
         t_name = teacher_name or "Teacher"
         c_name = colleague_name or "A colleague"
         fallback_text = (
-            f"🎁 *TutorTrack AI — Referral Reward Earned!*\n\n"
+            f"🎁 *The Tutor Track — Referral Reward Earned!*\n\n"
             f"Dear {t_name},\n"
-            f"Great news! Your referred colleague *{c_name}* has subscribed to TutorTrack AI.\n\n"
+            f"Great news! Your referred colleague *{c_name}* has subscribed to The Tutor Track.\n\n"
             f"🌟 *Reward:* 1 Free Month added to your subscription!\n"
             f"📊 *Total Free Months Banked:* {free_months_banked}/{max_cap}\n\n"
-            f"Thank you for sharing TutorTrack AI with fellow educators!"
+            f"Thank you for sharing The Tutor Track with fellow educators!"
         )
         return self._dispatch_template_or_sandbox_text(
             to_number=to_number,
@@ -1258,9 +1266,9 @@ class WhatsAppService:
     ) -> dict:
         """Build the JSON payload for Meta WhatsApp Cloud API v25.0 Interactive List Menu."""
         clean_dest = self.clean_phone(to_phone)
-        header_text = "TutorTrack Parent Concierge"
+        header_text = "The Tutor Track Parent Concierge"
         body_text = f"👋 Hello! Viewing records for *{student_name}* ({batch_name}).\n\nTap below to choose an option:"
-        footer_text = "TheTutorTrack • Tracking Simplified"
+        footer_text = "The Tutor Track • Tracking Simplified"
         button_text = "Select an Option"
 
         sections = [

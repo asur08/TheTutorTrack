@@ -1,0 +1,54 @@
+{# "Find a class or page" (Ctrl K), computers only. #}
+<div id="command-palette-modal" class="tt-modal hidden items-start! pt-24!" role="dialog" aria-modal="true" aria-label="Find a class or page">
+  <div class="w-full max-w-lg bg-white rounded-2xl border border-zinc-200 overflow-hidden">
+    <div class="p-3 border-b border-zinc-200">
+      <input id="command-palette-input" type="text" autocomplete="off" spellcheck="false" aria-label="Find a class or page" placeholder="Type a class, subject or page" class="tt-field">
+    </div>
+    <div id="command-palette-list" class="max-h-96 overflow-y-auto p-2">
+      {% for c in all_teacher_courses | default([], true) %}
+      <a href="/course/{{ c.id }}" class="command-item tt-nav-link"><span class="material-symbols-outlined" aria-hidden="true">school</span>Class {{ c.grade_level }} {{ c.subject }}</a>
+      {% endfor %}
+      {% for item in _main + _more %}
+      <a href="{{ item[3] }}" class="command-item tt-nav-link"><span class="material-symbols-outlined" aria-hidden="true">{{ item[2] }}</span>{{ item[1] }}</a>
+      {% endfor %}
+      <p id="command-palette-empty" class="hidden p-3 text-zinc-600">Nothing found. Try another word.</p>
+    </div>
+  </div>
+</div>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var modal = document.getElementById('command-palette-modal');
+  var input = document.getElementById('command-palette-input');
+  var items = Array.prototype.slice.call(modal.querySelectorAll('.command-item'));
+  var at = 0;
+  function shown() { return items.filter(function (el) { return !el.classList.contains('hidden'); }); }
+  function mark() {
+    var list = shown();
+    items.forEach(function (el) { el.classList.toggle('is-selected', el === list[at]); });
+    if (list[at]) list[at].scrollIntoView({ block: 'nearest' });
+    document.getElementById('command-palette-empty').classList.toggle('hidden', list.length > 0);
+  }
+  function filter() {
+    var q = input.value.toLowerCase().trim();
+    items.forEach(function (el) { el.classList.toggle('hidden', !!q && el.textContent.toLowerCase().indexOf(q) === -1); });
+    at = 0;
+    mark();
+  }
+  window.openCommandPalette = function () { input.value = ''; filter(); modal.classList.remove('hidden'); };
+  document.getElementById('global-search-trigger').addEventListener('click', window.openCommandPalette);
+  input.addEventListener('input', filter);
+  input.addEventListener('keydown', function (e) {
+    var n = shown().length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (n) { at = (at + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; mark(); }
+    } else if (e.key === 'Enter' && shown()[at]) { e.preventDefault(); shown()[at].click(); }
+  });
+  window.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && window.innerWidth >= 1024) {
+      e.preventDefault();
+      if (modal.classList.contains('hidden')) window.openCommandPalette(); else modal.classList.add('hidden');
+    }
+  });
+})();
+</script>

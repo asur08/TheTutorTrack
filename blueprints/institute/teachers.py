@@ -47,7 +47,7 @@ def teachers():
 @enforce_allowlist(INSTITUTE_INVITE_ALLOWED_FIELDS, allowed_roles=ALLOWED_INSTITUTE_INVITE_ROLES)
 def invite():
     inst_id = current_user.primary_institute_id
-    email = request.form.get('email', '').strip()
+    email = request.form.get('email', '').strip().lower()
     role = request.form.get('role', 'instructor').strip()
 
     if not email:
@@ -58,7 +58,7 @@ def invite():
         role = 'instructor'
 
     # Check if user is already a member
-    user = User.query.filter_by(username=email).first()
+    user = User.query.filter(db.func.lower(User.username) == email).first()
     if user:
         existing = InstituteTeacher.query.filter_by(
             institute_id=inst_id, user_id=user.id
@@ -78,7 +78,9 @@ def invite():
         _send_invitation_email(inv, institute)
         flash(f'Invitation sent to {email}.', 'success')
     except Exception as e:
-        flash(f'Error inviting teacher: {str(e)}', 'error')
+        db.session.rollback()
+        log.error("Inviting %s failed: %s", email, e, exc_info=True)
+        flash('We could not send this invitation. Please try again.', 'error')
 
     return redirect(url_for('institute.teachers'))
 
@@ -97,16 +99,17 @@ def remove(user_id):
 
     success = InstituteService.remove_teacher(inst_id, user_id)
     if success:
-        flash('Teacher successfully removed from the institute.', 'success')
+        flash('Teacher removed. Their classes are now yours. The parents of those classes have new family '
+              'links, so please send each of them the new link.', 'success')
     else:
         flash('Teacher membership not found or could not be removed.', 'error')
 
     return redirect(url_for('institute.teachers'))
 
 
-@bp.route('/join/<token>', methods=['GET'])
+@bp.route('/join/<token>', methods=['GET', 'POST'])
 def join(token):
-    """Accept an institute invitation via token link."""
+    """Show an invitation. Only pressing the button on the page accepts it."""
     inv = InstituteInvitation.query.filter_by(token=token).first()
     if not inv:
         flash('Invitation token is invalid or has expired.', 'error')
@@ -117,7 +120,13 @@ def join(token):
         flash('Please create an account or log in to accept the invitation.', 'info')
         return redirect(url_for('auth.signup', invite_token=token, email=inv.email))
 
-    # Accept the invitation
+    if request.method == 'GET':
+        if (current_user.username or '').lower() != (inv.email or '').lower():
+            flash('This invitation was sent to another email address. Please sign in with that one.', 'error')
+            return redirect(url_for('teacher.teacher_dashboard'))
+        institute = db.session.get(Institute, inv.institute_id)
+        return render_template('institute/join_confirm.html', institute=institute, token=token)
+
     success, msg = InstituteService.accept_invitation(token, current_user.id)
     if success:
         flash(f'Welcome to the institute! {msg}', 'success')
@@ -171,19 +180,19 @@ def _send_invitation_email(invitation, institute):
     join_url = public_url('institute.join', token=invitation.token)
     try:
         msg = Message(
-            subject=f"You're invited to join {institute.name} on TutorTrack",
+            subject=f"You're invited to join {institute.name} on The Tutor Track",
             recipients=[invitation.email],
         )
         msg.body = (
             f"Hi,\n\n"
             f"You've been invited to join {institute.name} as a {invitation.role} "
-            f"on TutorTrack AI.\n\n"
+            f"on The Tutor Track.\n\n"
             f"Click the link below to accept:\n"
             f"{join_url}\n\n"
             f"This invitation expires in 7 days.\n\n"
             f"If you don't have an account yet, you'll be prompted to create one.\n\n"
-            f"— TutorTrack AI\n\n"
-            f"You are receiving this email because you have an account with TheTutorTrack, "
+            f"— The Tutor Track\n\n"
+            f"You are receiving this email because you have an account with The Tutor Track, "
             f"a software product operated by Common Man Ventures, Eroor North, Tripunithura, Kochi, Kerala, India."
         )
         from app.helpers import send_email_async

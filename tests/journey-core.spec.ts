@@ -43,6 +43,6 @@ test.describe('Student Core Journey', () => {
 
         // 5. Verify the user is redirected to a 'Success' page
         await page.waitForURL(/\/student\/lesson\/success/);
-        await expect(page.locator('h2, h1')).toContainText(/Success|Well Done|Congratulations/i);
+        await expect(page.locator('h1')).toContainText(/Success|Well Done|Congratulations/i);
     });
 });

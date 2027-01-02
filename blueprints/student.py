@@ -7,14 +7,20 @@ from flask import (
     Blueprint, render_template, request, redirect,
     url_for, flash, jsonify, session, abort, current_app, make_response
 )
-import datetime
 from flask_login import login_required, current_user
 
 from werkzeug.security import generate_password_hash
 
-from app import ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, db, generate_qr_url, generate_upi_link
+from app import ClassSession, Exam, FeeLedger, Homework, HomeworkStatus, Score, StudentProfile, db
 from app.helpers import safe_commit
 from app.extensions import limiter
+from app.models.user import User
+from app.utils import ist_today, to_ist
+from services.class_fee_service import CLAIM_REJECTED
+from services.family_access import (
+    attendance_summary, claim_paid as claim_fee_paid, family_fees, fees_condition, may_pay, own_profiles,
+    portal_token,
+)
 bp = Blueprint('student', __name__)
 
 @bp.before_request
@@ -27,6 +33,8 @@ def enforce_student_role():
         'student.api_portal_parent',
         'student.claim_student',
         'student.pay_fee',
+        'student.portal_claim_paid',
+        'student.fee_receipt',
         # Teachers and parents use this; the route checks who may purge. It
         # was blocked for everyone but students, who can't use it at all.
         'student.purge_student_compliance',
@@ -52,7 +60,6 @@ def enforce_student_role():
 @bp.route('/claim-student', methods=['GET', 'POST'])
 @limiter.limit("5 per minute; 20 per hour")
 def claim_student():
-# Local import removed
     if request.method == 'POST':
         fac = request.form.get('family_access_code')
         pin = request.form.get('student_pin')
@@ -81,6 +88,15 @@ def claim_student():
 
         profile.account_status = 'active'
         if current_user.is_authenticated and current_user.role == 'parent':
+            linked = db.session.get(User, profile.parent_id) if profile.parent_id else None
+            if linked and linked.id != current_user.id:
+                if linked.role != 'student':
+                    db.session.rollback()
+                    flash('This child is already connected to another parent account. '
+                          'Please ask the teacher for help.', 'error')
+                    return render_template('claim_student.html')
+                # Older self-registered students were saved in the parent's place.
+                profile.student_user_id = profile.student_user_id or linked.id
             profile.parent_id = current_user.id
             if not safe_commit('Child linked successfully!'):
                 return redirect(url_for('student.claim_student'))
@@ -92,20 +108,34 @@ def claim_student():
 
     return render_template('claim_student.html')
 
+def _current_profile():
+    """The class record this student is looking at, or None.
+
+    The one picked at login wins while it still names this account; after the
+    student leaves the class it must stop working on every device.
+    """
+    profiles = own_profiles(current_user)
+    picked = session.get('student_profile_id')
+    sp = next((p for p in profiles if p.id == picked), profiles[0] if profiles else None)
+    if sp:
+        session['student_profile_id'] = sp.id
+        session['student_profile_name'] = sp.name
+    else:
+        session.pop('student_profile_id', None)
+        session.pop('student_profile_name', None)
+    return sp
+
+
 @bp.route('/student-dashboard')
 @login_required
 def student_dashboard():
-# Local import removed
     if current_user.role != 'student':
         return redirect(url_for('dashboard'))
 
-    if current_user.is_student_linked:
-        sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
-        if sp:
-            session['student_profile_id'] = sp.id
-            session['student_profile_name'] = sp.name
+    if _current_profile():
         return redirect(url_for('student.student_home'))
 
+    # Not in a class yet: this page says how to join one.
     return render_template('student_dashboard.html')
 
 def _get_student_consolidated_updates(sp_id: int, user):
@@ -118,8 +148,7 @@ def _get_student_consolidated_updates(sp_id: int, user):
     Strictly excludes attendance records.
     Completed homework whose deadline has passed is excluded from the active feed.
     """
-    import datetime
-    today = datetime.date.today()
+    today = ist_today()
 
     active_sp = db.session.get(StudentProfile, sp_id) if sp_id else None
     
@@ -301,13 +330,11 @@ def _get_student_consolidated_updates(sp_id: int, user):
 @bp.route('/student-home')
 @login_required
 def student_home():
-# Local import removed
-    sp_id = session.get('student_profile_id')
-    if not sp_id:
-        flash('Please log in as a student.', 'error')
-        return redirect(url_for('auth.login'))
-    sp = StudentProfile.query.get_or_404(sp_id)
-    today = datetime.date.today()
+    sp = _current_profile()
+    if not sp:
+        return redirect(url_for('student.student_dashboard'))
+    sp_id = sp.id
+    today = ist_today()
     homework_statuses = (HomeworkStatus.query
                          .join(Homework)
                          .filter(HomeworkStatus.student_id == sp_id)
@@ -331,92 +358,35 @@ def student_home():
 @bp.route('/student/fees')
 @login_required
 def student_fees():
-# Local import removed
     if current_user.role != 'student':
         return redirect(url_for('dashboard'))
+    fees = family_fees(fees_condition(current_user, own_profiles(current_user)))
+    receipt_urls = {}
+    for fee in fees:
+        if fee.status == 'confirmed' and fee.child:
+            receipt_urls[fee.id] = url_for('student.fee_receipt', access_token=portal_token(fee.child), ledger_id=fee.id)
+    return render_template('student_fees.html', fees=fees, receipt_urls=receipt_urls)
 
-    sp_id = session.get('student_profile_id')
-    if not sp_id and current_user.is_authenticated and current_user.role == 'student':
-        sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
-        if sp:
-            sp_id = sp.id
-            session['student_profile_id'] = sp.id
-            session['student_profile_name'] = sp.name
-
-    if sp_id:
-        sp = db.session.get(StudentProfile, sp_id)
-        target_student_id = sp.parent_id if (sp and sp.parent_id) else current_user.id
-    else:
-        target_student_id = current_user.id
-
-    fees = FeeLedger.query.filter_by(
-        student_id=target_student_id
-    ).order_by(FeeLedger.month_year.desc()).all()
-    return render_template('student_fees.html', fees=fees)
 
 @bp.route('/student/claim_paid/<int:ledger_id>', methods=['POST'])
 @login_required
 def claim_paid(ledger_id):
-# Local import removed
     if current_user.role != 'student':
         return "Unauthorized", 403
-    record = FeeLedger.query.get_or_404(ledger_id)
-
-    sp_id = session.get('student_profile_id')
-    if not sp_id and current_user.is_authenticated and current_user.role == 'student':
-        sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
-        if sp:
-            sp_id = sp.id
-            session['student_profile_id'] = sp.id
-            session['student_profile_name'] = sp.name
-
-    if sp_id:
-        sp = db.session.get(StudentProfile, sp_id)
-        target_student_id = sp.parent_id if (sp and sp.parent_id) else current_user.id
-    else:
-        target_student_id = current_user.id
-
-    if record.student_id != target_student_id:
+    FeeLedger.query.get_or_404(ledger_id)
+    result, message = claim_fee_paid(
+        fees_condition(current_user, own_profiles(current_user)), ledger_id, request.form.get('reference'),
+    )
+    if result == 'not_found':
         return "Unauthorized", 403
-
-
-    # VULN-04 FIX: enforce state machine. A student can only claim payment
-    # if the status is 'unpaid'. This prevents double-claiming or
-    # overwriting a 'confirmed' status.
-    if record.status != 'unpaid':
-        flash('Only unpaid fees can be claimed as paid.', 'error')
-        return redirect(url_for('student.student_fees'))
-
-    record.status = 'claimed_paid'
-    if not safe_commit('Payment claim submitted. Your teacher will verify it shortly.'):
-        pass  # safe_commit flashes error
-    else:
-        # Notify teacher via n8n that student has claimed offline payment
-        try:
-            from app.services.payment_service import payment_service
-            from app import CourseClass, User
-            course = db.session.get(CourseClass, record.class_id)
-            teacher = db.session.get(User, course.user_id) if course else None
-            student = db.session.get(StudentProfile, record.student_id)
-            payment_service.fire_n8n_fee_event({
-                "event": "fee_claimed",
-                "payment_id": None,
-                "ledger_id": record.id,
-                "student_name": student.name if student else f"Student #{record.student_id}",
-                "amount_inr": record.amount_due,
-                "month_year": record.month_year,
-                "class_name": (
-                    f"Grade {course.grade_level} — {course.subject}" if course else "Unknown"
-                ),
-                "teacher_email": teacher.username if teacher else None,
-                "teacher_name": (
-                    (teacher.display_name or teacher.username) if teacher else None
-                ),
-            })
-        except Exception as _exc:
-            import logging
-            logging.getLogger(__name__).warning("fee_claimed n8n trigger failed: %s", _exc)
+    if result == 'already':
+        message = 'Only unpaid fees can be claimed as paid. ' + message
+    flash(message, _CLAIM_TONE.get(result, 'error'))
     return redirect(url_for('student.student_fees'))
+
+
+_CLAIM_TONE = {'claimed': 'success', 'already': 'info'}
+
 
 @bp.route('/student/sample-quiz')
 @login_required
@@ -433,10 +403,9 @@ def student_logout():
 @bp.route('/student/lessons')
 @login_required
 def student_lessons():
-    sp_id = session.get('student_profile_id')
-    if not sp_id:
+    sp = _current_profile()
+    if not sp:
         return redirect(url_for('student.student_dashboard'))
-    sp = StudentProfile.query.get_or_404(sp_id)
     # Get lessons (sessions) for the student's batch
     lessons = ClassSession.query.filter_by(batch_id=sp.batch_id).all()
     return render_template('student_lessons.html', lessons=lessons)
@@ -444,13 +413,12 @@ def student_lessons():
 @bp.route('/student/lesson/<int:lesson_id>')
 @login_required
 def view_lesson(lesson_id):
-    sp_id = session.get('student_profile_id')
-    if not sp_id:
+    sp = _current_profile()
+    if not sp:
         return redirect(url_for('student.student_dashboard'))
     lesson = ClassSession.query.get_or_404(lesson_id)
     # SEC-L6: only lessons from the student's own batch.
-    sp = db.session.get(StudentProfile, sp_id)
-    if not sp or lesson.batch_id != sp.batch_id:
+    if lesson.batch_id != sp.batch_id:
         abort(404)
     # Mock steps for the lesson
     steps = [
@@ -463,12 +431,11 @@ def view_lesson(lesson_id):
 @bp.route('/student/lesson/complete/<int:lesson_id>', methods=['POST'])
 @login_required
 def complete_lesson(lesson_id):
-    sp_id = session.get('student_profile_id')
-    if not sp_id:
+    sp = _current_profile()
+    if not sp:
         return redirect(url_for('student.student_dashboard'))
     lesson = ClassSession.query.get_or_404(lesson_id)
-    sp = db.session.get(StudentProfile, sp_id)
-    if not sp or lesson.batch_id != sp.batch_id:
+    if lesson.batch_id != sp.batch_id:
         abort(404)
     # Logic to record completion could go here (e.g. updating an Enrollment or a new LessonCompletion model)
     return redirect(url_for('student.lesson_success'))
@@ -481,64 +448,41 @@ def lesson_success():
 @bp.route('/api/student/quest_data')
 @login_required
 def student_quest_data():
-    """Return real Quest Map data: chapters with mastery, rank, XP, branches, streak, badges.
+    """Quest Map data for the signed-in student: chapters in the teacher's
+    order with this student's own stars, plus rank, points, streak and badges.
 
-    Shape supports both the inline Learning Quest trail (data.courses[].topics) and
-    the sidebar Quest Map widget (data.quest summary block).
+    Shape supports both the inline Learning Quest trail (data.courses[].topics)
+    and the sidebar Quest Map box (data.quest summary block).
     """
-    from app import StudentProfile, Score, Exam
-    from app.models.assessment import QuizAttempt
+    from app import Score, Exam
+    from services.quest_service import student_chapters
+    from utils.badge_logic import check_quest_badges
 
-    sp_id = session.get('student_profile_id')
-    sp = None
-    if sp_id:
-        sp = db.session.get(StudentProfile, sp_id)
-    elif current_user.is_authenticated and current_user.role == 'student':
-        sp = StudentProfile.query.filter_by(parent_id=current_user.id).first()
+    sp = _current_profile()
 
     if not sp or not sp.batch or not sp.batch.course_class:
         return jsonify({"courses": [], "quest": _empty_quest_payload()})
 
     cc = sp.batch.course_class
-    topics = sorted(cc.topics, key=lambda t: t.id)
+    chapters = student_chapters(sp)
 
-    topic_quiz_pct = {}
-    if topics:
-        attempts = QuizAttempt.query.filter(QuizAttempt.student_id == sp.id).all()
-        for a in attempts:
-            if not a.quiz or not a.quiz.topic_id or not a.total_marks:
-                continue
-            pct = round((a.score / a.total_marks) * 100, 1)
-            prev = topic_quiz_pct.get(a.quiz.topic_id)
-            if prev is None or pct > prev:
-                topic_quiz_pct[a.quiz.topic_id] = pct
-
-    chapters = []
     badges = []
     legendary = rare = common = 0
-    for t in topics:
-        quiz_pct = topic_quiz_pct.get(t.id)
-        mastered = bool(t.is_completed)
-        points = _topic_points(mastered, quiz_pct)
-        if mastered:
-            if points == 100:
+    for ch in chapters:
+        ch["is_mastered"] = ch["taught"]
+        ch["points"] = _topic_points(ch["taught"], ch["quiz_best"])
+        ch["branch"] = ch["unit"] or cc.subject
+        if ch["taught"]:
+            if ch["points"] == 100:
                 legendary += 1
                 rarity = "legendary"
-            elif points == 60:
+            elif ch["points"] == 60:
                 rare += 1
                 rarity = "rare"
             else:
                 common += 1
                 rarity = "common"
-            badges.append({"id": t.id, "name": t.name, "rarity": rarity})
-        chapters.append({
-            "id": t.id,
-            "name": t.name,
-            "branch": cc.subject,
-            "is_mastered": mastered,
-            "quiz_score": quiz_pct,
-            "points": points,
-        })
+            badges.append({"id": ch["id"], "name": ch["name"], "rarity": rarity})
 
     branches = {}
     for ch in chapters:
@@ -559,12 +503,21 @@ def student_quest_data():
         if exam_scores else 0
     )
 
+    from services import quest_pass
     streak = _attendance_streak(sp.id)
-    total_points = sum(c["points"] for c in chapters)
+    xp = quest_pass.xp_total(sp.id)
+    total_points = sum(c["points"] for c in chapters) + xp
     rank = _rank_from_points(total_points)
+    has_pass = quest_pass.has_pass(sp)
 
     mastered_count = sum(1 for c in chapters if c["is_mastered"])
     total_count = len(chapters)
+
+    try:
+        check_quest_badges(sp.id, chapters, streak)
+    except Exception as exc:  # a badge must never break the map
+        db.session.rollback()
+        current_app.logger.warning("Quest badge check failed: %s", exc)
 
     trail_topics = []
     for idx, ch in enumerate(chapters):
@@ -574,7 +527,11 @@ def student_quest_data():
             status = "unlocked"
         else:
             status = "locked"
-        trail_topics.append({"id": ch["id"], "name": ch["name"], "status": status})
+        trail_topics.append({
+            "id": ch["id"], "name": ch["name"], "status": status,
+            "stars": ch["stars"], "unit": ch["unit"],
+            "rusty": bool(has_pass and ch["taught"] and quest_pass.is_rusty(sp.id, ch["id"])),
+        })
 
     return jsonify({
         "courses": [{
@@ -588,11 +545,16 @@ def student_quest_data():
             "mastered_count": mastered_count,
             "total_count": total_count,
             "mastery_pct": round(mastered_count / total_count * 100) if total_count else 0,
+            "stars_earned": sum(c["stars"] for c in chapters),
+            "stars_possible": total_count * 3,
             "avg_score": avg_score,
             "streak_days": streak,
             "branches": branches_list,
             "badges_recent": badges[-4:][::-1],
             "rarity_counts": {"legendary": legendary, "rare": rare, "common": common},
+            "xp": xp,
+            "has_pass": has_pass,
+            "hero_url": url_for("quest.hero"),
         },
     })
 
@@ -663,6 +625,8 @@ def _empty_quest_payload() -> dict:
         "total_count": 0,
         "mastery_pct": 0,
         "avg_score": 0,
+        "stars_earned": 0,
+        "stars_possible": 0,
         "streak_days": 0,
         "branches": [],
         "badges_recent": [],
@@ -675,59 +639,39 @@ def pay_fee(ledger_id):
         return jsonify({"error": "Unauthenticated"}), 401
 
     record = FeeLedger.query.get_or_404(ledger_id)
-
-    is_student_owner = str(record.student_id) == str(current_user.id)
-    is_teacher_owner = str(record.course.user_id) == str(current_user.id)
-    is_parent_of_student = StudentProfile.query.filter_by(
-        parent_id=current_user.id, batch_id=record.course.batches[0].id if record.course.batches else -1
-    ).first() is not None if current_user.role == 'parent' else False
-
-    if not (is_student_owner or is_teacher_owner or is_parent_of_student or current_user.is_superadmin):
+    from app.services import DataScopingService
+    is_teacher = DataScopingService.teaches(current_user, record.course)
+    if not (is_teacher or current_user.is_superadmin or may_pay(current_user, record)):
         abort(403)
 
-    tutor = record.course.tutor
-    if not tutor.upi_id:
-        return "Payments not configured by the tutor.", 400
-
-    upi_link = generate_upi_link(
-        tutor.upi_id,
-        tutor.display_name or tutor.username,
-        record.amount_due,
-        f"Fees {record.month_year} {record.student_user.username}"
+    # Where "I've paid" goes: students have their own route, parents use the
+    # child's family link. A teacher only looks.
+    claim_url = None
+    if current_user.role == 'student':
+        claim_url = url_for('student.claim_paid', ledger_id=record.id)
+    elif not is_teacher and record.child:
+        claim_url = url_for('student.portal_claim_paid', access_token=portal_token(record.child), ledger_id=record.id)
+    return render_template(
+        'payment_page.html', record=record, claim_url=claim_url,
+        receipt_token=portal_token(record.child) if record.child else None,
     )
-    qr_url = generate_qr_url(upi_link)
-
-    return render_template('payment_page.html',
-                           record=record,
-                           tutor=tutor,
-                           upi_link=upi_link,
-                           qr_url=qr_url)
 
 
-# SEC-C1: portal pages accept ONLY the long random access token or the
-# 8-character Family Access Code. Teacher-typed roll numbers ("1", "12") are
-# guessable and must never unlock a child's records.
-_MIN_PORTAL_SECRET_LEN = 8
-
-
+# SEC-C1: portal pages accept ONLY the long random access token. The Family
+# Access Code is short enough to guess, so it works only on the login page,
+# where wrong codes are counted.
 def _resolve_portal_student(access_token):
     """Return the StudentProfile for a portal secret, or None."""
     token = (access_token or '').strip()
-    if len(token) < _MIN_PORTAL_SECRET_LEN:
+    if not token:
         return None
-    student = StudentProfile.query.filter_by(access_token=token).first()
-    if not student:
-        student = StudentProfile.query.filter(
-            db.func.upper(StudentProfile.family_access_code) == token.upper()
-        ).first()
-    return student
-
+    return StudentProfile.query.filter_by(access_token=token).first()
 
 
 @bp.route('/portal/p/<access_token>')
 @limiter.limit("30 per minute")
 def public_student_portal(access_token):
-    from app import ClassSession, Attendance, FeeLedger, Exam, Score
+    from app import Attendance
 
     if not access_token:
         abort(404)
@@ -736,40 +680,35 @@ def public_student_portal(access_token):
     if not student:
         abort(404)
 
-    # Attendance metrics
-    total_sessions = ClassSession.query.filter_by(batch_id=student.batch_id).count()
-    present_count = Attendance.query.filter_by(student_id=student.id, is_present=True).count()
-    attendance_rate = round(present_count / total_sessions * 100) if total_sessions else 0
+    attendance = attendance_summary(student)
 
     attendance_logs = []
-    # Get last 10 sessions
-    sessions = ClassSession.query.filter_by(batch_id=student.batch_id).order_by(ClassSession.date.desc()).limit(10).all()
-    for s in sessions:
-        att = Attendance.query.filter_by(student_id=student.id, session_id=s.id).first()
-        status = "Present" if (att and att.is_present) else ("Absent" if att else "N/A")
+    # The last 10 classes where attendance was taken for this child.
+    marked = (
+        db.session.query(ClassSession, Attendance)
+        .join(Attendance, Attendance.session_id == ClassSession.id)
+        .filter(Attendance.student_id == student.id)
+        .order_by(ClassSession.date.desc(), ClassSession.id.desc()).limit(10).all()
+    )
+    for s, att in marked:
         attendance_logs.append({
-            "title": s.label or "Session",
-            "date": s.date.strftime('%Y-%m-%d') if s.date else "—",
-            "status": status
+            "title": s.label or "Class",
+            "date": s.date.strftime('%d %b %Y') if s.date else "—",
+            "status": "Present" if att.is_present else "Absent"
         })
 
     # Fee records
-    fee_records = FeeLedger.query.filter_by(student_id=student.id).order_by(FeeLedger.created_at.desc()).all()
-    pending_fees_count = sum(1 for f in fee_records if f.status != 'confirmed')
+    fee_records = family_fees(FeeLedger.belongs_to_profile(student))
 
     # Syllabus progression (active Quest Maps)
-    cc = student.batch.course_class if student.batch else None
-    quest_map = []
-    syllabus_pct = 0
-    if cc:
-        total_topics = len(cc.topics)
-        covered_topics = sum(1 for t in cc.topics if t.is_completed)
-        syllabus_pct = round(covered_topics / total_topics * 100) if total_topics else 0
-        for t in cc.topics:
-            quest_map.append({
-                "name": t.name,
-                "is_completed": t.is_completed
-            })
+    from services.quest_service import student_chapters
+    chapters = student_chapters(student)
+    covered_topics = sum(1 for c in chapters if c["taught"])
+    syllabus_pct = round(covered_topics / len(chapters) * 100) if chapters else 0
+    quest_map = [
+        {"name": c["name"], "is_completed": c["taught"], "stars": c["stars"], "unit": c["unit"]}
+        for c in chapters
+    ]
 
     # Exams progress (visual learning roadmap)
     exams = Exam.query.filter_by(batch_id=student.batch_id).order_by(Exam.date).all()
@@ -787,24 +726,73 @@ def public_student_portal(access_token):
     resp = make_response(render_template(
         'student_portal_public.html',
         student=student,
-        attendance_rate=attendance_rate,
-        total_sessions=total_sessions,
-        present_count=present_count,
+        attendance=attendance,
         attendance_logs=attendance_logs,
         fee_records=fee_records,
-        pending_fees_count=pending_fees_count,
+        portal_token=access_token,
+        claim_rejected=CLAIM_REJECTED,
         syllabus_pct=syllabus_pct,
         quest_map=quest_map,
         exam_data=exam_data
     ))
+    return _private_page(resp)
+
+
+def _private_page(resp):
+    """A child's page behind a secret link: never cached, never in Google."""
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
     return resp
+
+
+@bp.route('/portal/p/<access_token>/fees/<int:ledger_id>/paid', methods=['POST'])
+@limiter.limit("10 per minute; 60 per hour")
+def portal_claim_paid(access_token, ledger_id):
+    """"I've paid" on the family link. The teacher still has to confirm it."""
+    student = _resolve_portal_student(access_token)
+    if not student:
+        abort(404)
+    result, message = claim_fee_paid(
+        FeeLedger.belongs_to_profile(student), ledger_id, request.form.get('reference'),
+    )
+    if result == 'not_found':
+        abort(404)
+    flash(message, _CLAIM_TONE.get(result, 'error'))
+    if request.form.get('back') == 'parent' and current_user.is_authenticated:
+        return redirect(url_for('parent.parent_dashboard', _anchor='fees'))
+    return redirect(url_for('student.public_student_portal', access_token=access_token, _anchor='fees'))
+
+
+@bp.route('/portal/p/<access_token>/receipt/<int:ledger_id>')
+@limiter.limit("30 per minute")
+def fee_receipt(access_token, ledger_id):
+    """A receipt to print or save. Only for this child's confirmed fees."""
+    student = _resolve_portal_student(access_token)
+    if not student:
+        abort(404)
+    fee = FeeLedger.query.filter(
+        FeeLedger.id == ledger_id, FeeLedger.status == 'confirmed', FeeLedger.belongs_to_profile(student),
+    ).first()
+    if not fee:
+        abort(404)
+    from app.services import DataScopingService
+    from app import CourseClass
+    from services.class_fee_service import receipt_chat_link
+    is_teacher = (
+        current_user.is_authenticated and current_user.role == 'teacher'
+        and DataScopingService.has_resource_access(current_user, CourseClass, fee.class_id)
+    )
+    return _private_page(make_response(render_template(
+        'fee_receipt.html', fee=fee, student=student, portal_token=access_token,
+        share_url=receipt_chat_link(student, fee) if is_teacher else None,
+        for_teacher=is_teacher, to_ist=to_ist,
+    )))
 
 
 @bp.route('/api/portal/parent/<access_token>')
 @limiter.limit("30 per minute")
 def api_portal_parent(access_token):
-    from app import ClassSession, Attendance, FeeLedger, Exam, Score
+    from app import Attendance
 
     if not access_token:
         abort(404)
@@ -813,24 +801,25 @@ def api_portal_parent(access_token):
     if not student:
         abort(404)
 
-    # Read-only lookup of attendance logs
-    total_sessions = ClassSession.query.filter_by(batch_id=student.batch_id).count()
-    present_count = Attendance.query.filter_by(student_id=student.id, is_present=True).count()
-    attendance_rate = round(present_count / total_sessions * 100) if total_sessions else 0
+    attendance = attendance_summary(student)
 
     attendance_logs = []
-    sessions = ClassSession.query.filter_by(batch_id=student.batch_id).order_by(ClassSession.date.desc()).limit(10).all()
-    for s in sessions:
-        att = Attendance.query.filter_by(student_id=student.id, session_id=s.id).first()
-        status = "Present" if (att and att.is_present) else ("Absent" if att else "N/A")
+    # The last 10 classes where attendance was taken for this child.
+    marked = (
+        db.session.query(ClassSession, Attendance)
+        .join(Attendance, Attendance.session_id == ClassSession.id)
+        .filter(Attendance.student_id == student.id)
+        .order_by(ClassSession.date.desc(), ClassSession.id.desc()).limit(10).all()
+    )
+    for s, att in marked:
         attendance_logs.append({
-            "title": s.label or "Session",
+            "title": s.label or "Class",
             "date": s.date.strftime('%Y-%m-%d') if s.date else "—",
-            "status": status
+            "status": "Present" if att.is_present else "Absent"
         })
 
     # Read-only lookup of pending balance ledger states
-    fee_records = FeeLedger.query.filter_by(student_id=student.id).order_by(FeeLedger.created_at.desc()).all()
+    fee_records = FeeLedger.query.filter(FeeLedger.belongs_to_profile(student)).order_by(FeeLedger.created_at.desc()).all()
     pending_balance_ledger = []
     for f in fee_records:
         pending_balance_ledger.append({
@@ -842,18 +831,14 @@ def api_portal_parent(access_token):
         })
 
     # Read-only lookup of active Quest Maps
-    cc = student.batch.course_class if student.batch else None
-    quest_map = []
-    syllabus_pct = 0
-    if cc:
-        total_topics = len(cc.topics)
-        covered_topics = sum(1 for t in cc.topics if t.is_completed)
-        syllabus_pct = round(covered_topics / total_topics * 100) if total_topics else 0
-        for t in cc.topics:
-            quest_map.append({
-                "name": t.name,
-                "is_completed": t.is_completed
-            })
+    from services.quest_service import student_chapters
+    chapters = student_chapters(student)
+    covered_topics = sum(1 for c in chapters if c["taught"])
+    syllabus_pct = round(covered_topics / len(chapters) * 100) if chapters else 0
+    quest_map = [
+        {"name": c["name"], "is_completed": c["taught"], "stars": c["stars"], "unit": c["unit"]}
+        for c in chapters
+    ]
 
     # Visual learning roadmap (Exams)
     exams = Exam.query.filter_by(batch_id=student.batch_id).order_by(Exam.date).all()
@@ -873,9 +858,9 @@ def api_portal_parent(access_token):
         "success": True,
         "student_name": student.name,
         "batch_name": student.batch.name if student.batch else "—",
-        "attendance_rate": attendance_rate,
-        "total_sessions": total_sessions,
-        "present_count": present_count,
+        "attendance_rate": attendance["rate"],
+        "total_sessions": attendance["total"],
+        "present_count": attendance["present"],
         "attendance_logs": attendance_logs,
         "pending_balance_ledger": pending_balance_ledger,
         "syllabus_pct": syllabus_pct,
@@ -905,7 +890,8 @@ def purge_student_compliance():
 
     if current_user.role == 'teacher':
         # Check if the student belongs to a batch/course owned by this teacher
-        if student.batch and student.batch.course_class and str(student.batch.course_class.user_id) == str(current_user.id):
+        from app.services import DataScopingService
+        if student.batch and DataScopingService.teaches(current_user, student.batch.course_class):
             is_teacher = True
     elif current_user.role == 'parent':
         # Check if the student is linked to this parent
@@ -926,6 +912,12 @@ def purge_student_compliance():
         StudentBadge.query.filter_by(student_profile_id=student.id).delete()
         ParentInteraction.query.filter_by(student_id=student.id).delete()
 
+        if is_parent:
+            # Fees are the teacher's accounts. They stay, without the child.
+            FeeLedger.query.filter_by(student_profile_id=student.id).update(
+                {'student_profile_id': None}, synchronize_session=False)
+            db.session.expire(student)
+
         # Delete the profile itself
         db.session.delete(student)
         if not safe_commit():
@@ -944,71 +936,55 @@ def purge_student_compliance():
 @bp.route('/student/exit-class', methods=['POST'])
 @login_required
 def exit_class():
-    from app import StudentProfile, Score, Attendance, HomeworkStatus, StudentBadge, ParentInteraction
-    from flask_login import logout_user
-
+    """The student leaves the class. Only their login is taken off the record:
+    fees, marks and attendance are the teacher's history and stay."""
     if current_user.role != 'student':
         abort(403)
 
-    sp_id = session.get('student_profile_id')
-    if not sp_id:
-        sp = StudentProfile.query.filter(
-            (StudentProfile.student_user_id == current_user.id) | (StudentProfile.parent_id == current_user.id)
-        ).first()
-    else:
-        sp = db.session.get(StudentProfile, sp_id)
-
+    sp = _current_profile()
     if not sp:
-        flash('No class enrollment or student profile found to exit.', 'error')
+        flash('You are not in a class.', 'error')
         return redirect(url_for('student.student_dashboard'))
 
-    if sp.student_user_id != current_user.id and sp.parent_id != current_user.id:
-        abort(403)
+    from flask_login import logout_user
+    is_pin_login = current_user.username in (
+        f"student_{sp.id}@thetutortrack.com",
+        f"student_{sp.id}@tutortrack.ai",
+    )
 
-    try:
-        # Cascade delete child records
-        Score.query.filter_by(student_id=sp.id).delete()
-        Attendance.query.filter_by(student_id=sp.id).delete()
-        HomeworkStatus.query.filter_by(student_id=sp.id).delete()
-        StudentBadge.query.filter_by(student_profile_id=sp.id).delete()
-        ParentInteraction.query.filter_by(student_id=sp.id).delete()
+    # Old fees name only the account. Tie them to the record first, or the
+    # teacher would lose sight of them once the account is gone from it.
+    if sp.batch:
+        FeeLedger.query.filter(
+            FeeLedger.student_profile_id.is_(None),
+            FeeLedger.class_id == sp.batch.course_class_id,
+            FeeLedger.student_id == current_user.id,
+        ).update({'student_profile_id': sp.id}, synchronize_session=False)
 
-        is_pin_login = current_user.username in (
-            f"student_{sp.id}@thetutortrack.com",
-            f"student_{sp.id}@tutortrack.ai"
-        )
+    if sp.student_user_id == current_user.id:
+        sp.student_user_id = None
+    if sp.parent_id == current_user.id:  # older self-registered students
+        sp.parent_id = None
+    # "pending" is the state before a student has a login: the code and PIN
+    # stop working until the family code is used again.
+    sp.account_status = 'pending'
+    sp.renew_family_access()  # links and codes seen so far stop working
 
-        # Delete the StudentProfile
-        db.session.delete(sp)
+    remaining = [p for p in own_profiles(current_user) if p.id != sp.id]
+    if not remaining:
+        current_user.linked_batch_id = None
+        current_user.linked_teacher_id = None
+        current_user.linked_at = None
 
-        if is_pin_login:
-            # Delete the dynamic User
-            db.session.delete(current_user)
-            db.session.commit()
+    if not safe_commit():
+        return redirect(url_for('student.student_home'))
 
-            logout_user()
-            session.clear()
-            flash('Successfully exited class. Your profile and records have been deleted.', 'success')
-            return redirect(url_for('auth.login'))
-        else:
-            # Self-registered student user
-            current_user.linked_batch_id = None
-            current_user.linked_teacher_id = None
-            current_user.linked_at = None
-            db.session.commit()
-
-            session.pop('student_profile_id', None)
-            session.pop('student_profile_name', None)
-            flash('Successfully exited class.', 'success')
-            return redirect(url_for('student.student_dashboard'))
-
-    except Exception as e:
-        db.session.rollback()
-        current_app.logger.error("Failed to exit class: %s", e, exc_info=True)
-        flash('An error occurred while exiting the class. Please try again.', 'error')
-        if sp_id:
-            return redirect(url_for('student.student_home'))
-        else:
-            return redirect(url_for('student.student_dashboard'))
-
-
+    session.pop('student_profile_id', None)
+    session.pop('student_profile_name', None)
+    if is_pin_login:
+        logout_user()
+        session.clear()
+        flash('You have left the class.', 'success')
+        return redirect(url_for('auth.login'))
+    flash('You have left the class.', 'success')
+    return redirect(url_for('student.student_dashboard'))

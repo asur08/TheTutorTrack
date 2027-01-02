@@ -1,0 +1,88 @@
+{# "Add class time" pop-up. Open it with data-open-modal="scheduleClassModal". #}
+<div id="scheduleClassModal" class="tt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="schedule-title">
+  <div class="tt-modal-panel">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="schedule-title">Add a class time</h2>
+      <button type="button" id="btn-close-schedule-modal" data-close-modal aria-label="Close" class="w-11 h-11 -mr-2 rounded-xl hover:bg-zinc-100 flex items-center justify-center">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+    <form id="scheduleClassFormGlobal" class="space-y-4">
+      <div>
+        <label class="tt-label" for="schedule_batch_id_global">Class and batch</label>
+        <select id="schedule_batch_id_global" required class="tt-field">
+          {% if teacher_courses_load_error %}
+            <option value="" disabled selected>Could not load your classes. Refresh the page.</option>
+          {% elif not all_teacher_courses %}
+            <option value="" disabled selected>Create a class first</option>
+          {% else %}
+            <option value="" disabled selected>Choose</option>
+            {% for course in all_teacher_courses %}
+              <optgroup label="Class {{ course.grade_level }} {{ course.subject }}">
+              {% for b in course.batches %}<option value="{{ b.id }}">{{ b.name }}</option>{% else %}<option value="course_{{ course.id }}">Main batch</option>{% endfor %}
+              </optgroup>
+            {% endfor %}
+          {% endif %}
+        </select>
+      </div>
+      <div>
+        <label class="tt-label" for="schedule_title_global">What is it?</label>
+        <input type="text" id="schedule_title_global" placeholder="Maths class" required class="tt-field">
+      </div>
+      <div>
+        <label class="tt-label" for="schedule_date_global">Date</label>
+        <input type="date" id="schedule_date_global" required class="tt-field">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="tt-label" for="schedule_start_time_global">Starts</label>
+          <input type="time" id="schedule_start_time_global" required class="tt-field">
+        </div>
+        <div>
+          <label class="tt-label" for="schedule_end_time_global">Ends</label>
+          <input type="time" id="schedule_end_time_global" required class="tt-field">
+        </div>
+      </div>
+      <label for="schedule_is_recurring_global" class="flex items-center gap-3 min-h-11 text-base">
+        <input type="checkbox" id="schedule_is_recurring_global" class="w-5 h-5 accent-forest">
+        Every week at this time
+      </label>
+      <p id="schedule-error" class="hidden text-red-700" role="alert"></p>
+      <button type="submit" class="tt-btn tt-btn-main w-full">Save class time</button>
+    </form>
+  </div>
+</div>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var form = document.getElementById('scheduleClassFormGlobal');
+  var error = document.getElementById('schedule-error');
+  var val = function (id) { return document.getElementById(id).value; };
+  function fail(msg) { error.textContent = msg; error.classList.remove('hidden'); }
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    error.classList.add('hidden');
+    var btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    try {
+      var date = val('schedule_date_global');
+      var response = await fetch('/api/schedule/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+        body: JSON.stringify({
+          batch_id: val('schedule_batch_id_global'),
+          title: val('schedule_title_global'),
+          start_time: date + 'T' + val('schedule_start_time_global'),
+          end_time: date + 'T' + val('schedule_end_time_global'),
+          is_recurring: document.getElementById('schedule_is_recurring_global').checked
+        })
+      });
+      var data = await response.json();
+      if (response.ok && data.success) { window.location.reload(); return; }
+      fail(data.error || data.message || 'Could not save this class time.');
+    } catch (err) {
+      fail('No connection. The class time was not saved.');
+    }
+    btn.disabled = false;
+  });
+})();
+</script>

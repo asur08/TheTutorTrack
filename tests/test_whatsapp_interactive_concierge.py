@@ -642,7 +642,7 @@ def test_interactive_dispatch_falls_back_only_on_failure(client, monkeypatch, db
     )
     whatsapp_api._send_concierge_menu("919844455566", student, "Math Batch", False)
     assert len(captured_replies) == 1
-    assert "TutorTrack Parent Concierge for *Test Child*" in captured_replies[0][1]
+    assert "The Tutor Track Parent Concierge for *Test Child*" in captured_replies[0][1]
 
     # Case C: send_with_menu_button succeeds -> NO _reply_whatsapp call
     captured_replies.clear()

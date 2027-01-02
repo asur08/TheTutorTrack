@@ -34,7 +34,7 @@ def _asset_version() -> str:
 
     root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static")
     digest = hashlib.sha1()
-    for rel in ("css/main.css", "js/landing.js", "js/gsap-landing.js", "js/win_effects.js"):
+    for rel in ("css/main.css", "js/landing.js", "js/win_effects.js"):
         try:
             with open(os.path.join(root, rel), "rb") as fh:
                 digest.update(fh.read())
@@ -91,6 +91,17 @@ def _validate_env() -> None:
             )
 
 
+def _mail_sender() -> str:
+    """The "from" address. The mail login is only used when it is an address
+    itself: some providers have a fixed login name (Resend: "resend")."""
+    login = os.environ.get("MAIL_USERNAME", "")
+    return (
+        os.environ.get("MAIL_DEFAULT_SENDER")
+        or (login if "@" in login else "")
+        or "support@thetutortrack.com"
+    )
+
+
 def _resolve_db_uri() -> str:
     url = os.environ.get("DATABASE_URL", "")
     if url:
@@ -101,7 +112,8 @@ def _resolve_db_uri() -> str:
 
 
 def _resolve_limiter_storage_uri() -> str:
-    explicit = os.environ.get("LIMITER_STORAGE_URI")
+    # Both names have been used in this codebase; either works (plan B6).
+    explicit = os.environ.get("LIMITER_STORAGE_URI") or os.environ.get("RATELIMIT_STORAGE_URI")
     if explicit:
         return explicit
     redis_url = os.environ.get("REDIS_URL")
@@ -118,10 +130,23 @@ def _resolve_limiter_storage_uri() -> str:
 
 
 def _is_production() -> bool:
+    """The one test for "this is the live server" (plan B7).
+
+    The app used to have three different versions of this check; the Lightsail
+    server sets HETZNER/IS_PRODUCTION, which only some of them looked at, so
+    the weak-secret check and strict CSRF were off there.
+    """
     return (
         os.environ.get("FLASK_ENV") == "production"
         or bool(os.environ.get("RENDER"))
+        or bool(os.environ.get("IS_PRODUCTION"))
+        or bool(os.environ.get("HETZNER"))
     )
+
+
+def is_production() -> bool:
+    """Public name for _is_production()."""
+    return _is_production()
 
 
 class Config:
@@ -176,9 +201,8 @@ class Config:
     )
     MAIL_USERNAME: str | None = os.environ.get("MAIL_USERNAME")
     MAIL_PASSWORD: str | None = os.environ.get("MAIL_PASSWORD")
-    MAIL_DEFAULT_SENDER: str = os.environ.get(
-        "MAIL_USERNAME", "support@thetutortrack.com"
-    )
+    MAIL_DEFAULT_SENDER: str = _mail_sender()
+    SUPPORT_EMAIL: str = os.environ.get("SUPPORT_EMAIL") or "support@thetutortrack.com"
 
     # --- Rate Limiter ---
     RATELIMIT_STORAGE_URI: str = _resolve_limiter_storage_uri()

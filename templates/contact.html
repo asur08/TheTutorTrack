@@ -2,7 +2,7 @@
 
 {% block title %}Contact Us — The Tutor Track{% endblock %}
 
-{% block meta_description %}Get in touch with the TutorTrack AI team. Reach our Kochi headquarters for product inquiries, coaching center partnerships, and customer support.{% endblock %}
+{% block meta_description %}Get in touch with The Tutor Track team. Reach our Kochi headquarters for product inquiries, coaching center partnerships, and customer support.{% endblock %}
 
 {% block extra_head %}
 <script type="application/ld+json" nonce="{{ csp_nonce() }}">
@@ -28,8 +28,8 @@
     },
     {
       "@type": "ContactPage",
-      "name": "Contact TutorTrack AI",
-      "description": "Reach out to the TutorTrack AI team in Kochi, India for product questions, school partnerships, and customer support."
+      "name": "Contact The Tutor Track",
+      "description": "Reach out to The Tutor Track team in Kochi, India for product questions, school partnerships, and customer support."
     }
   ]
 }
@@ -74,23 +74,22 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-3 text-slate-700">
-            <i data-lucide="phone-call" class="w-5 h-5 text-primary flex-shrink-0"></i>
-            <div>
-              <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Support Phone &amp; WhatsApp</p>
-              <a href="tel:+919846000000" class="text-sm font-bold text-slate-800 hover:text-primary">
-                +91 98460 00000
-              </a>
-              <span class="text-[11px] text-slate-400 block">(Mon–Sat, 9:00 AM – 6:00 PM IST)</span>
-            </div>
-          </div>
+          {# Anand, Jan 1 2027: the phone number is kept out of sight so it
+             doesn't get too many calls. Email and the form come first. #}
+          <details class="text-slate-700">
+            <summary class="min-h-11 flex items-center gap-3 cursor-pointer text-sm font-semibold text-slate-600">
+              <i data-lucide="phone" class="w-5 h-5 text-slate-400 flex-shrink-0"></i>
+              Need to speak to someone?
+            </summary>
+            <p class="pl-8 text-sm text-slate-600">Email is the quickest way to reach us. If it can't wait, call +91 70126 75948 (Mon–Sat, 9:00 AM – 6:00 PM IST).</p>
+          </details>
 
           <div class="flex items-start gap-3 text-slate-700">
             <i data-lucide="map-pin" class="w-5 h-5 text-primary flex-shrink-0 mt-0.5"></i>
             <div>
               <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Operating Address</p>
               <p class="text-xs font-medium text-slate-600 leading-snug">
-                TutorTrack AI (Anand Suresh, MSME Registered),<br>
+                The Tutor Track (Anand Suresh, MSME Registered),<br>
                 Infopark Phase 2, Kakkanad, Kochi, Kerala 682030, India
               </p>
             </div>

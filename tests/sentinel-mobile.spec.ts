@@ -36,7 +36,7 @@ test.describe('Sentinel: Mobile UX Validator', () => {
     await expect(header).toBeVisible();
     
     // Check if both Avatar and Search are visible or handled
-    const avatar = page.locator('header img[alt="Profile"]');
+    const avatar = page.locator('header [data-testid="avatar"]');
     await expect(avatar).toBeVisible();
     
     // Ensure no horizontal overflow (means layout is broken)

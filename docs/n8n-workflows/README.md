@@ -33,6 +33,9 @@ Receives `fee_paid` and `fee_claimed` events from TutorTrack and emails the teac
    ```
    https://n8n.thetutortrack.com/webhook/tutortrack-fee-event
    ```
+   Then open the node's credential, choose **Header Auth**, and set the name to
+   `X-TutorTrack-Secret` and the value to a long random text. Put the same text in the server's
+   `.env` as `N8N_WEBHOOK_SECRET`. Without it, anyone who knows the address could send fake events.
 5. Set this as `N8N_FEE_WEBHOOK` in your Hetzner `.env`:
    ```bash
    N8N_FEE_WEBHOOK=https://n8n.thetutortrack.com/webhook/tutortrack-fee-event
@@ -62,9 +65,10 @@ Receives Sentry webhooks on new issues and emails you.
 1. Import JSON
 2. Set SMTP credential in the **Email Error Alert** node
 3. **Activate** the workflow
-4. Copy the webhook URL:
+4. In the webhook node, replace `REPLACE_WITH_LONG_RANDOM_TEXT` in the path with a long random text
+   (Sentry cannot send a secret header, so the address itself is the secret). Copy the webhook URL:
    ```
-   https://n8n.thetutortrack.com/webhook/tutortrack-sentry-alert
+   https://n8n.thetutortrack.com/webhook/tutortrack-sentry-<your random text>
    ```
 5. In Sentry: **Project Settings → Integrations → Webhooks**
    - Add the URL above
@@ -255,14 +259,14 @@ When a teacher purchases or upgrades a plan (via standard checkout or server-sid
    - **URL**: `https://the-tutor-track.odoo.com`
    - **Database**: `the-tutor-track`
    - **Username**: API username / email
-   - **API Key / Password**: `65a998ef0e55f73a9dc6674a25407b3acf19eed5_oak`
+   - **API Key / Password**: `<your Odoo API key, kept only in the n8n credential store>`
 3. Select this Odoo credential in all Odoo nodes (`Search Customer`, `Create Customer`, `Create Invoice`, `Confirm Invoice`).
 4. In the **Send Invoice Email to Teacher** node, select your existing **SMTP** credential.
 5. In your n8n environment variables (or node header expressions), ensure Meta WhatsApp Cloud API credentials are set:
    - `META_PHONE_NUMBER_ID` (or `PHONE_NUMBER_ID`)
    - `META_ACCESS_TOKEN` (or `WHATSAPP_ACCESS_TOKEN`)
 6. **Activate** the workflow.
-7. Copy the webhook URL and set it in your server's `.env`:
+7. Give the webhook node the same **Header Auth** credential as workflow 02. Copy the webhook URL and set it in your server's `.env`:
    ```bash
    N8N_PLAN_INVOICE_WEBHOOK=https://n8n.thetutortrack.com/webhook/tutortrack-plan-invoice
    ```

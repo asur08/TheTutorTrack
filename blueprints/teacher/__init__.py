@@ -8,4 +8,5 @@ from flask import Blueprint
 
 bp = Blueprint('teacher', __name__)
 
+
 from . import dashboard, classes, batches, students, assessments, communications  # noqa: E402,F401

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Super Admin — TheTutorTrack{% endblock %}
+{% block title %}Super Admin — The Tutor Track{% endblock %}
 
 
 
@@ -23,14 +23,6 @@
                 class="tab-btn h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 bg-white text-zinc-900 shadow-md shadow-zinc-900/5">
                 <span class="material-symbols-outlined text-[18px]">group</span>
                 Users
-            </button>
-            <button id="tab-approvals-btn"
-                class="tab-btn h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
-                <span class="material-symbols-outlined text-[18px]">verified</span>
-                Approvals
-                {% if pending_teachers|length > 0 %}
-                <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-                {% endif %}
             </button>
             <button id="tab-financials-btn"
                 class="tab-btn h-11 px-6 text-xs font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2.5 text-zinc-500 hover:text-zinc-900">
@@ -55,6 +47,22 @@
   <div id="tab-users" class="tab-content block space-y-12">
     <!-- Teachers Section -->
     <section>
+        {% if all_admins|length > 1 %}
+        <div class="bento-card !p-5 mb-8">
+            <h2 class="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Admins</h2>
+            {% for admin in all_admins %}
+            <div class="flex items-center justify-between gap-4 mt-3">
+                <p class="text-sm font-bold text-zinc-900 truncate">{{ admin.username }}</p>
+                {% if admin.id != current_user.id %}
+                <form method="post" action="{{ url_for('admin.revoke_superadmin', user_id=admin.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="text-sm font-semibold text-red-600">Remove admin rights</button>
+                </form>
+                {% else %}<span class="text-sm text-zinc-500">You</span>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
         <div class="flex items-center justify-between mb-8 px-2">
             <div class="flex items-center gap-3">
                 <h2 class="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Teachers</h2>
@@ -74,8 +82,6 @@
                     <div class="flex items-center gap-2 mt-1">
                         {% if teacher.is_suspended %}
                         <span class="bg-red-50 text-red-600 text-[9px] font-black uppercase px-2 py-0.5 rounded border border-red-100">Suspended</span>
-                        {% elif not teacher.is_approved %}
-                        <span class="bg-amber-50 text-amber-600 text-[9px] font-black uppercase px-2 py-0.5 rounded border border-amber-100">Pending</span>
                         {% else %}
                         <span class="bg-green-50 text-green-600 text-[9px] font-black uppercase px-2 py-0.5 rounded border border-green-100">Active</span>
                         {% endif %}
@@ -140,88 +146,6 @@
   </div>
 
   <!-- 2. Approvals -->
-  <div id="tab-approvals" class="tab-content hidden">
-    <div class="flex items-center gap-3 mb-8 px-2">
-        <h2 class="text-xs font-black text-zinc-400 uppercase tracking-[0.2em]">Teacher Approvals & Verification</h2>
-        <div class="h-px bg-zinc-100 flex-1 ml-6"></div>
-    </div>
-    
-    {% if pending_teachers %}
-    <div class="bento-card !p-0 overflow-hidden">
-        <table class="w-full text-left">
-            <thead>
-                <tr class="bg-zinc-50 border-b border-zinc-100">
-                    <th class="py-5 px-8 tagline">Teacher Identity</th>
-                    <th class="py-5 px-8 tagline">Risk Level</th>
-                    <th class="py-5 px-8 tagline">Verification Reasoning</th>
-                    <th class="py-5 px-8 tagline">Referral</th>
-                    <th class="py-5 px-8 text-right tagline">Action</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-zinc-50">
-                {% for teacher in pending_teachers %}
-                {% set risk = teacher.app_metadata.get('risk_assessment', '') %}
-                {% set reasoning = teacher.app_metadata.get('verification_reasoning', '—') %}
-                <tr class="group hover:bg-zinc-50/50 transition-colors">
-                    <td class="py-6 px-8">
-                        <div class="flex items-center gap-4">
-                            <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-sm font-black text-amber-600">
-                                {{ teacher.username[0]|upper }}
-                            </div>
-                            <div>
-                                <span class="text-sm font-bold text-zinc-900">{{ teacher.username }}</span>
-                                {% if teacher.display_name %}
-                                <p class="text-xs text-zinc-400 mt-0.5">{{ teacher.display_name }}</p>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </td>
-                    <td class="py-6 px-8">
-                        {% if risk == 'High' %}
-                        <span class="inline-flex items-center gap-1.5 bg-red-50 text-red-600 text-[10px] font-black uppercase px-3 py-1 rounded-lg border border-red-100">
-                            <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>High
-                        </span>
-                        {% elif risk == 'Medium' %}
-                        <span class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-600 text-[10px] font-black uppercase px-3 py-1 rounded-lg border border-amber-100">
-                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Medium
-                        </span>
-                        {% elif risk == 'Low' %}
-                        <span class="inline-flex items-center gap-1.5 bg-green-50 text-green-600 text-[10px] font-black uppercase px-3 py-1 rounded-lg border border-green-100">
-                            <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>Low
-                        </span>
-                        {% else %}
-                        <span class="text-[10px] font-bold text-zinc-400 uppercase">—</span>
-                        {% endif %}
-                    </td>
-                    <td class="py-6 px-8 max-w-xs">
-                        <p class="text-xs text-zinc-500 font-medium leading-relaxed">{{ reasoning }}</p>
-                    </td>
-                    <td class="py-6 px-8 text-xs font-bold text-zinc-500 uppercase tracking-widest">
-                        {{ teacher.referred_by or '—' }}
-                    </td>
-                    <td class="py-6 px-8 text-right">
-                        <form action="{{ url_for('admin.approve_teacher', teacher_id=teacher.id) }}" method="POST">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="h-10 px-6 bg-primary text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-xl shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all active:scale-95">
-                                Grant Access
-                            </button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% else %}
-    <div class="bento-card !p-20 text-center border-dashed">
-        <div class="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center text-green-500 mx-auto mb-6">
-            <span class="material-symbols-outlined text-[32px]">verified</span>
-        </div>
-        <h3 class="text-xl font-bold text-zinc-900 mb-2">Approvals Clear</h3>
-        <p class="text-sm font-medium text-zinc-400">All registered teachers are auto-verified upon OTP / OAuth completion. No manual approvals pending.</p>
-    </div>
-    {% endif %}
-  </div>
 
   <!-- 3. Stats / Financials -->
   <div id="tab-financials" class="tab-content hidden">
@@ -273,6 +197,11 @@
             </div>
         </div>
     </div>
+
+    {# B4: messages, reminders and reports that still failed after 3 tries. #}
+    <p class="mt-6 px-2 text-sm {{ 'text-red-700 font-semibold' if failed_jobs else 'text-zinc-500' }}">
+        Messages and reports that failed to send in the last 30 days, after 3 tries: {{ failed_jobs }}
+    </p>
   </div>
 
   <!-- 4. Support Inbox -->
@@ -329,7 +258,7 @@
 
 {% block extra_scripts %}
 <script type="module" nonce="{{ csp_nonce() }}">
-import { animate, stagger } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
+import { animate, stagger } from "{{ url_for('static', filename='js/vendor/motion.js', v=asset_version) }}";
 
 document.addEventListener("DOMContentLoaded", () => {
     const elements = document.querySelectorAll('.motion-element');
@@ -343,7 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Tab buttons — replaces blocked inline onclick handlers
-    ['users', 'approvals', 'financials', 'support'].forEach(id => {
+    ['users', 'financials', 'support'].forEach(id => {
         const btn = document.getElementById('tab-' + id + '-btn');
         if (btn) btn.addEventListener('click', () => showTab(id));
     });
@@ -378,7 +307,10 @@ function showTab(id) {
 }
 
 async function deleteUser(userId, username) {
-    if (!confirm(`Are you sure you want to delete user "${username}"? This is a soft-delete.`)) return;
+    const sure = await window.ttConfirm(`Delete the account "${username}"?`, {
+        ok: 'Delete', text: 'The account is switched off and hidden. Its records are kept.', danger: true,
+    });
+    if (!sure) return;
     
     try {
         const response = await fetch(`/admin/delete_user/${userId}`, {

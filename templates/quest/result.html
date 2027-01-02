@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — The Tutor Track{% endblock %}
+{% block page_title %}Result{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl space-y-4 p-4">
+  <section class="bg-white rounded-2xl border border-zinc-200 p-4 text-center">
+    <h1 class="text-2xl font-bold text-zinc-900">{{ score }} of {{ total }}</h1>
+    <p class="text-sm text-zinc-600">{% if kind == 'boss' %}{{ 'You beat the boss!' if passed else 'The boss wins this time. Try again tomorrow.' }}{% else %}{{ 'Quest complete.' if passed else 'Keep practising, you are close.' }}{% endif %}</p>
+  </section>
+  <ul class="space-y-2">
+    {% for r in review %}
+    <li class="bg-white rounded-2xl border border-zinc-200 p-3 text-sm">
+      <p class="font-semibold text-zinc-900">{{ r.question }}</p>
+      <p class="{{ 'text-green-700' if r.right else 'text-red-700' }}">{{ 'Right' if r.right else 'Not quite' }}{% if not r.right %}: the answer is {{ r.answer }}{% endif %}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="flex gap-3">
+    {% if again %}<a class="inline-flex min-h-11 items-center rounded-xl bg-cta px-4 font-semibold text-white" href="{{ again }}">Play again</a>{% endif %}
+    <a class="inline-flex min-h-11 items-center rounded-xl border border-zinc-300 px-4 font-semibold text-zinc-900" href="{{ url_for('quest.hero') }}">Back to my hero</a>
+  </div>
+</div>
+{% endblock %}

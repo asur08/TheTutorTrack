@@ -1,0 +1,110 @@
+{# Fees as a family sees them. Used on the family link, the parent page, the
+   student page and the single-fee page, so paying works the same everywhere. #}
+
+{% macro status_chip(fee) %}
+{%- if fee.status == 'confirmed' -%}
+<span class="inline-flex items-center gap-1 text-sm font-semibold text-forest"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>Paid</span>
+{%- elif fee.status == 'claimed_paid' -%}
+<span class="inline-flex items-center gap-1 text-sm font-semibold text-amber-800"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span>Teacher is checking</span>
+{%- elif fee.is_late -%}
+<span class="text-sm font-semibold text-red-700">Late</span>
+{%- else -%}
+<span class="text-sm font-semibold text-zinc-600">Not paid yet</span>
+{%- endif -%}
+{% endmacro %}
+
+{# claim_url: where "I've paid" is sent. back: "parent" returns to the parent page. #}
+{% macro pay_block(fee, claim_url, back='', card_url=None, rejected='Claim rejected by teacher') %}
+{% set payee_name, upi_id = fee.payee %}
+{% if fee.transaction_ref == rejected %}
+<p class="mt-3 rounded-xl bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+  The teacher has not received this payment yet. Please check your payment app, then try again or ask the teacher.
+</p>
+{% endif %}
+<div class="mt-3 space-y-3">
+  {% if fee.upi_link %}
+  <a href="{{ fee.upi_link }}" class="flex min-h-11 w-full items-center justify-center rounded-xl bg-cta-aa px-4 py-2.5 text-base font-bold text-white hover:bg-cta-aa-hover">Pay {{ fee.amount_due|rupees }}</a>
+  <div class="flex items-center justify-between gap-3 rounded-xl bg-zinc-50 border border-zinc-200 py-1 pl-3 pr-1">
+    <div class="min-w-0 text-xs text-zinc-600">
+      The button opens your payment app. Or pay {{ payee_name }} on this UPI ID:
+      <span class="block break-all text-sm font-semibold text-zinc-900">{{ upi_id }}</span>
+    </div>
+    <button type="button" data-copy="{{ upi_id }}" class="min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold text-cta-aa hover:bg-white">Copy</button>
+  </div>
+  {% else %}
+  <p class="text-sm text-zinc-600">{{ payee_name }} has not added a UPI ID yet. Please ask them how to pay.</p>
+  {% endif %}
+  {% if card_url %}
+  <a href="{{ card_url }}" class="flex min-h-11 items-center justify-center text-sm font-semibold text-zinc-600 hover:underline">Pay by card or net banking</a>
+  {% endif %}
+  {% if claim_url %}
+  <details class="rounded-xl border border-zinc-200">
+    <summary class="flex min-h-11 cursor-pointer items-center justify-center rounded-xl px-4 text-sm font-semibold text-zinc-900 hover:bg-zinc-50">I've paid</summary>
+    <form method="POST" action="{{ claim_url }}" class="space-y-3 border-t border-zinc-200 p-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+      <label class="block text-sm text-zinc-600" for="ref-{{ fee.id }}">Payment number (UTR) from your app, if you have it</label>
+      <input id="ref-{{ fee.id }}" name="reference" maxlength="30" autocomplete="off" class="block min-h-11 w-full rounded-xl border border-zinc-300 bg-white px-3 text-base">
+      <button type="submit" class="min-h-11 w-full rounded-xl bg-zinc-900 px-4 text-sm font-bold text-white hover:bg-zinc-800">Tell the teacher I've paid {{ fee.amount_due|rupees }}</button>
+    </form>
+  </details>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro fee_row(fee, claim_url, receipt_url=None, back='', show_class=False, card_url=None) %}
+<li class="py-4 first:pt-0 last:pb-0">
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <div class="text-base font-semibold text-zinc-900">{{ fee.month_year }}</div>
+      {% if show_class %}<p class="text-sm text-zinc-600">{{ fee.class_label }}</p>{% endif %}
+      {% if fee.status == 'unpaid' and fee.due_date %}<p class="text-sm text-zinc-600">Pay by {{ fee.due_date.strftime('%d %b %Y') }}</p>{% endif %}
+    </div>
+    <div class="shrink-0 text-right">
+      <div class="text-base font-bold text-zinc-900">{{ fee.amount_due|rupees }}</div>
+      {{ status_chip(fee) }}
+    </div>
+  </div>
+  {% if fee.status == 'unpaid' %}
+  {{ pay_block(fee, claim_url, back, card_url) }}
+  {% elif fee.status == 'claimed_paid' %}
+  <p class="mt-1 text-sm text-zinc-600">You told us this is paid. The teacher will confirm it.</p>
+  {% elif fee.status == 'confirmed' and receipt_url %}
+  <a href="{{ receipt_url }}" class="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-cta-aa hover:underline"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>See receipt</a>
+  {% endif %}
+</li>
+{% endmacro %}
+
+{# One line that says where things stand. Never "all paid" when nothing was asked. #}
+{% macro fees_summary(fees) %}
+{% set unpaid = fees|selectattr('status', 'equalto', 'unpaid')|list %}
+{% set waiting = fees|selectattr('status', 'equalto', 'claimed_paid')|list %}
+{% if not fees %}
+<div class="text-base text-zinc-600">No fees yet. When the teacher asks for a fee, it will show here.</div>
+{% elif unpaid %}
+<div class="text-base text-zinc-900"><strong class="text-2xl">{{ unpaid|sum(attribute='amount_due')|rupees }}</strong> to pay</div>
+{% elif waiting %}
+<div class="text-base text-zinc-900">Nothing to pay now. The teacher is checking {{ waiting|sum(attribute='amount_due')|rupees }}.</div>
+{% else %}
+<div class="inline-flex items-center gap-1.5 text-base font-semibold text-forest"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>All fees are paid</div>
+{% endif %}
+{% endmacro %}
+
+{% macro copy_script() %}
+<script nonce="{{ csp_nonce() }}">
+document.addEventListener('click', async function (e) {
+  const btn = e.target.closest('[data-copy]');
+  if (!btn) return;
+  let ok = false;
+  try { await navigator.clipboard.writeText(btn.dataset.copy); ok = true; } catch (err) {
+    const box = document.createElement('textarea');
+    box.value = btn.dataset.copy; document.body.appendChild(box); box.select();
+    ok = document.execCommand('copy'); box.remove();
+  }
+  const before = btn.dataset.label || btn.textContent;
+  btn.dataset.label = before;
+  btn.textContent = ok ? 'Copied' : 'Press and hold to copy';
+  setTimeout(function () { btn.textContent = before; }, 2000);
+});
+</script>
+{% endmacro %}
