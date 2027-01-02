@@ -7,7 +7,29 @@ Usage in routes:
     from app.plan_limits import get_plan_config, check_course_limit, check_student_limit
 """
 import datetime
+import os
+
+from flask import current_app, has_app_context
 from flask_login import current_user
+
+
+def institutes_enabled() -> bool:
+    """Are the plans and pages for several teachers open to customers?
+
+    Hidden since Jan 2 2027 (Anand): nobody uses them yet, and paying for one
+    does not work properly. Fix the billing before setting INSTITUTES_ENABLED=true.
+    """
+    if has_app_context() and 'INSTITUTES_ENABLED' in current_app.config:
+        return bool(current_app.config['INSTITUTES_ENABLED'])
+    return os.environ.get('INSTITUTES_ENABLED', 'false').lower() in ('true', '1', 'yes')
+
+
+# Plans for more than one teacher. Not shown or sold while institutes are hidden.
+MULTI_TEACHER_PLANS = frozenset({'center', 'institute', 'enterprise'})
+
+
+def plan_on_sale(plan_type: str) -> bool:
+    return plan_type not in MULTI_TEACHER_PLANS or institutes_enabled()
 
 # ---------------------------------------------------------------------------
 # Plan configuration table (Single Source of Truth)
@@ -55,16 +77,17 @@ PLAN_CONFIG = {
         'max_students': 50,
         'max_tutors': 1,
         'ai_credits_monthly': 150,
-        'whatsapp_monthly_quota': 0,
+        'whatsapp_monthly_quota': 100,
         'trial_days': 30,
         'trial_badge': '30-day free trial included',
-        'tagline': 'For solo tutors managing up to 50 students via email.',
+        'tagline': 'Track fees and send 100 WhatsApp alerts a month.',
         'is_popular': False,
         'is_seat_based': False,
         'target_audience': 'individual',
         'features': [
             'Up to 50 Students',
             '3 Classes / Batches',
+            '100 WhatsApp Alerts / mo',
             'AI Monthly Reports (Email)',
             'Parent Portal (read-only)',
             'Basic Fee Tracking',
@@ -85,16 +108,17 @@ PLAN_CONFIG = {
         'max_students': 50,
         'max_tutors': 1,
         'ai_credits_monthly': 150,
-        'whatsapp_monthly_quota': 0,
+        'whatsapp_monthly_quota': 100,
         'trial_days': 30,
         'trial_badge': '30-day free trial included',
-        'tagline': 'For solo tutors managing up to 50 students via email.',
+        'tagline': 'Track fees and send 100 WhatsApp alerts a month.',
         'is_popular': False,
         'is_seat_based': False,
         'target_audience': 'individual',
         'features': [
             'Up to 50 Students',
             '3 Classes / Batches',
+            '100 WhatsApp Alerts / mo',
             'AI Monthly Reports (Email)',
             'Parent Portal (read-only)',
             'Basic Fee Tracking',
@@ -287,33 +311,37 @@ ADDON_CONFIG = [
 
 def get_public_individual_plans() -> list[dict]:
     """Return ordered list of plans for individual tutors."""
-    return [
-        PLAN_CONFIG['starter'],
-        PLAN_CONFIG['pro_lite'],
-        PLAN_CONFIG['pro_whatsapp'],
-        PLAN_CONFIG['center'],
-    ]
+    plans = [PLAN_CONFIG['starter'], PLAN_CONFIG['pro_lite'], PLAN_CONFIG['pro_whatsapp']]
+    return plans + [PLAN_CONFIG['center']] if institutes_enabled() else plans
 
 
 def get_public_institution_plans() -> list[dict]:
     """Return ordered list of plans for institutions."""
-    return [
-        PLAN_CONFIG['institute'],
-        PLAN_CONFIG['enterprise'],
-    ]
+    return [PLAN_CONFIG['institute'], PLAN_CONFIG['enterprise']] if institutes_enabled() else []
 
 
 def get_pricing_tiers_for_refund() -> list[dict]:
     """Return representative plans to display on refund policy."""
-    return [
-        PLAN_CONFIG['pro_lite'],
-        PLAN_CONFIG['pro_whatsapp'],
-        PLAN_CONFIG['center'],
-        PLAN_CONFIG['institute'],
-    ]
+    plans = [PLAN_CONFIG['pro_lite'], PLAN_CONFIG['pro_whatsapp']]
+    return plans + [PLAN_CONFIG['center'], PLAN_CONFIG['institute']] if institutes_enabled() else plans
 
 # Fallback when plan_type is NULL (old accounts created before this feature)
 _DEFAULT_PLAN = 'starter'
+
+
+def institute_paid_plan(user) -> str | None:
+    """The paid plan of this teacher's institute, or None.
+
+    An institute on the free plan says nothing about the teacher: typing a
+    centre name at sign-up used to create one, and it must not cut the limits
+    of a plan the teacher pays for."""
+    if not getattr(user, 'primary_institute_id', None):
+        return None
+    from app.extensions import db
+    from app.models.institute import Institute
+    inst = db.session.get(Institute, user.primary_institute_id)
+    plan = inst.subscription_plan if inst else None
+    return plan if plan in PLAN_CONFIG and plan != _DEFAULT_PLAN else None
 
 
 def get_plan_config(user=None, enforce_trial: bool = True):
@@ -326,13 +354,10 @@ def get_plan_config(user=None, enforce_trial: bool = True):
     if not u or u.is_anonymous:
         return PLAN_CONFIG[_DEFAULT_PLAN]
 
-    # If user belongs to an institute, use institute plan limits
-    if getattr(u, 'primary_institute_id', None):
-        from app.extensions import db
-        from app.models.institute import Institute
-        inst = db.session.get(Institute, u.primary_institute_id)
-        if inst and inst.subscription_plan:
-            return PLAN_CONFIG.get(inst.subscription_plan, PLAN_CONFIG[_DEFAULT_PLAN])
+    # A paid institute covers its teachers; otherwise their own plan counts.
+    inst_plan = institute_paid_plan(u)
+    if inst_plan:
+        return PLAN_CONFIG[inst_plan]
 
     plan = getattr(u, 'plan_type', None) or _DEFAULT_PLAN
     # SEC-H3: a paid plan picked at sign-up is a 30-day trial. Once the trial

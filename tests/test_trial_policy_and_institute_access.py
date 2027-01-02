@@ -1,5 +1,6 @@
 """Automated tests for trial re-eligibility policy and institute creation access control."""
 
+import pytest
 import datetime
 from werkzeug.security import generate_password_hash
 from app.models.user import User
@@ -83,10 +84,11 @@ def test_app_pricing_hides_trial_and_shows_subscribe_for_existing_users(client, 
 
     # Must show direct subscription / upgrade buttons
     assert "Subscribe to Pro WhatsApp" in html
-    assert "Subscribe to Coaching Center" in html
+    assert "Subscribe to Coaching Center" not in html  # institutes are hidden
     assert "Current Plan" in html
 
 
+@pytest.mark.usefixtures("institutes_on")
 def test_teacher_sidebar_removes_create_institute(client, db):
     """Verify that the teacher sidebar does NOT display 'Create Institute', but keeps 'Join Institute'."""
     user = User.query.filter_by(username="sidebar_teacher@test.com").first()
@@ -119,6 +121,7 @@ def test_teacher_sidebar_removes_create_institute(client, db):
     assert "Join Institute" in html
 
 
+@pytest.mark.usefixtures("institutes_on")
 def test_institute_create_route_guarded_against_individual_teachers(client, db):
     """Verify individual teachers are redirected to /app/pricing?plan=center when visiting /institute/create."""
     teacher = User.query.filter_by(username="solo_teacher@test.com").first()
@@ -145,6 +148,7 @@ def test_institute_create_route_guarded_against_individual_teachers(client, db):
     assert "/app/pricing?plan=center" in resp.headers["Location"]
 
 
+@pytest.mark.usefixtures("institutes_on")
 def test_institute_create_accessible_by_coaching_center_plan(client, db):
     """Verify that a user with 'center' plan can access /institute/create."""
     center_user = User.query.filter_by(username="center_owner@test.com").first()

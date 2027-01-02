@@ -27,16 +27,18 @@
                 </span>
             </div>
 
+{% if INSTITUTES_ON %}
             <!-- Customer Type Tab Switcher -->
             <div class="flex items-center gap-2 bg-white p-1 rounded-full border border-slate-200 shadow-sm w-fit">
                 <button id="tab-individual" class="px-5 py-2 min-h-11 rounded-full font-bold text-sm bg-slate-900 text-white shadow-sm transition-all cursor-pointer">Individual Tutors</button>
                 <button id="tab-institution" class="px-5 min-h-11 rounded-full font-bold text-sm text-slate-600 hover:text-slate-900 transition-all cursor-pointer">Institutions</button>
             </div>
+{% endif %}
         </div>
     </div>
 
     <!-- 1. Individual Tutors Grid -->
-    <div id="grid-individual" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16 max-w-7xl mx-auto">
+    <div id="grid-individual" class="grid grid-cols-1 md:grid-cols-2 {{ "lg:grid-cols-4" if INSTITUTES_ON else "lg:grid-cols-3" }} gap-6 mb-16 max-w-7xl mx-auto">
 
         <!-- Starter (Free) -->
         <div class="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col hover:border-slate-300  transition-all">
@@ -87,7 +89,7 @@
         <div class="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col hover:border-slate-300  transition-all">
             <div class="mb-4">
                 <h3 class="text-lg font-bold mb-1" style="color: #1F2937;">Pro Lite</h3>
-                <p class="text-xs" style="color: #6B7280;">For solo tutors managing up to 50 students via email</p>
+                <p class="text-xs" style="color: #6B7280;">For solo tutors with up to 50 students</p>
             </div>
             <div class="mb-6">
                 <span class="text-4xl font-extrabold price-display" style="color: #1F2937;" data-monthly="{{ PLANS.pro_lite.price_inr }}" data-annual="{{ PLANS.pro_lite.annual_price_inr }}">{{ PLANS.pro_lite.price_display }}</span>
@@ -108,6 +110,10 @@
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
                     <span class="text-sm" style="color: #374151;">3 Classes / Batches</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
+                    <span class="text-sm" style="color: #374151;">100 WhatsApp Alerts / mo</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-green-600 text-lg">check_circle</span>
@@ -233,6 +239,7 @@
             {% endif %}
         </div>
 
+{% if INSTITUTES_ON %}
         <!-- Coaching Center -->
         <div class="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col hover:border-slate-300  transition-all">
             <div class="mb-4">
@@ -306,8 +313,10 @@
             </p>
             {% endif %}
         </div>
+{% endif %}
     </div>
 
+{% if INSTITUTES_ON %}
     <!-- 2. TutorTrack Institutions Grid -->
     <div id="grid-institution" class="hidden grid-cols-1 md:grid-cols-2 gap-6 mb-16 max-w-4xl mx-auto">
 
@@ -415,6 +424,7 @@
             </a>
         </div>
     </div>
+{% endif %}
 
 </div>
 
@@ -479,8 +489,10 @@
         'pro_lite': { monthly: 59900, annual: 599900, name: 'Pro Lite' },
         'pro': { monthly: 59900, annual: 599900, name: 'Pro Lite' },
         'pro_whatsapp': { monthly: 99900, annual: 999900, name: 'Pro WhatsApp' },
+{% if INSTITUTES_ON %}
         'center': { monthly: 499900, annual: 4999900, name: 'Coaching Center' },
         'institute': { monthly: 200000, annual: 1999900, name: 'Institutions' }
+{% endif %}
     };
 
     function subscribe(planType) {
@@ -666,7 +678,7 @@
     }
 
     // Auto-trigger if plan param present
-    {% if requested_plan and requested_plan in ['pro', 'pro_lite', 'pro_whatsapp', 'center'] %}
+    {% if requested_plan and requested_plan in (['pro', 'pro_lite', 'pro_whatsapp'] + (['center'] if INSTITUTES_ON else [])) %}
     document.addEventListener('DOMContentLoaded', function() {
         setTimeout(function() { subscribe('{{ requested_plan }}'); }, 500);
     });

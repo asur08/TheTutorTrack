@@ -1,6 +1,7 @@
 """Tests for paths that had none (audit point 20): institute join request
 approve/reject, deleting a class, 'delete my account', the student data
 purge, and subscription create/verify."""
+import pytest
 import datetime
 from unittest.mock import patch
 
@@ -40,6 +41,7 @@ def _institute_with_request(db):
     return admin.id, inst.id, teacher.id, req.id
 
 
+@pytest.mark.usefixtures("institutes_on")
 def test_join_request_approve(client, db):
     admin_id, inst_id, teacher_id, req_id = _institute_with_request(db)
     _login(client, admin_id)
@@ -54,6 +56,7 @@ def test_join_request_approve(client, db):
     assert InstituteTeacher.query.filter_by(institute_id=inst_id, user_id=teacher_id).count() == 1
 
 
+@pytest.mark.usefixtures("institutes_on")
 def test_join_request_reject(client, db):
     admin_id, inst_id, teacher_id, req_id = _institute_with_request(db)
     _login(client, admin_id)

@@ -6,7 +6,7 @@ and add-on credit consumption.
 import datetime
 import logging
 from app.helpers import safe_commit
-from app.plan_limits import get_plan_config
+from app.plan_limits import get_plan_config, institute_paid_plan
 
 logger = logging.getLogger(__name__)
 
@@ -16,8 +16,8 @@ TRIAL_WHATSAPP_CAP = 100  # messages per 30 days during an unpaid free trial
 
 def _in_unpaid_trial(user) -> bool:
     """A teacher on a free trial who has not paid yet (a payment sets
-    is_trial to False). Institute members are paid for by the institute."""
-    if getattr(user, "role", None) != "teacher" or getattr(user, "primary_institute_id", None):
+    is_trial to False). Members of a paid institute are covered by it."""
+    if getattr(user, "role", None) != "teacher" or institute_paid_plan(user):
         return False
     return bool(getattr(user, "is_trial", False)) and bool(getattr(user, "is_trial_active", False))
 

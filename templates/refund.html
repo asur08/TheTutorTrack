@@ -47,14 +47,14 @@
       </p>
       <ul class="list-disc pl-6 space-y-2 text-sm">
         <li><strong>Starter Tier (Free Forever):</strong> Individual tutors with up to {{ PLANS.starter.max_students }} students can use The Tutor Track completely free without time limits or credit card requirements.</li>
-        <li><strong>30-Day Free Trial on Paid Plans:</strong> When upgrading to any paid plan (such as {{ PLANS.pro_lite.display_name }}, {{ PLANS.pro_whatsapp.display_name }}, {{ PLANS.center.display_name }}, or {{ PLANS.institute.display_name }}), you receive a 30-day free trial with full access to all features.</li>
+        <li><strong>30-Day Free Trial on Paid Plans:</strong> When upgrading to any paid plan (such as {{ REFUND_PLANS | map(attribute='display_name') | join(' or ') }}), you receive a 30-day free trial with full access to all features.</li>
       </ul>
     </section>
 
     <section class="space-y-4">
       <h2 class="text-2xl font-bold text-slate-900">2. Platform Subscription Pricing</h2>
       <p>
-        Platform access for educators and institutions is billed on a transparent flat-rate basis (monthly or annual billing) as detailed on our <a href="/pricing" class="text-primary font-bold hover:underline">Pricing Page</a>:
+        Platform access for teachers is billed on a transparent flat-rate basis (monthly or annual billing) as detailed on our <a href="/pricing" class="text-primary font-bold hover:underline">Pricing Page</a>:
       </p>
       <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 not-prose my-6">
         {% for plan in REFUND_PLANS %}

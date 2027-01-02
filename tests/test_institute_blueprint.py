@@ -5,6 +5,10 @@ from werkzeug.security import generate_password_hash
 from app.models import InstituteTeacher, InstituteInvitation, User
 from app.services import InstituteService
 
+import pytest
+
+pytestmark = pytest.mark.usefixtures("institutes_on")
+
 
 def _make_user(db, username, primary_institute_id=None, institute_admin_of=None):
     user = User(

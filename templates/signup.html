@@ -108,7 +108,7 @@
 
       {% set role = request.args.get('role', 'teacher') %}
       {% set plan = request.args.get('plan', '') %}
-      {% set signup_type = request.args.get('type', '') %}
+      {% set signup_type = request.args.get('type', '') if INSTITUTES_ON else '' %}
       
       <!-- Heading -->
       <div class="mb-6">
@@ -251,6 +251,7 @@
           {% endif %}
         </div>
 
+{% if INSTITUTES_ON %}
         <!-- Institute Code Group (Teacher Only) -->
         <div id="institute-code-group" class="hidden">
           <label for="join_code" class="label-dim">
@@ -262,6 +263,7 @@
             maxlength="20"/>
         </div>
 
+{% endif %}
         <!-- Bot Protection (Cloudflare Turnstile) -->
         {% if cf_turnstile_site_key %}
         <div class="cf-turnstile my-3 flex justify-center" data-sitekey="{{ cf_turnstile_site_key }}" data-theme="auto"></div>

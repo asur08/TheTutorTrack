@@ -10,9 +10,9 @@
   <meta name="google-site-verification" content="{{ config.get('GOOGLE_SITE_VERIFICATION') }}"/>
   {% endif %}
   <meta name="facebook-domain-verification" content="acptbuqy3rbe7jdj3kidvdnavtr2ij" />
-  <meta name="description" content="{% block meta_description %}Attendance, Quest Maps, fee ledgers, and automated WhatsApp parent updates for independent tutors and coaching institutes in India.{% endblock %}"/>
+  <meta name="description" content="{% block meta_description %}Attendance, Quest Maps, fee ledgers, and automated WhatsApp parent updates for tuition teachers in India.{% endblock %}"/>
   <meta property="og:title" content="{% block og_title %}The Tutor Track | Tuition Management App for Tutors in India{% endblock %}"/>
-  <meta property="og:description" content="{% block og_description %}Attendance, Quest Maps, fee ledgers, and automated WhatsApp parent updates for independent tutors and coaching institutes in India.{% endblock %}"/>
+  <meta property="og:description" content="{% block og_description %}Attendance, Quest Maps, fee ledgers, and automated WhatsApp parent updates for tuition teachers in India.{% endblock %}"/>
   <meta property="og:url" content="{{ canonical_url or ('https://thetutortrack.com' + request.path) }}"/>
   <meta property="og:type" content="website"/>
   <meta property="og:site_name" content="The Tutor Track"/>
@@ -23,7 +23,7 @@
   <meta property="og:image:alt" content="The Tutor Track: attendance, marks, fees and WhatsApp updates for tuition classes"/>
   <meta name="twitter:card" content="summary_large_image"/>
   <meta name="twitter:title" content="{% block twitter_title %}The Tutor Track | Tuition Management App for Tutors in India{% endblock %}"/>
-  <meta name="twitter:description" content="{% block twitter_description %}Attendance, Quest Maps, fee ledgers, and automated WhatsApp parent updates for independent tutors and coaching institutes in India.{% endblock %}"/>
+  <meta name="twitter:description" content="{% block twitter_description %}Attendance, Quest Maps, fee ledgers, and automated WhatsApp parent updates for tuition teachers in India.{% endblock %}"/>
   <meta name="twitter:image" content="https://thetutortrack.com/static/images/og-share.png"/>
   <link rel="icon" href="/static/favicon.ico" sizes="any"/>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/icon-32x32.png') }}"/>
@@ -149,7 +149,7 @@
         <nav class="flex items-center gap-7" aria-label="Main navigation">
           <a href="/#features" class="text-[14px] font-medium text-[#4A5A54] hover:text-[#16221E] transition-colors duration-150 no-underline">Features</a>
           <a href="/pricing" class="text-[14px] font-medium text-[#4A5A54] hover:text-[#16221E] transition-colors duration-150 no-underline">Pricing</a>
-          <a href="/login?tab=institute" class="text-[14px] font-medium text-[#4A5A54] hover:text-[#16221E] transition-colors duration-150 no-underline">Institutes</a>
+          {% if INSTITUTES_ON %}<a href="/login?tab=institute" class="text-[14px] font-medium text-[#4A5A54] hover:text-[#16221E] transition-colors duration-150 no-underline">Institutes</a>{% endif %}
           <a href="/contact" class="text-[14px] font-medium text-[#4A5A54] hover:text-[#16221E] transition-colors duration-150 no-underline">Contact</a>
         </nav>
         <div class="flex items-center gap-5 border-l border-[rgba(22,34,30,0.09)] pl-6">
@@ -173,7 +173,7 @@
     <div class="px-6 pt-20 pb-8 flex flex-col">
       <a href="/#features" class="text-[15px] font-medium text-[#16221E] hover:text-[#015D47] py-3.5 border-b border-[rgba(22,34,30,0.09)] no-underline">Features</a>
       <a href="/pricing" class="text-[15px] font-medium text-[#16221E] hover:text-[#015D47] py-3.5 border-b border-[rgba(22,34,30,0.09)] no-underline">Pricing</a>
-      <a href="/login?tab=institute" class="text-[15px] font-medium text-[#16221E] hover:text-[#015D47] py-3.5 border-b border-[rgba(22,34,30,0.09)] no-underline">Institutes</a>
+      {% if INSTITUTES_ON %}<a href="/login?tab=institute" class="text-[15px] font-medium text-[#16221E] hover:text-[#015D47] py-3.5 border-b border-[rgba(22,34,30,0.09)] no-underline">Institutes</a>{% endif %}
       <a href="/contact" class="text-[15px] font-medium text-[#16221E] hover:text-[#015D47] py-3.5 border-b border-[rgba(22,34,30,0.09)] no-underline">Contact</a>
       <div class="flex flex-col gap-3 pt-6">
         <a href="/login" class="text-center text-[15px] font-medium text-[#16221E] py-3 rounded-lg border border-[rgba(22,34,30,0.14)] bg-white no-underline">Sign in</a>
@@ -199,7 +199,7 @@
             <span class="text-[18px] font-semibold text-[#16221E] tracking-[-0.01em]">The Tutor Track</span>
           </div>
           <p class="text-[14px] text-[#4A5A54] leading-[1.55]">
-            Tutoring operations, Quest Maps, and parent communication for Indian batches and institutes.
+            Tutoring operations, Quest Maps, and parent communication for Indian tuition teachers.
           </p>
         </div>
 
@@ -210,7 +210,7 @@
             <li><a href="/signup?role=teacher" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline flex items-center gap-2.5"><i data-lucide="graduation-cap" class="w-4 h-4 text-[#6B7A74]" stroke-width="1.5"></i> Teacher portal</a></li>
             <li><a href="/signup?role=student" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline flex items-center gap-2.5"><i data-lucide="book-open" class="w-4 h-4 text-[#6B7A74]" stroke-width="1.5"></i> Student portal</a></li>
             <li><a href="/signup?role=parent" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline flex items-center gap-2.5"><i data-lucide="users" class="w-4 h-4 text-[#6B7A74]" stroke-width="1.5"></i> Parent portal</a></li>
-            <li><a href="/signup?role=teacher&type=institute" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline flex items-center gap-2.5"><i data-lucide="building-2" class="w-4 h-4 text-[#6B7A74]" stroke-width="1.5"></i> Institute portal</a></li>
+            {% if INSTITUTES_ON %}<li><a href="/signup?role=teacher&type=institute" class="text-[14px] font-medium text-[#16221E] hover:text-[#015D47] transition-colors duration-150 no-underline flex items-center gap-2.5"><i data-lucide="building-2" class="w-4 h-4 text-[#6B7A74]" stroke-width="1.5"></i> Institute portal</a></li>{% endif %}
           </ul>
         </div>
 

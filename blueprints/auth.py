@@ -108,7 +108,8 @@ def _join_page(user, join_code):
     A code can come from a link somebody else made, so signing in never sends
     a request by itself."""
     join_code = (join_code or '').strip().upper()
-    if not join_code or user.role not in ('teacher', 'admin') or user.primary_institute_id:
+    from app.plan_limits import institutes_enabled
+    if not institutes_enabled() or not join_code or user.role not in ('teacher', 'admin') or user.primary_institute_id:
         return None
     return url_for('institute.join_by_code', code=join_code)
 
@@ -161,7 +162,8 @@ def _login_destination(user, next_url=None, login_type=None):
     if user.role == 'parent':
         return url_for('parent.parent_dashboard')
 
-    if login_type == 'institute' or user.institute_admin_of is not None:
+    from app.plan_limits import institutes_enabled
+    if institutes_enabled() and (login_type == 'institute' or user.institute_admin_of is not None):
         if user.role not in ('teacher', 'admin'):
             flash('Only teachers or administrators can manage an institute.', 'error')
             return url_for('auth.login', tab='institute')
@@ -783,6 +785,9 @@ def verify(user_id):
 def api_institute_lookup():
     """Lookup an active institute by join_code for institutional login branding."""
     from app.models import Institute
+    from app.plan_limits import institutes_enabled
+    if not institutes_enabled():
+        return jsonify({'success': False, 'error': 'Institute not found or inactive'}), 404
     code = request.args.get('code', '').strip().upper()
     if not code:
         return jsonify({'success': False, 'error': 'Code is required'}), 400
@@ -1563,7 +1568,8 @@ def onboarding():
         # If user specified an institute name or registered as institute type, create Institute
         is_institute_account = str(payload.get('is_institute', '')).lower() == 'true' or request.args.get('type') == 'institute'
         # Someone already in an institute stays there; the name is just a label.
-        if (is_institute_account or institute_name) and not (
+        from app.plan_limits import institutes_enabled
+        if institutes_enabled() and (is_institute_account or institute_name) and not (
             current_user.institute_admin_of or current_user.primary_institute_id
         ):
             try:

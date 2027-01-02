@@ -110,9 +110,9 @@
     ('messages', 'Messages', 'mail', url_for('teacher.teacher_inbox'), 0, false),
   ] %}
   {% set _more = [('posts', 'Student posts', 'forum', url_for('teacher.moderate_student_corner'), pending_posts_count | default(0), false)] %}
-  {% if current_user.institute_admin_of %}
+  {% if INSTITUTES_ON and current_user.institute_admin_of %}
     {% set _more = _more + [('institute', 'Institute', 'corporate_fare', url_for('institute.dashboard'), 0, false)] %}
-  {% elif not current_user.primary_institute_id %}
+  {% elif INSTITUTES_ON and not current_user.primary_institute_id %}
     {% set _more = _more + [('institute', 'Join Institute', 'corporate_fare', url_for('institute.join_by_code'), 0, false)] %}
   {% endif %}
   {% set _more = _more + [

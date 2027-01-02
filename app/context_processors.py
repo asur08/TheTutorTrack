@@ -278,9 +278,11 @@ def inject_pricing() -> dict:
         get_public_individual_plans,
         get_public_institution_plans,
         get_pricing_tiers_for_refund,
+        institutes_enabled,
     )
     return {
         "PLANS": PLAN_CONFIG,
+        "INSTITUTES_ON": institutes_enabled(),
         "ADDONS": ADDON_CONFIG,
         "ai_credit_pack": ai_credit_pack,
         "INDIVIDUAL_PLANS": get_public_individual_plans(),

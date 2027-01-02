@@ -68,3 +68,11 @@ from app.models.user import User  # noqa: E402
 def set_default_profile_onboarding(target, args, kwargs):
     kwargs.setdefault('has_completed_profile_onboarding', True)
 
+
+
+@pytest.fixture()
+def institutes_on(app):
+    """Institutes are hidden for now; tests of those pages switch them on."""
+    app.config['INSTITUTES_ENABLED'] = True
+    yield
+    app.config.pop('INSTITUTES_ENABLED', None)

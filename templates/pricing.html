@@ -2,7 +2,7 @@
 
 {% block title %}Pricing — The Tutor Track{% endblock %}
 
-{% block meta_description %}Transparent, predictable pricing for tutors and coaching institutes in India. Start free with 0% commission on fee collection and automated WhatsApp updates.{% endblock %}
+{% block meta_description %}Transparent, predictable pricing for tuition teachers in India. Start free with 0% commission on fee collection and automated WhatsApp updates.{% endblock %}
 
 {% block extra_head %}
 <script type="application/ld+json" nonce="{{ csp_nonce() }}">
@@ -90,7 +90,7 @@
           "name": "How do I get support?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Email support@thetutortrack.com. Center plans get priority 24hr responses. Enterprise gets a dedicated account manager."
+            "text": "Email support@thetutortrack.com. Pro WhatsApp gets replies within 24 hours."
           }
         }
       ]
@@ -171,11 +171,13 @@
             </button>
           </div>
 
+{% if INSTITUTES_ON %}
           <!-- Customer Type Tab Switcher -->
           <div class="flex items-center gap-2 bg-white p-1.5 rounded-full border border-slate-200 shadow-sm w-fit">
             <button id="tab-individual" class="px-6 py-2.5 rounded-full font-bold text-sm bg-slate-900 text-white shadow-sm transition-all">Individual Tutors</button>
             <button id="tab-institution" class="px-6 py-2.5 rounded-full font-bold text-sm text-slate-500 hover:text-slate-900 transition-all">Institutions</button>
           </div>
+{% endif %}
         </div>
       </div>
     </div>
@@ -186,7 +188,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-12">
 
       <!-- 1. Individual Tutors Grid -->
-      <div id="grid-individual" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+      <div id="grid-individual" class="grid grid-cols-1 md:grid-cols-2 {{ "lg:grid-cols-4" if INSTITUTES_ON else "lg:grid-cols-3" }} gap-6 items-stretch">
         
         <!-- Starter (Free) -->
         <div class="bg-white rounded-3xl border border-slate-200 p-8 flex flex-col h-full hover:border-slate-300 hover:shadow-lg hover:shadow-slate-200/40 transition-all">
@@ -253,6 +255,7 @@
             </li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Up to 50 Students</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">3 Classes / Batches</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">100 WhatsApp Alerts / mo</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">AI Monthly Reports (Email)</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Parent Portal</span></li>
             <li class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary flex-shrink-0"></i><span class="text-sm font-medium text-slate-700">Basic Fee Tracking</span></li>
@@ -348,6 +351,7 @@
           </div>
         </div>
 
+{% if INSTITUTES_ON %}
         <!-- Coaching Center -->
         <div class="bg-white rounded-3xl border border-slate-200 p-8 flex flex-col h-full hover:border-slate-300 hover:shadow-lg hover:shadow-slate-200/40 transition-all">
           <div class="flex items-center gap-3 mb-6">
@@ -401,8 +405,10 @@
           </a>
           {% endif %}
         </div>
+{% endif %}
       </div>
 
+{% if INSTITUTES_ON %}
       <!-- 2. TutorTrack Institutions Grid (Hidden by default) -->
       <div id="grid-institution" class="hidden grid-cols-1 md:grid-cols-2 gap-8 items-stretch max-w-4xl mx-auto">
         
@@ -495,6 +501,7 @@
         </div>
 
       </div>
+{% endif %}
     </div>
   </section>
 
@@ -580,7 +587,7 @@
           ('Do parents or students pay anything?', 'Never. The Parent Portal and Student Portal are completely free for your clients, on every plan, forever.'),
           ('Can I export my data?', 'Pro and above include CSV export. Your data is always yours — we never lock you in.'),
           ('How does annual billing work?', 'Pay for 10 months, get 12. That is 2 months free. Billed as a single payment at the start of each year.'),
-          ('How do I get support?', 'Email support@thetutortrack.com. Center plans get priority 24hr responses. Enterprise gets a dedicated account manager.')
+          ('How do I get support?', 'Email support@thetutortrack.com. Pro WhatsApp gets replies within 24 hours.')
         ] %}
         {% for q, a in faqs %}
         <div class="p-6 bg-white rounded-2xl border border-slate-100 hover:border-primary/20 transition-all">
