@@ -5,7 +5,9 @@ and add-on credit consumption.
 """
 import datetime
 import logging
+from app.extensions import db
 from app.helpers import safe_commit
+from app.models.user import User
 from app.plan_limits import get_plan_config, institute_paid_plan
 
 logger = logging.getLogger(__name__)
@@ -135,30 +137,39 @@ def record_whatsapp_dispatch(user) -> bool:
         )
         return False
 
-    base_quota = status["base_quota"]
-    current_usage = user.whatsapp_usage_count or 0
-
-    if base_quota is None:
-        user.whatsapp_usage_count = current_usage + 1
-    elif current_usage < base_quota:
-        user.whatsapp_usage_count = current_usage + 1
-    elif (user.whatsapp_extra_credits or 0) > 0:
-        user.whatsapp_extra_credits = (user.whatsapp_extra_credits or 0) - 1
-        user.whatsapp_usage_count = current_usage + 1
-    else:
+    # One UPDATE with the limit in it, so messages sent at the same moment
+    # can't go over the plan.
+    used = db.func.coalesce(User.whatsapp_usage_count, 0)
+    extra = db.func.coalesce(User.whatsapp_extra_credits, 0)
+    row = User.query.filter(User.id == user.id)
+    quota = status["base_quota"]
+    in_plan = row if quota is None else row.filter(used < quota)
+    taken = in_plan.update({"whatsapp_usage_count": used + 1}, synchronize_session=False) or row.filter(extra > 0).update(
+        {"whatsapp_usage_count": used + 1, "whatsapp_extra_credits": extra - 1}, synchronize_session=False)
+    if not safe_commit():
         return False
-
-    safe_commit()
-    return True
+    db.session.refresh(user)
+    return bool(taken)
 
 
 def send_counted(user, send, **message) -> bool:
     """Send one WhatsApp message and charge it to this teacher's plan.
 
     Returns False, without sending, when no messages are left."""
-    if not get_user_whatsapp_status(user)["can_send"]:
+    if not user or not get_user_whatsapp_status(user)["can_send"]:
         return False
-    if not send(**message):
+    extra_before = user.whatsapp_extra_credits or 0
+    if not record_whatsapp_dispatch(user):  # reserved before it is sent
         return False
-    record_whatsapp_dispatch(user)
-    return True
+    paid_with_extra = (user.whatsapp_extra_credits or 0) < extra_before
+    sent = False
+    try:
+        sent = bool(send(**message))
+    finally:
+        if not sent:
+            User.query.filter(User.id == user.id).update({
+                "whatsapp_usage_count": User.whatsapp_usage_count - 1,
+                "whatsapp_extra_credits": db.func.coalesce(User.whatsapp_extra_credits, 0) + int(paid_with_extra),
+            }, synchronize_session=False)
+            safe_commit()
+    return sent

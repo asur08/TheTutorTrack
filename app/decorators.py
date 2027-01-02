@@ -81,7 +81,7 @@ def institute_admin_required(f):
             return redirect(url_for("auth.login"))
 
         is_admin = False
-        if current_user.institute_admin_of:
+        if current_user.institute_admin_of and current_user.institute_admin_of == current_user.primary_institute_id:
             is_admin = True
         else:
             from app.models import InstituteTeacher

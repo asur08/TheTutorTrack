@@ -125,6 +125,7 @@ jobs:
         id: ssh_config
         env:
           DEPLOY_HOST: ${{ secrets.LIGHTSAIL_HOST || secrets.HETZNER_HOST }}
+          KNOWN_HOSTS: ${{ vars.LIGHTSAIL_KNOWN_HOSTS }}
           DEPLOY_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY || secrets.HETZNER_SSH_KEY }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER || (secrets.LIGHTSAIL_HOST && 'ubuntu') || 'root' }}
         run: |
@@ -138,7 +139,14 @@ jobs:
             mkdir -p ~/.ssh
             printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_rsa
             chmod 600 ~/.ssh/id_rsa
-            ssh-keyscan -p 22 "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+            # The server's own key, saved as the LIGHTSAIL_KNOWN_HOSTS variable.
+            # Without it, the key the server shows right now is taken on trust.
+            if [ -n "$KNOWN_HOSTS" ]; then
+              printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+            else
+              echo "::warning::LIGHTSAIL_KNOWN_HOSTS is not set, so the server key is not checked."
+              ssh-keyscan -p 22 "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+            fi
           fi
 
       - name: Wait for service / container health
@@ -150,7 +158,7 @@ jobs:
           echo "Waiting up to 60s for application service to be healthy..."
           for i in $(seq 1 12); do
             # Check systemd first (Lightsail), then Docker (Hetzner)
-            HEALTH=$(ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_HOST" "
+            HEALTH=$(ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" "
               if command -v systemctl >/dev/null 2>&1 && systemctl is-active tutortrack >/dev/null 2>&1; then
                 echo 'systemd_active'
               elif command -v docker >/dev/null 2>&1; then
@@ -179,7 +187,7 @@ jobs:
           # details are removed before anything is saved or printed.
           case "$LOOK_BACK" in *[!0-9a-z\ ]*) echo "look_back may only hold letters and numbers"; exit 1;; esac
           echo "Fetching logs for look-back window: $LOOK_BACK"
-          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_HOST" "
+          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" "
             if command -v journalctl >/dev/null 2>&1 && systemctl list-units --full -all | grep -q tutortrack.service; then
               sudo journalctl -u tutortrack --since '${LOOK_BACK}' --no-pager 2>&1 || journalctl -u tutortrack --since '${LOOK_BACK}' --no-pager 2>&1
             elif command -v docker >/dev/null 2>&1 && docker ps -a | grep -q tutortrack_app; then

@@ -79,10 +79,10 @@ const SEED_TOPICS_COVERED = [
 ];
 
 const SEED_STUDENTS: Student[] = [
-  { id: 'STU-001', name: 'Aarav Sharma', rollNumber: 'Roll 01', parentPhone: '9123456789', avgScore: 87.5, accessToken: '674e2b02-5c21-4d1a-bebc-4d8cc38d8d71' },
-  { id: 'STU-002', name: 'Diya Patel',   rollNumber: 'Roll 02', parentPhone: '9876543210', avgScore: 72.0, accessToken: 'bc7b2b01-e221-419b-ab0a-115f8df0ea3d' },
-  { id: 'STU-003', name: 'Rohan Mehta',  rollNumber: 'Roll 03', parentPhone: '9345678901', avgScore: 91.3, accessToken: 'ad7f3b89-a225-4c00-bf5d-2c3f8ee7cbcf' },
-  { id: 'STU-004', name: 'Priya Nair',   rollNumber: 'Roll 04', parentPhone: '9456789012', avgScore: 55.8, accessToken: 'ea1a6a57-cd24-4f05-b072-be9f7fa0ec74' },
+  { id: 'STU-001', name: 'Aarav Sharma', rollNumber: 'Roll 01', parentPhone: '9123456789', avgScore: 87.5, accessToken: 'sample-1' },
+  { id: 'STU-002', name: 'Diya Patel',   rollNumber: 'Roll 02', parentPhone: '9876543210', avgScore: 72.0, accessToken: 'sample-2' },
+  { id: 'STU-003', name: 'Rohan Mehta',  rollNumber: 'Roll 03', parentPhone: '9345678901', avgScore: 91.3, accessToken: 'sample-3' },
+  { id: 'STU-004', name: 'Priya Nair',   rollNumber: 'Roll 04', parentPhone: '9456789012', avgScore: 55.8, accessToken: 'sample-4' },
 ];
 
 const SEED_HOMEWORK: HomeworkItem[] = [

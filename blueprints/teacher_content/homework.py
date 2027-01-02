@@ -15,7 +15,7 @@ import os
 
 from flask import (
     abort, current_app, flash, jsonify, redirect,
-    render_template, request, session, url_for,
+    render_template, request, url_for,
 )
 from flask_login import current_user, login_required
 
@@ -23,6 +23,7 @@ from app import (
     Batch, CourseClass, Enrollment, Homework, HomeworkStatus,
     StudentProfile, StudentRoster, db, send_smart_email, supabase_client,
 )
+from app.extensions import limiter
 from app.helpers import _generate_family_code, safe_commit
 from app.services import DataScopingService
 from app.utils import ist_today
@@ -176,7 +177,19 @@ def homework_and_assignments():
     return render_template('homework.html', courses=courses, all_homeworks=all_homeworks)
 
 
+def _outside_link(url) -> bool:
+    """True for a normal web address on another site. Files uploaded here are
+    opened by name, so a typed link to one would open somebody else's file."""
+    from urllib.parse import urlsplit
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    return parts.scheme in ('http', 'https') and bool(parts.netloc) and '/uploads/' not in parts.path
+
+
 @bp.route('/batch/<int:batch_id>/create_homework', methods=['POST'])
+@limiter.limit("60 per hour")
 @login_required
 def create_homework(batch_id):
     batch = Batch.query.get_or_404(batch_id)
@@ -199,6 +212,9 @@ def create_homework(batch_id):
         return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
 
     resource_url = request.form.get('resource_url', '').strip() or None
+    if resource_url and not _outside_link(resource_url):
+        flash('Please use a full web link that starts with https://', 'danger')
+        return redirect(url_for('teacher.view_course', course_id=batch.course_class_id))
     hw = Homework(
         batch_id=batch_id,
         title=title,
@@ -235,6 +251,7 @@ def create_homework(batch_id):
 
 
 @bp.route('/api/homework/create', methods=['POST'])
+@limiter.limit("60 per hour")
 @login_required
 def api_create_homework():
     if current_user.role != 'teacher':
@@ -309,31 +326,18 @@ def api_create_homework():
 
 
 @bp.route('/homework/<int:status_id>/toggle', methods=['POST'])
+@login_required
 def toggle_homework(status_id):
-    # H2 FIX: manual CSRF validation for PIN-session students who bypass
-    # @login_required (which normally triggers Flask-WTF enforcement).
-    if not current_user.is_authenticated:
-        from flask_wtf.csrf import validate_csrf
-        try:
-            validate_csrf(
-                request.form.get('csrf_token') or request.headers.get('X-CSRFToken')
-            )
-        except Exception:
-            return {'error': 'CSRF validation failed'}, 403
-
-    student_profile_id = session.get('student_profile_id')
-    if not student_profile_id and current_user.is_authenticated:
-        sp = StudentProfile.query.filter(db.or_(
-            StudentProfile.student_user_id == current_user.id,
-            StudentProfile.parent_id == current_user.id,
-        )).first()
-        if sp:
-            student_profile_id = sp.id
-    if not student_profile_id:
-        return {'error': 'Unauthorized'}, 401
+    from services.family_access import child_of, own_profiles
 
     hs = HomeworkStatus.query.get_or_404(status_id)
-    if hs.student_id != student_profile_id:
+    # Ask the database, not the session: a student who left the class, or
+    # whose login was reset, must lose this at once.
+    if current_user.role == 'student':
+        allowed = any(p.id == hs.student_id for p in own_profiles(current_user))
+    else:
+        allowed = child_of(current_user, hs.student_id) is not None
+    if not allowed:
         return {'error': 'Forbidden'}, 403
 
     hs.is_completed = not hs.is_completed

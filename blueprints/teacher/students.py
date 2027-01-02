@@ -454,15 +454,13 @@ def export_students_csv():
     try:
         from app.models.user import AuditLog
         from flask import current_app
-        ip_addr = request.headers.get("CF-Connecting-IP") or request.headers.get("X-Forwarded-For", request.remote_addr)
-        if ip_addr and "," in ip_addr:
-            ip_addr = ip_addr.split(",")[0].strip()
+        from app.security import client_ip
         total_students = len(rows)
         log_entry = AuditLog(
             user_id=current_user.id,
             action="EXPORT_STUDENTS_CSV",
-            ip_address=ip_addr,
-            user_agent=request.user_agent.string if request.user_agent else None,
+            ip_address=client_ip(),
+            user_agent=(request.user_agent.string or "")[:500],
             status="success",
             details=f"Exported roster of {total_students} student(s) across {len(courses)} course(s).",
         )

@@ -8,6 +8,7 @@ which has bitten us before with concurrent migration runs.
 
 Works for both Render and Hetzner deployments.
 """
+import json
 import os
 import re
 
@@ -66,6 +67,9 @@ class PrivateLogger(Logger):
         atoms["U"] = _SECRET_PATH.sub(r"\1***", atoms.get("U") or "")
         atoms["q"] = "***" if atoms.get("q") else ""
         atoms["f"] = _SECRET_PATH.sub(r"\1***", (atoms.get("f") or "-").split("?")[0])
+        for key in ("U", "f", "a", "m", "h"):
+            # Gunicorn escapes the quotes itself when it writes the line.
+            atoms[key] = json.dumps(str(atoms.get(key) or ""))[1:-1].replace('\\"', '"')
         atoms["r"] = f'{atoms.get("m")} {atoms["U"]}'
         return atoms
 

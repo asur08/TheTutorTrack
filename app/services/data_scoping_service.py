@@ -258,6 +258,8 @@ class DataScopingService:
     def can_manage(user, resource_model, resource_id) -> bool:
         """May change or delete this: the class's own teacher, or whoever runs
         the institute. Colleagues only get ``has_resource_access``."""
+        if getattr(user, 'role', None) not in ('teacher', 'admin') and not getattr(user, 'is_superadmin', False):
+            return False  # somebody who is no longer a teacher
         if not DataScopingService.has_resource_access(user, resource_model, resource_id):
             return False
         if getattr(user, 'role', None) == 'admin' or getattr(user, 'is_superadmin', False):

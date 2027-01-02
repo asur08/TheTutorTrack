@@ -24,6 +24,7 @@ from app import (
 from app.helpers import safe_commit
 from app.plan_limits import AI_CREDIT_COSTS
 from app.services.data_scoping_service import DataScopingService
+from app.extensions import limiter
 from services.ai_service import AIUnavailableError, InsufficientCreditsError, call_gemini
 
 from . import bp, logger
@@ -207,6 +208,7 @@ def _build_worksheet_pdf_payload(ai_set, batch, due_date_str: str, total_marks: 
 # ---------------------------------------------------------------------------
 
 @bp.route('/ai/generate_quiz/<int:topic_id>', methods=['POST'])
+@limiter.limit("60 per hour")
 @login_required
 def generate_ai_quiz(topic_id):
     if current_user.role not in ('teacher', 'admin'):
@@ -263,6 +265,7 @@ def generate_ai_quiz(topic_id):
 
 
 @bp.route('/api/ai/questions/generate', methods=['POST'])
+@limiter.limit("60 per hour")
 @login_required
 def generate_ai_questions():
     if current_user.role not in ('teacher', 'admin'):
@@ -410,6 +413,7 @@ def generate_ai_questions():
 
 
 @bp.route('/api/ai/questions/regenerate-single', methods=['POST'])
+@limiter.limit("60 per hour")
 @login_required
 def regenerate_single_question():
     if current_user.role not in ('teacher', 'admin'):

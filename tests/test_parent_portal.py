@@ -166,7 +166,7 @@ def test_parent_magic_link_multiple_siblings(client, db):
 
 
 def test_parent_magic_link_validations(client, db):
-    """Test phone validation edge cases and 404 for un-enrolled numbers."""
+    """Test phone validation edge cases. An unknown number gets the same answer as a known one."""
     # Empty phone
     resp_empty = client.post("/api/auth/parent/request-otp", json={"phone": ""})
     assert resp_empty.status_code == 400
@@ -178,8 +178,8 @@ def test_parent_magic_link_validations(client, db):
 
     # Number not linked to any student
     resp_not_found = client.post("/api/auth/parent/request-otp", json={"phone": "9999999999"})
-    assert resp_not_found.status_code == 404
-    assert "No enrolled student found" in resp_not_found.get_json()["error"]
+    assert resp_not_found.status_code == 200
+    assert "If a student is enrolled" in resp_not_found.get_json()["message"]
 
 
 def test_parent_login_via_family_access_code(client, db):

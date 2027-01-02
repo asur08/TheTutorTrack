@@ -5,7 +5,7 @@ from typing import Optional, Tuple
 
 from app.extensions import db
 from app.free_period import LAUNCH_FREE_UNTIL
-from app.helpers import safe_commit
+from app.helpers import safe_commit, same_phone
 from app.models.referral import TeacherReferral
 from app.models.user import User
 
@@ -38,6 +38,7 @@ class ReferralService:
         try:
             return User.query.filter(
                 User.role == "teacher",
+                User.is_verified.isnot(False),  # a sign-up that was never confirmed takes no place
                 (
                     User.referred_by.in_(FOUNDING_COUPON_ALIASES)
                     | (User.app_metadata_json.like('%"founding_cohort": true%'))
@@ -47,7 +48,7 @@ class ReferralService:
             ).count()
         except Exception as e:
             logger.warning("Error querying founding coupon claimed count: %s", e)
-            return 0
+            return FOUNDING_COUPON_CAP  # can't tell, so give nothing away
 
     @staticmethod
     def apply_founding_coupon(user: User) -> Tuple[bool, str]:
@@ -79,6 +80,13 @@ class ReferralService:
         meta["promo_applied_at"] = datetime.datetime.now(datetime.UTC).isoformat()
         user.app_metadata = meta
 
+        # Count again with this claim written: two teachers may have taken the
+        # last place at the same moment.
+        db.session.flush()
+        if ReferralService.get_founding_coupon_claimed_count() > FOUNDING_COUPON_CAP:
+            db.session.rollback()
+            return False, "The Founding Educator Cohort is now full."
+
         if safe_commit():
             logger.info(
                 "Founding coupon applied for user %s (%d/%d claimed)",
@@ -109,21 +117,14 @@ class ReferralService:
             logger.info("Invalid referral attempt: referrer not found or self-referral.")
             return None
 
-        # Anti-fraud: phone uniqueness guard (normalizing digits to catch formatted variants)
-        ref_digits = "".join(filter(str.isdigit, referrer.phone_number or ""))
-        referee_digits = "".join(filter(str.isdigit, referee.phone_number or ""))
-        if (
-            ref_digits
-            and referee_digits
-            and (
-                ref_digits == referee_digits
-                or (
-                    len(ref_digits) >= 10
-                    and len(referee_digits) >= 10
-                    and ref_digits[-10:] == referee_digits[-10:]
-                )
-            )
-        ):
+        if referee.paid_until or (referee.plan_type not in (None, "starter") and not referee.is_trial):
+            logger.info("Referral refused: %s already pays for a plan.", referee.id)
+            return None
+        if TeacherReferral.query.filter_by(referrer_id=referee.id, referee_id=referrer.id).first():
+            logger.info("Referral refused: %s and %s would refer each other.", referee.id, referrer.id)
+            return None
+
+        if same_phone(referrer.phone_number, referee.phone_number):
             logger.warning(
                 "Referral rejected: matching phone number between referrer %s and referee %s",
                 referrer.id,
@@ -161,12 +162,13 @@ class ReferralService:
 
     @staticmethod
     def get_referral_discount_amount(
-        user: User, plan_type: str, full_amount: float
+        user: User, plan_type: str, full_amount: float, billing_cycle: str = "monthly"
     ) -> Tuple[float, bool]:
         """Calculate discounted billing amount if user is eligible under individual tiers."""
         if (
             user
             and plan_type in INDIVIDUAL_TIERS
+            and billing_cycle == "monthly"  # "50% off for 3 months", not for years
             and getattr(user, "referral_discount_cycles_remaining", 0) > 0
         ):
             discounted = round(full_amount * (1.0 - REFERRAL_DISCOUNT_PERCENT / 100.0), 2)
@@ -197,7 +199,11 @@ class ReferralService:
         now = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
 
         # 1. First Paid Conversion: reward the referring teacher
-        if referral.status == "registered" and referrer:
+        if referral.status == "registered" and referrer and same_phone(referrer.phone_number, referee.phone_number):
+            # The number may have been added after the code was used.
+            logger.warning("Referral reward refused: same phone number for %s and %s", referrer.id, referee.id)
+            referral.status = "expired"
+        elif referral.status == "registered" and referrer:
             if referrer.referral_credits_months < MAX_REFERRER_FREE_MONTHS:
                 referrer.referral_credits_months += 1
 
@@ -247,6 +253,18 @@ class ReferralService:
 
         safe_commit()
         return referral
+
+    @staticmethod
+    def take_back_reward(referee: User, order_id: str) -> None:
+        """The referee's payment was refunded: the free month it earned goes too."""
+        referral = TeacherReferral.query.filter_by(referee_id=referee.id, last_order_id=order_id).first()
+        if not referral or referral.status != "qualified" or not referral.referrer:
+            return
+        referrer = referral.referrer
+        referrer.referral_credits_months = max(0, (referrer.referral_credits_months or 0) - 1)
+        if referrer.paid_until:
+            referrer.paid_until -= datetime.timedelta(days=30)
+        referral.status, referral.reward_granted_at = "registered", None
 
     @staticmethod
     def get_teacher_referral_stats(user: User, base_url: str = "") -> dict:

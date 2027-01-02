@@ -30,7 +30,7 @@ jobs:
     # repository variable ARGOS_ENABLED to "true". Until then the job shows as
     # skipped (no runner, no billed minute) instead of a green tick that
     # checked nothing.
-    if: ${{ vars.ARGOS_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)) }}
+    if: ${{ vars.ARGOS_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.actor.login != 'dependabot[bot]')) }}
     env:
       FLASK_SECRET_KEY: ci-test-key-not-for-prod
       APP_ENV: testing
@@ -44,6 +44,7 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.event.workflow_run.head_branch || github.sha }}
           repository: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
+          persist-credentials: false
           fetch-depth: 0   # Argos needs git history for baseline lookup
 
       - name: Gate on ARGOS_TOKEN presence

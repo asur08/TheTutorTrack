@@ -52,16 +52,37 @@ def _from_unix(ts):
         return None
 
 
-def record_paid_period(user, *, current_end=None, days=None) -> None:
+def _monthly_price(plan_type) -> float:
+    """Price per month; the free plan counts as the cheapest paid one."""
+    from app.plan_limits import PLAN_CONFIG
+    prices = {name: float(cfg.get("price_inr") or 0) for name, cfg in PLAN_CONFIG.items()}
+    return prices.get(plan_type) or min(p for p in prices.values() if p > 0)
+
+
+def _same_value_end(end, old_plan, new_plan):
+    """Time left on the old plan, as the time the same money buys on the new one."""
+    left = end - _now()
+    if left <= datetime.timedelta(0):
+        return end
+    return _now() + left * (_monthly_price(old_plan) / _monthly_price(new_plan))
+
+
+def record_paid_period(user, *, current_end=None, days=None, previous_plan=None) -> None:
     """Money arrived: paid_until moves forward, never back (referral free
-    months may already have pushed it further)."""
+    months may already have pushed it further). On a change of plan, time left
+    from the old plan counts for its value, not day for day."""
     end = _from_unix(current_end) if current_end else None
     if end is None and days:
         end = _now() + datetime.timedelta(days=days)
     if end is None:
         return
-    existing = _naive(user.paid_until)
+    changed = bool(previous_plan) and previous_plan != user.plan_type
+    existing = _effective_end(user) if changed else _naive(user.paid_until)
+    if existing and changed:
+        existing = _same_value_end(existing, previous_plan, user.plan_type)
     user.paid_until = max(existing, end) if existing else end
+    if changed and not user.is_trial:
+        user.trial_ends_at = user.paid_until  # the old plan's end date no longer counts
     _clear_warning(user)
 
 
@@ -70,6 +91,16 @@ def record_lapse(user, *, current_end=None) -> None:
     paid for (or ends now if Razorpay gave no period end)."""
     end = _from_unix(current_end) or _now()
     user.paid_until = end
+
+
+def take_back_period(user, *, days) -> None:
+    """A payment was refunded in full: remove the time it bought."""
+    end = (_effective_end(user) or _now()) - datetime.timedelta(days=days)
+    if end <= _now() + GRACE:
+        user.plan_type, end = FREE_PLAN, _now()
+    user.paid_until = end
+    if not user.is_trial:
+        user.trial_ends_at = end
 
 
 def _effective_end(user):

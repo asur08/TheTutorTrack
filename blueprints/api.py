@@ -108,15 +108,22 @@ def create_student_api():
 
 
 @bp.route('/submit_ticket', methods=['POST'])
+@limiter.limit("10 per hour")
 @login_required
 def submit_ticket():
     from app import db, SupportTicket
-    subject = (request.form.get('subject') or (request.get_json() or {}).get('subject') or '').strip()
-    message = (request.form.get('message') or (request.get_json() or {}).get('message') or '').strip()
+    data = (request.get_json(silent=True) or {}) if request.is_json else request.form
+    subject = str(data.get('subject') or '').strip()
+    message = str(data.get('message') or '').strip()
+    error = None
     if not subject or not message:
+        error = "Please provide both a subject and details."
+    elif len(subject) > 200 or len(message) > 5000:
+        error = "Please keep the subject under 200 and the details under 5000 characters."
+    if error:
         if request.is_json:
-            return jsonify({"error": "Missing fields"}), 400
-        flash("Please provide both a subject and details.", "error")
+            return jsonify({"error": error}), 400
+        flash(error, "error")
         return redirect(url_for('pages.support_center'))
     ticket = SupportTicket(user_id=current_user.id, subject=subject, message=message)
     db.session.add(ticket)
@@ -154,16 +161,17 @@ def contact_submit():
     import re
 
     data = request.get_json() or {}
-    name = data.get('name', '').strip()
-    email = data.get('email', '').strip()
-    role = data.get('role', '').strip()
-    message = data.get('message', '').strip()
+    name, email, role, message = (
+        str(data.get(key) or '').strip() for key in ('name', 'email', 'role', 'message'))
 
     if not name or not email or not message:
         return jsonify({"success": False, "error": "Name, email, and message are required."}), 400
 
     if not re.match(r"[^@]+@[^@]+\.[^@]+", email):
         return jsonify({"success": False, "error": "Invalid email address format."}), 400
+
+    if len(name) > 100 or len(role) > 100 or len(email) > 254:
+        return jsonify({"success": False, "error": "Please shorten your name, role or email."}), 400
 
     if len(message) > 5000:
         return jsonify({"success": False, "error": "Message too long (max 5000 characters)."}), 400
@@ -183,7 +191,9 @@ def contact_submit():
         return jsonify({"success": False, "message": "Message could not be sent. Please try again."}), 503
 
 
-@bp.route('/ai_insight/<int:student_id>', methods=['GET'])
+# POST, so that a link on another site can't spend a teacher's credits.
+@bp.route('/ai_insight/<int:student_id>', methods=['POST'])
+@limiter.limit("30 per hour")
 @login_required
 def ai_insight(student_id):
     from app import Exam, Score, StudentProfile, db
@@ -238,6 +248,7 @@ def ai_insight(student_id):
 # ---------------------------------------------------------------------------
 
 @bp.route('/api/create-order', methods=['POST'])
+@limiter.limit("30 per hour")
 @csrf.exempt
 def api_create_order():
     """

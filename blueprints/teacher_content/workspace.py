@@ -32,7 +32,8 @@ def toggle_syllabus_topic(batch_id):
             return jsonify({"error": "chapter_id is required"}), 400
 
         batch = DashboardBatch.query.filter_by(id=batch_id, teacher_id=current_user.id).first()
-        if not batch:
+        # Topics belong to real batches, which are numbered separately.
+        if not batch or not DataScopingService.can_manage(current_user, Batch, batch_id):
             return jsonify({"error": "Batch not found or unauthorized"}), 404
 
         topic = SyllabusTopic.query.filter_by(id=topic_id, batch_id=batch_id).first()
@@ -73,7 +74,7 @@ def get_batch_workspace(batch_id):
             .filter_by(batch_id=batch_id)
             .order_by(SyllabusTopic.order_index)
             .all()
-        )
+        ) if DataScopingService.has_resource_access(current_user, Batch, batch_id) else []
         syllabus_data = [
             {
                 "id": t.id,

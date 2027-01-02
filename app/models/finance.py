@@ -144,6 +144,8 @@ class FeeLedger(db.Model):
         tutor = course.tutor
         if tutor is None:
             return ("Teacher", None)
+        if not tutor.is_active_account:
+            return (tutor.display_name or "Teacher", None)
         from app.services import DataScopingService
         if not DataScopingService.teaches(tutor, course):
             return (course.institute.name, None)  # the teacher has left the institute

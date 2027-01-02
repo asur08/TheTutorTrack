@@ -341,4 +341,14 @@ class AuditLog(db.Model):
 
     user = db.relationship("User", backref="audit_logs", lazy=True)
 
+    __table_args__ = (
+        # One grant per paid order, even if the browser and Razorpay's own
+        # message arrive at the same moment.
+        db.Index(
+            "uq_audit_payment_fulfilled", "details", unique=True,
+            sqlite_where=db.text("action = 'payment_fulfilled'"),
+            postgresql_where=db.text("action = 'payment_fulfilled'"),
+        ),
+    )
+
 

@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash, abort, current_app
 from flask_login import login_required, current_user
 from app.services.payment_service import payment_service
-from app.extensions import csrf
+from app.extensions import csrf, limiter
 import razorpay
 import os
 import datetime
@@ -171,7 +171,8 @@ def _price_order(data):
         }
         try:
             from app.services.referral_service import referral_service
-            discounted, was_discounted = referral_service.get_referral_discount_amount(user, plan_type, amount / 100.0)
+            discounted, was_discounted = referral_service.get_referral_discount_amount(
+                user, plan_type, amount / 100.0, cycle)
             if was_discounted:
                 notes["is_referral_discount"] = "true"
                 notes["original_amount_paise"] = str(amount)
@@ -241,11 +242,54 @@ def _already_fulfilled(order_id) -> bool:
     ).first() is not None
 
 
-def _record_fulfilled(order_id, user_id=None) -> None:
+def _record_fulfilled(order_id, user_id=None) -> bool:
+    """Claim this order before anything is granted. False if another request
+    claimed it first (the database allows one row per order)."""
+    from sqlalchemy.exc import IntegrityError
     from app.models import AuditLog
     db.session.add(AuditLog(
         user_id=user_id, action=_FULFILLED_ACTION, status="success", details=str(order_id),
     ))
+    try:
+        db.session.flush()
+    except IntegrityError:
+        db.session.rollback()
+        return False
+    return True
+
+
+def _activate_paid_plan(user, plan_type, *, current_end=None, days=None) -> bool:
+    """Give the plan that was paid for. False for a deleted account: a late
+    payment must not bring it back."""
+    from app.plan_limits import activate_plan
+    from services.plan_expiry import record_paid_period
+    if user.account_status == 'deleted':
+        logger.error("Payment for deleted account %s: refund it in Razorpay", user.id)
+        return False
+    previous = user.plan_type
+    activate_plan(user, plan_type)
+    if user.account_status != 'suspended':
+        user.account_status = 'active'
+    record_paid_period(user, current_end=current_end, days=days, previous_plan=previous)
+    return True
+
+
+def _activate_subscription(user, subscription) -> bool:
+    """Give a subscription's plan once for each period. False if nothing changed."""
+    notes = subscription.get("notes") or {}
+    # During a free trial there is no billing period yet: it starts at start_at.
+    end = subscription.get("current_end") or subscription.get("start_at")
+    sub_id = subscription.get("id")
+    key = f"{sub_id}:{end or 'start'}"
+    if user.account_status == 'deleted':
+        _activate_paid_plan(user, notes.get("plan_type", "pro"))  # only logs
+        return False
+    if _already_fulfilled(key) or not _record_fulfilled(key, user.id):
+        return False
+    meta = user.app_metadata or {}
+    meta["razorpay_subscription_id"] = sub_id  # so that deleting the account can stop it
+    user.app_metadata = meta
+    return _activate_paid_plan(user, notes.get("plan_type", "pro"), current_end=end)
 
 
 def _payment_matches_order(order, payment_id) -> bool:
@@ -288,6 +332,11 @@ def fulfill_order(order_id, payment_id):
         raise OrderRejected("Payment does not match the order")
 
     buyer = db.session.get(User, _safe_int(notes.get("user_id"))) if notes.get("user_id") else None
+    if payment_type in ("plan_upgrade", "subscription_upgrade") and buyer and buyer.account_status == 'deleted':
+        logger.error("Order %s was paid for deleted account %s: refund it in Razorpay", order_id, buyer.id)
+        return None
+    if not _record_fulfilled(order_id, buyer.id if buyer else None):
+        return None
     redirect_url = None
 
     if payment_type == "premium_insight":
@@ -309,28 +358,37 @@ def fulfill_order(order_id, payment_id):
         ledger = db.session.get(FeeLedger, _safe_int(notes.get("item_id")))
         # Students can pay too, and the parent page is closed to them.
         redirect_url = url_for('student.pay_fee', ledger_id=ledger.id) if ledger else url_for('dashboard')
-        if ledger and ledger.status != "confirmed":
-            ledger.status = "confirmed"
-            ledger.paid_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+        if ledger:
+            db.session.refresh(ledger)
+            newly_paid = ledger.status != "confirmed"
+            # Keep the online payment on the fee even if the teacher confirmed
+            # it a moment ago, so that it can't be set back to unpaid by hand.
             ledger.payment_method = "razorpay"
             ledger.transaction_ref = payment_id
-            _record_fulfilled(order_id, buyer.id if buyer else None)
-            if safe_commit():
+            paid_in_full = _safe_int(order.get("amount")) >= int(round(float(ledger.amount_due) * 100))
+            if newly_paid and not paid_in_full:
+                # The fee was raised after this payment was started.
+                ledger.status = "claimed_paid"
+                logger.warning("Order %s paid less than fee %s now costs", order_id, ledger.id)
+            elif newly_paid:
+                ledger.status = "confirmed"
+                ledger.paid_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+            if safe_commit() and newly_paid and paid_in_full:
                 _fire_fee_event_webhook(ledger, payment_id, event="fee_paid")
             return redirect_url
 
     elif payment_type in ("plan_upgrade", "subscription_upgrade") and buyer:
         target_plan = notes.get("plan_type")
         billing_cycle = notes.get("billing_cycle", "monthly")
-        from app.plan_limits import activate_plan
-        activate_plan(buyer, target_plan)
-        buyer.is_trial = False
-        buyer.account_status = 'active'
         days = 365 if billing_cycle == 'annual' else 30
-        buyer.trial_ends_at = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=days)
-        from services.plan_expiry import record_paid_period
-        record_paid_period(buyer, days=days)
-        _record_fulfilled(order_id, buyer.id)
+        full_price = _safe_int(notes.get("original_amount_paise"))
+        if full_price > 0 and (buyer.referral_discount_cycles_remaining or 0) <= 0:
+            # The discount was used up by another order: the money still buys
+            # its worth of time at the full price.
+            days = max(1, round(days * _safe_int(order.get("amount")) / full_price))
+        _activate_paid_plan(buyer, target_plan, days=days)
+        buyer.is_trial = False
+        buyer.trial_ends_at = buyer.paid_until
         if safe_commit():
             logger.info("Activated plan %s for user %s via Razorpay order %s", target_plan, buyer.id, order_id)
             try:
@@ -346,16 +404,58 @@ def fulfill_order(order_id, payment_id):
         return url_for('dashboard')
 
     elif payment_type == "ai_credits_topup" and buyer:
-        buyer.ai_credits = (buyer.ai_credits or 0) + _safe_int(notes.get("credits"))
+        # Added in the database, so credits spent at this moment stay spent.
+        buyer.ai_credits = db.func.coalesce(User.ai_credits, 0) + _safe_int(notes.get("credits"))
         redirect_url = url_for('dashboard')
 
     elif payment_type in ("whatsapp_topup", "whatsapp_credits_topup") and buyer:
-        buyer.whatsapp_extra_credits = (buyer.whatsapp_extra_credits or 0) + _safe_int(notes.get("whatsapp_credits"))
+        buyer.whatsapp_extra_credits = (
+            db.func.coalesce(User.whatsapp_extra_credits, 0) + _safe_int(notes.get("whatsapp_credits")))
         redirect_url = url_for('auth.billing')
 
-    _record_fulfilled(order_id, buyer.id if buyer else None)
     safe_commit()
     return redirect_url
+
+
+def reverse_order(order_id, payment_id) -> None:
+    """The whole payment went back to the payer: take back what it bought, once."""
+    if not _already_fulfilled(order_id) or _already_fulfilled(f"refund:{order_id}"):
+        return
+    order = payment_service.client.order.fetch(order_id)
+    notes = order.get("notes") if isinstance(order, dict) and isinstance(order.get("notes"), dict) else {}
+    buyer = db.session.get(User, _safe_int(notes.get("user_id"))) if notes.get("user_id") else None
+    if not _record_fulfilled(f"refund:{order_id}", buyer.id if buyer else None):
+        return
+    payment_type = notes.get("payment_type")
+
+    if payment_type in ("plan_upgrade", "subscription_upgrade") and buyer:
+        from app.services.referral_service import referral_service
+        from services.plan_expiry import take_back_period
+        if buyer.plan_type == notes.get("plan_type"):
+            take_back_period(buyer, days=365 if notes.get("billing_cycle") == 'annual' else 30)
+        referral_service.take_back_reward(buyer, order_id)
+    elif payment_type == "ai_credits_topup" and buyer:
+        buyer.ai_credits = max(0, (buyer.ai_credits or 0) - _safe_int(notes.get("credits")))
+    elif payment_type in ("whatsapp_topup", "whatsapp_credits_topup") and buyer:
+        buyer.whatsapp_extra_credits = max(
+            0, (buyer.whatsapp_extra_credits or 0) - _safe_int(notes.get("whatsapp_credits")))
+    elif payment_type == "student_fee":
+        ledger = db.session.get(FeeLedger, _safe_int(notes.get("item_id")))
+        if ledger and ledger.transaction_ref == payment_id:
+            ledger.status, ledger.paid_at = "unpaid", None
+            ledger.payment_method = ledger.transaction_ref = None
+    elif payment_type == "premium_insight":
+        child = db.session.get(StudentProfile, _safe_int(notes.get("item_id")))
+        if child:
+            child.has_deep_insight = False
+    elif payment_type == "quest_pass":
+        from app.models.quest import Entitlement
+        from services import quest_pass
+        ent = Entitlement.query.filter_by(order_id=order_id).first()
+        if ent:
+            quest_pass.mark_refunded(ent)
+    if safe_commit():
+        logger.info("Order %s was refunded; its purchase was taken back", order_id)
 
 
 def handle_create_order():
@@ -557,6 +657,7 @@ def checkout(payment_type, item_id):
 
 
 @bp.route('/api/create-order', methods=['POST'])
+@limiter.limit("30 per hour")
 @csrf.exempt
 def payment_api_create_order():
     return handle_create_order()
@@ -597,6 +698,7 @@ def verify():
         return jsonify({"status": "failure", "message": "Signature verification failed!"}), 400
 
 @bp.route('/api/create-subscription', methods=['POST'])
+@limiter.limit("10 per hour")
 @login_required
 def create_subscription():
     """
@@ -661,30 +763,26 @@ def verify_subscription():
     try:
         subscription = payment_service.client.subscription.fetch(subscription_id)
         if subscription['status'] in ('authenticated', 'active'):
-            plan_type = subscription.get('notes', {}).get('plan_type', 'pro')
-            from app.plan_limits import activate_plan
-            from services.plan_expiry import record_paid_period
-            activate_plan(current_user, plan_type)
-            current_user.account_status = 'active'
-            record_paid_period(current_user, current_end=subscription.get('current_end'))
-            if not safe_commit():
+            sub_notes = subscription.get('notes') or {}
+            # The signature proves the payment, not who is asking.
+            if str(sub_notes.get('user_id')) != str(current_user.id):
+                logger.warning("[SECURITY] User %s sent the subscription of another account", current_user.id)
+                return jsonify({"status": "error", "message": "This subscription belongs to another account."}), 403
+            plan_type = sub_notes.get('plan_type', 'pro')
+            activated = _activate_subscription(current_user, subscription)
+            if activated and not safe_commit():
                 return jsonify({"status": "error", "message": "Failed to activate subscription."}), 500
 
-            try:
-                from app.services.referral_service import referral_service
-                referral_service.process_referral_on_paid_conversion(current_user, plan_type, order_id=subscription_id)
-            except Exception as ref_exc:
-                logger.warning("Referral conversion handling failed: %s", ref_exc)
-
-            sub_notes = subscription.get('notes', {}) if isinstance(subscription, dict) else {}
-            _fire_plan_purchase_event_webhook(
-                user=current_user,
-                plan_type=plan_type,
-                billing_cycle=sub_notes.get('billing_cycle', 'monthly'),
-                payment_id=payment_id,
-                order_id=subscription_id,
-                amount_inr=float(sub_notes.get("amount_inr")) if sub_notes.get("amount_inr") else None,
-            )
+            # The referral reward waits for the first charge (see the webhook).
+            if activated:
+                _fire_plan_purchase_event_webhook(
+                    user=current_user,
+                    plan_type=plan_type,
+                    billing_cycle=sub_notes.get('billing_cycle', 'monthly'),
+                    payment_id=payment_id,
+                    order_id=subscription_id,
+                    amount_inr=float(sub_notes.get("amount_inr")) if sub_notes.get("amount_inr") else None,
+                )
 
             return jsonify({
                 "status": "success",
@@ -714,7 +812,8 @@ def razorpay_webhook():
       URL: https://thetutortrack.com/payment/razorpay-webhook
       Events: payment.captured, order.paid, subscription.activated,
               subscription.charged, subscription.cancelled,
-              subscription.halted, subscription.completed
+              subscription.halted, subscription.completed,
+              refund.processed, payment.dispute.lost
       Secret: set RAZORPAY_WEBHOOK_SECRET in .env to the same value
     """
     payload_body = request.get_data()
@@ -737,23 +836,19 @@ def razorpay_webhook():
             plan_type = notes.get("plan_type", "pro")
             if user_id:
                 user = db.session.get(User, int(user_id))
-                if user:
-                    from app.plan_limits import activate_plan
-                    from services.plan_expiry import record_paid_period
-                    activate_plan(user, plan_type)
-                    user.account_status = 'active'
-                    record_paid_period(user, current_end=sub_entity.get("current_end"))
+                if user and event_type == "subscription.charged" and user.account_status != 'deleted':
+                    # Only real money earns the referral reward, not a trial.
+                    try:
+                        from app.services.referral_service import referral_service
+                        referral_service.process_referral_on_paid_conversion(user, plan_type, order_id=sub_id)
+                    except Exception as ref_exc:
+                        logger.warning("Webhook referral conversion failed: %s", ref_exc)
+                if user and _activate_subscription(user, sub_entity):
                     if safe_commit():
                         logger.info(
                             "Razorpay webhook: activated subscription %s for user %s (plan=%s)",
                             sub_id, user_id, plan_type
                         )
-                        try:
-                            from app.services.referral_service import referral_service
-                            referral_service.process_referral_on_paid_conversion(user, plan_type, order_id=sub_id)
-                        except Exception as ref_exc:
-                            logger.warning("Webhook referral conversion failed: %s", ref_exc)
-
                         _fire_plan_purchase_event_webhook(
                             user=user,
                             plan_type=plan_type,
@@ -780,6 +875,14 @@ def razorpay_webhook():
                     if safe_commit():
                         logger.info("Razorpay webhook: %s for user %s; paid until %s",
                                     event_type, user_id, user.paid_until)
+            return jsonify({"status": "ok"}), 200
+
+        # Money given back, by us or by the payer's bank.
+        if event_type in ("refund.processed", "payment.dispute.lost"):
+            entity = event.get("payload", {}).get("payment", {}).get("entity", {})
+            in_full = event_type == "payment.dispute.lost" or entity.get("refund_status") == "full"
+            if in_full and entity.get("order_id"):
+                reverse_order(entity["order_id"], entity.get("id"))
             return jsonify({"status": "ok"}), 200
 
         if event_type not in ("payment.captured", "order.paid"):

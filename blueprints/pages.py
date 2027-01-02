@@ -9,7 +9,7 @@ from flask_login import login_required, current_user
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from app.extensions import db
+from app.extensions import db, limiter
 from app.helpers import normalise_phone, phone_owner, public_url, safe_commit, send_email_async, validate_password_strength  # noqa: E402
 from app.security import PROFILE_UPDATE_ALLOWED_FIELDS, enforce_allowlist
 
@@ -33,14 +33,16 @@ def change_password():
         password = request.form.get('new_password') or request.form.get('password')
         confirm = request.form.get('confirm_password')
 
-    # Verify current password if not registered through Google
-    if current_user.app_metadata.get('provider') != 'google':
-        from werkzeug.security import check_password_hash
-        if not current_password or not check_password_hash(current_user.password_hash, current_password):
-            if request.is_json or request.headers.get('Accept') == 'application/json':
-                return jsonify({'error': 'Incorrect current password.'}), 400
-            flash('Incorrect current password.', 'error')
-            return redirect(url_for('pages.settings'))
+    # An open session is not enough to set a password, for anybody.
+    from werkzeug.security import check_password_hash
+    if not current_password or not check_password_hash(current_user.password_hash, current_password):
+        error = 'Incorrect current password.'
+        if (current_user.app_metadata or {}).get('provider') == 'google':
+            error += ' If you sign in with Google and have none yet, sign out and use "Forgot password?" to set one.'
+        if request.is_json or request.headers.get('Accept') == 'application/json':
+            return jsonify({'error': error}), 400
+        flash(error, 'error')
+        return redirect(url_for('pages.settings'))
 
     if not password:
         if request.is_json or request.headers.get('Accept') == 'application/json':
@@ -75,6 +77,7 @@ def change_password():
     return redirect(url_for('pages.settings'))
 
 @bp.route('/settings/update-profile', methods=['POST'])
+@limiter.limit("20 per hour")
 @login_required
 @enforce_allowlist(PROFILE_UPDATE_ALLOWED_FIELDS)
 def update_profile():
@@ -191,7 +194,8 @@ def update_profile():
             current_app.logger.warning("Referral code application in update_profile failed: %s", ref_err)
 
     # Mark profile onboarding completed
-    if display_name or upi_id or institute_name:
+    # For a student this mark means the age check is done, so a name must not set it.
+    if current_user.role != 'student' and (display_name or upi_id or institute_name):
         current_user.has_completed_profile_onboarding = True
 
     if safe_commit('Profile updated successfully!'):
@@ -228,10 +232,18 @@ def _email_serializer():
     return URLSafeTimedSerializer(current_app.secret_key)
 
 
+def _email_change_mark(user) -> str:
+    """Changes with the password and the email, so a link asked for before
+    either of them changed stops working."""
+    import hashlib
+    return hashlib.sha256(f'{user.username}|{user.password_hash}'.encode()).hexdigest()[:16]
+
+
 def _send_email_change_confirmation(user, new_email):
     """Email a one-hour confirmation link to the NEW address (SEC-C3)."""
     from flask_mail import Message
-    token = _email_serializer().dumps({'uid': user.id, 'email': new_email}, salt=_EMAIL_CHANGE_SALT)
+    token = _email_serializer().dumps(
+        {'uid': user.id, 'email': new_email, 'mark': _email_change_mark(user)}, salt=_EMAIL_CHANGE_SALT)
     link = public_url('pages.confirm_email_change', token=token)
     msg = Message(
         "Confirm your new The Tutor Track email",
@@ -304,6 +316,9 @@ def confirm_email_change(token):
         return redirect(url_for('pages.settings'))
     if data.get('uid') != current_user.id:
         flash('Please sign in to the account that asked for this change.', 'error')
+        return redirect(url_for('pages.settings'))
+    if data.get('mark') != _email_change_mark(current_user):
+        flash('That link no longer works. Please change your email again.', 'error')
         return redirect(url_for('pages.settings'))
     new_email = str(data.get('email') or '').lower()
     taken = User.query.filter(db.func.lower(User.username) == new_email, User.id != current_user.id).first()
@@ -445,6 +460,13 @@ def delete_my_account():
     if user.is_superadmin:
         flash('Superadmin accounts cannot be self-deleted.', 'error')
         return redirect(url_for('pages.settings'))
+    subscription_id = (user.app_metadata or {}).get('razorpay_subscription_id')
+    if subscription_id:
+        from app.services.payment_service import payment_service
+        if not payment_service.cancel_subscription(subscription_id):
+            flash('We could not stop your subscription, so your account was not deleted. '
+                  'Please try again or write to support.', 'error')
+            return redirect(url_for('pages.settings'))
     user.account_status = 'deleted'
     user.end_all_sessions()
     if not safe_commit('Your account has been deleted. We are sorry to see you go.'):

@@ -6,7 +6,7 @@ from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from flask_mail import Message
 
-from app.extensions import db
+from app.extensions import db, limiter
 from app.models import Institute, InstituteTeacher, InstituteInvitation, User
 from app.services import InstituteService
 from app.decorators import institute_admin_required
@@ -41,7 +41,13 @@ def teachers():
     )
 
 
+def _invited_address():
+    return f"invite:{current_user.get_id()}:{request.form.get('email', '').strip().lower()[:150]}"
+
+
 @bp.route('/invite', methods=['POST'])
+@limiter.limit("20 per hour")
+@limiter.limit("3 per day", key_func=_invited_address)
 @login_required
 @institute_admin_required
 @enforce_allowlist(INSTITUTE_INVITE_ALLOWED_FIELDS, allowed_roles=ALLOWED_INSTITUTE_INVITE_ROLES)
@@ -157,6 +163,8 @@ def revoke(invitation_id):
 
 
 @bp.route('/resend/<int:invitation_id>', methods=['POST'])
+@limiter.limit("20 per hour")
+@limiter.limit("3 per day", key_func=lambda: f"invite:{request.view_args['invitation_id']}")
 @login_required
 @institute_admin_required
 def resend(invitation_id):

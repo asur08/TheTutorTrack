@@ -4,7 +4,7 @@ import sys
 import logging
 import sentry_sdk
 from dotenv import load_dotenv
-from flask import Flask, session, request, render_template
+from flask import Flask, g, session, request, render_template
 
 load_dotenv()
 from werkzeug.middleware.proxy_fix import ProxyFix  # noqa: E402
@@ -229,17 +229,6 @@ def create_app(test_config=None):
     # visitor could choose the host used in password-reset and portal links.
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=0)
 
-    # S18 DEBUG: Print DB URI to console
-    db_path = app.config['SQLALCHEMY_DATABASE_URI']
-    if db_path.startswith('sqlite:///'):
-        rel_path = db_path.replace('sqlite:///', '')
-        abs_path = os.path.abspath(rel_path)
-        file_size = os.path.getsize(abs_path) if os.path.exists(abs_path) else -1
-        print(f" * Using Database: {db_path} (Absolute: {abs_path}, Size: {file_size} bytes)")
-    else:
-        print(f" * Using Database: {db_path}")
-
-
     # C2: Connection-pool hardening for Postgres. pool_pre_ping revalidates
     # connections dropped by the server/pgbouncer; pool_recycle stays under
     # typical idle-connection timeouts. Sized for gunicorn workers*threads
@@ -442,9 +431,7 @@ def create_app(test_config=None):
 
     # SEC-L8: the test-login pages never load on a production server, whatever
     # APP_ENV says.
-    if (app.config.get('TESTING') or os.environ.get('APP_ENV') == 'development') and not (
-        _is_prod and not app.config.get('TESTING')
-    ):
+    if (app.config.get('TESTING') or os.environ.get('APP_ENV') == 'development') and not _is_prod:
         from blueprints.testing import bp as testing_bp
         app.register_blueprint(testing_bp)
 
@@ -574,7 +561,8 @@ def create_app(test_config=None):
                     '/payment', '/upgrade'
                 ))
             )
-            if is_private:
+            # A page with a form holds a token made for one visitor.
+            if is_private or 'csrf_token' in g:
                 response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
             elif 'Cache-Control' not in response.headers:
                 response.headers['Cache-Control'] = 'public, max-age=3600, stale-while-revalidate=86400'
@@ -762,6 +750,7 @@ def create_app(test_config=None):
 
     from blueprints.n8n_internal import n8n_internal_bp
     app.register_blueprint(n8n_internal_bp)
+    csrf.exempt(n8n_internal_bp)  # n8n has no form token; each call needs the shared secret
 
     from blueprints.quest import bp as quest_bp
     app.register_blueprint(quest_bp)

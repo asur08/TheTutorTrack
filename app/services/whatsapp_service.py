@@ -17,9 +17,11 @@ Templates configured for Meta WhatsApp Business:
   12. urgent_class_notice         — Urgent class notice, cancellation, or schedule change
 """
 import json
+import functools
+import inspect
 import logging
-import os
 import re
+import os
 import threading
 import time
 import urllib.parse
@@ -175,6 +177,31 @@ def validate_interactive_reply_button_constraints(buttons: list, body_text: str 
         if len(b_id) > 256:
             raise ValueError(f"Button id '{b_id}' exceeds 256 characters ({len(b_id)}).")
 
+
+
+def _clean_name(value, limit: int = 60):
+    """A name as it may appear in our official messages: one line, no text
+    formatting, no links."""
+    if not isinstance(value, str):
+        return value
+    value = re.sub(r"(?i)\b(?:https?://|www\.)\S*|\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/\S*", "", value)
+    value = re.sub(r"[*_~`\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]", " ", value)
+    return " ".join(value.split())[:limit]
+
+
+def _clean_names(method):
+    """People choose their own names, so clean every ``…_name`` a message uses."""
+    signature = inspect.signature(method)
+
+    @functools.wraps(method)
+    def wrapper(*args, **kwargs):
+        call = signature.bind(*args, **kwargs)
+        for key in call.arguments:
+            if key.endswith("_name") or key == "teacher_or_institute":
+                call.arguments[key] = _clean_name(call.arguments[key])
+        return method(*call.args, **call.kwargs)
+
+    return wrapper
 
 
 class WhatsAppService:
@@ -743,6 +770,7 @@ class WhatsAppService:
     # Specialized Helpers for the 8 Core The Tutor Track Meta Templates
     # ---------------------------------------------------------------------------
 
+    @_clean_names
     def send_teacher_welcome(self, to_number: str, teacher_name: str = "Educator") -> bool:
         """Template: teacher_welcome (Utility)"""
         t_name = teacher_name or "Educator"
@@ -773,6 +801,7 @@ class WhatsAppService:
             url_button_param=otp_code,
         )
 
+    @_clean_names
     def send_parent_class_invite(
         self,
         to_number: str,
@@ -801,6 +830,7 @@ class WhatsAppService:
             fallback_text=fallback_text,
         )
 
+    @_clean_names
     def send_student_family_code_welcome(
         self,
         to_number: str,
@@ -834,6 +864,7 @@ class WhatsAppService:
             fallback_text=fallback_text,
         )
 
+    @_clean_names
     def send_fee_payment_reminder(
         self,
         to_number: str,
@@ -867,6 +898,7 @@ class WhatsAppService:
             fallback_text=fallback_text,
         )
 
+    @_clean_names
     def send_fee_payment_confirmed(
         self,
         to_number: str,
@@ -899,6 +931,7 @@ class WhatsAppService:
             fallback_text=fallback_text,
         )
 
+    @_clean_names
     def send_homework_due_alert(
         self,
         to_number: str,
@@ -930,6 +963,7 @@ class WhatsAppService:
             fallback_text=fallback_text,
         )
 
+    @_clean_names
     def send_homework_extended_alert(
         self,
         to_number: str,
@@ -955,6 +989,7 @@ class WhatsAppService:
             fallback_text=fallback_text,
         )
 
+    @_clean_names
     def send_upcoming_exam_reminder(
         self,
         to_number: str,
@@ -986,6 +1021,7 @@ class WhatsAppService:
             fallback_text=fallback_text,
         )
 
+    @_clean_names
     def send_monthly_progress_report(
         self,
         to_number: str,
@@ -1020,6 +1056,7 @@ class WhatsAppService:
             fallback_text=fallback_text,
         )
 
+    @_clean_names
     def send_attendance_absent_alert(
         self,
         to_number: str,
@@ -1044,6 +1081,7 @@ class WhatsAppService:
             fallback_text=fallback_text,
         )
 
+    @_clean_names
     def send_exam_result_published(
         self,
         to_number: str,
@@ -1072,6 +1110,7 @@ class WhatsAppService:
             fallback_text=fallback_text,
         )
 
+    @_clean_names
     def send_teacher_interaction_reply(
         self,
         to_number: str,
@@ -1096,6 +1135,7 @@ class WhatsAppService:
             fallback_text=fallback_text,
         )
 
+    @_clean_names
     def send_urgent_class_notice(
         self,
         to_number: str,
@@ -1121,6 +1161,7 @@ class WhatsAppService:
             fallback_text=fallback_text,
         )
 
+    @_clean_names
     def send_referral_reward_alert(
         self,
         to_number: str,
@@ -1362,6 +1403,7 @@ class WhatsAppService:
             },
         }
 
+    @_clean_names
     def send_parent_concierge_menu(
         self,
         to_phone: str,
@@ -1470,7 +1512,11 @@ class WhatsAppService:
         Endpoint: POST https://graph.facebook.com/v25.0/{PHONE_NUMBER_ID}/messages
         """
         clean_dest = self.clean_phone(to_phone)
-        payload = self.build_with_menu_button_payload(to_phone=to_phone, body_text=body_text)
+        try:
+            payload = self.build_with_menu_button_payload(to_phone=to_phone, body_text=body_text)
+        except ValueError as exc:  # too long for a button message; the caller sends plain text
+            logger.info("Menu button left out: %s", exc)
+            return False
 
         pid = (
             phone_number_id

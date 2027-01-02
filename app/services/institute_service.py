@@ -174,7 +174,7 @@ class InstituteService:
         ).order_by(InstituteInvitation.id).all()
         if waiting:
             inv = waiting[0]
-            inv.expires_at, inv.role = expires_at, role
+            inv.expires_at, inv.role, inv.created_by = expires_at, role, inviter_id
             for extra in waiting[1:]:
                 db.session.delete(extra)
             db.session.commit()
@@ -192,6 +192,16 @@ class InstituteService:
         db.session.add(inv)
         db.session.commit()
         return inv
+
+    @staticmethod
+    def _may_invite(institute_id: int, user_id: int) -> bool:
+        """True for the institute's owner and its present coordinators."""
+        institute = db.session.get(Institute, institute_id)
+        if institute and institute.admin_user_id == user_id:
+            return True
+        return InstituteTeacher.query.filter_by(
+            institute_id=institute_id, user_id=user_id, role="coordinator", is_active=True
+        ).first() is not None
 
     @staticmethod
     def accept_invitation(token: str, user_id: int) -> tuple[bool, str]:
@@ -215,6 +225,11 @@ class InstituteService:
             db.session.delete(inv)
             db.session.commit()
             return False, "Invitation expired"
+
+        if inv.created_by and not InstituteService._may_invite(inv.institute_id, inv.created_by):
+            db.session.delete(inv)
+            db.session.commit()
+            return False, "This invitation is no longer valid. Please ask the institute for a new one."
 
         # Check if already a member
         existing = InstituteTeacher.query.filter_by(
@@ -318,6 +333,14 @@ class InstituteService:
         InstituteService._split_records(membership.institute, user_id)
 
         user = db.session.get(User, user_id)
+        # Invitations they sent, or still hold, end with the membership.
+        InstituteInvitation.query.filter(
+            InstituteInvitation.institute_id == institute_id,
+            db.or_(
+                InstituteInvitation.created_by == user_id,
+                db.func.lower(InstituteInvitation.email) == (user.username if user else "").lower(),
+            ),
+        ).delete(synchronize_session=False)
         if user:
             if user.primary_institute_id == institute_id:
                 other_membership = InstituteTeacher.query.filter(

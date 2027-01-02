@@ -203,23 +203,11 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
             except Exception as upload_err:
                 logger.warning("Failed to upload report PDF to storage: %s", upload_err)
 
-            if not report_url:
-                try:
-                    upload_dir = os.path.join(os.getcwd(), 'public', 'uploads', 'reports')
-                    os.makedirs(upload_dir, exist_ok=True)
-                    local_path = os.path.join(upload_dir, pdf_filename)
-                    with open(local_path, "wb") as f:
-                        f.write(pdf_bytes)
-                    base_domain = os.environ.get('APP_BASE_URL', 'https://thetutortrack.com').rstrip('/')
-                    report_url = f"{base_domain}/uploads/reports/{pdf_filename}"
-                except Exception as local_err:
-                    logger.warning("Failed to save local fallback PDF: %s", local_err)
-
         # 1. Deliver via WhatsApp Document Message if parent phone is present and quota available
         whatsapp_sent = False
         parent_phone = student.parent_phone or (student.parent.phone_number if getattr(student, 'parent', None) else None)
         if parent_phone and report_url:
-            from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
+            from services.whatsapp_quota_service import get_user_whatsapp_status, send_counted
             wa_status = get_user_whatsapp_status(teacher)
             if wa_status["can_send"]:
                 from blueprints.whatsapp_api import send_whatsapp_document_message
@@ -234,13 +222,14 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
                     f"{ai_narrative}"
                 )
                 try:
-                    whatsapp_sent = send_whatsapp_document_message(
+                    whatsapp_sent = send_counted(
+                        teacher, send_whatsapp_document_message,
                         to_number=parent_phone,
                         document_url=report_url,
                         filename=pdf_filename,
                         caption=caption
                     )
-                    if whatsapp_sent and record_whatsapp_dispatch(teacher):
+                    if whatsapp_sent:
                         logger.info("Dispatched WhatsApp report to parent of %s (%s)", student.name, parent_phone)
                 except Exception as wa_err:
                     logger.error("Failed to send WhatsApp document to %s: %s", parent_phone, wa_err)

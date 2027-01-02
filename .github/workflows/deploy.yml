@@ -37,6 +37,8 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
+       startsWith(github.event.workflow_run.path, '.github/workflows/journey.yml') &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
        startsWith(github.event.workflow_run.display_title, 'E2E journey (push) '))
     outputs:
       deploy: ${{ steps.pick.outputs.deploy }}
@@ -120,6 +122,7 @@ jobs:
 
       - name: Set up SSH
         env:
+          KNOWN_HOSTS: ${{ vars.LIGHTSAIL_KNOWN_HOSTS }}
           DEPLOY_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY || secrets.HETZNER_SSH_KEY }}
         run: |
           if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_KEY" ]; then
@@ -129,7 +132,14 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -p 22 "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          # The server's own key, saved as the LIGHTSAIL_KNOWN_HOSTS variable.
+          # Without it, the key the server shows right now is taken on trust.
+          if [ -n "$KNOWN_HOSTS" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::LIGHTSAIL_KNOWN_HOSTS is not set, so the server key is not checked."
+            ssh-keyscan -p 22 "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          fi
 
       - name: Skip if this commit (or a newer one) is already live
         id: live
@@ -138,7 +148,7 @@ jobs:
           REPO: ${{ github.repository }}
           MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
-          LIVE=$(ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_HOST" \
+          LIVE=$(ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
             'cat /var/www/html/.deployed-sha 2>/dev/null' || true)
           LIVE=$(printf '%s' "$LIVE" | tr -dc '0-9a-f')
           echo "Live: ${LIVE:-unknown}   Candidate: $SHA"
@@ -162,7 +172,7 @@ jobs:
       - name: Copy code to the server's staging folder
         if: steps.live.outputs.skip != 'true'
         run: |
-          rsync -avz -e "ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no" \
+          rsync -avz -e "ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes" \
             --delete \
             --exclude '.git/' \
             --exclude '.next/' \
@@ -181,7 +191,7 @@ jobs:
         id: run
         if: steps.live.outputs.skip != 'true'
         run: |
-          timeout 15m ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no -o ServerAliveInterval=30 \
+          timeout 15m ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
             "$DEPLOY_USER@$DEPLOY_HOST" "bash /var/www/html/app-src/deploy/deploy.sh $SHA"
           echo "deployed=true" >> "$GITHUB_OUTPUT"
 

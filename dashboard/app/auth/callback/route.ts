@@ -13,7 +13,9 @@ export async function GET(request: Request) {
         throw new Error("Supabase environment variables are missing.")
       }
 
-      const supabase = createClient(url, key)
+      const supabase = createClient(url, key, {
+        auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+      })
       const { data, error } = await supabase.auth.exchangeCodeForSession(code)
       
       if (!error && data.user) {

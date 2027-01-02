@@ -78,6 +78,17 @@ class RazorpayService:
             return None
 
 
+    def cancel_subscription(self, subscription_id: str) -> bool:
+        """Stop a subscription now, so nothing more is charged."""
+        if not self.client:
+            return False
+        try:
+            self.client.subscription.cancel(subscription_id, {"cancel_at_cycle_end": 0})
+            return True
+        except Exception as e:  # noqa: BLE001
+            logger.error("Could not cancel subscription %s: %s", subscription_id, e)
+            return False
+
     def create_order(self, amount: int, currency: str = "INR", receipt: str | None = None, notes: dict | None = None):
         """
         Creates a Razorpay Order.

@@ -88,7 +88,7 @@ def _send_exam_results(teacher_id, exam_name, total_marks, messages, strict=Fals
     the teacher's plan has no messages left."""
     from app import User
     from app.services.whatsapp_service import whatsapp_service
-    from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
+    from services.whatsapp_quota_service import get_user_whatsapp_status, send_counted
     if strict and not whatsapp_service.is_configured():
         return
     teacher = db.session.get(User, teacher_id)
@@ -96,7 +96,8 @@ def _send_exam_results(teacher_id, exam_name, total_marks, messages, strict=Fals
         if not get_user_whatsapp_status(teacher)["can_send"]:
             break
         try:
-            sent = whatsapp_service.send_exam_result_published(
+            sent = send_counted(
+                teacher, whatsapp_service.send_exam_result_published,
                 to_number=m["to_number"],
                 parent_name="Parent",
                 student_name=m["student_name"],
@@ -106,9 +107,7 @@ def _send_exam_results(teacher_id, exam_name, total_marks, messages, strict=Fals
                 percentage=str(m["pct"]),
                 remark_or_link=f"Score: {m['marks']}/{total_marks} ({m['pct']}%)",
             )
-            if sent:
-                record_whatsapp_dispatch(teacher)
-            elif strict:
+            if not sent and strict:
                 raise RuntimeError("WhatsApp did not accept the result message")
         except Exception as wa_err:  # noqa: BLE001
             if strict:

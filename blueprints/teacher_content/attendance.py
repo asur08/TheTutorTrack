@@ -19,6 +19,7 @@ from flask_login import current_user, login_required
 from app import (
     Attendance, Batch, ClassSession, CourseClass, StudentProfile, Topic, db,
 )
+from app.extensions import limiter
 from app.helpers import has_real_email, safe_commit, safe_int
 from app.services import DataScopingService
 from app.utils import ist_today, to_ist, whatsapp_chat_link
@@ -96,7 +97,7 @@ def send_absence_alerts(teacher_id, alerts, date_str, class_name, teacher_name):
     from app import User
     from app.helpers import send_smart_email
     from app.services.whatsapp_service import whatsapp_service
-    from services.whatsapp_quota_service import get_user_whatsapp_status, record_whatsapp_dispatch
+    from services.whatsapp_quota_service import get_user_whatsapp_status, send_counted
 
     log = logging.getLogger(__name__)
     teacher = db.session.get(User, teacher_id)
@@ -110,7 +111,8 @@ def send_absence_alerts(teacher_id, alerts, date_str, class_name, teacher_name):
         if a["parent_phone"]:
             if wa_status["can_send"]:
                 try:
-                    wa_success = whatsapp_service.send_attendance_absent_alert(
+                    wa_success = send_counted(
+                        teacher, whatsapp_service.send_attendance_absent_alert,
                         to_number=a["parent_phone"],
                         parent_name="Parent",
                         student_name=a["name"],
@@ -118,7 +120,7 @@ def send_absence_alerts(teacher_id, alerts, date_str, class_name, teacher_name):
                         class_name=class_name,
                         teacher_or_institute=teacher_name,
                     )
-                    if wa_success and record_whatsapp_dispatch(teacher):
+                    if wa_success:
                         result["wa_notified"].append(a["name"])
                         wa_sent = True
                         wa_status = get_user_whatsapp_status(teacher)
@@ -208,6 +210,7 @@ def send_absence_alert_job(teacher_id, date_str, class_name, teacher_name, alert
 
 
 @bp.route('/session/<int:session_id>/attendance', methods=['GET', 'POST'])
+@limiter.limit("120 per hour", methods=['POST'])
 @login_required
 def take_attendance(session_id):
     cs = ClassSession.query.get_or_404(session_id)
@@ -236,13 +239,21 @@ def take_attendance(session_id):
         # Collected before the commit, which expires every loaded row.
         alerts = []
         if cs.date == ist_today():
+            from app.models import AuditLog
+            # One message for a child and class, even if the mark changes again.
+            told = {row.details for row in AuditLog.query.filter_by(action='absence_alert', status=f'class {cs.id}')}
             for s in newly_absent:
+                if str(s.id) in told:
+                    continue
                 emails = [u.username for u in (s.parent, s.student_user) if u]
                 alerts.append({
                     'name': s.name,
                     'parent_phone': s.parent_phone,
                     'parent_email': next((e for e in emails if has_real_email(e)), None),
                 })
+                if s.parent_phone or alerts[-1]['parent_email']:
+                    db.session.add(AuditLog(user_id=current_user.id, action='absence_alert',
+                                            status=f'class {cs.id}', details=str(s.id)))
             alerts = [a for a in alerts if a['parent_phone'] or a['parent_email']]
         date_str = cs.date.strftime('%d %b %Y')
         class_name = batch.course_class.subject

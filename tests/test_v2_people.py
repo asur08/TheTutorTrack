@@ -506,7 +506,7 @@ def test_ai_off_costs_nothing(client, db, monkeypatch):
     db.session.add(Score(exam_id=exam.id, student_id=child.id, marks_obtained=9))
     db.session.commit()
     _as(client, teacher)
-    r = client.get(f"/ai_insight/{child.id}")
+    r = client.post(f"/ai_insight/{child.id}")
     assert r.status_code == 503 and "error" in r.get_json()
     db.session.refresh(teacher)
     assert teacher.ai_credits == 5

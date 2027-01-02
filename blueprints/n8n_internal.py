@@ -72,7 +72,16 @@ def _require_internal_token(f):
 def _teacher_email(course_class: CourseClass) -> str:
     """Return the teacher's email for a CourseClass."""
     teacher = db.session.get(User, course_class.user_id)
-    return teacher.username if teacher else ""
+    return teacher.username if teacher and teacher.is_active_account else ""
+
+
+# For queries that join CourseClass: nobody gets mail from, or about the
+# classes of, a teacher who is suspended or deleted.
+_TEACHER = User.id == CourseClass.user_id
+_TEACHER_ACTIVE = db.and_(
+    User.is_suspended.isnot(True),
+    db.or_(User.account_status.is_(None), User.account_status.notin_(("deleted", "suspended"))),
+)
 
 
 def _teacher_name(course_class: CourseClass) -> str:
@@ -124,7 +133,9 @@ def overdue_fees():
     rows = (
         db.session.query(FeeLedger, CourseClass)
         .join(CourseClass, CourseClass.id == FeeLedger.class_id)
+        .join(User, _TEACHER)
         .filter(
+            _TEACHER_ACTIVE,
             FeeLedger.status == "unpaid",
             db.func.coalesce(FeeLedger.reminder_count, 0) < MAX_REMINDERS,
             due_expr <= earliest_due,
@@ -240,7 +251,9 @@ def revenue_summary():
     rows = (
         db.session.query(FeeLedger, CourseClass)
         .join(CourseClass, CourseClass.id == FeeLedger.class_id)
+        .join(User, _TEACHER)
         .filter(
+            _TEACHER_ACTIVE,
             FeeLedger.status == "confirmed",
             confirmed_on >= since,
         )
@@ -367,7 +380,9 @@ def overdue_homework():
         .join(StudentProfile, StudentProfile.id == HomeworkStatus.student_id)
         .join(Batch, Batch.id == StudentProfile.batch_id)
         .join(CourseClass, CourseClass.id == Batch.course_class_id)
+        .join(User, _TEACHER)
         .filter(
+            _TEACHER_ACTIVE,
             filter_cond,
             HomeworkStatus.is_completed.is_(False),
         )
@@ -423,7 +438,9 @@ def upcoming_exams():
         db.session.query(Exam, Batch, CourseClass)
         .join(Batch, Batch.id == Exam.batch_id)
         .join(CourseClass, CourseClass.id == Batch.course_class_id)
+        .join(User, _TEACHER)
         .filter(
+            _TEACHER_ACTIVE,
             Exam.date.isnot(None),
             Exam.date >= now.date(),
             Exam.date <= window_end.date(),
@@ -489,7 +506,9 @@ def inactive_students():
         db.session.query(StudentProfile, Batch, CourseClass)
         .join(Batch, Batch.id == StudentProfile.batch_id)
         .join(CourseClass, CourseClass.id == Batch.course_class_id)
+        .join(User, _TEACHER)
         .filter(
+            _TEACHER_ACTIVE,
             StudentProfile.id.notin_(active_student_ids),
             Batch.is_dormant.is_(False),
         )
@@ -539,7 +558,7 @@ def dispatch_monthly_reports_internal():
         return jsonify({"success": False, "message": "teacher_id required"}), 400
 
     teacher = db.session.get(User, int(teacher_id))
-    if not teacher or teacher.role != "teacher":
+    if not teacher or teacher.role != "teacher" or not teacher.is_active_account:
         return jsonify({"success": False, "message": "teacher not found"}), 404
 
     try:

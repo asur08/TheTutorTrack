@@ -189,6 +189,8 @@ def test_verifying_an_email_does_not_join(client, centre, db):
     teacher = _user(db, "new@example.com", is_verified=False, otp_code="123456",
                     otp_expiry=datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=5))
     inv = InstituteService.invite_teacher(centre.inst.id, teacher.username, "instructor", centre.owner.id)
+    with client.session_transaction() as s:
+        s["verify_user_id"] = teacher.id
     client.post(f"/verify/{teacher.id}?invite_token={inv.token}", data={"otp": "123456"})
 
     assert db.session.get(User, teacher.id).is_verified
@@ -790,7 +792,7 @@ def test_a_fee_message_is_not_retried_when_the_plan_has_none_left(centre, db):
 
 def test_a_fee_message_that_fails_is_retried(centre, db):
     from services import class_fee_service as fees
-    ok = {"can_send": True}
+    ok = {"can_send": True, "base_quota": None}
     with patch.object(fees, "whatsapp_service", MagicMock()) as wa, \
             patch.object(fees, "get_user_whatsapp_status", return_value=ok), \
             patch("services.whatsapp_quota_service.get_user_whatsapp_status", return_value=ok):

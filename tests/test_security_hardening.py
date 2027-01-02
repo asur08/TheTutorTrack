@@ -2,6 +2,8 @@
 
 from unittest.mock import patch
 import os
+
+import requests
 from werkzeug.security import generate_password_hash
 from app.services.turnstile_service import verify_turnstile
 from app.services.encryption_service import encrypt_text, decrypt_text
@@ -41,7 +43,7 @@ def test_turnstile_fail_open_on_network_error(app):
                 "CF_TURNSTILE_SITE_KEY": "0x4AAAAAAABBBBBBBB",
                 "CF_TURNSTILE_SECRET_KEY": "0x4AAAAAAABBBBBBBB_SECRET",
             }):
-                with patch("requests.post", side_effect=Exception("Connection timeout")):
+                with patch("requests.post", side_effect=requests.exceptions.Timeout()):
                     is_valid, err = verify_turnstile()
                     assert is_valid is True
                     assert err == ""
