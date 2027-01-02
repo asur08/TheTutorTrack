@@ -159,6 +159,8 @@ def _price_order(data):
             raise OrderRejected("This plan is free")
         if getattr(user, "role", "") != "teacher":
             raise OrderRejected("Only teachers can buy plans", 403)
+        if user.is_trial_eligible:
+            raise OrderRejected("You can use this plan free for now, so there is nothing to pay")
         amount = int(round(float(price_inr) * 100))
         notes = {
             "payment_type": "plan_upgrade",
@@ -623,11 +625,10 @@ def create_subscription():
         "email": current_user.email,
         "plan_type": plan_type
     }
-    from app.plan_limits import PLAN_CONFIG
-    plan_cfg = PLAN_CONFIG.get(plan_type, {})
-    trial_days = plan_cfg.get('trial_days', 30)
+    if current_user.is_trial_eligible:
+        return jsonify({"error": "You can use this plan free for now, so there is nothing to pay"}), 400
 
-    subscription = payment_service.create_subscription(plan_id, notes=notes, trial_days=trial_days)
+    subscription = payment_service.create_subscription(plan_id, notes=notes)
     if not subscription:
         return jsonify({"error": "Failed to create subscription"}), 500
 

@@ -50,27 +50,23 @@ class RazorpayService:
                 return None
         return self._cached_client
 
-    def create_subscription(self, plan_id: str, notes: dict | None = None, trial_days: int = 60):
+    def create_subscription(self, plan_id: str, notes: dict | None = None):
         """
-        Creates a Razorpay Subscription with a trial period.
+        Creates a Razorpay Subscription that is billed from the first payment.
+        The free period belongs to the account (app/free_period.py), so a
+        subscription never adds free days of its own.
         :param plan_id: The ID of the plan from Razorpay Dashboard
         :param notes: Metadata for the subscription
-        :param trial_days: Number of days for the trial (billing starts after this)
         """
         if not self.client:
             logger.error("Razorpay client not initialized.")
             return None
-
-        import time
-        # Billing starts after trial_days
-        start_at = int(time.time()) + (trial_days * 24 * 60 * 60)
 
         data = {
             "plan_id": plan_id,
             "total_count": 12,  # 1 year for now, or could be unlimited
             "quantity": 1,
             "customer_notify": 1,
-            "start_at": start_at,
             "notes": notes or {}
         }
 

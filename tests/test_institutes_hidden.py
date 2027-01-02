@@ -62,6 +62,7 @@ def test_multi_teacher_plans_cannot_be_bought(app, client, db, monkeypatch, plan
 
 def test_solo_plans_can_still_be_bought(app, db, monkeypatch):
     teacher = _teacher(db, "solo")
+    teacher.is_trial = False  # the free time is over
     monkeypatch.setattr(payment, "_authed_user", lambda: teacher)
     for plan, paise in (("pro_lite", 59900), ("pro_whatsapp", 99900)):
         assert payment._price_order({"notes": {"payment_type": "plan_upgrade", "plan_type": plan}})[0] == paise

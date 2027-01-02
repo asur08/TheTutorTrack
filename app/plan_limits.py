@@ -50,8 +50,6 @@ PLAN_CONFIG = {
         'max_tutors': 1,
         'ai_credits_monthly': 10,
         'whatsapp_monthly_quota': 0,
-        'trial_days': 0,
-        'trial_badge': 'No credit card required',
         'tagline': 'Try the platform with a small batch. No time limit.',
         'is_popular': False,
         'is_seat_based': False,
@@ -78,8 +76,6 @@ PLAN_CONFIG = {
         'max_tutors': 1,
         'ai_credits_monthly': 150,
         'whatsapp_monthly_quota': 100,
-        'trial_days': 30,
-        'trial_badge': '30-day free trial included',
         'tagline': 'Track fees and send 100 WhatsApp alerts a month.',
         'is_popular': False,
         'is_seat_based': False,
@@ -109,8 +105,6 @@ PLAN_CONFIG = {
         'max_tutors': 1,
         'ai_credits_monthly': 150,
         'whatsapp_monthly_quota': 100,
-        'trial_days': 30,
-        'trial_badge': '30-day free trial included',
         'tagline': 'Track fees and send 100 WhatsApp alerts a month.',
         'is_popular': False,
         'is_seat_based': False,
@@ -140,8 +134,6 @@ PLAN_CONFIG = {
         'max_tutors': 1,
         'ai_credits_monthly': 300,
         'whatsapp_monthly_quota': 500,
-        'trial_days': 30,
-        'trial_badge': '30-day free trial included',
         'tagline': 'Automate attendance & report cards directly on WhatsApp.',
         'is_popular': True,
         'is_seat_based': False,
@@ -173,8 +165,6 @@ PLAN_CONFIG = {
         'max_tutors': 8,
         'ai_credits_monthly': 1000,
         'whatsapp_monthly_quota': 1500,
-        'trial_days': 30,
-        'trial_badge': '30-day free trial + onboarding call',
         'tagline': 'For coaching academies with multiple tutors.',
         'is_popular': False,
         'is_seat_based': False,
@@ -205,8 +195,6 @@ PLAN_CONFIG = {
         'max_tutors': 8,
         'ai_credits_monthly': 1000,
         'whatsapp_monthly_quota': 1500,
-        'trial_days': 30,
-        'trial_badge': 'Consolidated single invoice billing',
         'tagline': 'Centralized payment and governance for tutoring centers.',
         'is_popular': False,
         'is_seat_based': True,
@@ -235,8 +223,6 @@ PLAN_CONFIG = {
         'max_tutors': None,      # unlimited
         'ai_credits_monthly': None,  # unlimited
         'whatsapp_monthly_quota': None,  # unlimited
-        'trial_days': 30,
-        'trial_badge': 'Dedicated server deployment options',
         'tagline': 'Tailored quote based on scale, SLA, and onboarding needs.',
         'is_popular': False,
         'is_seat_based': False,
@@ -360,7 +346,7 @@ def get_plan_config(user=None, enforce_trial: bool = True):
         return PLAN_CONFIG[inst_plan]
 
     plan = getattr(u, 'plan_type', None) or _DEFAULT_PLAN
-    # SEC-H3: a paid plan picked at sign-up is a 30-day trial. Once the trial
+    # SEC-H3: a paid plan is free to use at first (app/free_period.py). Once that
     # is over and nothing was paid (is_trial still True), fall back to Starter.
     if enforce_trial and plan != _DEFAULT_PLAN and _trial_expired_unpaid(u):
         return PLAN_CONFIG[_DEFAULT_PLAN]
@@ -371,7 +357,7 @@ def _trial_expired_unpaid(user) -> bool:
     import datetime as _dt
     if not getattr(user, 'is_trial', False):
         return False
-    ends = getattr(user, 'trial_ends_at', None)
+    ends = getattr(user, 'free_until', None)
     if not ends:
         return False
     if ends.tzinfo is not None:
@@ -505,6 +491,23 @@ def activate_plan(user, plan_type: str):
     if credits:                     # None means unlimited — don't cap
         user.ai_credits = max(user.ai_credits or 0, credits)
     user.credits_reset_at = datetime.datetime.utcnow()
+
+
+def switch_plan_while_free(user, plan_type: str) -> None:
+    """Move a teacher who is still in the free period to another plan.
+
+    The free period keeps its end date. AI credits are only added when the new
+    plan has more than any plan already tried, so switching back and forth
+    earns nothing. The caller commits."""
+    meta = user.app_metadata or {}
+    given = max(meta.get('free_plan_credits', 0), get_ai_credits_for_plan(user.plan_type))
+    offered = get_ai_credits_for_plan(plan_type)
+    user.ai_credits = (user.ai_credits or 0) + max(0, offered - given)
+    meta['free_plan_credits'] = max(given, offered)
+    user.app_metadata = meta
+    user.plan_type = plan_type
+    if not user.trial_ends_at:
+        user.trial_ends_at = user.free_until
 
 
 # ---------------------------------------------------------------------------

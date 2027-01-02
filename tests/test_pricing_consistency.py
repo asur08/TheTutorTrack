@@ -22,7 +22,7 @@ def test_pricing_config_integrity():
         assert 'price_inr' in cfg
         assert 'price_display' in cfg
         assert 'period_display' in cfg
-        assert 'trial_days' in cfg
+        assert 'trial_days' not in cfg  # the free time lives in app/free_period.py
 
     # Canonical prices
     assert PLAN_CONFIG['starter']['price_inr'] == 0
@@ -48,6 +48,7 @@ def test_pricing_config_integrity():
 
 def test_public_pricing_pages_consistency(client):
     """Verify that /pricing, /refund, and /terms display identical, consistent prices."""
+    from app.free_period import free_offer
     # 1. Main Pricing Page
     resp_pricing = client.get('/pricing')
     assert resp_pricing.status_code == 200
@@ -57,13 +58,15 @@ def test_public_pricing_pages_consistency(client):
     assert '₹4,999' not in pricing_html
     assert '₹2,000' not in pricing_html
     assert '₹149' in pricing_html
-    assert '30-day free trial' in pricing_html.lower()
+    assert free_offer()['badge'] in pricing_html
+    assert '30-day free trial' not in pricing_html.lower()
 
     # 2. Refund & Cancellation Policy Page
     resp_refund = client.get('/refund')
     assert resp_refund.status_code == 200
     refund_html = resp_refund.get_data(as_text=True)
-    assert '30-Day Free Trial' in refund_html
+    assert '30-Day Free Trial' not in refund_html
+    assert 'Each account gets one free period' in refund_html
     assert '14-Day Free Trial' not in refund_html
     assert '₹599' in refund_html
     assert '₹999' in refund_html
@@ -76,7 +79,7 @@ def test_public_pricing_pages_consistency(client):
     resp_terms = client.get('/terms')
     assert resp_terms.status_code == 200
     terms_html = resp_terms.get_data(as_text=True)
-    assert '30-day free trial' in terms_html
+    assert 'free for one month from the day they join' in terms_html
     assert '14-day free trial' not in terms_html
 
 

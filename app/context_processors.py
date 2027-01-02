@@ -271,6 +271,7 @@ def check_teacher_onboarding(user) -> None:
 
 def inject_pricing() -> dict:
     """Inject canonical plans and add-on pricing into all templates."""
+    from app.free_period import free_offer
     from app.plan_limits import (
         PLAN_CONFIG,
         ADDON_CONFIG,
@@ -282,6 +283,7 @@ def inject_pricing() -> dict:
     )
     return {
         "PLANS": PLAN_CONFIG,
+        "FREE_OFFER": free_offer(),
         "INSTITUTES_ON": institutes_enabled(),
         "ADDONS": ADDON_CONFIG,
         "ai_credit_pack": ai_credit_pack,

@@ -10,6 +10,7 @@ Tests for 2027 Teacher Referral Program:
 import datetime
 from unittest.mock import PropertyMock, patch
 
+from app.free_period import free_until
 from app.models.referral import TeacherReferral
 from app.models.user import User
 from app.services.referral_service import (
@@ -216,6 +217,7 @@ def test_api_create_order_applies_referral_discount(client, app, db):
     with app.app_context():
         teacher = _create_teacher(db, "ref_discount_teacher@example.com", "TCH-DISC50")
         teacher.referral_discount_cycles_remaining = 3
+        teacher.is_trial = False  # the free time is over
         db.session.commit()
         teacher_id = teacher.id
 
@@ -259,7 +261,7 @@ def test_founding_coupon_application(app, db):
         assert "WELCOME2027" in msg
         assert teacher.plan_type == "pro"
         assert teacher.is_trial is True
-        assert teacher.trial_ends_at == datetime.datetime(2027, 3, 31, 23, 59, 59)
+        assert teacher.trial_ends_at == free_until(datetime.datetime(2027, 1, 1))
         assert teacher.referred_by == "WELCOME2027"
         assert teacher.app_metadata.get("founding_cohort") is True
 
@@ -300,5 +302,5 @@ def test_login_applies_welcome2027_and_profile_updates(app, db, client):
         assert updated.display_name == "Dr. Ramesh Sharma"
         assert updated.upi_id == "teacher@okhdfcbank"
         assert updated.plan_type == "pro"
-        assert updated.trial_ends_at == datetime.datetime(2027, 3, 31, 23, 59, 59)
+        assert updated.trial_ends_at == free_until(datetime.datetime(2027, 1, 1))
         assert updated.referred_by == "WELCOME2027"

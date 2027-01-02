@@ -138,23 +138,34 @@
             </div>
             {% if (current_user.plan_type or 'starter') in ['pro', 'pro_lite'] %}
             <div class="w-full py-3 text-center rounded-xl font-bold text-sm bg-slate-100 text-slate-600 border border-slate-200">
-                Current Plan{% if current_user.is_trial and current_user.is_trial_active %} (Trial){% endif %}
+                Current Plan{% if can_trial %}, free until {{ ist_text(current_user.free_until, '%d %b %Y') }}{% endif %}
             </div>
+            {% else %}
+            {% if can_trial %}
+            <form method="POST" action="{{ url_for('auth.start_free_plan') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="plan" value="pro_lite">
+                <button type="submit" class="subscribe-btn w-full py-3.5 text-center rounded-xl font-bold text-sm cursor-pointer transition-all bg-zinc-900 text-white hover:bg-zinc-800 shadow-sm active:scale-[0.98]">Use Pro Lite free</button>
+            </form>
+            <p class="mt-2.5 text-[11px] leading-relaxed text-zinc-600 text-center">
+                Free until {{ ist_text(current_user.free_until, '%d %b %Y') }}. No card needed. After that, pay {{ PLANS.pro_lite.price_display }}/mo or stay on the free Starter plan.
+            </p>
             {% else %}
             <button id="btn-subscribe-pro-lite"
                     class="subscribe-btn w-full py-3.5 text-center rounded-xl font-bold text-sm cursor-pointer transition-all bg-zinc-900 text-white hover:bg-zinc-800 shadow-sm active:scale-[0.98]"
                     data-plan="pro_lite">
-                {% if can_trial %}Start 30-Day Free Trial{% else %}Subscribe to Pro Lite{% endif %}
+                Subscribe to Pro Lite
             </button>
             <p class="renewal-disclosure mt-2.5 text-[11px] leading-relaxed text-zinc-600 text-center"
                data-plan-name="Pro Lite"
                data-monthly-price="{{ PLANS.pro_lite.price_display }}"
                data-annual-price="{{ PLANS.pro_lite.annual_price_display }}">
-                <span class="disclosure-cycle">{% if can_trial %}30-day free trial, then {{ PLANS.pro_lite.price_display }}/mo.{% else %}Billed {{ PLANS.pro_lite.price_display }}/mo via Razorpay.{% endif %}</span>
+                <span class="disclosure-cycle">Billed {{ PLANS.pro_lite.price_display }}/mo via Razorpay.</span>
                 Renews only as authorized; cancel anytime from Billing.
                 <a href="{{ url_for('pages.refund') }}" class="underline hover:text-zinc-800">7-day refund</a> &middot;
                 <a href="{{ url_for('pages.terms') }}" class="underline hover:text-zinc-800">Terms</a>
             </p>
+            {% endif %}
             {% endif %}
         </div>
 
@@ -219,23 +230,34 @@
             </div>
             {% if (current_user.plan_type or 'starter') == 'pro_whatsapp' %}
             <div class="w-full py-3.5 text-center rounded-xl font-bold text-sm text-forest bg-orange-50 border border-orange-200">
-                Current Plan{% if current_user.is_trial and current_user.is_trial_active %} (Trial){% endif %}
+                Current Plan{% if can_trial %}, free until {{ ist_text(current_user.free_until, '%d %b %Y') }}{% endif %}
             </div>
+            {% else %}
+            {% if can_trial %}
+            <form method="POST" action="{{ url_for('auth.start_free_plan') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="plan" value="pro_whatsapp">
+                <button type="submit" class="subscribe-btn w-full py-3.5 text-center rounded-xl font-bold text-sm cursor-pointer transition-all bg-cta-aa hover:bg-cta-aa-hover text-white active:scale-[0.98]">Use Pro WhatsApp free</button>
+            </form>
+            <p class="mt-2.5 text-[11px] leading-relaxed text-zinc-600 text-center">
+                Free until {{ ist_text(current_user.free_until, '%d %b %Y') }}. No card needed. After that, pay {{ PLANS.pro_whatsapp.price_display }}/mo or stay on the free Starter plan.
+            </p>
             {% else %}
             <button id="btn-subscribe-pro-whatsapp"
                     class="subscribe-btn w-full py-3.5 text-center rounded-xl font-bold text-sm cursor-pointer transition-all bg-cta-aa hover:bg-cta-aa-hover text-white active:scale-[0.98]"
                     data-plan="pro_whatsapp">
-                {% if can_trial %}Start 30-Day Free Trial{% else %}Subscribe to Pro WhatsApp{% endif %}
+                Subscribe to Pro WhatsApp
             </button>
             <p class="renewal-disclosure mt-2.5 text-[11px] leading-relaxed text-zinc-600 text-center"
                data-plan-name="Pro WhatsApp"
                data-monthly-price="{{ PLANS.pro_whatsapp.price_display }}"
                data-annual-price="{{ PLANS.pro_whatsapp.annual_price_display }}">
-                <span class="disclosure-cycle">{% if can_trial %}30-day free trial, then {{ PLANS.pro_whatsapp.price_display }}/mo.{% else %}Billed {{ PLANS.pro_whatsapp.price_display }}/mo via Razorpay.{% endif %}</span>
+                <span class="disclosure-cycle">Billed {{ PLANS.pro_whatsapp.price_display }}/mo via Razorpay.</span>
                 Renews only as authorized; cancel anytime from Billing.
                 <a href="{{ url_for('pages.refund') }}" class="underline hover:text-zinc-800">7-day refund</a> &middot;
                 <a href="{{ url_for('pages.terms') }}" class="underline hover:text-zinc-800">Terms</a>
             </p>
+            {% endif %}
             {% endif %}
         </div>
 
@@ -294,19 +316,19 @@
             {% if (current_user.plan_type or 'starter') == 'center' %}
             <div class="w-full py-3 text-center rounded-xl font-bold text-sm"
                  style="background-color: #F1F5F9; color: #6B7280; border: 1px solid #E2E8F0;">
-                Current Plan{% if current_user.is_trial and current_user.is_trial_active %} (Trial){% endif %}
+                Current Plan{% if can_trial %}, free until {{ ist_text(current_user.free_until, '%d %b %Y') }}{% endif %}
             </div>
             {% else %}
             <button id="btn-subscribe-center"
                     class="subscribe-btn w-full py-3.5 text-center rounded-xl font-bold text-sm cursor-pointer transition-all bg-zinc-900 text-white hover:bg-zinc-800 shadow-sm active:scale-[0.98]"
                     data-plan="center">
-                {% if can_trial %}Start 30-Day Free Trial{% else %}Subscribe to Coaching Center{% endif %}
+                Subscribe to Coaching Center
             </button>
             <p class="renewal-disclosure mt-2.5 text-[11px] leading-relaxed text-zinc-600 text-center"
                data-plan-name="Coaching Center"
                data-monthly-price="{{ PLANS.center.price_display }}"
                data-annual-price="{{ PLANS.center.annual_price_display }}">
-                <span class="disclosure-cycle">{% if can_trial %}30-day free trial, then {{ PLANS.center.price_display }}/mo.{% else %}Billed {{ PLANS.center.price_display }}/mo via Razorpay.{% endif %}</span>
+                <span class="disclosure-cycle">Billed {{ PLANS.center.price_display }}/mo via Razorpay.</span>
                 Renews only as authorized; cancel anytime from Billing.
                 <a href="{{ url_for('pages.refund') }}" class="underline hover:text-zinc-800">7-day refund</a> &middot;
                 <a href="{{ url_for('pages.terms') }}" class="underline hover:text-zinc-800">Terms</a>
@@ -471,15 +493,12 @@
             el.classList.toggle('hidden', !isAnnual);
         });
 
-        const hasTrial = {{ 'true' if can_trial else 'false' }};
         document.querySelectorAll('.renewal-disclosure').forEach(function(el) {
             const price = isAnnual ? el.dataset.annualPrice : el.dataset.monthlyPrice;
             const period = isAnnual ? '/year' : '/mo';
             const cycleSpan = el.querySelector('.disclosure-cycle');
             if (cycleSpan && price) {
-                cycleSpan.textContent = hasTrial
-                    ? '30-day free trial, then ' + price + period + '.'
-                    : 'Billed ' + price + period + ' via Razorpay.';
+                cycleSpan.textContent = 'Billed ' + price + period + ' via Razorpay.';
             }
         });
     }
@@ -678,7 +697,7 @@
     }
 
     // Auto-trigger if plan param present
-    {% if requested_plan and requested_plan in (['pro', 'pro_lite', 'pro_whatsapp'] + (['center'] if INSTITUTES_ON else [])) %}
+    {% if not can_trial and requested_plan in (['pro', 'pro_lite', 'pro_whatsapp'] + (['center'] if INSTITUTES_ON else [])) %}
     document.addEventListener('DOMContentLoaded', function() {
         setTimeout(function() { subscribe('{{ requested_plan }}'); }, 500);
     });

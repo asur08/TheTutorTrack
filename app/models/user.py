@@ -202,20 +202,21 @@ class User(UserMixin, db.Model):
         return self.linked_teacher_id is not None
 
     @property
-    def is_trial_eligible(self):
-        """Check if the user is eligible for a 30-day free trial on any plan.
-        Once a user has started a trial, completed a trial, or subscribed to any plan,
-        they are permanently ineligible for another free trial.
-        """
-        if not self.is_trial:
-            return False
-        if self.trial_started_at is not None:
-            return False
+    def free_until(self):
+        """Last free moment of a teacher who has not paid (app/free_period.py)."""
         if self.trial_ends_at:
-            now = datetime.datetime.utcnow()
-            if now >= self.trial_ends_at:
-                return False
-        return True
+            return self.trial_ends_at
+        from app.free_period import free_until
+        return free_until(self.created_at)
+
+    @property
+    def is_trial_eligible(self):
+        """May this teacher use any plan now without paying?
+
+        There is one free period, counted from the day they joined. Picking or
+        changing a plan inside it is free and does not make it longer.
+        """
+        return self.is_trial is not False and datetime.datetime.utcnow() < self.free_until
 
     @property
     def is_trial_active(self):
@@ -229,6 +230,15 @@ class User(UserMixin, db.Model):
             return 0
         delta = self.trial_ends_at - datetime.datetime.utcnow()
         return max(0, delta.days)
+
+    @property
+    def trial_percent_used(self):
+        """How much of the free period is gone, 0 to 100, for the progress bar."""
+        start = self.trial_started_at or self.created_at
+        if not self.trial_ends_at or not start or self.trial_ends_at <= start:
+            return 0
+        used = (datetime.datetime.utcnow() - start) / (self.trial_ends_at - start)
+        return round(min(1, max(0, used)) * 100)
 
     @property
     def app_metadata(self):

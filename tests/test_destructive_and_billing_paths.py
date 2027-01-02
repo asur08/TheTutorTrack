@@ -168,7 +168,7 @@ def test_purge_by_parent(client, db):
 # ── subscription create / verify ──────────────────────────────────────────
 
 def test_create_subscription(client, db):
-    t = _user(db, "sub_create@test.com")
+    t = _user(db, "sub_create@test.com", is_trial=False)
     _login(client, t.id)
     with patch("blueprints.payment.payment_service.create_subscription",
                return_value={"id": "sub_TEST"}) as create:

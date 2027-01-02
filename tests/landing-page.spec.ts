@@ -19,7 +19,7 @@ test.describe('Landing Page', () => {
     const heroSection = page.locator('#hero');
     await expect(heroSection).toBeVisible();
     await expect(heroSection).toContainText('Run your tuition batches without the paperwork');
-    await expect(heroSection).toContainText('30-day free trial');
+    await expect(heroSection).toContainText(/free until 31 March 2027|free for one month/i);
   });
 
   test('should have functional CTAs', async ({ page }) => {
@@ -52,7 +52,7 @@ test.describe('Landing Page', () => {
     const pricingSection = page.locator('#pricing');
     await expect(pricingSection).toBeVisible();
     await expect(pricingSection).toContainText('Starter');
-    await expect(pricingSection).toContainText('30-day free trial');
+    await expect(pricingSection).toContainText(/free until 31 March 2027|first month free/i);
 
     const viewPricingBtn = pricingSection.locator('a:has-text("View All Pricing Plans")');
     await expect(viewPricingBtn).toBeVisible();

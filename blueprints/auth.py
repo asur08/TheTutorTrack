@@ -330,6 +330,28 @@ def app_pricing():
     return render_template('app_pricing.html', requested_plan=plan_param)
 
 
+@bp.route('/app/plan/start-free', methods=['POST'])
+@login_required
+def start_free_plan():
+    """Use a paid plan now, without paying, while the account is free."""
+    from app.plan_limits import PLAN_CONFIG, switch_plan_while_free
+
+    plan = request.form.get('plan', '')
+    if current_user.role != 'teacher':
+        abort(403)
+    if plan not in ('pro_lite', 'pro_whatsapp'):
+        flash('Please choose a plan from the list.', 'error')
+    elif not current_user.is_trial_eligible:
+        flash('Your free time has ended. Pay for the plan to use it.', 'error')
+    else:
+        switch_plan_while_free(current_user, plan)
+        if safe_commit():
+            flash(f"You are on {PLAN_CONFIG[plan]['display_name']} now. There is nothing to pay.", 'success')
+            return redirect(url_for('auth.billing'))
+        flash('The plan did not change. Please try again.', 'error')
+    return redirect(url_for('auth.app_pricing'))
+
+
 @bp.route('/billing/pay')
 @login_required
 def billing_pay():
@@ -612,10 +634,11 @@ def signup():
     expiry = datetime.datetime.now(datetime.UTC).replace(tzinfo=None) + datetime.timedelta(minutes=10)
 
     # Determine starting plan from URL param (set when coming from pricing page CTA)
+    from app.free_period import free_until
     from app.plan_limits import get_ai_credits_for_plan
     requested_plan = request.args.get('plan', 'starter').lower()
     # SEC-H3: only the individual tutor plans can be trialled from a link;
-    # paid plans end with the 30-day trial unless paid (see plan_limits).
+    # paid plans end with the free period unless paid (see free_period).
     if requested_plan not in _SELF_SERVE_TRIAL_PLANS:
         requested_plan = 'starter'
     initial_plan = requested_plan if role == 'teacher' else 'starter'
@@ -625,7 +648,7 @@ def signup():
     trial_ends_at = None
     if role == 'teacher':
         trial_started_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
-        trial_ends_at = trial_started_at + datetime.timedelta(days=30)
+        trial_ends_at = free_until(trial_started_at)
 
     new_user = User(
         username=username, password_hash=hashed_password, role=role,
@@ -1153,6 +1176,7 @@ def auth_google_callback():
                 from app import _generate_student_code
                 student_code = _generate_student_code()
 
+            from app.free_period import free_until
             from app.plan_limits import get_ai_credits_for_plan
             requested_plan = request.args.get('plan', 'starter').lower()
             if requested_plan not in _SELF_SERVE_TRIAL_PLANS:
@@ -1164,7 +1188,7 @@ def auth_google_callback():
             trial_ends_at = None
             if role == 'teacher':
                 trial_started_at = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
-                trial_ends_at = trial_started_at + datetime.timedelta(days=30)
+                trial_ends_at = free_until(trial_started_at)
 
             user = User(
                 username=email,
