@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Home — TutorTrack{% endblock %}
+{% block title %}Home — The Tutor Track{% endblock %}
 
 {% macro whatsapp_link(url, name) %}
 <a href="{{ url }}" target="_blank" rel="noopener noreferrer" class="tt-btn tt-btn-whatsapp shrink-0" aria-label="Open WhatsApp to message {{ name }}'s parent">
@@ -79,14 +79,7 @@
 {% endmacro %}
 
 {% block content %}
-{% if unapproved_teacher %}
-<section class="tt-card max-w-md mx-auto mt-12 text-center">
-  <span class="material-symbols-outlined text-amber-700 text-[40px]" aria-hidden="true">hourglass_empty</span>
-  <h1 class="mt-2 text-2xl">Account Pending</h1>
-  <p class="mt-2 text-base text-zinc-700">We are checking your teacher account. You can create classes as soon as it is approved.</p>
-  <a href="{{ url_for('pages.support_center') }}" class="tt-btn tt-btn-plain mt-4">Contact us</a>
-</section>
-{% else %}
+
 
 <header class="mb-5">
   <h1>Hello, {{ teacher_name.split()[0] if teacher_name.split() else 'Teacher' }}</h1>
@@ -229,5 +222,5 @@
   </div>
 </section>
 {% endif %}
-{% endif %}
+
 {% endblock %}

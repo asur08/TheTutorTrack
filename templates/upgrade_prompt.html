@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Upgrade to Pro — TutorTrack AI{% endblock %}
+{% block title %}Upgrade to Pro — The Tutor Track{% endblock %}
 {% block page_title %}Upgrade to Pro{% endblock %}
 
 {% block content %}
@@ -12,7 +12,7 @@
     </div>
     <h1 class="text-3xl font-extrabold text-zinc-900 tracking-tight mb-2">Unlock Unlimited Intelligence</h1>
     <p class="text-sm text-zinc-600 max-w-md mx-auto leading-relaxed">
-      Your complimentary AI trial credits are exhausted. Upgrade to TutorTrack Pro to unlock unlimited insights and full batch management.
+      Your complimentary AI trial credits are exhausted. Upgrade to The Tutor Track Pro to unlock unlimited insights and full batch management.
     </p>
   </div>
 
@@ -107,6 +107,10 @@
   <div class="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-5 text-center">
     <p class="text-xs font-bold uppercase tracking-wider text-primary mb-1">Need Institution Scale?</p>
     <p class="text-xs sm:text-sm text-zinc-600 mb-3">Upgrade to Coaching Center or WhatsApp Automation for up to 1,000 monthly AI credits.</p>
+    {% if current_user.is_authenticated and current_user.role == 'teacher' %}
+    {% set ai_pack = ai_credit_pack() %}
+    <p class="text-xs sm:text-sm text-zinc-700 mb-3">Or buy <a href="{{ url_for('auth.billing') }}#ai-credits" class="font-bold text-cta-aa underline">{{ ai_pack.credits }} AI credits for {{ ai_pack.price_display }}</a> once, without changing your plan.</p>
+    {% endif %}
     <div class="flex items-center justify-center gap-4">
       <a href="{{ url_for('auth.app_pricing') }}" class="text-xs sm:text-sm font-bold text-primary hover:text-primary-dark no-underline">
         Explore All Plans & Credits →

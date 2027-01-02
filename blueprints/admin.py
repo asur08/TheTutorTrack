@@ -40,8 +40,6 @@ def admin_dashboard():
     from app.models.user import User
     from app.models.misc import SupportTicket
 
-    pending_teachers = User.query.filter_by(
-        role='teacher', is_approved=False).all()
     all_teachers = User.query.filter_by(role='teacher').all()
     all_students = User.query.filter_by(role='student').all()
     all_admins = User.query.filter(User.is_superadmin.is_(True)).order_by(User.id).all()
@@ -61,10 +59,10 @@ def admin_dashboard():
         User.referred_by != None,  # noqa: E711
         User.referred_by != '',
     ).count()
+    from app.services.background import failed_job_count
 
     return render_template(
         'admin_dashboard.html',
-        pending_teachers=pending_teachers,
         all_teachers=all_teachers,
         all_students=all_students,
         all_admins=all_admins,
@@ -72,6 +70,7 @@ def admin_dashboard():
         active_trials=active_trials,
         expired_trials=expired_trials,
         referrals_count=referrals_count,
+        failed_jobs=failed_job_count(),
     )
 
 
@@ -132,20 +131,6 @@ def stop_impersonating():
 # ---------------------------------------------------------------------------
 # Teacher Approvals
 # ---------------------------------------------------------------------------
-
-@bp.route('/admin/approve_teacher/<int:teacher_id>', methods=['POST'])
-@login_required
-@_admin_required
-def approve_teacher(teacher_id):
-    from app.models.user import User
-
-    teacher = User.query.get_or_404(teacher_id)
-    if teacher.role == 'teacher':
-        teacher.is_approved = True
-        if not safe_commit(f'Teacher {teacher.username} approved.'):
-            pass  # safe_commit flashes error
-    return redirect(url_for('admin.admin_dashboard'))
-
 
 # ---------------------------------------------------------------------------
 # Support Tickets

@@ -197,14 +197,14 @@ def send_child_link_email(child, email: str) -> None:
 
     email = email.strip().lower()
     token = ts.dumps({"child": child.id, "email": email}, salt=_CHILD_LINK_SALT)
-    msg = Message(subject="Confirm your TutorTrack parent account", recipients=[email])
+    msg = Message(subject="Confirm your The Tutor Track parent account", recipients=[email])
     msg.body = (
         f"Hi,\n\n"
         f"Someone signed up a child on WhatsApp and gave this email address for the parent.\n\n"
         f"If that was you, confirm here within 7 days:\n"
         f"{public_url('auth.confirm_child', token=token)}\n\n"
         f"If it wasn't you, ignore this email and nothing will change.\n\n"
-        f"TutorTrack AI Team"
+        f"The Tutor Track Team"
     )
     try:
         send_email_async(msg)

@@ -132,6 +132,14 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
         ).count()
         attendance_rate = f"{round(att_present / att_total * 100)}%" if att_total else "not recorded"
 
+        # Quest Map: this child's own stars, in one plain line
+        quest_summary = None
+        try:
+            from services.quest_service import quest_summary_line, student_chapters
+            quest_summary = quest_summary_line(student_chapters(student))
+        except Exception as e:
+            logger.warning("Quest summary failed for %s: %s", student.id, e)
+
         # Badges earned
         earned_badges = StudentBadge.query.filter(
             StudentBadge.student_profile_id == student.id
@@ -144,6 +152,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
             f"Write a brief 2-3 sentence AI narrative performance report for "
             f"{student.name}. Attendance rate: {attendance_rate}. "
             f"Average quiz score: {avg_quiz}.{remark_str} "
+            f"Quest Map: {quest_summary or 'not set up'}. "
             f"Suggest exactly one focus area."
         )
 
@@ -170,6 +179,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
                 db=db,
                 ai_narrative=ai_narrative,
                 teacher_comment=teacher_remark,
+                quest_summary=quest_summary,
             )
         except Exception as e:
             logger.error(
@@ -216,7 +226,7 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
                 inst_name = (
                     getattr(teacher, 'institute_name', None)
                     or (teacher.primary_institute.name if getattr(teacher, 'primary_institute', None) else None)
-                    or "TutorTrack"
+                    or "The Tutor Track"
                 )
                 caption = (
                     f"Academic Progress Report for {student.name} ({ist_today().strftime('%B %Y')})\n"
@@ -246,13 +256,13 @@ def dispatch_monthly_reports_for(teacher, selected_students=None, budget_seconds
         # report to "<child's name>@thetutortrack.com" when there was none.)
         recipient = student.parent.username if student.parent else None
         if has_real_email(recipient):
-            subject = f"Monthly Report for {student.name} — TutorTrack AI"
+            subject = f"Monthly Report for {student.name} — The Tutor Track"
             if pdf_bytes:
                 body_html = (
                     f"<p>Hi,</p>"
                     f"<p>Please find attached the monthly progress report "
                     f"for <strong>{escape(student.name)}</strong>.</p>"
-                    f"<p>— TutorTrack AI</p>"
+                    f"<p>— The Tutor Track</p>"
                 )
                 send_report_email(
                     recipient,
@@ -285,15 +295,40 @@ def dispatch_monthly_reports_in_background(teacher_id, selected_students=None):
     teacher = db.session.get(User, teacher_id)
     if teacher is None:
         return None
+    more_to_send = False
     try:
         result = dispatch_monthly_reports_for(
             teacher, selected_students, budget_seconds=BACKGROUND_BUDGET_SECONDS
         )
+        remaining = result.get("remaining") or []
+        more_to_send = bool(remaining and result.get("dispatched"))
     finally:
         db.session.rollback()
         release_report_run(teacher_id)
+        if more_to_send:
+            claim_report_run(teacher_id)  # a fresh lock for the next part
     logger.info(
         "Background monthly reports for teacher %s: %s dispatched, %s left",
-        teacher_id, result.get("dispatched"), len(result.get("remaining") or []),
+        teacher_id, result.get("dispatched"), len(remaining),
     )
+    if more_to_send:
+        # B4: the ones the time budget left over used to be dropped. Queue
+        # them as a new saved job (only when this round made progress, so a
+        # broken send can't loop forever).
+        from app.services.background import run_in_background
+        run_in_background(
+            dispatch_monthly_reports_in_background, teacher_id,
+            [{"id": int(st["id"]), "remark": _remark_for(selected_students, st["id"])}
+             for st in remaining],
+        )
     return result
+
+
+def _remark_for(selected_students, student_id):
+    for st in selected_students or []:
+        try:
+            if int(st.get("id")) == int(student_id):
+                return st.get("remark")
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return None

@@ -107,7 +107,7 @@ def _back(default):
 @login_required
 def student_records():
     from flask import render_template
-    if current_user.role != 'teacher' or not bool(current_user.is_approved):
+    if current_user.role != 'teacher':
         if request.method == 'POST':
             return jsonify({"error": "Unauthorized"}), 403
         return redirect(url_for('dashboard'))

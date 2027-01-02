@@ -568,6 +568,11 @@ def plan_expiry():
 
     dry_run = request.args.get("dry_run", "").lower() in ("1", "true", "yes")
     result = run_plan_expiry(dry_run=dry_run)
+    try:
+        from services.quest_pass import run_reminders
+        result["quest_pass_reminders"] = run_reminders(dry_run=dry_run)
+    except Exception as exc:  # noqa: BLE001 - reminders must never stop plan expiry
+        logger.warning("Quest Pass reminders failed: %s", exc)
     logger.info("n8n /plan-expiry: %d downgraded, %d warned (dry_run=%s)",
                 len(result["downgraded"]), len(result["warned"]), dry_run)
     return jsonify(result)
@@ -619,7 +624,7 @@ def send_invoice_whatsapp():
     try:
         if media_id:
             caption = (
-                f"🧾 *TutorTrack AI — Subscription Invoice*\n\n"
+                f"🧾 *The Tutor Track — Subscription Invoice*\n\n"
                 f"Hi {teacher_name}, thank you for your payment!\n\n"
                 f"• Plan: {plan_title}\n"
                 f"• Invoice No: {invoice_number}\n"

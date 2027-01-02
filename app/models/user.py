@@ -99,6 +99,8 @@ class User(UserMixin, db.Model):
 
     # Phone Verification Columns
     phone_number = db.Column(db.String(20), unique=True, nullable=True)
+    # F7: last 10 digits of phone_number, kept in step by app/models/_phone.py
+    phone_last10 = db.Column(db.String(10), nullable=True, index=True)
     phone_verified = db.Column(db.Boolean, default=False)
     temp_phone = db.Column(db.String(20), nullable=True)
     # Kept apart from otp_code, which is only for codes sent by email.

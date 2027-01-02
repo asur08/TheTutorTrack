@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Quest Map — {{ course.subject }} — The Tutor Track{% endblock %}
+{% block page_title %}Quest Map: Class {{ course.grade_level }} {{ course.subject }}{% endblock %}
+{% block content %}
+<div class="space-y-4 p-4">
+  {% if no_questions %}
+  <div class="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-zinc-900">
+    {{ no_questions | length }} chapter{{ '' if no_questions|length == 1 else 's' }} have no quiz yet, so students can't play quests there: {{ no_questions | map(attribute='name') | join(', ') }}.
+  </div>
+  {% endif %}
+  <p class="text-sm text-zinc-600">Teacher's picks left this week: {{ picks_left }}.</p>
+  <div class="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+    <table class="min-w-full text-sm">
+      <caption class="sr-only">Stars per student per chapter</caption>
+      <thead><tr class="bg-zinc-50">
+        <th scope="col" class="p-2 text-left">Student</th>
+        {% for t in topics %}<th scope="col" class="p-2 text-left font-medium text-zinc-700">{{ t.name }}</th>{% endfor %}
+        <th scope="col" class="p-2 text-left">Pick</th>
+      </tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr class="border-t border-zinc-100">
+        <th scope="row" class="p-2 text-left font-semibold text-zinc-900">{{ r.student.name }}{% if r.has_pass %} <span class="text-xs text-primary">Pass</span>{% endif %}</th>
+        {% for s in r.stars %}
+        <td class="p-2 {{ ['bg-zinc-50', 'bg-amber-50', 'bg-amber-100', 'bg-amber-200'][s] }}" aria-label="{{ s }} stars">{{ '★' * s or '·' }}</td>
+        {% endfor %}
+        <td class="p-2">
+          {% if picks_left %}
+          <form method="post" action="{{ url_for('quest.teacher_pick', course_id=course.id, student_id=r.student.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="min-h-9 font-semibold text-primary" aria-label="Give Teacher's pick to {{ r.student.name }}">Pick</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td class="p-3 text-zinc-600" colspan="{{ topics|length + 2 }}">No students in this class yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

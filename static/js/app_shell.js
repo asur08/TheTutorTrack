@@ -284,7 +284,14 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/static/sw.js').catch(function (err) { console.warn('Service worker not registered:', err); });
+      // E8: drop the old helper that only covered /static/, then register the
+      // one served from the site root, which covers every page.
+      if (navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          regs.forEach(function (r) { if (/\/static\/$/.test(r.scope)) r.unregister(); });
+        });
+      }
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function (err) { console.warn('Service worker not registered:', err); });
     });
   }
 })();

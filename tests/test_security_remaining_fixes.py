@@ -755,3 +755,97 @@ def test_costly_pages_have_a_limit(app, endpoint):
     from flask_limiter.util import get_qualified_name
     view = app.view_functions[endpoint]
     assert limiter.limit_manager.decorated_limits(get_qualified_name(view))
+
+
+# --- Together with the 1 January updates --------------------------------------
+
+@pytest.mark.parametrize("url", ["/topic/{topic}/move", "/topic/{topic}/unit", "/course/{course}/pick/{child}"])
+def test_a_colleague_cannot_change_the_quest_map(client, centre, db, url):
+    from app.models.curriculum import Topic
+    from app.models.quest import TeacherPick
+    topic = Topic(name="Algebra", course_id=centre.course.id)
+    db.session.add(topic)
+    db.session.commit()
+    _login(client, centre.two)
+    resp = client.post(url.format(topic=topic.id, course=centre.course.id, child=centre.child.id),
+                       data={"unit_name": "Changed"})
+    assert resp.status_code == 403
+    db.session.expire_all()
+    assert db.session.get(Topic, topic.id).unit_name is None
+    assert TeacherPick.query.count() == 0
+
+
+def test_a_fee_message_is_not_retried_when_the_plan_has_none_left(centre, db):
+    from services import class_fee_service as fees
+    with patch.object(fees, "whatsapp_service", MagicMock()) as wa, \
+            patch.object(fees, "get_user_whatsapp_status", return_value={"can_send": False}), \
+            patch("services.whatsapp_quota_service.get_user_whatsapp_status", return_value={"can_send": False}):
+        wa.is_configured.return_value = True
+        assert fees._send_fee_reminders(centre.one.id, [{"student_name": "A"}], strict=True) == 0
+        assert not wa.send_fee_payment_reminder.called
+
+
+def test_a_fee_message_that_fails_is_retried(centre, db):
+    from services import class_fee_service as fees
+    ok = {"can_send": True}
+    with patch.object(fees, "whatsapp_service", MagicMock()) as wa, \
+            patch.object(fees, "get_user_whatsapp_status", return_value=ok), \
+            patch("services.whatsapp_quota_service.get_user_whatsapp_status", return_value=ok):
+        wa.is_configured.return_value = True
+        wa.send_fee_payment_reminder.return_value = False
+        with pytest.raises(RuntimeError):
+            fees._send_fee_reminders(centre.one.id, [{"student_name": "A"}], strict=True)
+
+
+def test_the_report_lock_stays_until_the_last_part_is_sent(centre, db):
+    from services import report_dispatch as rd
+    rd.claim_report_run(centre.one.id)
+    parts = [{"dispatched": 1, "remaining": [{"id": centre.child.id, "name": "A"}]},
+             {"dispatched": 1, "remaining": []}]
+    with patch.object(rd, "dispatch_monthly_reports_for", side_effect=parts), \
+            patch("app.services.background.run_in_background") as queue:
+        rd.dispatch_monthly_reports_in_background(centre.one.id)
+        assert queue.called
+        assert not rd.claim_report_run(centre.one.id)
+        rd.dispatch_monthly_reports_in_background(centre.one.id)
+    assert rd.claim_report_run(centre.one.id)
+
+
+def _run_backup(tmp_path, db_name="live.db"):
+    """Run the nightly backup with no sqlite3 program around, as on the server."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for tool in ("bash", "date", "tee", "grep", "tail", "cut", "sed", "mkdir", "chmod", "cp", "gzip", "du", "ls",
+                 "xargs", "rm", "hostname", "basename", "cat"):
+        found = subprocess.run(["which", tool], capture_output=True, text=True).stdout.strip()
+        if found:
+            (bin_dir / tool).symlink_to(found)
+    (bin_dir / "python3").symlink_to(sys.executable)
+    return subprocess.run(
+        [str(bin_dir / "bash"), str(ROOT / "deploy/db-backup.sh"), "nightly"], capture_output=True, text=True,
+        env={"PATH": str(bin_dir), "APP_DIR": str(tmp_path), "BACKUP_DIR": str(tmp_path / "out"),
+             "DATABASE_URL": f"sqlite:///{tmp_path}/{db_name}"})
+
+
+def test_the_backup_has_data_still_in_the_write_ahead_file(tmp_path):
+    import gzip
+    import sqlite3
+    live = sqlite3.connect(tmp_path / "live.db")
+    live.execute("PRAGMA journal_mode=WAL")
+    live.execute("PRAGMA wal_autocheckpoint=0")
+    live.execute("CREATE TABLE users (id INTEGER)")
+    live.execute("INSERT INTO users VALUES (7)")
+    live.commit()
+    result = _run_backup(tmp_path)
+    live.close()
+    assert result.returncode == 0, result.stderr
+    saved = tmp_path / "saved.db"
+    saved.write_bytes(gzip.decompress(next((tmp_path / "out/nightly").glob("db-*.gz")).read_bytes()))
+    assert sqlite3.connect(saved).execute("SELECT id FROM users").fetchall() == [(7,)]
+
+
+def test_an_empty_backup_counts_as_failed(tmp_path):
+    import sqlite3
+    sqlite3.connect(tmp_path / "live.db").close()
+    (tmp_path / "live.db").touch()
+    assert _run_backup(tmp_path).returncode != 0

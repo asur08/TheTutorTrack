@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}My hero — The Tutor Track{% endblock %}
+{% block page_title %}My hero{% endblock %}
+{% set card = "bg-white rounded-2xl border border-zinc-200 p-4" %}
+{% block content %}
+<div class="mx-auto max-w-3xl space-y-4 p-4">
+  <section class="{{ card }} flex flex-col items-center gap-4 sm:flex-row sm:items-start" aria-labelledby="hero-h">
+    <div class="shrink-0">{{ state.svg | safe }}</div>
+    <div class="flex-1 space-y-2">
+      <h1 id="hero-h" class="text-2xl font-bold text-zinc-900">{{ student.name }}</h1>
+      <p class="text-sm text-zinc-600">{{ state.rank.name }} · {{ state.points }} points · {{ state.stats.stars }} stars · {{ state.stats.streak }}-class streak</p>
+      {% if state.has_pass %}
+      <p class="text-sm font-semibold text-zinc-900">Quest Pass active until {{ state.pass_ends.strftime('%d %b %Y') }}.</p>
+      {% else %}
+      <div class="rounded-xl bg-zinc-50 p-3 text-sm">
+        <p class="font-semibold text-zinc-900">Unlock gear, practice quests and boss battles with the Quest Pass.</p>
+        <p class="text-zinc-600">One year for ₹{{ price }}. Stars and your trail stay free.{% if can_buy %} Full money back within 7 days.{% endif %}</p>
+        {% if can_buy %}
+        <a class="mt-2 inline-flex min-h-11 items-center font-semibold text-cta-aa hover:underline" href="{{ url_for('payment.checkout', payment_type='quest_pass', item_id=student.id) }}">Get it for ₹{{ price }}</a>
+        {% elif not adult %}
+          {% if state.pending_request %}
+          <p class="mt-2 text-zinc-900">You've asked your parent. They can see it on their page.</p>
+          {% else %}
+          <form method="post" action="{{ url_for('quest.ask_parent') }}" class="mt-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="inline-flex min-h-11 items-center rounded-xl bg-cta px-4 font-semibold text-white">Ask my parent</button>
+          </form>
+          {% endif %}
+        {% endif %}
+      </div>
+      {% endif %}
+      {% if goals %}
+      <div>
+        <h2 class="text-sm font-bold text-zinc-900">Next gear to earn</h2>
+        <ul class="mt-1 space-y-1 text-sm">
+          {% for g in goals %}<li class="text-zinc-700"><span class="font-semibold">{{ g.name }}</span>: {{ g.rule }} ({{ g.pct }}%)</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if state.has_pass %}
+  <section class="{{ card }}" aria-labelledby="quests-h">
+    <h2 id="quests-h" class="mb-2 text-base font-bold text-zinc-900">Practice quests</h2>
+    <ul class="divide-y divide-zinc-200">
+      {% for c in state.chapters if c.taught %}
+      <li class="flex items-center justify-between gap-3 py-2 text-sm">
+        <span class="text-zinc-900">{{ c.name }} <span class="text-amber-600" aria-label="{{ c.stars }} stars">{{ '★' * c.stars }}{{ '☆' * (3 - c.stars) }}</span></span>
+        <a class="inline-flex min-h-11 items-center font-semibold text-primary" href="{{ url_for('quest.quest', topic_id=c.id) }}">Play</a>
+      </li>
+      {% else %}
+      <li class="py-2 text-sm text-zinc-600">Quests open as your teacher teaches chapters.</li>
+      {% endfor %}
+    </ul>
+    {% set units = state.chapters | map(attribute='unit') | unique | list %}
+    <div class="mt-3 flex flex-wrap gap-2">
+      {% for u in units %}
+      <a class="inline-flex min-h-11 items-center rounded-xl border border-zinc-300 px-3 text-sm font-semibold text-zinc-900" href="{{ url_for('quest.boss', unit=u or '') }}">Boss battle{% if u %}: {{ u }}{% endif %}</a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="{{ card }}" aria-labelledby="gear-h">
+    <h2 id="gear-h" class="mb-2 text-base font-bold text-zinc-900">Gear</h2>
+    {% for s in slots %}
+    <h3 class="mt-3 text-sm font-semibold text-zinc-700">{{ s.label }}</h3>
+    <ul class="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {% for p in s.pieces %}
+      <li class="rounded-xl border p-2 text-xs {{ 'bg-white' if p.owned else 'bg-zinc-50 opacity-70' }}" style="border-color: {{ p.colour }}">
+        <div class="font-semibold text-zinc-900">{{ p.name }}</div>
+        <div class="text-zinc-600">{{ p.rarity | capitalize }}{% if not p.owned %} · {{ p.rule }}{% endif %}</div>
+        {% if p.owned and state.has_pass and not p.worn %}
+        <form method="post" action="{{ url_for('quest.hero_equip') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="slot" value="{{ s.slot }}"><input type="hidden" name="item_id" value="{{ p.id }}">
+          <button class="mt-1 min-h-9 font-semibold text-primary">Wear</button>
+        </form>
+        {% elif p.worn %}<div class="mt-1 font-semibold text-zinc-900">Wearing</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+  </section>
+
+  <section class="{{ card }}" aria-labelledby="look-h">
+    <h2 id="look-h" class="mb-2 text-base font-bold text-zinc-900">Look</h2>
+    <form method="post" action="{{ url_for('quest.hero_look') }}" class="flex flex-wrap items-end gap-4 text-sm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <fieldset><legend class="text-zinc-700">Skin</legend>
+        {% for c in skin_tones %}<label class="mr-1 inline-flex min-h-11 items-center"><input type="radio" name="skin" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 == state.skin }} aria-label="Skin {{ loop.index }}"><span class="ml-1 inline-block h-6 w-6 rounded-full border" style="background: {{ c }}"></span></label>{% endfor %}
+      </fieldset>
+      <fieldset><legend class="text-zinc-700">Hair</legend>
+        {% for c in hair_colours %}<label class="mr-1 inline-flex min-h-11 items-center"><input type="radio" name="hair" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 == state.hair }} aria-label="Hair {{ loop.index }}"><span class="ml-1 inline-block h-6 w-6 rounded-full border" style="background: {{ c }}"></span></label>{% endfor %}
+      </fieldset>
+      <button class="min-h-11 rounded-xl border border-zinc-300 px-4 font-semibold text-zinc-900">Save look</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

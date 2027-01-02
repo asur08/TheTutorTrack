@@ -165,8 +165,11 @@ def homework_and_assignments():
             return redirect(url_for('teacher_content.homework_and_assignments'))
         return redirect(url_for('teacher_content.homework_and_assignments'))
 
+    from sqlalchemy.orm import joinedload
+
     all_homeworks = (
         Homework.query.filter(Homework.batch_id.in_(batch_ids))
+        .options(joinedload(Homework.batch))  # F6: the page shows each batch name
         .order_by(Homework.due_date.desc())
         .all()
     )
@@ -214,7 +217,7 @@ def create_homework(batch_id):
         if notify_parents and student.parent and student.parent.username:
             send_smart_email(
                 student.parent.username,
-                f"New Homework: {title} - TutorTrack AI",
+                f"New Homework: {title} - The Tutor Track",
                 "homework_assigned",
                 homework=hw,
                 student=student,

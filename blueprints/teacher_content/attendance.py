@@ -187,6 +187,26 @@ def _absent_contacts(cs, students, present_by_id):
     return contacts
 
 
+def send_absence_alert_job(teacher_id, date_str, class_name, teacher_name, alerts, strict=False):
+    """Saved background job for one parent's absence alert (plan B4).
+
+    With ``strict``, raises when the parent could be reached (WhatsApp with
+    quota left, or email) but nothing went out, so the job is retried.
+    """
+    result = send_absence_alerts(teacher_id, alerts, date_str, class_name, teacher_name)
+    if strict:
+        from app.services.whatsapp_service import whatsapp_service
+        reached = set(result["wa_notified"]) | set(result["email_notified"])
+        for a in alerts:
+            reachable = a.get("parent_email") or (
+                a.get("parent_phone") and whatsapp_service.is_configured()
+                and not result["quota_exhausted"]
+            )
+            if reachable and a["name"] not in reached:
+                raise RuntimeError("Absence alert was not delivered")
+    return result
+
+
 @bp.route('/session/<int:session_id>/attendance', methods=['GET', 'POST'])
 @login_required
 def take_attendance(session_id):
@@ -236,9 +256,10 @@ def take_attendance(session_id):
         message = 'Attendance saved.'
         if alerts:
             on_whatsapp = whatsapp_reach(current_user, [a['parent_phone'] for a in alerts])
-            from app.services.background import run_in_background
-            run_in_background(
-                send_absence_alerts, current_user.id, alerts, date_str, class_name, teacher_name
+            # B4: one saved job per parent, retried alone if it fails.
+            from app.services.background import run_each_in_background
+            run_each_in_background(
+                send_absence_alert_job, alerts, current_user.id, date_str, class_name, teacher_name
             )
             if on_whatsapp:
                 message += f' Sending a WhatsApp message to {on_whatsapp} parent{"" if on_whatsapp == 1 else "s"}.'
@@ -258,7 +279,7 @@ def take_attendance(session_id):
 
 
 def whatsapp_reach(teacher, phones):
-    """How many of these numbers TutorTrack can message right now: 0 when
+    """How many of these numbers The Tutor Track can message right now: 0 when
     WhatsApp isn't set up or the plan has no messages left."""
     from app.services.whatsapp_service import whatsapp_service
     from services.whatsapp_quota_service import get_user_whatsapp_status

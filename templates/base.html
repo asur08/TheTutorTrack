@@ -3,25 +3,28 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>{% block title %}TutorTrack{% endblock %}</title>
+<title>{% block title %}The Tutor Track{% endblock %}</title>
 <meta name="csrf-token" content="{{ csrf_token() }}"/>
 <link rel="canonical" href="{{ canonical_url or ('https://thetutortrack.com' + request.path) }}" />
 <meta name="description" content="{% block meta_description %}Attendance, homework, marks and fees for tuition teachers in India, with updates to parents on WhatsApp.{% endblock %}" />
-<meta property="og:title" content="TutorTrack" />
+<meta property="og:title" content="The Tutor Track" />
 <meta property="og:description" content="Attendance, homework, marks and fees for tuition teachers in India, with updates to parents on WhatsApp." />
 <meta property="og:url" content="{{ canonical_url or ('https://thetutortrack.com' + request.path) }}" />
 <meta property="og:image" content="https://thetutortrack.com/static/images/icon-512x512.webp" />
 <meta property="og:type" content="website" />
-<meta property="og:site_name" content="TutorTrack" />
+<meta property="og:site_name" content="The Tutor Track" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..700,0..1,-50..200" />
+<link rel="stylesheet" href="{{ material_icons_url }}"/>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
 <link rel="icon" href="/static/favicon.ico" sizes="any"/>
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/icon-32x32.png') }}"/>
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}"/>
 <link rel="manifest" href="/static/manifest.json">
+<meta name="theme-color" content="#FD550A">
+<meta name="apple-mobile-web-app-title" content="Tutor Track">
+<meta name="apple-mobile-web-app-capable" content="yes">
 
 {% set _is_student_session = current_user.is_authenticated and current_user.role == 'student' %}
 {% if not _is_student_session %}
@@ -127,11 +130,12 @@
   {% if session.get('student_profile_id') %}
     {% set _main = _main + [
       ('chapters', 'Chapters', 'menu_book', url_for('student.student_home') ~ '#quest-trail', 0, true),
+      ('hero', 'Hero', 'shield', url_for('quest.hero'), 0, true),
       ('fees', 'Fees', 'payments', url_for('student.student_fees'), 0, true),
     ] %}
   {% endif %}
 {% elif _view == 'admin' %}
-  {% set _main = [('home', 'Super Admin', 'admin_panel_settings', url_for('admin.admin_dashboard'), (pending_approvals_count or 0) + (open_tickets_count or 0), true)] %}
+  {% set _main = [('home', 'Super Admin', 'admin_panel_settings', url_for('admin.admin_dashboard'), (open_tickets_count or 0), true)] %}
 {% endif %}
 {% if _signed_in %}
   {% set _more = _more + [('help', 'Help', 'help', url_for('pages.support_center'), 0, false)] %}
@@ -139,7 +143,7 @@
 
 {% set _active = {
   'dashboard': 'home', 'teacher.teacher_dashboard': 'home', 'parent.parent_dashboard': 'home', 'admin.admin_dashboard': 'home',
-  'student.student_home': 'home', 'student.student_dashboard': 'home',
+  'student.student_home': 'home', 'student.student_dashboard': 'home', 'quest.hero': 'hero',
   'teacher.my_classes': 'classes', 'teacher.view_course': 'classes', 'teacher.view_batch': 'classes', 'teacher.edit_batch': 'classes',
   'teacher_content.class_detail': 'classes', 'teacher_content.take_attendance': 'classes', 'teacher_content.grade_exam': 'classes',
   'teacher_content.study_lab': 'classes', 'teacher.student_records': 'students',
@@ -174,7 +178,7 @@
     <div class="flex items-center justify-between h-16 px-4 shrink-0">
       <a href="/dashboard" class="flex items-center gap-2.5 no-underline text-sumi">
         <img src="{{ url_for('static', filename='images/logo_mark.webp') }}" alt="" width="28" height="32" class="h-8 w-auto">
-        <span class="brand-text text-lg font-bold">TutorTrack</span>
+        <span class="brand-text text-lg font-bold">The Tutor Track</span>
       </a>
       <button type="button" id="btn-close-sidebar" aria-label="Close menu"
               class="lg:hidden w-11 h-11 -mr-2 rounded-xl flex items-center justify-center text-zinc-700 hover:bg-zinc-100">
@@ -229,7 +233,7 @@
           {% endif %}
           <a href="/dashboard" class="lg:hidden flex items-center gap-2 no-underline text-sumi min-h-11">
             <img src="{{ url_for('static', filename='images/logo_mark.webp') }}" alt="" width="24" height="28" class="h-7 w-auto">
-            <span class="text-base font-bold">TutorTrack</span>
+            <span class="text-base font-bold">The Tutor Track</span>
           </a>
           {% if _view == 'teacher' %}
           <button type="button" id="global-search-trigger"

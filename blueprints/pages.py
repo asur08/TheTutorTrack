@@ -234,10 +234,10 @@ def _send_email_change_confirmation(user, new_email):
     token = _email_serializer().dumps({'uid': user.id, 'email': new_email}, salt=_EMAIL_CHANGE_SALT)
     link = public_url('pages.confirm_email_change', token=token)
     msg = Message(
-        "Confirm your new TutorTrack email",
+        "Confirm your new The Tutor Track email",
         recipients=[new_email],
         body=(
-            "Someone asked to use this address for a TutorTrack account.\n\n"
+            "Someone asked to use this address for an account on The Tutor Track.\n\n"
             f"If it was you, confirm within one hour:\n{link}\n\n"
             "If it wasn't you, ignore this email and nothing will change."
         ),
@@ -255,7 +255,7 @@ def _send_email_change_alert(user, new_email):
     if not has_real_email(user.username):
         return
     msg = Message(
-        "Your TutorTrack email is about to change",
+        "Your The Tutor Track email is about to change",
         recipients=[user.username],
         body=(
             f"Someone signed in to your account asked to change its email to {new_email}. "
@@ -275,7 +275,7 @@ def _send_upi_change_alert(user, old_upi, new_upi):
     if not user.username or '@' not in user.username:
         return
     msg = Message(
-        "Your TutorTrack UPI ID was changed",
+        "Your The Tutor Track UPI ID was changed",
         recipients=[user.username],
         body=(
             f"The UPI ID that parents pay fees to was changed from {old_upi or 'none'} "
@@ -404,20 +404,16 @@ def topup_credits():
     if current_user.role != 'teacher':
         return jsonify({"error": "Forbidden: Teachers only"}), 403
 
-    # C7: this route grants credits without any payment verification. Until a
-    # Razorpay top-up flow exists, it must not run in production (the upgrade
-    # page advertises this as a paid Rs.25 pack). ALLOW_FREE_TOPUP=true keeps
+    # C7: this route grants credits without any payment, so it never runs in
+    # production. Real purchases go through Razorpay from the Billing page
+    # (ai_credits_topup, 100 credits for Rs 149). ALLOW_FREE_TOPUP=true keeps
     # it usable in dev/staging/demo environments.
     # SEC-L9: free credits only when a server is explicitly marked as a demo
     # (ALLOW_FREE_TOPUP=true). Any server we can't prove is a dev box counts
     # as production, including the Hetzner/Lightsail setup.
-    is_production = (
-        os.environ.get('FLASK_ENV') == 'production'
-        or bool(os.environ.get('RENDER'))
-        or bool(os.environ.get('IS_PRODUCTION'))
-        or bool(os.environ.get('HETZNER'))
-        or os.environ.get('APP_ENV') not in ('development', 'testing')
-    )
+    from app.config import is_production as _live
+
+    is_production = _live() or os.environ.get('APP_ENV') not in ('development', 'testing')
     if is_production and os.environ.get('ALLOW_FREE_TOPUP', '').lower() != 'true':
         current_app.logger.warning(
             "topup_credits blocked in production for user %s (no payment flow wired)",
@@ -428,8 +424,10 @@ def topup_credits():
         flash("Top-up purchases are temporarily unavailable. Please contact support.", "error")
         return redirect(url_for('pages.upgrade_prompt'))
 
-    current_user.ai_credits = (current_user.ai_credits or 0) + 50
-    if not safe_commit('Successfully topped up with 50 AI credits!'):
+    from app.plan_limits import ai_credit_pack
+    pack_credits = ai_credit_pack()['credits']
+    current_user.ai_credits = (current_user.ai_credits or 0) + pack_credits
+    if not safe_commit(f'Successfully topped up with {pack_credits} AI credits!'):
         if request.is_json or request.headers.get('Accept') == 'application/json':
             return jsonify({"error": "Failed to top up credits."}), 500
         return redirect(url_for('pages.upgrade_prompt'))

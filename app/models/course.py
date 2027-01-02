@@ -22,7 +22,8 @@ class CourseClass(db.Model):
         "Student", backref="course", lazy=True, cascade="all, delete-orphan"
     )
     topics = db.relationship(
-        "Topic", backref="course", lazy=True, cascade="all, delete-orphan"
+        "Topic", backref="course", lazy=True, cascade="all, delete-orphan",
+        order_by="(Topic.order_index, Topic.id)",
     )
     batches = db.relationship(
         "Batch", backref="course_class", lazy=True, cascade="all, delete-orphan"

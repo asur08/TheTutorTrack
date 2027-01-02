@@ -98,7 +98,9 @@ def _fire_plan_purchase_event_webhook(
 #   * fulfilment reads notes only from Razorpay's copy of the order;
 #   * each order is fulfilled once (recorded in audit_logs).
 
-AI_CREDIT_PACK = {"price_inr": 25, "credits": 50}
+# One price everywhere: taken from the pricing page's add-on list.
+from app.plan_limits import ai_credit_pack as _ai_credit_pack  # noqa: E402
+AI_CREDIT_PACK = _ai_credit_pack()
 WHATSAPP_PACK = {"price_inr": 249, "whatsapp_credits": 1000}
 PREMIUM_INSIGHT_PRICE_INR = 99
 _FULFILLED_ACTION = "payment_fulfilled"
@@ -196,6 +198,18 @@ def _price_order(data):
             "payment_type": "premium_insight", "item_id": str(child.id), "user_id": str(user.id),
         }
 
+    if payment_type == "quest_pass":
+        from services import quest_pass
+        child = db.session.get(StudentProfile, _safe_int(client_notes.get("item_id")))
+        if not child or not quest_pass.can_buy_for(user, child):
+            raise OrderRejected("Not your child", 403)
+        if not quest_pass.sales_enabled():
+            raise OrderRejected("The Quest Pass is not on sale yet")
+        return quest_pass.PRICE_INR * 100, {
+            "payment_type": "quest_pass", "item_id": str(child.id), "user_id": str(user.id),
+            "amount_inr": str(quest_pass.PRICE_INR),
+        }
+
     if payment_type == "student_fee":
         ledger = db.session.get(FeeLedger, _safe_int(client_notes.get("item_id")))
         if not ledger or not _owns_fee_ledger(user, ledger):
@@ -277,6 +291,15 @@ def fulfill_order(order_id, payment_id):
         if child:
             child.has_deep_insight = True
         redirect_url = url_for('parent.parent_dashboard')
+
+    elif payment_type == "quest_pass":
+        from services import quest_pass
+        child = db.session.get(StudentProfile, _safe_int(notes.get("item_id")))
+        if child:
+            quest_pass.grant(child, order_id=order_id, payment_id=payment_id,
+                             amount_inr=_safe_int(notes.get("amount_inr")) or quest_pass.PRICE_INR,
+                             paid_by=buyer.id if buyer else None)
+        redirect_url = url_for('parent.parent_dashboard') if buyer and buyer.role == 'parent' else url_for('quest.hero')
 
     elif payment_type == "student_fee":
         ledger = db.session.get(FeeLedger, _safe_int(notes.get("item_id")))
@@ -450,7 +473,7 @@ def standard_checkout():
     Accepts optional ?amount=500, ?title=..., ?description=...
     """
     amount_inr = request.args.get('amount', default=500.0, type=float)
-    title = request.args.get('title', default='TutorTrack Checkout')
+    title = request.args.get('title', default='The Tutor Track Checkout')
     description = request.args.get('description', default='Secure payment via Razorpay')
 
     return render_template(
@@ -482,6 +505,18 @@ def checkout(payment_type, item_id):
         if str(child.parent_id) != str(current_user.id):
             abort(403)
         notes["student_name"] = child.name
+
+    elif payment_type == "quest_pass":
+        from services import quest_pass
+        child = StudentProfile.query.get_or_404(item_id)
+        if not quest_pass.can_buy_for(current_user, child):
+            abort(403)
+        if not quest_pass.sales_enabled():
+            flash("The Quest Pass opens for purchase soon.", "info")
+            return redirect(url_for('parent.parent_dashboard'))
+        amount = quest_pass.PRICE_INR * 100
+        notes.update({"student_name": child.name, "user_id": str(current_user.id),
+                      "amount_inr": str(quest_pass.PRICE_INR), "item_id": str(child.id)})
 
     elif payment_type == "student_fee":
         ledger = FeeLedger.query.get_or_404(item_id)
@@ -650,7 +685,7 @@ def verify_subscription():
             return jsonify({
                 "status": "success",
                 "redirect": url_for('dashboard'),
-                "message": f"Welcome to TutorTrack {plan_type.title()}!"
+                "message": f"Welcome to The Tutor Track {plan_type.title()}!"
             })
         else:
             return jsonify({

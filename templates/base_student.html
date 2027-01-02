@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>{% block title %}TutorTrack{% endblock %}</title>
+<title>{% block title %}The Tutor Track{% endblock %}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ material_icons_url }}"/>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v={{ asset_version }}"/>
 <style nonce="{{ csp_nonce() }}">
 body { font-family: 'Inter', sans-serif; }
@@ -18,8 +18,8 @@ body { font-family: 'Inter', sans-serif; }
 
 <!-- Topbar -->
 <header class="bg-white flex justify-between items-center h-16 px-4 w-full sticky top-0 z-50 border-b border-zinc-200">
-  <a href="/" class="flex items-center min-h-11" aria-label="TutorTrack home">
-    <img src="{{ url_for('static', filename='images/logo_mark.webp') }}" alt="" class="h-9 w-auto object-contain"><span class="ml-2 font-bold text-zinc-900">TutorTrack</span>
+  <a href="/" class="flex items-center min-h-11" aria-label="The Tutor Track home">
+    <img src="{{ url_for('static', filename='images/logo_mark.webp') }}" alt="" class="h-9 w-auto object-contain"><span class="ml-2 font-bold text-zinc-900">The Tutor Track</span>
   </a>
   <div class="flex items-center">
     {% block topbar_actions %}{% endblock %}
@@ -51,6 +51,19 @@ body { font-family: 'Inter', sans-serif; }
 {% block content %}{% endblock %}
 
 {% block after_main %}{% endblock %}
+<div id="tt-student-note" class="fixed inset-x-4 bottom-4 z-50 flex flex-col items-center gap-2 pointer-events-none" aria-live="polite"></div>
+<script nonce="{{ csp_nonce() }}">
+  // In-page message in place of the browser's alert box (E9).
+  window.showToast = window.showToast || function (message) {
+    var box = document.getElementById('tt-student-note');
+    if (!box) return;
+    var el = document.createElement('p');
+    el.className = 'pointer-events-auto max-w-md w-full rounded-xl bg-zinc-900 px-4 py-3 text-base text-white shadow-lg';
+    el.textContent = message;
+    box.appendChild(el);
+    setTimeout(function () { el.remove(); }, 6000);
+  };
+</script>
 {% block extra_scripts %}{% endblock %}
 </body>
 </html>

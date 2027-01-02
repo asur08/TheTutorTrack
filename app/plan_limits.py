@@ -129,9 +129,9 @@ PLAN_CONFIG = {
             'WhatsApp PDF Report Cards',
             'WhatsApp Attendance Alerts',
             'Interactive Parent Portal',
-            'AI Quizzes + Vision Grading',
+            'AI Question Sets & Worksheets',
             '300 AI Credits / mo',
-            'Full Fee Ledger + Receipts',
+            'Full Fee Ledger',
             'Priority 24hr Support',
         ],
     },
@@ -160,9 +160,8 @@ PLAN_CONFIG = {
             'Up to 8 Tutors / Teachers',
             'Unlimited Classes / Batches',
             '1,500 WhatsApp Alerts / mo',
-            'WhatsApp Bulk Broadcasts',
             'Full Fee Ledger & Reconciliation',
-            'Branded Reports (your logo)',
+            'Your Logo on Parent Emails',
             '1,000 AI Credits / mo',
             'Multi-Tutor Analytics & Roles',
             'Dedicated Onboarding Call',
@@ -190,7 +189,6 @@ PLAN_CONFIG = {
         'target_audience': 'institution',
         'features': [
             'Centralized Admin Dashboard',
-            'Consolidated timetables & schedules',
             'Up to 8 Tutors / Teachers',
             'Shared parent/student portal across classes',
             'Centralized billing (owner pays for all seats)',
@@ -240,6 +238,7 @@ ADDON_CONFIG = [
     {
         'id': 'ai_credits_100',
         'title': '100 AI Credits',
+        'credits': 100,
         'price_inr': 149,
         'price_display': '₹149',
         'period': 'One-time top-up',
@@ -502,9 +501,17 @@ AI_CREDIT_COSTS = {
     'quiz_generation': 1,        # teacher_content/ai_tools.py generate_ai_quiz
     'question_per_item': 1,      # generate_ai_questions (credits = count * this)
     'question_regenerate': 1,    # regenerate_single_question
-    'batch_analysis_draft': 1,   # teacher_content/exams.py draft route decorator
+    'batch_analysis_draft': 1,   # per student drafted, teacher_content/exams.py (Dec 24 2026)
     'ai_insight': 1,             # blueprints/api.py ai_insight
     'parent_narrative': 0,       # parent dashboard narrative — free by policy
     'assistant_chat': 0,         # streaming assistant — free, rate-limited
     'report_dispatch': 0,        # monthly reports — free, time-budgeted
 }
+
+
+def ai_credit_pack() -> dict:
+    """The one AI credit pack sold anywhere in the app (Dec 2026 decision:
+    100 credits for Rs 149; the old 50-for-Rs 25 pack is gone)."""
+    pack = next(a for a in ADDON_CONFIG if a['id'] == 'ai_credits_100')
+    return {"price_inr": pack['price_inr'], "credits": pack['credits'],
+            "price_display": pack['price_display']}

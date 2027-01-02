@@ -24,6 +24,8 @@ from services.family_access import own_profiles, portal_link
 from services.fee_overview import fee_overview
 
 bp = Blueprint('teacher_api', __name__)
+
+RECURRING_WEEKS = 12  # how far ahead a weekly class is added (plan D4)
 bp.add_app_template_filter(rupees, "rupees")
 
 # ---------------------------------------------------------------------------
@@ -95,33 +97,61 @@ def schedule_create():
     start_utc = to_utc(start_dt).replace(tzinfo=None)
     end_utc = to_utc(end_dt).replace(tzinfo=None)
 
+    # "Recurring weekly" used to save only a tick, so the class showed for one
+    # week and then vanished (plan D4). It now adds the same class for each of
+    # the next RECURRING_WEEKS weeks, all linked by one group id, and checks
+    # every one of them for clashes.
+    weeks = RECURRING_WEEKS if is_recurring else 1
+    slots = [
+        (start_utc + datetime.timedelta(weeks=i), end_utc + datetime.timedelta(weeks=i))
+        for i in range(weeks)
+    ]
+    window_start = min(s for s, _ in slots)
+    window_end = max(e for _, e in slots)
     existing_classes = ClassSchedule.query.filter(
-        db.cast(ClassSchedule.teacher_id, db.String) == str(current_user.id)
+        db.cast(ClassSchedule.teacher_id, db.String) == str(current_user.id),
+        ClassSchedule.start_time < window_end,
+        ClassSchedule.end_time > window_start,
     ).all()
-    for c in existing_classes:
-        if start_utc < c.end_time and end_utc > c.start_time:
-            return jsonify({
-                'success': False,
-                'message': f'Scheduling conflict! Overlaps with an existing class: "{c.title}"'
-            }), 409
+    for slot_start, slot_end in slots:
+        for c in existing_classes:
+            if slot_start < c.end_time and slot_end > c.start_time:
+                when = to_ist(slot_start).strftime("%d %b")
+                return jsonify({
+                    'success': False,
+                    'message': f'Scheduling conflict on {when}! Overlaps with an existing class: "{c.title}"'
+                }), 409
 
-    new_class = ClassSchedule(
-        batch_id=batch_id,
-        teacher_id=current_user.id,
-        title=title,
-        start_time=start_utc,
-        end_time=end_utc,
-        is_recurring=bool(is_recurring),
-        recurrence_pattern=recurrence_pattern
-    )
-    db.session.add(new_class)
+    pattern = recurrence_pattern
+    if is_recurring:
+        import uuid
+        pattern = {"weekly": True, "weeks": weeks, "group": uuid.uuid4().hex}
+
+    created = []
+    for slot_start, slot_end in slots:
+        new_class = ClassSchedule(
+            batch_id=batch_id,
+            teacher_id=current_user.id,
+            title=title,
+            start_time=slot_start,
+            end_time=slot_end,
+            is_recurring=bool(is_recurring),
+            recurrence_pattern=pattern,
+        )
+        db.session.add(new_class)
+        created.append(new_class)
     if not safe_commit():
         return jsonify({'success': False, 'message': 'Database error scheduling class.'}), 500
 
+    message = (
+        f'Class "{title}" scheduled every week for the next {weeks} weeks.'
+        if is_recurring else f'Class "{title}" scheduled successfully!'
+    )
     return jsonify({
         'success': True,
-        'message': f'Class "{title}" scheduled successfully!',
-        'class_id': new_class.id
+        'message': message,
+        'class_id': created[0].id,
+        'class_ids': [c.id for c in created],
     }), 201
 
 
@@ -227,7 +257,7 @@ def _email_reminder(fee, address):
     child = fee.child
     return send_smart_email(
         address,
-        f"Fee Reminder: {fee.month_year} - TutorTrack AI",
+        f"Fee Reminder: {fee.month_year} - The Tutor Track",
         "fee_reminder",
         record=fee,
         # The family link opens without a login.
