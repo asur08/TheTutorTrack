@@ -131,7 +131,7 @@ def student_records():
             if not batch:
                 return jsonify({"error": "Bad Request", "message": f"Batch with ID {batch_id} not found"}), 400
 
-            if not DataScopingService.has_resource_access(current_user, Batch, batch_id):
+            if not DataScopingService.can_manage(current_user, Batch, batch_id):
                 return jsonify({"error": "Forbidden", "message": "You do not have permission to modify this batch"}), 403
 
             student_name = data.get('student_name', '')
@@ -173,7 +173,7 @@ def student_records():
 def add_student(course_id):
     # VULN-01 FIX: explicit role + ownership check prevents IDOR.
     course = CourseClass.query.get_or_404(course_id)
-    if current_user.role != 'teacher' or not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+    if current_user.role != 'teacher' or not DataScopingService.can_manage(current_user, CourseClass, course.id):
         abort(403)
 
     name = request.form.get('student_name', '').strip()
@@ -197,7 +197,7 @@ def add_student_to_batch(batch_id):
     if current_user.role != 'teacher':
         abort(403)
     batch = Batch.query.get_or_404(batch_id)
-    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+    if not DataScopingService.can_manage(current_user, Batch, batch.id):
         abort(403)
 
     name = request.form.get('student_name', '').strip()
@@ -222,7 +222,7 @@ def bulk_onboard(batch_id):
     if current_user.role != 'teacher':
         abort(403)
     batch = Batch.query.get_or_404(batch_id)
-    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+    if not DataScopingService.can_manage(current_user, Batch, batch.id):
         abort(403)
 
     if current_user.plan_type not in ['center', 'enterprise']:
@@ -313,6 +313,19 @@ def delete_student_from_roster(student_id):
     return _back(here)
 
 
+@bp.route('/student/<int:student_id>/new_family_link', methods=['POST'])
+@login_required
+def new_family_link(student_id):
+    """Replace a child's family link and code, for example after a phone was lost."""
+    student = StudentProfile.query.get_or_404(student_id)
+    if current_user.role != 'teacher' or not DataScopingService.can_manage(current_user, StudentProfile, student.id):
+        abort(403)
+    student.renew_family_access()
+    safe_commit(f"{student.name} has a new family link and code. The old ones no longer work, "
+                "so send the parent the new link.")
+    return redirect(url_for('teacher.view_course', course_id=student.batch.course_class_id, batch_id=student.batch_id))
+
+
 @bp.route('/api/teacher/assign_roster_student', methods=['POST'])
 @login_required
 def assign_roster_student():
@@ -338,7 +351,7 @@ def assign_roster_student():
 
     if batch_id:
         batch = Batch.query.get_or_404(batch_id)
-        if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+        if not DataScopingService.can_manage(current_user, Batch, batch.id):
             abort(403)
         profile = StudentProfile.query.filter(
             StudentProfile.batch_id == batch.id,
@@ -358,7 +371,7 @@ def assign_roster_student():
                 parent_id=entry.student_id,
                 family_access_code=_generate_family_code(),
                 account_status='active',
-                institute_id=batch.institute_id or current_user.primary_institute_id,
+                institute_id=batch.course_class.institute_id,
             )
             db.session.add(profile)
             db.session.flush()
@@ -375,7 +388,7 @@ def link_student_by_code(batch_id):
     if current_user.role != 'teacher':
         abort(403)
     batch = Batch.query.get_or_404(batch_id)
-    if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+    if not DataScopingService.can_manage(current_user, Batch, batch.id):
         abort(403)
 
     student_code = request.form.get('student_code', '').strip().upper()

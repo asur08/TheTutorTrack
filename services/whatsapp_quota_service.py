@@ -150,3 +150,15 @@ def record_whatsapp_dispatch(user) -> bool:
 
     safe_commit()
     return True
+
+
+def send_counted(user, send, **message) -> bool:
+    """Send one WhatsApp message and charge it to this teacher's plan.
+
+    Returns False, without sending, when no messages are left."""
+    if not get_user_whatsapp_status(user)["can_send"]:
+        return False
+    if not send(**message):
+        return False
+    record_whatsapp_dispatch(user)
+    return True

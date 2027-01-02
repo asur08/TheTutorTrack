@@ -20,6 +20,7 @@ from flask import (
     url_for, flash, jsonify, abort, session, current_app, g,
 )
 from flask_login import login_required, current_user, login_user, logout_user
+from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash, check_password_hash
 from itsdangerous import SignatureExpired, BadSignature
 from flask_mail import Message
@@ -101,16 +102,23 @@ def _start_session(user, extra=None):
         session[key] = value
 
 
-def _accept_join_code_on_login(user, join_code):
-    if not join_code or user.role not in ('teacher', 'admin'):
-        return
-    try:
-        from app.services import InstituteService
-        accepted, join_msg = InstituteService.accept_join_code(join_code, user.id)
-        flash(f'Successfully joined institute! {join_msg}' if accepted else f'Note: {join_msg}',
-              'success' if accepted else 'info')
-    except Exception as jc_err:  # noqa: BLE001
-        log.warning("join_code accept during login failed: %s", jc_err)
+def _join_page(user, join_code):
+    """Page that asks the teacher whether to join, or None.
+
+    A code can come from a link somebody else made, so signing in never sends
+    a request by itself."""
+    join_code = (join_code or '').strip().upper()
+    if not join_code or user.role not in ('teacher', 'admin') or user.primary_institute_id:
+        return None
+    return url_for('institute.join_by_code', code=join_code)
+
+
+def _google_owns(user_info, email) -> bool:
+    """True if Google itself runs this address (Gmail or Google Workspace).
+
+    For any other address Google only knows who owned it once."""
+    domain = email.rpartition('@')[2]
+    return domain in ('gmail.com', 'googlemail.com') or str(user_info.get('hd') or '').lower() == domain
 
 
 def _send_teacher_welcome_once(user):
@@ -756,29 +764,13 @@ def verify(user_id):
                 except Exception as e:
                     log.warning(f"parent notification email failed: {e}")
 
-            # Auto-accept institute invitation if token was passed through signup
-            invite_token = request.args.get('invite_token')
-            if invite_token:
-                from app.services import InstituteService
-                accepted, inv_msg = InstituteService.accept_invitation(invite_token, user.id)
-                if accepted:
-                    flash(f'Account verified and institute invitation accepted! {inv_msg}', 'success')
-                else:
-                    flash(f'Account verified! Note: {inv_msg}', 'info')
-                return redirect(url_for('auth.login'))
-
-            # Auto-accept institute join code if it was passed through signup
-            join_code = request.args.get('join_code')
-            if join_code and user.role == 'teacher':
-                from app.services import InstituteService
-                accepted, join_msg = InstituteService.accept_join_code(join_code, user.id)
-                if accepted:
-                    flash(f'Account verified and mapped to institute! {join_msg}', 'success')
-                else:
-                    flash(f'Account verified! Note: {join_msg}', 'info')
-                return redirect(url_for('auth.login'))
-
+            # Invitations and codes are confirmed on their own page after login.
             flash('Account verified successfully! You can now log in.', 'success')
+            invite_token, join_code = request.args.get('invite_token'), request.args.get('join_code')
+            if invite_token:
+                return redirect(url_for('auth.login', next=url_for('institute.join', token=invite_token)))
+            if join_code and user.role == 'teacher':
+                return redirect(url_for('auth.login', next=url_for('institute.join_by_code', code=join_code)))
             return redirect(url_for('auth.login'))
         _record_failure('email_otp_failed', str(user.id), user.id)
         flash('Invalid or expired OTP. Please try again.', 'error')
@@ -968,6 +960,7 @@ def login():
         flash('Please verify your account first. A new code has been sent.', 'error')
         return redirect(url_for('auth.verify', user_id=user.id))
 
+    google_link = session.get('google_link') or {}
     try:
         session.clear()
 
@@ -977,9 +970,14 @@ def login():
 
         _start_session(user)
 
-        # If join code is provided during login, attach teacher to the institute
-        join_code = request.form.get('join_code', '').strip().upper() or request.args.get('join_code', '').strip().upper()
-        _accept_join_code_on_login(user, join_code)
+        # The password proves the account, so the Google account that was
+        # waiting for it (see auth_google_callback) can be linked now.
+        if (google_link.get('email') == (user.username or '').lower() and not user.google_sub
+                and not User.query.filter_by(google_sub=google_link.get('sub')).first()):
+            user.google_sub = google_link['sub']
+            safe_commit()
+
+        join_page = _join_page(user, request.form.get('join_code') or request.args.get('join_code'))
 
         # Update teacher profile details (Name, UPI ID) if provided during login
         if user.role in ('teacher', 'admin'):
@@ -1017,7 +1015,7 @@ def login():
         flash('Login failed due to a server error. Please try again.', 'error')
         return redirect(url_for('auth.login'))
 
-    return redirect(_login_destination(user, next_url, login_type))
+    return redirect(join_page or _login_destination(user, next_url, login_type))
 
 
 @bp.route('/switch-persona/<to>')
@@ -1104,7 +1102,27 @@ def auth_google_callback():
             flash('Please verify your email with Google first, then try again.', 'error')
             return redirect(url_for('auth.login'))
 
-        user = User.query.filter(db.func.lower(User.username) == (email or '').strip().lower()).first()
+        # Google's own number for the account. Addresses can pass to other
+        # people, this number never does.
+        google_sub = str(user_info.get('sub') or '')
+        if not google_sub:
+            flash('Google sign-in failed. Please try again or use your password.', 'error')
+            return redirect(url_for('auth.login'))
+
+        user = User.query.filter_by(google_sub=google_sub).first()
+        if not user:
+            user = User.query.filter(db.func.lower(User.username) == email).first()
+            if user and user.google_sub:
+                log.warning("Google sign-in refused: user %s is linked to another Google account", user.id)
+                flash('This account uses a different Google account. Please sign in with your password.', 'error')
+                return redirect(url_for('auth.login'))
+            if user and not _google_owns(user_info, email):
+                session['google_link'] = {'sub': google_sub, 'email': email}
+                flash('Please sign in with your password once to connect Google. If you never set one, '
+                      'use "Forgot password?" first.', 'info')
+                return redirect(url_for('auth.login'))
+            if user:
+                user.google_sub = google_sub
         is_new_oauth_user = False
         if not user:
             is_new_oauth_user = True
@@ -1158,6 +1176,7 @@ def auth_google_callback():
                 plan_type=initial_plan,
                 trial_started_at=trial_started_at,
                 trial_ends_at=trial_ends_at,
+                google_sub=google_sub,
                 display_name=user_info.get('name'),
                 avatar_url=user_info.get('picture'),
                 has_completed_profile_onboarding=False,
@@ -1213,10 +1232,10 @@ def auth_google_callback():
             if not meta.get('provider'):
                 meta['provider'] = 'google'
                 user.app_metadata = meta
-                safe_commit()  # non-critical metadata update
+            safe_commit()  # the Google link and metadata
 
             # Promotion for existing users via Google OAuth as well
-            if is_admin_email(email):
+            if is_admin_email(email) and (user.username or '').lower() == email:
                 if not user.is_superadmin:
                     # Sessions opened before the promotion must not become admin sessions.
                     user.end_all_sessions()
@@ -1241,9 +1260,8 @@ def auth_google_callback():
                     "method": "google_oauth",
                 },
             )
-        _accept_join_code_on_login(user, join_code)
         _send_teacher_welcome_once(user)
-        return redirect(_login_destination(user, next_url))
+        return redirect(_join_page(user, join_code) or _login_destination(user, next_url))
     except MismatchingStateError as e:
         log.warning(f"Google OAuth session state mismatch or expired: {e}")
         flash('Google sign-in session expired or was interrupted. Please try again.', 'warning')
@@ -1297,13 +1315,20 @@ def api_parent_request_otp():
     # SEC-C1: only the random 8+ character Family Access Code counts as a secret.
     # Teacher-typed roll numbers ("1", "12") are guessable and are NOT accepted.
     code_candidate = phone_input.upper().strip()
-    if len(code_candidate) >= 8:
+    if len(code_candidate) >= 8 and not re.fullmatch(r'[\d\s+()-]+', code_candidate):
+        # Codes are short. Many wrong ones in an hour, from any addresses,
+        # mean somebody is guessing.
+        if _recent_failures('family_code_failed', 'all', 60) >= 100:
+            return jsonify({'error': 'Too many wrong codes right now. Please use the link your teacher sent, '
+                                     'or try again in an hour.'}), 429
         profile_by_code = StudentProfile.query.filter(
             db.func.upper(StudentProfile.family_access_code) == code_candidate
         ).first()
         if profile_by_code:
             matching_profiles.append(profile_by_code)
             is_code_login = True
+        else:
+            _record_failure('family_code_failed', 'all')
 
     # 3. If not matched by code, match by phone number
     clean_10 = ""
@@ -1468,7 +1493,26 @@ def parent_grant_consent():
     return jsonify({'success': True, 'message': 'Consent granted successfully.'}), 200
 
 
+_MAX_AVATAR_PIXELS = 25_000_000  # a small file can unpack to gigabytes
+
+
+def _shrink_avatar(path) -> bool:
+    """Make the saved picture at most 256 px. False if it isn't a usable picture."""
+    from PIL import Image
+    try:
+        with Image.open(path, formats=['PNG', 'JPEG', 'WEBP']) as im:
+            if im.width * im.height > _MAX_AVATAR_PIXELS:
+                return False
+            im.thumbnail((256, 256))
+            im.save(path)
+        return True
+    except Exception as exc:  # noqa: BLE001 - Pillow raises many kinds for bad files
+        log.warning("Profile picture refused: %s", type(exc).__name__)
+        return False
+
+
 @bp.route('/teacher/onboarding', methods=['GET', 'POST'])
+@limiter.limit('20 per hour', methods=['POST'])
 @login_required
 @enforce_allowlist(ONBOARDING_ALLOWED_FIELDS)
 def onboarding():
@@ -1510,16 +1554,11 @@ def onboarding():
                     save_path = os.path.join(upload_dir, new_filename)
                     file.save(save_path)
 
-                    # Try to resize/crop manually if pillow is installed (optional fallback)
-                    try:
-                        from PIL import Image
-                        im = Image.open(save_path)
-                        im.thumbnail((256, 256))
-                        im.save(save_path)
-                    except Exception:
-                        pass
-
-                    current_user.avatar_url = f"/static/uploads/avatars/{new_filename}"
+                    if _shrink_avatar(save_path):
+                        current_user.avatar_url = f"/static/uploads/avatars/{new_filename}"
+                    else:
+                        os.remove(save_path)
+                        flash('That picture could not be used. Please choose a smaller PNG, JPG or WEBP.', 'error')
 
         # If user specified an institute name or registered as institute type, create Institute
         is_institute_account = str(payload.get('is_institute', '')).lower() == 'true' or request.args.get('type') == 'institute'
@@ -1587,7 +1626,7 @@ def onboarding():
             except Exception:
                 db.session.rollback()
 
-            return redirect(url_for('dashboard'))
+            return redirect(session.pop('after_onboarding', None) or url_for('dashboard'))
 
     return render_template('onboarding.html')
 
@@ -1876,6 +1915,10 @@ def api_teacher_verify_otp():
     # Update phone status
     current_user.phone_number = current_user.temp_phone
     current_user.phone_verified = True
+    # Always save the two together: a profile change at the same moment must
+    # not leave its own number marked as verified.
+    flag_modified(current_user, 'phone_number')
+    flag_modified(current_user, 'phone_verified')
 
     # Clear OTP columns
     current_user.phone_otp_hash = None

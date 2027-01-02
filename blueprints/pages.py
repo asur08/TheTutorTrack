@@ -6,6 +6,7 @@ from flask import (
     url_for, flash, jsonify, session, current_app, g,
 )
 from flask_login import login_required, current_user
+from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
@@ -150,6 +151,9 @@ def update_profile():
         if cleaned_phone != normalise_phone(current_user.phone_number):
             current_user.phone_verified = False
         current_user.phone_number = cleaned_phone
+        # Always save the two together (see api_teacher_verify_otp).
+        flag_modified(current_user, 'phone_number')
+        flag_modified(current_user, 'phone_verified')
 
     # Update display name
     if display_name:

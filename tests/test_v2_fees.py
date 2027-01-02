@@ -70,7 +70,7 @@ def sent(monkeypatch):
 @pytest.fixture()
 def world(db):
     """One class; Aarav and Anika are siblings, Meera is another family."""
-    teacher = _user(db, "teach@example.com", upi_id="teach@okaxis")
+    teacher = _user(db, "teach@example.com", upi_id="teach@okaxis", whatsapp_extra_credits=50)
     parent = _user(db, "parent@example.com", "parent")
     course = CourseClass(grade_level=10, subject="Maths", user_id=teacher.id, monthly_fee=1500)
     db.session.add(course)

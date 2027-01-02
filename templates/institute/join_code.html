@@ -6,11 +6,13 @@
   <h1>Join an institute</h1>
   <p class="mt-1 text-base! text-zinc-700">Type the code the owner of your tuition centre gave you. They will approve you.</p>
 
+  {% if institute %}<p class="mt-3 text-base!">This code is for <strong>{{ institute.name }}</strong>. Only ask to join if you teach there.</p>{% endif %}
+
   <form method="POST" action="{{ url_for('institute.join_by_code') }}" class="tt-card mt-5 space-y-4">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div>
       <label for="join_code" class="tt-label">Institute code</label>
-      <input type="text" id="join_code" name="join_code" required placeholder="ANG-4K7M" maxlength="20" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" class="tt-field uppercase">
+      <input type="text" id="join_code" name="join_code" required placeholder="ANG-4K7M" value="{{ code or '' }}" maxlength="20" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" class="tt-field uppercase">
     </div>
     <button type="submit" class="tt-btn tt-btn-main w-full">Ask to join</button>
   </form>

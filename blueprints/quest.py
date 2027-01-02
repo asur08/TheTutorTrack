@@ -254,12 +254,14 @@ def parent_dismiss(student_id):
 
 
 # ── Teacher: class map and Teacher's pick ────────────────────────────────
-def _teacher_course(course_id):
+def _teacher_course(course_id, change=False):
+    """A class this teacher may look at or, with ``change``, may change."""
     from app.services import DataScopingService
+    allowed = DataScopingService.can_manage if change else DataScopingService.has_resource_access
     course = db.session.get(CourseClass, course_id)
     if not course:
         abort(404)
-    if current_user.role != "teacher" or not DataScopingService.has_resource_access(current_user, CourseClass, course.id):
+    if current_user.role != "teacher" or not allowed(current_user, CourseClass, course.id):
         abort(403)
     return course
 
@@ -289,7 +291,7 @@ def teacher_map(course_id):
 @login_required
 @limiter.limit("20 per hour")
 def teacher_pick(course_id, student_id):
-    course = _teacher_course(course_id)
+    course = _teacher_course(course_id, change=True)
     s = db.session.get(StudentProfile, student_id)
     if not s or s.batch_id not in [b.id for b in course.batches]:
         abort(404)

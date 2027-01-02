@@ -9,6 +9,7 @@ POST /api/ai/questions/generate            generate_ai_questions
 POST /api/ai/questions/regenerate-single   regenerate_single_question
 POST /api/ai/questions/assign              assign_ai_questions
 """
+from xml.sax.saxutils import escape
 import datetime
 import os
 import uuid
@@ -132,7 +133,7 @@ def _build_worksheet_pdf_payload(ai_set, batch, due_date_str: str, total_marks: 
 
     pdf_payload["story"].append({
         "type": "paragraph",
-        "text": f"ASSIGNMENT: {ai_set.topic_name.upper()}",
+        "text": f"ASSIGNMENT: {escape(ai_set.topic_name.upper())}",
         "style": "worksheet_title",
     })
     batch_display_name = getattr(batch, 'name', None) or getattr(batch, 'batch_name', 'Main Batch')
@@ -141,7 +142,7 @@ def _build_worksheet_pdf_payload(ai_set, batch, due_date_str: str, total_marks: 
         "col_widths": [85, 160, 75, 175],
         "style": {"cell_style": "meta_value", "show_border": True, "grid_color": "#E5E7EB"},
         "data": [
-            ["Batch Name:", f"{batch_display_name}", "Due Date:", f"{due_date_str}"],
+            ["Batch Name:", escape(str(batch_display_name)), "Due Date:", escape(str(due_date_str))],
             ["Student Name:", "________________________", "Max Marks:", f"{total_marks} Marks"],
         ],
     })
@@ -152,14 +153,14 @@ def _build_worksheet_pdf_payload(ai_set, batch, due_date_str: str, total_marks: 
             {
                 "type": "paragraph",
                 "text": (
-                    f"Question {idx} [{q.question_type.upper().replace('_', ' ')}]"
+                    f"Question {idx} [{escape(q.question_type.upper().replace('_', ' '))}]"
                     f" - ({q.marks_weight} Marks)"
                 ),
                 "style": "question_header",
             },
             {
                 "type": "paragraph",
-                "text": q.prompt.replace('\n', '<br/>'),
+                "text": escape(q.prompt or '').replace('\n', '<br/>'),
                 "style": "question_prompt",
             },
         ]
@@ -169,7 +170,7 @@ def _build_worksheet_pdf_payload(ai_set, batch, due_date_str: str, total_marks: 
                 prefix = chr(65 + opt_idx)
                 q_elements.append({
                     "type": "paragraph",
-                    "text": f"[ &nbsp; ] &nbsp; {prefix}. {opt}",
+                    "text": f"[ &nbsp; ] &nbsp; {prefix}. {escape(str(opt))}",
                     "style": "option_style",
                 })
             q_elements.append({"type": "spacer", "height": 10})
@@ -177,7 +178,7 @@ def _build_worksheet_pdf_payload(ai_set, batch, due_date_str: str, total_marks: 
             for sub_idx, sub in enumerate(q.sub_questions, 1):
                 q_elements.append({
                     "type": "paragraph",
-                    "text": f"&nbsp;&nbsp;{idx}.{sub_idx}. {sub.get('prompt', '')}",
+                    "text": f"&nbsp;&nbsp;{idx}.{sub_idx}. {escape(str(sub.get('prompt', '')))}",
                     "style": "sub_question_prompt",
                 })
                 q_elements.append({
@@ -286,7 +287,7 @@ def generate_ai_questions():
         if batch_id:
             batch = Batch.query.get(batch_id)
             if batch:
-                if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+                if not DataScopingService.can_manage(current_user, Batch, batch.id):
                     return jsonify({'error': 'Batch not found or unauthorized'}), 403
             else:
                 batch = DashboardBatch.query.filter_by(id=batch_id, teacher_id=current_user.id).first()
@@ -540,7 +541,7 @@ def assign_ai_questions():
 
         batch = Batch.query.get(batch_id)
         if batch:
-            if not DataScopingService.has_resource_access(current_user, Batch, batch.id):
+            if not DataScopingService.can_manage(current_user, Batch, batch.id):
                 return jsonify({'error': 'Batch not found or unauthorized'}), 403
             real_batch = batch
         else:

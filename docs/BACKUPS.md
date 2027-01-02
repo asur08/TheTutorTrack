@@ -14,7 +14,8 @@ before changing the hosting.
 
 Files are saved on the server in `/home/ubuntu/tutortrack-backups/`
 (`nightly/` and `pre-deploy/`). Each Postgres copy is checked right after it is
-made (`pg_restore --list`), so a broken file is noticed the same night.
+made (`pg_restore --list`), and each SQLite copy is opened and checked for
+tables, so a broken or empty file is noticed the same night.
 
 `deploy/deploy.sh` switches the nightly timer on by itself. To check it:
 

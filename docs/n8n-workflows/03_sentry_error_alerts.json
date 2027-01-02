@@ -4,7 +4,7 @@
     {
       "parameters": {
         "httpMethod": "POST",
-        "path": "tutortrack-sentry-alert",
+        "path": "tutortrack-sentry-REPLACE_WITH_LONG_RANDOM_TEXT",
         "responseMode": "lastNode",
         "options": {}
       },
@@ -12,7 +12,10 @@
       "name": "Sentry Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 300],
+      "position": [
+        240,
+        300
+      ],
       "webhookId": "tutortrack-sentry-alert",
       "notes": "Configure in Sentry: Project Settings → Integrations → Webhooks\nAdd this URL and check 'issue' events."
     },
@@ -43,7 +46,10 @@
       "name": "New Issue Only?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [460, 300],
+      "position": [
+        460,
+        300
+      ],
       "notes": "Only alert on new issues (action=created). Skip re-opens, resolves etc."
     },
     {
@@ -100,7 +106,10 @@
       "name": "Extract Issue Details",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [700, 200]
+      "position": [
+        700,
+        200
+      ]
     },
     {
       "parameters": {
@@ -115,7 +124,10 @@
       "name": "Email Error Alert",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [940, 200],
+      "position": [
+        940,
+        200
+      ],
       "credentials": {
         "smtp": {
           "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
@@ -131,7 +143,10 @@
       "name": "Ignore Non-New Issues",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [700, 420]
+      "position": [
+        700,
+        420
+      ]
     }
   ],
   "connections": {

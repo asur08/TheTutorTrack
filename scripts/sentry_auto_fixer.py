@@ -2,8 +2,7 @@
 """
 TutorTrack AI — Autonomous Sentry Production Error Remediation Engine
 Ingests production exceptions from Sentry alerts, reproduces the bug with a
-regression test, fixes the source code in an isolated branch, verifies locally,
-and opens a ready-to-merge Pull Request with full context.
+regression test, writes a fix in an isolated branch and opens a draft Pull Request with full context.
 """
 import os
 import sys
@@ -22,6 +21,9 @@ except ImportError:
 from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from autofix_common import push, safe_path  # noqa: E402
 
 # ─────────────────────────────────────────────────────────────────────────────
 # CTO GUARDRAIL: BLAST-RADIUS BLACKLIST
@@ -81,20 +83,6 @@ def scan_files_from_trace(traceback_text, culprit=""):
         files.add(culprit.split()[0])
 
     return list(files)
-
-def verify_patch_locally():
-    """Runs local test suite with the patch applied."""
-    print("[sentry-fixer] Running local verification test suite...")
-    pytest_bin = "./venv/bin/pytest" if os.path.exists("./venv/bin/pytest") else "pytest"
-    res = subprocess.run([pytest_bin, "-q", "--maxfail=1"], capture_output=True, text=True)
-    if res.returncode == 0:
-        print("[sentry-fixer] Verification passed! All tests green.")
-        return True
-    else:
-        print(f"[sentry-fixer] Verification FAILED with exit code {res.returncode}.")
-        print(f"Stdout:\n{res.stdout[-1500:] if res.stdout else ''}")
-        print(f"Stderr:\n{res.stderr[-1500:] if res.stderr else ''}")
-        return False
 
 def create_pull_request(repo, token, head_branch, base_branch, title, body):
     url = f"https://api.github.com/repos/{repo}/pulls"
@@ -240,9 +228,10 @@ Your objective:
     # 4. Apply fixes
     applied_files = []
     for file_info in files_to_fix:
-        filepath = os.path.normpath(file_info.get("path", ""))
+        filepath = safe_path(file_info.get("path", ""))
         content = file_info.get("content", "")
-        if filepath.startswith("/") or filepath.startswith(".."):
+        if filepath is None or is_blacklisted(filepath):
+            print("[sentry-fixer] Skipped a file outside the editable folders.")
             continue
 
         os.makedirs(os.path.dirname(filepath), exist_ok=True)
@@ -252,20 +241,13 @@ Your objective:
         print(f"[sentry-fixer] Applied fix to: {filepath}")
 
     if regression_test:
-        regression_test_path = os.path.normpath(regression_test_path)
-        if not regression_test_path.startswith("/") and not regression_test_path.startswith(".."):
+        regression_test_path = safe_path(regression_test_path, tests_only=True)
+        if regression_test_path:
             os.makedirs(os.path.dirname(regression_test_path), exist_ok=True)
             with open(regression_test_path, "w", encoding="utf-8") as f:
                 f.write(regression_test)
             applied_files.append(regression_test_path)
             print(f"[sentry-fixer] Wrote regression test to: {regression_test_path}")
-
-    # 5. Local Verification Gate
-    if not verify_patch_locally():
-        print("[sentry-fixer] Local verification failed! Reverting repository changes.")
-        run_cmd(["git", "checkout", "--", "."])
-        run_cmd(["git", "clean", "-fd"])
-        sys.exit(1)
 
     if args.dry_run:
         print("[sentry-fixer] Dry-run enabled. Skipping git commit and pull request creation.")
@@ -281,13 +263,16 @@ Your objective:
     run_cmd(["git", "config", "--global", "user.name", "github-actions[bot]"])
     run_cmd(["git", "config", "--global", "user.email", "github-actions[bot]@users.noreply.github.com"])
     run_cmd(["git", "checkout", "-b", autofix_branch])
-    run_cmd(["git", "add", "."])
+    if not applied_files:
+        print("[sentry-fixer] Nothing to propose.")
+        sys.exit(0)
+    run_cmd(["git", "add", "--", *applied_files])
 
     commit_msg = f"fix(sentry): resolve {args.issue_id} - {args.title}\n\nExplanation:\n{explanation}"
     run_cmd(["git", "commit", "-m", commit_msg])
 
     print(f"[sentry-fixer] Pushing branch {autofix_branch} to origin...")
-    run_cmd(["git", "push", "-u", "origin", autofix_branch])
+    push(repo, github_token, autofix_branch)
 
     pr_title = f"fix(sentry): resolve [{args.issue_id}] {args.title}"
     pr_body = f"""## 🚨 Autonomous Sentry Error Remediation
@@ -302,8 +287,8 @@ Your objective:
 ### 📂 Files Modified
 {chr(10).join(f"- `{f}`" for f in applied_files)}
 
-### ✅ Local Verification Passed
-This remediation branch includes an automated regression test and passed the complete test suite locally.
+### ⚠️ Not tested
+Nothing here has been run. The code comes from an AI model that read error text, which can contain words from strangers. Read every line before you run or merge it.
 
 ---
 *Created automatically by TutorTrack Self-Healing Pipeline from production error text, which can contain attacker-written content. Review every line before merging.*

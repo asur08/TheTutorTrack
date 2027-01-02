@@ -9,6 +9,9 @@ which has bitten us before with concurrent migration runs.
 Works for both Render and Hetzner deployments.
 """
 import os
+import re
+
+from gunicorn.glogging import Logger
 
 wsgi_app = "wsgi:app"
 
@@ -47,6 +50,27 @@ access_log_format = (
     '"status":%(s)s,"bytes":%(b)s,"referer":"%(f)s","ua":"%(a)s",'
     '"latency_ms":%(D)s}'
 )
+
+
+# These addresses work like passwords, so the log must not hold them.
+_SECRET_PATH = re.compile(
+    r"(/portal/p/|/api/portal/parent/|/reset-password/|/auth/parent-consent/|/auth/confirm-child/|/institute/join/"
+    r"|/settings/confirm-email/)[^/?#]+")
+
+
+class PrivateLogger(Logger):
+    """Access log without secret links, queries or full referers."""
+
+    def atoms(self, resp, req, environ, request_time):
+        atoms = super().atoms(resp, req, environ, request_time)
+        atoms["U"] = _SECRET_PATH.sub(r"\1***", atoms.get("U") or "")
+        atoms["q"] = "***" if atoms.get("q") else ""
+        atoms["f"] = _SECRET_PATH.sub(r"\1***", (atoms.get("f") or "-").split("?")[0])
+        atoms["r"] = f'{atoms.get("m")} {atoms["U"]}'
+        return atoms
+
+
+logger_class = PrivateLogger
 
 
 def post_fork(server, worker):

@@ -17,14 +17,21 @@ from flask import (
 from flask_login import current_user, login_required
 
 from app import CourseClass, StudyResource, db
+from app.extensions import limiter
 from app.helpers import safe_commit
 from app.services import DataScopingService
 
 from . import bp
 
 
-def _may_teach(course) -> bool:
+def _may_look(course) -> bool:
     return current_user.role in ('teacher', 'admin') and DataScopingService.has_resource_access(
+        current_user, CourseClass, course.id
+    )
+
+
+def _may_teach(course) -> bool:
+    return current_user.role in ('teacher', 'admin') and DataScopingService.can_manage(
         current_user, CourseClass, course.id
     )
 
@@ -33,7 +40,7 @@ def _may_teach(course) -> bool:
 @login_required
 def class_detail(class_id):
     course = CourseClass.query.get_or_404(class_id)
-    if not _may_teach(course):
+    if not _may_look(course):
         abort(403)
 
     topics = course.topics
@@ -65,7 +72,7 @@ def class_detail(class_id):
 def study_lab(class_id):
     course = CourseClass.query.get_or_404(class_id)
 
-    if not _may_teach(course) and not DataScopingService.is_family_of_course(current_user, course):
+    if not _may_look(course) and not DataScopingService.is_family_of_course(current_user, course):
         abort(403)
 
     resources = (
@@ -77,9 +84,9 @@ def study_lab(class_id):
 
     other_classes = []
     if current_user.role == 'teacher':
-        other_classes = DataScopingService.scope_courses(current_user).filter(
+        other_classes = [c for c in DataScopingService.scope_courses(current_user).filter(
             CourseClass.id != class_id,
-        ).all()
+        ) if _may_teach(c)]
 
     return render_template(
         'study_lab.html',
@@ -91,6 +98,7 @@ def study_lab(class_id):
 
 @bp.route('/class/<int:class_id>/upload_resource', methods=['POST'])
 @login_required
+@limiter.limit('30 per hour', key_func=lambda: f'user:{current_user.get_id()}')
 def upload_resource(class_id):
     course = CourseClass.query.get_or_404(class_id)
     if not _may_teach(course):
@@ -145,8 +153,7 @@ def upload_resource(class_id):
         file.save(upload_path)
 
         from utils.rag_engine import extract_text_from_pdf
-        with open(upload_path, 'rb') as f:
-            text = extract_text_from_pdf(f)
+        text = extract_text_from_pdf(upload_path)
 
         resource = StudyResource(
             title=filename,

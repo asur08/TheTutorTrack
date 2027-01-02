@@ -26,7 +26,7 @@ def _generate_mock_canva_template():
     buf.seek(0)
     return buf.getvalue()
 
-def test_canva_pdf_overlay_engine(db):
+def test_canva_pdf_overlay_engine(tmp_path, db):
     # 1. Generate mock Canva background
     canva_bg_bytes = _generate_mock_canva_template()
 
@@ -143,7 +143,9 @@ def test_canva_pdf_overlay_engine(db):
     assert len(reader.pages) == 2
 
     # 6. Extract text to confirm the layers merged successfully
-    extracted_text = extract_text_from_pdf(io.BytesIO(merged_bytes))
+    merged_file = tmp_path / "merged.pdf"
+    merged_file.write_bytes(merged_bytes)
+    extracted_text = extract_text_from_pdf(merged_file)
 
     assert "TutorTrack AI Official Receipt" in extracted_text
     assert "Advanced Agentic Coding" in extracted_text

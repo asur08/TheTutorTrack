@@ -164,6 +164,10 @@
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p class="text-zinc-700">Parent's login code: <strong class="text-sumi">{{ student.family_access_code }}</strong></p>
           <button type="button" data-copy="{{ student.family_access_code }}" class="min-h-11 text-sm font-semibold text-forest">Copy</button>
+          <form method="POST" action="{{ url_for('teacher.new_family_link', student_id=student.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="min-h-11 text-sm font-semibold text-forest">Make a new link and code</button>
+          </form>
         </div>
         {% endif %}
 

@@ -7,10 +7,15 @@ onto static Canva background PDF templates in-memory.
 import io
 import os
 import pypdf
+from reportlab import rl_config
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
 from reportlab.pdfgen import canvas
+
+# Text in a PDF can hold an <img> tag. Never let one fetch a web address or
+# open a file on the server.
+rl_config.trustedSchemes = ["data"]
 
 
 class CanvaPDFOverlayUtility:

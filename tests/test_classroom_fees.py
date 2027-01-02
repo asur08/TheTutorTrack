@@ -40,6 +40,7 @@ def _create_teacher(db, username="prof_x"):
         is_verified=True,
         is_approved=True,
         upi_id="profx@upi",
+        whatsapp_extra_credits=50,
     )
     db.session.add(teacher)
     db.session.flush()

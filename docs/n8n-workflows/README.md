@@ -33,6 +33,9 @@ Receives `fee_paid` and `fee_claimed` events from TutorTrack and emails the teac
    ```
    https://n8n.thetutortrack.com/webhook/tutortrack-fee-event
    ```
+   Then open the node's credential, choose **Header Auth**, and set the name to
+   `X-TutorTrack-Secret` and the value to a long random text. Put the same text in the server's
+   `.env` as `N8N_WEBHOOK_SECRET`. Without it, anyone who knows the address could send fake events.
 5. Set this as `N8N_FEE_WEBHOOK` in your Hetzner `.env`:
    ```bash
    N8N_FEE_WEBHOOK=https://n8n.thetutortrack.com/webhook/tutortrack-fee-event
@@ -62,9 +65,10 @@ Receives Sentry webhooks on new issues and emails you.
 1. Import JSON
 2. Set SMTP credential in the **Email Error Alert** node
 3. **Activate** the workflow
-4. Copy the webhook URL:
+4. In the webhook node, replace `REPLACE_WITH_LONG_RANDOM_TEXT` in the path with a long random text
+   (Sentry cannot send a secret header, so the address itself is the secret). Copy the webhook URL:
    ```
-   https://n8n.thetutortrack.com/webhook/tutortrack-sentry-alert
+   https://n8n.thetutortrack.com/webhook/tutortrack-sentry-<your random text>
    ```
 5. In Sentry: **Project Settings → Integrations → Webhooks**
    - Add the URL above
@@ -262,7 +266,7 @@ When a teacher purchases or upgrades a plan (via standard checkout or server-sid
    - `META_PHONE_NUMBER_ID` (or `PHONE_NUMBER_ID`)
    - `META_ACCESS_TOKEN` (or `WHATSAPP_ACCESS_TOKEN`)
 6. **Activate** the workflow.
-7. Copy the webhook URL and set it in your server's `.env`:
+7. Give the webhook node the same **Header Auth** credential as workflow 02. Copy the webhook URL and set it in your server's `.env`:
    ```bash
    N8N_PLAN_INVOICE_WEBHOOK=https://n8n.thetutortrack.com/webhook/tutortrack-plan-invoice
    ```

@@ -7,7 +7,7 @@
 # What it does (improvement plan B2 and B3):
 #   * Postgres: a compressed pg_dump (custom format), then checks the file can
 #     be read back (pg_restore --list), so a broken backup is noticed at once.
-#   * SQLite: a safe online copy with sqlite3 .backup (or a plain copy).
+#   * SQLite: a safe online copy made and read back with Python.
 #   * nightly only: a tar.gz of instance/uploads (Study Lab files, logos).
 #   * Keeps the newest KEEP_NIGHTLY nightly sets and KEEP_PREDEPLOY pre-deploy
 #     copies in BACKUP_DIR and deletes older ones.
@@ -95,11 +95,20 @@ case "$DATABASE_URL" in
       exit 1
     fi
     DB_FILE="$BACKUP_DIR/$MODE/db-$STAMP.sqlite3"
-    if command -v sqlite3 >/dev/null 2>&1; then
-      sqlite3 "$path" ".backup '$DB_FILE'"
-    else
-      cp "$path" "$DB_FILE"
-    fi
+    # Python's own backup call, so nothing extra has to be installed. A plain
+    # copy misses whatever is still in the -wal file, which can be everything.
+    # It also reads the copy back, and fails if it is damaged or has no tables.
+    python3 - "$path" "$DB_FILE" <<'PY'
+import sqlite3
+import sys
+source, copy = sqlite3.connect(sys.argv[1]), sqlite3.connect(sys.argv[2])
+source.backup(copy)
+if copy.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+    sys.exit("the copy is damaged")
+if not copy.execute("SELECT count(*) FROM sqlite_master WHERE type = 'table'").fetchone()[0]:
+    sys.exit("the copy is empty")
+copy.close()
+PY
     gzip -f "$DB_FILE"
     DB_FILE="$DB_FILE.gz"
     ;;

@@ -202,6 +202,16 @@ def _reminder(name):
             "upi_pay_link": ""}
 
 
+def _paid_teacher(db):
+    """A teacher whose plan has WhatsApp messages left."""
+    from app.models.user import User
+
+    teacher = User(username="paid@example.com", password_hash="x", role="teacher", whatsapp_extra_credits=10)
+    db.session.add(teacher)
+    db.session.commit()
+    return teacher.id
+
+
 def test_saved_jobs_one_per_message_and_retried(app, db, monkeypatch):
     import datetime as dt
 
@@ -222,7 +232,7 @@ def test_saved_jobs_one_per_message_and_retried(app, db, monkeypatch):
     try:
         with app.test_request_context():
             assert bg.run_each_in_background(
-                fees._send_fee_reminders, [_reminder("Asha"), _reminder("Ben")]) is True
+                fees._send_fee_reminders, [_reminder("Asha"), _reminder("Ben")], _paid_teacher(db)) is True
     finally:
         app.config.pop("BACKGROUND_JOBS_THREADED", None)
 
@@ -260,7 +270,7 @@ def test_saved_job_lost_to_restart_is_run_and_gives_up_after_three(app, db, monk
 
     fake = _FakeWhatsApp([False, False, False])
     monkeypatch.setattr(fees, "whatsapp_service", fake)
-    job_id = bg.save_job(fees._send_fee_reminders, ([_reminder("Cara")],), {"strict": True})
+    job_id = bg.save_job(fees._send_fee_reminders, (_paid_teacher(db), [_reminder("Cara")]), {"strict": True})
     job = db.session.get(BackgroundJob, job_id)
     # A restart killed the worker before it started: still pending later.
     job.updated_at = dt.datetime.utcnow() - dt.timedelta(minutes=11)
@@ -297,7 +307,7 @@ def test_whatsapp_off_is_not_a_failure(app, db, monkeypatch):
 
     off = _Off([])
     monkeypatch.setattr(fees, "whatsapp_service", off)
-    assert fees._send_fee_reminders([_reminder("Dev")], strict=True) == 0
+    assert fees._send_fee_reminders(_paid_teacher(db), [_reminder("Dev")], strict=True) == 0
     assert off.sent == []
 
 

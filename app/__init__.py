@@ -1,4 +1,5 @@
 import os
+import secrets
 import sys
 import logging
 import sentry_sdk
@@ -184,13 +185,25 @@ def create_app(test_config=None):
                 "DATABASE_URL env var is required in production. "
                 "Ensure a valid PostgreSQL connection string is set."
             )
+        if not os.environ.get('BASE_APP_URL'):
+            raise RuntimeError(
+                "BASE_APP_URL env var is required in production, for example https://thetutortrack.com. "
+                "Links in emails and the check on host names use it."
+            )
     elif _is_pr:
         app.logger.warning(
             "[config] Pull Request Preview detected. Skipping fatal env checks "
             "and falling back to defaults."
         )
 
-    app.config['SECRET_KEY'] = _secret or 'dev-only-local-secret-key'
+    if _secret == 'dev-only-local-secret-key':
+        raise RuntimeError("FLASK_SECRET_KEY is a value from the public source code. Generate your own.")
+    if not _secret:
+        # A random key, never a known one: anyone could sign in as anyone
+        # with a key from the source code. Logins end when the app restarts.
+        app.logger.warning("[config] FLASK_SECRET_KEY is not set; using a random key for this run.")
+        _secret = secrets.token_hex(32)
+    app.config['SECRET_KEY'] = _secret
     app.config['WTF_CSRF_ENABLED'] = os.environ.get('WTF_CSRF_ENABLED', 'true').lower() in ['true', '1', 'yes']
     if os.environ.get('APP_ENV') == 'testing':
         app.config['TESTING'] = True
@@ -479,7 +492,7 @@ def create_app(test_config=None):
 
     @app.before_request
     def force_teacher_profile_onboarding():
-        from flask import redirect, url_for, request
+        from flask import redirect, url_for, request, session
         from flask_login import current_user
         if (
             not app.config.get('TESTING')
@@ -498,6 +511,8 @@ def create_app(test_config=None):
                 'static',
             ]
             if request.endpoint and request.endpoint not in exempt_endpoints and not request.path.startswith('/api/') and not request.path.startswith('/static/'):
+                if request.method == 'GET' and request.endpoint in ('institute.join', 'institute.join_by_code'):
+                    session['after_onboarding'] = request.full_path  # come back and decide
                 return redirect(url_for('auth.onboarding'))
 
     @app.before_request

@@ -66,7 +66,7 @@ def create_student_api():
     # "classId" has always meant a batch or a class, and the two are numbered
     # separately. Take the one this teacher can use, batches first.
     def allowed_one(model):
-        return db.session.get(model, class_id) if DataScopingService.has_resource_access(
+        return db.session.get(model, class_id) if DataScopingService.can_manage(
             current_user, model, class_id) else None
 
     only_batch = not (data.get('classId') or data.get('class_id'))
