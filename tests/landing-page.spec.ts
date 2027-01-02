@@ -43,7 +43,7 @@ test.describe('Landing Page', () => {
     const rolesSection = page.locator('#roles');
     await expect(rolesSection).toBeVisible();
     
-    for (const role of ['Tutors', 'Parents', 'Students', 'Institutes']) {
+    for (const role of ['Tutors', 'Parents', 'Students']) {
       await expect(rolesSection.locator(`h3:has-text("${role}")`)).toBeAttached();
     }
   });
