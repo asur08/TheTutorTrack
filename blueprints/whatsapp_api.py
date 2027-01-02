@@ -570,7 +570,7 @@ def _send_concierge_menu(
         else "Class"
     )
     menu_text = (
-        f"👋 Hello! The Tutor Track Parent Concierge for *{student.name}* ({subject} — {batch_name}).\n\n"
+        f"👋 Hello! TutorTrack Parent Concierge for *{student.name}* ({subject} — {batch_name}).\n\n"
         f"Reply with a keyword or number to choose an option:\n"
         f"1️⃣ *ATTENDANCE* (/attendance) — Check attendance rate & recent classes\n"
         f"2️⃣ *SCORES* (/scores) — View recent test marks & grades\n"
@@ -1495,6 +1495,14 @@ def whatsapp_webhook():
         for entry in data.get('entry', []):
             for change in entry.get('changes', []):
                 val = change.get('value', {})
+                if change.get('field') == 'phone_number_name_update':
+                    # Meta's answer to a display-name request. Once APPROVED the
+                    # number must be registered again within 14 days:
+                    # python scripts/whatsapp_business_profile.py register --pin <PIN>
+                    current_app.logger.warning(
+                        "WhatsApp display name update: %s -> %s",
+                        val.get('requested_verified_name'), val.get('decision'),
+                    )
                 for msg in val.get('messages', []):
                     sender = str(msg.get('from', '')).strip()
                     m_type = msg.get('type', '')

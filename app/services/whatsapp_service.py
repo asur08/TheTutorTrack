@@ -1266,9 +1266,9 @@ class WhatsAppService:
     ) -> dict:
         """Build the JSON payload for Meta WhatsApp Cloud API v25.0 Interactive List Menu."""
         clean_dest = self.clean_phone(to_phone)
-        header_text = "The Tutor Track Parent Concierge"
+        header_text = "TutorTrack Parent Concierge"
         body_text = f"👋 Hello! Viewing records for *{student_name}* ({batch_name}).\n\nTap below to choose an option:"
-        footer_text = "The Tutor Track • Tracking Simplified"
+        footer_text = "TheTutorTrack • Tracking Simplified"
         button_text = "Select an Option"
 
         sections = [
